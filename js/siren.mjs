@@ -1,15 +1,79 @@
 // Shared browser and Node binding. No ambient WASI or filesystem imports.
-export class SirenError extends Error {
-  constructor(code, message, info={}) {
-    super(message ?? (code==='unsupported-diagram' ? 'No diagram type detected for the given text.' : 'Siren: '+code));
+// The public error carries one-based UTF-16 coordinates in the original
+// source. Preserve indentation and comments when constructing the caret.
+export class PeleError extends Error {
+  constructor(message,code='syntax',info={}) {
+    super(message);
+    this.name='PeleError';
+    this.code=code;
     this.type=info.type ?? null;
     this.mermaidType=info.mermaidType ?? null;
     this.line=info.line ?? 0;
     this.column=info.column ?? 0;
     this.snippet=info.snippet ?? '';
-    this.name = 'SirenError';
-    this.code = code;
   }
+}
+
+export class SirenError extends PeleError {
+  constructor(code,message,info) {
+    super(message ?? (code==='unsupported-diagram' ? 'No diagram type detected for the given text.' : 'Siren: '+code),code,info);
+  }
+}
+
+function syntaxDiagnostic(source,kind) {
+  const lines=source.split(/\r\n?|\n/);
+  function located(i,offset,detail) {
+    const snippet=lines[i]+'\n'+'-'.repeat(offset)+'^';
+    const line=i+1;
+    const message=detail ? 'Parse error on line '+line+':\n'+snippet+'\n'+detail :
+      'Lexical error on line '+line+'. Unrecognized text.\n'+snippet;
+    return new SirenError('syntax',message,{...kind,line,column:offset+1,snippet});
+  }
+  const body=[];
+  let front=false,first=true;
+  for(const [i,raw] of lines.entries()) {
+    const line=raw.trim();
+    if(!line || line.startsWith('%%')) continue;
+    if(first && line==='---'){front=true;first=false;continue}
+    first=false;
+    if(front){if(line==='---') front=false;continue}
+    body.push(i);
+  }
+  if(!body.length || !kind) return new SirenError('syntax',undefined,kind??{});
+  const last=body.at(-1);
+  const tail=lines[last].trimEnd();
+  if(kind.type==='flowchart' && body.length>1 && /^\s*[xo]--/.test(lines[body[1]])) {
+    // Mermaid reserves x-- and o-- as decorated edge starts.
+    return located(body[0],lines[body[0]].trimEnd().length,"Expecting 'SEMI', 'NEWLINE', 'SPACE', got 'LINK'");
+  }
+  if(kind.type==='flowchart' && /(?:--+>|--+-|==+>|-\.+->)$/.test(tail)) {
+    return located(last,tail.length,"Expecting 'NODE_STRING', got 'EOF'");
+  }
+  if(kind.type==='sequence' && /^\s*[^:<>\s]+\s*--?>>?\s*[^:<>\s]+$/.test(tail)) {
+    return located(last,tail.length,"Expecting 'TXT', got 'NEWLINE'");
+  }
+  if(kind.type==='info') {
+    for(const i of body){
+      const line=lines[i];
+      if(i===body[0]){
+        const prefix=line.match(/^\s*info\b\s*(?:showInfo\b\s*)?/);
+        const at=prefix?.[0].length??line.search(/\S/);
+        if(at<line.length) return located(i,at);
+      } else if(!/^\s*(?:title\s|accTitle\s*:|accDescr\s*:|showInfo\b)/.test(line)) {
+        return located(i,line.search(/\S/));
+      }
+    }
+  }
+  if(kind.type==='pie') {
+    for(const i of body){
+      const match=lines[i].match(/^\s*"([^"]*)"\s*:\s*(-(?:0|[1-9]\d*)(?:\.\d+)?)\s*$/);
+      if(match && Number(match[2])<0) {
+        const message='"'+match[1]+'" has invalid value: '+Number(match[2])+'. Negative values are not allowed in pie charts. All slice values must be >= 0.';
+        return new SirenError('semantic',message,kind);
+      }
+    }
+  }
+  return new SirenError('syntax',undefined,kind);
 }
 
 // The Blood emitter escapes attributes with these four entities. Read only
@@ -96,10 +160,14 @@ export function createSiren(bytes) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     const limit=options.limit ?? 50000;
     if (text.length > limit) throw new SirenError('limit',`Diagram source is longer than the limit of ${limit} characters.`);
+    if (options.maxEdges!==undefined && detectType(text)==='flowchart' &&
+        Number(call('siren_edge_count',text))>options.maxEdges) {
+      throw new SirenError('limit','Edge limit exceeded. The limit is '+options.maxEdges+'.',detect(text));
+    }
     let svg;
     try { svg=call('siren_render',text) }
     catch(e) {
-      if(e instanceof SirenError && e.code==='syntax') Object.assign(e,detect(text));
+      if(e instanceof SirenError && e.code==='syntax') throw syntaxDiagnostic(text,detect(text));
       throw e;
     }
     if (options.links===false) {

@@ -67,3 +67,23 @@ for (const src of [
 ]) {
   for(const options of [{},{links:false}]) assert.deepEqual(render(src,options),oracle(src,options));
 }
+
+// Checked against the original source, including CRLFs and indented lines.
+const {PeleError}=await import('@adewale/siren');
+for(const [source,options] of [
+  ['%% header\r\ngraph LR\r\n  A-->y\r\n  y-->\r\n',{}],
+  ['%% header\r\ngraph LR\r\n  x-->y\r\n  y-->\r\n',{}],
+  ['sequenceDiagram\n  Blue->>Red',{}],['info\n  unknown',{}],
+  ['pie\n"loss": -2.5',{}],['graph LR\nA & B --> C',{maxEdges:1}],
+  ['graph LR\nA-->B-->C',{maxEdges:1}]
+]) {
+  let ref;
+  try { oracle(source,options) } catch(e) { ref=e }
+  assert.ok(ref);
+  assert.throws(()=>render(source,options),e=>{
+    assert.ok(e instanceof PeleError && e instanceof SirenError);
+    for(const key of ['code','name','type','mermaidType','message','line','column','snippet']) assert.equal(e[key],ref[key],key);
+    return true;
+  });
+  assert.deepEqual(render(example),first);
+}

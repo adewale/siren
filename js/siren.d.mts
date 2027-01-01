@@ -1,6 +1,6 @@
-export type SirenErrorCode = 'unsupported-diagram' | 'syntax' | 'limit'
-export class SirenError extends Error {
-  constructor(code: SirenErrorCode)
+export type SirenErrorCode = 'unsupported-diagram' | 'syntax' | 'semantic' | 'limit'
+export class PeleError extends Error {
+  constructor(message: string, code?: SirenErrorCode, info?: Partial<Pick<PeleError, 'type'|'mermaidType'|'line'|'column'|'snippet'>>)
   type: string | null
   mermaidType: string | null
   line: number
@@ -8,7 +8,11 @@ export class SirenError extends Error {
   snippet: string
   code: SirenErrorCode
 }
+export class SirenError extends PeleError {
+  constructor(code: SirenErrorCode)
+}
 export interface RenderOptions {
+  maxEdges?: number
   responsive?: boolean
   links?: boolean
   images?: boolean

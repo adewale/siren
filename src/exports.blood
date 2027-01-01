@@ -26,3 +26,25 @@ pub fn detect_buffer(input: [u8], mut out: [u8]) -> i32 {
     let kind = detect(text)
     transfer("${kind.kind}\t${kind.mermaid_type}",mut out)
 }
+
+// The JS adapter checks an optional per-call edge budget before drawing.
+// Count the parser's Cartesian products, including chained and parallel
+// edges. Text resembling an arrow in a quoted label does not consume it.
+@export("siren_edge_count")
+pub fn edge_count_buffer(input: [u8], mut out: [u8]) -> i32 {
+    let text = std.text.from_utf8_slice(input) ?? ""
+    let source = preprocess(text)
+    if detect_clean(source.text).kind != "flowchart" { return transfer("0",mut out) }
+    let access = GraphAccess {}
+    if !graph_access(mut source,mut access) { return transfer("0",mut out) }
+    let .Some(g) = flow_parse(source.text) else { return transfer("0",mut out) }
+    transfer("${g.edges.len()}",mut out)
+}
+
+test "edge budget counts the expanded graph" (seed:u64, mut t:std.Tape) {
+    let n = t.pick(8)+1
+    let text = "flowchart LR\nA & B --> C"
+    for i in 1..n { text.push(" --> C$i") }
+    let .Some(g) = flow_parse(text) else { assert false; return }
+    assert g.edges.len() == n+1
+}
