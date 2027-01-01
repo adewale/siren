@@ -1,0 +1,170 @@
+namespace siren
+
+// Pele src/diagrams/sequence/render.ts. Use fractional coordinates up to
+// SVG serialization. Actor identity comes from the id, never its alias.
+priv struct SeqPage {
+    l: f64 = 1.0e12, r: f64 = -1.0e12, row: f64 = 0.0,
+    lines: str = "", edges: str = "", labels: str = "", notes: str = "",
+    frames: str = "", rects: str = "", crosses: str = "",
+    activations: Vec<str>, heads: str = "", boxes: str = ""
+}
+priv struct SeqFrame {
+    kind: str, label: str, top: f64, left: f64 = 1.0e12, right: f64 = -1.0e12,
+    branches: Vec<(str,f64)>
+}
+priv fn seq_extend(mut page: SeqPage, mut stack: Vec<SeqFrame>, l: f64, r: f64, pad: f64) {
+    page.l = std.f64.min(page.l,l)
+    page.r = std.f64.max(page.r,r)
+    if !stack.is_empty() {
+        let i = stack.len()-1
+        stack[i].left = std.f64.min(stack[i].left,l-pad)
+        stack[i].right = std.f64.max(stack[i].right,r+pad)
+    }
+}
+priv fn seq_figure(kind: str) -> bool {
+    kind == "actor" || kind == "control" || kind == "entity" || kind == "boundary" || kind == "database"
+}
+priv fn seq_badge_width(e: SeqEvent) -> f64 {
+    if e.number.is_empty() { 0.0 } else { std.f64.max(16.0,measure(e.number,12.0,false)+8.0) }
+}
+
+// Bind pending declarations to their message exactly once. Reject an
+// overwrite or a reference to a lifeline outside its lifetime.
+priv fn seq_lifetimes(mut d: SeqDiagram) -> bool {
+    let absent = d.actors.len()
+    let create = absent
+    let destroy = absent
+    let index = 0u64
+    for e in mut d.events {
+        e.index = index
+        if e.kind == "create" {
+            if create != absent { return false }
+            create = e.a
+            continue
+        }
+        if e.kind == "destroy" {
+            if destroy != absent || !d.actors[e.a].alive { return false }
+            destroy = e.a
+            continue
+        }
+        if e.style == "box" { continue }
+        if e.kind == "message" {
+            if !d.actors[e.a].alive { return false }
+            if create != absent {
+                if create != e.b || e.a == e.b { return false }
+                d.actors[create].alive = true
+                e.create = true
+                create = absent
+            }
+            if !d.actors[e.b].alive { return false }
+            if destroy != absent {
+                if destroy != e.a && destroy != e.b { return false }
+                d.actors[destroy].alive = false
+                destroy = absent
+            }
+            if e.from_dot { index += 1 }
+            if e.to_dot { index += 1 }
+        } else if e.kind == "activate" || e.kind == "deactivate" || e.kind == "note" {
+            if !d.actors[e.a].alive || !d.actors[e.b].alive { return false }
+        }
+        index += 1
+    }
+    create == absent && destroy == absent
+}
+
+priv fn seq_layout(mut d: SeqDiagram, mut page: SeqPage) {
+    let count = d.actors.len()
+    let gap = Vec.filled<f64>(count,0.0)
+    for i in 0..count {
+        let label = card_lines(d.actors[i].label,16.0,false,4000.0)
+        let kind = d.actors[i].kind
+        let w = std.f64.max(64.0,label.width+32.0)
+        let h = std.f64.max(44.0,label.h+20.0)
+        if seq_figure(kind) { w = std.f64.max(40.0,label.width+8.0); h = 38.0 + label.h }
+        if kind == "collections" { w += 5.0; h += 5.0 }
+        if kind == "queue" { w += 12.0 }
+        d.actors[i].w = w
+        d.actors[i].h = h
+        d.actors[i].title = move label
+        if !d.actors[i].created { page.row = std.f64.max(page.row,h) }
+        if i > 0 { gap[i-1] = (w + d.actors[i-1].w)/2.0 + 40.0 }
+    }
+    let spans: Vec<(u64,u64,f64)> = []
+    for e in d.events {
+        if e.kind == "frame" && e.style == "box" && e.a > 0 && e.a < count { gap[e.a-1] += 20.0 }
+        if e.kind != "message" && e.kind != "note" { continue }
+        let w = card_lines(e.text,14.0,false,4000.0).width
+        let lo = std.num.min(e.a,e.b)
+        let hi = std.num.max(e.a,e.b)
+        if lo == hi {
+            let l: f64 = if e.kind == "message" || e.style == "right of" { 0.0 } else if e.style == "left of" { w+50.0 } else { w/2.0+20.0 }
+            let r = if e.kind == "message" { w+62.0+seq_badge_width(e) } else if e.style == "left of" { 0.0 } else if e.style == "right of" { w+50.0 } else { w/2.0+20.0 }
+            if lo > 0 { gap[lo-1] = std.f64.max(gap[lo-1],l) }
+            gap[lo] = std.f64.max(gap[lo],r)
+        } else {
+            let need = if e.kind == "note" { w-12.0 } else { w+34.0+seq_badge_width(e) }
+            if e.create { need += d.actors[e.b].w/2.0 }
+            if e.to_dot || e.from_dot { need += 16.0 }
+            if hi == lo+1 { gap[lo] = std.f64.max(gap[lo],need) }
+            else { spans.push((lo,hi,need)) }
+        }
+    }
+    spans.sort_by { a,b => (a.1-a.0).cmp(b.1-b.0) }
+    for (lo,hi,need) in spans {
+        let have: f64 = 0.0
+        for i in lo..hi { have += gap[i] }
+        if have < need {
+            let extra = (need-have)/(hi-lo).to_f64()
+            for i in lo..hi { gap[i] += extra }
+        }
+    }
+    let x: f64 = 0.0
+    for i in 0..count {
+        d.actors[i].x = x
+        page.l = std.f64.min(page.l,x-d.actors[i].w/2.0)
+        page.r = std.f64.max(page.r,x+d.actors[i].w/2.0)
+        x += gap[i]
+    }
+}
+
+priv fn seq_header(a: SeqActor, y: f64, footer: bool) -> str {
+    let kind = a.kind
+    let x = a.x
+    let left = x - a.w/2.0
+    let suffix = if footer { " pele-actor-footer" } else { "" }
+    let out = "<g class=\"pele-node pele-actor pele-actor-$kind$suffix\" data-id=\"${esc(a.id)}\">"
+    let shape = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
+    let line = " fill=\"none\" stroke=\"var(--_b)\""
+    let cx = x
+    let cy = y+a.h/2.0
+    let l = num(x-14.0)
+    let r = num(x+14.0)
+    if seq_figure(kind) {
+        cy = y+38.0+a.title.h/2.0
+        match kind {
+            "actor" => {
+                out.push("<circle cx=\"${num(x)}\" cy=\"${num(y+7.0)}\" r=\"6\"$shape/>")
+                out.push("<path d=\"M${num(x)},${num(y+13.0)}V${num(y+24.0)}M${num(x-10.0)},${num(y+17.0)}H${num(x+10.0)}M${num(x-8.0)},${num(y+34.0)}L${num(x)},${num(y+24.0)}L${num(x+8.0)},${num(y+34.0)}\"$line/>")
+            }
+            "entity" => out.push("<circle cx=\"${num(x)}\" cy=\"${num(y+15.0)}\" r=\"11\"$shape/><path d=\"M${num(x-11.0)},${num(y+30.0)}H${num(x+11.0)}\"$line/>")
+            "control" => out.push("<circle cx=\"${num(x)}\" cy=\"${num(y+21.0)}\" r=\"11\"$shape/><path d=\"M${num(x+5.0)},${num(y+5.0)}L${num(x-1.0)},${num(y+10.0)}L${num(x+5.0)},${num(y+15.0)}\"$line/>")
+            "boundary" => out.push("<path d=\"M${num(x-19.0)},${num(y+6.0)}V${num(y+28.0)}M${num(x-19.0)},${num(y+17.0)}H${num(x-8.0)}\"$line/><circle cx=\"${num(x+3.0)}\" cy=\"${num(y+17.0)}\" r=\"11\"$shape/>")
+            _ => out.push("<path d=\"M$l,${num(y+7.0)}V${num(y+27.0)}A14,5 0 0 0 $r,${num(y+27.0)}V${num(y+7.0)}A14,5 0 0 0 $l,${num(y+7.0)}Z\"$shape/><path d=\"M$l,${num(y+7.0)}A14,5 0 0 0 $r,${num(y+7.0)}\"$line/>")
+        }
+    } else if kind == "collections" {
+        out.push(card_rect(left+5.0,y,a.w-5.0,a.h-5.0,shape))
+        out.push(card_rect(left,y+5.0,a.w-5.0,a.h-5.0,shape))
+        cx -= 2.5
+        cy += 2.5
+    } else if kind == "queue" {
+        let start = num(left+6.0)
+        let finish = num(left+a.w-6.0)
+        let cap = num(a.h/2.0)
+        let bottom = num(y+a.h)
+        out.push("<path d=\"M$start,${num(y)}H${finish}A6,$cap 0 0 1 $finish,${bottom}H${start}A6,$cap 0 0 1 $start,${num(y)}Z\"$shape/><path d=\"M$finish,${num(y)}A6,$cap 0 0 0 $finish,$bottom\"$line/>")
+        cx -= 3.0
+    } else { out.push(card_rect(left,y,a.w,a.h,shape)) }
+    out.push(card_text(a.title,cx,cy," class=\"pele-label\""))
+    out.push("</g>")
+    move out
+}

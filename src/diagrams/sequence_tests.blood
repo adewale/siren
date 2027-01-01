@@ -40,3 +40,12 @@ test "sequence pending lifecycle events cannot be silently overwritten" {
     let normal = render_sequence("sequenceDiagram\ncreate actor A\nC->>A: begin\ndestroy A\nA->>C: end")
     assert normal.contains("pele-destroy")
 }
+
+test "sequence IDs survive equal display names and destruction ends the lifeline" {
+    let source = "sequenceDiagram\nparticipant A as Customer\nparticipant B as Customer\nA->>+B: Same\ndestroy B\nB-->>A: Same"
+    let out = render_sequence(source)
+    assert out.split("pele-actor-footer").len() == 2
+    assert out.split("class=\"pele-lifeline\"").len() == 3
+    assert out.split(">Same<").len() == 3
+    assert render_sequence("$source\nB->>A: Already gone").is_empty()
+}

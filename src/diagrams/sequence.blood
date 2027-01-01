@@ -6,13 +6,15 @@ priv struct SeqActor {
     id: str
     label: str
     kind: str
-    x: u64
-    w: u64
-    h: u64
+    x: f64 = 0.0
+    w: f64 = 0.0
+    h: f64 = 0.0
     created: bool
-    top: u64
-    end: u64
-    activations: Vec<u64>
+    top: f64 = 0.0
+    end: f64 = 0.0
+    activations: Vec<f64>
+    title: CardLabel
+    alive: bool = true
 }
 
 priv struct SeqEvent {
@@ -22,6 +24,8 @@ priv struct SeqEvent {
     a: u64
     b: u64
     number: str
+    create: bool = false
+    index: u64 = 0
     from_dot: bool
     to_dot: bool
 }
@@ -43,8 +47,8 @@ priv fn seq_actor(mut actors: Vec<SeqActor>, id: str) -> u64 {
     }
     let i = actors.len()
     actors.push(SeqActor {
-        id: id.clone(), label: id.clone(), kind: "participant", x: 0, w: 0, h: 0,
-        created: false, top: 0, end: 0, activations: []
+        id: id.clone(), label: id.clone(), kind: "participant", title: card_lines("",16.0,false,4000.0),
+        created: false, activations: []
     })
     i
 }
@@ -107,7 +111,7 @@ priv fn seq_participant(mut d: SeqDiagram, kind: str, raw: str, created: bool) -
         "actor" | "entity" | "boundary" | "control" | "database" | "collections" | "queue" => shape.clone(),
         _ => "participant"
     }
-    d.actors[i].created = created
+    if created { d.actors[i].created = true; d.actors[i].alive = false }
     if created { d.events.push(seq_event("create", "", "", i, i)) }
     true
 }
@@ -184,6 +188,7 @@ priv fn seq_statement(mut d: SeqDiagram, line: str) -> bool {
         },
         "note" => return seq_note(mut d, rest),
         "autonumber" => {
+            d.events.push(seq_event("number", "", "", 0, 0))
             d.numbered = std.text.ascii_lower_str(rest) != "off"
             if d.numbered && !rest.is_empty() {
                 let parts = rest.split(" ")
@@ -226,341 +231,3 @@ priv fn seq_parse(mut d: SeqDiagram, source: str) -> bool {
     header && d.frames.is_empty()
 }
 
-priv fn seq_width(label: str, size: u64) -> u64 {
-    let w: u64 = 0
-    for line in label.lines() {
-        w = std.num.max(w, measure(line, size.to_f64(), false).ceil().to_u64())
-    }
-    w
-}
-
-priv fn seq_height(label: str, size: u64) -> u64 {
-    let n = label.lines().len()
-    if n <= 1 { n * size * 3 / 2 } else { n * ((size * 13 + 5) / 10) }
-}
-
-priv fn seq_label(label: str, x: u64, top: u64, size: u64) -> str {
-    let out = ""
-    let y = top + size
-    for line in label.lines() {
-        out.push("<text class=\"pele-label\" x=\"$x\" y=\"$y\" font-size=\"$size\" text-anchor=\"middle\" stroke=\"none\" fill=\"var(--_fg,#243040)\">${esc(line)}</text>")
-        y += (size * 13 + 5) / 10
-    }
-    out
-}
-
-priv fn seq_figure(kind: str) -> bool {
-    kind == "actor" || kind == "control" || kind == "entity" || kind == "boundary" || kind == "database"
-}
-
-priv fn seq_head(actor: SeqActor, top: u64, footer: bool) -> str {
-    let x = actor.x
-    let left = x - actor.w / 2
-    let kind = actor.kind
-    let suffix = if footer { " pele-actor-footer" } else { "" }
-    let out = "<g class=\"pele-node pele-actor pele-actor-$kind$suffix\" data-id=\"${esc(actor.id)}\" fill=\"var(--_s,#f2f5f9)\" stroke=\"var(--_b,#8393a5)\">"
-    let y = top + (actor.h - seq_height(actor.label, 16)) / 2
-    if seq_figure(kind) {
-        y = top + 38
-        out.push("<g transform=\"translate($x $top)\">")
-        out.push(match kind {
-            "actor" => "<circle cy=\"7\" r=\"6\"/><path d=\"M0 13V24M-10 17H10M-8 34L0 24L8 34\" fill=\"none\"/>",
-            "entity" => "<circle cy=\"15\" r=\"11\"/><path d=\"M-11 30H11\"/>",
-            "boundary" => "<circle cx=\"3\" cy=\"17\" r=\"11\"/><path d=\"M-19 6V28M-19 17H-8\"/>",
-            "control" => "<circle cy=\"21\" r=\"11\"/><path d=\"M5 5L-1 10L5 15\" fill=\"none\"/>",
-            _ => "<path d=\"M-14 7V27A14 5 0 0 0 14 27V7A14 5 0 0 0 -14 7Z\"/><ellipse cy=\"7\" rx=\"14\" ry=\"5\"/>"
-        })
-        out.push("</g>")
-    } else {
-        let radius: u64 = if kind == "queue" { 12 } else { 4 }
-        if kind == "collections" {
-            out.push("<rect x=\"${left + 5}\" y=\"${top - 5}\" width=\"${actor.w}\" height=\"${actor.h}\" rx=\"4\"/>")
-        }
-        out.push("<rect x=\"$left\" y=\"$top\" width=\"${actor.w}\" height=\"${actor.h}\" rx=\"$radius\"/>")
-    }
-    out.push(seq_label(actor.label, x, y, 16))
-    out.push("</g>")
-    out
-}
-
-// Layout each adjacent pair first, then give longer messages a share of
-// every crossed gap. Outside notes and self calls also need a side margin.
-priv fn seq_layout(mut actors: Vec<SeqActor>, events: Vec<SeqEvent>, depth: u64) -> u64 {
-    let n = actors.len()
-    let gaps = Vec.filled<u64>(n, 0)
-    for i in 0..n {
-        let label = actors[i].label
-        let figure = seq_figure(actors[i].kind)
-        let w = seq_width(label, 16)
-        let h = seq_height(label, 16)
-        actors[i].w = if figure { std.num.max(40, w + 8) } else { std.num.max(64, w + 32) }
-        actors[i].h = if figure { h + 38 } else { std.num.max(44, h + 20) }
-        if i > 0 { gaps[i - 1] = (actors[i - 1].w + actors[i].w) / 2 + 40 }
-    }
-    let left = if n > 0 { actors[0].w / 2 } else { 0 }
-    let right = if n > 0 { actors[n - 1].w / 2 } else { 0 }
-    let minimum: u64 = 40
-    for pass in 0..2u64 {
-        for e in events {
-            let w = seq_width(e.text, 14)
-            if e.kind == "frame" || e.kind == "branch" {
-                minimum = std.num.max(minimum, w + 100)
-                continue
-            }
-            if e.kind != "message" && e.kind != "note" { continue }
-            let lo = std.num.min(e.a, e.b)
-            let hi = std.num.max(e.a, e.b)
-            if (hi - lo > 1) != (pass == 1) { continue }
-            if lo == hi {
-                let l = if e.kind == "message" || e.style == "right of" { 0 } else if e.style == "left of" { w + 35 } else { w / 2 + 12 }
-                let r = if e.kind == "message" { w + 52 } else if e.style == "left of" { 0 } else if e.style == "right of" { w + 35 } else { w / 2 + 12 }
-                if lo == 0 { left = std.num.max(left, l) } else { gaps[lo - 1] = std.num.max(gaps[lo - 1], l + 12) }
-                if hi + 1 == n { right = std.num.max(right, r) } else { gaps[hi] = std.num.max(gaps[hi], r + 12) }
-            } else {
-                let need = w + 34
-                if e.kind == "note" { need = std.num.max(w, 12) - 12 }
-                if !e.number.is_empty() { need += 16 }
-                if e.from_dot || e.to_dot { need += 16 }
-                if actors[e.b].created { need += actors[e.b].w / 2 }
-                let have: u64 = 0
-                for i in lo..hi { have += gaps[i] }
-                if need > have {
-                    let extra = (need - have + hi - lo - 1) / (hi - lo)
-                    for i in lo..hi { gaps[i] += extra }
-                }
-            }
-        }
-    }
-    let pad = if depth > 0 { 18 + 10 * depth } else { 8 }
-    let x = pad + left
-    for i in 0..n {
-        actors[i].x = x
-        x += gaps[i]
-    }
-    std.num.max(minimum + 2 * pad, x + right + pad)
-}
-
-priv fn seq_arrow(style: str, x: u64, y: u64, right: bool) -> str {
-    if style == "->" || style == "-->" { return "" }
-    let dir = if right { "1" } else { "-1" }
-    let head = if style.ends_with("x") { "<path d=\"M-4 -4L4 4M-4 4L4 -4\"/>" }
-        else if style.ends_with(")") { "<path d=\"M-8 -4L0 0L-8 4\"/>" }
-        else { "<path d=\"M-8 -4L0 0L-8 4Z\" fill=\"var(--_l)\"/>" }
-    "<g transform=\"translate($x $y) scale($dir 1)\">$head</g>"
-}
-
-priv fn seq_message_svg(e: SeqEvent, a: SeqActor, b: SeqActor, top: u64, create: bool, i: u64, mut out: str) -> u64 {
-    let h = seq_height(e.text, 14)
-    let w = seq_width(e.text, 14)
-    let dash = if e.style.contains("--") { " stroke-dasharray=\"4 4\"" } else { "" }
-    let right = b.x > a.x
-    let start = top + 14
-    let y = start + std.num.max(6, h + 2)
-    let tx = (a.x + b.x) / 2
-    let ty = y - h - 4
-    let badge = y
-    let x = a.x
-    let dest = b.x
-    out.push("<g class=\"pele-edge pele-message\" data-id=\"i$i\" fill=\"none\" stroke=\"var(--_l)\">")
-    if e.a == e.b {
-        badge = start
-        y = start + 22
-        tx = x + 36 + w / 2
-        ty = start
-        out.push("<path d=\"M$x $start h24 q4 0 4 4 v14 q0 4 -4 4 h-24\"$dash/>")
-    } else {
-        if create {
-            y = std.num.max(y, top + b.h / 2 + 6)
-            ty = y - h - 4
-            badge = y
-            let dx = b.w / 2 + 1
-            dest = if right { b.x - dx } else { b.x + dx }
-            tx = (x + dest) / 2
-        } else if !b.activations.is_empty() {
-            dest = if right { b.x - 5 } else { b.x + 5 }
-        }
-        if !a.activations.is_empty() { x = if right { x + 5 } else { x - 5 } }
-        out.push("<path d=\"M$x $y H$dest\"$dash/>")
-    }
-    if e.style.starts_with("<<") { out.push(seq_arrow(e.style, x, badge, !right)) }
-    out.push(seq_arrow(e.style, dest, y, right))
-    if e.from_dot { out.push("<circle class=\"pele-central\" cx=\"$x\" cy=\"$badge\" r=\"4\" fill=\"var(--_l)\"/>") }
-    if e.to_dot { out.push("<circle class=\"pele-central\" cx=\"$dest\" cy=\"$y\" r=\"4\" fill=\"var(--_l)\"/>") }
-    if !e.number.is_empty() {
-        let bw = std.num.max(16, seq_width(e.number, 12) + 8)
-        out.push("<g class=\"pele-sequence-number\"><rect x=\"${x - std.num.min(x, bw / 2)}\" y=\"${badge - 8}\" width=\"$bw\" height=\"16\" rx=\"8\" fill=\"var(--_l)\"/><text x=\"$x\" y=\"${badge + 4}\" font-size=\"12\" text-anchor=\"middle\" fill=\"var(--_bg)\" stroke=\"none\">${e.number}</text></g>")
-    }
-    out.push("</g><g class=\"pele-edge-label\" data-id=\"i$i\">")
-    if e.a + 1 < e.b || e.b + 1 < e.a {
-        out.push("<rect x=\"${tx - w / 2 - 2}\" y=\"$ty\" width=\"${w + 4}\" height=\"$h\" fill=\"var(--_bg)\"/>")
-    }
-    out.push(seq_label(e.text, tx, ty, 14))
-    out.push("</g>")
-    std.num.max(y, ty + h)
-}
-
-priv fn seq_draw_note(e: SeqEvent, actors: Vec<SeqActor>, top: u64, i: u64, mut out: str) -> u64 {
-    let w = seq_width(e.text, 14) + 20
-    let h = seq_height(e.text, 14) + 12
-    let a = actors[e.a].x
-    let b = actors[e.b].x
-    let x = if e.style == "left of" { a - 15 - w } else if e.style == "right of" { a + 15 } else { (a + b) / 2 - w / 2 }
-    out.push("<g class=\"pele-note\" data-id=\"i$i\"><rect x=\"$x\" y=\"$top\" width=\"$w\" height=\"$h\" rx=\"4\" fill=\"var(--_a)\" stroke=\"var(--_b)\"/>")
-    out.push(seq_label(e.text, x + w / 2, top + 6, 14))
-    out.push("</g>")
-    top + h
-}
-
-priv fn seq_close_activation(mut actor: SeqActor, y: u64, mut out: str) -> u64 {
-    let start = actor.activations.pop() ?? 0
-    let end = std.num.max(y, start + 14)
-    let x = actor.x - 5 + actor.activations.len() * 4
-    out.push("<rect class=\"pele-activation\" data-id=\"${esc(actor.id)}\" x=\"$x\" y=\"$start\" width=\"10\" height=\"${end - start}\" rx=\"2\" stroke=\"var(--_b)\" fill=\"var(--_s)\"/>")
-    end
-}
-
-priv fn seq_frame_label(e: SeqEvent, x: u64, y: u64, mut out: str) {
-    let w = seq_width(e.style, 12) + 16
-    let heading = if !e.text.is_empty() { "[${e.text}]" } else { "" }
-    let tw = seq_width(heading, 14)
-    if e.kind == "frame" {
-        out.push("<rect x=\"$x\" y=\"$y\" width=\"$w\" height=\"20\" rx=\"3\" stroke=\"var(--_b)\" fill=\"var(--_s)\"/><text class=\"pele-frame-kind\" x=\"${x + w / 2}\" y=\"${y + 14}\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"var(--_hw)\">${e.style}</text>")
-    }
-    let start = if e.kind == "frame" { x + w + 8 } else { x + 8 }
-    out.push("<g class=\"pele-frame-label\"><rect x=\"$start\" y=\"${y + 1}\" width=\"$tw\" height=\"20\" fill=\"var(--_bg)\"/>")
-    out.push(seq_label(heading, start + tw / 2, y + 1, 14))
-    out.push("</g>")
-}
-
-priv fn seq_draw(mut d: SeqDiagram) -> str {
-    let width = std.num.max(seq_layout(mut d.actors, d.events, d.depth), seq_width(d.title, 16) + 16)
-    let top: u64 = if d.title.is_empty() { 8 } else { 40 }
-    let boxes = ""
-    let in_box = false
-    let first: u64 = 0
-    let title = ""
-    for e in d.events {
-        if e.style == "box" && e.kind == "frame" {
-            first = e.a
-            title = e.text.clone()
-            in_box = true
-        } else if e.style == "box" && e.kind == "end" && in_box && first < e.a {
-            in_box = false
-            let a = d.actors[first]
-            let b = d.actors[e.a - 1]
-            let x = a.x - a.w / 2 - 10
-            let w = b.x + b.w / 2 + 10 - x
-            boxes.push("<g class=\"pele-cluster pele-box\"><rect x=\"$x\" y=\"$top\" width=\"$w\" height=\"100%\" rx=\"4\" fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\"/>")
-            boxes.push(seq_label(title, x + w / 2, top + 4, 14))
-            boxes.push("</g>")
-        }
-    }
-    if !boxes.is_empty() { top += 35 }
-    let row: u64 = 0
-    for actor in d.actors {
-        if !actor.created { row = std.num.max(row, actor.h) }
-    }
-    for actor in mut d.actors {
-        if !actor.created { actor.top = top + row - actor.h }
-    }
-    let y = top + row + 6
-    let background = ""
-    let activations = ""
-    let content = ""
-    let frames: Vec<u64> = []
-    let absent = d.actors.len()
-    let create = absent
-    let destroy = absent
-    for i in 0..d.events.len() {
-        let e = d.events[i]
-        if e.style == "box" { continue }
-        let inset = 8 + frames.len() * 10
-        match e.kind {
-            "frame" => {
-                y += 12
-                frames.push(y)
-                if e.style != "rect" {
-                    seq_frame_label(e, inset, y, mut content)
-                    y += 23
-                }
-            },
-            "branch" => {
-                y += 12
-                content.push("<path d=\"M${inset - 10} $y H${width - inset + 10}\" stroke=\"var(--_b)\" stroke-dasharray=\"4 4\"/>")
-                seq_frame_label(e, inset - 10, y, mut content)
-                y += 23
-            },
-            "end" => {
-                y += 12
-                let start = frames.pop() ?? 0
-                let x = inset - 10
-                let border = "x=\"$x\" y=\"$start\" width=\"${width - x * 2}\" height=\"${y - start}\" rx=\"4\""
-                if e.style == "rect" {
-                    background.push("<rect class=\"pele-rect\" $border fill=\"var(--_a)\" fill-opacity=\"0.5\"/>")
-                } else {
-                    content.push("<g class=\"pele-frame pele-frame-${e.style}\"><rect $border fill=\"none\" stroke=\"var(--_b)\"/></g>")
-                }
-            },
-            // Reject pending lifecycle events that would overwrite a pending
-            // participant before a message associates it with a lifeline.
-            "create" => {
-                if create != absent { return "" }
-                create = e.a
-            },
-            "destroy" => {
-                if destroy != absent { return "" }
-                destroy = e.a
-            },
-            "activate" => d.actors[e.a].activations.push(y),
-            "deactivate" => {
-                if d.actors[e.a].activations.is_empty() { return "" }
-                y = seq_close_activation(mut d.actors[e.a], y, mut activations)
-            },
-            "note" => y = seq_draw_note(e, d.actors, y + 10, i, mut content),
-            "message" => {
-                if create != absent && (create != e.b || e.a == e.b) { return "" }
-                if destroy != absent && destroy != e.a && destroy != e.b { return "" }
-                y = seq_message_svg(e, d.actors[e.a], d.actors[e.b], y, create == e.b, i, mut content)
-                if create != absent {
-                    let half = d.actors[create].h / 2
-                    d.actors[create].top = y - half
-                    y += half - 6
-                    create = absent
-                }
-                if destroy != absent {
-                    let x = d.actors[destroy].x
-                    d.actors[destroy].end = y + 16
-                    content.push("<path class=\"pele-destroy\" d=\"M${x - 6} ${y + 10} l12 12 m0 -12 l-12 12\" stroke=\"var(--_l)\"/>")
-                    y += 22
-                    destroy = absent
-                }
-            },
-            _ => {}
-        }
-    }
-    if create != absent || destroy != absent { return "" }
-    y += 20
-    let lines = ""
-    let heads = ""
-    let foot: u64 = 0
-    for actor in mut d.actors {
-        while !actor.activations.is_empty() {
-            seq_close_activation(mut actor, y, mut activations)
-        }
-        let end = if actor.end == 0 { y } else { actor.end }
-        lines.push("<path class=\"pele-lifeline\" data-id=\"${esc(actor.id)}\" d=\"M${actor.x} ${actor.top + actor.h}V$end\"/>")
-        heads.push(seq_head(actor, actor.top, false))
-        if actor.end == 0 {
-            heads.push(seq_head(actor, y, true))
-            foot = std.num.max(foot, actor.h)
-        }
-    }
-    let heading = seq_label(d.title, width / 2, 8, 16)
-    svg("sequence", width, y + foot + 8, "$heading$boxes$background<g class=\"pele-lifelines\" fill=\"none\" stroke=\"var(--_b)\">$lines</g>$activations$content<g class=\"pele-nodes\">$heads</g>")
-}
-
-pub fn render_sequence(source: str) -> str {
-    let d = SeqDiagram { actors: [], events: [], title: "", frames: [], depth: 0, next: 1, step: 1, numbered: false }
-    if !seq_parse(mut d, source) { return "" }
-    seq_draw(mut d)
-}
