@@ -1,0 +1,287 @@
+namespace siren
+
+// A stable index is the identity of a node, even when a later declaration changes its label.
+priv struct FlowNode {
+    id: str, label: str, shape: str
+    rank: u64 = 0, x: u64 = 0, y: u64 = 0, w: u64 = 0, h: u64 = 0
+}
+priv struct FlowLink { label: str = "", arrow: bool = false, reverse: bool = false, style: str = "" }
+priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
+priv struct FlowGraph {
+    nodes: Vec<FlowNode>, edges: Vec<FlowEdge>, ids: Map<str, u64>
+    horizontal: bool, reverse: bool
+}
+
+priv fn flow_at(s: str, i: u64, token: str) -> bool {
+    if i + token.len() > s.len() { return false }
+    for j in 0..token.len() {
+        if s.byte(i+j) != token.byte(j) { return false }
+    }
+    true
+}
+
+priv fn flow_spaces(s: str, mut i: u64) {
+    while i < s.len() && (s.byte(i) == ' ' || s.byte(i) == '\t' || s.byte(i) == '\r') { i += 1 }
+}
+
+priv fn flow_label(s: str) -> str {
+    let label = s.trim()
+    if label.len() >= 2 && label.starts_with("\"") && label.ends_with("\"") {
+        label = label[1..label.len()-1].clone()
+    }
+    label.replace("<br/>", "\n").replace("<br>", "\n").replace("<br />", "\n").replace("#quot;", "\"")
+}
+
+priv fn flow_identifier(s: str, mut i: u64) -> str {
+    let start = i
+    while i < s.len() {
+        let c = s.byte(i)
+        if c == '-' && (flow_at(s,i,"--") || flow_at(s,i,"-.")) { break }
+        if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c >= 128 || c == '_' || c == '.' || c == '-' || c == '/') { break }
+        i += 1
+    }
+    s[start..i].clone()
+}
+
+priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
+    flow_spaces(s,mut i)
+    let id = flow_identifier(s,mut i)
+    if id.is_empty() { return .None }
+    flow_spaces(s,mut i)
+    let shape = "rect"
+    let label = id.clone()
+    let explicit = false
+    for (op,cl,kind) in [
+        ("(((", ")))", "dbl-circ"), ("((", "))", "circle"), ("([", "])", "stadium"),
+        ("[[", "]]", "subproc"), ("[(", ")]", "cyl"), ("{{", "}}", "hex"),
+        ("(", ")", "rounded"), ("[", "]", "rect"), ("{", "}", "diamond"),
+        (">", "]", "odd"), ("@{", "}", "attrs")
+    ] {
+        if !flow_at(s,i,op) { continue }
+        explicit = true
+        i += op.len()
+        let start = i
+        let quoted = false
+        while i < s.len() {
+            if !quoted && flow_at(s,i,cl) { break }
+            if s.byte(i) == '"' { quoted = !quoted }
+            i += 1
+        }
+        if i == s.len() { return .None }
+        let raw = s[start..i].clone()
+        i += cl.len()
+        if kind == "attrs" {
+            for prop in raw.split(",") {
+                let part = prop.trim()
+                if part.starts_with("shape:") { shape = flow_label(part[6..].clone()) }
+                if part.starts_with("label:") { label = flow_label(part[6..].clone()) }
+            }
+        } else {
+            shape = kind.clone()
+            label = flow_label(raw)
+            if kind == "rect" && raw.len() >= 2 && (raw.starts_with("/") || raw.starts_with("\\")) && (raw.ends_with("/") || raw.ends_with("\\")) {
+                shape = if raw.starts_with("/") {
+                    if raw.ends_with("/") { "lean-r" } else { "trap-b" }
+                } else {
+                    if raw.ends_with("/") { "trap-t" } else { "lean-l" }
+                }
+                label = flow_label(raw[1..raw.len()-1].clone())
+            }
+        }
+        break
+    }
+    if flow_at(s,i,":::") {
+        i += 3
+        if flow_identifier(s,mut i).is_empty() { return .None }
+    }
+    if g.ids.lookup(id) is .Some(index) {
+        if explicit {
+            g.nodes[index].label = move label
+            g.nodes[index].shape = move shape
+        }
+        return .Some(index)
+    }
+    let index = g.nodes.len()
+    if index >= 2048 { return .None }
+    g.ids.insert(id.clone(), index)
+    g.nodes.push(FlowNode { id, label, shape })
+    .Some(index)
+}
+
+priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
+    let link = FlowLink {}
+    if flow_at(s,i,"<") { link.reverse = true; i += 1 }
+    if i >= s.len() { return .None }
+    let marker = s.byte(i)
+    if marker == '=' { link.style = "thick" }
+    else if marker == '~' { link.style = "invisible" }
+    else if marker != '-' { return .None }
+    let start = i
+    while i < s.len() && (s.byte(i) == marker || s.byte(i) == '.') {
+        if s.byte(i) == '.' { link.style = "dotted" }
+        i += 1
+    }
+    if i < start + 2 { return .None }
+    if i == start + 2 && !flow_at(s,i,">") {
+        let text_at = i
+        while i < s.len() && !flow_at(s,i,"--") && !flow_at(s,i,"==") && !flow_at(s,i,".-") && s.byte(i) != '\n' && s.byte(i) != ';' { i += 1 }
+        if i == s.len() || s.byte(i) == '\n' || s.byte(i) == ';' { return .None }
+        link.label = flow_label(s[text_at..i].clone())
+        while i < s.len() && (s.byte(i) == marker || s.byte(i) == '.') { i += 1 }
+    }
+    if flow_at(s,i,">") { link.arrow = true; i += 1 }
+    flow_spaces(s,mut i)
+    if flow_at(s,i,"|") {
+        i += 1
+        let end = s.find_from("|",i) ?? s.len()
+        if end == s.len() { return .None }
+        link.label = flow_label(s[i..end].clone())
+        i = end + 1
+    }
+    .Some(move link)
+}
+
+priv fn flow_parse(source: str) -> Option<FlowGraph> {
+    let i = 0u64
+    let keyword = flow_identifier(source,mut i)
+    if keyword != "graph" && keyword != "flowchart" { return .None }
+    flow_spaces(source,mut i)
+    let dir = flow_identifier(source,mut i)
+    if dir != "TB" && dir != "TD" && dir != "BT" && dir != "LR" && dir != "RL" && !dir.is_empty() { return .None }
+    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: dir == "LR" || dir == "RL", reverse: dir == "RL" || dir == "BT" }
+    let label_bytes = 0u64
+    while i < source.len() {
+        flow_spaces(source,mut i)
+        if i == source.len() { break }
+        if source.byte(i) == ';' || source.byte(i) == '\n' { i += 1; continue }
+        if flow_at(source,i,"%%") || flow_at(source,i,"style ") || flow_at(source,i,"classDef ") || flow_at(source,i,"class ") || flow_at(source,i,"linkStyle ") || flow_at(source,i,"click ") {
+            while i < source.len() && source.byte(i) != '\n' && source.byte(i) != ';' { i += 1 }
+            continue
+        }
+
+        let prev = Vec.new<u64>()
+        let link = FlowLink {}
+        loop {
+            let next = Vec.new<u64>()
+            loop {
+                let .Some(index) = flow_node(mut g,source,mut i) else { return .None }
+                next.push(index)
+                flow_spaces(source,mut i)
+                if !flow_at(source,i,"&") { break }
+                i += 1
+            }
+            if prev.len() * next.len() > 5000 - g.edges.len() { return .None }
+            label_bytes += prev.len() * next.len() * link.label.len()
+            if label_bytes > 1000000 { return .None }
+            for a in prev {
+                for b in next {
+                    g.edges.push(FlowEdge { a, b, link: link.clone() })
+                }
+            }
+            if i == source.len() || source.byte(i) == ';' || source.byte(i) == '\n' || flow_at(source,i,"%%") { break }
+            let .Some(parsed) = flow_link(source,mut i) else { return .None }
+            link = move parsed
+            prev = move next
+        }
+    }
+    if g.nodes.is_empty() { return .None }
+    .Some(move g)
+}
+
+// Longest-path ranking, preserving source order on ties. When only cycles
+// remain, break one at its earliest unvisited vertex. All edges are kept for drawing.
+priv fn flow_ranks(mut g: FlowGraph) {
+    let count = g.nodes.len()
+    let pending = Vec.filled<u64>(count, 0)
+    let done = Vec.filled<bool>(count, false)
+    let children = Vec.new<Vec<u64>>()
+    let queue = Vec.new<u64>()
+    for i in 0..count { children.push(Vec.new<u64>()) }
+    for edge in g.edges {
+        if edge.a == edge.b { continue }
+        pending[edge.b] += 1
+        children[edge.a].push(edge.b)
+    }
+    for i in 0..count { if pending[i] == 0 { queue.push(i) } }
+    let cursor = 0u64
+    for k in 0..count {
+        if k == queue.len() {
+            while done[cursor] { cursor += 1 }
+            queue.push(cursor)
+        }
+        let parent = queue[k]
+        done[parent] = true
+        let rank = g.nodes[parent].rank + 1
+        for child in children[parent] {
+            if done[child] { continue }
+            if g.nodes[child].rank < rank { g.nodes[child].rank = rank }
+            pending[child] -= 1
+            if pending[child] == 0 { queue.push(child) }
+        }
+    }
+}
+
+priv fn flow_size(mut n: FlowNode) {
+    n.w = 48
+    n.h = 24
+    for line in n.label.split("\n") {
+        let w = measure(line, 16.0, false).to_u64() + 36
+        if w > n.w { n.w = w }
+        n.h += 20
+    }
+    if n.shape == "diamond" {
+        n.w *= 2
+        n.h *= 2
+    } else if n.shape == "circle" || n.shape == "dbl-circ" || n.shape == "cross-circ" {
+        n.w = std.num.max(n.w, n.h) + 12
+        n.h = n.w
+    } else if n.shape == "cyl" || n.shape == "datastore" {
+        n.h += 16
+    }
+}
+
+// The cross axis packs siblings. The primary axis follows rank, mirrored for BT and RL.
+priv fn flow_layout(mut g: FlowGraph) -> (u64, u64) {
+    flow_ranks(mut g)
+    let count = g.nodes.len()
+    let depths = Vec.filled<u64>(count,0)
+    let spans = Vec.filled<u64>(count,0)
+    let offsets = Vec.filled<u64>(count,0)
+    let max_span = 0u64
+    for n in mut g.nodes {
+        flow_size(mut n)
+        let dep = if g.horizontal { n.w } else { n.h }
+        let width = if g.horizontal { n.h } else { n.w }
+        if dep > depths[n.rank] { depths[n.rank] = dep }
+        if spans[n.rank] > 0 { spans[n.rank] += 40 }
+        spans[n.rank] += width
+        if spans[n.rank] > max_span { max_span = spans[n.rank] }
+    }
+    let padding = 44u64
+    let gap = 48u64
+    for edge in g.edges {
+        if edge.link.label.is_empty() { continue }
+        let length = measure(edge.link.label, 14.0, false).to_u64() + 24
+        if g.horizontal { gap = std.num.max(gap, length) }
+        else { max_span = std.num.max(max_span, length) }
+    }
+    let total = padding
+    for r in 0..count {
+        if depths[r] == 0 { continue }
+        if r > 0 { total += gap }
+        offsets[r] = total + depths[r] / 2
+        total += depths[r]
+        spans[r] = padding + (max_span - spans[r]) / 2
+    }
+    total += padding
+    for n in mut g.nodes {
+        let width = if g.horizontal { n.h } else { n.w }
+        let across = spans[n.rank] + width / 2
+        spans[n.rank] += width + 40
+        let pos = if g.reverse { total - offsets[n.rank] } else { offsets[n.rank] }
+        n.x = if g.horizontal { pos } else { across }
+        n.y = if g.horizontal { across } else { pos }
+    }
+    let cross = max_span + padding * 2
+    if g.horizontal { (total, cross) } else { (cross, total) }
+}

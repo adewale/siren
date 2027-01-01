@@ -1,0 +1,52 @@
+namespace siren
+
+test "flow reuses node IDs and updates explicit labels only" {
+    let g = flow_parse("graph LR; a & b -->|yes| c & d; a[Hi]; a-. no .->d; a --> a")
+    assert g.is_some()
+    if g is .Some(graph) {
+        assert graph.nodes.len() == 4
+        assert graph.nodes[0].label == "Hi"
+        assert graph.edges.len() == 6
+        assert graph.edges[0].link.label == "yes"
+        assert graph.edges[4].link.label == "no"
+    }
+}
+
+test "flow enforces edge capacity before expanding a cartesian product" {
+    let group = "a"
+    for k in 0..70u64 { group.push(" & a") }
+    assert flow_parse("flowchart TD\n$group --> $group").is_none()
+}
+
+test "flow rejects unfinished chains and unbalanced shapes" {
+    for src in ["A-->", "a-->b(", "a[[b]", "a -->|yes B", "A--B", "a&", "a --> b -->", "a((x)"] {
+        assert flow_parse("flowchart TD\n$src").is_none()
+    }
+}
+
+test "flow chain layout follows direction even with repeated back edges" (seed: u64, mut tape: std.Tape) {
+    let dirs = ["LR", "RL", "TD", "BT"]
+    let dir = dirs[tape.pick(4)]
+    let length = 1 + tape.pick(12)
+    let src = "flowchart $dir\nN0"
+    for k in 1..=length { src.push(" --> N$k") }
+    for j in 0..tape.pick(5) { src.push(";N$length --> N0") }
+    let parsed = flow_parse(src)
+    assert parsed.is_some()
+    if parsed is .Some(graph) {
+        let g = graph.clone()
+        let (w,h) = flow_layout(mut g)
+        assert g.nodes.len() == length + 1
+        for k in 0..g.nodes.len() {
+            let node = g.nodes[k]
+            assert node.rank == k
+            assert node.w / 2 < node.x && node.x + node.w / 2 < w
+            assert node.h / 2 < node.y && node.y + node.h / 2 < h
+            if k == 0 { continue }
+            if dir == "LR" { assert node.x > g.nodes[k-1].x }
+            if dir == "RL" { assert node.x < g.nodes[k-1].x }
+            if dir == "TD" { assert node.y > g.nodes[k-1].y }
+            if dir == "BT" { assert node.y < g.nodes[k-1].y }
+        }
+    }
+}
