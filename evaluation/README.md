@@ -113,3 +113,15 @@ The additional browser-start control uses six pairs of fresh offline pages in al
 ## Original Mermaid callbacks
 
 Use `bun commands.ts mermaid:fidelity` from Trident with the pinned Mermaid source checkout, prepared test runtime, reference installation and reviewed archives. Compare the two fresh results with `node evaluation/trident-fidelity.mjs PELE_DIR SIREN_DIR`. With a joint result supply its directory once. The script requires identical control identities, populations, inputs and environments. Pair by source file, full test name and occurrence so parallel collection order cannot change the verdict. It checks failure text before stack frames along with status, calls and rejections, and reports differences in full traces separately. A match includes shared failures and unavailable observations. See the score breakdown before interpreting a ratio.
+
+## Structure timeouts
+
+Run Trident on the original retained drawings, increasing the observer budget for the timed-out IDs only. Keep the official scores unchanged. With `P` and `S` as above, run this in Trident and then use `node evaluation/observer-replay.mjs "$P" "$S"` in Siren. The comparison checks both input and output digests against the original observations and requires identical SVGs for these two cases.
+
+```sh
+for root in "$P" "$S"; do
+  for id in cd771fca2659a460 dbc553f665d05c10; do
+    bun commands.ts drawing:structure --run "$root/draw" --case "$id" --svg-timeout-ms 60000 --out "$root/replay-$id"
+  done
+done
+```
