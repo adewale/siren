@@ -86,3 +86,24 @@ test "only source delimiters survive empty Ishikawa header cleanup" (seed:u64,mu
         assert preprocess("$kind$suffix").text=="$kind\n"
     }
 }
+
+test "a leading line break prevents a YAML opener and trailing comments cannot erase delimiters" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(512)
+    let doc="---\ntitle: Name$n\n---\npie"
+    assert preprocess(doc).title=="Name$n"
+    assert preprocess("\n$doc").front.is_empty()
+    assert preprocess("ishikawa-beta\n%% $n ishikawa-beta").text=="ishikawa-beta\n"
+}
+
+test "diagram identifiers have separate bare, quoted and icon grammars" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(512)
+    let bad=["*","@","|",":>"][t.pick(4)]
+    let id="build$bad$n"
+    assert render_git(preprocess("gitGraph\nbranch $id\ncommit")).is_empty()
+    assert !render_git(preprocess("gitGraph\nbranch \"$id\"\ncommit")).is_empty()
+    assert render_architecture("architecture-beta\nservice a($id)").is_empty()
+    assert render_treeview(preprocess("treeView-beta\nmain$n icon($id)")).is_empty()
+    assert render_treeview(preprocess("treeView-beta\nmain$n/\n├─\n  child")).is_empty()
+    assert render_treeview(preprocess("treeView-beta\n\"main$n")).is_empty()
+    assert render_sankey(preprocess("sankey\nA,\"$n\x00\",1")).is_empty()
+}

@@ -22,6 +22,11 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: V
     if flow_at(line,pos,"(") {
         let end = line.find_from(")",pos+1) ?? line.len()
         if end == line.len() { return false }
+        if end==pos+1 { return false }
+        for k in pos+1..end {
+            let c=line.byte(k)
+            if !entity_word(c) && c!='-' && c!=':' { return false }
+        }
         icon = line[pos+1..end].clone()
         pos = end + 1
     }

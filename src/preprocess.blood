@@ -65,7 +65,7 @@ pub fn preprocess(raw: str) -> Source {
     }
     for line in normalized.lines() {
         let s = js_trim(line)
-        if first && s.is_empty() { continue }
+        if first && s.is_empty() { first=false; continue }
         if first && s == "---" {
             first = false
             metadata = true
@@ -104,8 +104,11 @@ pub fn preprocess(raw: str) -> Source {
     // Ishikawa requires whitespace after its header even when no causes
     // follow. The newline appended by the line loop is synthetic.
     let text=cleaned.clone()
-    if (cleaned=="ishikawa-beta" || cleaned=="ishikawa") && !normalized.ends_with(cleaned) {
-        text.push("\n")
+    if cleaned=="ishikawa-beta" || cleaned=="ishikawa" {
+        let last=normalized.len()
+        while last>0 && normalized.byte(last-1)!=10 {last-=1}
+        if normalized[last..].trim_start()!=cleaned { text.push("\n") }
     }
+    if cleaned.starts_with("wardley-beta") && cleaned.ends_with(";") && !normalized.ends_with(";") { text.push("\n") }
     Source { text: move text, front: move front, title: move title }
 }

@@ -100,6 +100,7 @@ priv fn tree_entries(line:str,mut entries:Vec<str>) {
         i+=3
         while flow_at(line,i,"─") || flow_at(line,i,"━") { i+=3 }
     }
+    if i>0 && line[i..].trim().is_empty() { entries.push(line.clone()); return }
     while i<line.len() {
         flow_spaces(line,mut i)
         if i==line.len() { break }
@@ -196,6 +197,16 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
             row.highlight = " ${row.classes} ".contains(" highlight ")
         }
         let name = entry[..colon].trim()
+        if name.starts_with("##") || name.starts_with(":::") || name.starts_with("icon(") { return [] }
+        if name.starts_with("\"") || name.starts_with("'") {
+            if name.len()<2 || name.byte(0)!=name.byte(name.len()-1) { return [] }
+        }
+        let colon_seen=false
+        for k in 0..row.icon.len() {
+            let c=row.icon.byte(k)
+            if c==':' && !colon_seen && k+1<row.icon.len() {colon_seen=true; continue}
+            if !entity_word(c) && c!='-' {return []}
+        }
         if name.is_empty() { return [] }
         row.name = decode_entities(unquote(name),true)
         row.directory = row.name.ends_with("/")

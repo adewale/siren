@@ -62,6 +62,14 @@ priv fn git_statement(mut d: GitDiagram, raw: str) -> bool {
     if !head.is_empty() { item.parents.push(head.clone()) }
     if cmd == "branch" || cmd == "checkout" || cmd == "switch" || cmd == "merge" {
         let name_pair = git_word(tail)
+        if !tail.starts_with("\"") && !tail.starts_with("'") {
+            let ref=name_pair.0
+            if ref.is_empty() || !entity_word(ref.byte(0)) || ref.ends_with(".") || ref.ends_with("/") { return false }
+            for k in 0..ref.len() {
+                let c=ref.byte(k)
+                if !entity_word(c) && c!='-' && c!='/' && c!='.' { return false }
+            }
+        }
         let name = decode_entities(name_pair.0,true)
         tail = name_pair.1.clone()
         if name.is_empty() { return false }
