@@ -1,0 +1,37 @@
+namespace siren
+
+test "sankey CSV preserves doubled quotes and rejects malformed rows" {
+    let text = "sankey-beta\nA,\"B, \"\"C\"\"\",42"
+    let out = render_sankey(preprocess(text))
+    assert out.contains("B, &quot;C&quot;")
+    for row in ["a,b", "a,b,NaN", "a,\"b,2", "a,b,1,2", "a,a,1"] {
+        assert render_sankey(preprocess("sankey\n$row")).is_empty()
+    }
+}
+
+test "sankey topological order rejects a back edge" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(14)+1
+    let src = "sankey"
+    for i in 0..n { src.push("\nN$i,N${i+1},${t.pick(100)}") }
+    let .Some(g) = sankey_parse(preprocess(src)) else { assert false; return }
+    assert sankey_columns(mut g)
+    assert g.columns.len() == n+1
+    for link in g.links { assert g.nodes[link.a].layer < g.nodes[link.b].layer }
+    let loopback = t.pick(n)
+    assert render_sankey(preprocess("$src\nN$n,N$loopback,1")).is_empty()
+}
+
+test "sankey assigns every output band a distinct interval" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(12)+1
+    let src = "sankey"
+    for i in 0..n { src.push("\nStart,N$i,${t.pick(100)+1}") }
+    let .Some(g) = sankey_parse(preprocess(src)) else { assert false; return }
+    assert sankey_layout(mut g)
+    let end: f64 = 0.0
+    for k in g.outputs[0] {
+        let e = g.links[k]
+        assert (e.start - e.thickness/2.0 - end).abs() < 1.0e-7
+        end += e.thickness
+    }
+    assert (end-g.nodes[0].height).abs() < 1.0e-7
+}

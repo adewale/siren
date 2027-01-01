@@ -1,0 +1,152 @@
+namespace siren
+
+// Pele src/diagrams/sankey/render.ts. Headless SVG without an ID prefix
+// uses source colors as the gradient fallback.
+@derive(Copy)
+priv struct SankeyLabel { x: f64, y: f64, width: f64, after: bool }
+@derive(Copy)
+priv struct SankeyArea { x0: f64, y0: f64, x1: f64, y1: f64 }
+
+priv fn sankey_collision(labels: Vec<SankeyLabel>, i: u64, probe: SankeyLabel, size: f64) -> bool {
+    for j in 0..labels.len() {
+        let other = labels[j]
+        if i != j && (other.y-probe.y).abs() < size*1.5 &&
+            probe.x < other.x+other.width+6.0 && probe.x+probe.width > other.x-6.0 { return true }
+    }
+    false
+}
+
+priv fn sankey_dist(n: SankeyNode, y: f64) -> f64 {
+    std.f64.max(0.0,std.f64.max(n.y-y,y-n.y-n.height))
+}
+
+priv fn sankey_free(g: Sankey, i: u64, p: SankeyLabel, area: SankeyArea) -> bool {
+    let top = p.y-g.size*0.75
+    let bottom = p.y+g.size*0.75
+    if p.x < area.x0 || p.x+p.width > area.x1 || top < area.y0 || bottom > area.y1 { return false }
+    let node = g.nodes[i]
+    for j in 0..g.nodes.len() {
+        if i == j { continue }
+        let b = g.nodes[j]
+        if p.x < b.x+g.bar+6.0 && p.x+p.width > b.x-6.0 && top < b.y+b.height && bottom > b.y { return false }
+        if node.x == b.x && sankey_dist(b,p.y) <= sankey_dist(node,p.y) { return false }
+    }
+    true
+}
+
+priv fn sankey_place(g: Sankey, mut labels: Vec<SankeyLabel>, i: u64, area: SankeyArea) {
+    let label = labels[i]
+    if !sankey_collision(labels,i,label,g.size) { return }
+    let node = g.nodes[i]
+    for dy in [0.0f64, -g.size*1.5, g.size*1.5] {
+        for after in [label.after,!label.after] {
+            let x = if after { node.x+g.bar+6.0 } else { node.x-6.0-label.width }
+            let pos = SankeyLabel { x, y: label.y+dy, after, width: label.width }
+            if sankey_collision(labels,i,pos,g.size) || !sankey_free(g,i,pos,area) { continue }
+            labels[i] = pos
+            return
+        }
+    }
+}
+
+priv fn sankey_fill(color: str) -> str {
+    if color.starts_with("#") && chart_hex(color[1..]) { return " style=\"fill:$color;\"" }
+    ""
+}
+
+priv fn sankey_path(g: Sankey, e: SankeyLink, paint: str, value: str) -> str {
+    let a = g.nodes[e.a]
+    let b = g.nodes[e.b]
+    let half = std.f64.max(e.thickness,1.0)/2.0
+    let x0 = num(a.x+g.bar)
+    let x1 = num(b.x)
+    let mid = num((a.x+g.bar+b.x)/2.0)
+    let ya = num(a.y+e.start-half)
+    let yb = num(b.y+e.end-half)
+    let yc = num(b.y+e.end+half)
+    let yd = num(a.y+e.start+half)
+    let d = "M$x0,${ya}C$mid,$ya $mid,$yb $x1,${yb}L$x1,${yc}C$mid,$yc $mid,$yd $x0,${yd}Z"
+    let from = esc(g.ids[e.a])
+    let to = esc(g.ids[e.b])
+    let path = "<path class=\"pele-sankey-link\" data-id=\"$from-&gt;$to\" d=\"$d\" $paint>"
+    "$path<title>$from → $to: $value</title></path>"
+}
+
+pub fn render_sankey(source: Source) -> str {
+    let .Some(g) = sankey_parse(source) else { return "" }
+    if !sankey_layout(mut g) { return "" }
+    let custom = chart_options(source.front,"nodeColors")
+    let prefix = esc(g.opts.get("prefix") ?? "")
+    let suffix = esc(g.opts.get("suffix") ?? "")
+    let outlined = (g.opts.get("labelStyle") ?? "") == "outlined"
+    let link_color = g.opts.get("linkColor") ?? ""
+    let fixed = sankey_fill(link_color)
+    let central = 0u64
+    let most: f64 = 0.0
+    for node in g.nodes {
+        if node.value > most { central = node.layer; most = node.value }
+    }
+    let bounds = SankeyArea { x0: 0.0,y0: 0.0,x1: g.width,y1: g.height }
+    let labels: Vec<SankeyLabel> = []
+    let nodes = ""
+    for i in 0..g.nodes.len() {
+        let node = g.nodes[i]
+        let id = g.ids[i]
+        let label = id.clone()
+        if g.show { label.push(" ${g.opts.get("prefix") ?? ""}${num(node.value)}${g.opts.get("suffix") ?? ""}") }
+        let width = measure(label,g.size,false)
+        let after = if outlined { node.layer >= central } else { node.x < g.width/2.0 }
+        let x = if after { node.x+g.bar+6.0 } else { node.x-6.0-width }
+        let y = sankey_center(node)
+        bounds.x0 = std.f64.min(bounds.x0,x)
+        bounds.x1 = std.f64.max(bounds.x1,x+width)
+        bounds.y0 = std.f64.min(bounds.y0,y-g.size*0.75)
+        bounds.y1 = std.f64.max(bounds.y1,y+g.size*0.75)
+        labels.push(SankeyLabel { x,y,width,after })
+        let h = std.f64.max(node.height,1.0)
+        let style = sankey_fill(custom.get(id) ?? "")
+        nodes.push("<rect class=\"pele-sankey-node\" data-id=\"${esc(id)}\" x=\"${num(node.x)}\" y=\"${num(node.y)}\"")
+        nodes.push(" width=\"${num(g.bar)}\" height=\"${num(h)}\" rx=\"${num(std.f64.min(2.0,h/2.0))}\" fill=\"${chart_series(i)}\"$style/>")
+    }
+    let texts = ""
+    for i in 0..labels.len() {
+        if labels.len() <= 300 { sankey_place(g,mut labels,i,bounds) }
+        let label = labels[i]
+        let node = g.nodes[i]
+        let name = esc(g.ids[i])
+        let x = num(if label.after { node.x+g.bar+6.0 } else { node.x-6.0 })
+        let y = num(label.y+g.size*0.35)
+        let anchor = if label.after { "start" } else { "end" }
+        let position = "x=\"$x\" y=\"$y\" text-anchor=\"$anchor\""
+        let value = if g.show { "$prefix${num(node.value)}$suffix" } else { "" }
+        texts.push("<g class=\"pele-label\" data-id=\"$name\">")
+        if outlined {
+            let tail = if g.show { " $value" } else { "" }
+            texts.push("<text $position fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"3\" stroke-linejoin=\"round\">$name$tail</text>")
+        }
+        texts.push("<text $position>$name")
+        if g.show { texts.push(" <tspan class=\"pele-sankey-value\" fill=\"var(--_m)\">$value</tspan>") }
+        texts.push("</text></g>")
+        if texts.len() > 12000000 { return "" }
+    }
+    let links = ""
+    for edge in g.links {
+        let i = if link_color == "target" { edge.b } else { edge.a }
+        let style = if fixed.is_empty() { sankey_fill(custom.get(g.ids[i]) ?? "") } else { fixed }
+        let paint = "fill=\"${chart_series(i)}\"$style"
+        links.push(sankey_path(g,edge,paint,"$prefix${num(edge.value)}$suffix"))
+        if links.len() > 12000000 { return "" }
+    }
+    let title_h: f64 = if source.title.is_empty() { 0.0 } else { 36.0 }
+    let inner = std.f64.max(bounds.x1-bounds.x0,measure(source.title,16.0,true))
+    let ox = num(8.0-bounds.x0+(inner-(bounds.x1-bounds.x0))/2.0)
+    let oy = num(8.0+title_h-bounds.y0)
+    let width = (inner+16.0).ceil().to_u64()
+    let height = (bounds.y1-bounds.y0+title_h+16.0).ceil().to_u64()
+    let body = chart_title(source.title,width.to_f64()/2.0,20.0,16.0)
+    body.push("<g transform=\"translate($ox,$oy)\">")
+    body.push("<g class=\"pele-sankey-links\" fill-opacity=\"0.4\">$links</g>")
+    body.push("<g class=\"pele-sankey-nodes\">$nodes</g>")
+    body.push("<g class=\"pele-labels\" font-size=\"${num(g.size)}\">$texts</g></g>")
+    svg("sankey",width,height,body)
+}

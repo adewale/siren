@@ -1,0 +1,111 @@
+namespace siren
+
+// Pele src/diagrams/sankey/{lexer,parser,db}.ts.
+priv struct SankeyNode {
+    depth: u64 = 0, reach: u64 = 0, layer: u64 = 0,
+    value: f64 = 0.0, flow: f64 = 0.0, x: f64 = 0.0, y: f64 = 0.0,
+    height: f64 = 0.0, margin: f64 = 0.0,
+}
+@derive(Copy)
+priv struct SankeyLink {
+    a: u64, b: u64, value: f64,
+    thickness: f64 = 0.0, start: f64 = 0.0, end: f64 = 0.0,
+}
+priv struct Sankey {
+    ids: Vec<str>, nodes: Vec<SankeyNode>, links: Vec<SankeyLink>,
+    inputs: Vec<Vec<u64>>, outputs: Vec<Vec<u64>>, columns: Vec<Vec<u64>>,
+    opts: Map<str,str>, width: f64, height: f64, bar: f64, gap: f64, show: bool,
+    size: f64 = 14.0, unit: f64 = 0.0,
+}
+
+priv fn sankey_id(mut ids: Map<str,u64>, name: str) -> u64 {
+    if ids.lookup(name) is .Some(index) { return index }
+    let idx = ids.len()
+    ids.insert(name.clone(),idx)
+    idx
+}
+
+priv fn sankey_record(mut g: Sankey, mut ids: Map<str,u64>, row: Vec<str>) -> bool {
+    if row.len() != 3 { return false }
+    let value = std.num.parse_f64(row[2]) ?? std.f64.NAN
+    if !value.is_finite() { return false }
+    let a = sankey_id(mut ids,row[0])
+    let b = sankey_id(mut ids,row[1])
+    if a == b { return false }
+    g.links.push(SankeyLink { a,b,value: std.f64.max(0.0,value) })
+    true
+}
+
+priv fn sankey_csv(mut g: Sankey, text: str) -> bool {
+    let ids: Map<str,u64> = Map.new()
+    let row: Vec<str> = []
+    let start = 0u64
+    let quoted = false
+    let closed = false
+    let i = 0u64
+    while i <= text.len() {
+        let ch = if i == text.len() { '\n' } else { text.byte(i) }
+        if quoted {
+            if ch == '"' {
+                if i+1 < text.len() && text.byte(i+1) == '"' { i += 1 }
+                else { quoted = false; closed = true }
+            }
+        } else if ch == '\n' || ch == ',' {
+            let field = text[start..i].trim()
+            if field.is_empty() && ch == '\n' && row.is_empty() { i += 1; start = i; continue }
+            if field.is_empty() || row.len() == 3 { return false }
+            if closed {
+                if field.len() <= 2 || !field.starts_with("\"") || !field.ends_with("\"") { return false }
+                row.push(unquote(field).trim().replace("\"\"","\""))
+            } else { row.push(move field) }
+            if ch == '\n' {
+                if !sankey_record(mut g,mut ids,row) { return false }
+                row.clear()
+            }
+            start = i+1
+            closed = false
+        } else if ch == '"' {
+            if closed || !text[start..i].trim().is_empty() { return false }
+            quoted = true
+        } else if closed && ch != ' ' && ch != '\t' { return false }
+        i += 1
+    }
+    if quoted || g.links.is_empty() { return false }
+    for id in ids.keys_view() {
+        g.ids.push(id.clone())
+        g.nodes.push(SankeyNode {})
+        g.inputs.push([])
+        g.outputs.push([])
+    }
+    let largest: f64 = 0.0
+    for k in 0..g.links.len() {
+        let edge = g.links[k]
+        largest = std.f64.max(largest,edge.value)
+        g.inputs[edge.b].push(k)
+        g.outputs[edge.a].push(k)
+    }
+    if largest > 0.0 { g.unit = 1.0/largest }
+    g.unit.is_finite()
+}
+
+priv fn sankey_parse(source: Source) -> Option<Sankey> {
+    let split = source.text.find("\n") ?? source.text.len()
+    if split == source.text.len() { return .None }
+    let name = source.text[..split].trim()
+    if name != "sankey" && name != "sankey-beta" { return .None }
+    let opts = chart_options(source.front,"sankey")
+    let width = chart_length(opts,"width",600.0,10000.0)
+    let height = chart_length(opts,"height",400.0,10000.0)
+    let bar = chart_length(opts,"nodeWidth",10.0,200.0)
+    if width < 1.0 { width = 600.0 }
+    if height < 1.0 { height = 400.0 }
+    if bar < 1.0 { bar = 10.0 }
+    let show = (opts.get("showValues") ?? "") != "false"
+    let gap = chart_length(opts,"nodePadding",12.0,200.0) + (if show { 15.0 } else { 0.0 })
+    let g = Sankey {
+        ids: [], nodes: [], links: [], inputs: [], outputs: [], columns: [],
+        opts, width, height, bar: std.f64.min(width,bar), gap, show,
+    }
+    if !sankey_csv(mut g,source.text[split+1..]) { return .None }
+    .Some(move g)
+}

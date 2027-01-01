@@ -1,0 +1,203 @@
+namespace siren
+
+// Pele src/diagrams/sankey/layout.ts. A topological sweep computes distance
+// from sources. Its reverse gives distance to sinks for right alignment.
+priv fn sankey_columns(mut g: Sankey) -> bool {
+    let order: Vec<u64> = []
+    let pending: Vec<u64> = []
+    let n = g.nodes.len()
+    for i in 0..n {
+        pending.push(g.inputs[i].len())
+        if pending[i] == 0 { order.push(i) }
+    }
+    let layers = 1u64
+    for k in 0..n {
+        if k >= order.len() { return false }
+        let i = order[k]
+        let depth = g.nodes[i].depth+1
+        layers = std.num.max(layers,depth)
+        for edge in g.outputs[i] {
+            let j = g.links[edge].b
+            if g.nodes[j].depth < depth { g.nodes[j].depth = depth }
+            pending[j] -= 1
+            if pending[j] == 0 { order.push(j) }
+        }
+    }
+    for k in 0..n {
+        let i = order[n-1-k]
+        for edge in g.outputs[i] {
+            let reach = 1 + g.nodes[g.links[edge].b].reach
+            if g.nodes[i].reach < reach { g.nodes[i].reach = reach }
+        }
+    }
+    for k in 0..layers { g.columns.push([]) }
+    let alignment = g.opts.get("nodeAlignment") ?? "justify"
+    let step = (g.width-g.bar)/(layers-1).to_f64()
+    for i in 0..n {
+        let node = g.nodes[i].clone()
+        node.layer = node.depth
+        if alignment == "right" { node.layer = layers-1-node.reach }
+        else if alignment == "center" {
+            if g.inputs[i].is_empty() && !g.outputs[i].is_empty() {
+                node.layer = layers
+                for edge in g.outputs[i] {
+                    node.layer = std.num.min(node.layer,g.nodes[g.links[edge].b].depth-1)
+                }
+            }
+        } else if alignment != "left" && g.outputs[i].is_empty() { node.layer = layers-1 }
+        node.x = node.layer.to_f64()*step
+        for outgoing in [false,true] {
+            let flow: f64 = 0.0
+            let total: f64 = 0.0
+            let list = if outgoing { g.outputs[i] } else { g.inputs[i] }
+            for edge in list {
+                let v = g.links[edge].value
+                total += v
+                flow += v*g.unit
+            }
+            node.flow = std.f64.max(node.flow,flow)
+            node.value = std.f64.max(node.value,total)
+        }
+        g.columns[node.layer].push(i)
+        g.nodes[i] = move node
+    }
+    true
+}
+
+priv fn sankey_fits(g: Sankey, scale: f64, claim: f64) -> bool {
+    for col in g.columns {
+        let extent = (col.len().to_f64()-1.0)*g.gap
+        for i in col { extent += std.f64.max(g.nodes[i].flow*scale,claim) }
+        if extent > g.height+1.0e-6 { return false }
+    }
+    true
+}
+
+priv fn sankey_size(mut g: Sankey) {
+    let tallest = 1u64
+    for col in g.columns { tallest = std.num.max(tallest,col.len()) }
+    if tallest > 1 { g.gap = std.f64.min(g.gap,g.height/(tallest-1).to_f64()) }
+    g.size = (g.height/tallest.to_f64()/1.8).round().clamp(10.0,14.0)
+    let scale = std.f64.INFINITY
+    for col in g.columns {
+        let sum: f64 = 0.0
+        for i in col { sum += g.nodes[i].flow }
+        if sum > 0.0 {
+            scale = std.f64.min(scale,(g.height-(col.len().to_f64()-1.0)*g.gap)/sum)
+        }
+    }
+    if !scale.is_finite() || scale < 0.0 { scale = 0.0 }
+    let claim = std.f64.max(0.0,g.size*1.15-g.gap)
+    if claim > 0.0 && !sankey_fits(g,scale,claim) {
+        if sankey_fits(g,0.0,claim) {
+            let low: f64 = 0.0
+            for k in 0..40u64 {
+                let mid = (low+scale)/2.0
+                if sankey_fits(g,mid,claim) { low = mid } else { scale = mid }
+            }
+            scale = low
+        } else { claim = 0.0 }
+    }
+    for edge in mut g.links { edge.thickness = edge.value*g.unit*scale }
+    for col in g.columns {
+        let y: f64 = 0.0
+        for i in col {
+            let h = g.nodes[i].flow*scale
+            let margin = std.f64.max(0.0,claim-h)/2.0
+            g.nodes[i].height = h
+            g.nodes[i].margin = margin
+            g.nodes[i].y = y+margin
+            y += h + 2.0*margin + g.gap
+        }
+        let spare = (g.height-y+g.gap)/(col.len()+1).to_f64()
+        for k in 0..col.len() { g.nodes[col[k]].y += spare*(k+1).to_f64() }
+    }
+}
+
+priv fn sankey_center(node: SankeyNode) -> f64 { node.y+node.height/2.0 }
+
+priv fn sankey_compare(a: u64,b: u64,ya: f64,yb: f64) -> Ordering {
+    if ya < yb || (ya == yb && a < b) { .Less }
+    else if ya > yb || (ya == yb && a > b) { .Greater }
+    else { .Equal }
+}
+
+priv fn sankey_stack(mut g: Sankey, i: u64, incoming: bool) {
+    let list = if incoming { std.mem.take(mut g.inputs[i]) } else { std.mem.take(mut g.outputs[i]) }
+    if list.len() > 1 {
+        list.sort_by { a,b =>
+            let u = if incoming { g.links[a].a } else { g.links[a].b }
+            let v = if incoming { g.links[b].a } else { g.links[b].b }
+            sankey_compare(a,b,sankey_center(g.nodes[u]),sankey_center(g.nodes[v]))
+        }
+    }
+    let y: f64 = 0.0
+    for k in list {
+        let delta = g.links[k].thickness
+        if incoming { g.links[k].end = y+delta/2.0 } else { g.links[k].start = y+delta/2.0 }
+        y += delta
+    }
+    if incoming { g.inputs[i] = move list } else { g.outputs[i] = move list }
+}
+
+priv fn sankey_settle(mut g: Sankey, layer: u64, pull: f64, forward: bool) {
+    let col = std.mem.take(mut g.columns[layer])
+    for i in col {
+        sankey_stack(mut g,i,forward)
+        let list = if forward { g.inputs[i] } else { g.outputs[i] }
+        if list.is_empty() { continue }
+        let weighted: f64 = 0.0
+        let weight: f64 = 0.0
+        let plain: f64 = 0.0
+        for k in list {
+            let link = g.links[k]
+            let partner = if forward { g.nodes[link.a] } else { g.nodes[link.b] }
+            let level = if forward { partner.y+link.start-link.end } else { partner.y+link.end-link.start }
+            weighted += level*link.thickness
+            weight += link.thickness
+            plain += sankey_center(partner)-g.nodes[i].height/2.0
+        }
+        let goal = if weight > 0.0 { weighted/weight } else { plain/list.len().to_f64() }
+        let delta = (goal-g.nodes[i].y)*pull
+        g.nodes[i].y += delta
+    }
+    if col.len() > 1 {
+        col.sort_by { a,b => sankey_compare(a,b,sankey_center(g.nodes[a]),sankey_center(g.nodes[b])) }
+    }
+    let y: f64 = 0.0
+    for i in col {
+        let n = g.nodes[i]
+        if n.y-n.margin < y { g.nodes[i].y = y+n.margin }
+        y = g.nodes[i].y+n.height+n.margin+g.gap
+    }
+    y = g.height
+    for k in 0..col.len() {
+        let i = col[col.len()-k-1]
+        let n = g.nodes[i]
+        if n.y+n.height+n.margin > y { g.nodes[i].y = y-n.height-n.margin }
+        y = g.nodes[i].y-n.margin-g.gap
+    }
+    g.columns[layer] = move col
+}
+
+priv fn sankey_stack_all(mut g: Sankey) {
+    for i in 0..g.nodes.len() {
+        sankey_stack(mut g,i,false)
+        sankey_stack(mut g,i,true)
+    }
+}
+
+priv fn sankey_layout(mut g: Sankey) -> bool {
+    if !sankey_columns(mut g) { return false }
+    sankey_size(mut g)
+    sankey_stack_all(mut g)
+    let layers = g.columns.len()
+    for k in 0..6u64 {
+        let pull = std.f64.pow(0.99,k.to_f64())
+        for l in 1..layers { sankey_settle(mut g,layers-l-1,pull,false) }
+        sankey_stack_all(mut g)
+        for l in 1..layers { sankey_settle(mut g,l,pull,true) }
+        sankey_stack_all(mut g)
+    }
+    true
+}
