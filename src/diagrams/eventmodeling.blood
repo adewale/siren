@@ -1,7 +1,7 @@
 namespace siren
 
 priv struct EmBox {
-    id: str, kind: str, name: str, lane: u64, reset: bool, data: str
+    id: str, kind: str, name: str, lane: u64, reset: bool, data: Vec<str>
     x: f64, y: f64 = 0.0, w: f64, h: f64
 }
 priv struct EmLane {
@@ -29,49 +29,74 @@ priv fn em_edge(a: EmBox,b: EmBox) -> str {
     "<g class=\"pele-edge\" data-id=\"${esc(a.id)}-${esc(b.id)}\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/><path class=\"pele-marker\" d=\"$arrow\" fill=\"var(--_l)\" stroke=\"none\"/></g>"
 }
 
-pub fn render_eventmodeling(source: Source) -> str {
-    let .Some(rows) = chart_rows(source.text,"eventmodeling") else { return "" }
-    let data = Map.new<str,str>()
-    let entities = Vec.new<str>()
-    let key = ""
-    let block = ""
-    for line in rows.fields {
-        if !key.is_empty() {
-            if line == "{" && block.is_empty() { continue }
-            if line == "}" {
-                if !data.contains(key) { data.insert(key.clone(),block.clone()) }
-                key = ""
-                block = ""
-            } else {
-                if !block.is_empty() { block.push("\n") }
-                block.push(line)
+// Payloads use fixed character columns, preserving indentation and
+// blank lines. Split on code point boundaries, never UTF-8 byte counts.
+priv fn em_wrap(raw:str,columns:u64) -> Vec<str> {
+    let rows=Vec.new<str>()
+    for line in decode_entities(raw,true).split("\n") {
+        let start=0u64
+        let count=0u64
+        let i=0u64
+        while i<line.len() {
+            if count==columns {
+                rows.push(line[start..i].clone())
+                start=i
+                count=0
             }
-        } else if line.starts_with("data ") {
-            let end = line.find("{") ?? line.len()
-            key = line[5..end].trim().clone()
-        } else { entities.push(line.clone()) }
+            i+=std.text.decode_char(line,i).len
+            count+=1
+        }
+        rows.push(line[start..].clone())
     }
-    if !key.is_empty() || entities.is_empty() || entities.len()>1000 { return "" }
+    move rows
+}
+
+priv fn em_lines(rows:Vec<str>,x:f64,y:f64,step:f64,attrs:str) -> str {
+    let body=""
+    for i in 0..rows.len() {
+        if rows[i].is_empty() { continue }
+        body.push("<tspan x=\"${num(x)}\" y=\"${num(y+i.to_f64()*step)}\">${esc(rows[i])}</tspan>")
+    }
+    if body.is_empty() { return "" }
+    "<text$attrs xml:space=\"preserve\">$body</text>"
+}
+
+priv fn em_card(note:EmCard,names:Map<str,str>,mut width:f64,mut y:f64) -> str {
+    let kind=if note.spec { "specification" } else { "note" }
+    let heading=if note.spec { "Given / When / Then" } else { "Note" }
+    let name=names.lookup(note.frame) ?? ""
+    let suffix=if name.is_empty() { "" } else { " $name" }
+    let label=card_lines("$heading · ${note.frame}$suffix",13.0,true,4000.0)
+    let rows=em_wrap(note.text,80)
+    let w=label.width
+    for line in rows { w=std.f64.max(w,measure(line,13.0,false)) }
+    w+=24.0
+    let h=20.0+label.h+20.0*rows.len().to_f64()
+    let body="<g class=\"pele-em-$kind\" data-id=\"${esc(note.frame)}\">"
+    body.push(card_rect(8.0,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
+    body.push(card_text(label,20.0+label.width/2.0,y+10.0+label.h/2.0," font-size=\"13\" font-weight=\"var(--_hw)\""))
+    body.push(em_lines(rows,20.0,y+24.55+label.h,20.0," font-size=\"13\""))
+    body.push("</g>")
+    y+=h+8.0
+    width=std.f64.max(width,w)
+    move body
+}
+
+pub fn render_eventmodeling(source: Source) -> str {
+    let .Some(model)=em_parse(source) else { return "" }
+    let names=Map.new<str,str>()
     let bands = Vec.new<EmLane>()
     let boxes = Vec.new<EmBox>()
-    let ids = Set.new<str>()
     let links = Vec.new<(u64,u64)>()
     let label_width = 0.0
     let right = 0.0
     let data_length = 0u64
-    for line in entities {
-        let frame = chart_single(line).split(" ")
-        if frame.len()<4 || !ids.insert(frame[1].clone()) { return "" }
-        let reset = frame[0]=="rf" || frame[0]=="resetframe"
-        if !reset && frame[0]!="tf" && frame[0]!="timeframe" { return "" }
-        let kind = match frame[2] {
-            "ui" => "ui", "cmd" | "command" => "command", "evt" | "event" => "event",
-            "rmo" | "readmodel" => "readmodel", "pcr" | "processor" => "processor", _ => ""
-        }
-        if kind.is_empty() { return "" }
+    for frame in model.frames {
+        let kind=frame.kind
+        let reset=frame.reset
         let group = match kind { "ui" | "processor" => 0u64, "event" => 2, _ => 1 }
-        let parts = frame[3].split(".")
-        let name = if parts.len()==2 { parts[1].clone() } else { frame[3].clone() }
+        let parts = frame.name.split(".")
+        let name = if parts.len()==2 { parts[1].clone() } else { frame.name.clone() }
         let groups = ["UI/Automation","Command/Read Model","Events"]
         let prefixes = ["UI/A: ","C/RM: ","Stream: "]
         let label = if parts.len()==2 { "${prefixes[group]}${parts[0]}" } else { groups[group].clone() }
@@ -82,29 +107,17 @@ pub fn render_eventmodeling(source: Source) -> str {
             label_width = std.f64.max(label_width,measure(label,13.0,true)+24.0)
             bands.push(EmLane { name: label.clone(), rank })
         }
-        let details = ""
-        let open = line.find("{") ?? line.len()
-        let close = line.find("}") ?? line.len()
-        if open < line.len() {
-            if close <= open || close == line.len() { return "" }
-            details = line[open+1..close].trim().clone()
-        } else {
-            for token in frame {
-                if token.starts_with("[[") && token.ends_with("]]") {
-                    details = (data.get(token[2..token.len()-2]) ?? "").clone()
-                }
-            }
-        }
-        data_length += details.len()
-        if data_length > 200000 { return "" }
-        let w = std.f64.max(96.0,measure(name,14.0,true)+24.0)
-        let h: f64 = 41.0
-        if !details.is_empty() {
-            h += 6.0
-            for part in details.lines() {
-                h += 17.0
-                w = std.f64.max(w,styled_width(part,12.0,4)+24.0)
-            }
+        names.insert(frame.id.clone(),name.clone())
+        let payload=model.data.lookup(frame.reference) ?? frame.payload.clone()
+        data_length+=payload.len()
+        if data_length>200000 { return "" }
+        let w=std.f64.max(96.0,measure(name,14.0,true)+24.0)
+        let h=41.0
+        let details=Vec.new<str>()
+        if !payload.is_empty() {
+            details=em_wrap(payload,48)
+            h+=6.0+17.0*details.len().to_f64()
+            for part in details { w=std.f64.max(w,styled_width(part,12.0,4)+24.0) }
         }
         let index = boxes.len()
         let x = bands[lane].right+16.0
@@ -112,28 +125,24 @@ pub fn render_eventmodeling(source: Source) -> str {
             let prev = boxes[index-1]
             if prev.lane != lane { x = std.f64.max(x,prev.x+std.f64.max(prev.w/2.0,prev.w-80.0)) }
         }
-        let refs = line.split("->>")
-        if refs.len()>1 {
-            let wanted = Set.new<str>()
-            for r in 1..refs.len() { let id = refs[r].trim().split(" ")
-                if !id.is_empty() { let _ = wanted.insert(id[0].clone()) } }
-            for j in 0..index { if wanted.contains(boxes[j].id) { links.push((j,index)) } }
+        if !frame.sources.is_empty() {
+            for j in 0..index {
+                if frame.sources.contains(boxes[j].id) { links.push((j,index)) }
+            }
         } else if !reset {
             for j in 0..index {
                 if boxes[index-1-j].lane != lane { links.push((index-1-j,index)); break }
             }
         }
-        boxes.push(EmBox { id: frame[1].clone(), kind: kind.clone(), name: name.clone(), lane, reset, data: move details, x,w,h })
+        boxes.push(EmBox { id: frame.id.clone(), kind: kind.clone(), name: name.clone(), lane, reset, data: move details, x,w,h })
         bands[lane].h = std.f64.max(bands[lane].h,h+24.0)
         bands[lane].right = x+w
         right = std.f64.max(right,x+w)
     }
-    let width = label_width+right+12.0
-    let heading = card_lines(if rows.title.is_empty() {source.title} else {rows.title},16.0,true,4000.0)
-    let w = std.f64.max(width,heading.width).ceil().to_u64()+16
-    let body = chart_accessible(rows.acc_title,rows.description)
-    body.push(card_heading(heading,w.to_f64()-16.0))
-    let y: f64 = if heading.h>0.0 { 20.0+heading.h } else { 8.0 }
+    let width=if bands.is_empty() { 0.0 } else { label_width+right+12.0 }
+    let heading=card_lines(model.title,16.0,true,4000.0)
+    let body=""
+    let y=if heading.h>0.0 { 20.0+heading.h } else { 8.0 }
     for rank in 0..6u64 {
         for lane in mut bands {
             if lane.rank != rank { continue }
@@ -161,18 +170,17 @@ pub fn render_eventmodeling(source: Source) -> str {
             body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""))
         }
         body.push(card_text(card_lines(item.name,14.0,true,4000.0),item.x+item.w/2.0,item.y+20.5," class=\"pele-label\" font-size=\"14\" font-weight=\"var(--_hw)\""))
-        if !item.data.is_empty() {
-            body.push("<text class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"12\" xml:space=\"preserve\">")
-            let dy = item.y+49.7
-            for part in item.data.lines() {
-                body.push("<tspan x=\"${num(item.x+12.0)}\" y=\"${num(dy)}\">${esc(part)}</tspan>")
-                dy += 17.0
-            }
-            body.push("</text>")
-        }
+        body.push(em_lines(item.data,item.x+12.0,item.y+49.7,17.0," class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"12\""))
         body.push("</g>")
     }
-    svg("eventmodeling",w,y.ceil().to_u64(),body)
+    for note in model.notes { body.push(em_card(note,names,mut width,mut y)) }
+    for spec in model.specs { body.push(em_card(spec,names,mut width,mut y)) }
+    if bands.is_empty() && model.notes.is_empty() && model.specs.is_empty() { y+=8.0 }
+    let w=std.f64.max(width,heading.width).ceil().to_u64()+16
+    let content=chart_accessible(model.acc_title,model.description)
+    content.push(card_heading(heading,w.to_f64()-16.0))
+    content.push(body)
+    svg("eventmodeling",w,y.ceil().to_u64(),content)
 }
 
 test "explicit sources feed only later frames, duplicated IDs fail" (seed: u64, mut t: std.Tape) {
@@ -189,4 +197,32 @@ test "data references coexist with explicit relations" (seed:u64,mut t:std.Tape)
     let out=render_eventmodeling(preprocess("$text\n$body"))
     assert out.contains("data-id=\"0-1\"") && out.contains(">id: $n<")
     assert out==render_eventmodeling(preprocess("$text $body"))
+}
+
+test "eventmodeling resolves payload references after parsing frames" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let src="eventmodeling tf 1 cmd Request [[D]] {fallback}\ndata D {\n  saved: $n\n    extra: {x: 1}\n}\ndata D {\n  second\n}"
+    let doc=render_eventmodeling(preprocess(src))
+    assert doc.contains(">saved: $n<") && doc.contains(">  extra: {x: 1}<")
+    assert !doc.contains("fallback") && !doc.contains("second")
+    assert render_eventmodeling(preprocess(src.replace("[[D]]","[[Unknown]]"))).contains("fallback")
+}
+
+test "eventmodeling preserves token order and renders specifications after notes" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let block="gwt 1 given evt A cmd B when cmd C then evt D\nnote 1 {\n  input $n\n}"
+    let src="eventmodeling /* setup */ tf 1\nui Checkout tf 2 evt Done ->> 1\n$block"
+    let doc=render_eventmodeling(preprocess(src))
+    assert doc.contains("data-id=\"1-2\"") && doc.contains(">input $n<")
+    assert doc.contains(">Given  A, B<") && doc.contains(">When  C<") && doc.contains(">Then  D<")
+    assert (doc.find("pele-em-note") ?? doc.len()) < (doc.find("pele-em-specification") ?? 0)
+    assert render_eventmodeling(preprocess(src.replace("then evt D",""))).is_empty()
+}
+
+test "eventmodeling wraps data at Unicode character boundaries" (seed:u64,mut t:std.Tape) {
+    let n=2+t.pick(20)
+    let word=""
+    for i in 0..n { word.push("電") }
+    let parts=em_wrap("${word}🦕",n)
+    assert parts.len()==2 && parts[0]==word && parts[1]=="🦕"
 }

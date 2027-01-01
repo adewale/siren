@@ -1,0 +1,213 @@
+namespace siren
+
+// Pele src/diagrams/eventmodeling/{parser,model}.ts. Whitespace between
+// tokens has no meaning. Within data and notes it is payload.
+priv struct EmFrame {
+    id:str, name:str, kind:str, reset:bool
+    sources:Vec<str>=[], reference:str="", payload:str=""
+}
+priv struct EmCard { frame:str, text:str, spec:bool=false }
+priv struct EmModel {
+    title:str="", acc_title:str="", description:str=""
+    frames:Vec<EmFrame>=[], notes:Vec<EmCard>=[], specs:Vec<EmCard>=[]
+    data:Map<str,str>
+}
+
+priv fn em_tokens(s:str) -> Option<Vec<str>> {
+    let tokens=Vec.new<str>()
+    let i=0u64
+    while i<s.len() {
+        let c=s.byte(i)
+        if c<=32 { i+=1; continue }
+        if flow_at(s,i,"//") || flow_at(s,i,"%%") { i=s.find_from("\n",i) ?? s.len(); continue }
+        if flow_at(s,i,"/*") {
+            let end=s.find_from("*/",i+2) ?? s.len()
+            if end==s.len() { return .None }
+            i=end+2
+            continue
+        }
+        let start=i
+        if flow_at(s,i,"->>") { i+=3 }
+        else if flow_at(s,i,"[[") || flow_at(s,i,"]]") { i+=2 }
+        else if c==96 {
+            let end=s.find_from("`",i+1) ?? s.len()
+            if end==s.len() { return .None }
+            i=end+1
+        } else if c==123 || c==34 || c==39 {
+            let close=if c==123 { 125u8 } else { c }
+            let line=s.find_from("\n",i) ?? s.len()
+            if c==123 && line<s.len() && s[i+1..line].trim().is_empty() {
+                // Only an unindented closing brace ends the outer block.
+                // Nested object fields can contain their own braces.
+                let j=line
+                while true {
+                    let end=s.find_from("\n}",j) ?? s.len()
+                    if end==s.len() { return .None }
+                    if end+2==s.len() || s.byte(end+2)<=32 { i=end+2; break }
+                    j=end+2
+                }
+            } else {
+                // Inline values are greedy up to the last delimiter on
+                // their physical line, including nested JSON objects.
+                i=line
+                while i>start+1 && s.byte(i-1)!=close { i-=1 }
+                if i<=start+1 { return .None }
+            }
+        } else if entity_word(c) {
+            while i<s.len() && entity_word(s.byte(i)) { i+=1 }
+            let key=s[start..i].clone()
+            if key=="title" || key=="accTitle" || key=="accDescr" {
+                flow_spaces(s,mut i)
+                if key=="accDescr" && flow_at(s,i,"{") {
+                    let close=s.find_from("}",i+1) ?? s.len()
+                    if close==s.len() { return .None }
+                    tokens.push(key.clone())
+                    tokens.push(s[i+1..close].trim())
+                    i=close+1
+                    continue
+                }
+                if flow_at(s,i,":") { i+=1 }
+                let e=s.find_from("\n",i) ?? s.len()
+                tokens.push(key.clone())
+                tokens.push(chart_single(s[i..e].clone()))
+                i=e
+                continue
+            }
+        } else if c==46 { i+=1 }
+        else { return .None }
+        tokens.push(s[start..i].clone())
+    }
+    // Bounded lookahead for the longest optional suffix.
+    for k in 0..6u64 { tokens.push("") }
+    .Some(move tokens)
+}
+
+priv fn em_identifier(s:str) -> bool {
+    if s.is_empty() || !entity_word(s.byte(0)) { return false }
+    !(s.byte(0)>=48 && s.byte(0)<=57)
+}
+
+priv fn em_frame_id(s:str) -> bool {
+    if s.is_empty() || s.len()>3 { return false }
+    for c in s.chars() { if c<48 || c>57 { return false } }
+    true
+}
+
+priv fn em_name(tokens:Vec<str>,mut i:u64) -> Option<str> {
+    if !em_identifier(tokens[i]) { return .None }
+    let name=tokens[i].clone()
+    i+=1
+    while tokens[i]=="." {
+        if !em_identifier(tokens[i+1]) { return .None }
+        name.push(".")
+        name.push(tokens[i+1])
+        i+=2
+    }
+    .Some(move name)
+}
+
+priv fn em_kind(word:str) -> str {
+    match word {
+        "ui"=>"ui","cmd"|"command"=>"command","evt"|"event"=>"event",
+        "rmo"|"readmodel"=>"readmodel","pcr"|"processor"=>"processor",_=>""
+    }
+}
+
+priv fn em_payload(raw:str) -> str {
+    let lines=raw[1..raw.len()-1].clone().split("\n")
+    let low=0u64
+    let high=lines.len()
+    while low<high && lines[low].trim().is_empty() { low+=1 }
+    while high>low && lines[high-1].trim().is_empty() { high-=1 }
+    let indent=std.u64.MAX
+    for k in low..high {
+        if !lines[k].trim().is_empty() { indent=std.num.min(indent,lines[k].len()-lines[k].trim_start().len()) }
+    }
+    let out=""
+    for k in low..high {
+        if k>low { out.push("\n") }
+        if !lines[k].trim().is_empty() { out.push(lines[k][indent..].trim_end()) }
+    }
+    outline_id(out)
+}
+
+priv fn em_parse(source:Source) -> Option<EmModel> {
+    let .Some(tokens)=em_tokens(source.text) else { return .None }
+    if tokens[0]!="eventmodeling" { return .None }
+    let m=EmModel {title:source.title.clone(),data:Map.new<str,str>()}
+    let ids=Set.new<str>()
+    let i=1u64
+    while i+6<tokens.len() {
+        let op=tokens[i]
+        let id=tokens[i+1]
+        i+=2
+        if op=="title" { m.title=id.clone(); continue }
+        if op=="accTitle" { m.acc_title=id.clone(); continue }
+        if op=="accDescr" { m.description=id.clone(); continue }
+        if op=="entity" {
+            i-=1
+            let .Some(name)=em_name(tokens,mut i) else { return .None }
+            continue
+        }
+        if op=="data" || op=="note" {
+            if tokens[i].starts_with("`") { i+=1 }
+            if !tokens[i].starts_with("{") || !tokens[i].contains("\n") { return .None }
+            let body=em_payload(tokens[i])
+            i+=1
+            if op=="note" {
+                if !em_frame_id(id) { return .None }
+                m.notes.push(EmCard {frame:id.clone(),text:body})
+            } else {
+                if !em_identifier(id) { return .None }
+                if !m.data.contains(id) { m.data.insert(id.clone(),body.clone()) }
+            }
+            continue
+        }
+        if !em_frame_id(id) { return .None }
+        if op=="gwt" {
+            let text=""
+            for (keyword,heading) in [("given","Given"),("when","When"),("then","Then")] {
+                if keyword=="when" && tokens[i]!="when" { continue }
+                if tokens[i]!=keyword { return .None }
+                i+=1
+                if !text.is_empty() { text.push("\n") }
+                text.push("$heading  ")
+                let first=i
+                while !em_kind(tokens[i]).is_empty() {
+                    if !em_identifier(tokens[i+1]) { return .None }
+                    if i>first { text.push(", ") }
+                    text.push(tokens[i+1])
+                    i+=2
+                }
+                if first==i { return .None }
+            }
+            m.specs.push(EmCard {frame:id.clone(),text,spec:true})
+            continue
+        }
+        let reset=op=="rf" || op=="resetframe"
+        if !reset && op!="tf" && op!="timeframe" { return .None }
+        let kind=em_kind(tokens[i])
+        i+=1
+        if kind.is_empty() || !ids.insert(id.clone()) || m.frames.len()>=1000 { return .None }
+        let .Some(name)=em_name(tokens,mut i) else { return .None }
+        let frame=EmFrame {id:id.clone(),kind,name,reset}
+        while tokens[i]=="->>" {
+            if !em_frame_id(tokens[i+1]) { return .None }
+            frame.sources.push(tokens[i+1].clone())
+            i+=2
+        }
+        if tokens[i]=="[[" {
+            if !em_identifier(tokens[i+1]) || tokens[i+2]!="]]" { return .None }
+            frame.reference=tokens[i+1].clone()
+            i+=3
+        }
+        let typed=tokens[i].starts_with("`")
+        if typed { i+=1 }
+        if tokens[i].starts_with("{") || tokens[i].starts_with("\"") || tokens[i].starts_with("'") {
+            frame.payload=em_payload(tokens[i])
+            i+=1
+        } else if typed { return .None }
+        m.frames.push(move frame)
+    }
+    .Some(move m)
+}
