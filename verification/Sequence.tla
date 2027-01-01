@@ -1,62 +1,60 @@
 ---- MODULE Sequence ----
-\* seq_draw replays one event at a time in a single invocation.
+\* One group of declarations and its first following line message.
+\* db.ts validates the last IDs. render.ts places each actor independently.
 EXTENDS Naturals
 CONSTANTS Actors, GuardPending
-VARIABLES known, create, destroy, unresolvedCreates, unresolvedDestroys, phase
-vars == <<known, create, destroy, unresolvedCreates, unresolvedDestroys, phase>>
+VARIABLES created, top, create, declared, pending, destroy, ends, born, crosses, resolved
+vars == <<created, top, create, declared, pending, destroy, ends, born, crosses, resolved>>
+
 Init ==
-  /\ known = {}
-  /\ create = 0 /\ destroy = 0
-  /\ unresolvedCreates = {} /\ unresolvedDestroys = {}
-  /\ phase = "drawing"
+  /\ created = {} /\ top = {} /\ create = 0
+  /\ declared = {} /\ pending = {} /\ destroy = 0
+  /\ ends = {} /\ born = {} /\ crosses = {} /\ resolved = FALSE
 
-\* seq_participant allows only fresh create IDs. seq_draw queues the slot.
+\* Superseded creations become ordinary participants at the top.
 Create(a) ==
-  /\ a \notin known
-  /\ ~GuardPending \/ create = 0
+  /\ a \notin created
+  /\ created' = created \cup {a}
+  /\ top' = top \cup ({create} \ {0})
   /\ create' = a
-  /\ unresolvedCreates' = unresolvedCreates \cup {a}
-  /\ known' = known \cup {a}
-  /\ UNCHANGED <<destroy, unresolvedDestroys, phase>>
+  /\ UNCHANGED <<declared, pending, destroy, ends, born, crosses, resolved>>
 
-\* seq_statement interns the ID. seq_draw queues the destruction slot.
+\* The negative control remembers only the most recent destroy.
 Destroy(a) ==
-  /\ ~GuardPending \/ destroy = 0
+  /\ declared' = declared \cup {a}
+  /\ pending' = IF GuardPending THEN pending \cup {a} ELSE {a}
   /\ destroy' = a
-  /\ unresolvedDestroys' = unresolvedDestroys \cup {a}
-  /\ known' = known \cup {a}
-  /\ UNCHANGED <<create, unresolvedCreates, phase>>
+  /\ UNCHANGED <<created, top, create, ends, born, crosses, resolved>>
 
-\* seq_draw accepts a message only if the recipient is the created actor,
-\* and the destroyed actor is an endpoint. Rejected events do not emit SVG.
 Message(a,b) ==
-  /\ create = 0 \/ (create = b /\ a # b)
-  /\ destroy = 0 \/ destroy \in {a,b}
-  /\ known' = known \cup {a,b}
-  /\ unresolvedCreates' = unresolvedCreates \ {b}
-  /\ unresolvedDestroys' = unresolvedDestroys \ {a,b}
-  /\ create' = 0 /\ destroy' = 0
-  /\ UNCHANGED phase
+  /\ IF create # 0 THEN create = b ELSE destroy \in {0,a,b}
+  /\ ends' = {a,b}
+  /\ born' = IF create = b THEN {b} ELSE {}
+  /\ crosses' = (IF a \in pending THEN {a} ELSE {}) \cup
+                (IF b \in pending THEN {b} ELSE {})
+  /\ resolved' = TRUE
+  /\ UNCHANGED <<created, top, create, declared, pending, destroy>>
 
-\* seq_draw final guard before serialization.
+\* With no following line, every participant starts at the top.
 Finish ==
-  /\ create = 0 /\ destroy = 0
-  /\ phase' = "rendered"
-  /\ UNCHANGED <<known, create, destroy, unresolvedCreates, unresolvedDestroys>>
+  /\ top' = top \cup ({create} \ {0})
+  /\ resolved' = TRUE
+  /\ UNCHANGED <<created, create, declared, pending, destroy, ends, born, crosses>>
 
 Next ==
-  /\ phase = "drawing"
+  /\ ~resolved
   /\ (\/ \E a \in Actors : Create(a) \/ Destroy(a)
       \/ \E a,b \in Actors : Message(a,b)
       \/ Finish)
 
 TypeOK ==
-  /\ known \subseteq Actors
-  /\ create \in known \cup {0} /\ destroy \in known \cup {0}
-  /\ unresolvedCreates \subseteq known /\ unresolvedDestroys \subseteq known
-  /\ phase \in {"drawing","rendered"}
-NoLostDeclaration ==
-  /\ unresolvedCreates = ({create} \ {0})
-  /\ unresolvedDestroys = ({destroy} \ {0})
-Complete == phase = "rendered" => unresolvedCreates = {} /\ unresolvedDestroys = {}
+  /\ created \subseteq Actors /\ top \subseteq created /\ create \in created \cup {0}
+  /\ declared \subseteq Actors /\ pending \subseteq declared /\ destroy \in declared \cup {0}
+  /\ ends \subseteq Actors /\ born \subseteq created /\ crosses \subseteq ends
+  /\ resolved \in BOOLEAN
+
+NoLostDeclaration == resolved => crosses = (declared \cap ends)
+Complete ==
+  /\ resolved => (top \cup born = created /\ top \cap born = {})
+  /\ resolved /\ ends # {} => born = ({create} \ {0})
 ====
