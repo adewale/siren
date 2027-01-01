@@ -1,43 +1,20 @@
 namespace siren
 
-// Pele src/text/label.ts drops an unavailable Font Awesome icon and
-// its separating space. The headless renderer has no icon resolver.
-priv fn seq_icons(raw: str) -> str {
-    if !raw.contains(":fa-") { return raw.clone() }
-    let pos = 0u64
-    let start = 0u64
-    let out = ""
-    while pos<raw.len() {
-        let prefix = 0u64
-        if raw.byte(pos)=='f' {
-            for token in ["fa:fa-","fab:fa-","fak:fa-","fal:fa-","far:fa-","fas:fa-"] {
-                if flow_at(raw,pos,token) { prefix = token.len(); break }
-            }
-        }
-        if prefix==0 { pos += 1; continue }
-        let i = pos+prefix
-        while i<raw.len() && (entity_word(raw.byte(i)) || raw.byte(i)=='-') { i += 1 }
-        if i==pos+prefix { pos += 1; continue }
-        out.push(raw[start..pos])
-        if i<raw.len() && raw.byte(i)==' ' { i += 1 }
-        start = i
-        pos = i
-    }
-    out.push(raw[start..])
-    out.trim()
-}
-
 // Use the same style transitions when measuring and emitting. Keep
 // formatting alive across explicit breaks in a sequence label.
-priv fn seq_inline(line: str,size: f64,x: f64,y: f64,mut open:FlowFormatting,style:u32) -> (str,f64) {
-    let out = ""
-    let width = 0.0
+priv fn seq_inline(mut out:str,line:str,size:f64,x:f64,y:f64,mut open:FlowFormatting,style:u32,paint:bool) -> f64 {
+    let first=true
+    let width=0.0
     for span in flow_inline_runs(line,false,0,mut open,true) {
-        let pos = if out.is_empty() { " x=\"${num(x)}\" y=\"${num(y)}\"" } else { "" }
-        width += flow_run_width(span.text,size,span.style | style)
-        out.push("<tspan$pos${flow_span_style(span.style)}>${esc(span.text)}</tspan>")
+        width+=flow_run_width(span.text,size,span.style | style)
+        if !paint { continue }
+        out.push("<tspan")
+        if first { flow_text_pos(mut out,x,y); first=false }
+        out.push(flow_span_style(span.style)); out.push(">")
+        svg_escape(mut out,span.text)
+        out.push("</tspan>")
     }
-    (move out,width)
+    width
 }
 
 priv fn seq_rich(line: str) -> bool {
@@ -65,8 +42,7 @@ priv fn seq_text(mut out:str, label: CardLabel, x: f64, y: f64, attrs: str) {
     let cy = y+label.size*0.35-(label.h-step)/2.0
     let open=FlowFormatting {}
     for line in label.lines {
-        let (content,_) = seq_inline(line,label.size,x,cy,mut open,0)
-        out.push(content)
+        let _width=seq_inline(mut out,line,label.size,x,cy,mut open,0,true)
         cy += step
     }
     out.push("</text>")

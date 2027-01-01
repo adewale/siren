@@ -4,7 +4,7 @@ namespace siren
 // Bare backticks are part of the text. Only quoted markdown strings
 // lose their delimiters in the outline tokenizer.
 priv fn outline_label(raw:str,size:f64,room:f64,base:u32,markdown:bool) -> FlowLabel {
-    let text=raw.replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n").trim()
+    let text=caption_breaks(raw.clone()).trim()
     flow_label_runs(text,size,room,base,if markdown { "markdown" } else { "text" },true)
 }
 

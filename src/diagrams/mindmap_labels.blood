@@ -9,7 +9,7 @@ priv fn mind_label(raw: str, wrap: f64) -> (CardLabel,str) {
         let text = card_text(label,0.0,0.0,attrs)
         return (move label,move text)
     }
-    let text = raw.replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n")
+    let text = caption_breaks(raw.clone())
     let plain = ""
     let styles: Vec<u64> = []
     let style = 0u64

@@ -18,7 +18,7 @@ priv fn styled_card_lines(raw:str,size:f64,bold:bool,italic:bool,room:f64) -> Ca
     let style:u32 = if bold { if italic { 3 } else { 1 } } else if italic { 2 } else { 0 }
     let label = CardLabel { lines: [], size, bold }
     if raw.is_empty() { return move label }
-    let text = raw.replace("<br>", "\n").replace("<br/>", "\n").replace("<br />", "\n")
+    let text = caption_breaks(raw.clone())
     for paragraph in text.lines() {
         let line = ""
         for word in paragraph.split(" ") {
