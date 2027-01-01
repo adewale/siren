@@ -180,8 +180,10 @@ Ported code, diagram styling and text metrics retain the [Pele license and notic
 For a static page, compile the SVG during the site build and reference the file with an ordinary image tag. This delivers zero bytes of renderer JavaScript or WASM to the reader. The package includes the `siren-compile` executable. Without `-o` it writes SVG to stdout. It refuses to overwrite a destination and validates before creating one.
 
 ```sh
-node js/compile.mjs --no-links --no-images docs/examples/review.mmd -o static.svg
+printf 'graph LR\nA-->B\n' | ./node_modules/.bin/siren-compile --no-links --no-images -o static.svg
 ```
+
+From a built Siren source checkout, use `node js/compile.mjs --no-links --no-images docs/examples/review.mmd -o static.svg` instead. Both commands write a new file.
 
 An interactive app that needs only the Blood renderer can serve the binary separately with `Content-Type: application/wasm` and HTTP compression. The factory also handles a server that sends the wrong MIME type. This route omits public JS model constructors, plugins, the DOM adapter and detailed JS grammar diagnostics.
 

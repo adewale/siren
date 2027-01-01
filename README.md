@@ -32,7 +32,7 @@ blood build siren.main -o siren
 ./siren < docs/examples/review.mmd > review.svg
 ```
 
-For JavaScript, add Node 24.4+, Git and LLD with `wasm-ld`. Build the unpublished module locally.
+For JavaScript, add Node 24.4 or newer in the 24 series, Git and LLD with `wasm-ld`. Build the unpublished module locally.
 
 ```sh
 npm ci --ignore-scripts

@@ -134,7 +134,14 @@ try {
   writeFileSync(join(cwd,'diagram.mjs'),start);
   const svg=run(process.execPath,['diagram.mjs']).trimEnd();
   assert.match(svg,/^<svg .+Publish/s);
-  assert.equal(run(join(cwd,'node_modules/.bin/siren-compile'),[],source),svg);
+  const compiler=join(cwd,'node_modules/.bin/siren-compile');
+  assert.equal(run(compiler,[],source),svg);
+  const diagram='graph LR\nA-->B\n';
+  const flags=['--no-links','--no-images'];
+  run(compiler,[...flags,'-o','static.svg'],diagram);
+  const output=read(join(cwd,'static.svg'));
+  assert.match(output,/^<svg [\s\S]*<\/svg>$/);
+  assert.equal(output,run(compiler,flags,diagram));
   for(const entry of ['','/node','/factory']){
     const script=`
       import * as api from '${manifest.name}${entry}';
