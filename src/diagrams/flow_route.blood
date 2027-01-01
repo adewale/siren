@@ -68,7 +68,14 @@ priv fn flow_append_route(mut path:str,route:Vec<f64>,head:FlowKnot,tail:FlowKno
 }
 
 priv fn flow_plan_route(route:Vec<f64>,head:FlowKnot,tail:FlowKnot,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64) -> FlowPath {
-    let commands=Vec.with_capacity<FlowCommand>(route.len()/3+2)
+    let scratch=Vec.new<FlowCommand>()
+    flow_plan_reusing(route,head,tail,curve,start_trim,end_trim,start_reach,end_reach,mut scratch)
+}
+
+// The scene lends its command buffer to one edge at a time. On return
+// the path owns it until hit testing and both SVG writes are complete.
+priv fn flow_plan_reusing(route:Vec<f64>,head:FlowKnot,tail:FlowKnot,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64,mut commands:Vec<FlowCommand>) -> FlowPath {
+    commands.clear()
     if route.len()<6 || route.len()%3!=0 { return FlowPath {} }
     let stepped=curve=="step" || curve=="stepBefore" || curve=="stepAfter"
     let linear=curve=="linear"
@@ -82,7 +89,7 @@ priv fn flow_plan_route(route:Vec<f64>,head:FlowKnot,tail:FlowKnot,curve:str,sta
         let end_y=tail.y-uy*end_trim
         commands.push(.Move(x,y))
         if (x-end_x).abs()>=0.01 || (y-end_y).abs()>=0.01 { commands.push(.Line(end_x,end_y)) }
-        return FlowPath {commands:move commands,sx:head.x,sy:head.y,sdx:-ux,sdy:-uy,ex:tail.x,ey:tail.y,edx:ux,edy:uy}
+        return FlowPath {commands:std.mem.take(mut commands),sx:head.x,sy:head.y,sdx:-ux,sdy:-uy,ex:tail.x,ey:tail.y,edx:ux,edy:uy}
     }
     let p=Vec.with_capacity<FlowKnot>(route.len()/3+2)
     for j in 0..route.len()/3 {
@@ -176,7 +183,7 @@ priv fn flow_plan_route(route:Vec<f64>,head:FlowKnot,tail:FlowKnot,curve:str,sta
         if stepped { commands.push(.Quad(b.x,b.y,x,y)) }
         else { commands.push(.Cubic(b.x-ax*before*0.38,b.y-ay*before*0.38,b.x+bx*after*0.38,b.y+by*after*0.38,x,y)) }
     }
-    result.commands=move commands
+    result.commands=std.mem.take(mut commands)
     move result
 }
 

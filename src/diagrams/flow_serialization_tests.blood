@@ -110,3 +110,18 @@ test "flow placement and paint share a single viewport translation" (seed:u64,mu
     let .Some(out)=flow_emit_scene(g,s,frame) else { assert false; return }
     assert out==render_flowchart(source)
 }
+
+test "flow command buffer reuse cannot leak an earlier edge" (seed:u64,mut t:std.Tape) {
+    let scratch=Vec.new<FlowCommand>()
+    for i in 0..12 {
+        let h=t.pick(2).to_f64()
+        let x=20.0+t.pick(90).to_f64()
+        let y=t.pick(11).to_f64()*8.0
+        let r:Vec<f64>=[8.0,0.0,h,x,y,h]
+        let mode=["linear","","step"][i%3]
+        let p=flow_plan_reusing(r,flow_knot(r,0),flow_knot(r,3),mode,0.0,7.0,8.0,13.0,mut scratch)
+        assert scratch.is_empty()
+        assert flow_data(p.commands)==flow_route_path(r,mode,0.0,7.0,8.0,13.0).d
+        scratch=std.mem.take(mut p.commands)
+    }
+}
