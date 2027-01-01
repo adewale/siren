@@ -3,6 +3,7 @@
 // No renderer or layout imports are permitted across this boundary.
 import {build} from 'esbuild';
 import ts from 'typescript';
+import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,dirname,resolve,relative} from 'node:path';
 import assert from 'node:assert/strict';
@@ -49,6 +50,32 @@ const result=await build({
         .filter(line=>!path.endsWith('/swimlane/index.ts') || line.includes('/flowchart/index.js'))
         .map(line=>line.replace('agentGraph, renderAgentflow','agentGraph')).join('\n');
       return {contents:imports+'\n'+body.replace(/^  render: .*$/m,''),loader:'ts'};
+    });
+    // In a single-line flow map these two plain keys and an unescaped
+    // double-quoted scalar need no folding. Require blanks after each
+    // colon (util/yaml.ts flow) and exclude typed scalars (scalar).
+    // Leave tokenization, shape validation and the entire fallback intact.
+    builder.onLoad({filter:/\/diagrams\/flowchart\/db\.ts$/},({path})=>{
+      const original=readFileSync(path,'utf8');
+      const yaml=readFileSync(join(src,'util/yaml.ts'),'utf8').replace(/\r\n/g,'\n');
+      assert.equal(createHash('sha256').update(yaml).digest('hex'),
+        '5547c64267ed4d51a1608f01742c6ba79ef72291e9cb7b0e7e74b1fdc7d0c1a7',
+        'Review flowchart metadata against updated util/yaml.ts');
+      const before=String.raw`      const yaml = metadata.includes('\n') ? metadata + '\n' : '{\n' + metadata + '\n}';
+      let parsed: YamlValue;
+      try {
+        parsed = parseYaml(yaml);`;
+      const after=String.raw`      let parsed: YamlValue;
+      try {
+        const pair = /^[ \t]*shape[ \t]*:[ \t]+([a-z][a-z-]*)[ \t]*,[ \t]*label[ \t]*:[ \t]+"([^"\\\r\n]*)"[ \t]*$/.exec(metadata);
+        if (pair && pair[1] !== 'null' && pair[1] !== 'true' && pair[1] !== 'false') {
+          parsed = {shape: pair[1], label: pair[2]};
+        } else {
+          const yaml = metadata.includes('\n') ? metadata + '\n' : '{\n' + metadata + '\n}';
+          parsed = parseYaml(yaml);
+        }`;
+      assert.equal(original.split(before).length,2,'Review upstream metadata in '+path);
+      return {loader:'ts',contents:original.replace(before,after)};
     });
     // Pele's shared lexer builds the candidates for each ASCII code on
     // first use. Visit each token once instead of filtering every token
@@ -113,6 +140,8 @@ const result=await build({
 const output=Object.values(result.metafile.outputs)[0];
 assert.equal(output.imports.length,0);
 const sources=Object.keys(output.inputs).filter(s=>s!=='<stdin>').map(s=>relative(src,resolve(s))).sort();
+if(!selected || selected.has('flowchart'))assert.ok(sources.includes('diagrams/flowchart/db.ts'),
+  'Review upstream flowchart metadata provider');
 console.log('Model dependencies',sources.filter(s=>/render|layout|svg|builder|core|mount/.test(s)));
 for(const name of sources){
   if(name==='diagrams/agentflow/render.ts'||name==='svg/builder.ts') continue;
