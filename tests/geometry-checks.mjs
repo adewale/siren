@@ -75,28 +75,49 @@ export function verifyDetour(name,blocked,reference,candidate){
 }
 
 export const retry='grid/nightly-check/34-labelled-self-loop-near-neighbours.mmd';
-function retryHits(svg){
-  const doc=checkSvg(svg,'flowchart');
-  const hits=[];
-  const [caption]=elements(doc,'edge-label');
+function retryDrawing(doc){
+  const hits=new Set(),loop=[];
+  const labels=elements(doc,'edge-label');
+  assert.deepEqual(labels.map(id),['L_Retry_Retry_0']);
+  const [caption]=labels;
   const [x,y,w,h]=rect(caption.getElementsByTagName('rect')[0]);
-  assert.equal(id(caption),'L_Retry_Retry_0');
-  assert.equal(elements(doc,'edge').length,5);
-  assert.equal(elements(doc,'node').length,5);
-  for(const e of elements(doc,'edge')){
+  assert.ok(w>0 && h>0);
+  const edges=elements(doc,'edge'),nodes=elements(doc,'node');
+  assert.equal(edges.length,5);
+  assert.equal(nodes.length,5);
+  for(const e of edges){
     inspectPath(e.getElementsByTagName('path')[0].getAttribute('d'),(px,py)=>{
-      if(px>x&&px<x+w&&py>y&&py<y+h)hits.push(id(e));
+      if(px>x&&px<x+w&&py>y&&py<y+h)hits.add(id(e));
+      if(id(e)===id(caption))loop.push(py);
     });
   }
-  for(const n of elements(doc,'node')){
+  assert.ok(loop.length,'missing self-loop');
+  for(const n of nodes){
     const [cx,cy]=numbers(n.getAttribute('transform'));
     const [dx,dy,width,height]=rect(n.getElementsByTagName('rect')[0]);
-    if(cx+dx+width>x && cy+dy+height>y && cx+dx<x+w && cy+dy<y+h)hits.push(id(n));
+    if(cx+dx+width>x && cy+dy+height>y && cx+dx<x+w && cy+dy<y+h)hits.add(id(n));
   }
-  return [...new Set(hits)];
+  const content={edges:edges.map(id).sort(),nodes:nodes.map(id).sort(),text:caption.textContent,w,h};
+  const spans=Math.min(...loop)<y && Math.max(...loop)>y+h;
+  return {content,spans,hits:[...hits],centre:[x+w/2,y+h/2]};
 }
 
 export function verifyRetry(reference,candidate){
-  assert.ok(retryHits(reference).length,'Pele retry-caption control');
-  assert.deepEqual(retryHits(candidate),[],'overlaps the retry caption');
+  // Both drawings clear this particular caption. Siren additionally
+  // reserves a loop lane spanning the full height of the long label.
+  const original=retryDrawing(checkSvg(reference,'flowchart'));
+  const doc=checkSvg(candidate,'flowchart');
+  const actual=retryDrawing(doc);
+  assert.deepEqual(original.hits,[],'Pele retry clearance');
+  assert.deepEqual(actual.content,original.content);
+  assert.deepEqual(actual.hits,[],'overlaps the retry caption');
+  assert.equal(actual.spans,true,'loop must span the retry caption');
+
+  // Negative control. Bend one outgoing edge through the centre of the
+  // caption in this private DOM, then detect that specific crossing.
+  const fan='L_Retry_Below_0';
+  const path=elements(doc,'edge').find(e=>id(e)===fan).getElementsByTagName('path')[0];
+  const d=path.getAttribute('d');
+  path.setAttribute('d',d.replace(/^M[-.\d,]+/,start=>start+'L'+actual.centre.join(',')+'L'+start.slice(1)));
+  assert.deepEqual(retryDrawing(doc).hits,[fan],'missing injected retry-caption crossing');
 }
