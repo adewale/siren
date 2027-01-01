@@ -2,7 +2,7 @@
 
 The [specification](SPEC.md) governs this work. This plan supersedes the [earlier milestones](https://github.com/adewale/siren/blob/b00c499/PLAN.md). All 179 in-scope tasks are complete. Step 150 is excluded by request. The [final report](docs/RELEASE.md) records the strict SVG differences and eight missed performance targets. The [follow-up measurements](docs/PERFORMANCE.md) report the results on Blood 0.0.30. Historical results apply to their recorded builds only.
 
-Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test, checks Node and Bun consumers and verifies the published measurements. It also checks the dependencies and evidence for F1–F31 below. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
+Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Use `npm run plan -- --complete` to reject unfinished tasks. The plan is a project record. Run `npm test` for current behavior, `npm run test:preview` for a local npm candidate and `npm run test:reports` for saved research in a built checkout. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
 
 Run `node evaluation/status.mjs --require-targets` to check the performance outcome separately. This command currently fails.
 
@@ -315,3 +315,12 @@ Keep the 43-suite observation digests fixed. Report the previous two implementat
 | F29 | F27, F28 | Complete | [Measure all three renderers](docs/data/performance/path/compact.json), remove redundant work on [simple paths](src/diagrams/flow_path.blood) and [compare fresh draws and edits](docs/COMPACT.md#node). |
 | F30 | F26, F29 | Complete | [Verify compatibility and rerun Trident](docs/COMPACT.md#final-comparison), including the [unscored Fidelity run](docs/data/performance/path/fidelity-raw.json) and [package checks](docs/data/performance/path/access.json). |
 | F31 | F30 | Complete | Retire the standalone editor and direct users to [Blood By Example](docs/ACCESS.md#edit-a-diagram). Check that the [installed CLI](tests/package-cli.mjs) rejects the removed flag without writing files. |
+
+## 0.0.1 npm preview
+
+| ID | Requires | Status | Evidence |
+| --- | --- | --- | --- |
+| F32 | F31 | Complete | Use [one render per command](tests/package-cli.mjs), opt in to diagnostics alone, and exercise [installed consumers](tests/package.mjs) on older Node. |
+| F33 | F32 | Complete | Separate [plan status](tools/plan.mjs), [historical research](evaluation/check-reports.mjs) and [archive tests](tools/test-archive.sh). |
+| F34 | F32 | In progress | Check behavior and performance on filtered SVG and browser updates. |
+| F35 | F33, F34 | In progress | Verify 0.0.1 against the reviewed traces and test the exact private archive before a [release decision](docs/PREVIEW.md). |
