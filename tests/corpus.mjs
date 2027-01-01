@@ -58,12 +58,13 @@ for(const r of records){
 console.table(summary);
 mkdirSync('dist',{recursive:true});
 const report={ref:lock.commit,candidate:candidate?rev(candidate):lock.commit,summary,records};
-writeFileSync('dist/corpus.json',JSON.stringify(report,null,2)+'\n');
+writeFileSync(candidate ? 'dist/candidate.json' : 'dist/corpus.json',JSON.stringify(report,null,2)+'\n');
 const total=records.length;
 console.log({total,detected:records.filter(r=>r.detected).length,rendered:records.filter(r=>r.actual).length,exact:records.filter(r=>r.exact).length,failures});
 const baseline='tests/coverage.json';
 if(process.env.RECORD==='1' && !candidate && !failures){
-  writeFileSync(baseline,JSON.stringify(Object.fromEntries(records.map(r=>[r.id,r.exact?'exact':r.actual?'actual':'detected'])),null,2)+'\n');
+  assert.ok(records.length && records.every(r=>r.detected && r.actual),'Refusing to record missing coverage');
+  writeFileSync(baseline,JSON.stringify(Object.fromEntries(records.map(r=>[r.id,r.exact?'exact':'actual'])),null,2)+'\n');
 }
 if (!candidate) {
   const expected=read(baseline);

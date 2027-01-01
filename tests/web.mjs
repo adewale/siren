@@ -1,6 +1,7 @@
 import {render,detectType,SirenError} from '@adewale/siren';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {siren,checkSvg} from './runner.mjs';
 
@@ -21,12 +22,16 @@ assert.equal(render(chain).svg,siren(chain));
 assert.deepEqual(first,render(example));
 
 if (process.env.PELE) {
-  const {records} = JSON.parse(readFileSync('dist/corpus.json'));
+  const {records,ref,candidate} = JSON.parse(readFileSync('dist/corpus.json'));
+  assert.equal(ref,JSON.parse(readFileSync('upstream.lock')).commit);
+  assert.equal(candidate,ref);
+  assert.ok(records.length>0);
   let tested = 0;
   for (const row of records) {
     if (!row.actual) continue;
-    const [,family,index] = row.id.match(/^(.+)-(\d+)-[a-f0-9]+$/);
+    const [,family,index,hash] = row.id.match(/^(.+)-(\d+)-([a-f0-9]+)$/);
     const src = JSON.parse(readFileSync(join(process.env.PELE,'tests/corpus',family+'-docs.json')))[Number(index)];
+    assert.equal(createHash('sha256').update(src).digest('hex').slice(0,12),hash);
     const result = render(src);
     assert.equal(result.type,row.type);
     checkSvg(result.svg,row.type);
