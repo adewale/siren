@@ -65,7 +65,9 @@ function load(project,drawDir,structureDir) {
     // Failed producers have no drawing or per-row source hash. They still
     // belong to the paired campaign and must remain in the denominator.
     for(const [phase,record] of [['drawing',label],['structure',obs]]){
-      for(const {stage,budgetMs,elapsedMs} of record.timeouts??[]){
+      // Drawing Correctness records one deadline, Rendered structure a list.
+      const deadlines=record.timeouts??(record.timeout?[record.timeout]:[]);
+      for(const {stage,budgetMs,elapsedMs} of deadlines){
         assert.ok(typeof stage==='string' && budgetMs>0 && elapsedMs>=0,id);
         timeouts.push({id,phase,stage,budgetMs,elapsedMs});
       }

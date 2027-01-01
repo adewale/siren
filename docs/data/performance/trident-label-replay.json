@@ -1,0 +1,26 @@
+{
+  "drawingSha256": "78d1ab93cdb4a53db57bc886d17814bf12057a75f0aaf273b874995e4192600e",
+  "ranked": false,
+  "chromium": "154.0.8037.57",
+  "profile": "cbc09797ae12a5cacdc022618529c796c18798fa63cac8dae1d15a58e63fa8b5",
+  "budgetMs": 60000,
+  "rows": [
+    {
+      "project": "adewale/siren",
+      "caseId": "drawing:dbc553f665d05c10",
+      "format": "svg",
+      "sourceSha256": "dbc553f665d05c10084949154ba4f24f58a4a363b5ffcb419bedfcc5daf23ab6",
+      "outputSha256": "ef9198e08dbc108461039dddae8b26f1df78fc409c0924a6c8770dc424a4fbc6",
+      "original": "unknown",
+      "timeout": {
+        "stage": "SVG label assessment",
+        "budgetMs": 8000,
+        "elapsedMs": 8076
+      },
+      "replay": {
+        "status": "correct",
+        "labels": 100
+      }
+    }
+  ]
+}
