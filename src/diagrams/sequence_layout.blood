@@ -118,7 +118,8 @@ priv fn seq_layout(mut d: SeqDiagram, mut page: SeqPage) {
     let spans: Vec<(u64,u64,f64)> = []
     for e in d.events {
         if e.kind != "message" && e.kind != "note" { continue }
-        let w = seq_label(e.text,14.0,d.wrap,d.room).width
+        let style=if e.kind=="message" { d.message_style } else { 0u32 }
+        let w = seq_styled_label(e.text,14.0,d.wrap,d.room,style).width
         let lo = std.num.min(e.a,e.b)
         let hi = std.num.max(e.a,e.b)
         if lo == hi {
@@ -278,7 +279,7 @@ priv fn seq_frame_rooms(mut d: SeqDiagram) {
                 right = left+width
             }
         } else if e.a==e.b {
-            right += 46.0+seq_label(e.text,14.0,d.wrap,d.room).width+seq_badge_width(e)
+            right += 46.0+seq_styled_label(e.text,14.0,d.wrap,d.room,d.message_style).width+seq_badge_width(e)
         } else if e.create {
             if b.x>a.x { right += b.w/2.0 } else { left -= b.w/2.0 }
         }

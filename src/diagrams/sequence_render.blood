@@ -58,7 +58,7 @@ priv fn seq_draw_message(d: SeqDiagram, i: u64, y: f64, mut page: SeqPage, mut s
     let e = d.events[i]
     let a = d.actors[e.a]
     let b = d.actors[e.b]
-    let label = seq_label(e.text,14.0,d.wrap,std.f64.max(d.room,(a.x-b.x).abs()-34.0))
+    let label = seq_styled_label(e.text,14.0,d.wrap,std.f64.max(d.room,(a.x-b.x).abs()-34.0),d.message_style)
     let bw = seq_badge_width(e)
     let ink = if a.group == b.group { a.ink.clone() } else { "" }
     for f in stack { if f.kind == "rect" { ink = f.ink.clone() } }
@@ -198,7 +198,12 @@ priv fn seq_layer(mut out: str,kind: str,attrs: str,content: str) {
 }
 
 pub fn render_sequence_source(source: Source) -> str {
+    seq_document(source,host_inline("messages",0.0,4)>0.0)
+}
+
+priv fn seq_document(source:Source,mono:bool) -> str {
     let d = seq_options(source)
+    if mono { d.message_style=4 }
     if !seq_parse(mut d,source.text) || !seq_lifetimes(mut d) { return "" }
     let page = SeqPage { activations: [], rects: [] }
     let box_top = seq_box_inks(mut d)
@@ -316,7 +321,8 @@ pub fn render_sequence_source(source: Source) -> str {
     seq_layer(mut body,"frames"," font-size=\"14\" stroke=\"var(--_b)\"",page.frames)
     seq_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",page.edges)
     seq_layer(mut body,"destroys"," fill=\"none\" stroke=\"var(--_l)\" stroke-width=\"1.5\" stroke-linecap=\"round\"",page.crosses)
-    seq_layer(mut body,"edge-labels"," font-size=\"14\"",page.labels)
+    let font=if mono { " font-family=\"var(--_fm)\"" } else { "" }
+    seq_layer(mut body,"edge-labels"," font-size=\"14\"$font",page.labels)
     seq_layer(mut body,"notes"," font-size=\"14\" fill=\"var(--_a)\" stroke=\"var(--_b)\"",page.notes)
     seq_layer(mut body,"nodes","",page.heads)
     body.push("</g>")

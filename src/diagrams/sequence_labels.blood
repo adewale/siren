@@ -29,12 +29,12 @@ priv fn seq_icons(raw: str) -> str {
 
 // Use the same style transitions when measuring and emitting. Keep
 // formatting alive across explicit breaks in a sequence label.
-priv fn seq_inline(line: str,size: f64,x: f64,y: f64,mut open:FlowFormatting) -> (str,f64) {
+priv fn seq_inline(line: str,size: f64,x: f64,y: f64,mut open:FlowFormatting,style:u32) -> (str,f64) {
     let out = ""
     let width = 0.0
     for span in flow_inline_runs(line,false,0,mut open,true) {
         let pos = if out.is_empty() { " x=\"${num(x)}\" y=\"${num(y)}\"" } else { "" }
-        width += flow_run_width(span.text,size,span.style)
+        width += flow_run_width(span.text,size,span.style | style)
         out.push("<tspan$pos${flow_span_style(span.style)}>${esc(span.text)}</tspan>")
     }
     (move out,width)
@@ -64,7 +64,7 @@ priv fn seq_text(label: CardLabel, x: f64, y: f64, attrs: str) -> str {
     let cy = y+label.size*0.35-(label.h-step)/2.0
     let open=FlowFormatting {}
     for line in label.lines {
-        let (content,_) = seq_inline(line,label.size,x,cy,mut open)
+        let (content,_) = seq_inline(line,label.size,x,cy,mut open,0)
         out.push(content)
         cy += step
     }

@@ -245,3 +245,23 @@ test "sequence multiline descriptions preserve delimiters and resume parsing aft
     assert doc.contains(">Case $n; # text\nA &amp; B</desc>")
     assert doc.contains(">hi</text>")
 }
+
+test "sequence monospace measures only message labels and keeps rich text advances" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(32)+12
+    let wide=""
+    let narrow=""
+    for i in 0..n { wide.push("W"); narrow.push("i") }
+    let w=seq_styled_label(wide,14.0,false,160.0,4).width
+    assert w==seq_styled_label(narrow,14.0,false,160.0,4).width
+    assert w==seq_styled_label("<b>$wide</b>",14.0,false,160.0,4).width
+    assert seq_label(wide,14.0,false,160.0).width>seq_label(narrow,14.0,false,160.0).width
+    let text="sequenceDiagram\nA->>B: $wide\nB->>B: $wide"
+    let mono=seq_document(preprocess(text),true)
+    let alt=seq_document(preprocess(text.replace(wide,narrow)),true)
+    assert mono.contains("class=\"pele-edge-labels\" font-size=\"14\" font-family=\"var(--_fm)\"")
+    assert mono.replace(wide,narrow)==alt
+    let plain=render_sequence(text)
+    assert plain!=mono && plain==seq_document(preprocess(text),false)
+    let other=preprocess("sequenceDiagram\nactor A as $wide\nnote over A: $narrow")
+    assert seq_document(other,true)==seq_document(other,false)
+}
