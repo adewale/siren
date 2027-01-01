@@ -144,10 +144,20 @@ priv fn flow_graph_scene(g:FlowGraph) -> Option<str> {
 }
 
 priv fn flow_scene_svg(g:FlowGraph) -> Option<str> {
+    if g.swim {
+        let lanes=swim_prepare(g)
+        return flow_render_scene(lanes)
+    }
+    flow_render_scene(g)
+}
+
+priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
     let .Some(s)=flow_scene(g) else { return .None }
     let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
     let opt=LayerOptions { node_sep:g.node_gap,rank_sep:g.rank_gap,tracks:g.curve.starts_with("step"),straight:g.curve=="linear" }
-    let .Some((w,h))=compound_layout(mut s.nodes,mut s.edges,dir,opt) else { return .None }
+    let layout=if g.swim { swim_layout(mut s.nodes,mut s.edges,dir,opt,g.tight) }
+        else { compound_layout(mut s.nodes,mut s.edges,dir,opt) }
+    let .Some((w,h))=layout else { return .None }
     let title=flow_layout_label(g.title,16.0,4000.0,1)
     let room=if title.h==0.0 { 0.0 } else { title.h+12.0 }
     let inner=std.f64.max(w,title.width)
@@ -172,6 +182,10 @@ priv fn flow_scene_svg(g:FlowGraph) -> Option<str> {
         if s.nodes[i].is_group {
             s.boxes[i].width=s.nodes[i].w
             s.boxes[i].height=s.nodes[i].h
+            if g.swim && s.nodes[i].parent==std.u64.MAX {
+                clusters.push(swim_lane_svg(g.groups[s.order[i]],s.nodes[i],g.horizontal))
+                continue
+            }
             let y=(s.nodes[i].y-s.nodes[i].h/2.0+0.5).floor()
             let crossings=Vec.new<f64>()
             for edge in s.edges {
@@ -192,7 +206,7 @@ priv fn flow_scene_svg(g:FlowGraph) -> Option<str> {
     let .Some(paths)=flow_scene_paths(g,s,titles) else { return .None }
     body.push(paths)
     body.push("<g class=\"pele-nodes\">$nodes</g>")
-    .Some(svg("flowchart",width,height,body))
+    .Some(svg(if g.swim { "swimlane" } else { "flowchart" },width,height,body))
 }
 
 // Collapse an entire subtree into its outermost folded card. Keep the

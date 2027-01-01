@@ -88,8 +88,12 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
         let ink=flow_paint(g.groups[s.order[i]].css)
         let box=s.boxes[i]
         if ink.paints {
-            fills.push(FlowFill { left:box.x-box.width/2.0,top:box.y-box.height/2.0,
-                right:box.x+box.width/2.0,bottom:box.y+box.height/2.0,ink:ink.edge_ink.clone() })
+            let left=box.x-box.width/2.0
+            let top=box.y-box.height/2.0
+            let lane=g.swim && s.nodes[i].parent==std.u64.MAX
+            let w=if lane && g.horizontal { s.nodes[i].pad_top } else { box.width }
+            let h=if lane && !g.horizontal { s.nodes[i].pad_top } else { box.height }
+            fills.push(FlowFill { left,top,right:left+w,bottom:top+h,ink:ink.edge_ink.clone() })
         }
     }
     let casings=""

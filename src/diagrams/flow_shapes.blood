@@ -297,7 +297,7 @@ priv fn flow_box_outline(box: FlowBox) -> str {
 
 priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
     let style = flow_paint(n.css)
-    let classes = if n.classes.is_empty() { "" } else { " ${esc(n.classes)}" }
+    let classes=flow_classes(n.classes)
     let (open,close) = flow_click(n.click)
     out.push("<g class=\"pele-node pele-shape-${box.kind}$classes\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">$open")
     let shape = if n.asset.is_empty() { flow_box_outline(box) } else { flow_asset_svg(n,box) }
@@ -323,3 +323,15 @@ priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
     out.push("$close</g>")
 }
 
+
+priv fn flow_classes(names:str) -> str {
+    let out=""
+    let space=true
+    for i in 0..names.len() {
+        let c=names.byte(i)
+        if !flow_word(c) && c!=45 { space=true; continue }
+        if space { out.push(" "); space=false }
+        out.push(names[i..i+1])
+    }
+    move out
+}

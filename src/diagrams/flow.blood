@@ -18,7 +18,7 @@ priv struct FlowGraph {
     title: str = ""
     pad:f64=8.0, rank_gap:f64=48.0, node_gap:f64=40.0, tight:bool=false
     notes: Vec<StateNote> = []
-    wrap:f64=200.0, curve:str="", closed:Vec<u64>=[], groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
+    access:GraphAccess=GraphAccess {},swim:bool=false, wrap:f64=200.0, curve:str="", closed:Vec<u64>=[], groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
     nodes: Vec<FlowNode>, edges: Vec<FlowEdge>, ids: Map<str, u64>
     horizontal: bool, reverse: bool
 }
@@ -47,8 +47,9 @@ priv fn flow_identifier(s: str, mut i: u64) -> str {
     let start = i
     while i < s.len() {
         let c = s.byte(i)
+        if flow_at(s,i,":::") { break }
         if c == '-' && (flow_at(s,i,"--") || flow_at(s,i,"-.")) { break }
-        if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c >= 128 || c == '_' || c == '.' || c == '-' || c == '/') { break }
+        if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c >= 128 || c == '_' || c == '.' || c == '-' || c == '/' || c == ':' || c == '*' || c == '+') { break }
         i += 1
     }
     s[start..i].clone()
@@ -176,11 +177,15 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         let text_at = i
         while i < s.len() && !flow_at(s,i,"--") && !flow_at(s,i,"==") && !flow_at(s,i,".-") && s.byte(i) != '\n' && s.byte(i) != ';' { i += 1 }
         if i == s.len() || s.byte(i) == '\n' || s.byte(i) == ';' { return .None }
-        link.label = flow_label(s[text_at..i].clone())
+        // The link-ending token accepts a leading marker even when
+        // directly adjacent to unquoted text (e.g. --No-->).
+        let prefix=i>text_at && (s.byte(i-1)==111 || s.byte(i-1)==120 || s.byte(i-1)==60)
+        let end_text=if prefix { i-1 } else { i }
+        link.label = flow_label(s[text_at..end_text].clone())
         if flow_markdown(s[text_at..i].trim()) { link.label_type="text" }
         let tail = i
         while i < s.len() && (s.byte(i) == marker || s.byte(i) == '.') { i += 1 }
-        segments = i-tail
+        segments = i-tail+if prefix { 1u64 } else { 0u64 }
     }
     if flow_at(s,i,">") { link.arrow = true; i += 1 }
     if !link.arrow && link.tip.is_empty() { link.reverse=false; link.tail="" }
@@ -195,6 +200,7 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         if flow_markdown(s[i..end].trim()) { link.label_type="text" }
         i = end + 1
     }
+    while i<s.len() && s.byte(i)=='\n' { i+=1; flow_spaces(s,mut i) }
     .Some(move link)
 }
 
@@ -212,6 +218,10 @@ priv fn flow_include(mut g: FlowGraph, index: u64) {
 }
 
 priv fn flow_parse(source: str) -> Option<FlowGraph> {
+    flow_parse_graph(source,false)
+}
+
+priv fn flow_parse_graph(source:str,swim:bool) -> Option<FlowGraph> {
     let i = 0u64
     let keyword = flow_identifier(source,mut i)
     if keyword != "graph" && keyword != "flowchart" && keyword != "flowchart-elk" { return .None }
@@ -227,10 +237,37 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
         flow_spaces(source,mut i)
         if i == source.len() { break }
         if source.byte(i) == ';' || source.byte(i) == '\n' { i += 1; continue }
+        // Accessibility statements are valid between lane declarations.
+        // Scan only at statement boundaries, never inside a quoted label.
+        if swim && (flow_at(source,i,"accTitle") || flow_at(source,i,"accDescr")) {
+            let title=flow_at(source,i,"accTitle")
+            let at=i+8
+            flow_spaces(source,mut at)
+            let multi=!title && flow_at(source,at,"{")
+            if multi || flow_at(source,at,":") {
+                let end=source.find_from(if multi { "}" } else { "\n" },at+1) ?? source.len()
+                if multi && end==source.len() { return .None }
+                let value=source[at+1..end].trim()
+                if title { g.access.title=move value } else { g.access.description=move value }
+                i=if multi { end+1 } else { end }
+                continue
+            }
+        }
         if flow_at(source,i,"subgraph ") || flow_at(source,i,"subgraph\n") || flow_at(source,i,"subgraph;") {
             i += 8
             let start = i
-            while i < source.len() && source.byte(i) != '\n' && source.byte(i) != ';' { i += 1 }
+            let quoted=false
+            let bracket=false
+            while i<source.len() && source.byte(i)!='\n' {
+                let c=source.byte(i)
+                if c==34 { quoted=!quoted }
+                if !quoted {
+                    if c==91 { bracket=true }
+                    if c==93 { bracket=false }
+                    if c==59 && !bracket { break }
+                }
+                i+=1
+            }
             let title = source[start..i].trim()
             let open = title.find("[") ?? title.len()
             let key = flow_label(title[..open])

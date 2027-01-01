@@ -1,0 +1,176 @@
+namespace siren
+
+// Contiguous runs on each rank share a lane. Four alternating sweeps fit
+// each run as close as possible to its neighbours in that same lane.
+priv struct SwimRun { lane:u64,first:u64,last:u64,size:f64 }
+
+priv fn swim_gap(g:SwimGraph,a:u64,b:u64) -> f64 {
+    if a<g.real.len() && b<g.real.len() { g.opt.node_sep } else { g.opt.edge_sep }
+}
+
+priv fn swim_align(g:SwimGraph,mut p:SwimPlace,nodes:Vec<CompoundNode>) {
+    let breadth=Vec.new<f64>()
+    let runs=Vec.new<Vec<SwimRun>>()
+    for k in 0..g.lanes.len() {
+        let lane=nodes[g.lanes[k]]
+        breadth.push(std.f64.max(0.0,lane.min_w-2.0*p.pad[k]))
+        p.head=std.f64.max(p.head,lane.pad_top)
+    }
+    for row in p.rows {
+        let first=0u64
+        let list=Vec.new<SwimRun>()
+        while first<row.len() {
+            let last=first
+            let lane=p.lane[row[first]]
+            let size=p.items[row[first]].w
+            while last+1<row.len() && p.lane[row[last+1]]==lane {
+                size+=swim_gap(g,row[last],row[last+1])+p.items[row[last+1]].w
+                last+=1
+            }
+            breadth[lane]=std.f64.max(breadth[lane],size)
+            list.push(SwimRun { lane,first,last,size })
+            first=last+1
+        }
+        runs.push(move list)
+    }
+    for k in 0..breadth.len() { p.start[k+1]=p.start[k]+breadth[k]+2.0*p.pad[k] }
+    p.breadth=p.start[breadth.len()]
+    for r in 0..runs.len() {
+        for run in runs[r] {
+            let j=run.lane
+            let x=(p.start[j]+p.pad[j]+(p.start[j+1]-p.pad[j])-run.size)/2.0
+            for k in run.first..=run.last {
+                let i=p.rows[r][k]
+                p.x[i]=x+p.items[i].w/2.0
+                if k<run.last { x+=p.items[i].w+swim_gap(g,i,p.rows[r][k+1]) }
+            }
+        }
+    }
+    let want=p.x.clone()
+    for pass in 0..4 {
+        let down=pass%2==0
+        for step in 1..p.rows.len() {
+            let r=if down { step } else { p.rows.len()-1-step }
+            let row=p.rows[r]
+            for i in row {
+                let count=0u64
+                let sum:f64=0.0
+                if down {
+                    for j in p.up[i] { if p.lane[i]==p.lane[j] { sum+=p.x[j]; count+=1 } }
+                } else {
+                    for j in p.down[i] { if p.lane[i]==p.lane[j] { sum+=p.x[j]; count+=1 } }
+                }
+                want[i]=if count==0 { p.x[i] } else { sum/count.to_f64() }
+            }
+            for run in runs[r] {
+                let j=run.lane
+                let low=p.start[j]+p.pad[j]
+                for k in run.first..=run.last {
+                    let i=row[k]
+                    p.x[i]=std.f64.max(want[i],low+p.items[i].w/2.0)
+                    if k<run.last { low=p.x[i]+p.items[i].w/2.0+swim_gap(g,i,row[k+1]) }
+                }
+                let high=p.start[j+1]-p.pad[j]
+                for rev in 0..=run.last-run.first {
+                    let k=run.last-rev
+                    let i=row[k]
+                    p.x[i]=std.f64.min(p.x[i],high-p.items[i].w/2.0)
+                    if k>run.first { high=p.x[i]-p.items[i].w/2.0-swim_gap(g,row[k-1],i) }
+                }
+            }
+        }
+    }
+}
+
+priv fn swim_bands(g:SwimGraph,mut p:SwimPlace,plain:Vec<bool>) {
+    let full=g.opt.rank_sep/g.step.to_f64()
+    let simple=plain.contains(true)
+    let sep=Vec.filled<f64>(p.rows.len(),if simple { full/3.0 } else { full })
+    if simple {
+        for k in 0..g.edges.len() {
+            let e=g.edges[k]
+            let (a,b)=swim_ends(e)
+            let lo=p.items[a].rank; let hi=p.items[b].rank
+            let span=hi-lo
+            if plain[k] {
+                if e.label_h<=0.0 || span>g.step { continue }
+                let room=std.f64.min(full,(e.label_h+40.0-std.f64.min(p.items[a].h,p.items[b].h)/2.0)/span.to_f64())
+                for r in lo..hi { sep[r]=std.f64.max(sep[r],room) }
+            } else if p.first[k]==std.u64.MAX || span<=g.step*e.minlen {
+                for r in lo..hi { sep[r]=full }
+            } else {
+                for t in 0..span {
+                    let u=if t==0 { a } else { p.first[k]+t-1 }
+                    let v=if t==span-1 { b } else { p.first[k]+t }
+                    if p.lane[u]!=p.lane[v] || (p.x[u]-p.x[v]).abs()>=0.5 { sep[p.items[u].rank]=full }
+                }
+            }
+        }
+    }
+    let pos=p.head+g.end_pad
+    for r in 0..p.rows.len() {
+        let depth:f64=0.0
+        for i in p.rows[r] { depth=std.f64.max(depth,p.items[i].h) }
+        p.top[r]=pos
+        p.bottom[r]=pos+depth
+        pos+=depth+if r==g.max_rank { 0.0 } else { sep[r] }
+    }
+    p.length=pos+g.end_pad
+}
+
+priv fn swim_xy(g:SwimGraph,p:SwimPlace,c:f64,a:f64) -> (f64,f64) {
+    let t=if g.flip { p.head+p.length-a } else { a }
+    if g.side { (t,c) } else { (c,t) }
+}
+
+priv fn swim_mid(p:SwimPlace,i:u64) -> f64 {
+    let r=p.items[i].rank
+    (p.top[r]+p.bottom[r])/2.0
+}
+
+priv fn swim_boxes(g:SwimGraph,p:SwimPlace,mut nodes:Vec<CompoundNode>) {
+    for k in 0..g.real.len() {
+        let (x,y)=swim_xy(g,p,p.x[k],swim_mid(p,k))
+        let i=g.real[k]
+        nodes[i].x=x; nodes[i].y=y
+    }
+    for k in 0..g.lanes.len() {
+        let i=g.lanes[k]
+        let c=(p.start[k]+p.start[k+1])/2.0
+        let w=p.start[k+1]-p.start[k]
+        nodes[i].x=if g.side { p.length/2.0 } else { c }
+        nodes[i].y=if g.side { c } else { p.length/2.0 }
+        nodes[i].w=if g.side { p.length } else { w }
+        nodes[i].h=if g.side { w } else { p.length }
+        nodes[i].pad_top=p.head
+    }
+    // Nested groups grow around their final children from the inside out.
+    let levels=layer_lists(nodes.len()+1)
+    let children=layer_lists(nodes.len())
+    for i in 0..nodes.len() {
+        let parent=nodes[i].parent
+        if parent>=nodes.len() { continue }
+        children[parent].push(i)
+        if nodes[i].is_group {
+            let depth=0u64
+            while parent<nodes.len() { depth+=1; parent=nodes[parent].parent }
+            levels[depth].push(i)
+        }
+    }
+    for k in 0..nodes.len() {
+        for i in levels[nodes.len()-k] {
+            if children[i].is_empty() { continue }
+            let left:f64=1.0e30; let right:f64= -1.0e30
+            let top:f64=1.0e30; let bottom:f64= -1.0e30
+            for j in children[i] {
+                let c=nodes[j]
+                left=std.f64.min(left,c.x-c.w/2.0); right=std.f64.max(right,c.x+c.w/2.0)
+                top=std.f64.min(top,c.y-c.h/2.0); bottom=std.f64.max(bottom,c.y+c.h/2.0)
+            }
+            nodes[i].x=(left+right)/2.0
+            nodes[i].w=std.f64.max(right-left+2.0*nodes[i].pad_x,nodes[i].min_w)
+            nodes[i].y=(top-nodes[i].pad_top+bottom+nodes[i].pad_bottom)/2.0
+            nodes[i].h=bottom-top+nodes[i].pad_top+nodes[i].pad_bottom
+        }
+    }
+}

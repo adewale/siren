@@ -568,3 +568,10 @@ test "flow metadata label modes distinguish literal delimiters and escaped break
     assert out.contains("font-weight=\"var(--_w)\">bold $n</tspan>") && out.contains(">line</tspan>")
     assert out.contains("pele-shape-note")
 }
+
+test "flow punctuation belongs to IDs and inline link markers take precedence" (seed:u64,mut t:std.Tape) {
+    let c=if t.pick(2)==0 { "o" } else { "x" }
+    let n=t.pick(100)
+    let out=render_flowchart("flowchart TD\nA:$n --end${c}-->\n B*$n")
+    assert out.contains("L_A:${n}_B*${n}_0") && out.contains(">end</text>")
+}

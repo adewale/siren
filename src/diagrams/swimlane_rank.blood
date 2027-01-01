@@ -1,0 +1,152 @@
+namespace siren
+
+// Pele src/layout/lanes.ts, projected onto a cross-lane coordinate c
+// and a shared progress coordinate a. Rank all lanes in one graph.
+priv struct SwimGraph {
+    side:bool,flip:bool,opt:LayerOptions
+    lanes:Vec<u64>=[],pads:Vec<f64>=[],end_pad:f64
+    real:Vec<u64>=[],lane:Vec<u64>=[],items:Vec<LayerNode>=[]
+    refs:Vec<u64>=[],edges:Vec<LayerEdge>=[],step:u64=1,max_rank:u64=0
+}
+priv struct SwimPlace {
+    lane:Vec<u64>,items:Vec<LayerNode>,first:Vec<u64>,label:Vec<u64>
+    rows:Vec<Vec<u64>>,up:Vec<Vec<u64>>,down:Vec<Vec<u64>>
+    x:Vec<f64>,pad:Vec<f64>,start:Vec<f64>,head:f64=34.0
+    top:Vec<f64>,bottom:Vec<f64>,length:f64=0.0,breadth:f64=0.0
+    routed:Vec<bool>,used:Vec<bool>,work:u64=0
+}
+
+priv fn swim_graph(nodes:Vec<CompoundNode>,edges:Vec<CompoundEdge>,dir:str,opt:LayerOptions,tight:bool) -> Option<SwimGraph> {
+    let n=nodes.len()
+    let side=dir=="LR" || dir=="RL"
+    let g=SwimGraph { side,flip:dir=="BT" || dir=="RL",opt:opt.clone(),end_pad:if tight { 12.0 } else { 24.0 } }
+    let lane_of=Vec.filled<u64>(n,std.u64.MAX)
+    let item_of=lane_of.clone()
+    let has_child=Vec.filled<bool>(n,false)
+    for k in 0..n {
+        let i=n-1-k
+        if nodes[i].parent<n { has_child[nodes[i].parent]=true }
+        else if nodes[i].is_group {
+            lane_of[i]=g.lanes.len()
+            g.lanes.push(i)
+            g.pads.push(g.end_pad)
+        }
+    }
+    if g.lanes.is_empty() { return .None }
+    for i in 0..n {
+        if lane_of[i]!=std.u64.MAX || (nodes[i].is_group && has_child[i]) { continue }
+        let t=i
+        let room=if tight { 12.0 } else { 24.0 }
+        while nodes[t].parent<n {
+            t=nodes[t].parent
+            if lane_of[t]!=std.u64.MAX { continue }
+            room+=std.f64.max(nodes[t].pad_x,std.f64.max(nodes[t].pad_top,nodes[t].pad_bottom))
+        }
+        let lane=lane_of[t]
+        if lane>=g.lanes.len() { return .None }
+        g.pads[lane]=std.f64.max(g.pads[lane],room)
+        g.end_pad=std.f64.max(g.end_pad,room)
+        item_of[i]=g.real.len()
+        g.real.push(i); g.lane.push(lane)
+        g.items.push(LayerNode { w:if side { nodes[i].h } else { nodes[i].w }, h:if side { nodes[i].w } else { nodes[i].h } })
+    }
+    let seen=Set.new<u64>()
+    for k in 0..edges.len() {
+        let e=edges[k]
+        let a=item_of[e.src]; let b=item_of[e.dst]
+        if a==b || a>=g.real.len() || b>=g.real.len() { continue }
+        if !seen.insert(std.num.min(a,b)*n+std.num.max(a,b)) || e.label_w>0.0 { g.step=2 }
+        g.refs.push(k)
+        g.edges.push(LayerEdge { tail:a,head:b,minlen:e.minlen,
+            label_w:if side { e.label_h } else { e.label_w },label_h:if side { e.label_w } else { e.label_h } })
+    }
+    if !g.items.is_empty() {
+        if !layer_orient(g.items,mut g.edges) || !layer_rank(mut g.items,g.edges,g.step) { return .None }
+        for item in g.items { g.max_rank=std.num.max(g.max_rank,item.rank) }
+    }
+    .Some(move g)
+}
+
+priv fn swim_ends(e:LayerEdge) -> (u64,u64) {
+    if e.reversed { (e.head,e.tail) } else { (e.tail,e.head) }
+}
+
+// Intermediate items carry the label on an odd rank. Cross-lane edges
+// relay through the nearest lane at each fractional step.
+priv fn swim_place(g:SwimGraph,plain:Vec<bool>,margins:Vec<bool>) -> SwimPlace {
+    let m=g.edges.len()
+    let n=g.lanes.len()
+    let count=g.max_rank+1
+    let dummies=0u64
+    for k in 0..m {
+        let (a,b)=swim_ends(g.edges[k])
+        if !plain[k] { dummies+=g.items[b].rank-g.items[a].rank-1 }
+    }
+    let direct=dummies>20000
+    let total=g.real.len()+if direct { 0u64 } else { dummies }
+    let p=SwimPlace { items:g.items.clone(),lane:g.lane.clone(),first:Vec.filled<u64>(m,std.u64.MAX),label:Vec.filled<u64>(m,std.u64.MAX),
+        rows:layer_lists(count),up:layer_lists(total),down:layer_lists(total),x:Vec.filled<f64>(total,0.0),
+        pad:g.pads.clone(),start:Vec.filled<f64>(n+1,0.0),top:Vec.filled<f64>(count,0.0),bottom:Vec.filled<f64>(count,0.0),
+        routed:Vec.filled<bool>(m,false),used:Vec.filled<bool>(n,false) }
+    for k in 0..n { if margins[k] { p.pad[k]=std.f64.max(p.pad[k],20.0) } }
+    for k in 0..m {
+        let e=g.edges[k]
+        let (a,b)=swim_ends(e)
+        let ra=g.items[a].rank
+        let rb=g.items[b].rank
+        let prev=a
+        if !direct && !plain[k] && rb>ra+1 {
+            let middle=ra+(rb-ra)/2
+            if g.step==2 && middle%2==0 { middle-=1 }
+            p.first[k]=p.items.len()
+            for r in ra+1..rb {
+                let i=p.items.len()
+                let t=(g.lane[b].to_f64()-g.lane[a].to_f64())*(r-ra).to_f64()/(rb-ra).to_f64()
+                p.lane.push((g.lane[a].to_f64()+(t+0.5).floor()).to_u64())
+                let caption=e.label_w>0.0 && r==middle
+                if caption { p.label[k]=i }
+                p.items.push(LayerNode { kind:1,rank:r,w:if caption { e.label_w } else { 0.0 },h:if caption { e.label_h } else { 0.0 } })
+                p.down[prev].push(i); p.up[i].push(prev)
+                prev=i
+            }
+        }
+        p.down[prev].push(b); p.up[b].push(prev)
+    }
+    for i in 0..total { p.rows[p.items[i].rank].push(i) }
+    swim_order(mut p)
+    move p
+}
+
+priv fn swim_settle(mut row:Vec<u64>,lane:Vec<u64>,key:Vec<f64>,mut position:Vec<f64>) {
+    for i in 1..row.len() {
+        let a=row[i]
+        let k=i
+        while k>0 {
+            let b=row[k-1]
+            if lane[b]<lane[a] || (lane[b]==lane[a] && (key[b]<key[a] || (key[b]==key[a] && b<a))) { break }
+            row[k]=b; k-=1
+        }
+        row[k]=a
+    }
+    for i in 0..row.len() { position[row[i]]=i.to_f64() }
+}
+
+priv fn swim_order(mut p:SwimPlace) {
+    let position=Vec.filled<f64>(p.items.len(),0.0)
+    let key=position.clone()
+    for row in mut p.rows { swim_settle(mut row,p.lane,key,mut position) }
+    for sweep in 0..8 {
+        let down=sweep%2==0
+        for step in 1..p.rows.len() {
+            let at=if down { step } else { p.rows.len()-1-step }
+            for i in p.rows[at] {
+                let sum:f64=0.0
+                let count=if down { p.up[i].len() } else { p.down[i].len() }
+                if down { for j in p.up[i] { sum+=position[j] } }
+                else { for j in p.down[i] { sum+=position[j] } }
+                key[i]=if count==0 { position[i] } else { sum/count.to_f64() }
+            }
+            swim_settle(mut p.rows[at],p.lane,key,mut position)
+        }
+    }
+}

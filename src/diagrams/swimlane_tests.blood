@@ -30,3 +30,36 @@ test "swimlane class colours are limited to safe hex values" {
     assert out.split("fill:#123;").len() == 3
     assert !out.contains("url(bad)")
 }
+
+test "swimlane ranked handoffs clear captions on return paths in every direction" (seed:u64,mut t:std.Tape) {
+    let dir=["LR","RL","TB","BT"]
+    let d=dir[t.pick(4)]
+    let gap=t.pick(10)
+    let s="swimlane-beta $d\nsubgraph work [Sales &amp; support]\nA[Start]\nC((End))\nend\nsubgraph review\nB{Ready?}\nend\nA --> B\nB -->|accept| C\nB --retry--> A"
+    let out=render_swim_options(preprocess(s),gap.to_f64(),0.0,false)
+    assert out.split("class=\"pele-cluster pele-lane").len()==3
+    assert out.contains("Sales &amp; support") && out.contains(">accept<") && out.contains(">retry<")
+    assert out.split("class=\"pele-marker\"").len()==4
+    assert !out.contains("NaN")
+}
+
+test "swimlane nested frames and late accessibility statements remain separate" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(50)
+    let s="swimlane-beta LR\naccTitle: Queue $n\nA\naccDescr: Path to B\nsubgraph Staff\nsubgraph Dept\nB\nend\nend\nA -->\nB"
+    let out=render_swimlane(preprocess(s))
+    assert out.contains(">Queue $n</title>") && out.contains(">Path to B</desc>")
+    assert out.contains("pele-cluster pele-lane\" data-id=\"Staff\"")
+    assert out.contains("class=\"pele-cluster\" data-id=\"Dept\"")
+    assert out.contains("L_A_B_0") && out.contains("__swimlane_default__")
+}
+
+test "swimlane margin routing keeps labelled branches after rank compression" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(5)+2
+    let src="swimlane-beta TD\nsubgraph left\nA\nB\nend\nsubgraph right\n"
+    for i in 0..n { src.push("R$i\n") }
+    src.push("end\n")
+    for i in 0..n { src.push("A --> R$i -->|return $i| B\n") }
+    let out=render_swimlane(preprocess(src))
+    assert out.split("class=\"pele-edge\"").len()==2*n+1
+    for i in 0..n { assert out.contains(">return $i<") }
+}

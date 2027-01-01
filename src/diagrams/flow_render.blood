@@ -186,7 +186,12 @@ pub fn render_flow_source(source: Source) -> str {
 // that reduces the width. A horizontal graph may turn at narrow widths.
 pub fn render_flow_options(source:Source,padding:f64,max_width:f64,auto_direction:bool) -> str {
     if !padding.is_finite() || padding<0.0 || padding>100000000.0 { return "" }
-    let .Some(g) = flow_parse(source.text) else { return "" }
+    flow_render_graph(source,padding,max_width,auto_direction,false)
+}
+
+priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction:bool,swim:bool) -> str {
+    let .Some(g) = flow_parse_graph(source.text,swim) else { return "" }
+    g.swim=swim
     g.title = source.title.replace("\\\"","\"")
     g.pad=padding
     if source.front.contains("flowchart") {
@@ -239,7 +244,11 @@ priv fn flow_fit(g:FlowGraph,available:f64) -> str {
 }
 
 priv fn flow_draw(mut g:FlowGraph) -> str {
-    if flow_graph_scene(g) is .Some(result) { return move result }
+    if flow_graph_scene(g) is .Some(result) {
+        if !g.access.title.is_empty() || !g.access.description.is_empty() { return graph_aria(result,g.access) }
+        return move result
+    }
+    if g.swim { return "" }
     if flow_layers(mut g,false) is .Some(result) { return move result }
     flow_document(mut g, "flowchart")
 }

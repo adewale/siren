@@ -1,0 +1,111 @@
+namespace siren
+
+// The initial route follows the ranked intermediate items. Edges ending
+// on a lane or group use the intersection with the container border.
+priv fn swim_border(a:CompoundNode,b:CompoundNode) -> (f64,f64) {
+    let dx=b.x-a.x; let dy=b.y-a.y
+    let w=std.f64.max(0.5,a.w/2.0); let h=std.f64.max(0.5,a.h/2.0)
+    if dx.abs()<w && dy.abs()<h {
+        if w-dx.abs()<h-dy.abs() { return (a.x+if dx<0.0 { -w } else { w },b.y) }
+        return (b.x,a.y+if dy<0.0 { -h } else { h })
+    }
+    let scale=std.f64.min(if dx==0.0 { 1.0e30 } else { w/dx.abs() },if dy==0.0 { 1.0e30 } else { h/dy.abs() })
+    (a.x+dx*scale,a.y+dy*scale)
+}
+
+priv fn swim_point(g:SwimGraph,p:SwimPlace,mut route:Vec<f64>,c:f64,a:f64,cross:bool) {
+    let (x,y)=swim_xy(g,p,c,a)
+    route.push(x); route.push(y); route.push(if g.side!=cross { 1.0 } else { 0.0 })
+}
+
+priv fn swim_routes(g:SwimGraph,p:SwimPlace,nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>) {
+    for e in mut edges { e.route=[] }
+    for k in 0..g.edges.len() {
+        let e=g.edges[k]
+        let (a,b)=swim_ends(e)
+        let route=Vec.new<f64>()
+        let ra=p.items[a].rank
+        let rb=p.items[b].rank
+        swim_point(g,p,mut route,p.x[a],p.bottom[ra]-(p.bottom[ra]-p.top[ra]-p.items[a].h)/2.0,false)
+        if p.first[k]!=std.u64.MAX {
+            for t in 0..rb-ra-1 {
+                let j=p.first[k]+t
+                let r=p.items[j].rank
+                swim_point(g,p,mut route,p.x[j],p.top[r],false)
+                if p.bottom[r]>p.top[r] { swim_point(g,p,mut route,p.x[j],p.bottom[r],false) }
+            }
+        }
+        swim_point(g,p,mut route,p.x[b],p.top[rb]+(p.bottom[rb]-p.top[rb]-p.items[b].h)/2.0,false)
+        let last=route.len()-3
+        if e.reversed {
+            for u in 0..route.len()/6 {
+                let left=3*u
+                let right=last-left
+                let x=route[left]; let y=route[left+1]
+                route[left]=route[right]; route[left+1]=route[right+1]
+                route[right]=x; route[right+1]=y
+            }
+        }
+        let j=g.refs[k]
+        let label=p.label[k]
+        if label<p.items.len() {
+            let (x,y)=swim_xy(g,p,p.x[label],swim_mid(p,label))
+            edges[j].label_x=x; edges[j].label_y=y
+        } else {
+            edges[j].label_x=(route[0]+route[last])/2.0
+            edges[j].label_y=(route[1]+route[last+1])/2.0
+        }
+        edges[j].route=move route
+    }
+    for e in mut edges {
+        if !e.route.is_empty() || e.src==e.dst { continue }
+        let (ax,ay)=swim_border(nodes[e.src],nodes[e.dst])
+        let (bx,by)=swim_border(nodes[e.dst],nodes[e.src])
+        let flat=if (bx-ax).abs()>(by-ay).abs() { 1.0 } else { 0.0 }
+        e.route=[ax,ay,flat,bx,by,flat]
+        e.label_x=(ax+bx)/2.0; e.label_y=(ay+by)/2.0
+    }
+}
+
+priv fn swim_round(g:SwimGraph,mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,plain:Vec<bool>,margins:Vec<bool>) -> SwimPlace {
+    let p=swim_place(g,plain,margins)
+    swim_align(g,mut p,nodes)
+    swim_bands(g,mut p,plain)
+    swim_boxes(g,p,mut nodes)
+    swim_routes(g,p,nodes,mut edges)
+    let points=0u64
+    for e in edges { points+=e.route.len()/3 }
+    p.work=g.edges.len()*(g.real.len()+edges.len()+points)
+    if p.work<=2000000 { swim_handoffs(g,mut p,mut edges) }
+    move p
+}
+
+priv fn swim_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,dir:str,opt:LayerOptions,tight:bool) -> Option<(f64,f64)> {
+    if nodes.is_empty() { return .Some((0.0,0.0)) }
+    let .Some(g)=swim_graph(nodes,edges,dir,opt,tight) else { return .None }
+    let plain=Vec.filled<bool>(g.edges.len(),false)
+    let margins=Vec.filled<bool>(g.lanes.len(),false)
+    let p=swim_round(g,mut nodes,mut edges,plain,margins)
+    for round in 0..3 {
+        if p.work>250000 { break }
+        let changed=false
+        for k in 0..plain.len() {
+            let next=p.routed[k] && (round==0 || plain[k])
+            if next!=plain[k] { changed=true; plain[k]=next }
+        }
+        for k in 0..margins.len() {
+            if p.used[k]!=margins[k] { changed=true; margins[k]=p.used[k] }
+        }
+        if !changed { break }
+        p=swim_round(g,mut nodes,mut edges,plain,margins)
+    }
+    for k in 0..plain.len() {
+        if plain[k] && !p.routed[k] {
+            plain=Vec.filled<bool>(g.edges.len(),false)
+            margins=Vec.filled<bool>(g.lanes.len(),false)
+            p=swim_round(g,mut nodes,mut edges,plain,margins)
+            break
+        }
+    }
+    if g.side { .Some((p.length,p.breadth)) } else { .Some((p.breadth,p.length)) }
+}

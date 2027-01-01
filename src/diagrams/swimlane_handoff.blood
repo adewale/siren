@@ -1,0 +1,171 @@
+namespace siren
+
+// Lane handoffs try the two direct elbows first. A detour along a lane
+// margin is considered only after both elbows would obscure content.
+priv struct SwimWay { points:Vec<f64>,cost:f64,lane:u64 }
+priv fn swim_overlaps(l:f64,t:f64,r:f64,b:f64,x:f64,y:f64,w:f64,h:f64) -> bool {
+    r>x-w/2.0 && l<x+w/2.0 && b>y-h/2.0 && t<y+h/2.0
+}
+
+priv fn swim_clear(g:SwimGraph,p:SwimPlace,edges:Vec<CompoundEdge>,k:u64,l:f64,t:f64,r:f64,b:f64,ends:bool) -> bool {
+    for i in 0..g.real.len() {
+        if !ends && (i==g.edges[k].tail || i==g.edges[k].head) { continue }
+        if swim_overlaps(l,t,r,b,p.x[i],swim_mid(p,i),p.items[i].w+8.0,p.items[i].h+8.0) { return false }
+    }
+    for i in 0..edges.len() {
+        let e=edges[i]
+        if i==g.refs[k] || e.label_w<=0.0 || e.src==e.dst { continue }
+        let x=if g.side { e.label_y } else { e.label_x }
+        let y=if g.side { e.label_x } else { e.label_y }
+        if g.flip { y=p.head+p.length-y }
+        let w=if g.side { e.label_h } else { e.label_w }
+        let h=if g.side { e.label_w } else { e.label_h }
+        if swim_overlaps(l,t,r,b,x,y,w,h) { return false }
+    }
+    true
+}
+
+priv fn swim_crossings(edges:Vec<CompoundEdge>,index:u64,l:f64,t:f64,r:f64,b:f64) -> u64 {
+    let count=0u64
+    for i in 0..edges.len() {
+        if i==index { continue }
+        let route=edges[i].route
+        for k in 1..route.len()/3 {
+            let j=k*3
+            if std.f64.max(route[j-3],route[j])>l && std.f64.min(route[j-3],route[j])<r &&
+               std.f64.max(route[j-2],route[j+1])>t && std.f64.min(route[j-2],route[j+1])<b { count+=1; break }
+        }
+    }
+    count
+}
+
+priv fn swim_meets(edges:Vec<CompoundEdge>,index:u64,x:f64,y:f64) -> f64 {
+    let count:f64=0.0
+    for i in 0..edges.len() {
+        let route=edges[i].route
+        if i==index || route.is_empty() { continue }
+        let k=route.len()-3
+        if ((route[0]-x).abs()<1.0 && (route[1]-y).abs()<1.0) ||
+            ((route[k]-x).abs()<1.0 && (route[k+1]-y).abs()<1.0) { count+=1.0 }
+    }
+    count
+}
+
+// Parallel strokes within four pixels are perceived as the same line.
+priv fn swim_retraces(edges:Vec<CompoundEdge>,index:u64,x:f64,y:f64,x2:f64,y2:f64) -> bool {
+    let vertical=(x-x2).abs()<0.5
+    let low=if vertical { std.f64.min(y,y2) } else { std.f64.min(x,x2) }
+    let high=if vertical { std.f64.max(y,y2) } else { std.f64.max(x,x2) }
+    let line=if vertical { x } else { y }
+    let axis=if vertical { 0u64 } else { 1u64 }
+    for i in 0..edges.len() {
+        if i==index || edges[i].src==edges[index].src || edges[i].dst==edges[index].dst { continue }
+        let route=edges[i].route
+        for k in 1..route.len()/3 {
+            let j=3*k
+            if (route[j-3+axis]-line).abs()>=4.0 || (route[j+axis]-line).abs()>=4.0 { continue }
+            let a=route[j-2-axis]; let b=route[j+1-axis]
+            if std.f64.min(high,std.f64.max(a,b))-std.f64.max(low,std.f64.min(a,b))>1.0 { return true }
+        }
+    }
+    false
+}
+
+priv fn swim_attempt(g:SwimGraph,p:SwimPlace,mut edges:Vec<CompoundEdge>,k:u64,v:Vec<f64>,margin:f64) -> bool {
+    let id=g.refs[k]
+    let n=v.len()/2
+    for j in 1..n {
+        let i=2*j
+        let a=v[i-2]; let b=v[i-1]; let c=v[i]; let d=v[i+1]
+        if !swim_clear(g,p,edges,k,std.f64.min(a,c)-margin,std.f64.min(b,d)-margin,
+            std.f64.max(a,c)+margin,std.f64.max(b,d)+margin,false) { return false }
+        let (x,y)=swim_xy(g,p,a,b)
+        let (x2,y2)=swim_xy(g,p,c,d)
+        if swim_retraces(edges,id,x,y,x2,y2) { return false }
+    }
+    if edges[id].label_w>0.0 {
+        let longest:f64= -1.0
+        let cw=g.edges[k].label_w; let ah=g.edges[k].label_h
+        let hw=edges[id].label_w/2.0; let hh=edges[id].label_h/2.0
+        for j in 1..n {
+            let i=2*j
+            let c=(v[i-2]+v[i])/2.0; let a=(v[i-1]+v[i+1])/2.0
+            let across=(v[i]-v[i-2]).abs(); let along=(v[i+1]-v[i-1]).abs()
+            let run=across+along
+            if run<=longest || (if across>0.0 { across<cw+8.0 } else { along<ah+8.0 }) { continue }
+            if c<cw/2.0 || c+cw/2.0>p.breadth || a<ah/2.0 || a+ah/2.0>p.length { continue }
+            if !swim_clear(g,p,edges,k,c-cw/2.0,a-ah/2.0,c+cw/2.0,a+ah/2.0,true) { continue }
+            let (x,y)=swim_xy(g,p,c,a)
+            if swim_crossings(edges,id,x-hw,y-hh,x+hw,y+hh)>0 { continue }
+            longest=run; edges[id].label_x=x; edges[id].label_y=y
+        }
+        if longest<0.0 { return false }
+    }
+    let route=Vec.new<f64>()
+    swim_point(g,p,mut route,v[0],v[1],v[0]!=v[2])
+    for j in 1..n {
+        let i=2*j
+        let dx=v[i]-v[i-2]; let dy=v[i+1]-v[i-1]
+        let run=dx.abs()+dy.abs()
+        let first=if j>1 { 20.0 } else { 0.0 }
+        let last=if j+1<n { 20.0 } else { 0.0 }
+        if run>first+last+1.0 {
+            if first>0.0 { swim_point(g,p,mut route,v[i-2]+dx/run*first,v[i-1]+dy/run*first,dx!=0.0) }
+            if last>0.0 { swim_point(g,p,mut route,v[i]-dx/run*last,v[i+1]-dy/run*last,dx!=0.0) }
+        }
+        swim_point(g,p,mut route,v[i],v[i+1],dx!=0.0)
+    }
+    edges[id].route=move route
+    true
+}
+
+priv fn swim_sign(x:f64) -> f64 { if x>0.0 { 1.0 } else if x<0.0 { -1.0 } else { 0.0 } }
+
+priv fn swim_cost(g:SwimGraph,p:SwimPlace,edges:Vec<CompoundEdge>,k:u64,v:Vec<f64>) -> f64 {
+    let id=g.refs[k]
+    let (x,y)=swim_xy(g,p,v[0],v[1])
+    let (ex,ey)=swim_xy(g,p,v[6],v[7])
+    let cost=(swim_meets(edges,id,x,y)+swim_meets(edges,id,ex,ey))*1000000.0
+    for j in 1..4 {
+        let i=j*2
+        let (x2,y2)=swim_xy(g,p,v[i],v[i+1])
+        let count=swim_crossings(edges,id,std.f64.min(x,x2),std.f64.min(y,y2),std.f64.max(x,x2),std.f64.max(y,y2))
+        cost+=count.to_f64()*1000000.0+(x2-x).abs()+(y2-y).abs()
+        x=x2; y=y2
+    }
+    cost
+}
+
+priv fn swim_handoffs(g:SwimGraph,mut p:SwimPlace,mut edges:Vec<CompoundEdge>) {
+    for k in 0..g.edges.len() {
+        let a=g.edges[k].tail; let b=g.edges[k].head
+        if p.lane[a]==p.lane[b] || (p.x[b]-p.x[a]).abs()<1.0 { continue }
+        let ac=p.x[a]; let bc=p.x[b]; let aa=swim_mid(p,a); let ba=swim_mid(p,b)
+        let dc=swim_sign(bc-ac); let da=swim_sign(ba-aa)
+        let aw=p.items[a].w/2.0; let bw=p.items[b].w/2.0
+        let ah=p.items[a].h/2.0; let bh=p.items[b].h/2.0
+        if swim_attempt(g,p,mut edges,k,[ac+dc*aw,aa,bc,aa,bc,ba-da*bh],2.0) ||
+            swim_attempt(g,p,mut edges,k,[ac,aa+da*ah,ac,ba,bc-dc*bw,ba],2.0) {
+            p.routed[k]=true; continue
+        }
+        if p.work>250000 { continue }
+        let around=Vec.new<SwimWay>()
+        for lane in [std.num.max(p.lane[a],p.lane[b]),std.num.min(p.lane[a],p.lane[b])] {
+            let inset=std.f64.max(p.pad[lane]-14.0,std.f64.min(p.pad[lane]/2.0,6.0))
+            for ch in [p.start[lane]+inset,p.start[lane+1]-inset] {
+                if (ch-ac).abs()<aw+4.0 || (ch-bc).abs()<bw+4.0 { continue }
+                let points:Vec<f64>=[ac+swim_sign(ch-ac)*aw,aa,ch,aa,ch,ba,bc+swim_sign(ch-bc)*bw,ba]
+                let cost=swim_cost(g,p,edges,k,points)
+                around.push(SwimWay { points,cost,lane })
+            }
+        }
+        for pass in 0..around.len() {
+            let best=0u64
+            for j in 1..around.len() { if around[j].cost<around[best].cost { best=j } }
+            if swim_attempt(g,p,mut edges,k,around[best].points,1.0) {
+                p.routed[k]=true; p.used[around[best].lane]=true; break
+            }
+            around[best].cost=1.0e30
+        }
+    }
+}
