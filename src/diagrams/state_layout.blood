@@ -1,0 +1,210 @@
+namespace siren
+
+// Pele src/diagrams/state/render.ts. Distinguish the painted shape from
+// its layout rectangle. Self-transitions, notes and anchors may enlarge or
+// surround a state without changing its outline.
+priv struct StateShape {
+    box:FlowBox,across:bool=true,is_region:bool=false,title_h:f64=0.0
+    appear:u64=std.u64.MAX,loops:u64=0,loop_w:f64=0.0,loop_h:f64=0.0
+    seen:u64=0,stacked:f64=0.0,owner:u64=std.u64.MAX,noted:bool=false
+}
+priv struct StateDrawing {
+    nodes:Vec<CompoundNode> = [],edges:Vec<CompoundEdge> = [],shapes:Vec<StateShape> = []
+    anchors:Vec<u64> = [],labels:Vec<CardLabel> = []
+    dir:str,curve:str,wrap:f64,pad:f64,options:LayerOptions
+}
+
+priv fn state_add_notes(mut g:FlowGraph) {
+    if g.notes.is_empty() { return }
+    let edges=Vec.new<FlowEdge>()
+    let j=0u64
+    for i in 0..g.edges.len()+1 {
+        while j<g.notes.len() && g.notes[j].at==i {
+            let note=g.notes[j]
+            let key=g.nodes[note.index].id
+            let id="${key}----note-${i+j}"
+            let a=if note.left { g.nodes.len() } else { note.index }
+            let b=if note.left { note.index } else { g.nodes.len() }
+            let edge=if note.left { "$id-$key" } else { "$key-$id" }
+            edges.push(FlowEdge { a,b,link:FlowLink { id:edge,style:"note" } })
+            g.nodes.push(FlowNode { id,label:note.text.clone(),shape:"note",rank:note.index+1 })
+            j+=1
+        }
+        if i<g.edges.len() { edges.push(g.edges[i].clone()) }
+    }
+    g.edges=move edges
+}
+
+priv fn state_logical(g:FlowGraph) -> Vec<u64> {
+    let n=g.nodes.len()
+    let parent=Vec.filled<u64>(n,std.u64.MAX)
+    for i in 0..n {
+        let v=g.nodes[i]
+        if v.rank==0 || v.shape=="note" { continue }
+        let owner=g.ids.lookup(g.groups[v.rank-1].key) ?? std.u64.MAX
+        if owner!=i { parent[i]=owner }
+    }
+    // Reopening composites inside one another can introduce containment
+    // cycles. Lift the first repeated member of each ring to the root.
+    let seen=Vec.filled<u64>(n,std.u64.MAX)
+    for i in 0..n {
+        let v=i
+        while v<n && seen[v]==std.u64.MAX { seen[v]=i; v=parent[v] }
+        if v<n && seen[v]==i { parent[v]=std.u64.MAX }
+    }
+    for i in 0..n {
+        if g.nodes[i].shape=="note" { parent[i]=parent[g.nodes[i].rank-1] }
+    }
+    move parent
+}
+
+priv fn state_shapes(g:FlowGraph,mut draw:StateDrawing) -> bool {
+    let n=g.nodes.len()
+    let logical=state_logical(g)
+    let groups=Vec.filled<u64>(n,std.u64.MAX)
+    for j in 0..g.groups.len() {
+        if g.ids.lookup(g.groups[j].key) is .Some(owner) { groups[owner]=j }
+    }
+    let incoming=Vec.filled<u64>(n,0)
+    let outgoing=Vec.filled<u64>(n,0)
+    let appear=Vec.filled<u64>(n,std.u64.MAX)
+    let order=1u64
+    for e in g.edges {
+        if e.link.style=="note" { continue }
+        incoming[e.b]+=1; outgoing[e.a]+=1
+        for i in [e.a,e.b] {
+            if appear[i]==std.u64.MAX { appear[i]=order; order+=1 }
+        }
+    }
+    for i in 0..n {
+        let node=g.nodes[i]
+        let parent=logical[i]
+        let dir=if parent==std.u64.MAX { draw.dir.clone() } else { g.groups[groups[parent]].dir.clone() }
+        let across=compound_vertical(dir)
+        let c=CompoundNode { w:0.0,h:0.0,parent }
+        let s=StateShape { box:FlowBox { kind:node.shape.clone(),width:0.0,height:0.0 },across,appear:appear[i] }
+        if groups[i]!=std.u64.MAX {
+            let group=g.groups[groups[i]]
+            c.is_group=true
+            c.dir=if group.dir.is_empty() { "TB" } else { group.dir.clone() }
+            s.is_region=group.key.starts_with("divider-id-")
+            if s.is_region {
+                c.pad_x=10.0; c.pad_top=10.0; c.pad_bottom=10.0
+            } else {
+                let label=card_lines(node.label,16.0,false,4000.0)
+                if label.h>0.0 { s.title_h=label.h+12.0 }
+                c.pad_x=16.0; c.pad_top=s.title_h+16.0; c.pad_bottom=16.0
+                c.min_w=label.width+32.0
+            }
+        } else if node.shape=="note" {
+            let label=card_lines(node.label,14.0,false,std.f64.max(draw.wrap,320.0))
+            c.w=label.width+24.0; c.h=label.h+16.0
+            s.box.width=c.w; s.box.height=c.h; s.owner=node.rank-1
+        } else {
+            let .Some(box)=state_box_wrap(node,!across,std.num.max(incoming[i],outgoing[i]),draw.wrap) else { return false }
+            c.w=box.width; c.h=box.height
+            if node.shape=="rounded" { c.span=(if across { c.w } else { c.h })-24.0 }
+            s.box=move box
+        }
+        draw.nodes.push(move c); draw.shapes.push(move s)
+    }
+    for i in 0..n {
+        let owner=draw.shapes[i].owner
+        if owner!=std.u64.MAX { draw.shapes[owner].noted=true }
+    }
+    true
+}
+
+priv fn state_encloses(nodes:Vec<CompoundNode>,group:u64,item:u64) -> bool {
+    if !nodes[group].is_group { return false }
+    let p=nodes[item].parent
+    while p<nodes.len() { if p==group { return true }; p=nodes[p].parent }
+    false
+}
+priv fn state_transitions(g:FlowGraph,mut draw:StateDrawing) {
+    for e in g.edges {
+        let label=card_lines(e.link.label,14.0,false,draw.wrap)
+        let w=if label.width>0.0 { label.width+12.0 } else { 0.0 }
+        let h=if label.h>0.0 { label.h+4.0 } else { 0.0 }
+        let src=e.a
+        let dst=e.b
+        let anchor=std.u64.MAX
+        if src==dst {
+            draw.shapes[src].loops+=1
+            draw.shapes[src].loop_w=std.f64.max(draw.shapes[src].loop_w,w)
+            draw.shapes[src].loop_h+=label.h
+        } else if state_encloses(draw.nodes,src,dst) || state_encloses(draw.nodes,dst,src) {
+            let first=state_encloses(draw.nodes,src,dst)
+            if first { anchor=src; src=draw.nodes.len() } else { anchor=dst; dst=draw.nodes.len() }
+            draw.nodes.push(CompoundNode { w:0.0,h:0.0,parent:anchor })
+            draw.shapes.push(StateShape { box:FlowBox { kind:"hidden",width:0.0,height:0.0 },appear:if first { 0 } else { std.u64.MAX } })
+        }
+        draw.labels.push(move label)
+        draw.anchors.push(anchor)
+        draw.edges.push(CompoundEdge { src,dst,label_w:w,label_h:h })
+    }
+    for i in 0..g.nodes.len() {
+        let s=draw.shapes[i]
+        if s.owner!=std.u64.MAX { continue }
+        let room=0.0
+        if s.loops>0 {
+            let reach=26.0+(s.loops-1).to_f64()*8.0
+            room=if s.across { reach+s.loop_w } else { reach*0.75+4.0+s.loop_h }
+            if !draw.nodes[i].is_group {
+                if s.across {
+                    draw.nodes[i].w+=2.0*room; draw.nodes[i].h=std.f64.max(draw.nodes[i].h,s.loop_h)
+                } else {
+                    draw.nodes[i].h+=2.0*room; draw.nodes[i].w=std.f64.max(draw.nodes[i].w,s.loop_w)
+                }
+                room=0.0
+            }
+        }
+        if !s.noted && room==0.0 { continue }
+        let wrapper=CompoundNode { w:0.0,h:0.0,is_group:true,parent:draw.nodes[i].parent }
+        if s.across { wrapper.dir="LR"; wrapper.pad_x=room }
+        else { wrapper.dir="TB"; wrapper.pad_top=room; wrapper.pad_bottom=room }
+        draw.nodes[i].parent=draw.nodes.len()
+        draw.nodes.push(move wrapper)
+        draw.shapes.push(StateShape { box:FlowBox { kind:"hidden",width:0.0,height:0.0 },appear:s.appear })
+    }
+    for i in 0..g.nodes.len() {
+        let owner=draw.shapes[i].owner
+        if owner!=std.u64.MAX { draw.nodes[i].parent=draw.nodes[owner].parent }
+    }
+}
+
+priv fn state_children(nodes:Vec<CompoundNode>) -> Vec<Vec<u64>> {
+    let children=layer_lists(nodes.len()+1)
+    for i in 0..nodes.len() { children[std.num.min(nodes[i].parent,nodes.len())].push(i) }
+    move children
+}
+priv fn state_number(mut draw:StateDrawing) {
+    let n=draw.nodes.len()
+    let children=state_children(draw.nodes)
+    let priority=Vec.new<f64>()
+    for s in draw.shapes { priority.push(if s.box.kind=="initial" { -1.0 } else { s.appear.to_f64() }) }
+    let stack:Vec<u64> = [n]
+    let seq=0u64
+    while !stack.is_empty() {
+        let v=stack.pop() ?? n
+        if v<n { draw.nodes[v].seq=seq; seq+=1 }
+        let ordered=layer_sort(mut children[v],priority,false)
+        for j in 0..children[v].len() { stack.push(children[v][children[v].len()-1-j]) }
+    }
+}
+
+priv fn state_drawing(mut g:FlowGraph,front:str) -> str {
+    let config=chart_options(front,"state")
+    let curve=chart_options(front,"flowchart").lookup("curve") ?? ""
+    let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
+    let options=LayerOptions { node_sep:chart_length(config,"nodeSpacing",40.0,2000.0),rank_sep:chart_length(config,"rankSpacing",44.0,2000.0),
+        tracks:curve=="step" || curve=="stepBefore" || curve=="stepAfter",straight:curve=="linear" }
+    let draw=StateDrawing { dir,curve,wrap:chart_length(config,"wrappingWidth",200.0,2000.0),pad:8.0,options }
+    state_add_notes(mut g)
+    if !state_shapes(g,mut draw) { return "" }
+    state_transitions(g,mut draw)
+    state_number(mut draw)
+    let .Some(size)=compound_layout(mut draw.nodes,mut draw.edges,draw.dir,draw.options) else { return "" }
+    let (w,h)=size
+    state_output(g,mut draw,w+2.0*g.pad,h+2.0*g.pad)
+}

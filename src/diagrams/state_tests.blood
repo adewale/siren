@@ -13,7 +13,7 @@ test "state composite scopes give each pair of pseudostates distinct IDs" (seed:
         assert g.edges.len() == 2*(depth+1)
     }
     let output = render_state(input)
-    let edge_class = if depth == 0 { "class=\"pele-edge pele-transition\"" } else { "class=\"edge\"" }
+    let edge_class = "class=\"pele-edge pele-transition\""
     assert output.split(edge_class).len() == 2*(depth+1)+1
     assert output == render_state(input)
 }
@@ -71,8 +71,8 @@ test "state long transitions bypass intermediate ranks in all directions and ret
     src.push("S0 --> S$n: bypass\n")
     let result = render_state(src)
     assert result.contains(">Standby &amp; run</tspan>")
-    assert result.split("data-route=\"outer\"").len() == 2
-    assert result.split("class=\"edge\"").len() == n+2
+    assert result.contains("data-id=\"edge$n\"")
+    assert result.split("class=\"pele-edge pele-transition\"").len() == n+2
     assert result.contains(">bypass</text>")
 }
 
@@ -180,22 +180,23 @@ test "state horizontal notes follow their owner while a long exit bypasses the c
     assert out.contains("data-id=\"Phase_start\"")
 }
 
-test "state horizontal bypass arrow follows the vertical final tangent" (seed:u64,mut tape:std.Tape) {
-    let dirs=["LR","RL"]
+test "state horizontal bypass arrows stay aligned to the final tangent" (seed:u64,mut tape:std.Tape) {
+    let dir=if tape.pick(2)==0 { "LR" } else { "RL" }
     let count=tape.pick(7)+3
-    let src="stateDiagram-v2\ndirection ${dirs[tape.pick(2)]}\n[*] --> S0\nS1 --> S0: revise\n"
+    let src="stateDiagram-v2\ndirection $dir\n[*] --> S0\nS1 --> S0: revise\n"
     for i in 0..count { src.push("S$i --> S${i+1}: move\n") }
     src.push("S0 --> S$count: shortcut\nS$count --> [*]")
     let out=render_state(src)
-    let parts=out.split("data-route=\"outer\"")
+    let parts=out.split("data-id=\"edge${count+2}\"><path d=\"")
     assert parts.len()==2
-    let path=parts[1].split("\" fill=")[0]
-    let tail=path.split(" H")
-    assert tail.len()==2
-    let coords=tail[1].split(" V")
-    assert coords.len()==2
-    let x=std.num.parse_f64(coords[0]) ?? -1.0
-    let y=std.num.parse_f64(coords[1]) ?? -1.0
+    let marker=parts[1].split("class=\"pele-marker\" d=\"M")
+    assert marker.len()>1
+    let arrow=marker[1].split("Z")[0].split("L")
+    assert arrow.len()==3
+    let x=std.num.parse_f64(arrow[0].split(",")[0]) ?? -1.0
+    let y=std.num.parse_f64(arrow[0].split(",")[1]) ?? -1.0
+    let d=if dir=="LR" { 1.0 } else { -1.0 }
     assert x>0.0 && y>0.0
-    assert parts[1].contains("class=\"pele-marker\" d=\"M${num(x)},${num(y)}L${num(x-3.36)},${num(y-8.0)}")
+    assert arrow[1]=="${num(x-8.0*d)},${num(y+3.36*d)}"
+    assert arrow[2]=="${num(x-8.0*d)},${num(y-3.36*d)}"
 }

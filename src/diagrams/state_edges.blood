@@ -1,0 +1,142 @@
+namespace siren
+
+priv fn state_side(p:Vec<f64>,at:u64,c:CompoundNode) -> u64 {
+    let x=p[at]-c.x
+    let y=p[at+1]-c.y
+    if (y.abs()-c.h/2.0).abs()<0.5 { return if y<0.0 { 0 } else { 2 } }
+    if (x.abs()-c.w/2.0).abs()<0.5 { return if x<0.0 { 3 } else { 1 } }
+    4
+}
+
+// For enlarged layout boxes, move the end back to the painted outline.
+// A fork or join may attach anywhere along the broad face of the bar.
+priv fn state_attach(mut p:Vec<f64>,at:u64,c:CompoundNode,box:FlowBox,pad:f64) {
+    if c.is_group { return }
+    let bar=box.kind=="fork" || box.kind=="join"
+    let other=if at==0 { 3u64 } else { at-3 }
+    for axis in [1u64,0u64] {
+        let extent=if axis==1 { c.h } else { c.w }
+        let painted=if axis==1 { box.height } else { box.width }
+        let breadth=if axis==1 { box.width } else { box.height }
+        let center=if axis==1 { c.y } else { c.x }
+        let cross=(if axis==1 { c.x } else { c.y })+pad
+        let delta=p[at+axis]-center-pad
+        if (delta.abs()-extent/2.0).abs()>=0.5 { continue }
+        if delta!=0.0 { p[at+axis]-=(if delta<0.0 { -1.0 } else { 1.0 })*(extent-painted)/2.0 }
+        if bar && breadth>painted {
+            p[at+1-axis]=std.f64.max(cross-breadth/2.0+6.0,std.f64.min(cross+breadth/2.0-6.0,p[other+1-axis]))
+        }
+        break
+    }
+}
+
+priv fn state_transition(draw:StateDrawing,reach:Vec<bool>,i:u64,note:bool) -> FlowPath {
+    let e=draw.edges[i]
+    let a=draw.nodes[e.src]
+    let b=draw.nodes[e.dst]
+    let p=e.route.clone()
+    if p.len()<6 { return FlowPath {} }
+    let end=p.len()-3
+    let leaves=if reach[5*e.src+state_side(p,0,a)] { 13.0 } else { 0.0 }
+    let arrives=if reach[5*e.dst+state_side(p,end,b)] { 13.0 } else { 0.0 }
+    for j in 0..p.len()/3 { p[3*j]+=draw.pad; p[3*j+1]+=draw.pad }
+    state_attach(mut p,0,a,draw.shapes[e.src].box,draw.pad)
+    state_attach(mut p,end,b,draw.shapes[e.dst].box,draw.pad)
+    let owner=draw.anchors[i]
+    if owner!=std.u64.MAX {
+        let group=draw.nodes[owner]
+        let inward=draw.shapes[e.src].box.kind=="hidden"
+        let at=if inward { 0u64 } else { end }
+        let near=(group.dir=="TB" || group.dir=="LR")==inward
+        let point=Vec.new<f64>()
+        if compound_vertical(group.dir) {
+            let y=group.y+draw.pad+(if near { draw.shapes[owner].title_h-group.h/2.0 } else { group.h/2.0 })
+            point=[p[at],y,0.0]
+        } else {
+            let x=group.x+draw.pad+(if near { -group.w/2.0 } else { group.w/2.0 })
+            point=[x,p[at+1],1.0]
+        }
+        if inward { for u in p { point.push(u) }; p=move point }
+        else { for u in point { p.push(u) } }
+    }
+    flow_route_path(p,draw.curve,0.0,if note { 0.0 } else { 7.0 },leaves,arrives)
+}
+
+priv fn state_loop_point(across:bool,x:f64,y:f64,out:f64,dx:f64,dy:f64) -> str {
+    if across { "${num(x+out+dx)},${num(y+dy)}" } else { "${num(x-dy)},${num(y+out+dx)}" }
+}
+priv fn state_loop(mut draw:StateDrawing,i:u64) -> FlowPath {
+    let v=draw.edges[i].src
+    let c=draw.nodes[v]
+    let s=draw.shapes[v].clone()
+    let k=s.seen.to_f64()
+    let side=s.across
+    let w=if c.is_group { c.w } else { s.box.width }
+    let h=if c.is_group { c.h } else { s.box.height }
+    let out=(if side { w } else { h })/2.0
+    let spread=std.f64.max(2.0,std.f64.min((if side { h } else { w })/2.0-4.0,8.0+k*6.0))
+    let reach=26.0+k*8.0
+    let len=(reach*reach+spread*spread).sqrt()
+    let trim=7.0/len
+    let x=c.x+draw.pad
+    let y=c.y+draw.pad
+    let a=state_loop_point(side,x,y,out,0.0,-spread)
+    let b=state_loop_point(side,x,y,out,reach,-2.0*spread)
+    let d=state_loop_point(side,x,y,out,reach,2.0*spread)
+    let end=state_loop_point(side,x,y,out,reach*trim,spread+spread*trim)
+    let ex=if side { x+out } else { x-spread }
+    let ey=if side { y+spread } else { y+out }
+    let edx=(if side { -reach } else { spread })/len
+    let edy=(if side { -spread } else { -reach })/len
+    let far=26.0+(s.loops-1).to_f64()*8.0
+    let below=s.stacked+draw.labels[i].h/2.0
+    draw.shapes[v].seen+=1
+    draw.shapes[v].stacked+=draw.labels[i].h
+    draw.edges[i].label_x=if side { c.x+out+far+4.0+draw.edges[i].label_w/2.0 } else { c.x }
+    draw.edges[i].label_y=if side { c.y-s.loop_h/2.0+below } else { c.y+out+far*0.75+4.0+below }
+    FlowPath { d:"M${a}C$b $d $end",ex,ey,edx,edy }
+}
+
+priv fn state_tip(p:FlowPath) -> str {
+    let bx=p.ex-p.edx*8.0
+    let by=p.ey-p.edy*8.0
+    let x=p.edy*3.36
+    let y=p.edx*3.36
+    let d="M${num(p.ex)},${num(p.ey)}L${num(bx-x)},${num(by+y)}L${num(bx+x)},${num(by-y)}Z"
+    "<path class=\"pele-marker\" d=\"$d\" fill=\"var(--_l)\" stroke=\"none\"/>"
+}
+
+priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> str {
+    // All edges meeting the side of a box share the longest marker lead.
+    let reach=Vec.filled<bool>(draw.nodes.len()*5,false)
+    for i in 0..g.edges.len() {
+        let e=draw.edges[i]
+        if e.src==e.dst || e.route.len()<6 || g.edges[i].link.style=="note" { continue }
+        let side=state_side(e.route,e.route.len()-3,draw.nodes[e.dst])
+        if side<4 { reach[e.dst*5+side]=true }
+    }
+    let paths=""
+    let labels=""
+    for i in 0..g.edges.len() {
+        let link=g.edges[i].link
+        let id=esc(link.id)
+        let note=link.style=="note"
+        let path=if draw.edges[i].src==draw.edges[i].dst { state_loop(mut draw,i) } else { state_transition(draw,reach,i,note) }
+        let kind=if note { "pele-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4" } else { "pele-transition" }
+        paths.push("<g class=\"pele-edge $kind\" data-id=\"$id\"><path d=\"${path.d}\"/>")
+        if !note { paths.push(state_tip(path)) }
+        paths.push("</g>")
+        let label=draw.labels[i]
+        if label.width>0.0 {
+            let x=draw.edges[i].label_x+draw.pad
+            let y=draw.edges[i].label_y+draw.pad
+            let w=label.width+8.0
+            labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+            labels.push(card_text(label,x,y,"")); labels.push("</g>")
+        }
+    }
+    let result=""
+    if !paths.is_empty() { result.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
+    if !labels.is_empty() { result.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    move result
+}

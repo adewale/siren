@@ -3,7 +3,9 @@ namespace siren
 // Keep state-specific geometry in one place. The two diagram types share
 // rank placement, text metrics, transition labels and arrow artwork.
 priv fn state_box(node: FlowNode, horizontal: bool, degree: u64) -> Option<FlowBox> {
-    if node.id.starts_with("@") && !node.id.starts_with("@0-") { return .None }
+    state_box_wrap(node,horizontal,degree,200.0)
+}
+priv fn state_box_wrap(node:FlowNode,horizontal:bool,degree:u64,wrap:f64) -> Option<FlowBox> {
     let kind = node.shape.clone()
     let width: f64 = 0.0
     let height: f64 = 0.0
@@ -17,14 +19,15 @@ priv fn state_box(node: FlowNode, horizontal: bool, degree: u64) -> Option<FlowB
             height = if horizontal { span } else { 8.0 }
         },
         _ => {
-            let label = styled_card_lines(node.label,16.0,node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),200.0)
+            let label = styled_card_lines(node.label,16.0,node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),wrap)
             width = label.width
             height = std.f64.max(24.0,label.h)+20.0
             if !node.fields.is_empty() {
                 height += 14.0
                 for field in node.fields {
-                    width = std.f64.max(width,measure(field,14.0,false))
-                    height += 21.0
+                    let line=styled_card_lines(if field.is_empty() { " " } else { field },14.0,node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),wrap)
+                    width = std.f64.max(width,line.width)
+                    height += line.h
                 }
             }
             width = std.f64.max(56.0,width+32.0)
@@ -42,6 +45,9 @@ priv fn state_port(box: FlowBox, neighbor: FlowBox, horizontal: bool, offset: f6
 }
 
 priv fn state_box_svg(node: FlowNode, box: FlowBox, mut body: str) {
+    state_box_paint(node,box,200.0,mut body)
+}
+priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,mut body:str) {
     let suffix = match node.shape {
         "initial" => "-start", "final" => "-end", "diamond" => "-choice",
         "fork" => "-fork", "join" => "-join", _ => ""
@@ -65,17 +71,22 @@ priv fn state_box_svg(node: FlowNode, box: FlowBox, mut body: str) {
             let (shape,attrs) = state_paint(node.css)
             body.push("<rect x=\"-$x\" y=\"-$y\" width=\"$w\" height=\"$h\" rx=\"10\" fill=\"var(--_s)\" stroke=\"var(--_b)\"$shape/>")
             let top = -box.height/2.0
+            let bold=node.css.contains("font-weight:bold")
+            let italic=node.css.contains("font-style:italic")
+            let text=styled_card_lines(node.label,16.0,bold,italic,wrap)
+            if italic { text.bold=true }
+            let at=top+10.0+text.h
             if !node.fields.is_empty() {
-                body.push("<path d=\"M-$x,${num(top+40.0)}H$x\" fill=\"none\" stroke=\"var(--_b)\"/>")
+                body.push("<path d=\"M-$x,${num(at+6.0)}H$x\" fill=\"none\" stroke=\"var(--_b)\"/>")
             }
-            let text = styled_card_lines(node.label,16.0,node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),200.0)
-            if node.css.contains("font-style:italic") { text.bold = true }
-            let center = if node.fields.is_empty() { 0.0 } else { top+22.0 }
+            let center=if node.fields.is_empty() { 0.0 } else { at-text.h/2.0 }
             body.push(card_text(text,0.0,center," class=\"pele-label\"$attrs"))
-            let baseline = top + 63.4
+            at+=14.0
             for field in node.fields {
-                body.push("<text class=\"pele-state-description\" font-size=\"14\" x=\"0\" y=\"${num(baseline)}\" text-anchor=\"middle\">${esc(field)}</text>")
-                baseline += 21.0
+                let line=styled_card_lines(if field.is_empty() { " " } else { field },14.0,bold,italic,wrap)
+                if italic { line.bold=true }
+                body.push(card_text(line,0.0,at+line.h/2.0," class=\"pele-state-description\" font-size=\"14\"$attrs"))
+                at+=line.h
             }
         }
     }

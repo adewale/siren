@@ -10,7 +10,8 @@ priv fn state_vertex(mut g: FlowGraph, raw: str, final: bool, section: u64) -> O
     let shape = "rounded"
     if key == "[*]" {
         shape = if final { "final" } else { "initial" }
-        id = "@$section-$shape"
+        let owner=if g.active.is_empty() { "root" } else { g.groups[g.active[g.active.len()-1]].key.clone() }
+        id = if final { "${owner}_end" } else { "${owner}_start" }
         label = ""
     } else {
         let pos = 0u64
@@ -19,13 +20,13 @@ priv fn state_vertex(mut g: FlowGraph, raw: str, final: bool, section: u64) -> O
     }
     let index = g.nodes.len()
     if g.ids.lookup(id) is .Some(known) {
-        flow_include(mut g, known)
+        if !g.active.is_empty() { g.nodes[known].rank=g.active[g.active.len()-1]+1 }
         return .Some(known)
     }
     if index >= 2048 { return .None }
     g.ids.insert(id.clone(),index)
     g.nodes.push(FlowNode { id, label, shape })
-    flow_include(mut g,index)
+    if !g.active.is_empty() { g.nodes[index].rank=g.active[g.active.len()-1]+1 }
     .Some(index)
 }
 
@@ -210,21 +211,7 @@ pub fn render_state_source(source: Source) -> str {
     let .Some(g) = state_parse(text) else { return "" }
     g.title = source.title.clone()
     state_styles(mut g,source.text)
-    if g.notes.is_empty() {
-        if flow_layers(mut g,true) is .Some(result) { return move result }
-        if state_routes(mut g) is .Some(result) { return move result }
-        if g.groups.is_empty() && flow_compound(g,true) is .Some(result) { return move result }
-    } else {
-        if state_noted(mut g) is .Some(result) { return move result }
-        if g.horizontal && flow_compound(g,true) is .Some(result) { return move result }
-        for note in g.notes { g.nodes[note.index].label.push("\n${note.text}") }
-    }
-    for i in 0..g.nodes.len() {
-        let suffix = ""
-        for field in g.nodes[i].fields { suffix.push("\n$field") }
-        g.nodes[i].label.push(suffix)
-    }
-    flow_document(mut g,"state")
+    state_drawing(mut g,source.front)
 }
 
 // Parallel regions behave as invisible, independently ranked children

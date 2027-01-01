@@ -1,0 +1,117 @@
+namespace siren
+
+// Composite title bars can shift the label when a transition runs down
+// through the title. Try the center, then the two inner margins.
+priv fn state_title_x(draw:StateDrawing,box:CompoundNode,width:f64) -> f64 {
+    let left=box.x-box.w/2.0
+    let top=(box.y-box.h/2.0).round()
+    let half=width/2.0
+    let best=box.x
+    let best_gap= -1.0
+    for x in [box.x,left+16.0+half,left+box.w-16.0-half] {
+        let gap=1.0e30
+        for e in draw.edges {
+            if e.route.len()<9 { continue }
+            for k in 1..e.route.len()/3-1 {
+                let at=e.route[k*3]
+                if e.route[k*3+1].round()==top && at>left && at<left+box.w { gap=std.f64.min(gap,(at-x).abs()-half) }
+            }
+        }
+        if gap>=6.0 { return x }
+        if gap>best_gap+0.5 { best_gap=gap; best=x }
+    }
+    best
+}
+
+priv fn state_divide(draw:StateDrawing,items:Vec<u64>,left:f64,top:f64,right:f64,bottom:f64,mut body:str) {
+    let ids=Vec.new<u64>()
+    for i in items { if draw.shapes[i].is_region { ids.push(i) } }
+    if ids.len()<2 { return }
+    for vertical in [true,false] {
+        let lo=Vec.new<f64>()
+        let hi=Vec.new<f64>()
+        for c in draw.nodes {
+            lo.push(if vertical { c.x-c.w/2.0 } else { c.y-c.h/2.0 })
+            hi.push(if vertical { c.x+c.w/2.0 } else { c.y+c.h/2.0 })
+        }
+        let sorted=ids.clone()
+        let ordered=layer_sort(mut sorted,lo,false)
+        let apart=true
+        for j in 1..sorted.len() { if hi[sorted[j-1]]>lo[sorted[j]]+0.5 { apart=false; break } }
+        if !apart { continue }
+        for j in 1..sorted.len() {
+            let at=num((hi[sorted[j-1]]+lo[sorted[j]])/2.0+draw.pad)
+            let line=if vertical { "$at,${num(top)}V${num(bottom)}" } else { "${num(left)},${at}H${num(right)}" }
+            body.push("<path class=\"pele-divider\" d=\"M$line\"/>")
+        }
+        return
+    }
+    for i in ids {
+        let c=draw.nodes[i]
+        body.push("<rect x=\"${num(c.x-c.w/2.0+draw.pad)}\" y=\"${num(c.y-c.h/2.0+draw.pad)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" class=\"pele-divider\" rx=\"10\"/>")
+    }
+}
+
+priv fn state_cluster(draw:StateDrawing,node:FlowNode,i:u64,children:Vec<u64>,mut dividers:str) -> str {
+    let c=draw.nodes[i]
+    let left=c.x+draw.pad-c.w/2.0
+    let top=c.y+draw.pad-c.h/2.0
+    let title_h=draw.shapes[i].title_h
+    let label=card_lines(node.label,16.0,false,4000.0)
+    let x=state_title_x(draw,c,label.width)+draw.pad
+    let (shape,attrs)=state_paint(node.css)
+    let extra=if node.classes.is_empty() { "" } else { " ${esc(node.classes)}" }
+    let opacity=if shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
+    let result="<g class=\"pele-cluster pele-state-composite$extra\" data-id=\"${esc(node.id)}\">"
+    result.push("<rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" rx=\"10\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\"$shape/>")
+    if title_h>0.0 {
+        result.push("<path d=\"M${num(left)},${num(top+title_h)}H${num(left+c.w)}\" fill=\"none\" stroke=\"var(--_b)\"/>")
+        result.push(card_text(label,x,top+title_h/2.0," class=\"pele-cluster-label\"$attrs"))
+    }
+    result.push("</g>")
+    state_divide(draw,children,left,top+title_h,left+c.w,top+c.h,mut dividers)
+    move result
+}
+
+priv fn state_note_svg(node:FlowNode,box:FlowBox,wrap:f64) -> str {
+    let w=num(box.width/2.0)
+    let h=num(box.height/2.0)
+    let fold=num(box.width/2.0-8.0)
+    let turn=num(8.0-box.height/2.0)
+    let body="<g class=\"pele-note\" data-id=\"${esc(node.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">"
+    body.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\"/>")
+    body.push(card_text(card_lines(node.label,14.0,false,std.f64.max(wrap,320.0)),0.0,0.0," class=\"pele-label\" font-size=\"14\" fill=\"var(--_m)\""))
+    body.push("</g>")
+    move body
+}
+
+priv fn state_output(g:FlowGraph,mut draw:StateDrawing,w:f64,h:f64) -> str {
+    let children=state_children(draw.nodes)
+    let order=children[draw.nodes.len()].clone()
+    let clusters=""
+    let dividers=""
+    let nodes=""
+    let notes=""
+    let half=draw.pad/2.0
+    state_divide(draw,order,half,half,w.ceil()-half,h.ceil()-half,mut dividers)
+    let q=0u64
+    while q<order.len() {
+        let i=order[q]
+        q+=1
+        for v in children[i] { order.push(v) }
+        if i>=g.nodes.len() || draw.shapes[i].is_region { continue }
+        let node=g.nodes[i]
+        let c=draw.nodes[i]
+        if c.is_group { clusters.push(state_cluster(draw,node,i,children[i],mut dividers)); continue }
+        let box=draw.shapes[i].box.clone()
+        box.x=c.x+draw.pad; box.y=c.y+draw.pad
+        if node.shape=="note" { notes.push(state_note_svg(node,box,draw.wrap)) }
+        else { state_box_paint(node,box,draw.wrap,mut nodes) }
+    }
+    let body=""
+    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
+    if !dividers.is_empty() { body.push("<g class=\"pele-dividers\" stroke-dasharray=\"4 4\" fill=\"none\" stroke=\"var(--_b)\">$dividers</g>") }
+    body.push(state_draw_edges(g,mut draw))
+    body.push("<g class=\"pele-nodes\">$nodes$notes</g>")
+    flow_titled_svg("state",g.title,w,h,body)
+}
