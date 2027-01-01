@@ -35,8 +35,8 @@ priv fn uc_vertex(mut g: FlowGraph, text: str) -> Option<u64> {
 priv fn uc_decl(mut g: FlowGraph, line: str) -> bool {
     let actor = line.starts_with("actor ")
     let content = if actor { line[6..].trim() } else { line.clone() }
-    let meta = content.find("@{") ?? content.len()
-    let tag = content.find("<<") ?? content.len()
+    let meta = uc_delim(content,"@{",0)
+    let tag = uc_delim(content,"<<",0)
     let raw = content[..std.num.min(meta,tag)].trim()
     let left = std.num.min(raw.find("(") ?? raw.len(), raw.find("[") ?? raw.len())
     if meta < content.len() && left == raw.len() && !actor { return content.contains("}") }
@@ -71,13 +71,13 @@ priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
         if j == line.len() { return false }
         sep = j+1
     }
-    let dash = schema_dash(line)
+    let dash = uc_dash(line)
     let pos = std.num.min(sep,dash)
     let .Some(a) = uc_vertex(mut g,line[..pos]) else { return false }
     let rest = line[pos..].trim()
     let edge_id = rest.find("@") ?? rest.len()
     let name = ""
-    if edge_id < schema_dash(rest) { name = rest[..edge_id].trim(); rest = rest[edge_id+1..].trim() }
+    if edge_id < uc_dash(rest) { name = rest[..edge_id].trim(); rest = rest[edge_id+1..].trim() }
     let link = FlowLink {}
     let target = ""
     if rest.starts_with("..>") {
@@ -100,15 +100,22 @@ priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
         else if rest.starts_with("x") { link.tail = "cross" }
         else { link.reverse = true }
         target = rest[4..].trim()
-    } else if rest.starts_with("-- ") && (rest.find_from("--",2) ?? rest.len()) == rest.len() {
+    } else if rest.starts_with("-- ") && (uc_delim(rest,"--",2)) == rest.len() {
         target = rest[2..].trim()
     } else {
         let cursor = 0u64
         let flat = rest.replace("\n"," ")
+        if rest.starts_with("-- ") {
+            let to=uc_delim(rest,"--",2)
+            if to<rest.len() {
+                let body=flat[2..to].clone().replace("--","  ").replace("==","  ").replace(".-","  ").replace(";"," ")
+                flat="--$body${flat[to..]}"
+            }
+        }
         let .Some(parsed) = flow_link(flat,mut cursor) else { return false }
         link = move parsed
         if !link.label.is_empty() {
-            let close=rest.find_from("--",2) ?? rest.len()
+            let close=uc_delim(rest,"--",2)
             if close<cursor {
                 let (label,kind)=uc_text_token(rest[2..close])
                 link.label=move label
@@ -188,16 +195,16 @@ pub fn render_usecase_source(input: Source) -> str {
         }
         if !json.is_empty() || (quote==0 && raw.starts_with("json ")) {
             if json.is_empty() {
-                let pos = raw.find("@{") ?? raw.len()
+                let pos = uc_delim(raw,"@{",0)
                 if pos <= 5 || pos == raw.len() { return "" }
                 let .Some(v) = uc_vertex(mut g,raw[5..pos]) else { return "" }
                 data = v
                 json_key = g.nodes[v].id.clone()
                 g.nodes[data].shape = "entity"
-                json = schema_strip(raw[pos+1..].clone())
+                json = uc_strip(raw[pos+1..].clone())
             } else {
                 json.push("\n")
-                json.push(schema_strip(raw))
+                json.push(uc_strip(raw))
             }
             if json.ends_with("}") {
                 let result = try std.json.decode<std.json.Value>(json)
@@ -222,8 +229,10 @@ pub fn render_usecase_source(input: Source) -> str {
             else if raw.byte(i)==34 { quote=34 }
             i+=1
         }
+        if quote==34 { return "" }
         if quote!=0 { continue }
-        let line = schema_strip(pending)
+        let line = uc_strip(pending)
+        if line.is_empty() { return "" }
         let decorated = pending.clone()
         pending = ""
         if line == "end" {
@@ -235,7 +244,7 @@ pub fn render_usecase_source(input: Source) -> str {
             g.horizontal = dir == "LR" || dir == "RL"
             g.reverse = dir == "BT" || dir == "RL"
         } else if line.starts_with("systemBoundary ") {
-            let meta = line.find("@{") ?? line.len()
+            let meta = uc_delim(line,"@{",0)
             if meta < 15 { return "" }
             let title = line[15..meta].trim()
             let bracket = title.find("[") ?? title.len()
@@ -252,7 +261,7 @@ pub fn render_usecase_source(input: Source) -> str {
         } else if line.starts_with("note for ") {
             if !uc_note(mut g,line,notes) { return "" }
             notes += 1
-        } else if schema_dash(line) < line.len() {
+        } else if uc_dash(line) < line.len() {
             if !uc_relation(mut g,line) { return "" }
         } else {
             let text = if line.starts_with("actor ") { line[6..].trim() } else { line.clone() }
@@ -350,4 +359,12 @@ test "use cases route parallel loops and draw casings under boundary crossings" 
     assert image.split("class=\"pele-edge pele-association\"").len()==n+2
     assert image.split("class=\"pele-edge-label\"").len()==n+1
     assert !image.contains("NaN")
+}
+
+test "use cases quoted syntax remains text in every parser pass" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let image=render_usecase("usecase-beta\nactor A$n(\"`one \"hi :::two --> there\" end`\")\nB(\"literal @{ value\")")
+    assert image.contains("hi :::two --&gt;")
+    assert image.contains("literal @{ value")
+    assert !image.contains("class=\"pele-edges\"")
 }

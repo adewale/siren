@@ -12,8 +12,8 @@ priv struct UcView {
 }
 
 priv fn uc_class(mut styles: BlockStyles,raw: str,key: str) {
-    let at = raw.find(":::") ?? raw.len()
-    if at == raw.len() || schema_strip(raw)==raw { return }
+    let at=uc_delim(raw,":::",0)
+    if at == raw.len() { return }
     at += 3
     let cls = flow_identifier(raw,mut at)
     if !cls.is_empty() { rel_declare(mut styles,"class $key $cls") }

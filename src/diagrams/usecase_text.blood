@@ -66,3 +66,37 @@ priv fn uc_ink(styles:BlockStyles,id:str) -> RelInk {
     }
     move ink
 }
+
+// Reuse the same delimiter states throughout parsing. A marker in a
+// markdown string is never a class, relationship or metadata block.
+priv fn uc_delim(raw:str,token:str,start:u64) -> u64 {
+    let i=start
+    while i<raw.len() {
+        if flow_at(raw,i,token) { return i }
+        if flow_at(raw,i,"\"`") {
+            let end=raw.find_from("`\"",i+2) ?? raw.len()
+            if end==raw.len() { return end }
+            i=end+2
+        } else if raw.byte(i)==34 {
+            let end=raw.find_from("\"",i+1) ?? raw.len()
+            if end==raw.len() { return end }
+            i=end+1
+        } else { i+=1 }
+    }
+    raw.len()
+}
+priv fn uc_strip(raw:str) -> str {
+    let out=""
+    let i=0u64
+    while i<raw.len() {
+        let end=uc_delim(raw,":::",i)
+        out.push(raw[i..end])
+        if end==raw.len() { break }
+        i=end+3
+        if flow_identifier(raw,mut i).is_empty() { return "" }
+    }
+    move out
+}
+priv fn uc_dash(raw:str) -> u64 {
+    std.num.min(uc_delim(raw,"--",0),uc_delim(raw,"..",0))
+}
