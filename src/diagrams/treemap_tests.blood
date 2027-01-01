@@ -1,0 +1,35 @@
+namespace siren
+
+test "treemap sibling boxes stay inside their parent and do not overlap" (seed: u64, mut t: std.Tape) {
+    let text = "treemap-beta\n\"Group\""
+    let count = 2+t.pick(20)
+    let sum = 0u64
+    for i in 0..count {
+        let v = 1+t.pick(1000)
+        sum += v
+        text.push("\n  \"Item $i\": $v")
+    }
+    let rows = branches(preprocess(text),"treemap")
+    let tree = tm_layout(rows,chart_options("","treemap"))
+    assert tree.order.len() == count+2
+    assert tree.rows[1].value == sum.to_f64()
+    for i in 2..tree.order.len() {
+        let a = tree.rows[tree.order[i]]
+        assert a.x >= 6.0 && a.y >= 28.0
+        assert a.w >= 0.0 && a.h >= 0.0 && a.x+a.w <= 634.0 && a.y+a.h <= 394.0
+        for j in 2..i {
+            let b = tree.rows[tree.order[j]]
+            assert a.value <= b.value
+            assert a.x+a.w <= b.x || b.x+b.w <= a.x || a.y+a.h <= b.y || b.y+b.h <= a.y
+        }
+    }
+}
+
+test "treemap grouping, precision and percentages" (seed: u64, mut t: std.Tape) {
+    let whole = t.pick(99999999)+1
+    assert tm_value(whole.to_f64(),",").replace(",","") == "$whole"
+    assert tm_value(1500000.0,"$0,0") == "$1,500,000"
+    assert tm_value(0.35,"$.1%") == "$35.0%"
+    let rendered = render_treemap(preprocess("treemap-beta\n\"x\":3:::focus\nclassDef focus fill:url(bad),stroke:red;"))
+    assert !rendered.contains("url(bad)") && rendered.contains("stroke:red")
+}

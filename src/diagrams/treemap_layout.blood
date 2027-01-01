@@ -1,0 +1,111 @@
+namespace siren
+
+// Pele src/diagrams/treemap/layout.ts. The order queue is breadth first.
+// Series follow source order, even when siblings exchange places by weight.
+priv struct TreeBox {
+    series: u64 = 0, header: f64 = 0.0,
+}
+priv struct TreeMap {
+    rows: Vec<Branch>, boxes: Vec<TreeBox>, order: Vec<u64>, gap: f64, side: f64,
+}
+
+priv fn tm_span(x: f64, length: f64, gap: f64, lo: f64, hi: f64) -> (f64,f64) {
+    let inset = if (x+length-gap).round() > (x+gap).round() { gap } else { 0.0 }
+    let left = std.f64.max(lo,std.f64.min(hi,(x+inset).round()))
+    let right = std.f64.max(left,std.f64.min(hi,(x+length-inset).round()))
+    (left,right-left)
+}
+
+priv fn tm_place(mut tree: TreeMap, id: u64) {
+    let b = tree.rows[id].clone()
+    if b.children.is_empty() { return }
+    let top = if b.h-28.0-tree.side >= 12.0 { 28.0 } else { 18.0 }
+    let headed = id != 0 && b.w > 24.0 && b.h-top-tree.side >= 8.0
+    let side = if headed { tree.side } else { 0.0 }
+    let header = if headed { top } else { 0.0 }
+    tree.boxes[id].header = header
+    let ids = b.children.clone()
+    for i in 0..ids.len() {
+        tree.boxes[ids[i]].series = if id == 0 { i } else { tree.boxes[id].series }
+        let k = ids[i]
+        let j = i
+        while j > 0 && tree.rows[ids[j-1]].value < tree.rows[k].value {
+            ids[j] = ids[j-1]
+            j -= 1
+        }
+        ids[j] = k
+    }
+    let rest: f64 = 0.0
+    for k in ids { rest += tree.rows[k].value; tree.order.push(k) }
+    let gap = tree.gap/2.0
+    let x = b.x+side-gap
+    let y = b.y+header-gap
+    let w = b.w-2.0*side+tree.gap
+    let h = b.h-header-side+tree.gap
+    let start = 0u64
+    while start < ids.len() && w > 0.0 && h > 0.0 && rest > 0.0 {
+        let scale = w*h/rest
+        let edge = std.f64.min(w,h)
+        let sum = tree.rows[ids[start]].value*scale
+        if sum <= 0.0 || !sum.is_finite() { break }
+        let largest = edge*edge*sum
+        let worst = std.f64.max(largest/(sum*sum),sum*sum/largest)
+        let end = start+1
+        while end < ids.len() {
+            let small = tree.rows[ids[end]].value*scale
+            let next = sum+small
+            let ratio = std.f64.max(largest/(next*next),next*next/(edge*edge*small))
+            if ratio > worst { break }
+            worst = ratio
+            sum = next
+            end += 1
+        }
+        let thick = sum/edge
+        let offset: f64 = 0.0
+        for i in start..end {
+            let k = ids[i]
+            let length = if i+1 == end { edge-offset } else { tree.rows[k].value*scale/thick }
+            let (bx,bw) = tm_span(if w >= h { x } else { x+offset },if w >= h { thick } else { length },gap,b.x+side,b.x+b.w-side)
+            let (by,bh) = tm_span(if w >= h { y+offset } else { y },if w >= h { length } else { thick },gap,b.y+header,b.y+b.h-side)
+            tree.rows[k].x = bx
+            tree.rows[k].y = by
+            tree.rows[k].w = bw
+            tree.rows[k].h = bh
+            offset += length
+            rest -= tree.rows[k].value
+        }
+        if w >= h { x += thick; w -= thick } else { y += thick; h -= thick }
+        start = end
+    }
+}
+
+priv fn tm_layout(rows: Vec<Branch>, opts: Map<str,str>) -> TreeMap {
+    let boxes: Vec<TreeBox> = []
+    let leaves: f64 = 0.0
+    for b in rows {
+        boxes.push(TreeBox {})
+        if b.children.is_empty() { leaves += 1.0 }
+    }
+    let width = (chart_length(opts,"nodeWidth",64.0,400.0)*10.0).round()
+    let height = (chart_length(opts,"nodeHeight",40.0,400.0)*10.0).round()
+    if width < 10.0 { width = 640.0 }
+    if height < 10.0 { height = 400.0 }
+    let crowd = std.f64.min(1.0,std.f64.max(0.0,std.f64.log10(width*height/leaves/800.0)))
+    let gap = chart_length(opts,"padding",(2.0+2.0*crowd).round(),200.0)
+    let tree = TreeMap { rows: rows.clone(), boxes: move boxes, order: [0], gap, side: (3.0+3.0*crowd).round() }
+    tree.rows[0].w = width
+    tree.rows[0].h = height
+    for k in 1..rows.len() {
+        let i = rows.len()-k
+        let parent = rows[i].parent
+        let v = tree.rows[i].value
+        tree.rows[parent].value += v
+    }
+    let index = 0u64
+    while index < tree.order.len() {
+        let id = tree.order[index]
+        tm_place(mut tree,id)
+        index += 1
+    }
+    move tree
+}
