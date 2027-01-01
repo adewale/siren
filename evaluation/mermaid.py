@@ -11,7 +11,7 @@ SVG means well-formed XML with an SVG root, positive finite dimensions
 and finite viewBox containing positive extents. This does not test pixels,
 correct topology, retained labels, or Pele byte parity. Unexpected worker
 failures including any rejection by the Siren control abort the run.
-The extra illustration and text drawing are excluded from the 522 counts.
+The extra illustrations and text drawing are excluded from the 522 counts.
 """
 
 import argparse
@@ -114,6 +114,12 @@ def compare(workers, out):
         if check(sample) != 'svg' or not all(label in sample for label in ('Design', 'Review', 'Ship')):
             raise ValueError('Invalid illustration from ' + key)
         (out / (key + '.svg')).write_text(sample, encoding='utf-8')
+        for example in ('review', 'cache'):
+            text = git('.', 'show', SIREN + ':docs/examples/' + example + '.mmd')
+            drawing, = run(worker, args, frame(text), 1)
+            if check(drawing) != 'svg':
+                raise ValueError('Invalid ' + example + ' drawing from ' + key)
+            (out / f'{key}-{example}.svg').write_text(drawing, encoding='utf-8')
     text, = run(workers['mermaid'], ['--text'], frame(SAMPLE.encode()), 1)
     if not all(label in text for label in ('Design', 'Review', 'Ship')):
         raise ValueError('Missing labels in Unicode output')

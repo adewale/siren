@@ -21,6 +21,17 @@ The light theme in pkg/mermaid encodes colors on individual elements. Siren emit
 └─────────┘     └─────────┘     └───────┘
 ```
 
+### Approval loop and cache exchange
+
+Both engines received the same [approval loop](examples/review.mmd) and [cache exchange](examples/cache.mmd). These are the native renderers’ own SVGs. The illustrations are outside the measured set.
+
+| Siren | pkg/mermaid |
+| --- | --- |
+| ![Siren approval loop](../evaluation/mermaid/siren-review.svg) | ![Blood Mermaid approval loop](../evaluation/mermaid/mermaid-review.svg) |
+| ![Siren cache exchange](../evaluation/mermaid/siren-cache.svg) | ![Blood Mermaid cache exchange](../evaluation/mermaid/mermaid-cache.svg) |
+
+Siren uses larger labels and curves the return from Revise to Approved. The Blood package draws heavier arrowheads, uses smaller labels and cuts the stroke around Yes and No. In the sequence diagram, Siren’s solid lifelines stand apart from the dashed replies. The Blood package uses blue participant borders and a finer dash for the lifelines. These are default styles, so a host theme or font change could alter the comparison.
+
 ## What rendered
 
 We built both with Blood 0.0.30 on x86-64 Linux. [The probe](../evaluation/mermaid.py) sent identical, unmodified UTF-8 inputs from [Pele 1.13.0](../upstream.lock) to Siren’s native renderer at [16bd565](https://github.com/adewale/siren/tree/16bd565) and the tagged package’s `render_svg(src, Style.light())`. An SVG had to parse as XML and have an SVG root, finite positive dimensions and a valid view box. These checks say nothing about missing labels, layout quality, pixel equality or compatible errors.
