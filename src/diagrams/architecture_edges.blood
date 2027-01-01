@@ -1,0 +1,159 @@
+namespace siren
+
+priv struct ArchPort {
+    x: f64,y: f64,dx: f64,dy: f64,gap: f64 = 0.0
+    left: f64,top: f64,right: f64,bottom: f64
+}
+priv struct ArchPoint { x: f64, y: f64 }
+
+priv fn arch_port(n: FlowNode,s: ArchSite,side: str) -> ArchPort {
+    let (dx,dy) = arch_vector(side)
+    let p = ArchPort { x: s.x,y: s.y+24.0,dx,dy,left: s.x-s.w/2.0,top: s.y,right: s.x+s.w/2.0,bottom: s.y+s.h }
+    if n.shape == "junction" {
+        p.left = p.x
+        p.right = p.x
+        p.top = p.y
+        p.bottom = p.y
+        p.gap = 3.0
+    } else if dx != 0.0 { p.x += dx*24.0 }
+    else if dy < 0.0 { p.y = s.y }
+    else { p.y = p.bottom + if s.label.h > 0.0 { 2.0 } else { 0.0 } }
+    move p
+}
+
+// Coalesce collinear segments as we go to avoid tiny spurs on turns.
+priv fn arch_add(mut points: Vec<ArchPoint>,x: f64,y: f64) {
+    let n = points.len()
+    if n > 0 {
+        let same_x = (points[n-1].x-x).abs() < 0.01
+        let same_y = (points[n-1].y-y).abs() < 0.01
+        if same_x && same_y { return }
+        if n >= 2 && ((same_x && (points[n-2].x-x).abs() < 0.01) || (same_y && (points[n-2].y-y).abs() < 0.01)) {
+            points[n-1] = ArchPoint { x,y }
+            return
+        }
+    }
+    points.push(ArchPoint { x,y })
+}
+
+priv fn arch_turns(s: ArchPort,e: ArchPort,mut points: Vec<ArchPoint>) {
+    let ax = s.x+s.dx*12.0
+    let ay = s.y+s.dy*12.0
+    let bx = e.x+e.dx*12.0
+    let by = e.y+e.dy*12.0
+    let side = s.dx != 0.0
+    if s.dx*e.dx+s.dy*e.dy == 0.0 {
+        let x = if side { e.x } else { s.x }
+        let y = if side { s.y } else { e.y }
+        if (x-s.x)*s.dx+(y-s.y)*s.dy > 0.0 && (x-e.x)*e.dx+(y-e.y)*e.dy > 0.0 {
+            arch_add(mut points,x,y)
+        } else {
+            arch_add(mut points,ax,ay)
+            if side { arch_add(mut points,ax,by) } else { arch_add(mut points,bx,ay) }
+            arch_add(mut points,bx,by)
+        }
+        return
+    }
+    let offset = if side { (s.y-e.y).abs() } else { (s.x-e.x).abs() }
+    let opposite = s.dx == -e.dx && s.dy == -e.dy
+    if opposite && (e.x-s.x)*s.dx+(e.y-s.y)*s.dy > 0.0 {
+        if offset < 0.5 { return }
+        if side {
+            let lo = if s.dx > 0.0 { s.right } else { e.right }
+            let hi = if s.dx > 0.0 { e.left } else { s.left }
+            let x = if lo < hi { (lo+hi)/2.0 } else { (s.x+e.x)/2.0 }
+            arch_add(mut points,x,s.y)
+            arch_add(mut points,x,e.y)
+        } else {
+            let lo = if s.dy > 0.0 { s.bottom } else { e.bottom }
+            let hi = if s.dy > 0.0 { e.top } else { s.top }
+            let y = if lo < hi { (lo+hi)/2.0 } else { (s.y+e.y)/2.0 }
+            arch_add(mut points,s.x,y)
+            arch_add(mut points,e.x,y)
+        }
+    } else if !opposite && offset >= 1.0 {
+        if side {
+            let x = if s.dx > 0.0 { std.f64.max(ax,bx) } else { std.f64.min(ax,bx) }
+            arch_add(mut points,x,s.y)
+            arch_add(mut points,x,e.y)
+        } else {
+            let y = if s.dy > 0.0 { std.f64.max(ay,by) } else { std.f64.min(ay,by) }
+            arch_add(mut points,s.x,y)
+            arch_add(mut points,e.x,y)
+        }
+    } else {
+        arch_add(mut points,ax,ay)
+        if side {
+            let y = if s.bottom+12.0 <= e.top { (s.bottom+e.top)/2.0 } else if e.bottom+12.0 <= s.top { (e.bottom+s.top)/2.0 } else { std.f64.max(s.bottom,e.bottom)+12.0 }
+            arch_add(mut points,ax,y)
+            arch_add(mut points,bx,y)
+        } else {
+            let x = if s.right+12.0 <= e.left { (s.right+e.left)/2.0 } else if e.right+12.0 <= s.left { (e.right+s.left)/2.0 } else { std.f64.max(s.right,e.right)+12.0 }
+            arch_add(mut points,x,ay)
+            arch_add(mut points,x,by)
+        }
+        arch_add(mut points,bx,by)
+    }
+}
+
+priv fn arch_leg(a: ArchPoint,b: ArchPoint) -> f64 {
+    ((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)).sqrt()
+}
+
+priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: ArchExtent) -> str {
+    let s = a.clone()
+    let e = b.clone()
+    if s.x == e.x && s.y == e.y && s.dx == e.dx {
+        s.x -= 8.0*s.dy.abs()
+        s.y -= 8.0*s.dx.abs()
+        e.x += 8.0*s.dy.abs()
+        e.y += 8.0*s.dx.abs()
+    }
+    let p = Vec.new<ArchPoint>()
+    arch_add(mut p,s.x,s.y)
+    arch_turns(s,e,mut p)
+    arch_add(mut p,e.x,e.y)
+    if p.len() < 2 { return "" }
+    let last = p.len()-1
+    for i in 0..=last {
+        let x = p[i].x
+        let y = p[i].y
+        bounds.left = std.f64.min(bounds.left,x-4.0)
+        bounds.right = std.f64.max(bounds.right,x+4.0)
+        bounds.top = std.f64.min(bounds.top,y-4.0)
+        bounds.bottom = std.f64.max(bounds.bottom,y+4.0)
+        if i > 0 && (x-p[i-1].x).abs() < 0.01 {
+            bounds.runs.push(ArchRun { x,top: std.f64.min(y,p[i-1].y),bottom: std.f64.max(y,p[i-1].y) })
+        }
+    }
+    let markers = ""
+    if link.reverse {
+        let trim = std.f64.min(7.0+s.gap,std.f64.max(0.0,arch_leg(p[0],p[1])-1.0))
+        p[0].x += s.dx*trim
+        p[0].y += s.dy*trim
+        markers.push(block_marker(s.x+s.dx*s.gap,s.y+s.dy*s.gap,-s.dx,-s.dy))
+    }
+    if link.arrow {
+        let trim = std.f64.min(7.0+e.gap,std.f64.max(0.0,arch_leg(p[last],p[last-1])-1.0))
+        p[last].x += e.dx*trim
+        p[last].y += e.dy*trim
+        markers.push(block_marker(e.x+e.dx*e.gap,e.y+e.dy*e.gap,-e.dx,-e.dy))
+    }
+    let d = "M${num(p[0].x)},${num(p[0].y)}"
+    for i in 1..last {
+        let prev = p[i-1]
+        let c = p[i]
+        let next = p[i+1]
+        let before = arch_leg(prev,c)
+        let after = arch_leg(c,next)
+        let r = std.f64.min(6.0,std.f64.min(before,after)/2.0)
+        if r < 0.5 { d.push("L${num(c.x)},${num(c.y)}"); continue }
+        let x1 = c.x-(c.x-prev.x)/before*r
+        let y1 = c.y-(c.y-prev.y)/before*r
+        let x2 = c.x+(next.x-c.x)/after*r
+        let y2 = c.y+(next.y-c.y)/after*r
+        d.push("L${num(x1)},${num(y1)}Q${num(c.x)},${num(c.y)} ${num(x2)},${num(y2)}")
+    }
+    d.push("L${num(p[last].x)},${num(p[last].y)}")
+    "<g class=\"pele-edge\" data-id=\"$id\"><path d=\"$d\"/>$markers</g>"
+}

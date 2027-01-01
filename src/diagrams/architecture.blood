@@ -1,17 +1,22 @@
 namespace siren
 
-// Directed constraints on each axis give column and row ranks. Every edge
-// still retains its own direction for painting, independently of rank order.
-priv struct ArchConstraint { a: u64, b: u64, horizontal: bool, low_first: bool }
+// Pele architecture/parser.ts and db.ts. Ports guide placement and remain
+// part of the edge so arrow direction stays independent of rank order.
+priv struct ArchGroup {
+    id: str, icon: str, label: CardLabel, parent: u64
+    c0: u64 = std.u64.MAX, c1: u64 = 0, r0: u64 = std.u64.MAX, r1: u64 = 0
+    l: f64 = 0.0, r: f64 = 0.0, t: f64 = 0.0, b: f64 = 0.0
+    head_w: f64 = 0.0, head_h: f64 = 0.0
+}
 
-priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, line: str) -> bool {
+priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: Vec<ArchGroup>, line: str) -> bool {
     let pos = 0u64
     let kind = flow_identifier(line,mut pos)
     flow_spaces(line,mut pos)
     let id = flow_identifier(line,mut pos)
     if id.is_empty() || clusters.contains(id) || g.ids.contains(id) { return false }
     let icon = ""
-    let label = id.clone()
+    let label = ""
     flow_spaces(line,mut pos)
     if flow_at(line,pos,"(") {
         let end = line.find_from(")",pos+1) ?? line.len()
@@ -19,6 +24,7 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, line: str) ->
         icon = line[pos+1..end].clone()
         pos = end + 1
     }
+    flow_spaces(line,mut pos)
     if flow_at(line,pos,"[") {
         let end = line.find_from("]",pos+1) ?? line.len()
         if end == line.len() { return false }
@@ -37,7 +43,11 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, line: str) ->
         let depth = if parent == g.groups.len() { 1u64 } else { g.groups[parent].depth + 1 }
         if depth > 32 { return false }
         clusters.insert(id.clone(),g.groups.len())
-        g.groups.push(FlowGroup { title: label, members: [], depth, parent })
+        g.groups.push(FlowGroup { title: label.clone(), members: [], depth, parent })
+        let text = card_lines(label,16.0,false,320.0)
+        let head_h = std.f64.max(text.h,if icon.is_empty() { 0.0 } else { 20.0 })
+        let head_w = text.width + (if icon.is_empty() { 0.0 } else if text.width > 0.0 { 26.0 } else { 20.0 })
+        groups.push(ArchGroup { id,icon,label: text,parent,head_h,head_w })
         g.depth = std.num.max(g.depth,depth)
         return true
     }
@@ -49,64 +59,16 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, line: str) ->
         if next == parent { break }
         parent = next
     }
-    let shape = if kind == "junction" { "initial" } else if icon.contains("database") || icon.contains("disk") { "cyl" } else if icon.contains("internet") { "circle" } else { "rounded" }
     if kind == "junction" { label = "" }
     g.ids.insert(id.clone(),index)
-    g.nodes.push(FlowNode { id, label, shape })
+    g.nodes.push(FlowNode { id, label, shape: kind, annotation: icon })
     true
-}
-
-priv fn arch_axis(n: u64, constraints: Vec<ArchConstraint>, horizontal: bool) -> Vec<u64> {
-    let axis = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal, reverse: false }
-    for i in 0..n { axis.nodes.push(FlowNode { id: "", label: "", shape: "" }) }
-    for edge in constraints {
-        if edge.horizontal != horizontal { continue }
-        let a = if edge.low_first { edge.a } else { edge.b }
-        let b = if edge.low_first { edge.b } else { edge.a }
-        axis.edges.push(FlowEdge { a, b, link: FlowLink {} })
-    }
-    flow_ranks(mut axis)
-    let result = Vec.new<u64>()
-    for node in axis.nodes { result.push(node.rank) }
-    move result
-}
-
-priv fn arch_grid(mut g: FlowGraph, constraints: Vec<ArchConstraint>, rows: Vec<Vec<u64>>, columns: Vec<Vec<u64>>) -> str {
-    let xs = arch_axis(g.nodes.len(),constraints,true)
-    let ys = arch_axis(g.nodes.len(),constraints,false)
-    let dx = 100u64
-    let dy = 100u64
-    for row in rows {
-        let y = ys[row[0]]
-        for i in 0..row.len() { ys[row[i]] = y; xs[row[i]] = i }
-    }
-    for column in columns {
-        let x = xs[column[0]]
-        for i in 0..column.len() { xs[column[i]] = x; ys[column[i]] = i }
-    }
-    for node in mut g.nodes {
-        flow_size(mut node)
-        dx = std.num.max(dx,node.w + 92)
-        dy = std.num.max(dy,node.h + 92)
-    }
-    let occupied = Set.new<u64>()
-    let pad = 40 + g.depth * 32
-    let w = 0u64
-    let h = 0u64
-    for index in 0..g.nodes.len() {
-        while !occupied.insert(ys[index]*8192+xs[index]) { xs[index] += 1 }
-        g.nodes[index].x = pad + xs[index]*dx + dx/2
-        g.nodes[index].y = pad + ys[index]*dy + dy/2
-        w = std.num.max(w,(xs[index]+1)*dx)
-        h = std.num.max(h,(ys[index]+1)*dy)
-    }
-    flow_emit(g,"architecture",w+2*pad,h+2*pad)
 }
 
 pub fn render_architecture(source: str) -> str {
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
     let clusters = Map.new<str,u64>()
-    let constraints = Vec.new<ArchConstraint>()
+    let groups = Vec.new<ArchGroup>()
     let rows = Vec.new<Vec<u64>>()
     let columns = Vec.new<Vec<u64>>()
     let started = false
@@ -119,7 +81,7 @@ pub fn render_architecture(source: str) -> str {
             continue
         }
         if line.starts_with("service ") || line.starts_with("junction ") || line.starts_with("group ") {
-            if !arch_declare(mut g,mut clusters,line) { return "" }
+            if !arch_declare(mut g,mut clusters,mut groups,line) { return "" }
             continue
         }
         if line.starts_with("align row ") || line.starts_with("align column ") {
@@ -143,17 +105,16 @@ pub fn render_architecture(source: str) -> str {
         if token.len() < 4 || !token.is_char_boundary(1) || !token.is_char_boundary(token.len()-1) { return "" }
         let side = token[..1].clone()
         let other = token[token.len()-1..].clone()
-        for axis in [side.clone(),other] {
+        for axis in [side.clone(),other.clone()] {
             if axis != "L" && axis != "R" && axis != "T" && axis != "B" { return "" }
         }
         let edge = token[1..token.len()-1].clone()
         if edge != "--" && edge != "-->" && edge != "<--" && edge != "<-->" { return "" }
-        let link = FlowLink { arrow: edge.ends_with(">"), reverse: edge.starts_with("<") }
+        let link = FlowLink { tail: side,tip: other,arrow: edge.ends_with(">"), reverse: edge.starts_with("<") }
         g.edges.push(FlowEdge { a, b, link })
-        constraints.push(ArchConstraint { a, b, horizontal: side == "L" || side == "R", low_first: side == "R" || side == "B" })
     }
     if g.nodes.is_empty() { return "" }
-    arch_grid(mut g,constraints,rows,columns)
+    arch_grid(g,mut groups,rows,columns)
 }
 
 test "architecture rows preserve service count and directed links" (seed: u64, mut tape: std.Tape) {
@@ -165,8 +126,8 @@ test "architecture rows preserve service count and directed links" (seed: u64, m
         align.push(" db$i")
     }
     let result = render_architecture("$input$align")
-    assert result.split("class=\"node\"").len() == n+2
-    assert result.split("class=\"edge\"").len() == n+1
+    assert result.split("class=\"pele-node ").len() == n+2
+    assert result.split("class=\"pele-edge\"").len() == n+1
     assert result.contains("Storage")
     assert render_architecture("$input\napi:L -- R:missing").is_empty()
 }

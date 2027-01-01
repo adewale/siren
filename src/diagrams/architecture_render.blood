@@ -1,0 +1,84 @@
+namespace siren
+
+// The five 24px outlines from Pele diagrams/architecture/icons.ts.
+// Icon packs supplied by a host get an empty slot with their original name.
+priv fn arch_icon(name: str,x: f64,y: f64,size: u64) -> str {
+    if name.is_empty() { return "" }
+    let d = match name {
+        "database" => "M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0",
+        "server" => "M3 4h18v7H3zM3 13h18v7H3zM7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6",
+        "disk" => "M5 3h14v18H5zM12 6.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 10.5h.01M8 18h3",
+        "internet" => "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3a13 13 0 0 0 0 18M12 3a13 13 0 0 1 0 18",
+        "cloud" => "M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z",
+        _ => ""
+    }
+    let glyph = if d.is_empty() { "" } else { "<path d=\"$d\" stroke=\"var(--_fg)\" stroke-width=\"1.5\"/>" }
+    "<svg class=\"pele-icon\" data-icon=\"${esc(name)}\" x=\"${num(x)}\" y=\"${num(y)}\" width=\"$size\" height=\"$size\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$glyph</svg>"
+}
+
+priv struct ArchRun { x: f64, top: f64, bottom: f64 }
+priv struct ArchExtent { left: f64 = 0.0, top: f64 = 0.0, right: f64, bottom: f64, runs: Vec<ArchRun> = [] }
+
+priv fn arch_group_svg(a: ArchGroup, runs: Vec<ArchRun>) -> str {
+    let out = "<g class=\"pele-cluster\" data-id=\"${esc(a.id)}\">"
+    out.push(card_rect(a.l,a.t,a.r-a.l,a.b-a.t," fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\""))
+    if a.head_w > 0.0 {
+        let start = a.l+10.0
+        let band = a.t+a.head_h+12.0
+        let crossings = Vec.new<f64>()
+        for run in runs {
+            if run.top < band && run.bottom > a.t && run.x > a.l && run.x < a.r { crossings.push(run.x) }
+        }
+        crossings.sort()
+        for x in crossings {
+            if x-start-6.0 >= a.head_w { break }
+            start = std.f64.max(start,x+6.0)
+        }
+        if start+a.head_w > a.r-4.0 { start = a.l+10.0 }
+        let y = a.t+6.0+a.head_h/2.0
+        if !a.icon.is_empty() { out.push(arch_icon(a.icon,start,y-10.0,20)); start += 26.0 }
+        out.push(card_text(a.label,start+a.label.width/2.0,y," class=\"pele-cluster-label\" fill=\"var(--_m)\""))
+    }
+    out.push("</g>")
+    move out
+}
+
+priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,width: f64,height: f64) -> str {
+    let bounds = ArchExtent { right: width,bottom: height }
+    let edges = ""
+    for edge in g.edges {
+        let a = arch_port(g.nodes[edge.a],sites[edge.a],edge.link.tail)
+        let b = arch_port(g.nodes[edge.b],sites[edge.b],edge.link.tip)
+        let id = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
+        edges.push(arch_route(a,b,edge.link,id,mut bounds))
+    }
+    let body = ""
+    if !groups.is_empty() {
+        body.push("<g class=\"pele-clusters\">")
+        for group in groups { body.push(arch_group_svg(group,bounds.runs)) }
+        body.push("</g>")
+    }
+    if !edges.is_empty() {
+        body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$edges</g>")
+    }
+    body.push("<g class=\"pele-nodes\">")
+    for i in 0..sites.len() {
+        let node = g.nodes[i]
+        let site = sites[i]
+        let at = "data-id=\"${esc(node.id)}\" transform=\"translate(${num(site.x)},${num(site.y)})\""
+        if node.shape == "junction" {
+            body.push("<g class=\"pele-node pele-junction\" $at><circle cy=\"24\" r=\"3\" fill=\"var(--_l)\"/></g>")
+        } else {
+            body.push("<g class=\"pele-node pele-service\" $at><rect x=\"-24\" width=\"48\" height=\"48\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
+            body.push(arch_icon(node.annotation,-12.0,12.0,24))
+            body.push(card_text(site.label,0.0,52.0+site.label.h/2.0," class=\"pele-label\""))
+            body.push("</g>")
+        }
+    }
+    body.push("</g>")
+    let w = (bounds.right-bounds.left+16.0).ceil().to_u64()
+    let h = (bounds.bottom-bounds.top+16.0).ceil().to_u64()
+    let x = num((8.0-bounds.left).round())
+    let y = num((8.0-bounds.top).round())
+    svg("architecture",w,h,"<g transform=\"translate($x,$y)\">$body</g>")
+}
