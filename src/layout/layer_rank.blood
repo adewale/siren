@@ -1,0 +1,153 @@
+namespace siren
+
+// Pele src/layout/layered.ts. Ranks increase along y. Callers turn the
+// layout to the diagram's direction after routing. Border ports are
+// constrained to the outer ranks of a composite.
+priv struct LayerNode {
+    w:f64, h:f64
+    // 0 node, 1 bend, 2 edge caption, 3 entry port, 4 exit port
+    kind:u64=0, pin:i64=0, hint:f64= -1.0e30, key:f64= -1.0e30
+    span:f64=0.0, x:f64=0.0, y:f64=0.0, rank:u64=0
+}
+priv struct LayerEdge {
+    tail:u64, head:u64, minlen:u64=1
+    label_w:f64=0.0, label_h:f64=0.0
+    tail_dx:f64=0.0, head_dx:f64=0.0
+    tail_fixed:bool=false, head_fixed:bool=false, reversed:bool=false
+    points:Vec<f64> = [], label_x:f64=0.0, label_y:f64=0.0
+}
+priv struct LayerOptions {
+    node_sep:f64=40.0, edge_sep:f64=16.0, rank_sep:f64=44.0, port_sep:f64=20.0
+    head_room:f64=7.0, tracks:bool=false, straight:bool=false, apart:bool=false
+}
+
+priv fn layer_lists(n:u64) -> Vec<Vec<u64>> {
+    let lists=Vec.new<Vec<u64>>()
+    for i in 0..n { lists.push([]) }
+    move lists
+}
+
+// Orient the edges of a DFS forest. Reverse only back edges to active
+// ancestors. A sibling or cross edge into a finished subtree stays put.
+priv fn layer_orient(nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>) -> bool {
+    let n=nodes.len()
+    let successors=layer_lists(n)
+    for i in 0..edges.len() {
+        let a=edges[i].tail
+        let b=edges[i].head
+        if a>=n || b>=n || a==b { return false }
+        edges[i].reversed=nodes[b].kind==3 || nodes[a].kind==4
+        if !edges[i].reversed { successors[a].push(i) }
+    }
+    let status=Vec.filled<u64>(n,0)
+    let cursor=Vec.filled<u64>(n,0)
+    let stack=Vec.new<u64>()
+    for root in 0..n {
+        if status[root]!=0 { continue }
+        stack.push(root)
+        status[root]=1
+        while !stack.is_empty() {
+            let v=stack[stack.len()-1]
+            if cursor[v]==successors[v].len() {
+                status[v]=2
+                let done=stack.pop() ?? 0
+                continue
+            }
+            let id=successors[v][cursor[v]]
+            cursor[v]+=1
+            let w=edges[id].head
+            if status[w]==1 { edges[id].reversed=true }
+            else if status[w]==0 { status[w]=1; stack.push(w) }
+        }
+    }
+    true
+}
+
+priv fn layer_rank(mut nodes:Vec<LayerNode>,edges:Vec<LayerEdge>,step:u64) -> bool {
+    let n=nodes.len()
+    let pred=layer_lists(n)
+    let succ=layer_lists(n)
+    let from=Vec.new<u64>()
+    let to=Vec.new<u64>()
+    let len=Vec.new<u64>()
+    for i in 0..edges.len() {
+        let e=edges[i]
+        let a=if e.reversed { e.head } else { e.tail }
+        let b=if e.reversed { e.tail } else { e.head }
+        if e.minlen>20000 { return false }
+        from.push(a); to.push(b)
+        len.push(std.num.max(1u64,e.minlen)*step)
+        succ[a].push(i); pred[b].push(i)
+    }
+    // One extra step keeps entry ports nonnegative throughout relaxation.
+    let ranks=Vec.filled<u64>(n,step)
+    let pending=Vec.new<u64>()
+    let topo=Vec.new<u64>()
+    let ports=false
+    for i in 0..n {
+        if nodes[i].kind==3 { ranks[i]=0; ports=true }
+        pending.push(pred[i].len())
+        if pred[i].is_empty() { topo.push(i) }
+    }
+    let cursor=0u64
+    while cursor<topo.len() {
+        let v=topo[cursor]
+        cursor+=1
+        for i in succ[v] {
+            let w=to[i]
+            ranks[w]=std.num.max(ranks[w],ranks[v]+len[i])
+            pending[w]-=1
+            if pending[w]==0 { topo.push(w) }
+        }
+    }
+    if topo.len()!=n { return false }
+    // Pull a loosely attached node toward its more connected side.
+    for pass in 0..8 {
+        let changed=false
+        for i in 0..n {
+            let v=topo[n-1-i]
+            let next=ranks[v]
+            if succ[v].len()>pred[v].len() {
+                next=std.u64.MAX
+                for j in succ[v] { next=std.num.min(next,ranks[to[j]]-len[j]) }
+            } else if pred[v].len()>succ[v].len() {
+                next=0
+                for j in pred[v] { next=std.num.max(next,ranks[from[j]]+len[j]) }
+            }
+            if ranks[v]!=next { changed=true; ranks[v]=next }
+        }
+        if !changed { break }
+    }
+    let low=std.u64.MAX
+    let high=0u64
+    for i in 0..n {
+        if nodes[i].kind>=3 { continue }
+        low=std.num.min(low,ranks[i]); high=std.num.max(high,ranks[i])
+    }
+    if low==std.u64.MAX { low=0 }
+    let offset=if ports { step } else { 0u64 }
+    for i in 0..n {
+        nodes[i].rank=if nodes[i].kind==3 { 0 } else if nodes[i].kind==4 { high-low+offset+step } else { ranks[i]-low+offset }
+        if nodes[i].rank>40000 { return false }
+    }
+    true
+}
+
+test "layered rank separates every oriented endpoint including back edges" (seed:u64,mut t:std.Tape) {
+    let n=2+t.pick(24)
+    let nodes=Vec.filled<LayerNode>(n,LayerNode { w:20.0,h:10.0 })
+    let edges=Vec.new<LayerEdge>()
+    for i in 0..n*3 {
+        let tail=t.pick(n)
+        let head=(tail+1+t.pick(n-1))%n
+        edges.push(LayerEdge { tail,head,minlen:1+t.pick(3) })
+    }
+    let step=1+t.pick(2)
+    assert layer_orient(nodes,mut edges)
+    assert layer_rank(mut nodes,edges,step)
+    for e in edges {
+        let a=if e.reversed { e.head } else { e.tail }
+        let b=if e.reversed { e.tail } else { e.head }
+        assert nodes[a].rank+e.minlen*step<=nodes[b].rank
+    }
+}
