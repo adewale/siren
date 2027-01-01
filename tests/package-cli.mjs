@@ -29,6 +29,10 @@ export async function installedCli(cwd,run,bun,version,source,svg) {
   };
   assert.match(command(['--help']),/Usage: siren .*file\.mmd/);
   assert.equal(command(['-v']).trim(),version);
+  const capabilities=JSON.parse(readFileSync('docs/data/model-capabilities.json','utf8'));
+  assert.deepEqual(json(['--capabilities']),{ok:true,...capabilities});
+  assert.equal(command(['--capabilities']).trim().split('\n').length,capabilities.families.length);
+  reject(['--capabilities','--check'],'','usage',2);
   assert.equal(command([],source),svg);
   assert.equal(command(['-'],source,'siren-compile'),svg);
   assert.equal(command(['--check'],source),'');

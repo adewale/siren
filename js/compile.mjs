@@ -10,6 +10,7 @@ Write SVG to stdout unless --output, --check or --json is selected.
 
   -o, --output FILE          Write a new SVG file. Never overwrite a file.
       --check                Render and validate without writing SVG.
+      --capabilities         List diagram families and editable model fields.
       --json                 Return a JSON result, or a JSON error on stderr.
       --no-responsive        Omit responsive sizing for print.
       --max-width PX         Try to fit a positive width in pixels.
@@ -58,11 +59,22 @@ async function readSource(path) {
 async function main() {
   const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
     output:{type:'string',short:'o'},help:{type:'boolean',short:'h'},version:{type:'boolean',short:'v'},
-    check:{type:'boolean'},json:{type:'boolean'},now:{type:'string'},
+    capabilities:{type:'boolean'},check:{type:'boolean'},json:{type:'boolean'},now:{type:'string'},
     'no-responsive':{type:'boolean'},'max-width':{type:'string'},'direction-breakpoint':{type:'string'},
     'no-links':{type:'boolean'},'no-images':{type:'boolean'}
   }});
   if(values.help || (!args.length && process.stdin.isTTY))return json?reply({help}):console.log(help);
+  if(values.capabilities){
+    if(positionals.length || Object.keys(values).some(k=>k!=='capabilities' && k!=='json'))
+      fail('usage','--capabilities accepts only --json.',2);
+    // The same generated descriptors are checked against the public providers
+    // at build time. Discovery does not load the WASM renderer or read stdin.
+    const descriptor=JSON.parse(readFileSync(new URL('../docs/data/model-capabilities.json',import.meta.url),'utf8'));
+    if(json)return reply(descriptor);
+    for(const row of descriptor.families)
+      console.log(row.type+'\t'+(row.editable.join(', ')||'source edits only'));
+    return;
+  }
   if(values.version){
     const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
     return json?reply({version}):console.log(version);

@@ -12,7 +12,7 @@ Siren is private and unpublished. With Node 24.4 or newer in the 24 series, inst
 npm install /path/to/adewale-siren-0.1.0-dev.0.tgz
 ```
 
-Render a file or check a diagram from stdin. The CLI writes errors to stderr and refuses to overwrite an existing output file.
+Render a file or check a diagram from stdin. See [Bun, CLI options and agent workflows](https://github.com/adewale/siren/blob/main/docs/ACCESS.md). The CLI writes errors to stderr and refuses to overwrite an existing output file.
 
 ```sh
 npx --no-install siren diagram.mmd -o diagram.svg

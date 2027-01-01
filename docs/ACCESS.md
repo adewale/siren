@@ -63,6 +63,8 @@ printf 'pie\n"Read": 3\n"Write": 1\n' |
 
 Use `-o` to protect existing files. It validates before exclusive creation. A disk error or interruption can still leave an incomplete new file. Shell redirection can truncate an existing file before the command starts.
 
+For discovery, use `siren --capabilities --json`. The executable prints all 33 families with their public model fields, comment handling and unsupported-edit error code. The fields describe JavaScript model edits. An empty list means the caller should edit the source. Discovery reads the [checked descriptor](data/model-capabilities.json) without starting WebAssembly or consuming stdin.
+
 For agents, keep the Mermaid source and run `--check --json` after each edit. Read stdout on exit 0 and stderr on a failure. Exit 1 covers bad numeric values, input, render and I/O failures. Exit 2 covers command usage errors such as `--check` with `-o`. With `--json`, failures emit one `{ok:false,error:{code,message,...}}` record. Branch on `code` and use `line`, `column` and `snippet` when present. Human wording can vary across runtimes. File errors include codes such as `ENOENT` and `EEXIST`.
 
 The CLI accepts at most 50,000 UTF-16 code units and limits SVG output to 4,000,000. For untrusted diagrams, disable external references, bound the process resources and sanitize the SVG before display. Diagnostic text can include the input.
