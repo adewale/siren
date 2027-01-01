@@ -22,19 +22,75 @@ priv fn branch_classes(raw: str) -> str {
     move classes
 }
 
+// src/diagrams/common/outline.ts chooses the shape by the first opener.
+// Mermaid accepts mixed delimiter pairs. Only '(' depends on the closer.
 priv fn branch_label(raw: str, mut b: Branch) {
-    let tags = [("((","))","circle"),("{{","}}","hex"),("))","((","bang"),("(",")","rounded"),(")","(","cloud"),("[","]","rect")]
-    for (left,right,shape) in tags {
-        let start = raw.find(left) ?? raw.len()
-        if start + left.len() + right.len() <= raw.len() && raw.ends_with(right) {
-            b.name = unquote(raw[start+left.len()..raw.len()-right.len()].trim()).replace("`","")
-            b.node_id = if start == 0 { b.name.clone() } else { raw[..start].clone() }
-            b.shape = shape.clone()
-            return
+    let start = 0u64
+    while start < raw.len() {
+        let c = raw.byte(start)
+        if c == '[' || c == '(' || c == ')' || c == '{' { break }
+        start += 1
+    }
+    if start == raw.len() {
+        b.name = raw.clone()
+        b.node_id = b.name.clone()
+        return
+    }
+    let tail = raw[start..]
+    let close = ""
+    for token in ["))","((","}}","(-","-)","]",")","("] {
+        if tail.ends_with(token) { close = token.clone(); break }
+    }
+    if close.is_empty() { return }
+    for (open,shape) in [("((","circle"),("{{","hex"),("))","bang"),("(-",""),("(","rounded"),(")","cloud"),("[","rect")] {
+        if !tail.starts_with(open) { continue }
+        if open.len()+close.len() >= tail.len() { return }
+        let label = tail[open.len()..tail.len()-close.len()].clone()
+        if label.starts_with("\"") && !label.ends_with("\"") { return }
+        b.name = unquote(label).replace("`","")
+        b.node_id = if start == 0 { b.name.clone() } else { raw[..start].clone() }
+        b.shape = if open == "(" && close != ")" { "cloud" } else { shape.clone() }
+        return
+    }
+}
+
+// Kanban accepts a flat YAML mapping in braces. Only split values at
+// unquoted separators so a name like "Smith, Alex" stays with its card.
+priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
+    let i = 0u64
+    while i < raw.len() {
+        let c = raw.byte(i)
+        if c == ',' || c == '\n' || c == ' ' || c == '\t' { i += 1; continue }
+        let cut = raw.find_from(":",i) ?? raw.len()
+        if cut == raw.len() { return false }
+        let key = raw[i..cut].trim()
+        i = cut+1
+        while i < raw.len() && (raw.byte(i) == ' ' || raw.byte(i) == '\t') { i += 1 }
+        let start = i
+        if i < raw.len() && (raw.byte(i) == '"' || raw.byte(i) == '\'') {
+            let quote = raw.byte(i)
+            i += 1
+            while i < raw.len() && raw.byte(i) != quote {
+                if quote == '"' && raw.byte(i) == '\\' { i += 1 }
+                i += 1
+            }
+            if i >= raw.len() { return false }
+            i += 1
+        } else {
+            while i < raw.len() && raw.byte(i) != ',' && raw.byte(i) != '\n' { i += 1 }
+        }
+        let val = unquote(raw[start..i].trim())
+        if val.is_empty() { continue }
+        match key {
+            "assigned" => b.assigned = val.clone()
+            "ticket" => b.ticket = val.clone()
+            "priority" => b.priority = val.clone()
+            "label" => b.name = val.clone()
+            "shape" => { if std.text.ascii_lower_str(val) != val || val.contains("_") { return false } }
+            _ => {}
         }
     }
-    b.name = unquote(raw)
-    b.node_id = b.name.clone()
+    true
 }
 
 priv fn branches(source: Source, kind: str) -> Vec<Branch> {
@@ -42,9 +98,13 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
     let stack: Vec<u64> = [0]
     let lines = source.text.lines()
     let misplaced = false
-    let i = 1u64
+    let i = if kind == "treemap" { 1u64 } else { 0u64 }
     while i < lines.len() {
         let raw = lines[i].clone()
+        if i == 0 {
+            if !raw.starts_with(kind) { return [] }
+            raw = raw[kind.len()..].clone()
+        }
         i += 1
         let s = raw.trim().clone()
         if s.starts_with(":::") && rows.len() > 1 {
@@ -56,6 +116,10 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
         if s.contains("[\"`") && !s.contains("`\"]") {
             while i < lines.len() && !s.contains("`\"]") { s.push("\n"); s.push(lines[i].trim()); i += 1 }
             if !s.contains("`\"]") { return [] }
+        }
+        if kind == "kanban" && s.contains("@{") {
+            while i < lines.len() && !s.ends_with("}") { s.push("\n"); s.push(lines[i].trim()); i += 1 }
+            if !s.ends_with("}") { return [] }
         }
         if kind == "kanban" && rows.len() > 1 {
             if misplaced { return [] }
@@ -69,7 +133,7 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
         let p = stack[stack.len()-1]
         if stack.len() > 128 || rows.len() > 2048 { return [] }
         let b = Branch { name: "", indent, parent: p }
-        let colon = s.find(":::") ?? s.len()
+        let colon = if kind == "treemap" { s.find(":::") ?? s.len() } else { s.len() }
         let text = s[..colon].trim().clone()
         if kind == "treemap" {
             let .Some((name, rest)) = chart_string(text) else { return [] }
@@ -82,22 +146,10 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
                 b.detail = rest.trim()[1..].trim().clone()
             }
         } else {
-            let tag = text.find("@{") ?? text.len()
+            let tag = if kind == "kanban" { text.find("@{") ?? text.len() } else { text.len() }
             branch_label(text[..tag].trim(),mut b)
             if tag < text.len() {
-                if !text.ends_with("}") { return [] }
-                for pair in text[tag+2..text.len()-1].clone().split(",") {
-                    let cut = pair.find(":") ?? pair.len()
-                    if cut == pair.len() { return [] }
-                    let key = pair[..cut].trim()
-                    let val = unquote(pair[cut+1..].trim())
-                    if key == "assigned" { b.assigned = val.clone() }
-                    if key == "ticket" { b.ticket = val.clone() }
-                    if key == "priority" { b.priority = val.clone() }
-                    if key == "label" { b.name = val.clone() }
-                    if !b.detail.is_empty() { b.detail.push(" · ") }
-                    b.detail.push(unquote(pair[cut+1..].trim()))
-                }
+                if !text.ends_with("}") || !branch_metadata(text[tag+2..text.len()-1],mut b) { return [] }
             }
         }
         if b.name.is_empty() { return [] }
@@ -126,4 +178,24 @@ test "nested source assigns exactly one parent per entry" (seed: u64, mut t: std
         assert rows[rows[i].parent].children.contains(i)
     }
     assert render_mindmap(source).contains("Name 0")
+}
+
+test "outline rows preserve quoted commas and nested card metadata" (seed: u64, mut t: std.Tape) {
+    let indent = "   "
+    for i in 0..t.pick(8) { indent.push(" ") }
+    let sep = if t.pick(2) == 0 { "\n" } else { ", " }
+    let text = "kanban Column\n${indent}T[Demo]@{assigned: 'Smith, Lee'${sep}ticket: ABC-123}"
+    let rows = branches(preprocess(text),"kanban")
+    assert rows.len() == 3 && rows[2].parent == 1
+    assert rows[2].ticket == "ABC-123" && rows[2].assigned == "Smith, Lee"
+    assert rows[2].node_id == "T" && rows[2].name == "Demo"
+    assert branches(preprocess("kanban\nA\n  Bad@{assigned: 'open}"),"kanban").is_empty()
+}
+
+test "outline mixed delimiters retain the opener shape" (seed: u64, mut t: std.Tape) {
+    let ends = ["]",")","((","}}"]
+    let close = ends[t.pick(ends.len())]
+    let rows = branches(preprocess("mindmap Root\n  box[Label$close"),"mindmap")
+    assert rows.len() == 3 && rows[2].name == "Label" && rows[2].shape == "rect"
+    assert branches(preprocess("mindmap\nRoot\n  box[Open"),"mindmap").is_empty()
 }
