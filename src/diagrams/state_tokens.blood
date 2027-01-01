@@ -1,0 +1,49 @@
+namespace siren
+
+// In Pele's state lexer a declaration string spans physical lines. Notes
+// have their own lexer mode: braces, quotes and dividers in a note are text.
+priv fn state_declaration_rows(source:str) -> str {
+    let result=""
+    let inside=false
+    let quoted=false
+    for row in source.lines() {
+        let text=row.trim()
+        if quoted {
+            result.push("\\n")
+            result.push(text)
+            quoted=!text.contains("\"")
+            continue
+        }
+        if !result.is_empty() { result.push("\n") }
+        if state_note_row(row,mut inside) { result.push(row); continue }
+        if text.starts_with("state \"") || text.starts_with("note \"") {
+            let first=text.find("\"") ?? 0
+            quoted=(text.find_from("\"",first+1) ?? text.len())==text.len()
+        }
+        if !quoted && text.starts_with("state ") {
+            let at=schema_find(text,'{')
+            if at<text.len() && at+1<text.len() && !text[..at].contains("%%") {
+                result.push(text[..at+1]); result.push("\n")
+                let rest=text[at+1..].trim()
+                if rest.ends_with("}") && !rest.contains(":") {
+                    result.push(rest[..rest.len()-1]); result.push("\n}")
+                } else { result.push(rest) }
+                continue
+            }
+        }
+        result.push(row)
+    }
+    if quoted { "" } else { move result }
+}
+
+// The parser consumes a floating note's text and alias, then the database
+// discards it. It must not create either a standalone state or an edge.
+priv fn state_floating_note(line:str) -> bool {
+    let end=line.find_from("\"",6) ?? line.len()
+    if end==line.len() { return false }
+    let tail=line[end+1..].trim()
+    if !tail.starts_with("as ") { return false }
+    let alias=tail[3..].trim()
+    let pos=0u64
+    !state_word(alias,mut pos).is_empty() && pos==alias.len()
+}

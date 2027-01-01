@@ -287,3 +287,47 @@ test "state class tokenization consumes punctuation before CSS filtering" (seed:
         assert svg.split("class=\"pele-edge pele-transition\"").len()==3
     }
 }
+
+test "state empty diagrams keep a node layer without inventing a state" (seed:u64,mut t:std.Tape) {
+    let v=if t.pick(2)==0 { "stateDiagram" } else { "stateDiagram-v2" }
+    let n=t.pick(100)
+    let blank=render_state(v)
+    assert blank.contains("viewBox=\"0 0 16 16\"") && blank.contains("<g class=\"pele-nodes\"></g>")
+    assert blank==render_state("$v\nclassDef hot color:#333;\nstate Foo$n")
+    assert render_state("").is_empty()
+}
+
+test "state declarations keep quoted line breaks and same-line composite statements" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let v="stateDiagram-v2"
+    let short=render_state("$v\nstate Outer$n { Child$n }")
+    assert !short.is_empty() && short==render_state("$v\nstate Outer$n {\nChild$n\n}")
+    assert render_state("$v\nstate Outer invalid { Child$n }").is_empty()
+    let name=render_state("$v\nstate \"First $n\nLast\" as Named\nNamed : Description")
+    assert !name.is_empty() && name==render_state("$v\nstate \"First $n\\nLast\" as Named\nNamed : Description")
+    assert render_state("$v\nstate \"First $n\nLast").is_empty()
+}
+
+test "state floating notes consume a complete alias and create no node" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let start="stateDiagram\nfoo: bar"
+    let body="note \"Standalone $n\""
+    let plain=render_state(start)
+    assert !plain.is_empty() && plain==render_state("$start\n$body as N$n")
+    assert render_state("$start\n$body as ").is_empty()
+}
+
+test "state explicit dividers are numbered before final regions" (seed:u64,mut t:std.Tape) {
+    let count=2+t.pick(4)
+    let source="stateDiagram-v2\n"
+    for i in 1..count+1 {
+        source.push("state G$i {\n[*] --> A$i\n--\n[*] --> B$i\n}\n")
+    }
+    let expanded=state_regions(source)
+    let out=render_state(source)
+    for i in 1..count+1 {
+        assert expanded.contains("divider-id-$i {\n[*] --> A$i")
+        assert expanded.contains("divider-id-${count+i} {\n[*] --> B$i")
+        assert out.contains("data-id=\"divider-id-${count+i}_start\"")
+    }
+}

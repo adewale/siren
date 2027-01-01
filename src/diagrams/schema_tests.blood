@@ -372,3 +372,55 @@ test "ER note anchors preserve spaces in display aliases" (seed:u64,mut t:std.Ta
     assert svg.split("<a ").len()==3
     assert svg.contains("data-href=\"My page $n\"")
 }
+
+test "schema metadata counts as a statement before empty diagram layout" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(10000)
+    let doc=render("classDiagram\naccTitle: class $id\naccDescr {\n  first\n  second\n}") ?? ""
+    assert doc.contains("viewBox=\"0 0 16 16\"") && doc.contains(">class $id</title>")
+    assert doc.contains(">first\nsecond</desc>") && doc.contains("<g class=\"pele-nodes\"></g>")
+    assert render_class("classDiagram").is_empty()
+    assert render_class("classDiagram\nSubject$id:::hot").is_empty()
+    assert !render_class("classDiagram\nclass Subject$id:::hot").is_empty()
+    assert render_er("erDiagram").contains("viewBox=\"0 0 16 16\"")
+    assert render_er("").is_empty()
+}
+
+test "schema class namespaces accept same-line bodies and keep the final owner" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(10000)
+    let open="classDiagram\nnamespace First {\nclass C$id\n}\nnamespace Other {\nclass C$id\n}"
+    let compact="classDiagram\nnamespace First { class C$id }\nnamespace Other { class C$id\n}"
+    let result=render_class(compact)
+    assert result==render_class(open) && !result.is_empty()
+    assert result.split("data-id=\"C$id\"").len()==2
+    assert render_class("$open\nnamespace Unclosed { class X").is_empty()
+}
+
+test "schema class titles trim surrounding whitespace without restoring a blank alias" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(10000)
+    let title=render_class("classDiagram\nclass C$id[\"   \"]")
+    assert title.contains("data-id=\"C$id\"") && title.contains("font-weight=\"var(--_w)\"></tspan>")
+    assert !title.contains(">C$id</")
+    assert render_class("classDiagram\nclass C$id[\"  Foo  \"]")==render_class("classDiagram\nclass C$id[\"Foo\"]")
+}
+
+test "ER symbolic connectors accept words on either side" (seed:u64,mut t:std.Tape) {
+    let connector=["--","..","-.",".-"][t.pick(4)]
+    let (alias,mark)=[("one or more","|{"),("zero or one","|o"),("one or many","|{"),("only one","||")][t.pick(4)]
+    let mixed=render_er("erDiagram\nCUSTOMER 1${connector}$alias DELIVERY-ADDRESS : has")
+    let symbols=render_er("erDiagram\nCUSTOMER ||${connector}$mark DELIVERY-ADDRESS : has")
+    assert !mixed.is_empty() && mixed==symbols
+    assert render_er("erDiagram\nCUSTOMER one or more${connector}|| ITEM : has")==render_er("erDiagram\nCUSTOMER }|${connector}|| ITEM : has")
+}
+
+test "ER header boundaries and quoted entity names differ from quoted roles" (seed:u64,mut t:std.Tape) {
+    let intro="erDiagram"
+    let id=t.pick(10000)
+    let body="subgraph Group$id\ndirection RL\nA\nB\nend"
+    let direct=render_er("$intro $body")
+    assert !direct.is_empty() && direct==render_er("$intro\n$body")
+    for invalid in ["%","\\"] {
+        let token="\"ab$invalid$id\""
+        assert render_er("$intro\n$token").is_empty()
+        assert !render_er("$intro\nA ||--|| B : $token").is_empty()
+    }
+}

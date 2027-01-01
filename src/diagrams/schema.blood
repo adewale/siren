@@ -60,6 +60,14 @@ priv fn schema_vertex(mut g: FlowGraph, token: str, er: bool) -> Option<u64> {
         name=name[..generic].clone()
     }
     if er && !schema_er_name(name) { return .None }
+    // ER quoted roles may contain arbitrary words. Entity names use
+    // the narrower ENTITY_NAME class from er/lexer.ts.
+    if er && name.starts_with("\"") {
+        if name.len()<=2 { return .None }
+        for c in name.chars() {
+            if c==37 || c==92 || c==13 || c==10 || c==11 || c==8 { return .None }
+        }
+    }
     if !er && !name.starts_with("`") { name=name.replace(" ","").replace("\t","") }
     if name.len() > 1 && ((name.starts_with("\"") && name.ends_with("\"")) || (name.starts_with("`") && name.ends_with("`"))) {
         name = name[1..name.len()-1].clone()
@@ -124,11 +132,11 @@ priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: 
     let right = subject[dash+2..].trim()
     let link = FlowLink { label: label.clone(), style: if subject.byte(dash) == '.' || subject.byte(dash+1)=='.' { "dotted" } else { "" } }
     if er {
-        let a=if left.ends_with("1") || left.ends_with("u") { 1u64 } else { 2u64 }
-        let b=if right.starts_with("u") || (right.starts_with("1") && !right.starts_with("1+")) { 1u64 } else { 2u64 }
-        if left.len()<=a || right.len()<=b || !left.is_char_boundary(left.len()-a) || !right.is_char_boundary(b) { return false }
-        link.tail=er_marker(left[left.len()-a..])
-        link.tip=er_marker(right[..b])
+        let a=er_cardinality(left,true)
+        let b=er_cardinality(right,false)
+        if a==0 || b==0 { return false }
+        link.tail=er_marker(std.text.ascii_lower_str(left[left.len()-a..].clone()))
+        link.tip=er_marker(std.text.ascii_lower_str(right[..b].clone()))
         if link.tail.is_empty() || link.tip.is_empty() { return false }
         left=left[..left.len()-a].trim()
         right=right[b..].trim()
@@ -372,7 +380,7 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         }
         if er && colon < line.len() { return "" }
         if !er && !explicit && annotation.is_empty() && label.is_empty() {
-            if open || !inline.is_empty() || !schema_class_name(decl) { return "" }
+            if line!=raw || open || !inline.is_empty() || !schema_class_name(decl) { return "" }
             continue
         }
         let .Some(v) = schema_vertex(mut g,decl,er) else { return "" }
@@ -384,7 +392,7 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         if !annotation.is_empty() { g.nodes[v].annotation = move annotation }
         if !label.is_empty() { schema_member(mut g.nodes[v],label) }
     }
-    if !note_lines.is_empty() || !alias.is_empty() || open || !g.active.is_empty() || (g.nodes.is_empty() && g.groups.is_empty()) || g.edges.len() > 5000 { return "" }
+    if !header || !note_lines.is_empty() || !alias.is_empty() || open || !g.active.is_empty() || g.edges.len() > 5000 { return "" }
     for node in mut g.nodes { node.annotation = node.annotation.replace("<<","«").replace(">>","»") }
     if er {
         // An endpoint becomes a group reference only after its definition

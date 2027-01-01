@@ -165,12 +165,37 @@ priv fn schema_class_name(raw:str) -> bool {
 // if the next table starts on the same line. The }o and }| cardinalities
 // are two-character tokens, not block stops.
 priv fn schema_rows(source:str,er:bool) -> Vec<str> {
-    if !er { return source.lines() }
+    if !er {
+        let rows=Vec.new<str>()
+        for line in source.lines() {
+            let text=line.trim()
+            // A namespace can begin and end on the same line as the
+            // enclosed class. Do not split braces inside quoted labels.
+            if text.starts_with("namespace ") {
+                let open=schema_find(text,'{')
+                if open<text.len() {
+                    rows.push(text[..open+1].clone())
+                    text=text[open+1..].trim()
+                    if text.ends_with("}") && schema_find(text,'{')==text.len() {
+                        rows.push(text[..text.len()-1].clone())
+                        rows.push("}")
+                    } else if !text.is_empty() { rows.push(text.clone()) }
+                    continue
+                }
+            }
+            rows.push(line.clone())
+        }
+        return move rows
+    }
     let rows=Vec.new<str>()
     let start=0u64
+    if source.starts_with("erDiagram ") || source.starts_with("erDiagram\t") {
+        rows.push("erDiagram")
+        start=10
+    }
     let quote=0u8
     let block=false
-    for i in 0..source.len() {
+    for i in start..source.len() {
         let c=source.byte(i)
         // Only a table comment can continue across physical lines.
         // The direction lexer still owns a whole line outside a table.

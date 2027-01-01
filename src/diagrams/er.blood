@@ -39,3 +39,17 @@ pub fn render_er(source: str) -> str {
 pub fn render_er_source(source: Source) -> str {
     schema_render(source.text,true,source.title,source.front)
 }
+
+// The symbolic connector and its two cardinalities are independent tokens.
+// Match longer word forms before shorter prefixes (one or many vs one).
+priv fn er_cardinality(raw:str,tail:bool) -> u64 {
+    let text=std.text.ascii_lower_str(raw)
+    for token in ["zero or many","zero or more","one or more","one or many","one or zero","zero or one","only one","many(1)","many(0)","many","one","||","}|","|{","o|","|o","o{","}o","1+","0+","1","u"] {
+        let n=token.len()
+        if text.len()<=n { continue }
+        if tail {
+            if text.ends_with(token) && (n<=2 || text.byte(text.len()-n-1)<=32) { return n }
+        } else if text.starts_with(token) && (n<=2 || text.byte(n)<=32) { return n }
+    }
+    0
+}

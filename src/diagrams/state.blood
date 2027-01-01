@@ -63,6 +63,7 @@ priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
             id = decl[..marker].trim()
         }
     }
+    if block && (id.contains(" ") || id.contains("\t")) { return false }
     let known=g.ids.lookup(id).is_some()
     let .Some(vertex) = state_vertex(mut g,id,false,0) else { return false }
     if !label.is_empty() { state_description(mut g.nodes[vertex],label) }
@@ -215,6 +216,10 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             }
             continue
         }
+        if raw.starts_with("note \"") {
+            if !state_floating_note(raw) { return .None }
+            continue
+        }
         if raw.starts_with("click ") {
             let rest=raw[6..].trim()
             let split=rest.find(" ") ?? rest.len()
@@ -287,7 +292,7 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
         }
         if !state_statements(mut g,line,section) { return .None }
     }
-    if multiline || !g.active.is_empty() || g.nodes.is_empty() { return .None }
+    if !header || multiline || !g.active.is_empty() { return .None }
     .Some(move g)
 }
 
@@ -312,7 +317,7 @@ priv fn state_note_row(line:str,mut inside:bool) -> bool {
 }
 
 pub fn render_state_source(source: Source) -> str {
-    let text=source.text.clone()
+    let text=state_declaration_rows(source.text)
     if text.contains("{") || text.contains("--> ") || text.contains("-->\t") || text.contains("class\n") {
         let joined=""
         let pending=false
@@ -354,37 +359,48 @@ pub fn render_state_source(source: Source) -> str {
 // of the composite. Record ownership in a first pass so the first child
 // has a scope even though its separator comes after the declarations.
 priv fn state_regions(source: str) -> str {
-    let owners = Set.new<u64>()
-    let stack = Vec.new<u64>()
-    let i = 0u64
+    // Explicit separators take IDs in lexical order. A final region
+    // without its own separator receives an ID later, in tree order.
+    let next=Map.new<u64,u64>()
+    let owner=Vec.new<u64>()
+    let previous=Vec.new<u64>()
+    let stack=Vec.new<u64>()
+    let explicit=0u64
+    let i=0u64
     let inside=false
     for line in source.lines() {
-        i += 1
-        let row = if state_note_row(line,mut inside) { "" } else { line[..line.find("%%") ?? line.len()].trim() }
-        if row.starts_with("state ") && row.ends_with("{") { stack.push(i) }
-        if row=="--" && !stack.is_empty() { owners.insert(stack[stack.len()-1]) }
-        if row=="}" { let done = stack.pop() ?? 0 }
+        i+=1
+        let row=if state_note_row(line,mut inside) { "" } else { line[..line.find("%%") ?? line.len()].trim() }
+        if row.starts_with("state ") && row.ends_with("{") {
+            stack.push(owner.len()); owner.push(i); previous.push(i)
+        } else if row=="--" && !stack.is_empty() {
+            let k=stack[stack.len()-1]
+            explicit+=1
+            next.insert(previous[k],explicit)
+            previous[k]=i
+        } else if row=="}" { let done=stack.pop() ?? 0 }
     }
     if !stack.is_empty() { return "" }
-    let result = ""
-    let count = 0u64
-    i = 0
+    let count=explicit
+    for k in 0..owner.len() {
+        if previous[k]==owner[k] { continue }
+        count+=1
+        next.insert(previous[k],count)
+    }
+    let result=""
+    i=0
     inside=false
     for line in source.lines() {
-        i += 1
-        let row = if state_note_row(line,mut inside) { "" } else { line[..line.find("%%") ?? line.len()].trim() }
-        let nested = !stack.is_empty() && owners.contains(stack[stack.len()-1])
+        i+=1
+        let row=if state_note_row(line,mut inside) { "" } else { line[..line.find("%%") ?? line.len()].trim() }
         if row=="}" {
-            let done = stack.pop() ?? 0
-            if nested { result.push("}\n") }
+            let open=stack.pop() ?? 0
+            if next.contains(open) { result.push("}\n") }
         }
         if row.starts_with("state ") && row.ends_with("{") { stack.push(i) }
-        if row=="--" && nested { result.push("}\n") }
+        if row=="--" && next.contains(i) { result.push("}\n") }
         else { result.push("$line\n") }
-        if (row=="--" && nested) || owners.contains(i) {
-            count += 1
-            result.push("state divider-id-$count {\n")
-        }
+        if next.lookup(i) is .Some(id) { result.push("state divider-id-$id {\n") }
     }
     move result
 }

@@ -5,5 +5,12 @@ pub fn render_class(source: str) -> str {
 }
 
 pub fn render_class_source(source: Source) -> str {
+    render_class_access(source,false)
+}
+
+// A bare class header is invalid, but accessibility declarations count as
+// statements even when the shared reader has already removed them.
+priv fn render_class_access(source: Source,has_access:bool) -> str {
+    if !has_access && (source.text=="classDiagram" || source.text=="classDiagram-v2") { return "" }
     schema_render(source.text,false,source.title,source.front)
 }

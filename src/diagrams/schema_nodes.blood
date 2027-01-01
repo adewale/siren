@@ -70,7 +70,7 @@ priv fn schema_label(raw:str,size:f64,wrap:f64,base:u32,markdown:bool) -> FlowLa
     move label
 }
 priv fn schema_class_size(n: FlowNode) -> FlowBox {
-    let title=schema_label(n.label,16.0,4000.0,1,false)
+    let title=schema_label(n.label.trim(),16.0,4000.0,1,false)
     let width=title.width
     let height=16.0+std.f64.max(title.h,24.0)+schema_section(n.fields.len()) + schema_section(n.methods.len())
     if !n.annotation.is_empty() {
@@ -101,7 +101,7 @@ priv fn schema_members(rows: Vec<str>, kind: str, x: f64, top: f64, style: Schem
 priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out: str) {
     let x = box.width/2.0
     let top = -box.height/2.0
-    let title=schema_label(n.label,16.0,4000.0,1,false)
+    let title=schema_label(n.label.trim(),16.0,4000.0,1,false)
     let name_h=std.f64.max(title.h,24.0)
     let first = top + name_h + if n.annotation.is_empty() { 16.0 } else { 34.0 }
     let second = first + schema_section(n.fields.len())
@@ -117,7 +117,9 @@ priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out:
     }
     let attrs=" class=\"pele-label\" font-weight=\"var(--_hw)\"${style.ink}${style.text}"
     let name=flow_label_svg(title,0.0,first-8.0-name_h/2.0,attrs)
-    out.push(name.replace(" font-weight=\"var(--_w)\"",""))
+    if n.label.trim().is_empty() {
+        out.push("<text$attrs text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"0\" y=\"${num(first-8.0-name_h/2.0+5.6)}\" font-weight=\"var(--_w)\"></tspan></text>")
+    } else { out.push(name.replace(" font-weight=\"var(--_w)\"","")) }
     if !n.fields.is_empty() || !n.methods.is_empty() {
         out.push("<g class=\"pele-members\" font-size=\"14\"${style.ink}>")
         schema_members(n.fields,"attribute",12.0-x,first,style,mut out)
