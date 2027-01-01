@@ -1,0 +1,75 @@
+// CPU and wall clocks both matter on a shared machine. Compare equivalent
+// drawing work with identical per-round order, no cache of rendered SVGs.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+import {gzipSync} from 'node:zlib';
+import assert from 'node:assert/strict';
+import {documents} from '../tests/edits.mjs';
+import {hash} from '../tests/contract.mjs';
+import {verifyCheckout,lock} from '../tools/checkout.mjs';
+verifyCheckout();
+const paths={pele:'node_modules/pele/dist/pele.js',siren:'dist/index.js'};
+if(process.argv[2]) paths.before=process.argv[2];
+const median=values=>{
+  const sorted=values.toSorted((a,b)=>a-b);
+  return (sorted[Math.floor((values.length-1)/2)]+sorted[Math.floor(values.length/2)])/2;
+};
+const cpu=()=>{const {user,system}=process.threadCpuUsage();return (user+system)/1000};
+const options={now:Date.UTC(2026,0,15,12)};
+const rows=documents().map(({source})=>source);
+const engines={},artifacts={},rounds=[],modes=['pele','siren'];
+for(const [name,file] of Object.entries(paths)){
+  const bytes=readFileSync(file);
+  artifacts[name]={sha256:hash(bytes),bytes:bytes.length,gzip9:gzipSync(bytes,{level:9}).length};
+  engines[name]=await import(pathToFileURL(resolve(file)));
+}
+if(engines.before)modes.push('before');
+for(const src of rows){
+  const expected=engines.pele.render(src,options);
+  for(const mode of modes.slice(1))assert.deepEqual(engines[mode].render(src,options),expected,mode+' output differs');
+}
+const models=rows.map(src=>engines.pele.parse(src,options));
+for(const [i,model] of models.entries()) assert.deepEqual(engines.pele.render(model,options),engines.pele.render(rows[i],options));
+
+let consumed=0;
+const calls={
+  pele:i=>engines.pele.render(rows[i],options).svg.length,
+  siren:i=>engines.siren.render(rows[i],options).svg.length,
+  before:i=>engines.before.render(rows[i],options).svg.length,
+  redetect:i=>{
+    // Approximate the redundant second type lookup in the old binding.
+    const n=engines.siren.render(rows[i],options).svg.length;
+    return n+engines.siren.detectType(rows[i]).length;
+  },
+  parse:i=>engines.pele.parse(rows[i],options).type.length,
+  draw:i=>engines.pele.render(models[i],options).svg.length
+};
+modes.push('parse','draw','redetect');
+for(let round=-3;round<12;round++){
+  const sequence=rows.map((_,i)=>i);
+  let seed=424242+round;
+  for(let i=sequence.length-1;i>0;i--){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const j=seed%(i+1);
+    [sequence[i],sequence[j]]=[sequence[j],sequence[i]];
+  }
+  const order=modes.slice();
+  for(let i=0;i<(round+3)%order.length;i++)order.push(order.shift());
+  if(round%2)order.reverse();
+  const rec={order};
+  for(const name of order){
+    const fn=calls[name],start=performance.now(),begin=cpu();
+    for(const i of sequence)consumed+=fn(i);
+    rec[name]={cpuMs:cpu()-begin,wallMs:performance.now()-start};
+  }
+  if(round>=0)rounds.push(rec);
+}
+assert.ok(consumed>0);
+const summary={};
+for(const name of modes){
+  summary[name]={};
+  for(const field of ['cpuMs','wallMs'])summary[name][field]=median(rounds.map(r=>r[name][field]));
+}
+console.table(summary);
+writeFileSync('dist/profile.json',JSON.stringify({reference:lock.commit,node:process.version,artifacts,inputs:rows.length,summary,rounds},null,2)+'\n');
