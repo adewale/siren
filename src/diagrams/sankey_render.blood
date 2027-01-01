@@ -127,17 +127,9 @@ pub fn render_sankey(source: Source) -> str {
     sankey_prefixed(source,"")
 }
 
-priv fn sankey_prefixed(source:Source,id_prefix:str) -> str {
-    let .Some(g) = sankey_parse(source) else { return "" }
-    if !sankey_layout(mut g) { return "" }
-    let custom = chart_options(source.front,"nodeColors")
-    let prefix = esc(g.opts.get("prefix") ?? "")
-    let suffix = esc(g.opts.get("suffix") ?? "")
-    let outlined = (g.opts.get("labelStyle") ?? "") == "outlined"
-    let link_color = g.opts.get("linkColor") ?? "gradient"
-    let gradient=link_color=="gradient" && sankey_safe_id(id_prefix)
-    let colors=Vec.new<str>()
-    let fixed = match link_color { "source" | "target" | "gradient" => "", _ => sankey_fill(link_color) }
+// Measure the bands and their labels before emitting SVG. Bounds include
+// labels outside the plot, such as those on the far side of an outlined bar.
+priv fn sankey_labels(g:Sankey,outlined:bool) -> (Vec<SankeyLabel>,SankeyArea) {
     let central = 0u64
     let most: f64 = 0.0
     for node in g.nodes {
@@ -145,7 +137,6 @@ priv fn sankey_prefixed(source:Source,id_prefix:str) -> str {
     }
     let bounds = SankeyArea { x0: 0.0,y0: 0.0,x1: g.width,y1: g.height }
     let labels: Vec<SankeyLabel> = []
-    let nodes = ""
     for i in 0..g.nodes.len() {
         let node = g.nodes[i]
         let id = g.ids[i]
@@ -160,6 +151,51 @@ priv fn sankey_prefixed(source:Source,id_prefix:str) -> str {
         bounds.y0 = std.f64.min(bounds.y0,y-g.size*0.75)
         bounds.y1 = std.f64.max(bounds.y1,y+g.size*0.75)
         labels.push(SankeyLabel { x,y,width,after })
+    }
+    (move labels,bounds)
+}
+
+// Pele common/fit-width.ts. Each trial starts from the original graph,
+// including column indices and node padding. A narrower plot may shrink
+// the labels, so measure the overflow again before taking another step.
+priv fn sankey_prefixed(source:Source,id_prefix:str) -> str {
+    let .Some(initial)=sankey_parse(source) else { return "" }
+    let natural=initial.width
+    let minimum=std.f64.min(160.0,natural)
+    let plot=natural
+    let room=if source.max_width>0.0 { std.f64.max(80.0,source.max_width-2.0*source.padding) } else { 4000.0 }
+    let title=flow_layout_label(flow_label(source.title),source.font_size,room,1)
+    let outlined=(initial.opts.get("labelStyle") ?? "")=="outlined"
+    for round in 0..4 {
+        let g=initial.clone()
+        g.width=plot
+        g.bar=std.f64.min(plot,g.bar)
+        g.size=std.f64.max(g.min_size,(source.font_size*0.875*(plot/natural)).round())
+        if !sankey_layout(mut g) { return "" }
+        let (labels,bounds)=sankey_labels(g,outlined)
+        let inner=std.f64.max(bounds.x1-bounds.x0,title.width)
+        let width=(inner+2.0*source.padding).ceil()
+        if round==3 || source.max_width<=0.0 || width<=source.max_width || plot<=minimum {
+            return sankey_document(source,g,id_prefix,outlined,mut labels,bounds,title,inner,width.to_u64())
+        }
+        plot=std.f64.max(minimum,plot-(width-source.max_width))
+    }
+    ""
+}
+
+priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut labels:Vec<SankeyLabel>,
+    bounds:SankeyArea,title:FlowLabel,inner:f64,width:u64) -> str {
+    let custom = chart_options(source.front,"nodeColors")
+    let prefix = esc(g.opts.get("prefix") ?? "")
+    let suffix = esc(g.opts.get("suffix") ?? "")
+    let link_color = g.opts.get("linkColor") ?? "gradient"
+    let gradient=link_color=="gradient" && sankey_safe_id(id_prefix)
+    let colors=Vec.new<str>()
+    let fixed = match link_color { "source" | "target" | "gradient" => "", _ => sankey_fill(link_color) }
+    let nodes=""
+    for i in 0..g.nodes.len() {
+        let node=g.nodes[i]
+        let id=g.ids[i]
         let h = std.f64.max(node.height,1.0)
         let style = sankey_fill(custom.get(id) ?? "")
         if gradient {
@@ -202,17 +238,16 @@ priv fn sankey_prefixed(source:Source,id_prefix:str) -> str {
         links.push(sankey_path(g,edge,paint,"$prefix${num(edge.value)}$suffix"))
         if links.len()+defs.len() > 12000000 { return "" }
     }
-    let title_h: f64 = if source.title.is_empty() { 0.0 } else { 36.0 }
-    let inner = std.f64.max(bounds.x1-bounds.x0,measure(source.title,16.0,true))
-    let ox = num(8.0-bounds.x0+(inner-(bounds.x1-bounds.x0))/2.0)
-    let oy = num(8.0+title_h-bounds.y0)
-    let width = (inner+16.0).ceil().to_u64()
-    let height = (bounds.y1-bounds.y0+title_h+16.0).ceil().to_u64()
-    let body = chart_title(source.title,width.to_f64()/2.0,20.0,16.0)
+    let pad=source.padding
+    let title_h=if title.h>0.0 { title.h+12.0 } else { 0.0 }
+    let ox=num(pad-bounds.x0+(inner-(bounds.x1-bounds.x0))/2.0)
+    let oy=num(pad+title_h-bounds.y0)
+    let height=(bounds.y1-bounds.y0+title_h+2.0*pad).ceil().to_u64()
+    let body=flow_label_svg(title,width.to_f64()/2.0,pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
     body.push("<g transform=\"translate($ox,$oy)\">")
     if !defs.is_empty() { body.push("<defs>$defs</defs>") }
     body.push("<g class=\"pele-sankey-links\" fill-opacity=\"0.4\">$links</g>")
     body.push("<g class=\"pele-sankey-nodes\">$nodes</g>")
     body.push("<g class=\"pele-labels\" font-size=\"${num(g.size)}\">$texts</g></g>")
-    svg("sankey",width,height,body)
+    svg_sized("sankey",width,height,body,source.font_size)
 }

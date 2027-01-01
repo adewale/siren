@@ -77,7 +77,7 @@ priv fn sankey_size(mut g: Sankey) {
     let tallest = 1u64
     for col in g.columns { tallest = std.num.max(tallest,col.len()) }
     if tallest > 1 { g.gap = std.f64.min(g.gap,g.height/(tallest-1).to_f64()) }
-    g.size = (g.height/tallest.to_f64()/1.8).round().clamp(10.0,14.0)
+    g.size = (g.height/tallest.to_f64()/1.8).round().clamp(g.min_size,g.size)
     let scale = std.f64.INFINITY
     for col in g.columns {
         let sum: f64 = 0.0

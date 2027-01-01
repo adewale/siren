@@ -15,7 +15,7 @@ priv struct Sankey {
     ids: Vec<str>, nodes: Vec<SankeyNode>, links: Vec<SankeyLink>,
     inputs: Vec<Vec<u64>>, outputs: Vec<Vec<u64>>, columns: Vec<Vec<u64>>,
     opts: Map<str,str>, width: f64, height: f64, bar: f64, gap: f64, show: bool,
-    size: f64 = 14.0, unit: f64 = 0.0,
+    size: f64 = 14.0, min_size:f64=10.0, unit: f64 = 0.0,
 }
 
 priv fn sankey_id(mut ids: Map<str,u64>, name: str) -> u64 {
@@ -131,6 +131,7 @@ priv fn sankey_parse(source: Source) -> Option<Sankey> {
     let g = Sankey {
         ids: [], nodes: [], links: [], inputs: [], outputs: [], columns: [],
         opts, width, height, bar: std.f64.min(width,bar), gap, show,
+        size:(source.font_size*0.875).round(),min_size:(source.font_size*0.625).round(),
     }
     if !sankey_csv(mut g,source.text[split+1..]) { return .None }
     .Some(move g)

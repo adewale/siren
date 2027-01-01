@@ -82,3 +82,46 @@ test "Sankey explicit link colors suppress gradients and custom colors define st
         assert sankey_prefixed(source,"test")==render_sankey(source)
     }
 }
+
+test "Sankey padding and fonts determine title, bands and viewport independently" (seed:u64,mut t:std.Tape) {
+    let source=preprocess("---\ntitle: Report\n---\nsankey\nA,B,1")
+    let size=8.0+t.pick(26).to_f64()+0.5
+    let pad=t.pick(31).to_f64()+0.5
+    source.font_size=size
+    source.padding=pad
+    let title=(size*1.5).round()+12.0
+    let out=render_sankey(source)
+    assert out.contains("viewBox=\"0 0 ${num(600.0+2.0*pad)} ${num(400.0+title+2.0*pad)}\"")
+    assert out.contains("transform=\"translate(${num(pad)},${num(pad+title)})\"")
+    assert out.contains("font:${num(size)}px sans-serif")
+    assert out.contains("class=\"pele-labels\" font-size=\"${num((size*0.875).round())}\"")
+}
+
+test "Sankey bounded retries keep a minimum plot and start fresh when width changes" (seed:u64,mut t:std.Tape) {
+    let source=preprocess("sankey\nA,B,1\nA,C,2")
+    source.font_size=12.0+t.pick(16).to_f64()
+    source.padding=t.pick(21).to_f64()
+    let natural=sankey_prefixed(source,"wide")
+    source.max_width=80.0+t.pick(80).to_f64()
+    let small=sankey_prefixed(source,"wide")
+    let minimum=(source.font_size*0.625).round()
+    assert small.contains("width=\"${num(160.0+2.0*source.padding)}\" height=")
+    assert small.contains("class=\"pele-labels\" font-size=\"${num(minimum)}\"")
+    assert small.contains(" x2=\"150\"")
+    source.max_width=300.0+t.pick(200).to_f64()
+    let fit=render_sankey(source)
+    assert fit.contains("width=\"${num(source.max_width)}\" height=")
+    source.max_width=1000.0
+    assert sankey_prefixed(source,"wide")==natural
+}
+
+test "Sankey crowded columns retain the configured minimum text size" (seed:u64,mut t:std.Tape) {
+    let raw="sankey"
+    for i in 0..36 { raw.push("\nSource,N$i,1") }
+    let source=preprocess(raw)
+    source.font_size=16.0+t.pick(14).to_f64()
+    let out=render_sankey(source)
+    let least=(source.font_size*0.625).round()
+    assert out.contains("class=\"pele-labels\" font-size=\"${num(least)}\"")
+    assert out.split("class=\"pele-sankey-node\"").len()==38
+}
