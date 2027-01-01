@@ -1,0 +1,293 @@
+{
+  "now": 1768478400000,
+  "zone": "UTC",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "platform": "linux",
+  "arch": "x64",
+  "tarball": "61d46226ef24a3cfae6fbb2a69c762828e12d19839b15592cb2a38cd8ac563d5",
+  "files": {
+    "dist/index.js": "ea81b542175c06ff37f181c6672535c4ac4af7870992498f8de8410d623b12c8",
+    "dist/node.js": "0bcb26911224ba9974041d2b034e090ce7cd8452336aadccef831125ed99ba7b",
+    "dist/siren-web.wasm": "82c182c343a7cdbce92df1f30667a1a452fd08c2067f51730317255f2cfda51f",
+    "js/compile.mjs": "17d002fd93738af549442b611f78d004dcdfe31f5eacdd92f9a4f4132ec1d5d3"
+  },
+  "pele": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "peleModule": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+  "corpus": "45cdbb7c89ff2569938452ea0cdd5ed765767518aa743e18ae21c65e72526a09",
+  "total": 7915,
+  "groups": {
+    "docs": 522,
+    "trident": 1342,
+    "drawing": 127,
+    "mermaid13": 3799,
+    "upstream": 2125
+  },
+  "versions": {
+    "node": "24.19.0",
+    "bun": "1.4.2"
+  },
+  "checks": {
+    "node/node": {
+      "accepted": 7146,
+      "rejected": 769,
+      "sha256": "a50ca4e18072f861d99184222ddc3faf1a59c4916e022a5b845d234a16658bc4",
+      "differences": {
+        "acceptance": [],
+        "output": [],
+        "diagnostic": []
+      }
+    },
+    "node/embedded": {
+      "accepted": 7146,
+      "rejected": 769,
+      "sha256": "a50ca4e18072f861d99184222ddc3faf1a59c4916e022a5b845d234a16658bc4",
+      "differences": {
+        "acceptance": [],
+        "output": [],
+        "diagnostic": []
+      }
+    },
+    "bun/node": {
+      "accepted": 7146,
+      "rejected": 769,
+      "sha256": "539931ddea3a7d12a62d9db320d5c26cfd4b4cf5c70a784e34e9177cf1850016",
+      "differences": {
+        "acceptance": [],
+        "output": [],
+        "diagnostic": [
+          {
+            "group": "upstream",
+            "id": "combined-6da9ba55d11b"
+          }
+        ]
+      }
+    },
+    "bun/embedded": {
+      "accepted": 7146,
+      "rejected": 769,
+      "sha256": "539931ddea3a7d12a62d9db320d5c26cfd4b4cf5c70a784e34e9177cf1850016",
+      "differences": {
+        "acceptance": [],
+        "output": [],
+        "diagnostic": [
+          {
+            "group": "upstream",
+            "id": "combined-6da9ba55d11b"
+          }
+        ]
+      }
+    }
+  },
+  "diagnostics": [
+    {
+      "group": "upstream",
+      "id": "combined-6da9ba55d11b",
+      "baseline": {
+        "code": "syntax",
+        "message": "Invalid JSON: Unexpected token '}', \"{\"a\":\"#35;\", \"b\":}\" is not valid JSON (line 2, column 25)",
+        "type": "usecase",
+        "mermaidType": "usecase",
+        "line": 2,
+        "column": 25,
+        "snippet": ""
+      },
+      "observed": {
+        "bun/node": {
+          "code": "syntax",
+          "message": "Invalid JSON: JSON Parse error: Unexpected token '}' (line 2, column 25)",
+          "type": "usecase",
+          "mermaidType": "usecase",
+          "line": 2,
+          "column": 25,
+          "snippet": ""
+        },
+        "bun/embedded": {
+          "code": "syntax",
+          "message": "Invalid JSON: JSON Parse error: Unexpected token '}' (line 2, column 25)",
+          "type": "usecase",
+          "mermaidType": "usecase",
+          "line": 2,
+          "column": 25,
+          "snippet": ""
+        }
+      },
+      "pele": {
+        "node": {
+          "code": "syntax",
+          "message": "Invalid JSON: Unexpected token '}', \"{\"a\":\"#35;\", \"b\":}\" is not valid JSON (line 2, column 25)",
+          "type": "usecase",
+          "mermaidType": "usecase",
+          "line": 2,
+          "column": 25,
+          "snippet": ""
+        },
+        "bun": {
+          "code": "syntax",
+          "message": "Invalid JSON: JSON Parse error: Unexpected token '}' (line 2, column 25)",
+          "type": "usecase",
+          "mermaidType": "usecase",
+          "line": 2,
+          "column": 25,
+          "snippet": ""
+        }
+      },
+      "sameFields": true,
+      "matchesPele": true
+    }
+  ],
+  "cliMs": {
+    "input": "a5b0ee87409b7d149bc8340233db0034d993822a931d2f0242fa270c0ee32998",
+    "svg": "be44559659bbd1a16365a75f0d622676ac0180d5b3efa6a19b049ec5fd922a1f",
+    "node": {
+      "samples": [
+        166.60829399999966,
+        106.83442500000092,
+        149.85583100000076,
+        113.40173499999946,
+        101.41504500000156,
+        108.27457899999717,
+        291.21880899999815,
+        141.74517099999866,
+        105.4312609999979,
+        117.5345419999976
+      ],
+      "median": 115.46813849999853
+    },
+    "bun": {
+      "samples": [
+        106.99462499999936,
+        92.2324609999996,
+        84.44323799999984,
+        92.79003100000045,
+        84.81084000000192,
+        91.20581300000049,
+        85.86267800000132,
+        95.86409900000217,
+        88.10580599999957,
+        183.39921500000128
+      ],
+      "median": 91.71913700000005
+    }
+  },
+  "batchMs": {
+    "count": 522,
+    "warmup": 3,
+    "samples": 5,
+    "order": [
+      [
+        "node/node",
+        "bun/node",
+        "node/embedded",
+        "bun/embedded",
+        "node/pele",
+        "bun/pele"
+      ],
+      [
+        "bun/pele",
+        "node/pele",
+        "bun/embedded",
+        "node/embedded",
+        "bun/node",
+        "node/node"
+      ]
+    ],
+    "measurements": {
+      "node/node": {
+        "digest": "1590620afbbfbdec8d2bea8e8d189967d955588db6828b8dd080b661e613a552",
+        "samples": [
+          80.650394,
+          86.31008299999996,
+          79.65275900000006,
+          85.73336100000006,
+          74.38252199999988,
+          77.18412999999998,
+          76.80632400000002,
+          67.86276499999997,
+          65.85686099999998,
+          61.13442599999985
+        ],
+        "median": 76.995227
+      },
+      "bun/node": {
+        "digest": "1590620afbbfbdec8d2bea8e8d189967d955588db6828b8dd080b661e613a552",
+        "samples": [
+          62.77371700000003,
+          93.34786399999996,
+          97.48499299999992,
+          89.46096599999998,
+          95.16305899999998,
+          59.82747100000006,
+          69.49695499999996,
+          57.069368000000054,
+          55.28010800000004,
+          165.23904100000004
+        ],
+        "median": 79.47896049999997
+      },
+      "node/embedded": {
+        "digest": "1590620afbbfbdec8d2bea8e8d189967d955588db6828b8dd080b661e613a552",
+        "samples": [
+          78.09922599999993,
+          70.47746800000004,
+          70.54183499999999,
+          73.87750000000005,
+          63.92454799999996,
+          55.97930699999995,
+          53.7258599999999,
+          57.010977000000025,
+          56.972684999999956,
+          54.157396999999946
+        ],
+        "median": 60.46776249999999
+      },
+      "bun/embedded": {
+        "digest": "1590620afbbfbdec8d2bea8e8d189967d955588db6828b8dd080b661e613a552",
+        "samples": [
+          125.240906,
+          63.60495300000002,
+          65.69702300000006,
+          70.07077000000004,
+          84.33238499999993,
+          69.83144900000002,
+          135.85160700000006,
+          67.24162500000011,
+          70.02900599999998,
+          63.416197999999895
+        ],
+        "median": 69.9302275
+      },
+      "node/pele": {
+        "digest": "600a54116bd52d2f2ac54399fadd354614d7cbeb65af21f1ba87f20508ef5a5a",
+        "samples": [
+          121.43902200000002,
+          114.08993299999986,
+          88.66447799999992,
+          108.61475200000018,
+          111.61275999999998,
+          129.72481100000005,
+          110.90770799999996,
+          88.67573500000003,
+          102.00635000000011,
+          122.93911900000012
+        ],
+        "median": 111.26023399999997
+      },
+      "bun/pele": {
+        "digest": "600a54116bd52d2f2ac54399fadd354614d7cbeb65af21f1ba87f20508ef5a5a",
+        "samples": [
+          198.8942360000001,
+          152.03307199999995,
+          97.59244100000001,
+          111.51062699999989,
+          165.94878499999982,
+          224.29251399999998,
+          150.42213199999992,
+          139.3557659999999,
+          148.3083680000002,
+          175.3693870000002
+        ],
+        "median": 151.22760199999993
+      }
+    }
+  }
+}
