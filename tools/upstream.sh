@@ -3,13 +3,12 @@
 set -euo pipefail
 repo=$(node -p "JSON.parse(require('fs').readFileSync('upstream.lock')).repository")
 sha=$(node -p "JSON.parse(require('fs').readFileSync('upstream.lock')).commit")
-base=${PELE:-.cache/pele}
+base=$(node tools/checkout.mjs)
 if [ ! -d "$base/.git" ]; then
   git clone --no-checkout --filter=blob:none "$repo" "$base"
   git -C "$base" checkout --detach "$sha"
 fi
-test "$(git -C "$base" rev-parse HEAD)" = "$sha"
-git -C "$base" diff --exit-code HEAD -- src tests
+node tools/checkout.mjs --verify
 if [[ $# == 0 ]]; then
   node tools/metrics.mjs "$base"
   node tools/regenerate-version.mjs
