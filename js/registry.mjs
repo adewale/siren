@@ -4,8 +4,19 @@ function createRegistry(native, syntax) {
   const builtins = new Set(syntax.all);
   const providers = new Map();
   const records = new WeakMap();
+  // A repeated source render can reuse successful public grammar checks.
+  // Do not keep mutable models, user options, callbacks, layouts or SVGs.
+  // Use FIFO so a stream of new inputs has a bounded cost per eviction.
+  const validated = new Map();
+  let units = 0;
+  const deferred = new Set(['gantt','block','c4','xychart','sankey']);
   function register(...list) {
-    for (const provider of list) providers.set(provider.type, provider);
+    for (const provider of list) {
+      const type=provider.type;
+      providers.set(type,provider);
+      validated.clear();
+      units=0;
+    }
   }
   register(...builtins);
   function registered(type) { return providers.has(type) }
@@ -46,8 +57,13 @@ function createRegistry(native, syntax) {
       return [syntax.normalizeLineBreaks(text)+'\n', syntax.inputOffset(edits,offset)];
     };
   }
-  function prepare(text, {limit=50000, maxEdges=5000, config:extra}) {
+  function prepare(text, {limit=50000, maxEdges=5000, config:extra}, reuse=false) {
     if (text.length > limit) throw new SirenError('limit','Diagram source is longer than the limit of '+limit+' characters.');
+    const eligible=reuse && !extra && limit===50000 && maxEdges===5000;
+    if(eligible){
+      const hit=validated.get(text);
+      if(hit)return hit;
+    }
     const pre = syntax.preprocess(text);
     const family = syntax.detectDiagram(pre.text);
     if (!family) throw new SirenError('unsupported-diagram');
@@ -69,6 +85,17 @@ function createRegistry(native, syntax) {
     // Send explicit configuration through the native front matter reader.
     // For an extended parse budget discard consumed comments before the ABI.
     if (builtins.has(provider) && (extra || text.length>50000)) text=configuredText(pre,config);
+    // Leave dynamic validation and Sankey error reconstruction on their
+    // ordinary path. Models returned by parse() are always independent.
+    if(eligible && builtins.has(provider) && !deferred.has(family.type) && !validated.has(text)){
+      while(validated.size>=1024 || units+text.length>262144){
+        const oldest=validated.keys().next().value;
+        validated.delete(oldest);
+        units-=oldest.length;
+      }
+      validated.set(text,{provider,family,config,text});
+      units+=text.length;
+    }
     return {provider, model, family, config, text};
   }
   function parse(text, options={}) {
@@ -81,7 +108,7 @@ function createRegistry(native, syntax) {
     });
   }
   function render(source, options={}) {
-    const record = typeof source==='string' ? checked(()=>prepare(source,options)) : records.get(source);
+    const record = typeof source==='string' ? checked(()=>prepare(source,options,true)) : records.get(source);
     if (!record) throw new TypeError('render() takes diagram text or a model that parse() returned.');
     const {family, provider, model, config, text} = record;
     const section = config[provider.section ?? family.type];
@@ -91,7 +118,7 @@ function createRegistry(native, syntax) {
       // limits and configuration even if the registry changes under it.
       if(options.math && !provider.math)options={...options,math:undefined};
       if (family.type==='gantt' && options.now==null) options={...options,now:Date.now()};
-      checked(()=>validateForDrawing(record,options.now),family);
+      if(model)checked(()=>validateForDrawing(record,options.now),family);
       try {
         return native.render(drawingSource(record,syntax),{...options,config,responsive,limit:50000,maxEdges:undefined},modelEdits(record,syntax));
       } catch(error) {

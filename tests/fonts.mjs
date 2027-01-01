@@ -9,7 +9,7 @@ let unit=10,ready=true,failure;
 globalThis.OffscreenCanvas=class {
   getContext(){return {font:'',measureText(text){if(failure)throw failure;return {width:text.length*unit}}}}
 };
-globalThis.fonts={size:1,check(){return ready}};
+globalThis.fonts=Object.assign(new EventTarget(),{size:1,status:'loaded',check(){return ready}});
 const engine=createSiren(readFileSync('dist/siren-web.wasm'));
 const source='flowchart LR\nFoo-->Bar';
 const width=options=>engine.render(source,options).width;
@@ -28,6 +28,15 @@ fc.assert(fc.property(fc.integer({min:11,max:30}),delta=>{
   assert.equal(width(),base+6*(unit-10));
 }),{seed:424242,numRuns:50});
 console.log('Font readiness, new faces and reentrant invalidation matched 50 trials');
+
+// Loading a replacement face need not change FontFaceSet.size.
+for(const signal of ['loading','loadingdone','loadingerror','status']){
+  unit++;
+  if(signal==='status')fonts.status='loading';
+  else fonts.dispatchEvent(new Event(signal));
+  assert.equal(width(),base+6*(unit-10));
+}
+fonts.status='loaded';
 
 const Native=WebAssembly.Instance;
 let allocations=0;

@@ -112,6 +112,8 @@ function collectLinks(svg) {
 // WASI. The host only measures text. It never receives Mermaid syntax and
 // cannot control parse, layout or SVG generation.
 let fontGeneration=0;
+const observedFonts=new WeakSet();
+function fontsChanged(){fontGeneration++}
 function canvasHost(decoder,getMemory) {
   let context=null;
   // A document canvas resolves system fonts against the page. Firefox on
@@ -122,16 +124,25 @@ function canvasHost(decoder,getMemory) {
   }
   let measurer;
   const fonts=globalThis.document?.fonts??globalThis.fonts;
+  // Observe each document or worker once. Listeners retain no renderer or
+  // WASM instance, even for a reentrant measurement or a discarded engine.
+  if(fonts?.addEventListener && !observedFonts.has(fonts)){
+    for(const name of ['loading','loadingdone','loadingerror'])fonts.addEventListener(name,fontsChanged);
+    observedFonts.add(fonts);
+  }
   const families=new Map();
-  let current='',generation=fontGeneration,faces=fonts?.size;
+  let current='',generation=fontGeneration,faces=fonts?.size,status=fonts?.status,entries=0;
   let family='sans-serif',mono='monospace';
   const validFont=name=>typeof name==='string' && /^[\p{L}\p{N}_ .,-]+$/u.test(name) && name.trim();
   function select(name,monoName) {
     mono=validFont(monoName)?monoName:'monospace';
     family=validFont(name)?name:'sans-serif';
-    if(generation!==fontGeneration || faces!==fonts?.size){
+    if(generation!==fontGeneration || faces!==fonts?.size || status!==fonts?.status){
       generation=fontGeneration;
       faces=fonts?.size;
+      status=fonts?.status;
+      current='';
+      entries=0;
       families.clear();
     }
   }
@@ -142,7 +153,11 @@ function canvasHost(decoder,getMemory) {
     const font=(style&2?'italic ':'')+(style&1?'bold ':'')+size+'px '+(style&4?mono:family);
     let values=families.get(font);
     if(!values){
-      if(families.size>=16)families.clear();
+      if(families.size>=32){
+        const oldest=families.keys().next().value;
+        entries-=families.get(oldest).size;
+        families.delete(oldest);
+      }
       families.set(font,values=new Map());
     }
     const cached=values.get(text);
@@ -150,10 +165,15 @@ function canvasHost(decoder,getMemory) {
     if(font!==current)context.font=current=font;
     const measured=context.measureText(text).width;
     let ready=true;
-    try { ready=fonts?.check(font,text)??true } catch {}
+    if(faces!==0)try { ready=fonts?.check(font,text)??true } catch {}
     if(ready && text.length<=256){
-      if(values.size>=1024)values.clear();
+      if(entries>=16384){
+        families.clear();
+        families.set(font,values=new Map());
+        entries=0;
+      }
       values.set(text,measured);
+      entries++;
     }
     return measured;
   }
@@ -223,7 +243,7 @@ export function createSiren(bytes) {
     }
     const api = instance;
     const size = Math.max(1,(text.length+(idPrefix?.length??0))*3);
-    let capacity = symbol.startsWith('siren_render') ? 16384 : 128;
+    let capacity = symbol.startsWith('siren_render') ? 32768 : 128;
     let p = 0, q = 0;
     try {
       p = api.blood_alloc(size,16) >>> 0;

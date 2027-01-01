@@ -244,3 +244,25 @@ for(const source of ['info','pie\n"Section": 4']){
   for(const config of [{theme:'dark'},{pie:{textPosition:0.25}}])
     assert.deepEqual(independent.render(source,{config}),reference.render(source,{config}));
 }
+
+// Reusing a source validation must never skip a per-call budget, return a
+// shared mutable model, or bind the source to a superseded provider.
+{
+  const api=await import('../dist/index.js?validation');
+  const src='flowchart LR\nA --> B';
+  const first=api.render(src);
+  const m=api.parse(src);
+  m.edges[0].text='edit';
+  assert.notDeepEqual(api.render(m),first);
+  assert.deepEqual(api.render(src),first);
+  assert.throws(()=>api.render(src,{limit:1}),{code:'limit'});
+  assert.throws(()=>api.render(src,{maxEdges:0}),{code:'limit'});
+  assert.throws(()=>api.render(src,{outputLimit:9}),{code:'limit'});
+  assert.deepEqual(api.render(src,{padding:19}),reference.render(src,{padding:19}));
+  for(let i=0;i<1100;i++)api.render('info\ntitle '+i);
+  assert.deepEqual(api.render(src),first);
+  const retained=api.parse(src);
+  api.register({type:'flowchart',parse:()=>({}),render:()=>({svg:'replacement',links:[]})});
+  assert.equal(api.render(src).svg,'replacement');
+  assert.deepEqual(api.render(retained),first);
+}

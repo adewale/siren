@@ -30,7 +30,11 @@ function initializeSiren() {
     packed = new Uint8Array(raw.length);
     for (let i=0;i<raw.length;i++) packed[i]=raw.charCodeAt(i);
   }
-  return createSiren(new WebAssembly.Module(unpack(packed,${bytes.length})));
+  // Use the synchronous host decoder when Node supplies one. Browsers,
+  // workers and other runtimes use the same checked-in DEFLATE fallback.
+  const inflate=globalThis.process?.getBuiltinModule?.('node:zlib')?.inflateRawSync;
+  const bytes=inflate?inflate(packed,{maxOutputLength:${bytes.length}}):unpack(packed,${bytes.length});
+  return createSiren(new WebAssembly.Module(bytes));
 }
 // Parser-only clients pay no WebAssembly compilation or linear memory cost.
 let engine;
