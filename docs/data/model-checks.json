@@ -1,5 +1,5 @@
 {
-  "distinct": 42758,
+  "distinct": 42820,
   "rows": [
     {
       "name": "AgentEdge",
@@ -420,6 +420,77 @@
               "outside": "0",
               "split": "2",
               "count": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "CliOutput",
+      "inputs": [
+        "ff2666de3835c7d68c22fa375dd1d9488ad95d8a25d460e0c171e730f4e8f043",
+        "14ad7210def2fe1924248b6a18b882a9d3774c11ce6e1ee6347667cd9ec7b5aa",
+        "c94c336067a3c55a4648b83278371ef657f72b2091ea9f5d1462ba618c66fe7f"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 124,
+        "distinct": 62,
+        "queue": 0,
+        "depth": 7
+      },
+      "mutant": {
+        "name": "NoClobber",
+        "distinct": 59,
+        "depth": 7,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "owner": "0",
+              "phase": "<<\"input\", \"input\">>"
+            }
+          },
+          {
+            "action": "Prepare",
+            "state": {
+              "owner": "0",
+              "phase": "<<\"render\", \"input\">>"
+            }
+          },
+          {
+            "action": "Rendered",
+            "state": {
+              "owner": "0",
+              "phase": "<<\"ready\", \"input\">>"
+            }
+          },
+          {
+            "action": "Prepare",
+            "state": {
+              "owner": "0",
+              "phase": "<<\"ready\", \"render\">>"
+            }
+          },
+          {
+            "action": "Rendered",
+            "state": {
+              "owner": "0",
+              "phase": "<<\"ready\", \"ready\">>"
+            }
+          },
+          {
+            "action": "Create",
+            "state": {
+              "owner": "1",
+              "phase": "<<\"writing\", \"ready\">>"
+            }
+          },
+          {
+            "action": "Create",
+            "state": {
+              "owner": "2",
+              "phase": "<<\"writing\", \"writing\">>"
             }
           }
         ]

@@ -1,4 +1,6 @@
-# Siren development candidate
+# Siren development candidate at 0711abf
+
+See the [Blood 0.0.30 replay](verification.md#pinned-replay) for current compatibility. The measurements below describe the earlier build.
 
 [Plan and dependencies](../PLAN.md) · [Rendering specification](../SPEC.md) · [Measured source](https://github.com/adewale/siren/tree/0711abfa2145df35a96c5cb02c936ec080789085) · [Changelog](../CHANGELOG.md)
 
@@ -50,7 +52,7 @@ The Trident archive identifies 0711abf. The benchmarked portable module has SHA-
 
 ## Independent verification
 
-Two clean checkouts of [7763941](https://github.com/adewale/siren/tree/7763941) installed the locked dependencies separately. Both reproduced the ten [build and input hashes](data/replay.json) and all 43 [observation digests](data/replay-check.json) from 0711abf. Each passed all 590 native tests, installed the 74-file package offline and reproduced the [44 model checks and their counterexamples](data/model-checks.json).
+Two clean checkouts of [7763941](https://github.com/adewale/siren/tree/7763941) installed the locked dependencies separately. Both reproduced the ten [build and input hashes](data/replay.json) and all 43 [observation digests](https://github.com/adewale/siren/blob/ca30294/docs/data/replay-check.json) from 0711abf. Each passed all 590 native tests, installed the 74-file package offline and reproduced the [44 model checks and their counterexamples](https://github.com/adewale/siren/blob/ca30294/docs/data/model-checks.json).
 
 | Local command | Exit | Finding |
 | --- | ---: | --- |

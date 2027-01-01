@@ -6,7 +6,7 @@ The [Agentic Mermaid review](AGENTIC-MERMAID.md) now guards small numeric model 
 
 ## Pinned replay
 
-The [43-suite report](data/replay.json) covers **113,532 comparisons** through six interfaces for 18,675 distinct input hashes. All acceptance decisions agreed. There were 65,548 exact SVGs, 46,728 shared rejections and 1,256 different drawings. Agreement was 98.89% including rejections and 98.12% among drawings. The strict verdict is **incompatible**. The [reviewed check](../tests/issue-regression.mjs) binds every row, including successful matches and diagnostics, to a suite fingerprint and checks the local build.
+The [43-suite report](data/performance/current/replay.json) covers **113,532 comparisons** through six interfaces for 18,675 distinct input hashes. All acceptance decisions agreed. There were 65,548 exact SVGs, 46,728 shared rejections and 1,256 different drawings. Agreement was 98.89% including rejections and 98.12% among drawings. The strict verdict is **incompatible**. The [reviewed check](../tests/issue-regression.mjs) binds every row, including successful matches and diagnostics, to a suite fingerprint and checks the local build.
 
 | Interface | Comparisons | Exact SVG | Both rejected | Changed drawing |
 | --- | ---: | ---: | ---: | ---: |
@@ -16,6 +16,10 @@ The [43-suite report](data/replay.json) covers **113,532 comparisons** through s
 | Native CLI | 19,915 | 11,246 | 8,425 | 244 |
 | Raw WASM | 19,915 | 11,246 | 8,425 | 244 |
 | WASI | 19,915 | 11,246 | 8,425 | 244 |
+
+We built [bd85769](https://github.com/adewale/siren/tree/bd85769) with Blood 0.0.29 and [16bd565](https://github.com/adewale/siren/tree/16bd565) with 0.0.30, with a reviewed and an unfiltered checkout of each. All four checks reproduced the same ten build and input hashes. The [comparison against ca30294](data/replay-check.json) matched all 43 observation digests despite the renderer changing. The older [0711abf report](data/replay.json) remains the pin for the earlier timing study.
+
+Blood 0.0.30 passed 602 native tests and emitted 60 lint suggestions, with zero warnings and zero errors. All [45 bounded models](data/model-checks.json) produced the expected results across 42,820 states and each deliberate fault yielded a counterexample. The normal option sweep still reports 50 differences in 4,698 probes.
 
 ### What makes strict comparison fail
 
@@ -32,7 +36,7 @@ The [breakdown](data/differences.json) groups each differing observation by the 
 
 The first row has a direct substitution control. The other rows group observed differences by family, including side effects of general fixes. This count cannot establish that every changed drawing is preferable. The [issue reproductions](UPSTREAM-ISSUES.md), [paint checks](AGENTIC-MERMAID.md) and [independent review](FINAL-REVIEW.md) give the evidence for individual choices. The separate 4,698 option probes use different inputs and settings.
 
-### Changes from the preceding baseline
+### Changes between b00c499 and 0711abf
 
 The [candidate review](data/review-summary.json) compares 0711abf to b00c499. We inspected 208 changed observations for 35 records across 31 distinct source hashes. Eighteen observations were already divergent architecture drawings. The other 190 introduce deliberate differences. No decision, detection, link, public error, source location or other returned field changed outside SVG and dimensions. Every changed record has a geometry check in Node. Chromium also checks [nine distinct browser layouts](../tests/canvas-geometry.mjs) and every changed Sankey SVG directly.
 
