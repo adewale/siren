@@ -1,0 +1,191 @@
+namespace siren
+
+// Pele src/diagrams/pie/render.ts, fixed-size layout.
+priv fn pie_color(i: u64) -> str {
+    let k = i % 8
+    let color = match k {
+        0 => "#4c78a8"
+        1 => "#f58518"
+        2 => "#54a24b"
+        3 => "#e45756"
+        4 => "#72b7b2"
+        5 => "#eeca3b"
+        6 => "#b279a2"
+        _ => "#9d755d"
+    }
+    "var(--pele-series-${k + 1},$color)"
+}
+
+priv fn pie_point(angle: f64, r: f64) -> str {
+    "${num(std.f64.sin(angle) * r)},${num(-std.f64.cos(angle) * r)}"
+}
+
+priv fn pie_ring(radius: f64, sweep: u64) -> str {
+    let r = num(radius)
+    "M0,-${r}A$r,$r 0 1 $sweep 0,${r}A$r,$r 0 1 $sweep 0,-${r}Z"
+}
+
+priv fn pie_path(start: f64, end: f64, hole: f64) -> str {
+    if end - start >= std.f64.TAU - 0.000000001 {
+        let full = pie_ring(120.0, 1)
+        if hole > 0.0 { full.push(pie_ring(hole, 0)) }
+        return move full
+    }
+    let large = if end - start > std.f64.PI { "1" } else { "0" }
+    let arc = "${pie_point(start, 120.0)}A120,120 0 $large 1 ${pie_point(end, 120.0)}"
+    if hole <= 0.0 { return "M0,0L${arc}Z" }
+    let r = num(hole)
+    "M${arc}L${pie_point(end, hole)}A$r,$r 0 $large 0 ${pie_point(start, hole)}Z"
+}
+
+@derive(Copy)
+priv struct PieOutside { x: f64, y: f64, width: f64 }
+
+priv fn pie_clear(others: Vec<PieOutside>, x: f64, y: f64, width: f64) -> bool {
+    for p in others {
+        if (x - p.x).abs() < (width + p.width) / 2.0 + 2.0 && (y - p.y).abs() < 16.0 {
+            return false
+        }
+    }
+    true
+}
+
+priv struct PieDrawing {
+    paths: str,
+    inside: str,
+    outside: str,
+    legend: Vec<str>,
+    legend_width: f64,
+}
+
+priv fn pie_decimal(value: f64) -> str {
+    if value == 0.0 { return "0" }
+    let text = "$value"
+    if text.ends_with(".0") { return text[..text.len()-2].clone() }
+    move text
+}
+
+priv fn pie_draw(model: PieModel, opts: PieOptions) -> PieDrawing {
+    let drawing = PieDrawing { paths: "", inside: "", outside: "", legend: [], legend_width: 0.0 }
+    let placed: Vec<PieOutside> = []
+    let angle: f64 = 0.0
+    for label in model.sections.keys_view() {
+        let i = drawing.legend.len()
+        let value = model.sections.get(label) ?? 0.0
+        let entry = if model.show_data { "$label [${pie_decimal(value)}]".trim() } else { label.trim() }
+        drawing.legend_width = std.f64.max(drawing.legend_width, measure(entry, 14.0, false) + 20.0)
+        drawing.legend.push(move entry)
+        // Pele suppresses slices below 1% without renormalizing the others.
+        if model.sum == 0.0 { continue }
+        let share = value / model.sum
+        if share * 100.0 < 1.0 { continue }
+        let end = angle + share * std.f64.TAU
+        let path = pie_path(angle, end, opts.hole)
+        drawing.paths.push("<path class=\"pele-slice\" data-id=\"${esc(label)}\" d=\"$path\" fill=\"${pie_color(i)}\"/>")
+        let mid = (angle + end) / 2.0
+        angle = end
+        let text = "${std.f64.round(share * 100.0).to_u64()}%"
+        let w = measure(text, 14.0, false)
+        let r = opts.label_radius
+        let chord = 2.0 * r * std.f64.sin(share * std.f64.PI)
+        let outside = share < 0.5 && chord < w + 6.0
+        if outside { r = 134.0 }
+        let x = std.f64.sin(mid) * r
+        let y = -std.f64.cos(mid) * r
+        if outside {
+            let step: u64 = 0
+            while step < 360 && !pie_clear(placed, x, y, w) {
+                mid += 2.0 / r
+                x = std.f64.sin(mid) * r
+                y = -std.f64.cos(mid) * r
+                step += 1
+            }
+            placed.push(PieOutside { x, y, width: w })
+        }
+        let tag = "<text x=\"${num(x)}\" y=\"${num(y + 4.9)}\">$text</text>"
+        if outside { drawing.outside.push(tag) } else { drawing.inside.push(tag) }
+    }
+    if drawing.paths.is_empty() {
+        drawing.paths = "<circle class=\"pele-slice\" r=\"120\" fill=\"none\" stroke=\"var(--_b)\"/>"
+    }
+    move drawing
+}
+
+priv fn pie_legend(model: PieModel, drawing: PieDrawing, x: f64, top: f64) -> str {
+    if drawing.legend.is_empty() { return "" }
+    let out = "<g class=\"pele-legend\" font-size=\"14\">"
+    for i in 0..drawing.legend.len() {
+        let entry = drawing.legend[i]
+        let id = esc(model.sections.keys_view()[i])
+        let y = top + i.to_f64() * 26.0 + 13.0
+        let tx = x + 20.0 + measure(entry, 14.0, false) / 2.0
+        out.push("<g class=\"pele-legend-item\" data-id=\"$id\">")
+        out.push("<rect x=\"${num(x)}\" y=\"${num(y - 6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"${pie_color(i)}\"/>")
+        if !entry.is_empty() {
+            out.push("<text x=\"${num(tx)}\" y=\"${num(y + 4.9)}\" text-anchor=\"middle\">${esc(entry)}</text>")
+        }
+        out.push("</g>")
+    }
+    out.push("</g>")
+    move out
+}
+
+priv fn pie_layout(model: PieModel, opts: PieOptions, drawing: PieDrawing) -> str {
+    let side = opts.legend
+    let stacked = side == "top" || side == "bottom"
+    let diameter: f64 = if drawing.outside.is_empty() { 240.0 } else { 296.0 }
+    let lw = drawing.legend_width
+    let lh = drawing.legend.len().to_f64() * 26.0
+    let width = diameter
+    let height = diameter
+    if side == "left" || side == "right" {
+        if lw > 0.0 { width += 32.0 + lw }
+        height = std.f64.max(height, lh)
+    } else if stacked {
+        width = std.f64.max(width, lw)
+        if lh > 0.0 { height += 20.0 + lh }
+    }
+    width = std.f64.max(width, measure(model.title, 16.0, true))
+    let top: f64 = if model.title.is_empty() { 8.0 } else { 48.0 }
+    let cx = 8.0 + width / 2.0
+    let cy = top + height / 2.0
+    if side == "right" { cx = 8.0 + diameter / 2.0 }
+    if side == "left" { cx = 8.0 + lw + 32.0 + diameter / 2.0 }
+    if side == "top" { cy = top + lh + 20.0 + diameter / 2.0 }
+    if side == "bottom" { cy = top + diameter / 2.0 }
+    let lx = 8.0 + (width - lw) / 2.0
+    let ly = top + (height - lh) / 2.0
+    match side {
+        "right" => lx = cx + diameter / 2.0 + 32.0
+        "left" => lx = 8.0
+        "center" => lx = cx - lw / 2.0
+        "top" => ly = top
+        _ => ly = top + diameter + 20.0
+    }
+    let w = std.f64.ceil(width + 16.0).to_u64()
+    let h = std.f64.ceil(height + top + 8.0).to_u64()
+    let body = ""
+    if !model.acc_title.is_empty() { body.push("<title id=\"pele-title\">${esc(model.acc_title)}</title>") }
+    if !model.description.is_empty() { body.push("<desc id=\"pele-desc\">${esc(model.description)}</desc>") }
+    if !model.title.is_empty() {
+        body.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\">")
+        body.push("<tspan x=\"${num(w.to_f64() / 2.0)}\" y=\"25.6\">${esc(model.title)}</tspan></text>")
+    }
+    let transform = "transform=\"translate(${num(cx)},${num(cy)})\""
+    body.push("<g class=\"pele-slices\" $transform stroke=\"var(--_bg)\" stroke-width=\"1\" stroke-linejoin=\"round\">${drawing.paths}</g>")
+    let group = "<g class=\"pele-slice-labels\" $transform font-size=\"14\" text-anchor=\"middle\""
+    if !drawing.inside.is_empty() { body.push("$group fill=\"var(--_bg)\">${drawing.inside}</g>") }
+    if !drawing.outside.is_empty() { body.push("$group>${drawing.outside}</g>") }
+    body.push(pie_legend(model, drawing, lx, ly))
+    svg("pie", w, h, body)
+}
+
+pub fn render_pie_configured(source: str, front_matter: str) -> str {
+    let .Some(model) = pie_parse(source) else { return "" }
+    let opts = pie_options(front_matter)
+    pie_layout(model, opts, pie_draw(model, opts))
+}
+
+pub fn render_pie(source: str) -> str {
+    render_pie_configured(source, "")
+}

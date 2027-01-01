@@ -1,0 +1,51 @@
+namespace siren
+
+test "pie parses the first occurrence and rejects invalid values" {
+    let out = render_pie("pie showData title A\n 'x': 1\n \"x\" : 2\n \"z\": 3 %% label")
+    assert out.contains("x [1]")
+    assert !out.contains("x [2]")
+    assert out.contains(">25%<")
+    for invalid in ["-1", "+5", "03", "1e3", "2.", ".25", "1.2.3", "", "NaN"] {
+        assert render_pie("pie\n \"a\": $invalid").is_empty()
+    }
+}
+
+test "pie handles an empty chart and a full ring" {
+    assert render_pie("pie").contains("<circle")
+    assert render_pie("pie\n 'zero': 0").contains("<circle")
+    let donut = render_pie_configured("pie\n 'only': 1", "pie:\n  donutHole: 0.5")
+    assert donut.contains("A60,60 0 1 0")
+    assert donut.contains(">100%<")
+}
+
+test "pie values give scale invariant paths and percentages" (seed: u64, mut random: std.Tape) {
+    let a = random.pick(10000)
+    let b = random.pick(10000)
+    let k = random.pick(50) + 1
+    let one = render_pie("pie\n 'a': $a\n 'b': $b")
+    let scaled = render_pie("pie\n 'a': ${a*k}\n 'b': ${b*k}")
+    assert !one.is_empty()
+    assert one == scaled
+}
+
+test "pie ignores tiny slices but keeps the legend and escapes metadata" {
+    let source = "pie\n accTitle: <title>\n accDescr {\n    A & B\n    via C\n }\n 'Big': 1000\n 'Tiny': 1"
+    let out = render_pie(source)
+    assert out.contains("&lt;title&gt;")
+    assert out.contains("A &amp; B\nvia C")
+    assert !out.contains("class=\"pele-slice\" data-id=\"Tiny\"")
+    assert out.contains("class=\"pele-legend-item\" data-id=\"Tiny\"")
+    assert render_pie("pie\n accDescr {\n incompletely closed").is_empty()
+}
+
+test "pie parser validates duplicates before keeping the first" (seed: u64, mut random: std.Tape) {
+    let labels = ["a", "a: b", "%%", "猫", "🚲", "constructor", "x < y", ""]
+    let label = labels[random.pick(labels.len())]
+    let value = random.pick(2000)
+    let dup = random.pick(2000) + 1
+    let source = "pie\n '$label': $value\n '$label': "
+    let .Some(found) = pie_parse("$source$dup") else { assert false; return }
+    assert found.sections.len() == 1
+    assert found.sum == value.to_f64()
+    assert pie_parse("$source-$dup").is_none()
+}
