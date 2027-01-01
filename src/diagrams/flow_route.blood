@@ -1,0 +1,147 @@
+namespace siren
+
+// Pele src/svg/edges.ts routePath. Inputs are triples of (x, y, axis).
+// The tangent vectors point out from the stem towards the marker tips.
+priv struct FlowPath {
+    d:str="", sx:f64=0.0, sy:f64=0.0, sdx:f64=0.0, sdy:f64=0.0
+    ex:f64=0.0, ey:f64=0.0, edx:f64=0.0, edy:f64=0.0
+}
+priv struct FlowKnot { x:f64, y:f64, h:bool }
+
+priv fn flow_near(a:FlowKnot,b:FlowKnot) -> bool {
+    (a.x-b.x).abs()<0.01 && (a.y-b.y).abs()<0.01
+}
+
+priv fn flow_straight(a:FlowKnot,b:FlowKnot) -> bool {
+    (a.x-b.x).abs()<0.01 || (a.y-b.y).abs()<0.01
+}
+
+priv fn flow_turn(p:Vec<FlowKnot>,i:u64,linear:bool) -> bool {
+    if linear || i==0 || i+1>=p.len() { return false }
+    let a=p[i-1]
+    let b=p[i]
+    let c=p[i+1]
+    flow_straight(a,b) && flow_straight(b,c) &&
+    (b.x-a.x).abs()+(b.y-a.y).abs()>=0.01 && (c.x-b.x).abs()+(c.y-b.y).abs()>=0.01 &&
+    (((a.x-b.x).abs()<0.01)!=((b.x-c.x).abs()<0.01))
+}
+
+priv fn flow_unit(a:FlowKnot,b:FlowKnot,linear:bool) -> (f64,f64) {
+    let dx=b.x-a.x
+    let dy=b.y-a.y
+    if !linear && !flow_straight(a,b) {
+        if b.h { return (if dx<0.0 { -1.0 } else { 1.0 },0.0) }
+        return (0.0,if dy<0.0 { -1.0 } else { 1.0 })
+    }
+    let size=(dx*dx+dy*dy).sqrt()
+    if size==0.0 { return (0.0,0.0) }
+    (dx/size,dy/size)
+}
+
+priv fn flow_lead(reach:f64,trim:f64,run:f64) -> f64 {
+    let extent=if reach<0.0 && trim>0.0 { trim+6.0 } else { reach }
+    if extent<=trim { return 0.0 }
+    let room=std.f64.min(std.f64.max(0.0,extent-6.0-trim),run/4.0)
+    room+std.f64.min(extent-trim-room,(run-room)/4.0)
+}
+
+priv fn flow_route_path(route:Vec<f64>,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64) -> FlowPath {
+    if route.len()<6 || route.len()%3!=0 { return FlowPath {} }
+    let stepped=curve=="step" || curve=="stepBefore" || curve=="stepAfter"
+    let linear=curve=="linear"
+    let p=Vec.new<FlowKnot>()
+    for j in 0..route.len()/3 {
+        let b=FlowKnot { x:route[3*j],y:route[3*j+1],h:route[3*j+2]!=0.0 }
+        if stepped && !p.is_empty() {
+            let a=p[p.len()-1]
+            if !flow_straight(a,b) {
+                let x=if curve=="stepBefore" { a.x } else if curve=="stepAfter" { b.x } else { (a.x+b.x)/2.0 }
+                let y=if curve=="stepBefore" { a.y } else if curve=="stepAfter" { b.y } else { (a.y+b.y)/2.0 }
+                let first=FlowKnot { x:if b.h { x } else { a.x },y:if b.h { a.y } else { y },h:b.h }
+                let second=FlowKnot { x:if b.h { x } else { b.x },y:if b.h { b.y } else { y },h:b.h }
+                if !flow_near(first,a) && !flow_near(first,b) { p.push(move first) }
+                if !flow_near(second,a) && !flow_near(second,b) { p.push(move second) }
+            }
+        }
+        p.push(move b)
+    }
+    let last=p.len()-1
+    let (ux,uy)=flow_unit(p[0],p[1],linear)
+    let (vx,vy)=flow_unit(p[last-1],p[last],linear)
+    let result=FlowPath {sx:p[0].x,sy:p[0].y,sdx:-ux,sdy:-uy,ex:p[last].x,ey:p[last].y,edx:vx,edy:vy}
+    p[0].x+=ux*start_trim
+    p[0].y+=uy*start_trim
+    p[last].x-=vx*end_trim
+    p[last].y-=vy*end_trim
+    let leave=0.0
+    let arrive=0.0
+    if !linear && (!flow_straight(p[0],p[1]) || flow_turn(p,1,linear)) {
+        let run=((p[1].x-p[0].x)*ux).abs()+((p[1].y-p[0].y)*uy).abs()
+        leave=flow_lead(start_reach,start_trim,run)
+    }
+    if !linear && (!flow_straight(p[last-1],p[last]) || flow_turn(p,last-1,linear)) {
+        let run=((p[last].x-p[last-1].x)*vx).abs()+((p[last].y-p[last-1].y)*vy).abs()
+        arrive=flow_lead(end_reach,end_trim,run)
+    }
+    let q=Vec.new<FlowKnot>()
+    for i in 0..=last {
+        if i==1 && leave>=1.0 { q.push(FlowKnot {x:p[0].x+ux*leave,y:p[0].y+uy*leave,h:p[1].h}) }
+        if i==last && arrive>=1.0 { q.push(FlowKnot {x:p[last].x-vx*arrive,y:p[last].y-vy*arrive,h:p[last].h}) }
+        q.push(p[i].clone())
+    }
+    let x=q[0].x
+    let y=q[0].y
+    let path="M${num(x)},${num(y)}"
+    for i in 1..q.len() {
+        let a=q[i-1]
+        let b=q[i]
+        if !linear && !flow_straight(a,b) {
+            let along=if b.h { b.x-x } else { b.y-y }
+            let across=if b.h { b.y-y } else { b.x-x }
+            let ease=std.f64.max(0.25,std.f64.min(0.5,4.0*along.abs()/if across==0.0 { 1.0 } else { across.abs() }))
+            let dx=if b.h { along*ease } else { 0.0 }
+            let dy=if b.h { 0.0 } else { along*ease }
+            path.push("C${num(x+dx)},${num(y+dy)} ${num(b.x-dx)},${num(b.y-dy)} ${num(b.x)},${num(b.y)}")
+            x=b.x
+            y=b.y
+            continue
+        }
+        if !flow_turn(q,i,linear) {
+            if i+1<q.len() && flow_straight(a,b) && flow_straight(b,q[i+1]) &&
+                (b.x-a.x)*(q[i+1].x-b.x)+(b.y-a.y)*(q[i+1].y-b.y)>0.0 { continue }
+            if (x-b.x).abs()>=0.01 || (y-b.y).abs()>=0.01 {
+                path.push("L${num(b.x)},${num(b.y)}")
+                x=b.x
+                y=b.y
+            }
+            continue
+        }
+        let c=q[i+1]
+        let before=(b.x-a.x).abs()+(b.y-a.y).abs()
+        let after=(c.x-b.x).abs()+(c.y-b.y).abs()
+        if flow_turn(q,i-1,linear) { before/=2.0 }
+        if flow_turn(q,i+1,linear) { after/=2.0 }
+        if stepped { before=std.f64.min(12.0,std.f64.min(before,after)); after=before }
+        let (ax,ay)=flow_unit(a,b,linear)
+        let (bx,by)=flow_unit(b,c,linear)
+        let tx=b.x-ax*before
+        let ty=b.y-ay*before
+        if (x-tx).abs()>=0.01 || (y-ty).abs()>=0.01 { path.push("L${num(tx)},${num(ty)}") }
+        x=b.x+bx*after
+        y=b.y+by*after
+        if stepped { path.push("Q${num(b.x)},${num(b.y)} ${num(x)},${num(y)}") }
+        else { path.push("C${num(b.x-ax*before*0.38)},${num(b.y-ay*before*0.38)} ${num(b.x+bx*after*0.38)},${num(b.y+by*after*0.38)} ${num(x)},${num(y)}") }
+    }
+    result.d=move path
+    move result
+}
+
+test "flow routes preserve marker tips and tangent direction" (seed:u64,mut t:std.Tape) {
+    let w=t.pick(150).to_f64()+40.0
+    let h=t.pick(80).to_f64()+32.0
+    let p=flow_route_path([0.0,0.0,0.0,w,h,0.0],"",0.0,7.0,-1.0,-1.0)
+    assert p.ex==w && p.ey==h && p.edx==0.0 && p.edy==1.0
+    assert p.d.ends_with("L${num(w)},${num(h-7.0)}")
+    let step=flow_route_path([0.0,0.0,1.0,w,h,1.0],"step",0.0,7.0,-1.0,-1.0)
+    assert step.d.contains("Q") && step.d.ends_with("L${num(w-7.0)},${num(h)}")
+}
