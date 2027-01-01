@@ -1,0 +1,173 @@
+namespace siren
+
+// Pele block/render.ts stackLabels. Stage a whole stack first. One blocked
+// caption cancels the move so a failed proposal cannot shift its siblings.
+priv fn block_label_blocked(views:Vec<BlockView>,a:u64,b:u64,x:f64,y:f64,w:f64,h:f64,gap:f64) -> bool {
+    for i in 0..views.len() {
+        let v=views[i]
+        let box=v.box
+        if box.kind=="block-group" {
+            let top=box.y-box.height/2.0+(v.head+gap)/2.0+2.0
+            if v.head>0.0 && (x-box.x).abs()<(w+v.label.width)/2.0 && (y-top).abs()<(h+v.label.h)/2.0 { return true }
+        } else if i!=a && i!=b && (x-box.x).abs()<(w+box.width)/2.0 && (y-box.y).abs()<(h+box.height)/2.0 { return true }
+    }
+    false
+}
+
+priv fn block_label_overlap(a:BlockRoute,b:BlockRoute) -> f64 {
+    if a.label.width<=0.0 || b.label.width<=0.0 { return 0.0 }
+    let w=a.label.width/2.0+4.0
+    let v=b.label.width/2.0+4.0
+    let h=a.label.h/2.0
+    let t=b.label.h/2.0
+    let dx=std.f64.min(a.lx+w,b.lx+v)-std.f64.max(a.lx-w,b.lx-v)
+    let dy=std.f64.min(a.ly+h,b.ly+t)-std.f64.max(a.ly-h,b.ly-t)
+    if dx>0.0 && dy>0.0 { dx*dy } else { 0.0 }
+}
+
+priv fn block_overlaps(routes:Vec<BlockRoute>) -> f64 {
+    let total=0.0
+    for i in 0..routes.len() {
+        if routes[i].label.width<=0.0 { continue }
+        for j in 0..i { total+=block_label_overlap(routes[i],routes[j]) }
+    }
+    total
+}
+
+priv fn block_stack_labels(stack:Vec<u64>,mut routes:Vec<BlockRoute>,vertical:bool,views:Vec<BlockView>,edge:FlowEdge,check:bool,gap:f64) -> f64 {
+    let lo=-1.0e30
+    let hi=1.0e30
+    let need=-4.0
+    let crowded=false
+    for j in 0..stack.len() {
+        let p=routes[stack[j]]
+        if (vertical && p.from_x!=p.to_x) || (!vertical && p.from_y!=p.to_y) { return 0.0 }
+        let a=if vertical { p.from_y } else { p.from_x }
+        let b=if vertical { p.to_y } else { p.to_x }
+        lo=std.f64.max(lo,std.f64.min(a,b))
+        hi=std.f64.min(hi,std.f64.max(a,b))
+        need+=4.0+if vertical { p.label.h } else { p.label.width+8.0 }
+        if !crowded {
+            for k in 0..j {
+                if block_label_overlap(p,routes[stack[k]])>0.0 { crowded=true; break }
+            }
+        }
+    }
+    if !crowded { return 0.0 }
+    // Reserve the marker clearance on both sides.
+    if need>hi-lo-16.0 { return need-(hi-lo-16.0) }
+    let next=(lo+hi-need)/2.0
+    let positions=Vec.new<f64>()
+    for i in stack {
+        let p=routes[i]
+        let size=if vertical { p.label.h } else { p.label.width+8.0 }
+        let at=next+size/2.0
+        let x=if vertical { p.lx } else { at }
+        let y=if vertical { at } else { p.ly }
+        if check && block_label_blocked(views,edge.a,edge.b,x,y,p.label.width+8.0,p.label.h,gap) { return 0.0 }
+        positions.push(at)
+        next+=size+4.0
+    }
+    for i in 0..stack.len() {
+        if vertical { routes[stack[i]].ly=positions[i] }
+        else { routes[stack[i]].lx=positions[i] }
+    }
+    0.0
+}
+
+priv struct BlockGap {
+    grid:u64, at:u64, vertical:bool, amount:f64
+}
+
+// Find the two immediate children of the nearest common container. A
+// parent-child connection cannot be widened by changing an internal gap.
+priv fn block_widen(grids:Vec<BlockGrid>,parent:Map<u64,u64>,cells:Map<u64,u64>,src:u64,dst:u64,vertical:bool,short:f64) -> Option<BlockGap> {
+    let a=src
+    let b=dst
+    let i=parent.get(a) ?? 0
+    let j=parent.get(b) ?? 0
+    while i!=j {
+        if grids[i].depth>=grids[j].depth { a=grids[i].node; i=parent.get(a) ?? 0 }
+        else { b=grids[j].node; j=parent.get(b) ?? 0 }
+    }
+    if a==b { return .None }
+    let x=grids[i].cells[cells.get(a) ?? 0]
+    let y=grids[i].cells[cells.get(b) ?? 0]
+    let at=0u64
+    if vertical {
+        if x.row==y.row { return .None }
+        at=std.num.max(x.row,y.row)-1
+    } else {
+        if x.col<y.col+y.span && y.col<x.col+x.span { return .None }
+        at=std.num.max(x.col,y.col)-1
+    }
+    let gaps=if vertical { grids[i].row_gaps } else { grids[i].col_gaps }
+    let base=if at<gaps.len() { gaps[at] } else { 0.0 }
+    .Some(BlockGap {grid:i,at,vertical,amount:base+short.ceil()})
+}
+
+priv fn block_set_gap(mut gaps:Vec<f64>,at:u64,amount:f64) {
+    while gaps.len()<=at { gaps.push(0.0) }
+    gaps[at]=std.f64.max(gaps[at],amount)
+}
+
+// Each round derives all proposals from the same geometry. Multiple pairs
+// asking for one gap require their maximum, not the sum of their requests.
+priv fn block_settle(g:FlowGraph,mut grids:Vec<BlockGrid>,views:Vec<BlockView>,visible:Set<u64>,check:bool,grow:bool,mut routes:Vec<BlockRoute>) -> bool {
+    routes=[]
+    let totals=Map.new<u64,u64>()
+    let seen=Map.new<u64,u64>()
+    let captions=Set.new<u64>()
+    for e in g.edges {
+        if !visible.contains(e.a) || !visible.contains(e.b) { continue }
+        let pair=std.num.min(e.a,e.b)*views.len()+std.num.max(e.a,e.b)
+        totals.insert(pair,(totals.get(pair) ?? 0)+1)
+        if !e.link.label.is_empty() { captions.insert(pair) }
+    }
+    let stacks=Vec.new<Vec<u64>>()
+    let by_pair=Map.new<u64,u64>()
+    for k in 0..g.edges.len() {
+        let e=g.edges[k]
+        if !visible.contains(e.a) || !visible.contains(e.b) { continue }
+        let pair=std.num.min(e.a,e.b)*views.len()+std.num.max(e.a,e.b)
+        let index=seen.get(pair) ?? 0
+        seen.insert(pair,index+1)
+        let total=totals.get(pair) ?? 1
+        let shift=(index.to_f64()-(total-1).to_f64()/2.0)*if captions.contains(pair) { 23.0 } else { 14.0 }
+        let route=block_route(views,e.a,e.b,check,e.link,shift,index,k)
+        if route.label.width>0.0 && total>1 && e.a!=e.b {
+            let id=by_pair.get(pair) ?? stacks.len()
+            if id==stacks.len() { by_pair.insert(pair,id); stacks.push([]) }
+            stacks[id].push(routes.len())
+        }
+        routes.push(move route)
+    }
+    if stacks.is_empty() { return false }
+    let parent=Map.new<u64,u64>()
+    let cells=Map.new<u64,u64>()
+    if grow {
+        for i in 0..grids.len() {
+            if grids[i].hidden { continue }
+            for j in 0..grids[i].cells.len() {
+                let node=grids[i].cells[j].node
+                if node!=std.u64.MAX { parent.insert(node,i); cells.insert(node,j) }
+            }
+        }
+    }
+    let proposals=Vec.new<BlockGap>()
+    for stack in stacks {
+        if stack.len()<2 { continue }
+        let first=stack[0]
+        let edge=g.edges[routes[first].index]
+        let vertical=routes[first].from_x==routes[first].to_x
+        let short=block_stack_labels(stack,mut routes,vertical,views,edge,check,grids[0].gap)
+        if grow && short>0.0 {
+            if block_widen(grids,parent,cells,edge.a,edge.b,vertical,short) is .Some(change) { proposals.push(change) }
+        }
+    }
+    for change in proposals {
+        if change.vertical { block_set_gap(mut grids[change.grid].row_gaps,change.at,change.amount) }
+        else { block_set_gap(mut grids[change.grid].col_gaps,change.at,change.amount) }
+    }
+    !proposals.is_empty()
+}

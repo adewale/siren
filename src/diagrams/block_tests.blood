@@ -77,8 +77,8 @@ test "block parallel edges use separate lanes and loop heads follow their arc" (
     let heads=["-->","--x","--o","==>","-.->","<-->"]
     let head=heads[t.pick(heads.len())]
     let out=render_block("block\nA space B\nA $head B\nB $head A\nA --> A")
-    assert out.contains("M56,25") || out.contains("M63,25")
-    assert out.contains("M128,39") || out.contains("M121,39")
+    assert out.contains("M56,36") || out.contains("M63,36")
+    assert out.contains("M128,50") || out.contains("M121,50")
     assert out.contains("A10,10 0 1 1 ")
     assert out.split("class=\"pele-edge\"").len()==4
     assert !out.contains("NaN")
@@ -110,4 +110,45 @@ test "block replacing a group with a leaf detaches nested cells and edges" (seed
     let out=render_block("block-beta\n$nested\n$replacement\nA --> X")
     assert !out.is_empty()
     assert out==render_block("block-beta\n$replacement")
+}
+
+test "block bounds include self loop envelopes and centered titles" (seed:u64,mut t:std.Tape) {
+    let n=1+t.pick(4)
+    let body="block\na"
+    for j in 0..n { body.push("\na --> a") }
+    let extra=std.num.min(10+5*(n-1),24u64)+1
+    let out=render_block(body)
+    let side=64+extra
+    assert out.contains("viewBox=\"0 0 $side $side\"")
+    assert out.contains("translate(32,${32+extra})")
+    let title="System $n"
+    let titled=render_block("---\ntitle: $title\n---\n$body")
+    assert titled.contains("height=\"${side+36}\"")
+    assert titled.contains(">$title</tspan>")
+    assert titled.contains("class=\"pele-title\" font-weight=\"var(--_tw)\"")
+}
+
+test "block stacks reserve both markers and center captions in source order" (seed:u64,mut t:std.Tape) {
+    let n=3+t.pick(6)
+    let body="block\ncolumns 1\na space b"
+    for j in 0..n {
+        body.push(if j%2==0 { "\na -- \"long label $j\" --> b" } else { "\nb -- \"long label $j\" --> a" })
+    }
+    let out=render_block(body)
+    // Two 48px nodes, outer padding, markers, 21px captions with 4px gaps.
+    assert out.contains("height=\"${124+25*n}\"")
+    assert out.split("class=\"pele-edge-label\"").len()==1+n
+    for j in 0..n { assert out.contains(" y=\"${64+25*j}\" width=") }
+    assert out==render_block(body)
+}
+
+test "block group connections meet the nearest side in either direction" (seed:u64,mut t:std.Tape) {
+    let count=1+t.pick(7)
+    let body="block\nblock:g\n"
+    for j in 0..count { body.push("v$j[\"a\"] ") }
+    let last=count-1
+    let out=render_block("$body\nend\nv0 --> g\ng --> v$last")
+    assert out.contains("M44,68L44,73")
+    let x=44+60*last
+    assert out.contains("M$x,80L$x,75")
 }

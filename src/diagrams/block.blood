@@ -8,6 +8,7 @@ priv struct BlockCell {
 priv struct BlockGrid {
     node: u64, depth: u64 = 0, columns: u64 = 0, cells: Vec<BlockCell> = []
     seen: bool = false, hidden: bool = false, anonymous: bool = false, gap:f64=12.0
+    row_gaps: Vec<f64> = [], col_gaps: Vec<f64> = []
     cols: u64 = 0, heights: Vec<f64> = [], width: f64 = 0.0, height: f64 = 0.0
 }
 
@@ -55,7 +56,7 @@ pub fn render_block_source(source:Source) -> str {
     let s=source.text
     let i=0u64
     if !block_header(s,mut i) { return "" }
-    let g=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),horizontal:false,reverse:false }
+    let g=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),horizontal:false,reverse:false,title:source.title.clone() }
     let grids=Vec.new<BlockGrid>()
     grids.push(BlockGrid { node:std.u64.MAX,gap })
     let stack:Vec<u64> = [0]

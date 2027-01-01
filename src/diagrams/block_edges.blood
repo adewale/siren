@@ -70,9 +70,37 @@ priv fn block_turn(views: Vec<BlockView>,src: u64,dst: u64,check: bool) -> str {
     if across < along || (across == along && wide) { "across" } else { "along" }
 }
 
+priv struct BlockRoute {
+    sx:f64, sy:f64, ex:f64, ey:f64, ax:f64, ay:f64, bx:f64, by:f64
+    bend:bool, cx:f64, cy:f64, from_x:f64, from_y:f64, to_x:f64, to_y:f64
+    lx:f64, ly:f64, label:FlowLabel, ordinal:u64, index:u64
+}
+
+// Join a child to the nearest boundary of the enclosing block. On equal
+// distances Pele prefers bottom, then top, then right, then left.
+priv fn block_nested_leg(a:FlowBox,b:FlowBox) -> (f64,f64,f64,f64) {
+    let reverse=a.width*a.height>b.width*b.height
+    let child=if reverse { b } else { a }
+    let outer=if reverse { a } else { b }
+    let up=child.y-child.height/2.0-(outer.y-outer.height/2.0)
+    let down=outer.y+outer.height/2.0-(child.y+child.height/2.0)
+    let left=child.x-child.width/2.0-(outer.x-outer.width/2.0)
+    let right=outer.x+outer.width/2.0-(child.x+child.width/2.0)
+    let least=std.f64.min(std.f64.min(left,right),std.f64.min(up,down))
+    let x=child.x
+    let y=child.y
+    let tx=x
+    let ty=y
+    if down==least { y+=child.height/2.0; ty=outer.y+outer.height/2.0 }
+    else if up==least { y-=child.height/2.0; ty=outer.y-outer.height/2.0 }
+    else if right==least { x+=child.width/2.0; tx=outer.x+outer.width/2.0 }
+    else { x-=child.width/2.0; tx=outer.x-outer.width/2.0 }
+    if reverse { (tx,ty,x,y) } else { (x,y,tx,ty) }
+}
+
 // A common row or column gets one straight segment. Otherwise round
 // the corner between facing sides and put the text on the longer leg.
-priv fn block_edge(views: Vec<BlockView>,src: u64,dst: u64,check: bool,link: FlowLink,id: str,shift:f64,ordinal:u64,mut labels: str,mut casings:str) -> str {
+priv fn block_route(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink,shift:f64,ordinal:u64,index:u64) -> BlockRoute {
     let a = views[src].box
     let b = views[dst].box
     let x1 = std.f64.max(a.x-a.width/2.0,b.x-b.width/2.0)
@@ -89,16 +117,20 @@ priv fn block_edge(views: Vec<BlockView>,src: u64,dst: u64,check: bool,link: Flo
     let ay = 0.0
     let bx = 0.0
     let by = 0.0
-    let tail=if link.reverse { "point" } else { link.tail.clone() }
-    let head=if link.arrow { "point" } else { link.tip.clone() }
-    let start=flow_trim(tail)
-    let end=flow_trim(head)
-    let joint = ""
+    let cx=a.x
+    let cy=a.y
+    let elbow=false
     let lx = 0.0
     let ly = 0.0
     let from_x=sx
     let from_y=sy
-    if x2-x1 > 6.0 {
+    if src!=dst && x2-x1>6.0 && y2-y1>6.0 {
+        let (x,y,tx,ty)=block_nested_leg(a,b)
+        sx=x; sy=y; ex=tx; ey=ty
+        let length=std.f64.hypot(ex-sx,ey-sy)
+        if length>0.0 { ax=(ex-sx)/length; ay=(ey-sy)/length }
+        bx=ax; by=ay
+    } else if x2-x1 > 6.0 {
         let margin=std.f64.min(6.0,(x2-x1)/2.0)
         sx = std.f64.min(x2-margin,std.f64.max(x1+margin,(x1+x2)/2.0+shift))
         ex = sx
@@ -115,8 +147,6 @@ priv fn block_edge(views: Vec<BlockView>,src: u64,dst: u64,check: bool,link: Flo
         sx += right*a.width/2.0
         ex -= right*b.width/2.0
     } else {
-        let cx = a.x
-        let cy = a.y
         let bend = block_turn(views,src,dst,check)
         if bend == "direct" {
             let (x,y) = block_border(a,b)
@@ -145,17 +175,57 @@ priv fn block_edge(views: Vec<BlockView>,src: u64,dst: u64,check: bool,link: Flo
         if bend != "direct" {
             let first = (cx-sx).abs()+(cy-sy).abs()
             let last = (ex-cx).abs()+(ey-cy).abs()
-            let r = std.f64.max(0.0,std.f64.min(8.0,std.f64.min(first-start,last-end)))
-            joint = "L${num(cx-ax*r)},${num(cy-ay*r)}Q${num(cx)},${num(cy)} ${num(cx+bx*r)},${num(cy+by*r)}"
+            elbow=true
             if first>=last { from_x=sx; from_y=sy }
             else { from_x=cx; from_y=cy }
             lx = (cx + if first >= last { sx } else { ex })/2.0
             ly = (cy + if first >= last { sy } else { ey })/2.0
         }
     }
-    if joint.is_empty() {
+    if !elbow {
         from_x=sx; from_y=sy
         lx = (sx+ex)/2.0; ly = (sy+ey)/2.0
+    }
+    let to_x=2.0*lx-from_x
+    let to_y=2.0*ly-from_y
+    let label=flow_layout_label(flow_label(link.label),14.0,200.0,0)
+    if src==dst {
+        let (px,py,r,a1,a2)=block_loop_arc(a,ordinal)
+        lx=px+r+6.0+label.width/2.0
+        ly=py-r/2.0
+    } else if check && label.width>0.0 {
+        let (x,y)=block_label_spot(views,src,dst,from_x,from_y,lx,ly,label.width+8.0,label.h)
+        lx=x; ly=y
+    }
+    BlockRoute { sx,sy,ex,ey,ax,ay,bx,by,bend:elbow,cx,cy,from_x,from_y,to_x,to_y,lx,ly,label,ordinal,index }
+}
+
+priv fn block_edge(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink,id:str,route:BlockRoute,ox:f64,oy:f64,mut labels:str,mut casings:str) -> str {
+    let a=views[src].box
+    let ordinal=route.ordinal
+    let sx=route.sx+ox
+    let sy=route.sy+oy
+    let ex=route.ex+ox
+    let ey=route.ey+oy
+    let ax=route.ax
+    let ay=route.ay
+    let bx=route.bx
+    let by=route.by
+    let lx=route.lx+ox
+    let ly=route.ly+oy
+    let tail=if link.reverse { "point" } else { link.tail.clone() }
+    let head=if link.arrow { "point" } else { link.tip.clone() }
+    let start=flow_trim(tail)
+    let end=flow_trim(head)
+    let joint=""
+    if route.bend {
+        let cx=route.cx+ox
+        let cy=route.cy+oy
+        let first=(cx-sx).abs()+(cy-sy).abs()
+        let last=(ex-cx).abs()+(ey-cy).abs()
+        let r = std.f64.max(0.0,std.f64.min(8.0,std.f64.min(first-start,last-end)))
+        joint = "L${num(cx-ax*r)},${num(cy-ay*r)}Q${num(cx)},${num(cy)} ${num(cx+bx*r)},${num(cy+by*r)}"
+    } else if src!=dst {
         let length=std.f64.hypot(ex-sx,ey-sy)
         if start+end>length {
             let scale=length/(start+end)
@@ -165,7 +235,7 @@ priv fn block_edge(views: Vec<BlockView>,src: u64,dst: u64,check: bool,link: Flo
     }
     let d = "M${num(sx+ax*start)},${num(sy+ay*start)}${joint}L${num(ex-bx*end)},${num(ey-by*end)}"
     let attrs = if link.style == "dotted" { " stroke-dasharray=\"3 4\"" } else if link.style == "thick" { " stroke-width=\"2.5\"" } else { "" }
-    let label = card_lines(link.label,14.0,false,200.0)
+    let label=route.label
     let w=label.width+8.0
     if src==dst {
         let (px,py,r,a1,a2)=block_loop_arc(a,ordinal)
@@ -185,17 +255,12 @@ priv fn block_edge(views: Vec<BlockView>,src: u64,dst: u64,check: bool,link: Flo
         if sl>0.0 { ax=(x1-sx)/sl; ay=(y1-sy)/sl }
         if el>0.0 { bx=(ex-x2)/el; by=(ey-y2)/el }
         d="M${num(x1)},${num(y1)}A${num(r)},${num(r)} 0 $flag 1 ${num(x2)},${num(y2)}"
-        lx=px+r+6.0+label.width/2.0
-        ly=py-r/2.0
-    } else if check && !link.label.is_empty() {
-        let (x,y)=block_label_spot(views,src,dst,from_x,from_y,lx,ly,w,label.h)
-        lx=x; ly=y
     }
     let markers=block_marker_typed(tail,sx,sy,-ax,-ay)
     markers.push(block_marker_typed(head,ex,ey,bx,by))
     let stroke=""
     if check {
-        let ink=block_edge_ink(views,sx,sy,ex,ey)
+        let ink=block_edge_ink(views,sx,sy,ex,ey,if src==dst { ordinal } else { std.u64.MAX },a)
         if ink=="casing" {
             if link.style=="thick" { casings.push("<g stroke-width=\"6.5\">") }
             casings.push("<path d=\"$d\"/>")
@@ -207,9 +272,9 @@ priv fn block_edge(views: Vec<BlockView>,src: u64,dst: u64,check: bool,link: Flo
         }
     }
     let edge = "<g class=\"pele-edge\" data-id=\"$id\"$stroke><path d=\"$d\"$attrs/>$markers"
-    if !link.label.is_empty() {
+    if label.width>0.0 {
         labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(lx-w/2.0)}\" y=\"${num(ly-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
-        labels.push(card_text(label,lx,ly,""))
+        labels.push(flow_label_svg(label,lx,ly,""))
         labels.push("</g>")
     }
     edge.push("</g>")
@@ -259,7 +324,7 @@ priv fn block_loop_arc(v:FlowBox,k:u64) -> (f64,f64,f64,f64,f64) {
 
 // Prefer the innermost filled cluster's contrast color. A border crossing
 // instead gets a page-colored backing path beneath the line and markers.
-priv fn block_edge_ink(views:Vec<BlockView>,sx:f64,sy:f64,ex:f64,ey:f64) -> str {
+priv fn block_edge_ink(views:Vec<BlockView>,sx:f64,sy:f64,ex:f64,ey:f64,loop_index:u64,a:FlowBox) -> str {
     let smallest=1.0e30
     let ink=""
     for v in views {
@@ -269,6 +334,10 @@ priv fn block_edge_ink(views:Vec<BlockView>,sx:f64,sy:f64,ex:f64,ey:f64) -> str 
         if !block_hit(sx,sy,ex,ey,box) { continue }
         if std.f64.max((sx-box.x).abs(),(ex-box.x).abs())>box.width/2.0 ||
            std.f64.max((sy-box.y).abs(),(ey-box.y).abs())>box.height/2.0 { return "casing" }
+        if loop_index!=std.u64.MAX {
+            let (px,py,r,a1,a2)=block_loop_arc(a,loop_index)
+            if (px-box.x).abs()+r>box.width/2.0 || (py-box.y).abs()+r>box.height/2.0 { return "casing" }
+        }
         if box.width*box.height>=smallest { continue }
         smallest=box.width*box.height
         let fill=flow_paint(v.style.shape.replace(";",",")).ink

@@ -53,6 +53,8 @@ priv fn block_view(node: FlowNode, styles: BlockStyles,gap:f64) -> BlockView {
 
 priv fn block_measure(mut grid: BlockGrid, mut views: Vec<BlockView>) -> bool {
     if grid.cells.is_empty() { return true }
+    grid.heights=[]
+    grid.cols=0
     let position = 0u64
     let tallest = 0.0
     let unit = 0.0
@@ -75,6 +77,8 @@ priv fn block_measure(mut grid: BlockGrid, mut views: Vec<BlockView>) -> bool {
     }
     grid.width = grid.cols.to_f64()*unit+(grid.cols-1).to_f64()*grid.gap
     grid.height = (grid.heights.len()-1).to_f64()*grid.gap
+    for gap in grid.row_gaps { grid.height+=gap }
+    for gap in grid.col_gaps { grid.width+=gap }
     for i in 0..grid.heights.len() {
         if grid.heights[i] < 0.0 { grid.heights[i] = tallest }
         grid.height += grid.heights[i]
@@ -101,6 +105,12 @@ priv fn block_place(grid: BlockGrid, mut views: Vec<BlockView>) {
         width = parent.box.width-grid.gap*2.0
         room = parent.box.height-grid.gap*2.0-parent.head
     }
+    // Gaps reserve fixed space. Only the remaining width is distributed.
+    let offsets=Vec.new<f64>()
+    let before=0.0
+    for gap in grid.col_gaps { offsets.push(before); before+=gap }
+    width-=before
+    for gap in grid.row_gaps { room-=gap }
     let unit = (width-(grid.cols-1).to_f64()*grid.gap)/grid.cols.to_f64()
     room -= (grid.heights.len()-1).to_f64()*grid.gap
     let needed = 0.0
@@ -110,11 +120,18 @@ priv fn block_place(grid: BlockGrid, mut views: Vec<BlockView>) {
     let row = 0u64
     for cell in grid.cells {
         if cell.node == std.u64.MAX { continue }
-        while row < cell.row { top += grid.heights[row]*scale+share+grid.gap; row += 1 }
-        let w = unit*cell.span.to_f64()+grid.gap*(cell.span-1).to_f64()
+        while row < cell.row {
+            top += grid.heights[row]*scale+share+grid.gap
+            if row<grid.row_gaps.len() { top+=grid.row_gaps[row] }
+            row+=1
+        }
+        let shift=if cell.col<offsets.len() { offsets[cell.col] } else { before }
+        let last=cell.col+cell.span-1
+        let after=if last<offsets.len() { offsets[last] } else { before }
+        let w = unit*cell.span.to_f64()+grid.gap*(cell.span-1).to_f64()+after-shift
         let h = grid.heights[row]*scale+share
         let index = cell.node
-        views[index].box.x = left+cell.col.to_f64()*(unit+grid.gap)+w/2.0
+        views[index].box.x = left+cell.col.to_f64()*(unit+grid.gap)+shift+w/2.0
         views[index].box.y = top+h/2.0
         let kind = views[index].box.kind.clone()
         if kind == "circle" || kind == "dbl-circ" || kind == "diam" { continue }

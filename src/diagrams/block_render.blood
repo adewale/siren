@@ -49,19 +49,45 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
             }
         }
     }
-    let views = Vec.new<BlockView>()
-    for node in g.nodes { views.push(block_view(node,styles,grids[0].gap)) }
-    for k in 0..grids.len() {
-        let i = grids.len()-1-k
-        if grids[i].hidden { continue }
-        if !block_measure(mut grids[i],mut views) { return "" }
+    let views=Vec.new<BlockView>()
+    let routes=Vec.new<BlockRoute>()
+    let max_depth=0u64
+    for grid in grids { if !grid.hidden { max_depth=std.num.max(max_depth,grid.depth) } }
+    let check=g.nodes.len()*g.edges.len()<=2000000
+    let grow=g.edges.len()*g.edges.len()<=2000000
+    if !block_arrange(g,mut grids,styles,mut views) { return "" }
+    if block_settle(g,mut grids,views,visible,check,grow,mut routes) {
+        let before=block_overlaps(routes)
+        for round in 0..3 {
+            if !block_arrange(g,mut grids,styles,mut views) { return "" }
+            if !block_settle(g,mut grids,views,visible,check,round<2,mut routes) { break }
+        }
+        // Keep the extra space only if at least one square pixel of label
+        // overlap is gone. On rollback remeasure all ancestors too.
+        if block_overlaps(routes)>before-1.0 {
+            for grid in mut grids { grid.row_gaps=[]; grid.col_gaps=[] }
+            if !block_arrange(g,mut grids,styles,mut views) { return "" }
+            let retry=block_settle(g,mut grids,views,visible,check,false,mut routes)
+        }
     }
-    let max_depth = 0u64
-    for grid in grids {
-        if grid.hidden { continue }
-        block_place(grid,mut views)
-        max_depth = std.num.max(max_depth,grid.depth)
+
+    let bounds=BlockBounds {right:grids[0].width+8.0,bottom:grids[0].height+8.0}
+    for route in routes {
+        let edge=g.edges[route.index]
+        if edge.a==edge.b {
+            let (px,py,r,a1,a2)=block_loop_arc(views[edge.a].box,route.ordinal)
+            block_extend(mut bounds,px,py,r+1.0,r+1.0)
+        }
+        if route.label.width>0.0 { block_extend(mut bounds,route.lx,route.ly,route.label.width/2.0+4.0,route.label.h/2.0) }
     }
+    let title=flow_layout_label(g.title,16.0,4000.0,1)
+    let head=if title.h>0.0 { title.h+12.0 } else { 0.0 }
+    let inner=std.f64.max(bounds.right-bounds.left,title.width)
+    let ox=8.0-bounds.left+(inner-(bounds.right-bounds.left))/2.0
+    let oy=8.0-bounds.top+head
+    let width=(inner+16.0).ceil().to_u64()
+    let height=(bounds.bottom-bounds.top+head+16.0).ceil().to_u64()
+    for v in mut views { v.box.x+=ox; v.box.y+=oy }
 
     // Parents and leaves are emitted in breadth-first order, independent
     // of when a nested declaration appeared in the input.
@@ -86,42 +112,53 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
             }
         }
     }
-    let body = ""
+    let body=flow_label_svg(title,width.to_f64()/2.0,8.0+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
     if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
     let labels = ""
-    if !g.edges.is_empty() {
-        let ids = Map.new<str,u64>()
-        let totals=Map.new<u64,u64>()
-        let seen=Map.new<u64,u64>()
-        let captions=Set.new<u64>()
-        for e in g.edges {
-            if !visible.contains(e.a) || !visible.contains(e.b) { continue }
-            let pair=std.num.min(e.a,e.b)*views.len()+std.num.max(e.a,e.b)
-            let count=(totals.get(pair) ?? 0)+1
-            totals.insert(pair,count)
-            if !e.link.label.is_empty() { captions.insert(pair) }
-        }
+    if !routes.is_empty() {
+        let ids=Map.new<str,u64>()
         let casings=""
         let paths="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">"
-        let check = views.len()*g.edges.len() <= 2000000
-        for edge in g.edges {
-            if !visible.contains(edge.a) || !visible.contains(edge.b) { continue }
+        for route in routes {
+            let edge=g.edges[route.index]
             let key = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
             let count = (ids.get(key) ?? 0)+1
             ids.insert(key.clone(),count)
-            let pair=std.num.min(edge.a,edge.b)*views.len()+std.num.max(edge.a,edge.b)
-            let index=seen.get(pair) ?? 0
-            seen.insert(pair,index+1)
-            let total=totals.get(pair) ?? 1
-            let shift=(index.to_f64()-(total-1).to_f64()/2.0)*if captions.contains(pair) { 23.0 } else { 14.0 }
-            paths.push(block_edge(views,edge.a,edge.b,check,edge.link,"$count-$key",shift,index,mut labels,mut casings))
+            paths.push(block_edge(views,edge.a,edge.b,check,edge.link,"$count-$key",route,ox,oy,mut labels,mut casings))
         }
         if !casings.is_empty() {
             body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>")
         }
-        if !seen.is_empty() { body.push("$paths</g>") }
+        body.push("$paths</g>")
     }
     body.push("<g class=\"pele-nodes\">$nodes</g>")
     if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
-    svg("block",(grids[0].width+16.0).ceil().to_u64(),(grids[0].height+16.0).ceil().to_u64(),body)
+    svg("block",width,height,body)
+}
+
+priv fn block_arrange(g:FlowGraph,mut grids:Vec<BlockGrid>,styles:BlockStyles,mut views:Vec<BlockView>) -> bool {
+    views=[]
+    for node in g.nodes { views.push(block_view(node,styles,grids[0].gap)) }
+    for k in 0..grids.len() {
+        let i = grids.len()-1-k
+        if grids[i].hidden { continue }
+        if !block_measure(mut grids[i],mut views) { return false }
+    }
+    for grid in grids {
+        if grid.hidden { continue }
+        block_place(grid,mut views)
+    }
+
+    true
+}
+
+priv struct BlockBounds {
+    left:f64=8.0,top:f64=8.0,right:f64,bottom:f64
+}
+
+priv fn block_extend(mut b:BlockBounds,x:f64,y:f64,hw:f64,hh:f64) {
+    b.left=std.f64.min(b.left,x-hw)
+    b.right=std.f64.max(b.right,x+hw)
+    b.top=std.f64.min(b.top,y-hh)
+    b.bottom=std.f64.max(b.bottom,y+hh)
 }
