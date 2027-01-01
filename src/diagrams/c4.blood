@@ -1,0 +1,112 @@
+namespace siren
+
+// C4 strings can contain commas as well as text in parentheses.
+priv fn c4_arguments(input: str) -> Vec<str> {
+    let parts = Vec.new<str>()
+    let start = 0u64
+    let quoted = false
+    for i in 0..input.len() {
+        if input.byte(i) == '"' { quoted = !quoted }
+        if !quoted && input.byte(i) == ',' {
+            parts.push(flow_label(input[start..i]))
+            start = i+1
+        }
+    }
+    if quoted { return [] }
+    parts.push(flow_label(input[start..]))
+    move parts
+}
+
+priv fn c4_field(mut node: FlowNode, text: str) {
+    for line in text.split("\n") {
+        let row = ""
+        for word in line.split(" ") {
+            if !row.is_empty() && row.len() + word.len() > 40 {
+                node.fields.push(move row)
+                row = ""
+            }
+            if !row.is_empty() { row.push(" ") }
+            row.push(word)
+        }
+        if !row.is_empty() { node.fields.push(move row) }
+    }
+}
+
+priv fn c4_element(kind: str) -> bool {
+    let canonical = kind.replace("_Ext","").replace("Db","").replace("Queue","")
+    canonical == "Person" || canonical == "System" || canonical == "Container" || canonical == "Component"
+}
+
+pub fn render_c4(source: str) -> str {
+    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
+    let started = false
+    let dynamic = false
+    let title = ""
+    for raw in source.lines() {
+        let line = raw.trim()
+        if line.is_empty() || line.starts_with("%%") { continue }
+        if !started {
+            if line != "C4Context" && line != "C4Container" && line != "C4Component" && line != "C4Dynamic" && line != "C4Deployment" { return "" }
+            dynamic = line == "C4Dynamic"
+            started = true
+            continue
+        }
+        if line.starts_with("title ") { title = line[6..].trim(); continue }
+        if line == "}" {
+            if g.active.is_empty() { return "" }
+            let closed = g.active.pop() ?? 0
+            continue
+        }
+        let open = line.find("(") ?? line.len()
+        let scope = line.ends_with("{")
+        let call = if scope { line[..line.len()-1].trim() } else { line.clone() }
+        if !call.ends_with(")") || open+1 >= call.len() { return "" }
+        let kind = call[..open].trim()
+        let args = c4_arguments(call[open+1..call.len()-1])
+        if args.is_empty() || args[0].is_empty() { return "" }
+        if kind == "UpdateLayoutConfig" || kind == "UpdateElementStyle" || kind == "UpdateRelStyle" { continue }
+        if args.len() < 2 || args[1].is_empty() { return "" }
+        if scope {
+            if !kind.ends_with("Boundary") && kind != "Deployment_Node" && kind != "Node" && kind != "Node_L" && kind != "Node_R" { return "" }
+            if !flow_begin_group(mut g,args[1]) { return "" }
+            continue
+        }
+        if kind == "Rel" || kind.starts_with("Rel_") || kind == "BiRel" {
+            let .Some(a) = g.ids.lookup(args[0]) else { return "" }
+            let .Some(b) = g.ids.lookup(args[1]) else { return "" }
+            if g.edges.len() >= 5000 || args.len() < 3 { return "" }
+            let label = if dynamic { "${g.edges.len()+1}. ${args[2]}" } else { args[2].clone() }
+            if args.len() > 3 && !args[3].starts_with("$$") && !args[3].is_empty() { label.push(" [${args[3]}]") }
+            let link = FlowLink { label, arrow: kind != "Rel_Back", reverse: kind == "Rel_Back" || kind == "BiRel" }
+            g.edges.push(FlowEdge { a, b, link })
+            continue
+        }
+        if !c4_element(kind) || g.ids.contains(args[0]) { return "" }
+        let .Some(index) = schema_vertex(mut g,args[0],true) else { return "" }
+        g.nodes[index].label = args[1].clone()
+        g.nodes[index].annotation = "[${kind.replace("_"," ")}]"
+        for k in 2..args.len() {
+            if !args[k].starts_with("$$") { c4_field(mut g.nodes[index],args[k]) }
+        }
+    }
+    if !g.active.is_empty() || g.nodes.is_empty() { return "" }
+    if !title.is_empty() {
+        for group in mut g.groups { group.depth += 1 }
+        g.depth += 1
+        let members = Vec.new<u64>()
+        for i in 0..g.nodes.len() { members.push(i) }
+        g.groups.push(FlowGroup { title, members, depth: 1 })
+    }
+    flow_document(mut g,"c4")
+}
+
+test "C4 dynamics number each relation in input order" (seed: u64, mut tape: std.Tape) {
+    let count = 1 + tape.pick(8)
+    let source = "C4Dynamic\nPerson(a, \"A, User\")\nContainer(b, \"Server\")\n"
+    for i in 0..count { source.push("Rel(a,b,\"<send>\")\n") }
+    let result = render_c4(source)
+    assert result.contains("A, User")
+    for i in 1..=count { assert result.contains("$i. &lt;send&gt;") }
+    assert result.split("class=\"edge\"").len() == count+1
+    assert render_c4("C4Context\nPerson(a,\"User\")\nRel(a,b,\"send\")").is_empty()
+}
