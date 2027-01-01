@@ -7,15 +7,8 @@ priv fn agent_prepare(mut g: AgentGraph) {
     let wrap = g.wrap
     let minimum = g.min_width
     for i in 1..g.nodes.len() {
-        if g.nodes[i].id=="connectors" && !g.nodes[i].group { continue }
-        let p = g.nodes[i].parent
-        let visible = i
-        while p != 0 {
-            if g.nodes[p].collapsed { visible = p }
-            p = g.nodes[p].parent
-        }
-        g.nodes[i].visible = visible
-        if visible != i { continue }
+        if g.nodes[i].id=="connectors" && !g.nodes[i].group { g.nodes[i].visible=0; continue }
+        if g.nodes[i].visible!=i { continue }
         agent_measure(mut g.nodes[i],wrap,minimum)
     }
     for k in 0..g.edges.len() {

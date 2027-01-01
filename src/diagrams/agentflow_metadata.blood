@@ -1,0 +1,51 @@
+namespace siren
+
+// agentflow/db.ts stripLineTrailingCommas retries invalid block YAML once.
+// Quoted strings, flow collections and block scalars keep their own commas.
+// Only a comment outside those constructs ends a property on this line.
+priv fn agent_mapping(raw:str,strip:bool) -> Option<str> {
+    if !raw.contains("\n") { return .Some(raw.clone()) }
+    let result=""
+    let quote=0u8
+    let depth=0u64
+    let block=std.u64.MAX
+    for line in raw.split("\n") {
+        let indent=line.len()-line.trim_start().len()
+        if block!=std.u64.MAX && (indent>block || line.trim().is_empty()) {
+            result.push("$line\n")
+            continue
+        }
+        block=std.u64.MAX
+        if quote==0 && line[..indent].clone().contains("\t") { return .None }
+        let i=0u64
+        while i<line.len() {
+            let c=line.byte(i)
+            if quote!=0 {
+                if c==quote { quote=0 }
+                else if quote==34 && c==92 && i+1<line.len() { i+=1 }
+            } else if c==34 || c==39 { quote=c }
+            else if c=='#' && (i==0 || line.byte(i-1)<=32) { break }
+            else if c=='[' || c=='{' { depth+=1 }
+            else if (c==']' || c=='}') && depth>0 { depth-=1 }
+            i+=1
+        }
+        if quote!=0 || depth>0 { result.push("$line\n"); continue }
+        let code=line[..i].trim_end()
+        let colon=code.find(":") ?? code.len()
+        if colon<code.len() {
+            let value=code[colon+1..].trim()
+            if value.starts_with("|") || value.starts_with(">") {
+                let scalar=true
+                for k in 1..value.len() {
+                    let c=value.byte(k)
+                    if !entity_digit(c) && c!='-' && c!='+' { scalar=false }
+                }
+                if scalar { block=indent }
+            }
+        }
+        if strip && code.ends_with(",") { code=code[..code.len()-1].clone() }
+        result.push("$code\n")
+    }
+    // Preserve whether the final break was inside a quoted scalar.
+    .Some(result[..result.len()-1].clone())
+}

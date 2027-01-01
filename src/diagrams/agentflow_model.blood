@@ -4,7 +4,12 @@ namespace siren
 // For example a line of three dashes followed by an arrow starts a
 // label with a literal dash. Whitespace after a link is insignificant.
 priv fn agent_link(s:str,mut i:u64) -> Option<FlowLink> {
-    if !flow_at(s,i,"--") { return flow_link(s,mut i) }
+    if !flow_at(s,i,"--") {
+        // The agentflow grammar only has unadorned dotted references.
+        let .Some(link)=flow_link(s,mut i) else { return .None }
+        if link.style!="dotted" || link.arrow || !link.tip.is_empty() { return .None }
+        return .Some(move link)
+    }
     let p=i+2
     while flow_at(s,p,"-") { p+=1 }
     if flow_at(s,p,">") || flow_at(s,p,"x") { return flow_link(s,mut i) }
@@ -54,11 +59,33 @@ priv fn agent_resolve(mut g:AgentGraph,commands:Vec<str>,curve:str) -> bool {
         g.nodes[i].css=graph.groups[k].css.clone()
         g.nodes[i].classes=graph.groups[k].classes.clone()
     }
+    // graph.ts hides descendants of a collapsed flow before cutting
+    // containment cycles. Whichever collapsed flow closes first owns
+    // its component until an outer collapsed flow absorbs it.
+    let owners=Vec.filled<u64>(g.nodes.len(),0)
+    for root in g.frames {
+        if !g.nodes[root].collapsed || owners[root]!=0 { continue }
+        let pending:Vec<u64>=[root]
+        while !pending.is_empty() {
+            let frame=pending.pop() ?? 0
+            for child in g.nodes[frame].members {
+                if child==root || owners[child]!=0 || g.nodes[child].parent!=frame { continue }
+                owners[child]=root
+                if g.nodes[child].group { pending.push(child) }
+            }
+        }
+    }
+    for i in 1..g.nodes.len() {
+        let top=i
+        while owners[top]!=0 { top=owners[top] }
+        g.nodes[i].visible=top
+    }
     // Install the claimed container relations in reverse closing order.
     // Only the edge closing a cycle is dropped.
     let parents=Vec.filled<u64>(g.nodes.len(),0)
     for k in 0..g.frames.len() {
         let frame=g.frames[g.frames.len()-1-k]
+        if owners[frame]!=0 { continue }
         for child in g.nodes[frame].members {
             if g.nodes[child].parent!=frame { continue }
             let p=frame

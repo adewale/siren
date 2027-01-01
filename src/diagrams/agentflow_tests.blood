@@ -121,3 +121,68 @@ test "agentflow validates metadata framing before changing node kind" (seed:u64,
     assert render_agentflow("$root --> 🦕").is_empty()
     assert render_agentflow("agentflow-beta TB\nflow A[\"Outer\"] extra$n\nA --> B\nend").is_empty()
 }
+
+test "agentflow inline comments only interrupt bare labels" (seed:u64,mut t:std.Tape) {
+    let row=1+t.pick(200)
+    let (open,close)=[("[","]"),("(-","-)"),("[/","/]")][t.pick(3)]
+    let source="agentflow-beta TB\na$open"
+    let suffix="$close\nb --> a"
+    let commented=render_agentflow("${source}Stage %% skip $row$close\nnext$suffix")
+    assert !commented.is_empty()
+    assert commented==render_agentflow("${source}Stage\nnext$suffix")
+    let quoted=render_agentflow("agentflow-beta TB\na[\"A %% $row\nnext\"]")
+    assert quoted.contains("%% $row")
+}
+
+test "agentflow metadata retries commas outside quoted and block scalar content" (seed:u64,mut t:std.Tape) {
+    let k=t.pick(900)
+    let root="agentflow-beta TB\na$k@{"
+    let fields="\n  instruction: |\n    Do this,\n    then that\n  shape: \"tool\", # comment\n  label: \"Title, $k\",\n"
+    let .Some(clean)=agent_mapping(fields,true) else { assert false; return }
+    assert clean.contains("Do this,") && clean.contains("Title, $k")
+    let svg=render_agentflow("$root$fields}")
+    assert svg.contains("pele-kind-tool") && svg.contains("Title, $k")
+    assert render_agentflow("$root\n\tshape: tool\n}").is_empty()
+    assert render_agentflow("$root\n  shape: tool,\n}").is_empty()
+}
+
+test "agentflow anonymous flows use closing order and leave globals outside" (seed:u64,mut t:std.Tape) {
+    let count=t.pick(5)
+    let raw="agentflow-beta TB\nglobal\nA\nend\n"
+    for i in 0..count { raw.push("flow team$i\nx$i\nend\n") }
+    raw.push("flow\nA --> B\nend")
+    let .Some(g)=agent_parse(preprocess(raw)) else { assert false; return }
+    let anonymous=g.ids.get("subGraph$count") ?? 0
+    assert anonymous!=0
+    assert g.nodes[g.ids.get("A") ?? 0].parent==0
+    assert g.nodes[g.ids.get("B") ?? 0].parent==anonymous
+}
+
+test "agentflow collapses a whole containment cycle before projecting its edges" (seed:u64,mut t:std.Tape) {
+    let count=2+t.pick(6)
+    let raw="agentflow-beta TB\n"
+    for i in 0..count {
+        raw.push("flow F$i[Group $i]")
+        if i==0 { raw.push("@{ view: collapsed }") }
+        raw.push("\nx$i --> F${(i+1)%count}\nend\n")
+    }
+    let doc=render_agentflow(raw)
+    assert doc.contains("data-id=\"F0\"")
+    assert !doc.contains("data-id=\"F1\"") && !doc.contains("class=\"pele-edge ")
+    assert !doc.contains("data-id=\"x0\"")
+}
+
+test "agentflow distinguishes callback names and rejects dotted point arrows" (seed:u64,mut t:std.Tape) {
+    let src="agentflow-beta TB\nstep${t.pick(500)}"
+    assert !render_agentflow("$src -.- call[Task]").is_empty()
+    assert render_agentflow("$src -.-> target").is_empty()
+    assert render_agentflow("$src --> call").is_empty()
+}
+
+test "agentflow leaves multiline quoted scalars in an inline mapping intact" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(200)
+    let src="agentflow-beta TB\nconnector C$n\nC$n@{ protocol: \"ht\ntp\", endpoint: \"site\" }"
+    let plain=render_agentflow(src.replace("ht\ntp","http"))
+    assert !plain.is_empty() && render_agentflow(src)==plain
+    assert render_agentflow("agentflow-beta TB\nflow \nA$n\nend").is_empty()
+}

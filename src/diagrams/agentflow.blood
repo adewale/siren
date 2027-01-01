@@ -82,28 +82,41 @@ priv fn agent_rows(source:str) -> Vec<str> {
     let rows=Vec.new<str>()
     let start=0u64
     let end=0u8
+    let prefix=""
+    let metadata=false
     let quoted=false
     let i=0u64
     while i<source.len() {
         let c=source.byte(i)
+        if !quoted && !metadata && c=='%' && flow_at(source,i,"%%") && !flow_at(source,i,"%%{") {
+            prefix.push(source[start..i])
+            i=source.find_from("\n",i) ?? source.len()
+            start=i
+            continue
+        }
         if end!=0 {
             if c=='"' { quoted = !quoted }
-            else if !quoted && c==end { end=0 }
+            else if !quoted && c==end { end=0; metadata=false }
         } else if c=='[' { end=']' }
-        else if c=='{' { end='}' }
+        else if c=='{' { end='}'; metadata=i>0 && source.byte(i-1)=='@' }
         else if c=='(' { end=')' }
         else if c=='\n' || c==';' {
-            rows.push(source[start..i].clone())
+            prefix.push(source[start..i])
+            rows.push(move prefix)
+            prefix=""
             start=i+1
         }
         i+=1
     }
-    if start<source.len() { rows.push(source[start..].clone()) }
+    prefix.push(source[start..])
+    if !prefix.is_empty() { rows.push(move prefix) }
     // In agentflow, link tokens consume whitespace on both sides,
     // including newlines. A split arrow keeps the label's line breaks.
     let joined=Vec.new<str>()
     for row in rows {
         let line=row.trim()
+        // A space after the flow keyword starts an explicit header.
+        if line=="flow" && !row.ends_with("flow") { return [] }
         if joined.len()>1 {
             let last=joined.len()-1
             let before=joined[last].trim_end()
@@ -124,6 +137,9 @@ priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bo
     flow_spaces(s,mut i)
     let id = agent_identifier(s,mut i)
     if id.is_empty() || !flow_unicode_id(id) { return .None }
+    // A space after "call" starts a callback, even at the end of a row
+    // (the parser appends a final newline). A bracketed id is unambiguous.
+    if id=="call" && (i==s.len() || s.byte(i)<=32) { return .None }
     let index = g.ids.lookup(id) ?? g.nodes.len()
     if index >= 2048 { return .None }
     if index == g.nodes.len() {
@@ -138,6 +154,7 @@ priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bo
     let kind="task"
     if flow_at(s,i,"[[") { closing="]]"; count=2; kind="tool" }
     else if flow_at(s,i,"{{") { closing="}}"; count=2; kind="action" }
+    else if flow_at(s,i,"(-") { closing="-)"; count=2 }
     else if flow_at(s,i,"((") { closing="))"; count=2 }
     else if flow_at(s,i,"([") { closing="])"; count=2 }
     else if flow_at(s,i,"[(") { closing=")]"; count=2 }
@@ -172,10 +189,15 @@ priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bo
     if flow_at(s,i,"@{") {
         i += 2
         let .Some(raw) = agent_field(s,mut i,"}") else { return .None }
-        if !flow_mapping_valid(raw) { return .None }
+        let .Some(mapping)=agent_mapping(raw,false) else { return .None }
+        if !flow_mapping_valid(mapping) {
+            let .Some(retry)=agent_mapping(raw,true) else { return .None }
+            if retry==mapping || !flow_mapping_valid(retry) { return .None }
+            mapping=move retry
+        }
         let label_type="markdown"
         let has_label=false
-        for part in flow_mapping(raw) {
+        for part in flow_mapping(mapping) {
             let colon = part.find(":") ?? part.len()
             if colon+1>=part.len() || (part.byte(colon+1)!=32 && part.byte(colon+1)!=9) { continue }
             let key = part[..colon].trim()
@@ -224,6 +246,7 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
     stack.push(0)
     let counts = Map.new<str,u64>()
     let edge_bytes=0u64
+    let sub_count=0u64
     for row in 1..lines.len() {
         let s = lines[row].trim()
         if s.is_empty() || s.starts_with("%%") { continue }
@@ -231,6 +254,15 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
             if stack.len() < 2 { return .None }
             let done = stack[stack.len()-1]
             if done != 0 {
+                // Anonymous ids use the count of closed flows, including
+                // named ones. Closing order also determines nested numbering.
+                if g.nodes[done].id.is_empty() {
+                    let id="subGraph$sub_count"
+                    if g.ids.contains(id) { return .None }
+                    g.nodes[done].id=id.clone()
+                    g.ids.insert(id,done)
+                }
+                sub_count+=1
                 // A flow that closes first has the first claim on each
                 // of its members. Global declarations release claims.
                 for child in g.nodes[done].members.clone() {
@@ -255,6 +287,14 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
         if word=="class" || word=="style" || word=="classDef" || word=="click" || word=="linkStyle" ||
             ((named.lookup(word) ?? false) && s[pos..].trim().starts_with("@{")) {
             commands.push(s.clone())
+            continue
+        }
+        if s=="flow" {
+            let index=g.nodes.len()
+            if index>=2048 { return .None }
+            g.nodes.push(AgentNode {id:"",name:"",group:true,shared})
+            if frame!=0 { g.nodes[frame].members.push(index) }
+            stack.push(index)
             continue
         }
         let group = chart_keyword(s,"flow")
