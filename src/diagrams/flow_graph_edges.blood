@@ -106,6 +106,7 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
         let ink=flow_paint(g.groups[s.order[i]].css)
         let box=s.boxes[i]
         if ink.paints {
+            if box.under.r>=0.0 { flow_auto_ink(mut ink,box.under,false) }
             let left=box.x-box.width/2.0
             let top=box.y-box.height/2.0
             let lane=g.swim && s.nodes[i].parent==std.u64.MAX

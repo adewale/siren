@@ -28,3 +28,24 @@ test "flow ink uses combined pigment and declaration alpha" (seed:u64,mut t:std.
     assert a.paints==(k*percent>0)
     if !a.ink.is_empty() { assert a.ink.contains("on-dark")==black }
 }
+
+test "flow ink follows the actual group behind a transparent child" {
+    let text="flowchart LR\nsubgraph S\nA[Caption]\nend\nstyle S fill:#000\nstyle A fill:#fff3"
+    let doc=render_flowchart(text)
+    assert doc.contains("class=\"pele-label\" fill=\"var(--pele-fg-on-dark,#fff)\"")
+    let explicit=render_flowchart("$text,color:lime")
+    assert explicit.contains("class=\"pele-label\" style=\"fill:lime;\"")
+    let blank=render_flowchart(text.replace("fill:#fff3","fill:none"))
+    assert blank.contains("class=\"pele-label\" fill=\"var(--pele-fg-on-dark,#fff)\"")
+}
+
+test "flow nested background composites in paint order" (seed:u64,mut t:std.Tape) {
+    let dark=t.pick(2)==0
+    let back=if dark { "black" } else { "white" }
+    let front=if dark { "white" } else { "black" }
+    let percent=t.pick(20)
+    let text="flowchart TB\nsubgraph O\nsubgraph I\nA\nend\nend\nstyle O fill:$back\nstyle I fill:$front,fill-opacity:$percent%\nstyle A fill:none"
+    let doc=render_flowchart(text)
+    let ink=if dark { "on-dark,#fff" } else { "on-light,#1f1f1f" }
+    assert doc.contains("class=\"pele-label\" fill=\"var(--pele-fg-$ink)\"")
+}

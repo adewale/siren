@@ -72,7 +72,6 @@ priv fn flow_under(path:FlowPath,fills:Vec<FlowFill>,styled:bool) -> Option<str>
         min_x=std.f64.min(min_x,points[k*2]); min_y=std.f64.min(min_y,points[k*2+1])
         max_x=std.f64.max(max_x,points[k*2]); max_y=std.f64.max(max_y,points[k*2+1])
     }
-    let area:f64=1.0e30
     let ink:Option<str> = .None
     for f in fills {
         if max_x<f.left+0.5 || min_x>f.right-0.5 || max_y<f.top+0.5 || min_y>f.bottom-0.5 { continue }
@@ -84,8 +83,8 @@ priv fn flow_under(path:FlowPath,fills:Vec<FlowFill>,styled:bool) -> Option<str>
         }
         if !touches { continue }
         if min_x<f.left || min_y<f.top || max_x>f.right || max_y>f.bottom || styled { return .Some("") }
-        let size=(f.right-f.left)*(f.bottom-f.top)
-        if size<area { area=size; ink=.Some(f.ink.clone()) }
+        // Fills appear in painter order. The last enclosing fill wins.
+        ink=.Some(f.ink.clone())
     }
     move ink
 }

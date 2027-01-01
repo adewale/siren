@@ -3,6 +3,7 @@ namespace siren
 // Shape geometry from Pele src/svg/shapes.ts. Retain fractional
 // measurements until serialization so rounding does not propagate along ranks.
 priv struct FlowBox {
+    under:FlowSurface=FlowSurface {}
     kind: str, width: f64, height: f64 = 48.0, dy: f64 = 0.0
     x: f64 = 0.0, y: f64 = 0.0, label: bool = true, inset:f64=0.0
 }
@@ -331,7 +332,8 @@ priv fn flow_sized_box_svg(n:FlowNode,box:FlowBox,size:f64,mut out:str) {
     let (begin,end)=if box.label && open.is_empty() { note_link(classes,n.label) } else { ("","") }
     out.push(begin)
     let bare=box.kind=="text" || box.kind=="brace" || box.kind=="brace-r" || box.kind=="braces" || !n.asset.is_empty()
-    let paint = if bare { style.text.clone() } else { "${style.ink}${style.text}" }
+    if bare || box.under.r>=0.0 { flow_auto_ink(mut style,box.under,bare) }
+    let paint="${style.ink}${style.text}"
     if box.label && n.label_type!="markdown" && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=n.wrap {
         out.push("<text class=\"pele-label\""); out.push(paint); out.push(" x=\"0\" y=\"")
         svg_num(mut out,5.6+box.dy)
