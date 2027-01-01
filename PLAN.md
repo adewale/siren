@@ -277,5 +277,5 @@ Keep the [original thresholds](docs/PERFORMANCE.md#eight-original-budgets) and t
 | F16 | F14 | Complete | [Package the portable renderer](tools/payload.mjs) and [check decoder equivalence](tests/payload.mjs). Reverted full LTO after a memory regression. |
 | F17 | F14 | Complete | [Reuse rank storage](src/layout/layer_order.blood) and [measure allocation counts](evaluation/rank-storage/README.md). |
 | F18 | F14 | Complete | [Separate SVG and canvas timing](docs/PNG.md), [verify paired PNGs](evaluation/png-test.mjs) and retain the original Trident clock. |
-| F19 | F15, F16, F17, F18 | In progress | Compare unfiltered and reviewed replays with the prior build in clean checkouts. |
+| F19 | F15, F16, F17, F18 | Complete | [Independent clean replays](docs/verification.md#pinned-replay) reproduced all [43 suite digests](docs/data/performance/four/replay-check.json). The reviewed gate passed. Strict comparison still flags the same 1,256 drawings. |
 | F20 | F19 | In progress | Rerun Node, native and Trident comparisons. Record passes and misses against Ondine and the fixed thresholds. |

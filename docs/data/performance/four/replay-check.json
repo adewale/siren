@@ -1,0 +1,69 @@
+{
+  "before": {
+    "revision": "cdfb11e5b2aaabc35da705dbbe1b5d18e54b91fc",
+    "artifacts": {
+      "module": "c879db5ea910c5f7f8c7f98aae37f695903e988326b4125e19b6115331b95423",
+      "factory": "a056f2b671eb38cacd8793eb68f2b5918e24c0afb535538500255f08601f6b1c",
+      "native": "17393db9dda53fcbdee10b0d1cf564b2b7ab31dd94114bcd39466892ec7e1b5a",
+      "wasi": "ce2e259f59facb02acf9ad6b7ec16bcb7743683d03f46634fd1f39668b68a81c"
+    }
+  },
+  "candidate": {
+    "revision": "35b6d48544a2497739641a7cceec4fb613b715fa",
+    "artifacts": {
+      "module": "350d6b4b25918a8fb791f7a78e46ec0701a563926a8064e8e220ccfb7ed1d1f7",
+      "factory": "df3e87d4c47eebfcbb4e7b9dae716c968bb5be80d70ccdada7be450723f2c20a",
+      "native": "b4d7862971962aa6bdfc20b0bc41b99a34e894d9f08323dec0e9717eafa42201",
+      "wasi": "ca90b4c2426d0f1ea90efde0df42a4c1c3d774b571f50c7b29d1305d7cb571f5"
+    }
+  },
+  "status": "incompatible",
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "seed": 424242,
+  "comparisons": 113532,
+  "traces": {
+    "chromium": "29120b730ecd4167f2dca16925a3fd6ad9da7f1b2b330e153e96bf72b05f6576",
+    "chromium-drawing": "5b2baf986fb6e5dccfa93077615493b84a54d9c979eedcb85f848e13864f235c",
+    "chromium-extension": "7ef249b4c3734d75d4f75504dd5973646bcce125303a8a69c02952d082f97ebf",
+    "chromium-mermaid13": "80b22b7bb10b9c3f496bce399a6ee847bf05cf9c51e1f40fc945ed9bd51c8db6",
+    "chromium-mutations": "87f634af6c0617b0f8c7c6b2a6d7f307b0cd01925f3ed4bc3b272112959bf304",
+    "chromium-options": "63b5b99866658d973bb695ce898cc77695cf0642b361fd7a1553eb5201dc0074",
+    "chromium-trident": "3f7f68605d48b3ca653bfe9adea1d5620de1fbc812b08ec7e8208501546c648d",
+    "chromium-upstream": "cc9086bd6cc69a0bb39ee0bb299bb6b3e2ce6f56d77410165af25bcb4b2b7408",
+    "documentation": "38ddeeb203176ee96d6caca62e02d92eb99b7a95332c95fa25ae62930d3d56d4",
+    "drawing": "434e973fb8b22aea936aa822c3e93abd5e25c29a64dc046ffaf9ad694a6d4d83",
+    "extension": "9fad320deea19eb0865686c0d4f66879792073540a7a50a9b67b117c601d1cfe",
+    "factory-documentation": "9720dea68e7ebf22be69fb47105fc49a9862ae25d1ec103bd012ba5e275b07ab",
+    "factory-drawing": "109e61ead235bfa78470ee82ea498085d71272226af96cbdd7e469191a38ba1a",
+    "factory-extension": "a3630656d7032072d9bc5596581db7545595b88c8a2d772a213ea63e8c611ec9",
+    "factory-mermaid13": "8bce6781e55b7a459f1482f5669e96588b9d1550a8f71c153f39ae9e691f3638",
+    "factory-mutations": "4e1464b3d8a52716b8d2fdda67283d9d84e936951df82b8b96a5266eac212511",
+    "factory-trident": "a8595d15c7219651f7c33c5a86efd9f92568a82f9d05233ecf5c59a8df6e800a",
+    "factory-upstream": "27f3a4535c32f5508bed1d268ff173197e7d4a1ff8bebbc8a3dbfc647dd24377",
+    "mermaid13": "564e86108a3578742cd0d66f5fbea67c17acfa3f842cd118b5baec9647532100",
+    "mutations": "ad6e58a1dd8ab7601fd336405525c819f592407b49448b5c2411005c6e122294",
+    "native-documentation": "ae6090b6a584e91660cb53896f16dedc3b53bd90e1eb4f4a25db8ec58f127cf6",
+    "native-drawing": "3f7f62461a3fd50cc2d2f24f12be7ddbecce54d5cad1cdb2e51299e2dfcab2e3",
+    "native-extension": "d5d1d00f219c2f06de6b42243f9d28f46aa15ed865f0ba2d3498d6cbef67dc3b",
+    "native-mermaid13": "f9eb6269b0359e2dc130fe1b3c12794885e87067a5d22cbfc121816d00149e27",
+    "native-mutations": "0fab69e7e4ffad6858f23351e2db93a4010623ed2ad14e9d4ba952cabf203e22",
+    "native-trident": "4ce2996a6d9a05f4839fa59aca7405e7a1cf2fd7a577b3fa64a76ae08cf98c92",
+    "native-upstream": "3140fbf7884e003f068173899bf07f96614227725cf9ccc602751032faab958c",
+    "options": "5abf91b3a3d07c8c7097e0ae5d06766c669924318b7c842d3c8855e6aaca433f",
+    "parsed-documentation": "c47c5f23f53933e0bbfeeec4c5ed7aebeabd0a0588ca3a7851591ed93f4a7923",
+    "parsed-drawing": "333690e72a63b10530f74aad4bb12377f77fff1aa84be6fab68aa69de6ed2b88",
+    "parsed-extension": "e15cb45cc372e4de63284288c9e08218d9b467a26f7c29d9869331a13f002fb8",
+    "parsed-mermaid13": "6243d5762413927da435be1e7cc4a62d7076fa4e56b5be29e08f7141cfac6895",
+    "parsed-trident": "2a686ca90d248e448fc23b6c605b517ff7072d9e29c3284a734bb7a55e1a7321",
+    "parsed-upstream": "f6cc8daf05657a6f5d5d217968c1d4ba31d672788e0366aaa12b944e4d10d93a",
+    "trident": "1227121f841f33c2918aa5fd7e61bb295872d539e1c344370c49918d07059415",
+    "upstream": "e7d99d7ddc48d3325653802b01fef25521a09042d384b460874254656177ccb3",
+    "wasi-documentation": "7457c4f5092738d06cf62be64499ec1c9591837e3d778c1150310003956b7125",
+    "wasi-drawing": "c3fd4753b95c21e985a7655a69cb515022f49d4e56f109e2a8dc1530fee2ebea",
+    "wasi-extension": "b079f583fd03d0cd4f257d847a2a8de95260ff0534625af687e476bf9a0a9e2a",
+    "wasi-mermaid13": "63929ef29355ded64542b4960197a65a2f1f72156c63a31989c379ba3484e4ff",
+    "wasi-mutations": "0943a7d70c33433e2ed1b65d8f83969fccb3bf0b493ff78ec820b5de9c701a03",
+    "wasi-trident": "4e35c90801ec231ecc23fe63955e8640c806a058cd9c18c041f7f2df29727ba7",
+    "wasi-upstream": "b07e190cd7f3e04552af0be55b3194cbca4082ef074599a8cfc44f9d2218f8b2"
+  }
+}
