@@ -16,7 +16,7 @@ const imports=WebAssembly.Module.imports(module).sort((a,b)=>a.name.localeCompar
 const allowed=['siren_inline','siren_text_width'].map(name=>({module:'env',name,kind:'function'}));
 assert.deepEqual(imports,subset?allowed.filter(e=>imports.some(i=>i.name===e.name)):allowed);
 const syntax=readFileSync(join(inputs,'model-syntax.js'),'utf8');
-const compact={target:'es2022',charset:'utf8',minifySyntax:true,minifyWhitespace:true,legalComments:'inline'};
+const compact={target:'es2022',charset:'ascii',minifySyntax:true,minifyWhitespace:true,legalComments:'inline'};
 // Transform the shared helpers as a script. esbuild may shorten local
 // names but keeps entry points, error classes and cross-file bindings
 // intact. Re-export the original names after compaction.
