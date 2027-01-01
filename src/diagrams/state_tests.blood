@@ -246,3 +246,17 @@ test "multiline note contents never alter regions, styles or line endings" (seed
     assert out.contains(">--</tspan>") && out.contains(">A --&gt;</tspan>")
     assert out.contains(">B$n %% kept</tspan>")
 }
+
+test "state lines count every trailing break exactly once" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(8)+1
+    let text="End"
+    for i in 0..n { text.push("<br/>") }
+    let label=state_lines(state_label_value(text),14.0,false,false,320.0)
+    assert label.lines.len()==n+1 && label.h==(n+1).to_f64()*18.0
+}
+
+test "state styles delegate each comma-delimited paint component once" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(256)
+    let (shape,text)=state_paint("fill:rgb($n,0,0),stroke-width:3px")
+    assert shape==" style=\"fill:rgb($n;stroke-width:3px;\""
+}
