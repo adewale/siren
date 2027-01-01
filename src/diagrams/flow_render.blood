@@ -56,6 +56,11 @@ priv fn flow_draw_node(n: FlowNode, mut body: str) {
     if n.shape == "class" || n.shape == "entity" { schema_draw(n,mut body); body.push("</g>"); return }
     body.push("<g fill=\"var(--_s)\" stroke=\"var(--_b)\">${flow_outline(n)}</g>")
     if n.label.is_empty() { body.push("</g>"); return }
+    if flow_markdown(n.label) {
+        let (label,text) = flow_marked_text(n.label)
+        body.push("<g transform=\"translate($x,$y)\">$text</g></g>")
+        return
+    }
     let lines = n.label.split("\n")
     let base_y = y - (lines.len() - 1) * 10 + if n.shape == "use-actor" { 29u64 } else { 5u64 }
     for k in 0..lines.len() {
@@ -159,7 +164,10 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
     body.push(markers)
     if link.arrow { body.push("<path fill=\"var(--_l)\" d=\"$head\"/>") }
     if link.reverse && !start.is_empty() { body.push("<path fill=\"var(--_l)\" d=\"$start\"/>") }
-    if !link.label.is_empty() {
+    if flow_markdown(link.label) {
+        let (label,text) = flow_marked_text(link.label)
+        body.push("<g transform=\"translate($mx,$my)\">$text</g>")
+    } else if !link.label.is_empty() {
         let label = esc(link.label)
         body.push("<text x=\"$mx\" y=\"${my+5}\" font-size=\"14\" stroke=\"var(--_bg)\" stroke-width=\"5\" paint-order=\"stroke\">$label</text>")
     }
@@ -199,7 +207,12 @@ priv fn flow_emit(g: FlowGraph, kind: str, width: u64, height: u64) -> str {
             bottom = std.num.max(bottom,n.y + n.h/2 + inset/2 + 12)
         }
         body.push("<g class=\"pele-cluster\"><rect x=\"$x\" y=\"$y\" width=\"${right-x}\" height=\"${bottom-y}\" stroke=\"var(--_b)\" fill=\"var(--_a)\" fill-opacity=\"0.35\" rx=\"6\"/>")
-        body.push("<text x=\"${(x+right)/2}\" y=\"${y+20}\" font-size=\"14\">${esc(group.title)}</text></g>")
+        if flow_markdown(group.title) {
+            let (label,text) = flow_marked_text(group.title)
+            body.push("<g transform=\"translate(${(x+right)/2},${y+15})\">$text</g></g>")
+        } else {
+            body.push("<text x=\"${(x+right)/2}\" y=\"${y+20}\" font-size=\"14\">${esc(group.title)}</text></g>")
+        }
     }
     for edge in g.edges {
         let across = if kind == "architecture" || kind == "block" { g.nodes[edge.a].x != g.nodes[edge.b].x } else { g.horizontal }

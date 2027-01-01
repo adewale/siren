@@ -123,3 +123,12 @@ test "flow heading and endpoint geometry survive direction changes" (seed: u64, 
     assert result.split("class=\"pele-marker\"").len() == 3
     assert result == render_flow_source(source)
 }
+
+test "flow markdown preserves literal identifiers, emphasized runs and safe text" (seed:u64, mut t:std.Tape) {
+    let n = t.pick(100)
+    let result = render_flowchart("flowchart LR\nA[\"`A_B_C **word$n** _italics_ & <x>`\"] --> B")
+    assert !result.contains("`") && !result.contains("**")
+    assert result.contains("A_B_C") && result.contains("word$n")
+    assert result.contains("font-style=\"italic\"") && result.contains("font-weight=\"var(--_w)\"")
+    assert result.contains("&amp; &lt;x&gt;")
+}

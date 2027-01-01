@@ -301,6 +301,11 @@ priv fn flow_size(mut n: FlowNode) {
         if w > n.w { n.w = w }
         n.h += 20
     }
+    if flow_markdown(n.label) {
+        let (label,text) = flow_marked_text(n.label)
+        n.w = std.num.max(48u64,label.width.ceil().to_u64()+36)
+        n.h = std.num.max(48u64,label.h.ceil().to_u64()+24)
+    }
     if n.shape == "use-actor" { n.h += 48 }
     if n.shape == "oval" { n.w += n.w/3; n.h += 16 }
     if n.shape == "diamond" {
