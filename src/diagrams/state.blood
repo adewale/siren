@@ -98,7 +98,13 @@ priv fn state_word(line:str, mut i:u64) -> str {
 
 priv fn state_class_word(line:str,mut i:u64) -> str {
     let start=i
-    while i<line.len() && (flow_word(line.byte(i)) || (line.byte(i)=='-' && !flow_at(line,i,"--"))) { i+=1 }
+    // The state lexer accepts punctuation in an ID. A hyphen can be
+    // part of the class, while a transition still begins with two.
+    while i<line.len() {
+        let c=line.byte(i)
+        if c==':' || c=='{' || (c>=9 && c<=13) || c==' ' || flow_at(line,i,"--") { break }
+        i+=1
+    }
     line[start..i].clone()
 }
 
@@ -109,8 +115,9 @@ priv fn state_endpoint(line:str,mut i:u64,mut name:str) -> str {
     if flow_at(line,i,":::") {
         i+=3
         flow_spaces(line,mut i)
-        name.push(state_class_word(line,mut i))
-        if name.is_empty() { return "" }
+        let token=state_class_word(line,mut i)
+        if token.is_empty() { return "" }
+        name.push(flow_classes(token).trim())
         flow_spaces(line,mut i)
     }
     move key

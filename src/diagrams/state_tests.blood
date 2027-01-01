@@ -274,3 +274,16 @@ test "state 141 class statements preserve internal note targets" (seed:u64,mut t
     let clicked=render_state("$source\nclass S1 internal-link;\nclick S1 \"https://example.org\"")
     assert clicked.split("<a ").len()==2 && clicked.contains("https://example.org")
 }
+
+// Reduced from document edits 4161 and 4515 with seed 424242.
+test "state class tokenization consumes punctuation before CSS filtering" (seed:u64,mut t:std.Tape) {
+    let suffix="Type${t.pick(999)}"
+    let quoted=render_state("stateDiagram\n[*] --> A:::m\"$suffix\nA --> [*]")
+    assert quoted.contains("class=\"pele-node pele-state m $suffix\" data-id=\"A\"")
+    assert quoted.split("class=\"pele-node ").len()==4
+    for separator in ["|",".","<",">"] {
+        let svg=render_state("stateDiagram\n[*] --> A:::$separator$suffix\nA --> [*]")
+        assert svg.contains("class=\"pele-node pele-state $suffix\" data-id=\"A\"")
+        assert svg.split("class=\"pele-edge pele-transition\"").len()==3
+    }
+}
