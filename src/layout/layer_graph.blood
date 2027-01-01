@@ -1,0 +1,160 @@
+namespace siren
+
+// The intermediate graph in Pele src/layout/layered.ts. Every segment
+// connects consecutive ranks. The initial real vertices keep their indices.
+// A long edge owns zero or more bends and at most one of them is a label.
+priv struct LayerGraph {
+    nodes:Vec<LayerNode>, real:u64, opt:LayerOptions, step:u64
+    seg:Vec<FlowSegment> = [], start:Vec<u64> = [], end:Vec<u64> = []
+    pred:Vec<Vec<u64>> = [], succ:Vec<Vec<u64>> = []
+    rows:Vec<Vec<u64>>, pos:Vec<u64> = [], fixed:Vec<bool>, heads:Vec<u64>
+    bends:Vec<Vec<u64>>, first:Vec<u64> = [], last:Vec<u64> = []
+    spans:bool=false, pinned:bool=false
+}
+priv fn layer_graph(nodes:Vec<LayerNode>,edges:Vec<LayerEdge>,step:u64,opt:LayerOptions) -> LayerGraph {
+    let n=nodes.len()
+    let nr=1u64
+    for v in nodes { nr=std.num.max(nr,v.rank+1) }
+    let g=LayerGraph { nodes:nodes.clone(), real:n, opt:opt.clone(), step, rows:layer_lists(nr),
+        fixed:Vec.filled<bool>(nr,false), heads:Vec.filled<u64>(nr,0), bends:layer_lists(edges.len()) }
+    for v in nodes {
+        if v.span>0.0 && v.kind==0 { g.spans=true }
+        if v.pin!=0 { g.pinned=true }
+    }
+    // Limit memory on tall graphs by routing the longest edges directly.
+    let total=0u64
+    let counts=Vec.filled<u64>(nr,0)
+    for e in edges {
+        let a=nodes[e.tail].rank
+        let b=nodes[e.head].rank
+        let distance=std.num.max(a,b)-std.num.min(a,b)
+        total+=distance-1; counts[distance]+=1
+    }
+    let limit=nr
+    let skip=0u64
+    while total>20000 && limit>2 {
+        limit-=1
+        skip=std.num.min(counts[limit],(total-20000+limit-2)/(limit-1))
+        total-=skip*(limit-1)
+    }
+    for id in 0..edges.len() {
+        let e=edges[id]
+        let a=if e.reversed { e.head } else { e.tail }
+        let b=if e.reversed { e.tail } else { e.head }
+        let ra=nodes[a].rank
+        let rb=nodes[b].rank
+        let d=rb-ra
+        if d>limit || (d==limit && skip>0) {
+            if d==limit { skip-=1 }
+            g.first.push(std.u64.MAX); g.last.push(std.u64.MAX)
+            continue
+        }
+        let mid=ra+d/2
+        if step==2 && (mid%2==1)==(d>=4) {
+            if e.reversed { mid+=1 } else { mid-=1 }
+        }
+        let prev=a
+        g.first.push(g.seg.len())
+        for r in ra+1..rb+1 {
+            let next=b
+            if r!=rb {
+                next=g.nodes.len()
+                let bend=LayerNode { w:0.0,h:0.0,kind:1,rank:r }
+                if nodes[a].key> -1.0e30 && nodes[b].key> -1.0e30 {
+                    bend.key=nodes[a].key+(nodes[b].key-nodes[a].key)*(r-ra).to_f64()/d.to_f64()
+                }
+                if e.label_w>0.0 && r==mid {
+                    bend.kind=2; bend.w=e.label_w; bend.h=e.label_h
+                    g.heads[r]=g.heads[r] | (if e.reversed { 2u64 } else { 1u64 })
+                }
+                g.nodes.push(move bend)
+                g.bends[id].push(next)
+            }
+            let seg=FlowSegment { a:prev,b:next }
+            let start=0u64
+            let end=0u64
+            if prev==a {
+                seg.u=if e.reversed { e.head_dx } else { e.tail_dx }
+                let held=if e.reversed { e.head_fixed } else { e.tail_fixed }
+                if !held { start=if e.reversed { 2 } else { 1 } }
+            }
+            if next==b {
+                seg.v=if e.reversed { e.tail_dx } else { e.head_dx }
+                let held=if e.reversed { e.tail_fixed } else { e.head_fixed }
+                if !held { end=if e.reversed { 1 } else { 2 } }
+            }
+            g.seg.push(move seg); g.start.push(start); g.end.push(end)
+            prev=next
+        }
+        g.last.push(g.seg.len()-1)
+    }
+    let m=g.nodes.len()
+    g.pred=layer_lists(m); g.succ=layer_lists(m)
+    g.pos=Vec.filled<u64>(m,0)
+    for i in 0..g.seg.len() {
+        g.pred[g.seg[i].b].push(i); g.succ[g.seg[i].a].push(i)
+    }
+    move g
+}
+
+priv fn layer_positions(mut g:LayerGraph) {
+    for row in g.rows {
+        for j in 0..row.len() { g.pos[row[j]]=j }
+    }
+}
+
+priv fn layer_sort(mut row:Vec<u64>,key:Vec<f64>,right:bool) -> bool {
+    if row.len()<2 { return false }
+    for v in row { if key[v]== -1.0e30 { return false } }
+    for i in 1..row.len() {
+        let v=row[i]
+        let j=i
+        while j>0 {
+            let u=row[j-1]
+            if key[u]<key[v] || (!right && key[u]==key[v]) { break }
+            row[j]=u; j-=1
+        }
+        row[j]=v
+    }
+    true
+}
+
+priv fn layer_initial(mut g:LayerGraph) {
+    let n=g.nodes.len()
+    let by_rank=layer_lists(g.rows.len())
+    let key=Vec.new<f64>()
+    let pin=Vec.new<f64>()
+    let hint=Vec.new<f64>()
+    for i in 0..n {
+        let v=g.nodes[i]
+        by_rank[v.rank].push(i)
+        key.push(v.key); pin.push(v.pin.to_f64())
+        hint.push(if v.kind>=3 { v.hint } else { -1.0e30 })
+    }
+    let visited=Vec.filled<bool>(n,false)
+    let stack=Vec.new<u64>()
+    for layer in by_rank {
+        for root in layer {
+            if visited[root] { continue }
+            stack.push(root)
+            while !stack.is_empty() {
+                let v=stack.pop() ?? 0
+                if visited[v] { continue }
+                visited[v]=true
+                g.rows[g.nodes[v].rank].push(v)
+                let j=g.succ[v].len()
+                while j>0 {
+                    j-=1
+                    let w=g.seg[g.succ[v][j]].b
+                    if !visited[w] { stack.push(w) }
+                }
+            }
+        }
+    }
+    for r in 0..g.rows.len() {
+        let keyed=layer_sort(mut g.rows[r],key,false)
+        if g.pinned { let pinned=layer_sort(mut g.rows[r],pin,false) }
+        if r==0 || r+1==g.rows.len() { g.fixed[r]=layer_sort(mut g.rows[r],hint,false) }
+    }
+    layer_positions(mut g)
+}

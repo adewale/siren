@@ -1,0 +1,32 @@
+namespace siren
+
+test "layered ordering keeps every rank separated and only reduces crossings" (seed:u64,mut t:std.Tape) {
+    let n=2+t.pick(12)
+    let nodes=Vec.new<LayerNode>()
+    let edges=Vec.new<LayerEdge>()
+    for i in 0..n {
+        nodes.push(LayerNode { w:10.0+t.pick(70).to_f64(),h:20.0 })
+        let head=(i+1+t.pick(n-1))%n
+        edges.push(LayerEdge { tail:i,head,label_w:t.pick(20).to_f64(),label_h:12.0 })
+    }
+    assert layer_orient(nodes,mut edges)
+    assert layer_rank(mut nodes,edges,2)
+    let g=layer_graph(nodes,edges,2,LayerOptions {})
+    layer_initial(mut g)
+    let before=layer_crossings(g)
+    layer_reduce(mut g)
+    assert layer_crossings(g)<=before
+    let xs=layer_position(g) ?? []
+    assert xs.len()==g.nodes.len()
+    for r in 0..g.rows.len() {
+        let row=g.rows[r]
+        for i in 0..row.len() {
+            let v=row[i]
+            assert g.nodes[v].rank==r && g.pos[v]==i
+            if i>0 {
+                let u=row[i-1]
+                assert xs[v]-xs[u]>=layer_room(g,u)+layer_room(g,v)-0.01
+            }
+        }
+    }
+}
