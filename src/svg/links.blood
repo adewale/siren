@@ -1,0 +1,55 @@
+namespace siren
+
+// The Blood renderer emits references only. No file or network I/O.
+// Limit remote references to explicit web origins and reject control
+// characters, credentials, malformed ports and ambiguous delimiters.
+priv fn safe_web_url(url: str) -> bool {
+    let start = if url.starts_with("https://") { 8u64 } else if url.starts_with("http://") { 7u64 } else { return false }
+    if start >= url.len() || url.len()>8192 { return false }
+    let host = true
+    let port = false
+    let number = 0u64
+    let digits = 0u64
+    let last = 0u8
+    for i in start..url.len() {
+        let c = url.byte(i)
+        if c <= 32 || c == 127 || c == '\\' || c == '"' || c == '<' || c == '>' { return false }
+        if !host { continue }
+        if c=='/' || c=='?' || c=='#' || c==':' {
+            if last==0 || last=='-' || last=='.' { return false }
+            if c==':' {
+                if port { return false }
+                port=true
+            } else { host=false }
+        } else if port {
+            if c<'0' || c>'9' || digits==5 { return false }
+            number = number*10 + (c-'0').to_u64()
+            digits += 1
+        } else if c=='-' || c=='.' {
+            if last==0 || last=='.' || (last=='-' && c=='.') { return false }
+        } else if !(c>='a' && c<='z') && !(c>='A' && c<='Z') && !(c>='0' && c<='9') { return false }
+        last=c
+    }
+    if host && (last=='-' || last=='.') { return false }
+    !port || (digits>0 && number<=65535)
+}
+
+priv fn web_href(url: str) -> str {
+    if !safe_web_url(url) { return "" }
+    let start = if url.starts_with("https://") { 8u64 } else { 7u64 }
+    for i in start..url.len() {
+        if url.byte(i)=='/' { return url.clone() }
+        if url.byte(i)=='?' || url.byte(i)=='#' { return "${url[..i]}/${url[i..]}" }
+    }
+    "$url/"
+}
+
+test "web references preserve queries and refuse ambiguous origins" (seed:u64, mut t:std.Tape) {
+    let n = t.pick(65535)
+    let base = "https://assets.example.test:$n"
+    assert web_href(base) == "$base/"
+    assert web_href("$base?id=$n&x=2") == "$base/?id=$n&x=2"
+    for bad in ["data:text/plain,hi","javascript:alert(1)","file:///tmp","//example.org","https://","https://host:70000","https://user@host","https://exa\nmple.org","https:///x"] {
+        assert !safe_web_url(bad)
+    }
+}
