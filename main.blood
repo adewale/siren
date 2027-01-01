@@ -1,28 +1,61 @@
 namespace siren
 
 // Read one UTF-8 diagram. Diagnostics stay off stdout so it can be piped into a file.
-pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, RenderError } {
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, RenderError } {
     let args = std.os.args()
     if args.len() == 1 && args[0] == "--help" {
-        std.sys.Stdio.write_out("Usage: siren [--detect | [--now epoch-milliseconds] [--no-responsive] [--max-width px] [--direction-breakpoint px]] < diagram.mmd\n")?
-        return
+        std.sys.Stdio.write_out("Usage: siren [--detect | --checked [--max-input N] [--max-output N] [--max-edges N] [--max-layout N] [--max-routing N] | --scene | --static | --text [--columns N] [--rows N] | --ascii [--columns N] [--rows N] | [--now epoch-milliseconds] [--no-responsive] [--max-width px] [--direction-breakpoint px]] < diagram.mmd\n")?
+        return 0
     }
     let input = std.sys.Stdio.read_all_bytes(150001)?.to_str()?
     if args.len() == 1 && args[0] == "--detect" {
         let d = detect(input)
         std.sys.Stdio.write_out("${d.kind}\t${d.mermaid_type}\n")?
-        return
+        return 0
     }
+    if !args.is_empty() && (args[0]=="--text" || args[0]=="--ascii" || args[0]=="--static" || args[0]=="--scene") {
+        let columns=80u64
+        let rows=24u64
+        let preview=args[0]=="--text" || args[0]=="--ascii"
+        let i=1u64
+        while i<args.len() {
+            if !preview || i+1>=args.len() { fail .Invalid }
+            let n=std.num.parse_u64(args[i+1]) ?? 0
+            if args[i]=="--columns" && n>0 && n<=512 { columns=n }
+            else if args[i]=="--rows" && n>0 && n<=256 { rows=n }
+            else { fail .Invalid }
+            i+=2
+        }
+        let scene=layout_scene(input)?
+        if preview { std.sys.Stdio.write_out(scene_text(scene,columns,rows,args[0]=="--ascii")?)?; std.sys.Stdio.write_out("\n")? }
+        else if args[0]=="--scene" { std.sys.Stdio.write_out(std.json.encode(scene))?; std.sys.Stdio.write_out("\n")? }
+        else { std.sys.Stdio.write_out(scene_static_svg(scene))? }
+        return 0
+    }
+    let checked=!args.is_empty() && args[0]=="--checked"
+    let limits=RenderLimits {}
     let instant=0.0
     let width=0.0
     let breakpoint=0.0
     let responsive=true
-    let i=0u64
+    let i=if checked { 1u64 } else { 0u64 }
     while i<args.len() {
         let key=args[i]
         i+=1
         if key=="--no-responsive" { responsive=false; continue }
         if i==args.len() { fail .Invalid }
+        if checked && key.starts_with("--max-") && key!="--max-width" {
+            let parsed:Option<u64> = try std.num.parse_u64(args[i])
+            let .Some(n)=parsed else { fail .Invalid }
+            if key=="--max-input" && n<=50000 { limits.input=n }
+            else if key=="--max-output" && n<=4000000 { limits.output=n }
+            else if key=="--max-edges" && n<=5000 { limits.edges=n }
+            else if key=="--max-layout" { limits.layout=n }
+            else if key=="--max-routing" { limits.routing=n }
+            else { fail .Invalid }
+            i+=1
+            continue
+        }
         let value=std.num.parse_f64(args[i]) ?? std.f64.NAN
         if !value.is_finite() { fail .Invalid }
         if key=="--now" && value.abs()<=8640000000000000.0 { instant=value/1000.0 }
@@ -32,7 +65,15 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.
         i+=1
     }
     let turn=width>0.0 && (breakpoint==0.0 || width<breakpoint)
-    let output=render_sized_prefixed(input,16.0,8.0,width,turn,instant,.None,breakpoint==0.0 && width>=640.0,false,false)?
-    if responsive { std.sys.Stdio.write_out(output.drawing)? }
-    else { std.sys.Stdio.write_out(output.drawing.replace("style=\"max-width:100%;height:auto;","style=\""))? }
+    let drawing=if checked {
+        match try render_checked(input,limits,instant,width,turn,breakpoint!=0.0) {
+            .Ok(value) => move value,
+            .Err(d) => { std.sys.Stdio.eprintln(diagnostic_json(d)); return 1 },
+        }
+    } else {
+        render_sized_prefixed(input,16.0,8.0,width,turn,instant,.None,breakpoint==0.0 && width>=640.0,false,false)?.drawing
+    }
+    if responsive { std.sys.Stdio.write_out(drawing)? }
+    else { std.sys.Stdio.write_out(drawing.replace("style=\"max-width:100%;height:auto;","style=\""))? }
+    0
 }

@@ -2,7 +2,8 @@ namespace siren
 
 // Commands retain geometry until the paint decision. Axis-only commands
 // inherit the previous point's other coordinate, just as in the SVG path.
-priv enum FlowCommand {
+@derive(std.Json)
+pub enum FlowCommand {
     Move(f64,f64), Line(f64,f64), Horizontal(f64), Vertical(f64)
     Quad(f64,f64,f64,f64), Cubic(f64,f64,f64,f64,f64,f64)
 }

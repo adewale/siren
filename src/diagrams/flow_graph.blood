@@ -138,15 +138,14 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
     .Some(move s)
 }
 
+priv fn flow_has_fold(g:FlowGraph) -> bool {
+    if g.groups.is_empty() { return false }
+    for n in g.nodes { if n.shape=="collapsedGroup" { return true } }
+    false
+}
+
 priv fn flow_graph_scene(g:FlowGraph,work:Option<RenderWork> = .None) -> Option<str> {
-    if !g.groups.is_empty() {
-        for n in g.nodes {
-            if n.shape=="collapsedGroup" {
-                let visible=flow_visible(g)
-                return flow_scene_svg(visible,work)
-            }
-        }
-    }
+    if flow_has_fold(g) { return flow_scene_svg(flow_visible(g),work) }
     flow_scene_svg(g,work)
 }
 

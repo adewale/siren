@@ -1,0 +1,86 @@
+namespace siren
+
+// Coordinates are pixels in the final viewBox. Boxes use centers, not
+// corners. Parent and endpoint indices address this scene's node array.
+@derive(std.Json)
+pub struct SceneNode {
+    id:str, label:str, shape:str, parent:Option<u64>
+    x:f64, y:f64, width:f64, height:f64
+}
+@derive(std.Json)
+pub struct SceneMarker { kind:str, x:f64, y:f64, dx:f64, dy:f64 }
+@derive(std.Json)
+pub struct SceneEdge {
+    id:str, visible:bool, source:u64, target:u64, label:str, x:f64, y:f64
+    start:SceneMarker, end:SceneMarker, path:Vec<FlowCommand>
+}
+@derive(std.Json)
+pub struct Scene {
+    title:str, description:str, width:u64, height:u64
+    nodes:Vec<SceneNode>, edges:Vec<SceneEdge>
+}
+
+priv fn scene_label(label:FlowLabel) -> str {
+    let text=""
+    for line in label.lines {
+        if !text.is_empty() { text.push("\n") }
+        for span in line { text.push(span.text) }
+    }
+    move text
+}
+
+// This projection is optional. A normal render never allocates or retains
+// the public scene. The box and edge calculations are the SVG painter's.
+pub fn layout_scene(text:str) -> Scene fails { RenderError } {
+    if text.len()>150000 || (text.len()>50000 && utf16_len(text)>50000) { fail .Limit }
+    let source=preprocess(text)
+    if !source.valid { fail .Invalid }
+    if detect_clean(source.text).kind!="flowchart" { fail .Unsupported }
+    let access=GraphAccess {}
+    if (source.text.contains("accTitle") || source.text.contains("accDescr")) && !graph_access(mut source,mut access) { fail .Invalid }
+    let .Some(g)=flow_configured_graph(source,8.0,false) else { fail .Invalid }
+    if flow_has_fold(g) { g=flow_visible(g) }
+    let .Some(s)=flow_scene(g) else { fail .Unsupported }
+    let .Some(frame)=flow_positioned(g,mut s) else { fail .Unsupported }
+    let .Some(reach)=flow_marker_reach(g,s) else { fail .Unsupported }
+    let captions=flow_capture(g,s)
+    let nodes=Vec.with_capacity<SceneNode>(s.nodes.len())
+    for i in 0..s.nodes.len() {
+        let box=s.boxes[i]
+        let k=s.order[i]
+        let p=s.nodes[i].parent
+        let id=""
+        let label=""
+        if i<g.groups.len() {
+            id=g.groups[k].key.clone()
+            label=scene_label(captions.groups[i])
+        } else {
+            id=g.nodes[k].id.clone()
+            label=match captions.nodes[i-g.groups.len()] {
+                .Some(value) => scene_label(value),
+                .None => g.nodes[k].label.clone(),
+            }
+        }
+        nodes.push(SceneNode {id:move id,label:move label,shape:box.kind.clone(),
+            parent:if p<s.nodes.len() { .Some(p) } else { .None },
+            x:box.x,y:box.y,width:box.width,height:box.height})
+    }
+    let edges=Vec.with_capacity<SceneEdge>(s.edges.len())
+    let seen=Vec.filled<u64>(s.nodes.len(),0)
+    let scratch=Vec.new<FlowCommand>()
+    for i in 0..s.edges.len() {
+        let link=g.edges[i].link
+        let visible=link.style!="invisible"
+        let (start,end)=flow_markers(link)
+        let (path,x,y)=if visible { flow_route_edge(s,i,link,start,end,reach,mut seen,mut scratch) }
+            else { (FlowPath {},s.edges[i].label_x,s.edges[i].label_y) }
+        edges.push(SceneEdge {visible,id:link.id.clone(),source:s.edges[i].src,target:s.edges[i].dst,
+            label:scene_label(s.labels[i]),x,y,
+            start:SceneMarker {kind:move start,x:path.sx,y:path.sy,dx:path.sdx,dy:path.sdy},
+            end:SceneMarker {kind:move end,x:path.ex,y:path.ey,dx:path.edx,dy:path.edy},
+            path:move path.commands})
+    }
+    Scene {title:if access.title.is_empty() { scene_label(frame.title) } else { access.title.clone() },
+        description:access.description.clone(),width:frame.width,height:frame.height,
+        nodes:move nodes,edges:move edges}
+}

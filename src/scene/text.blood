@@ -1,0 +1,79 @@
+namespace siren
+
+// Clip on display cells, never bytes. Replace controls, bidi overrides and
+// unusually large combining clusters before sending labels to a terminal.
+priv fn preview_line(line:str,columns:u64,ascii:bool) -> str {
+    let out=""
+    let width=0u64
+    let at=0u64
+    let last=0u64
+    while at<line.len() {
+        let next=std.text.next_grapheme(line,at)
+        let cluster=line[at..next]
+        at=next
+        let substitute=cluster.len()>128
+        if !substitute {
+            for c in cluster.chars() {
+                if c<32 || (c>=127 && c<160) || (ascii && c>=127) ||
+                    (c>=8232 && c<=8238) || (c>=8294 && c<=8297) { substitute=true; break }
+            }
+        }
+        let n=if substitute { 1u64 } else { std.text.grapheme_width(cluster) }
+        if n==0 { continue }
+        if width+n>columns {
+            if width==columns { out=out[0..last].clone() }
+            out.push(if ascii { "~" } else { "…" })
+            break
+        }
+        last=out.len()
+        if substitute { out.push("?") } else { out.push(cluster) }
+        width+=n
+    }
+    move out
+}
+
+priv fn preview_name(node:SceneNode) -> str {
+    let name=if node.label.is_empty() { node.id.clone() } else { node.label.replace("\n"," ") }
+    if node.shape=="group" { return "{$name}" }
+    "[$name]"
+}
+
+// One row per visible edge, then isolated nodes. Preserve parallel edges,
+// cycles and disconnected components without allocating a pixel grid.
+pub fn scene_text(scene:Scene,columns:u64=80,rows:u64=24,ascii:bool=false) -> str fails { RenderError } {
+    if columns==0 || columns>512 || rows==0 || rows>256 { fail .Limit }
+    let lines=Vec.new<str>()
+    let touched=Vec.filled<bool>(scene.nodes.len(),false)
+    if !scene.title.is_empty() { lines.push(preview_line(scene.title,columns,ascii)) }
+    for edge in scene.edges {
+        if edge.source>=scene.nodes.len() || edge.target>=scene.nodes.len() { fail .Invalid }
+        if lines.len()>rows { continue }
+        if !edge.visible {
+            if !edge.label.is_empty() { lines.push(preview_line(edge.label,columns,ascii)) }
+            continue
+        }
+        touched[edge.source]=true; touched[edge.target]=true
+        let a=preview_name(scene.nodes[edge.source])
+        let b=preview_name(scene.nodes[edge.target])
+        let left=if edge.start.kind.is_empty() { "" } else if ascii { "<" } else { "◀" }
+        let right=if edge.end.kind.is_empty() { "" } else if ascii { ">" } else { "▶" }
+        let bar=if ascii { "--" } else { "──" }
+        let label=edge.label.replace("\n"," ")
+        let middle=if label.is_empty() { "" } else { " $label $bar" }
+        lines.push(preview_line("$a $left$bar$middle$right $b",columns,ascii))
+    }
+    for i in 0..scene.nodes.len() {
+        if lines.len()>rows { break }
+        if !touched[i] { lines.push(preview_line(preview_name(scene.nodes[i]),columns,ascii)) }
+    }
+    let out=""
+    for i in 0..lines.len() {
+        if i>0 { out.push("\n") }
+        if i==rows-1 && lines.len()>rows {
+            out.push(if ascii { "~" } else { "…" })
+            break
+        }
+        out.push(lines[i])
+    }
+    move out
+}

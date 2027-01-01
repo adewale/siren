@@ -1,0 +1,56 @@
+namespace siren
+
+// A separate allowlist painter. No CSS, callbacks, assets, links, foreign
+// markup, or URL references. Only text nodes contain user-supplied bytes.
+priv fn static_label(mut out:str,label:str,x:f64,y:f64,size:f64) {
+    if label.is_empty() { return }
+    let lines=label.split("\n")
+    let step=size*1.2
+    let top=y+size*0.35-(lines.len()-1).to_f64()*step/2.0
+    for i in 0..lines.len() {
+        out.push("<text x=\""); svg_num(mut out,x)
+        out.push("\" y=\""); svg_num(mut out,top+i.to_f64()*step)
+        out.push("\" font-size=\""); svg_num(mut out,size); out.push("\">")
+        svg_escape(mut out,lines[i])
+        out.push("</text>")
+    }
+}
+
+priv fn static_marker(mut out:str,mark:SceneMarker) {
+    flow_append_marker(mut out,mark.kind,mark.x,mark.y,mark.dx,mark.dy,"#923049","#923049")
+}
+
+// Use neutral boxes even for image and custom shape nodes. This is an
+// explicitly selected schematic, independent of the Pele-compatible SVG.
+pub fn scene_static_svg(scene:Scene) -> str {
+    let out=std.text.with_capacity(256+scene.nodes.len()*160+scene.edges.len()*200)
+    let w=scene.width
+    let h=scene.height
+    out.push("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$w\" height=\"$h\" viewBox=\"0 0 $w $h\" text-anchor=\"middle\" font-family=\"sans-serif\" fill=\"#271d23\">")
+    if !scene.title.is_empty() { out.push("<title>"); svg_escape(mut out,scene.title); out.push("</title>") }
+    if !scene.description.is_empty() { out.push("<desc>"); svg_escape(mut out,scene.description); out.push("</desc>") }
+    out.push("<rect width=\"$w\" height=\"$h\" fill=\"#fff\"/>")
+    for node in scene.nodes {
+        let top=node.y-node.height/2.0
+        svg_rect_start(mut out,node.x-node.width/2.0,top,node.width,node.height)
+        if node.shape=="group" {
+            out.push(" fill=\"none\" stroke=\"#ac929b\" rx=\"8\"/>")
+            static_label(mut out,node.label,node.x,top+15.0,13.0)
+        } else {
+            out.push(" fill=\"#fff4f6\" stroke=\"#923049\" rx=\"5\"/>")
+            static_label(mut out,node.label,node.x,node.y,14.0)
+        }
+    }
+    for e in scene.edges {
+        if e.visible {
+            out.push("<g stroke=\"#923049\" fill=\"none\"><path d=\"")
+            flow_write_commands(mut out,e.path)
+            out.push("\"/>")
+            static_marker(mut out,e.start); static_marker(mut out,e.end)
+            out.push("</g>")
+        }
+        static_label(mut out,e.label,e.x,e.y,12.0)
+    }
+    out.push("</svg>")
+    move out
+}

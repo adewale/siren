@@ -83,15 +83,15 @@ def check(svg):
     return 'svg'
 
 
-def compare(workers, out):
-    pin = json.loads(git('.', 'show', SIREN + ':upstream.lock'))
+def compare(workers, out, revision=SIREN):
+    pin = json.loads(git('.', 'show', revision + ':upstream.lock'))
     rows = list(inputs(pin))
     if len(rows) != 522:
         raise ValueError('Expected 522 pinned Pele documentation examples')
     source = b''.join(frame(row[2]) for row in rows)
     report = {
         'corpus': {'pele': pin['commit'], 'examples': len(rows), 'framed_input_sha256': sha256(source).hexdigest()},
-        'siren': {'revision': SIREN, 'now_ms': 1768478400000},
+        'siren': {'revision': revision, 'now_ms': 1768478400000},
         'mermaid': {'repository': 'https://github.com/anomalyco/blood', 'revision': BLOOD,
                     'tag': 'v0.0.30', 'package': 'pkg/mermaid', 'entry': 'render_svg(src, Style.light())'},
         'families': {}, 'illustration': {'source': SAMPLE}
@@ -115,7 +115,7 @@ def compare(workers, out):
             raise ValueError('Invalid illustration from ' + key)
         (out / (key + '.svg')).write_text(sample, encoding='utf-8')
         for example in ('review', 'cache'):
-            text = git('.', 'show', SIREN + ':docs/examples/' + example + '.mmd')
+            text = git('.', 'show', revision + ':docs/examples/' + example + '.mmd')
             drawing, = run(worker, args, frame(text), 1)
             if check(drawing) != 'svg':
                 raise ValueError('Invalid ' + example + ' drawing from ' + key)
@@ -127,7 +127,7 @@ def compare(workers, out):
     return report
 
 
-def stage(folder, repo):
+def stage(folder, repo, revision=SIREN):
     if git(repo, 'rev-parse', 'v0.0.30^{commit}').decode().strip() != BLOOD:
         raise ValueError('The Blood source tag differs from the pinned commit')
     packages = folder / 'mermaid'
@@ -144,9 +144,9 @@ def stage(folder, repo):
     shutil.copyfile(HERE / 'mermaid.blood.in', packages / 'probe/main.blood')
     native = folder / 'siren'
     native.mkdir()
-    subprocess.run(['tar', '-xf', '-'], input=git('.', 'archive', SIREN, 'package.blood', 'src'),
+    subprocess.run(['tar', '-xf', '-'], input=git('.', 'archive', revision, 'package.blood', 'src'),
                    cwd=native, check=True)
-    (native / 'main.blood').write_bytes(git('.', 'show', SIREN + ':evaluation/ports/resources/siren.blood.in'))
+    (native / 'main.blood').write_bytes(git('.', 'show', revision + ':evaluation/ports/resources/siren.blood.in'))
     return {'siren': (native, 'siren.main'), 'mermaid': (packages, 'probe.main')}
 
 
@@ -171,7 +171,9 @@ def main():
     parser.add_argument('--blood-src', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--blood', default='blood')
+    parser.add_argument('--revision', default=SIREN, help='Siren commit to build, e.g. HEAD')
     args = parser.parse_args()
+    revision = git('.', 'rev-parse', '--verify', args.revision + '^{commit}').decode().strip()
     compiler = Path(shutil.which(args.blood) or args.blood).resolve(strict=True)
     args.out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='siren-mermaid-') as directory:
@@ -181,10 +183,24 @@ def main():
         if not version.startswith('blood 0.0.30 '):
             parser.error('Use Blood 0.0.30')
         workers = {}
-        for name, (folder, entry) in stage(root, args.blood_src).items():
+        for name, (folder, entry) in stage(root, args.blood_src, revision).items():
             subprocess.run([compiler, 'build', entry, '--release', '-o', 'worker'], cwd=folder, check=True)
             workers[name] = folder / 'worker'
-        save(compare(workers, args.out), version, args.out)
+        report = compare(workers, args.out, revision)
+        save(report, version, args.out)
+        verify_peer(report)
+
+
+def verify_peer(report):
+    # Bind the entire sequence of drawings and errors to the pinned controls.
+    expected = json.loads((HERE / 'mermaid/results.json').read_bytes())
+    for key in ('corpus', 'families', 'mermaid', 'illustration'):
+        if report[key] != expected[key]:
+            raise ValueError('Blood Mermaid control changed: ' + key)
+    baseline = expected['siren'] | {'revision': report['siren']['revision']}
+    if report['siren'] != baseline:
+        raise ValueError('Siren framed output changed')
+    print('Verified all 522 responses for each native renderer')
 
 
 if __name__ == '__main__':

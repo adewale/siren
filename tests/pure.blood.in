@@ -3,4 +3,10 @@ namespace consumer
 test "use Siren with empty capabilities" {
     let .Ok(svg)=try siren.render("flowchart LR\nA-->B") else { assert false; return }
     assert svg.contains("<svg")
+    let .Err(err)=try siren.render_checked("flowchart LR\nA-->B",siren.RenderLimits {edges:0}) else { assert false; return }
+    assert siren.diagnostic_json(err).contains("\"resource\":\"edges\"")
+    let scene=siren.layout_scene("flowchart LR\nA-->B")?
+    assert scene.nodes.len()==2 && scene.edges.len()==1
+    assert siren.scene_text(scene,40,4,true)?=="[A] --> [B]"
+    assert siren.scene_static_svg(scene).contains("<path")
 }

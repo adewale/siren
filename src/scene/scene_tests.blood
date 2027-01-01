@@ -1,0 +1,67 @@
+namespace siren
+
+test "scene projection preserves positioned nodes and final clipped edges" (seed:u64,mut t:std.Tape) {
+    let dir=["LR","TD","RL","BT"][t.pick(4)]
+    let n=t.pick(6)+1
+    let input="flowchart $dir\nsubgraph Lane\nN0[Start]\n"
+    for i in 0..n { input.push("N$i -->|go| N${i+1}\n") }
+    input.push("end\nN$n --> N$n")
+    let scene=layout_scene(input)?
+    let svg=render(input)?
+    assert svg.contains("width=\"${scene.width}\" height=\"${scene.height}\"")
+    assert scene.nodes.len()==n+2 && scene.edges.len()==n+1
+    for i in 0..scene.nodes.len() {
+        let node=scene.nodes[i]
+        assert node.width>0.0 && node.height>0.0
+        assert node.x>=0.0 && node.x<=scene.width.to_f64()
+        assert node.y>=0.0 && node.y<=scene.height.to_f64()
+        if i>0 { assert node.parent is .Some(0) }
+    }
+    for edge in scene.edges {
+        assert edge.source<scene.nodes.len() && edge.target<scene.nodes.len()
+        assert !edge.path.is_empty()
+        assert svg.contains(flow_data(edge.path))
+    }
+}
+
+test "terminal preview never emits a partial grapheme or exceeds its grid" (seed:u64,mut t:std.Tape) {
+    let scene=layout_scene("flowchart TD\nA[👩‍💻é中] -->|yes| B\nB --> B\nC")?
+    let cols=t.pick(40)+1
+    let rows=t.pick(6)+1
+    for ascii in [true,false] {
+        let text=scene_text(scene,cols,rows,ascii)?
+        assert text.split("\n").len()<=rows
+        for line in text.split("\n") {
+            assert std.text.str_width(line)<=cols
+            if ascii { for c in line.chars() { assert c>=32 && c<127 } }
+            if line.contains("👩") { assert line.contains("👩‍💻") }
+        }
+    }
+    assert preview_line("é🐳x",2,false)=="é…"
+    assert preview_line("A\tB\rC",10,false)=="A?B?C"
+    assert scene_text(scene,80,24,true)?.contains("-- yes --> [B]")
+    assert scene_text(scene,80,24,false)?.contains("👩‍💻")
+    assert (try scene_text(scene,0,10)) is .Err(.Limit)
+}
+
+test "static profile never copies user styles or links" {
+    let input="flowchart LR\nA[One] --> B[Two]\nclick A \"https://example.org\"\nstyle A fill:#abcdef"
+    let scene=layout_scene(input)?
+    scene.title="</title><script/>"
+    scene.description="A & B"
+    let svg=scene_static_svg(scene)
+    assert svg.contains("&lt;/title&gt;") && svg.contains("A &amp; B")
+    assert svg.contains("One") && svg.contains("Two")
+    for token in ["href=","#abcdef","url(","style=","<style","<script","<image","foreignObject"] {
+        assert !svg.contains(token)
+    }
+    assert (try layout_scene("pie\n\"Example\":1")) is .Err(.Unsupported)
+}
+
+test "an invisible edge can carry a visible label without a path" {
+    let scene=layout_scene("flowchart LR\nA ~~~|quiet| B")?
+    assert !scene.edges[0].visible && scene.edges[0].path.is_empty()
+    assert scene_text(scene)?=="quiet\n[A]\n[B]"
+    let svg=scene_static_svg(scene)
+    assert svg.contains("quiet") && !svg.contains("<path")
+}

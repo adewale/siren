@@ -20,6 +20,6 @@ config('siren/package.blood','Package { name: "siren", caps: [] }');
 config('consumer/package.blood','Package { name: "consumer", deps: [Dep { name: "siren" }], caps: [] }');
 config('workspace.blood','Workspace { toolchain: "'+toolchain+'", members: ["siren","consumer"] }');
 cpSync('tests/pure.blood.in',join(cwd,'consumer/check.blood'));
-for(const args of [['check'],['test','consumer','--engine','vm']])
+for(const args of [['check'],['test','consumer','--engine','native']])
   execFileSync('blood',args,{cwd,stdio:'inherit'});
 console.log('Copy dist/pure/siren into a Blood workspace as a local dependency.');

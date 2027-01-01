@@ -194,6 +194,11 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
     .Some(flow_ready_paths(g,s,titles,reach))
 }
 
+priv fn flow_markers(link:FlowLink) -> (str,str) {
+    (if link.reverse { "point" } else { link.tail.clone() },
+     if link.arrow { "point" } else { link.tip.clone() })
+}
+
 priv fn flow_ready_paths(g:FlowGraph,s:FlowScene,titles:str,reach:Vec<f64>) -> str {
     let fills=flow_cluster_fills(g,s)
     let seen=Vec.filled<u64>(s.nodes.len(),0)
@@ -208,8 +213,7 @@ priv fn flow_ready_paths(g:FlowGraph,s:FlowScene,titles:str,reach:Vec<f64>) -> s
         let x=edge.label_x
         let y=edge.label_y
         if link.style!="invisible" {
-            let start=if link.reverse { "point" } else { link.tail.clone() }
-            let end=if link.arrow { "point" } else { link.tip.clone() }
+            let (start,end)=flow_markers(link)
             let (path,lx,ly)=flow_route_edge(s,i,link,start,end,reach,mut seen,mut scratch)
             x=lx; y=ly
             let under=flow_under(path,fills,!style.stroke.is_empty())

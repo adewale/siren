@@ -6,7 +6,7 @@ import platform
 import subprocess
 import tempfile
 
-from mermaid import HERE, SIREN, git, inputs, run, stage, frame, check
+from mermaid import verify_peer, HERE, SIREN, git, inputs, run, stage, frame, check
 from ports.resources.measure import digest, measure_panel, payload_info, verified_outputs, canonical
 
 
@@ -20,9 +20,10 @@ def timing_source():
             .replace('render_at(source,1768478400.0)', 'mermaid.render_svg(source,mermaid.Style.light())'))
 
 
-def measure(workers, control, peak, output):
-    record = json.loads((HERE / 'mermaid/results.json').read_bytes())
-    cases = list(inputs(json.loads(git('.', 'show', SIREN + ':upstream.lock'))))
+def measure(workers, control, peak, output, results=HERE / "mermaid/results.json"):
+    record = json.loads(results.read_bytes())
+    verify_peer(record)
+    cases = list(inputs(json.loads(git('.', 'show', record['siren']['revision'] + ':upstream.lock'))))
     source = b''.join(frame(doc) for _, _, doc in cases)
     assert digest(source) == record['corpus']['framed_input_sha256']
     # The original probe produces a framed error enum for each rejection.
@@ -43,7 +44,7 @@ def measure(workers, control, peak, output):
         assert hashes == [expected[name][i] for i in indices]
         meta[name].update(svgBytes=total, outputHashes=digest(canonical(hashes)))
     rounds = measure_panel({k: [v] for k, v in workers.items()}, meta, cases, indices, peak, True)
-    report = dict(control=digest((HERE / 'mermaid/results.json').read_bytes()),
+    report = dict(control=digest(results.read_bytes()),
                   cpu=next(s.split(':', 1)[1].strip() for s in Path('/proc/cpuinfo').read_text().splitlines()
                            if s.startswith('model name')), arch=platform.machine(), linux=platform.release(),
                   driver=digest(timing_source().encode()), warmups=3, batches=7, engines=meta, rounds=rounds,
@@ -56,11 +57,15 @@ def main():
     parser.add_argument('--blood-src', type=Path, required=True)
     parser.add_argument('--peak', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--results', type=Path, default=HERE / 'mermaid/results.json')
     args = parser.parse_args()
+    record = json.loads(args.results.read_bytes())
+    verify_peer(record)
+    revision = record['siren']['revision']
     if not __debug__ or not subprocess.check_output(['blood', '--version']).startswith(b'blood 0.0.30 '):
         parser.error('Use Blood 0.0.30 and Python without -O')
     with tempfile.TemporaryDirectory() as tmp:
-        dirs = stage(Path(tmp), args.blood_src)
+        dirs = stage(Path(tmp), args.blood_src, revision)
 
         def build(key, file):
             folder, entry = dirs[key]
@@ -70,7 +75,7 @@ def main():
         control = build('mermaid', 'control')
         (dirs['mermaid'][0] / 'probe/main.blood').write_text(timing_source())
         workers = {'siren': build('siren', 'siren'), 'mermaid': build('mermaid', 'timing')}
-        measure(workers, control, args.peak.resolve(), args.out)
+        measure(workers, control, args.peak.resolve(), args.out, args.results)
 
 
 if __name__ == '__main__':
