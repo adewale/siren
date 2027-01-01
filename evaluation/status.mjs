@@ -1,6 +1,7 @@
 // Rebuild the short tables only after the samples, inputs, operands and
 // observations agree across the independent drivers.
 import assert from 'node:assert/strict';
+import {ids,verifyTimes} from './trident-verify.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {hash} from '../tests/contract.mjs';
 import {load,summarize,published} from './png-report.mjs';
@@ -154,23 +155,7 @@ const verifiedMs=s=>{assert.equal(stats(s.samples,10),s.median);return s.median.
 const runtime=['node','bun'].map(k=>[k+' '+access.versions[k],verifiedMs(access.cliMs[k]),
   ...['node','embedded','pele'].map(entry=>verifiedMs(access.batchMs.measurements[k+'/'+entry]))]);
 update(docs,'runtime',table(['Runtime','CLI launch + SVG','External WASM','Embedded','Pele'],runtime));
-const ids={Siren:'adewale/siren',Pele:'obsidianmd/pele',Ondine:'wevm/ondine',Bezel:'crabtalk/bezel'};
-assert.equal(trident.attempted,1342);
-assert.equal(trident.davebench,read('performance/trident-ports').davebench);
-const pairedTime=campaign('trident-time');
-assert.deepEqual(pairedTime.inputs,[trident.projects[ids.Pele].timeSha256,t.timeSha256]);
-for(const format of ['svg','png']){
-  for(const key of ['Pele','Siren'])
-    assert.deepEqual(pairedTime[format][key.toLowerCase()].times,trident.projects[ids[key]][format].times);
-  // Same completion count and API boundary. Trident chains ties between adjacent ranges.
-  const runs=Object.values(ids).map(id=>trident.projects[id][format]).sort((a,b)=>a.medianMs-b.medianMs);
-  for(const [i,r] of runs.entries()){
-    assert.deepEqual(r.rangeMs,[Math.min(...r.times),Math.max(...r.times)]);
-    assert.equal(r.rank,i && runs[i-1].rangeMs[1]>=r.rangeMs[0]?runs[i-1].rank:i+1);
-  }
-  assert.deepEqual(trident.failureDifferences[format],[]);
-  assert.deepEqual(trident.failed[format],read('performance/trident-ports').failed[format]);
-}
+verifyTimes(trident,campaign('trident-time'),read('performance/trident-ports'));
 const rows=Object.entries(ids).map(([k,id])=>{
   const x=e[k],r=trident.projects[id];
   for(const f of [r.svg,r.png]){
