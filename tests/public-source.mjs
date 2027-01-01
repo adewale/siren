@@ -80,3 +80,47 @@ api.register({...provider,render:()=>({svg:'plugin',links:[]})});
 assert.equal(api.render(limited).svg,'plugin');
 assert.equal(calls,7);
 console.log('Source-only grammar checked against Pele',counts);
+
+// Observe provider entry on the actual generated grammar. Successful static
+// checks may outlive one draw. A failed output or a validation error cannot
+// publish a result, and the caller still gets a fresh model from parse().
+const observed=readFileSync('dist/index.js','utf8')+`
+export let reads=0;
+for(const provider of modelSyntax.all){
+  const parse=provider.parse;
+  provider.parse=function(...args){reads++;return parse.apply(this,args)};
+}`;
+const subject=await import('data:text/javascript;base64,'+Buffer.from(observed).toString('base64'));
+const fixed={now:1768478400000};
+const checks=[
+  ['block-beta\ncolumns 2\nA B',true],
+  ['C4Context\nPerson(a,"A")\nPerson(b,"B")\nRel(a,b,"x")',true],
+  ['xychart-beta\nline [1,2]',true],
+  ['pie\n "One":1',true],
+  ['info',true],
+  ['sankey-beta\nA,B,5',false],
+  ['gantt\ndateFormat YYYY-MM-DD\nTask: 2024-01-01, 1d',false]
+];
+const completed=new Set();
+await fc.assert(fc.property(fc.nat(20),n=>{
+  for(const [body,reuse] of checks){
+    const input='%% generation '+n+'\n'+body;
+    const reads=subject.reads;
+    const expectedReads=reuse && completed.has(input)?0:2;
+    assert.throws(()=>subject.render(input,{...fixed,outputLimit:1}),{code:'limit'});
+    const expected=candidate.render(input,fixed);
+    assert.deepEqual(subject.render(input,fixed),expected);
+    assert.equal(subject.reads-reads,expectedReads);
+    assert.deepEqual(subject.render(input,fixed),expected);
+    assert.equal(subject.reads-reads,reuse?expectedReads:3);
+    subject.parse(input);
+    assert.equal(subject.reads-reads,reuse?expectedReads+1:4);
+    completed.add(input);
+  }
+}),{seed:59017,numRuns:15});
+for(const text of ['block-beta\ncolumns 0\nA','C4Context\nPerson(a,"A")\nRel(a,missing,"B")','xychart-beta\ntitle Empty']){
+  const reads=subject.reads;
+  for(let i=0;i<2;i++)assert.throws(()=>subject.render(text),{code:'semantic'});
+  assert.equal(subject.reads-reads,2);
+}
+console.log('Only completed static checks are reused');

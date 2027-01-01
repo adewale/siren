@@ -56,7 +56,11 @@ function createRegistry(native, syntax) {
   // Use FIFO so a stream of new inputs has a bounded cost per eviction.
   const validated = new Map();
   let units = 0, generation = 0;
-  const deferred = new Set(['gantt','block','c4','xychart','sankey','pie','info']);
+  // Gantt resolves calendar instants per draw. A Sankey error needs the
+  // original model to reconstruct the offending cycle. All other source
+  // checks (including deferred column, plot and relation checks) become
+  // reusable only after validateForDrawing and a successful render.
+  const deferred = new Set(['gantt','sankey']);
   function register(...list) {
     for (const provider of list) {
       const type=provider.type;
