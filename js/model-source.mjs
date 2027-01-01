@@ -24,6 +24,59 @@ function configuredText(pre, config, keepComments=false) {
   return (header?'---\n'+header+'---\n':'')+(keepComments?pre.withComments:pre.text);
 }
 
+// The public FlowDb has resolved node overrides, product expansion and
+// explicit edge IDs. Give Blood the ordered values before exposing any
+// mutable public object. Keep original source for diagnostics and features
+// that this model cannot express (in particular, an unpaired tail marker).
+function flowFields(m,source) {
+  if(!m.nodes.size || m.nodes.size>2048 || m.edges.length>5000 || m.subgraphs.length>512 ||
+      m.tooltips.size || m.defaultInterpolate ||
+      /[\0\x01]|<[-.=]|(?:^|[\s\])}])[ox][-.=]{2}|#\w+;|\\,|(?:^|[\s;])(?:click|style)\s/.test(source))return;
+  const shapes={square:'rect',round:'rounded',lean_right:'lean-r',lean_left:'lean-l',
+    trapezoid:'trap-b',inv_trapezoid:'trap-t'};
+  const styles=[];
+  for(const [name,def] of m.classes)styles.push('def',name,def.styles.join(','));
+  if(m.defaultEdgeStyle)styles.push('link','default',m.defaultEdgeStyle.join(','));
+  const fields=['flow/1',m.direction||'TB',m.nodes.size,m.edges.length,m.subgraphs.length];
+  const mode=n=>n.labelType==='markdown'?'markdown':'text';
+  for(const [id,n] of m.nodes){
+    if(typeof n.text!=='string' || n.text.endsWith('\n') || n.link || n.icon || n.img ||
+        n.styles.length || n.form || n.type==='collapsedGroup')return;
+    fields.push(id,shapes[n.type]??n.type??'rect',n.text,mode(n),n.classes.join(' '));
+  }
+  for(const [i,e] of m.edges.entries()){
+    if(m.nodes.has(e.id) || !e.id ||
+        !m.nodes.has(e.start) || !m.nodes.has(e.end) || e.type==='INVALID' || !e.length)return;
+    if(e.classes.length)styles.push('class',e.id,e.classes.join(' '));
+    if(e.style)styles.push('link',String(i),e.style.join(','));
+    if(e.interpolate!=null && typeof e.interpolate!=='string')return;
+    if(e.interpolate)styles.push('curve',e.id,e.interpolate);
+    fields.push(e.start,e.end,e.id,e.type,e.stroke==='normal'?'':e.stroke,Math.min(e.length,10),e.text,mode(e));
+  }
+  for(const group of m.subgraphs){
+    if(group.metadata ||
+        group.nodes.length>m.nodes.size || group.nodes.some(id=>!m.nodes.has(id)))return;
+    if(group.classes.length)styles.push('class',group.id,group.classes.join(' '));
+    // A missing title can have the default markdown mode too.
+    if(group.labelType!=='markdown' && group.title.startsWith('\x60'))return;
+    const title=group.title && group.labelType==='markdown'?'\x60'+group.title+'\x60':group.title;
+    fields.push(group.id,title,group.dir??'',group.nodes.length);
+    for(let i=group.nodes.length-1;i>=0;i--)fields.push(group.nodes[i]);
+  }
+  for(const value of styles)fields.push(value);
+  // YAML escapes can introduce control characters absent from the source.
+  let units=fields.length;
+  for(const field of fields){
+    if(Number.isSafeInteger(field))continue;
+    // In particular, never let join() coerce an array supplied by YAML.
+    if(typeof field!=='string')return;
+    units+=field.length;
+    if(units>262144 || /[\0\x01]/.test(field))return;
+  }
+  const value=fields.join('\0');
+  if(value.length<=262144)return value+'\x01';
+}
+
 // A numeric Map entry is already a number, and captions are already model
 // text. Reconstructing Mermaid here would re-interpret literal braces, entity
 // codes, quotes and comments, and its number lexer rejects exponent notation.

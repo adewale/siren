@@ -156,19 +156,22 @@ function createRegistry(native, syntax) {
     // Leave dynamic validation and Sankey error reconstruction on their
     // ordinary path. Models returned by parse() are always independent.
     const candidate=eligible && builtins.has(provider) && !deferred.has(family.type);
-    return {provider,model,family,config,text,authored,maxEdges,version:candidate?version:undefined};
+    const flow=family.type==='flowchart' && builtins.has(provider) ? flowFields(model,pre.text) : undefined;
+    return {provider,model,family,config,text,authored,flow,maxEdges,version:candidate?version:undefined};
   }
   // Commit only after rendering and output validation both succeed. A
   // nested registration or completed render wins over an older attempt.
-  function publishValidation({provider,family,config,text,version,structural}){
+  function publishValidation({provider,family,config,text,version,structural,flow}){
     if(version!==generation || validated.has(text))return;
-    while(validated.size>=1024 || units+text.length>262144){
+    const cost=text.length+(flow?.length??0);
+    if(cost>262144)return;
+    while(validated.size>=1024 || units+cost>262144){
       const oldest=validated.keys().next().value;
+      units-=oldest.length+(validated.get(oldest).flow?.length??0);
       validated.delete(oldest);
-      units-=oldest.length;
     }
-    validated.set(text,{provider,family,config,text,structural});
-    units+=text.length;
+    validated.set(text,{provider,family,config,text,structural,flow});
+    units+=cost;
   }
   function parse(text, options={}) {
     return checked(()=>{
@@ -198,7 +201,9 @@ function createRegistry(native, syntax) {
         // authored source, never generated option headers or typed fields.
         const drawingOptions={...options,config,responsive,limit:drawing.length,maxEdges:undefined};
         if(record.maxEdges>5000)drawingOptions[expandedEdges]=record.maxEdges;
-        const result=renderer.render(drawing,drawingOptions,dates??modelEdits(record,syntax),
+        const updates=dates??modelEdits(record,syntax);
+        const fields=record.flow===undefined?updates:record.flow+(updates??'');
+        const result=renderer.render(drawing,drawingOptions,fields,
           record.key ?? (typeof source==='string' && arguments[1]===undefined && family.type!=='gantt'));
         if(record.version!==undefined)publishValidation(record);
         return result;

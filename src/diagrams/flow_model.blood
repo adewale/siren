@@ -1,0 +1,106 @@
+namespace siren
+
+// Consume the validated public graph in declaration order. The layout
+// receives exactly the same FlowGraph as a native source parse. Node IDs
+// are not edge keys. Parallel edges keep their separate vector positions.
+// The bounded protocol is private to the JS binding, not Mermaid syntax.
+priv fn flow_model(data:str,limit:u64) -> Option<FlowGraph> {
+    if data.len()>786432 { return .None }
+    let f=data.split("\x00")
+    if f.len()<5 || f[0]!="flow/1" { return .None }
+    let dir=f[1]
+    if dir!="LR" && dir!="RL" && dir!="TB" && dir!="TD" && dir!="BT" { return .None }
+    let nodes=std.num.parse_u64(f[2]) ?? 0
+    let edges=std.num.parse_u64(f[3]) ?? std.u64.MAX
+    let groups=std.num.parse_u64(f[4]) ?? std.u64.MAX
+    if nodes==0 || nodes>2048 || edges>limit || edges>5000 || groups>512 ||
+       f.len()<5+nodes*5+edges*8+groups*4 { return .None }
+    let g=FlowGraph { nodes:Vec.with_capacity<FlowNode>(nodes),edges:Vec.with_capacity<FlowEdge>(edges),
+        ids:Map.new<str,u64>(), horizontal:dir=="LR" || dir=="RL",reverse:dir=="RL" || dir=="BT" }
+    let at=5u64
+    for i in 0..nodes {
+        let id=f[at]
+        let shape=f[at+1]
+        if id.is_empty() || g.ids.contains(id) || !flow_valid_shape(shape) { return .None }
+        g.ids.insert(id.clone(),i)
+        g.nodes.push(FlowNode { id:id.clone(),shape:shape.clone(),label:flow_model_label(f[at+2]),
+            label_type:f[at+3].clone(),classes:f[at+4].clone() })
+        at+=5
+    }
+    for _ in 0..edges {
+        let .Some(a)=g.ids.lookup(f[at]) else { return .None }
+        let .Some(b)=g.ids.lookup(f[at+1]) else { return .None }
+        let kind=f[at+3]
+        let length=std.num.parse_u64(f[at+5]) ?? 0
+        if length==0 || length>10 || f[at+2].is_empty() || g.ids.contains(f[at+2]) { return .None }
+        let link=FlowLink { id:f[at+2].clone(),length,style:f[at+4].clone(),
+            label:flow_model_label(f[at+6]),label_type:f[at+7].clone() }
+        match kind {
+            "arrow_point" => link.arrow=true
+            "double_arrow_point" => { link.arrow=true; link.reverse=true }
+            "arrow_open" => ()
+            "arrow_circle" => link.tip="circle"
+            "arrow_cross" => link.tip="cross"
+            "double_arrow_circle" => { link.tip="circle"; link.tail="circle" }
+            "double_arrow_cross" => { link.tip="cross"; link.tail="cross" }
+            _ => return .None
+        }
+        g.edges.push(FlowEdge { a,b,link:move link })
+        at+=8
+    }
+    // Closed, non-nested groups have already resolved their members.
+    for i in 0..groups {
+        if at+4>f.len() { return .None }
+        let count=std.num.parse_u64(f[at+3]) ?? std.u64.MAX
+        if count>nodes || at+4+count>f.len() { return .None }
+        let group=FlowGroup { key:f[at].clone(),title:flow_model_label(f[at+1]),dir:f[at+2].clone(),
+            members:Vec.with_capacity<u64>(count),depth:1 }
+        at+=4
+        for _ in 0..count {
+            let .Some(index)=g.ids.lookup(f[at]) else { return .None }
+            group.members.push(index)
+            at+=1
+        }
+        g.groups.push(move group)
+        g.closed.push(i)
+        g.depth=1
+    }
+    flow_group_owners(mut g)
+    if !flow_resolve(mut g,[],f,at) { return .None }
+    .Some(move g)
+}
+
+priv fn flow_model_label(label:str) -> str {
+    if !label.contains("<br") { return label.clone() }
+    label.replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n")
+}
+
+test "one validated graph feeds drawing and edits without reading the graph syntax" (seed:u64,mut t:std.Tape) {
+    let n=1+t.pick(8)
+    let dir=["TD","RL","LR","BT"][t.pick(4)]
+    let wire="flow/1\x00$dir\x002\x00$n\x000\x00A\x00rect\x00Alpha\x00text\x00\x00B\x00diamond\x00Ready\x00text\x00"
+    let text="flowchart $dir\nA[Alpha]\nB{Ready}"
+    for i in 0..n {
+        let index=if i==0 { 0u64 } else { i+1 }
+        wire.push("\x00A\x00B\x00L_A_B_$index\x00arrow_point\x00\x001\x00step $i\x00text")
+        text.push("\nA -->|step $i| B")
+    }
+    let raw=preprocess(text)
+    let data=preprocess("flowchart LR\nA[unclosed")
+    assert render_flow_options(data,8.0,0.0,false).is_empty()
+    let expected=render_flow_options(raw,8.0,0.0,false)
+    data.model_edits="$wire\x01"
+    assert !expected.is_empty() && render_flow_options(data,8.0,0.0,false)==expected
+    let update="nA\x00text\x00edited $n"
+    raw.model_edits=update.clone()
+    data.model_edits.push(update)
+    let edited=render_flow_options(data,8.0,0.0,false)
+    assert edited!=expected && edited==render_flow_options(raw,8.0,0.0,false)
+    assert flow_model(wire,n-1).is_none()
+    assert flow_model(wire.replace("\x00A\x00B\x00","\x00A\x00missing\x00"),n).is_none()
+    assert flow_model(wire.replace("\x00B\x00diamond","\x00A\x00diamond"),n).is_none()
+    assert flow_model("$wire\x00class",n).is_none()
+    assert flow_model(wire.replace("\x00rect\x00","\x00unknown\x00"),n).is_none()
+    raw.model_edits=move wire
+    assert render_flow_options(raw,8.0,0.0,false).is_empty()
+}

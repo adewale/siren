@@ -484,8 +484,12 @@ function bindSiren(module,accelerator) {
       try {
         // Only reuse raw, time-independent drawings. Always reapply host
         // policy, rebuild links and check the final output limit below.
-        const canReuse=repeatable && Number.isFinite(now) && extra===undefined && !labels && !measurer &&
-          size===16 && pad===8 && width===0 && flags===3 && family===undefined && mono===undefined;
+        // Projected sources keep the same immutable graph under the validation
+        // key. Caller-owned parsed models never get preview permission.
+        const projected=flags===19 && typeof edits==='string' && edits.startsWith('flow/1\0') && edits.endsWith('\x01') && idPrefix===undefined;
+        const canReuse=repeatable && Number.isFinite(now) && !labels && !measurer &&
+          size===16 && pad===8 && width===0 && (projected || (extra===undefined && flags===3)) &&
+          family===undefined && mono===undefined;
         const epoch=canReuse?host.currentEpoch():-1;
         if(epoch>=0 && knownEpoch!==epoch){
           knownEpoch=epoch;

@@ -132,7 +132,7 @@ priv fn flow_spec(names: str, defs: Map<str,str>) -> str {
 
 // A named edge and a node can both carry classes. Resolve references after
 // parsing, so declarations before and after a use behave identically.
-priv fn flow_resolve(mut g: FlowGraph, commands: Vec<str>) -> bool {
+priv fn flow_resolve(mut g:FlowGraph,commands:Vec<str>,fields:Vec<str> = [],start:u64 = 0) -> bool {
     let defs = Map.new<str,str>()
     let applies = Map.new<str,str>()
     let styles = Map.new<str,str>()
@@ -175,6 +175,22 @@ priv fn flow_resolve(mut g: FlowGraph, commands: Vec<str>) -> bool {
             }
             if kind == "linkStyle" { links.insert(id.clone(),spec.clone()) }
         }
+    }
+    // A public model has resolved the declarations. Consume its typed
+    // attributes directly and share all style precedence and size checks.
+    if start>fields.len() || (fields.len()-start)%3!=0 { return false }
+    let at=start
+    while at<fields.len() {
+        let id=fields[at+1]
+        let value=fields[at+2]
+        match fields[at] {
+            "def" => defs.insert(id.clone(),",$value")
+            "class" => applies.insert(id.clone(),value.clone())
+            "link" => links.insert(id.clone(),value.clone())
+            "curve" => curves.insert(id.clone(),value.clone())
+            _ => return false
+        }
+        at+=3
     }
     let bytes = 0u64
     for node in mut g.nodes {
