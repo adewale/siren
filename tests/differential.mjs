@@ -52,7 +52,7 @@ export function probe({id,source,options={},parsed=false}) {
     exact:a.svg!==undefined && a.svg===b.svg,differences};
   if(trap){ row.trap=trap; differences.push("trap") }
   if(b.svg!==undefined){
-    if(a.svg!==b.svg && b.type==='sankey')verifyBands(b.svg);
+    if(a.svg!==b.svg && b.type==='sankey')verifyBands(b.svg,a.svg);
     try { checkSvg(b.svg,b.type) }
     catch(e) { row.invalid=e.message.slice(0,250); differences.push("invalidSVG") }
   }
