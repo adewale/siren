@@ -178,7 +178,7 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
     let multiline = false
     let left = false
     for row in source.lines() {
-        let comment = row.find("%%") ?? row.len()
+        let comment = if multiline { row.len() } else { row.find("%%") ?? row.len() }
         let raw = row[..comment].trim()
         if raw.is_empty() { continue }
         if !header {
@@ -277,14 +277,32 @@ pub fn render_state(source: str) -> str {
     render_state_source(preprocess(source))
 }
 
+// All passes must agree about the note boundary. Preserve note bodies
+// verbatim until the parser handles them. A divider, brace or style inside
+// a note is text even if it would be a legal statement elsewhere.
+priv fn state_note_row(line:str,mut inside:bool) -> bool {
+    let row=line.trim()
+    if inside {
+        if row=="end note" { inside=false }
+        return true
+    }
+    if row.starts_with("note left of ") || row.starts_with("note right of ") {
+        inside=!row.contains(":")
+        return true
+    }
+    false
+}
+
 pub fn render_state_source(source: Source) -> str {
     let text=source.text.clone()
     if text.contains("{") || text.contains("--> ") || text.contains("-->\t") || text.contains("class\n") {
         let joined=""
         let pending=false
         let incomplete=false
+        let inside=false
         for row in text.lines() {
             if !joined.is_empty() { joined.push(if (pending && row.trim()=="{") || incomplete { " " } else { "\n" }) }
+            if state_note_row(row,mut inside) { joined.push(row); incomplete=false; pending=false; continue }
             pending=row.trim().starts_with("state ")
             incomplete=(row.trim().ends_with("-->") && !row.ends_with("-->") && !row.contains(":")) || row.trim()=="class"
             // A concurrent separator can be adjacent to its first id.
@@ -321,9 +339,10 @@ priv fn state_regions(source: str) -> str {
     let owners = Set.new<u64>()
     let stack = Vec.new<u64>()
     let i = 0u64
+    let inside=false
     for line in source.lines() {
         i += 1
-        let row = line[..line.find("%%") ?? line.len()].trim()
+        let row = if state_note_row(line,mut inside) { "" } else { line[..line.find("%%") ?? line.len()].trim() }
         if row.starts_with("state ") && row.ends_with("{") { stack.push(i) }
         if row=="--" && !stack.is_empty() { owners.insert(stack[stack.len()-1]) }
         if row=="}" { let done = stack.pop() ?? 0 }
@@ -332,9 +351,10 @@ priv fn state_regions(source: str) -> str {
     let result = ""
     let count = 0u64
     i = 0
+    inside=false
     for line in source.lines() {
         i += 1
-        let row = line[..line.find("%%") ?? line.len()].trim()
+        let row = if state_note_row(line,mut inside) { "" } else { line[..line.find("%%") ?? line.len()].trim() }
         let nested = !stack.is_empty() && owners.contains(stack[stack.len()-1])
         if row=="}" {
             let done = stack.pop() ?? 0

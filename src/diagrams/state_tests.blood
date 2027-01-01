@@ -238,3 +238,11 @@ test "state inner edges use their composite contrast and styled labels" (seed:u6
     assert out.contains("stroke=\"var(--pele-fg-on-dark,#fff)\" data-id=\"edge0\"")
     assert out.contains("class=\"pele-edge pele-transition\" data-id=\"edge1\"")
 }
+
+test "multiline note contents never alter regions, styles or line endings" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1024)
+    let out=render_state("stateDiagram-v2\nstate Outer {\nA\nnote right of A\n--\nA -->\nB$n %% kept\nstyle A fill:red\nend note\n}")
+    assert !out.contains("pele-divider") && !out.contains("style=\"fill:red;")
+    assert out.contains(">--</tspan>") && out.contains(">A --&gt;</tspan>")
+    assert out.contains(">B$n %% kept</tspan>")
+}

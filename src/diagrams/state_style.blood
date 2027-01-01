@@ -5,7 +5,9 @@ priv fn state_styles(mut g: FlowGraph, source: str) {
     let defs = Map.new<str,str>()
     let classes = Map.new<str,str>()
     let direct = Map.new<str,str>()
+    let inside=false
     for row in source.lines() {
+        if state_note_row(row,mut inside) { continue }
         let text = row.trim()
         if text.starts_with("style ") {
             let rest=text[6..].trim()
