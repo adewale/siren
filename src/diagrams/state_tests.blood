@@ -82,3 +82,14 @@ test "state cyclic feedback and long forward transitions use separate sides" {
     assert out.contains("data-route=\"outer\"")
     assert out.contains("H-12 V")
 }
+
+test "state nested regions retain endpoints with local identities" (seed:u64, mut t:std.Tape) {
+    let depth = t.pick(7)+1
+    let src = "stateDiagram-v2\n[*] --> Root0\n"
+    for i in 0..depth { src.push("state Root$i {\n[*] --> Root${i+1}\n") }
+    for i in 0..depth { src.push("}\n") }
+    let out = render_state(src)
+    assert out.split("pele-state-composite").len() == depth+1
+    assert out.split("pele-state-start").len() == depth+2
+    for i in 0..depth { assert out.contains("data-id=\"Root${i}_start\"") }
+}

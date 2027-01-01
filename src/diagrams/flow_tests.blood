@@ -94,7 +94,7 @@ test "flow clusters require balanced group scopes" (seed: u64, mut tape: std.Tap
     src.push("X --> Y\n")
     assert render_flowchart(src).is_empty()
     for i in 0..count { src.push("end\n") }
-    assert render_flowchart(src).split("pele-cluster").len() == count + 1
+    assert render_flowchart(src).split("class=\"pele-cluster\"").len() == count + 1
     src.push("end")
     assert render_flowchart(src).is_empty()
 }
@@ -161,4 +161,22 @@ test "flow media and linked nodes refuse nonweb and ambiguous URLs" (seed:u64, m
     for blocked in ["javascript:alert(1)", "file:///etc/example", "https://user@example.com", "data:text/html,x"] {
         assert !render_flowchart(src.replace(url,blocked)).contains("href=")
     }
+}
+
+test "flow collapsed clusters replace their interior while preserving boundary links" (seed:u64, mut t:std.Tape) {
+    let n = t.pick(9)+1
+    let src = "flowchart TD\nX --> Outer\nsubgraph Outer[Group]\n"
+    for i in 0..n { src.push("Item$i --> Item${i+1}\n") }
+    src.push("end\nOuter --> Y\nOuter@{view: collapsed}")
+    let out = render_flowchart(src)
+    assert out.contains("pele-shape-collapsedGroup")
+    assert out.contains("L_X_Outer_0") && out.contains("L_Outer_Y_0")
+    assert !out.contains("Item")
+}
+
+test "flow explicit linear edge interpolations use the actual target tangent" {
+    let graph = "flowchart LR\nA fast@--> B\nA --> C\nfast@{curve: linear}"
+    let out = render_flowchart(graph)
+    assert out.contains("M56,68L98.4,36.2")
+    assert out.contains("M104,32L99.62,39.49L95.58,34.11Z")
 }

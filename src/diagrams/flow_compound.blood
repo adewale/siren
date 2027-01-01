@@ -1,0 +1,208 @@
+namespace siren
+
+// A cluster is a node in its parent frame. Measure each frame inside out,
+// then translate local node centers outside in. Scope zero is the root.
+priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
+    let g = input.clone()
+    let groups = g.groups.len()
+    let parents = Vec.new<u64>()
+    let owner = Vec.filled<u64>(g.nodes.len(),0)
+    let dir = Vec.new<str>()
+    let collapsed = Vec.filled<bool>(groups+1,false)
+    let slots = Vec.new<u64>()
+    slots.push(0)
+    parents.push(0)
+    dir.push(if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" })
+    for k in 0..groups {
+        let group = g.groups[k].clone()
+        if group.key.is_empty() || group.members.is_empty() || group.parent>k { return .None }
+        let index = g.ids.lookup(group.key) ?? g.nodes.len()
+        if index == g.nodes.len() {
+            g.nodes.push(FlowNode { id: group.key.clone(), label: group.title.clone(), shape: "group" })
+            g.ids.insert(group.key.clone(),index)
+            owner.push(0)
+        }
+        let hidden = g.nodes[index].shape == "collapsedGroup"
+        if !hidden { g.nodes[index].shape = "group" }
+        g.nodes[index].label = group.title.clone()
+        owner[index] = group.parent
+        collapsed[k+1] = hidden || collapsed[group.parent]
+        for member in group.members {
+            if member == index { return .None }
+            owner[member] = k+1
+        }
+        parents.push(group.parent)
+        slots.push(index)
+        let axis = if group.dir.is_empty() { dir[group.parent].clone() } else { group.dir.clone() }
+        dir.push(move axis)
+    }
+    let n = g.nodes.len()
+    let boxes = Vec.new<FlowBox>()
+    let children = Vec.new<Vec<u64>>()
+    let links = Vec.new<Vec<u64>>()
+    for k in 0..=groups { children.push(Vec.new<u64>()); links.push(Vec.new<u64>()) }
+    let entering = Vec.filled<u64>(n,0)
+    let leaving = Vec.filled<u64>(n,0)
+    let positions = Vec.filled<u64>(n,0)
+    for i in 0..g.edges.len() {
+        let e = g.edges[i]
+        if owner[e.a] != owner[e.b] || e.a == e.b { return .None }
+        links[owner[e.a]].push(i)
+        leaving[e.a] += 1
+        entering[e.b] += 1
+    }
+    for i in 0..n {
+        let k = owner[i]
+        positions[i] = children[k].len()
+        children[k].push(i)
+        if g.nodes[i].shape == "group" || collapsed[k] {
+            boxes.push(FlowBox { kind: "group", width: 0.0, height: 0.0 })
+            continue
+        }
+        let axis = dir[k]
+        if state && k>0 && (g.nodes[i].shape=="initial" || g.nodes[i].shape=="final") {
+            let name = g.groups[k-1].key.clone()
+            let suffix = if g.nodes[i].shape=="initial" { "start" } else { "end" }
+            g.nodes[i].id = "${name}_$suffix"
+        }
+        let candidate = if state {
+            state_box(g.nodes[i],axis=="LR" || axis=="RL",std.num.max(entering[i],leaving[i]))
+        } else { flow_box(g.nodes[i]) }
+        let .Some(box) = candidate else { return .None }
+        boxes.push(move box)
+    }
+    let width: f64 = 0.0
+    let height: f64 = 0.0
+    let pad = if state { 16.0 } else { 20.0 }
+    let top = if state { 52.0 } else { 40.0 }
+    for level in 0..=groups {
+        let k = groups-level
+        if collapsed[k] { continue }
+        let axis = dir[k]
+        let h = axis == "LR" || axis == "RL"
+        let part = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: h, reverse: axis=="BT" || axis=="RL" }
+        let local = Vec.new<FlowBox>()
+        for i in children[k] {
+            if boxes[i].width <= 0.0 { return .None }
+            part.nodes.push(FlowNode { id: "", label: "", shape: "" })
+            local.push(boxes[i].clone())
+        }
+        for ei in links[k] {
+            let e = g.edges[ei]
+            part.edges.push(FlowEdge { a: positions[e.a], b: positions[e.b], link: e.link.clone() })
+        }
+        let .Some(size) = flow_place(mut part,mut local,state) else { return .None }
+        let (w,ht) = size
+        let dx: f64 = 0.0
+        let dy: f64 = 0.0
+        if k > 0 {
+            let i = slots[k]
+            let label_w = measure(g.groups[k-1].title,16.0,false)
+            let min_w = label_w+2.0*pad-(if state { 0.0 } else { 12.0 })
+            boxes[i].width = std.f64.max(min_w,w-16.0+2.0*pad)
+            boxes[i].height = ht-16.0+top+pad
+            dx = -w/2.0
+            dy = top-8.0-boxes[i].height/2.0
+        } else { width = w; height = ht }
+        for i in children[k] {
+            boxes[i].x = local[positions[i]].x+dx
+            boxes[i].y = local[positions[i]].y+dy
+        }
+    }
+    for k in 1..=groups {
+        let dx = boxes[slots[k]].x
+        let dy = boxes[slots[k]].y
+        for i in children[k] {
+            boxes[i].x += dx
+            boxes[i].y += dy
+        }
+    }
+    let clusters = ""
+    let nodes = ""
+    let frames = Vec.new<u64>()
+    for depth in 1..=g.depth {
+        for step in 1..=groups {
+            let k = if state { step } else { groups+1-step }
+            if g.groups[k-1].depth == depth { frames.push(k) }
+        }
+    }
+    for k in frames {
+        let i = slots[k]
+        if collapsed[parents[k]] { continue }
+        if collapsed[k] { flow_box_svg(g.nodes[i],boxes[i],mut nodes); continue }
+        clusters.push(flow_cluster_svg(g.groups[k-1],boxes[i],state))
+    }
+    let order = Vec.new<u64>()
+    if state {
+        for i in children[0] { order.push(i) }
+        for k in frames { for i in children[k] { order.push(i) } }
+    } else { for i in 0..n { order.push(i) } }
+    for i in order {
+        if collapsed[owner[i]] || boxes[i].kind == "group" || boxes[i].kind == "collapsedGroup" { continue }
+        if state { state_box_svg(g.nodes[i],boxes[i],mut nodes) }
+        else { flow_box_svg(g.nodes[i],boxes[i],mut nodes) }
+    }
+    let paths = ""
+    let labels = ""
+    let starts = Vec.filled<u64>(n,0)
+    let ends = Vec.filled<u64>(n,0)
+    for i in 0..g.edges.len() {
+        let e = g.edges[i].clone()
+        let a = e.a
+        let b = e.b
+        let scope = owner[a]
+        if collapsed[scope] { continue }
+        let axis = dir[scope]
+        let h = axis=="LR" || axis=="RL"
+        g.horizontal = h
+        g.reverse = axis=="BT" || axis=="RL"
+        let u = flow_port(starts[a],leaving[a],if h { boxes[a].height } else { boxes[a].width })
+        let v = flow_port(ends[b],entering[b],if h { boxes[b].height } else { boxes[b].width })
+        if state {
+            u = state_port(boxes[a],boxes[b],h,u)
+            v = state_port(boxes[b],boxes[a],h,v)
+        }
+        flow_adjacent(g,e,boxes[a],boxes[b],u,v,state,leaving[a]>1 && !e.link.label.is_empty(),mut paths,mut labels)
+        starts[a] += 1
+        ends[b] += 1
+        if paths.len()+labels.len()>4000000 { return .Some("") }
+    }
+    let body = ""
+    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
+    if !paths.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    body.push("<g class=\"pele-nodes\">$nodes</g>")
+    .Some(flow_titled_svg(if state { "state" } else { "flowchart" },g.title,width,height,body))
+}
+
+priv fn flow_titled_svg(kind: str, title: str, width: f64, height: f64, body: str) -> str {
+    let w = width.ceil().to_u64()
+    let h = height.ceil().to_u64()
+    if title.is_empty() { return svg(kind,w,h,body) }
+    let full = std.num.max(w,measure(title,16.0,true).ceil().to_u64()+16)
+    let offset = num((full-w).to_f64()/2.0)
+    svg(kind,full,h+36,"${flow_heading(title,full)}<g transform=\"translate($offset,36)\">$body</g>")
+}
+
+priv fn flow_cluster_svg(group: FlowGroup, box: FlowBox, state: bool) -> str {
+    let x = box.x-box.width/2.0
+    let y = box.y-box.height/2.0
+    let rect = "<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\""
+    let common = " fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\""
+    let id = esc(group.key)
+    let text = esc(group.title)
+    if state {
+        let rule = "M${num(x)},${num(y+36.0)}H${num(x+box.width)}"
+        return "<g class=\"pele-cluster pele-state-composite\" data-id=\"$id\">$rect rx=\"10\"$common/><path d=\"$rule\" fill=\"none\" stroke=\"var(--_b)\"/><text class=\"pele-cluster-label\" x=\"${num(box.x)}\" y=\"${num(y+23.6)}\" text-anchor=\"middle\">$text</text></g>"
+    }
+    if flow_markdown(group.title) {
+        let raw = group.title[1..group.title.len()-1]
+        if raw.len()>=4 && raw.starts_with("**") && raw.ends_with("**") {
+            let bold = raw[2..raw.len()-2]
+            let title_x = std.f64.min(box.x,x+14.0+measure(bold,16.0,true)/2.0)
+            return "<g class=\"pele-cluster\" data-id=\"$id\">$rect$common style=\"rx:var(--_r)\"/><text class=\"pele-cluster-label\" fill=\"var(--_m)\" font-weight=\"var(--_w)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"${num(title_x)}\" y=\"${num(y+25.6)}\">${esc(bold)}</tspan></text></g>"
+        }
+    }
+    let title_x = std.f64.min(box.x,x+14.0+measure(group.title,16.0,false)/2.0)
+    "<g class=\"pele-cluster\" data-id=\"$id\">$rect$common style=\"rx:var(--_r)\"/><text class=\"pele-cluster-label\" fill=\"var(--_m)\" x=\"${num(title_x)}\" y=\"${num(y+25.6)}\" text-anchor=\"middle\">$text</text></g>"
+}

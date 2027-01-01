@@ -13,7 +13,7 @@ priv struct FlowLink {
     tail: str = "", tip: str = "", from_text: str = "", to_text: str = ""
 }
 priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
-priv struct FlowGroup { title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
+priv struct FlowGroup { key: str = "", dir: str = "", title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
 priv struct FlowGraph {
     title: str = ""
     groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
@@ -84,6 +84,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         if kind == "attrs" {
             for prop in flow_properties(raw) {
                 let part = prop.trim()
+                if part.starts_with("view:") && flow_label(part[5..]) == "collapsed" { shape = "collapsedGroup"; update_shape = true }
                 if part.starts_with("shape:") {
                     shape = flow_label(part[6..])
                     if !flow_valid_shape(shape) { return .None }
@@ -174,9 +175,10 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
 
 priv fn flow_begin_group(mut g: FlowGraph, title: str) -> bool {
     if title.is_empty() || g.active.len() >= 32 || g.groups.len() >= 512 { return false }
+    let parent = if g.active.is_empty() { 0u64 } else { g.active[g.active.len()-1]+1 }
     g.active.push(g.groups.len())
     g.depth = std.num.max(g.depth, g.active.len())
-    g.groups.push(FlowGroup { title: title.clone(), members: [], depth: g.active.len() })
+    g.groups.push(FlowGroup { title: title.clone(), members: [], depth: g.active.len(), parent })
     true
 }
 
@@ -205,8 +207,11 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
             while i < source.len() && source.byte(i) != '\n' && source.byte(i) != ';' { i += 1 }
             let title = source[start..i].trim()
             let open = title.find("[") ?? title.len()
+            let key = flow_label(title[..open])
             if open < title.len() && title.ends_with("]") { title = title[open+1..title.len()-1].clone() }
             if !flow_begin_group(mut g, flow_label(title)) { return .None }
+            let last = g.groups.len()-1
+            g.groups[last].key = if flow_markdown(key) { key[1..key.len()-1].clone() } else { key.clone() }
             continue
         }
         if flow_at(source,i,"end") && (i + 3 == source.len() || flow_at(source,i+3,"\n") || flow_at(source,i+3,";") || flow_at(source,i+3," ")) {
@@ -218,7 +223,10 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
         if flow_at(source,i,"direction ") || flow_at(source,i,"%%") || flow_at(source,i,"style ") || flow_at(source,i,"classDef ") || flow_at(source,i,"class ") || flow_at(source,i,"linkStyle ") || flow_at(source,i,"click ") {
             let start = i
             while i < source.len() && source.byte(i) != '\n' && source.byte(i) != ';' { i += 1 }
-            if !flow_at(source,start,"%%") { commands.push(source[start..i].trim()) }
+            if flow_at(source,start,"direction ") && !g.active.is_empty() {
+                let active = g.active[g.active.len()-1]
+                g.groups[active].dir = source[start+10..i].trim()
+            } else if !flow_at(source,start,"%%") { commands.push(source[start..i].trim()) }
             continue
         }
 

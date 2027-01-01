@@ -63,7 +63,10 @@ priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
     }
     if block {
         let title = g.nodes[vertex].label.clone()
-        return flow_begin_group(mut g,title)
+        if !flow_begin_group(mut g,title) { return false }
+        let last = g.groups.len()-1
+        g.groups[last].key = id.clone()
+        return true
     }
     true
 }
@@ -119,6 +122,9 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             if g.active.is_empty() {
                 g.horizontal = dir == "LR" || dir == "RL"
                 g.reverse = dir == "RL" || dir == "BT"
+            } else {
+                let active = g.active[g.active.len()-1]
+                g.groups[active].dir = dir.clone()
             }
             continue
         }

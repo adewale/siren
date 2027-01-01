@@ -46,9 +46,7 @@ priv fn state_box_svg(node: FlowNode, box: FlowBox, mut body: str) {
         "initial" => "-start", "final" => "-end", "diamond" => "-choice",
         "fork" => "-fork", "join" => "-join", _ => ""
     }
-    let id = match node.shape {
-        "initial" => "root_start", "final" => "root_end", _ => esc(node.id)
-    }
+    let id = if node.id == "@0-initial" { "root_start" } else if node.id == "@0-final" { "root_end" } else { esc(node.id) }
     let w = num(box.width)
     let h = num(box.height)
     let x = num(box.width/2.0)
