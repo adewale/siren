@@ -30,7 +30,7 @@ A successful render can still omit labels, relationships or styling. This corpus
 | radar | 3 | 3 | 3 | 3 | 3 |
 | railroad | 14 | 14 | 14 | 14 | 14 |
 | requirement | 9 | 9 | 9 | 9 | 9 |
-| sankey | 8 | 8 | 8 | 8 | 8 |
+| sankey | 8 | 8 | 8 | 8 | 7 |
 | sequence | 38 | 38 | 38 | 38 | 38 |
 | state | 22 | 22 | 22 | 22 | 22 |
 | swimlane | 13 | 13 | 13 | 13 | 13 |
@@ -41,4 +41,4 @@ A successful render can still omit labels, relationships or styling. This corpus
 | venn | 8 | 8 | 8 | 8 | 8 |
 | wardley | 19 | 19 | 19 | 19 | 19 |
 | xychart | 8 | 8 | 8 | 8 | 8 |
-| **Total** | **522** | **522** | **522** | **520** | **520** |
+| **Total** | **522** | **522** | **522** | **520** | **519** |
