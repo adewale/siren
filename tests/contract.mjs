@@ -83,14 +83,50 @@ export function verifyMatrix(inputs,suites,readRows) {
 // check pins reviewed layout differences for development between releases.
 export function layoutFingerprint(rows) {
   const changes=[];
-  for(const {id,sourceHash,expected,actual,differences,invalid,trap} of rows) {
+  for(const {id,sourceHash,expected,actual,differences,invalid,trap,dimensions} of rows) {
     assert.ok(!invalid && !trap,id);
     if (!differences.length) continue;
     assert.ok(differences.includes('svg') && differences.every(field=>['svg','width','height'].includes(field)),
       id+' changed outside SVG layout or paint');
     for(const digest of [sourceHash,expected,actual]) assert.match(digest,/^[0-9a-f]{64}$/,id);
     assert.notEqual(expected,actual,id);
-    changes.push([id,sourceHash,expected,actual,differences]);
+    changes.push([id,sourceHash,expected,actual,differences,dimensions]);
   }
   return {total:rows.length,changed:changes.length,...(changes.length && {digest:hash(JSON.stringify(changes))})};
+}
+
+// Keep every outcome, including matches. Accessibility elements, references,
+// and paint are covered by the SVG digest. Preserve JS diagnostics verbatim.
+export function outcomes(a,b,detect) {
+  const result=({svg,...fields},key)=>({
+    ...fields, ...detect[key], ...(svg===undefined?{}:{svg:hash(svg)})
+  });
+  const pele=result(a,0),siren=result(b,1);
+  return {
+    outcomes:{pele,siren},
+    expected:pele.svg??null,actual:siren.svg??null,
+    ...(a.svg && b.svg?{dimensions:{pele:[a.width,a.height],siren:[b.width,b.height]}}:{})
+  };
+}
+
+export function traceFingerprint(trace) {
+  const {suite,clock,rows}=trace;
+  assert.ok(rows.length && suite);
+  assert.equal(new Set(rows.map(row=>row.id)).size,rows.length,'Duplicate ID in '+suite);
+  if(!/^(wasi|native|factory)-/.test(suite)) {
+    for(const {id,outcomes,expected,actual,dimensions} of rows) {
+      assert.ok(outcomes?.pele && outcomes.siren,id+' lacks a complete observation');
+      for(const [side,digest] of [['pele',expected],['siren',actual]]) {
+        const o=outcomes[side];
+        assert.ok('supports' in o && 'detectType' in o,id+' missing header check');
+        if(digest===null) assert.ok(o.error && !o.svg,id);
+        else {
+          assert.match(digest,/^[0-9a-f]{64}$/,id);
+          assert.equal(o.svg,digest,id);
+          if(expected && actual)assert.deepEqual(dimensions[side],[o.width,o.height],id);
+        }
+      }
+    }
+  }
+  return {...layoutFingerprint(rows),observations:hash(JSON.stringify([suite,clock,rows]))};
 }

@@ -13,6 +13,7 @@ printf '%s\n' '{"status":"building"}' > dist/compatibility.json
 PELE=$(node tools/checkout.mjs)
 export PELE
 npm run upstream
+node tests/upstream.mjs
 git diff --exit-code -- src/detect.blood src/text/metrics.blood src/version.blood js/browser.mjs
 npm run unit
 node tests/corpus.mjs --report

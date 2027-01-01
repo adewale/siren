@@ -4,7 +4,7 @@ import {mkdtempDisposableSync,readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {hash,checkRegression,exactDocument,compare,enforce,verifyMatrix,layoutFingerprint} from './contract.mjs';
+import {hash,checkRegression,exactDocument,compare,enforce,verifyMatrix,layoutFingerprint,traceFingerprint,outcomes} from './contract.mjs';
 import {checkSvg} from './runner.mjs';
 const head='<svg xmlns="http://www.w3.org/2000/svg" aria-roledescription="state" width="20" height="20">';
 const correct=head+'<text>Still</text></svg>';
@@ -146,4 +146,30 @@ test('layout snapshots detect edits and cannot bless invalid SVGs or parser chan
   for(const field of ['acceptance','links','errorCode','trap','invalidSVG','type']){
     assert.throws(()=>layoutFingerprint([{...delta,differences:['svg',field]}]));
   }
+});
+
+test('matched and changed outcomes bind dimensions, detection, links, paint and diagnostics',()=>{
+  const headers=[{supports:true,detectType:'state'},{supports:true,detectType:'state'}];
+  const row=(id,a,b,differences=[])=>({id,sourceHash:hash(id),differences,...outcomes(a,b,headers)});
+  const bad={error:'syntax',type:'state',line:2,column:3,message:'bad',snippet:'A='};
+  const other={...reference,width:21,svg:correct.replace('Still','Moving')};
+  const trace={suite:'drawing',rows:[
+    row('exact',reference,reference),row('rejected',bad,bad),row('fixed',reference,other,['svg','width'])
+  ]};
+  const baseline=traceFingerprint(trace);
+  for(const change of [
+    rows=>rows.reverse(),rows=>rows.pop(),rows=>rows[0].outcomes.siren.links.push('extra'),
+    rows=>rows[0].outcomes.pele.supports=false,rows=>rows[1].outcomes.pele.line++,
+    rows=>rows[1].outcomes.siren.snippet='other',rows=>rows[1].outcomes.siren.message='new',
+    rows=>rows[0].actual=rows[0].outcomes.siren.svg=hash('substitute')
+  ]){
+    const copy=structuredClone(trace);
+    change(copy.rows);
+    assert.notDeepEqual(traceFingerprint(copy),baseline);
+  }
+  const stale=structuredClone(trace);
+  stale.rows[2].dimensions.siren=[999999,999999];
+  assert.notDeepEqual(layoutFingerprint(stale.rows),layoutFingerprint(trace.rows));
+  assert.throws(()=>traceFingerprint(stale));
+  assert.throws(()=>traceFingerprint({...trace,rows:[...trace.rows,trace.rows[0]]}),/Duplicate/);
 });

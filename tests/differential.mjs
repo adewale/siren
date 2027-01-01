@@ -6,7 +6,7 @@ import * as siren from '@adewale/siren';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';
-import {compare,hash,enforce} from './contract.mjs';
+import {outcomes,compare,hash,enforce} from './contract.mjs';
 import {checkSvg} from './runner.mjs';
 
 export function readFixtures(name) {
@@ -59,19 +59,20 @@ export function probe({id,source,options={},parsed=false}) {
       if(!isDeepStrictEqual(a[key],b[key])) differences.push('error.'+key);
     }
   }
+  const headers=[{},{}];
   for(const method of ['detectType','supports']){
     const x=observe(()=>pele[method](source),pele.PeleError);
     const y=observe(()=>siren[method](source),siren.SirenError);
+    headers[0][method]=x??null;
+    headers[1][method]=y??null;
     if(!isDeepStrictEqual(x,y)) differences.push(method);
   }
   if(a.svg && b.svg && !row.exact){
-    row.expected=hash(a.svg);
-    row.actual=hash(b.svg);
     let i=0;
     while(a.svg[i]===b.svg[i]) i++;
     row.firstDifference={offset:i,pele:a.svg.slice(i,i+70),siren:b.svg.slice(i,i+70)};
   }
-  return row;
+  return {...row,...outcomes(a,b,headers)};
 }
 
 export function record(name,rows,reportOnly,directory="dist") {
