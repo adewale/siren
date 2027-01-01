@@ -2,6 +2,14 @@
 
 Siren turns one Mermaid document into SVG. Use the installed `siren` command for a single file or a validation step. For a folder of diagrams, import `render` once and reuse the process.
 
+## Try Siren without installing anything
+
+Open a prepared `siren.html` in a browser with JavaScript and WebAssembly. Try the approval flow, cache lookup or power grid. Edit the source or paste a diagram, then use **Save SVG** or **Save .mmd**. The editor keeps each example’s draft in memory until you leave the page. Save changes before closing or reloading.
+
+The page embeds the same browser module as the npm package, the examples and all notices. Links and external images are disabled. Use trusted inputs. Rendering runs on the page’s main thread. The page is a development artifact and has no hosted service or persistence.
+
+To prepare it for someone else, run `node tools/offline.mjs` after `npm run build:web` in a checkout. Give them just `dist/siren.html`. The [offline Chromium test](../tests/offline.mjs) loads the complete HTML document into an offline context and exercises both downloads, errors and recovery. Browser or device policies may restrict opening local HTML files.
+
 ## Start with a local archive
 
 `@adewale/siren` is private and unpublished. If you already have the tarball, skip the build. Otherwise follow the [build prerequisites](USAGE.md) in a Siren checkout and run the following commands.

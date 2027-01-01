@@ -39,7 +39,7 @@ for(const line of readFileSync('PLAN.md','utf8').split('\n').filter(s=>/^\| F\d+
   for(const [,path] of links)assert.ok(statSync(path.split('#')[0]).isFile(),path);
   follow.set(id,state==='Complete');
 }
-assert.equal(follow.size,13);
+assert.equal(follow.size,14);
 const remaining=[...follow.keys()].filter(k=>!follow.get(k));
 console.log('Follow-up tasks complete',follow.size-remaining.length,'of',follow.size,...remaining);
 if(process.argv.includes('--complete')){
@@ -47,6 +47,8 @@ if(process.argv.includes('--complete')){
   assert.equal(tasks.get(180).state,'done','Unfinished work');
   execFileSync('npm',['test'],{stdio:'inherit'});
   execFileSync('npm',['run','test:access'],{stdio:'inherit'});
+  for(const dir of ['tools','tests'])
+    execFileSync(process.execPath,[dir+'/offline.mjs'],{stdio:'inherit'});
   execFileSync(process.execPath,['evaluation/access.mjs','--check'],{stdio:'inherit'});
   execFileSync(process.execPath,['evaluation/network-report.mjs','--current'],{stdio:'inherit'});
   for(const name of ['network-report','status'])

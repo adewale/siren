@@ -2,7 +2,7 @@
 
 The [specification](SPEC.md) governs this work. This plan supersedes the [earlier milestones](https://github.com/adewale/siren/blob/b00c499/PLAN.md). All 179 in-scope tasks are complete. Step 150 is excluded by request. The [final report](docs/RELEASE.md) records the strict SVG differences and eight missed performance targets. The [follow-up measurements](docs/PERFORMANCE.md) report the results on Blood 0.0.30. Historical results apply to their recorded builds only.
 
-Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test, checks Node and Bun consumers and verifies the published measurements. It also checks the dependencies and evidence for F1–F13 below. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
+Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test, checks Node and Bun consumers and verifies the published measurements. It also checks the dependencies and evidence for F1–F14 below. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
 
 Run `node evaluation/status.mjs --require-targets` to check the performance outcome separately. This command currently fails.
 
@@ -265,3 +265,4 @@ Keep step 150 excluded. Use the original eight budgets, including the portable a
 | F11 | F8, F9 | Complete | [Positioned flowchart scene](src/scene/scene.blood), [terminal and static SVG tests](tests/scene.mjs) |
 | F12 | F10, F11 | Complete | [Peer tests](docs/data/performance/seven/blood-peer.json), [generated properties](src/scene/scene_tests.blood) and [complete replay](docs/data/performance/seven/replay-check.json) |
 | F13 | F12 | Complete | [Native and portable measurements](docs/PERFORMANCE.md), [Trident](docs/data/performance/seven/trident-ports.json) and [release decision](docs/PREVIEW.md). Two numerical goals passed and six remain unmet. |
+| F14 | F13 | Complete | [Standalone offline preview](tools/offline.mjs), [Chromium and download checks](tests/offline.mjs) and [state model](verification/OfflinePreview.md) |

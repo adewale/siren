@@ -114,7 +114,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **42,928 distinct states across 46 models**, summing the separate state counts. Each of the 46 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
+Everystate exhausted **43,557 distinct states across 47 models**, summing the separate state counts. Each of the 47 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -136,6 +136,7 @@ Everystate exhausted **42,928 distinct states across 46 models**, summing the se
 | [GitLanes](../verification/GitLanes.md) | 160 | Sorting lanes preserves the selected branch and its head. |
 | [LabelStrike](../verification/LabelStrike.md) | 320 | Nested deletions keep their formatting across line breaks and inner closing tags. |
 | [LayerOrientation](../verification/LayerOrientation.md) | 1,114 | Reversing back edges leaves an acyclic graph for ranking. |
+| [OfflinePreview](../verification/OfflinePreview.md) | 629 | Only the latest preview can enable saving. Downloads retain their own snapshot across edits. |
 | [OutlineMarker](../verification/OutlineMarker.md) | 81 | Only a marker outside a quoted Kanban label starts metadata. |
 | [Packet](../verification/Packet.md) | 256 | Each bit field begins immediately after its predecessor. |
 | [Pie](../verification/Pie.md) | 81 | The first quantity for a repeated label wins, including zero. |
