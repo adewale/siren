@@ -667,6 +667,17 @@ function mountWith(engine, element, text, options = {}) {
     mounts.get(element)?.destroy();
     let source = text;
     let settings = options;
+    let parsed = {};
+    const parseModel = (next, { limit, maxEdges, config })=>{
+        const inputs = {
+            limit,
+            maxEdges,
+            config
+        };
+        const result = engine.parse(next, inputs);
+        parsed = inputs;
+        return result;
+    };
     let model;
     let drawnModel;
     let current = false;
@@ -896,13 +907,13 @@ function mountWith(engine, element, text, options = {}) {
         },
         update (next, nextOptions = settings) {
             if (destroyed) return;
-            const reparse = !current || next !== source || nextOptions.limit !== settings.limit || nextOptions.maxEdges !== settings.maxEdges || nextOptions.config !== settings.config;
+            const reparse = !current || next !== source || nextOptions.limit !== parsed.limit || nextOptions.maxEdges !== parsed.maxEdges || nextOptions.config !== parsed.config;
             source = next;
             settings = nextOptions;
             let nextModel = model;
             if (reparse) {
                 try {
-                    nextModel = engine.parse(next, nextOptions);
+                    nextModel = parseModel(next, nextOptions);
                 } catch (failure) {
                     current = false;
                     fail(failure);
@@ -945,7 +956,7 @@ function mountWith(engine, element, text, options = {}) {
     };
     onFontsLoaded.set(handle, fontsLoaded);
     try {
-        model = engine.parse(text, options);
+        model = parseModel(text, options);
         current = true;
         draw(true);
     } catch (failure) {

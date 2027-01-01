@@ -87,12 +87,30 @@ try {
         old.update('info\ntitle Stale',{zoom:true});
         const disposed={overwritten:div.textContent.includes('Stale'),buttons:div.querySelectorAll('button').length};
         current.destroy();
-        return {events,disposed};
+        // A caller can reuse one options object. Tighten a parse limit,
+        // recover at the inclusive boundary and repeat for the next limit.
+        const settings={zoom:false,limit:example.length,maxEdges:1};
+        const limited=lib.mount(div,example,settings);
+        const limits=[];
+        for(const key of ['limit','maxEdges']){
+          const allowed=settings[key];
+          settings[key]=allowed-1;
+          const previous=limited.result;
+          limited.update(example,settings);
+          limits.push([limited.error?.code??null,limited.result===previous]);
+          settings[key]=allowed;
+          limited.update(example);
+          if(limited.error || limited.result?.type!=='flowchart')throw Error('Failed to restore '+key);
+        }
+        limited.destroy();
+        return {events,disposed,limits};
       },readFileSync(file,'utf8'));
     } finally { await page.close() }
   };
-  const {events:pele,disposed:prior}=await trace('node_modules/pele/dist/pele.js');
-  const {events:siren,disposed:current}=await trace('dist/index.js');
+  const {events:pele,disposed:prior,limits:before}=await trace('node_modules/pele/dist/pele.js');
+  const {events:siren,disposed:current,limits:after}=await trace('dist/index.js');
+  assert.deepEqual(before.map(([code])=>code),[null,null],'Revisit mounted limits when upgrading Pele');
+  assert.deepEqual(after,[['limit',true],['limit',true]],'Apply edited limits and preserve the last drawing');
   writeFileSync('dist/dom-disposed.json',JSON.stringify({pele:prior,siren:current},null,2)+'\n');
   assert.deepEqual(prior,{overwritten:true,buttons:3},'Revisit the stale-mount patch when upgrading Pele');
   assert.deepEqual(current,{overwritten:false,buttons:0});

@@ -238,7 +238,23 @@
        observer?.disconnect();
 --- a/mount.ts
 +++ b/mount.ts
-@@ -162,6 +162,12 @@
+@@ -128,6 +128,15 @@
+
+   let source = text;
+   let settings = options;
++  // The caller may reuse and mutate the options object. Only a successful
++  // parse establishes the limits and configuration identity for this model.
++  let parsed: RenderOptions = {};
++  const parseModel = (next: string, { limit, maxEdges, config }: RenderOptions) => {
++    const inputs = { limit, maxEdges, config };
++    const result = engine.parse(next, inputs);
++    parsed = inputs;
++    return result;
++  };
+   let model: DiagramModel | undefined;
+   // The model of what is shown, drawn again for a change of width or fonts while the text last
+   // given cannot be drawn.
+@@ -162,6 +171,12 @@
      }
      const available = settings.maxWidth ?? room(element, style);
      drawnFor = available;
@@ -251,7 +267,7 @@
      if (available > 0 && available < natural.width) {
        // Drawn for no room at all, a diagram that the width can change comes out differently.
        adapts ??= engine.render(model!, { ...base, maxWidth: 1 }).svg !== natural.svg;
-@@ -277,6 +283,7 @@
+@@ -277,6 +292,7 @@
    let zoomer: ReturnType<typeof zoomWith> | undefined;
    let zooming: MountOptions['zoom'] = false;
    const zoom = (): void => {
@@ -259,7 +275,7 @@
      const wanted = settings.zoom ?? 'auto';
      if (wanted === zooming) return;
      zoomer?.destroy();
-@@ -362,6 +369,9 @@
+@@ -362,19 +378,22 @@
        return zoomer;
      },
      update(next, nextOptions = settings) {
@@ -269,3 +285,29 @@
        const reparse =
          !current ||
          next !== source ||
+-        nextOptions.limit !== settings.limit ||
+-        nextOptions.maxEdges !== settings.maxEdges ||
+-        nextOptions.config !== settings.config;
++        nextOptions.limit !== parsed.limit ||
++        nextOptions.maxEdges !== parsed.maxEdges ||
++        nextOptions.config !== parsed.config;
+       // The options stand whether or not the text can be drawn.
+       source = next;
+       settings = nextOptions;
+       let nextModel = model;
+       if (reparse) {
+         try {
+-          nextModel = engine.parse(next, nextOptions);
++          nextModel = parseModel(next, nextOptions);
+         } catch (failure) {
+           // The last text that could be parsed is drawn for a change of width or fonts, or once
+           // a hidden element is shown.
+@@ -421,7 +440,7 @@
+   };
+   onFontsLoaded.set(handle, fontsLoaded);
+   try {
+-    model = engine.parse(text, options);
++    model = parseModel(text, options);
+     current = true;
+     draw(true);
+   } catch (failure) {
