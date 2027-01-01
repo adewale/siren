@@ -251,7 +251,18 @@ test "flow options apply padding to coordinates and viewport across layouts" (se
     }
 }
 
-test "flow init interpolation survives preprocessing only on flowcharts" (seed:u64,mut t:std.Tape) {
+test "swimlane accepts shared and lane-specific init spacing" (seed:u64,mut t:std.Tape) {
+    let gap=60+t.pick(70)
+    let body="swimlane-beta LR\nA --> B"
+    let expected=render_swimlane(preprocess("---\nconfig:\n  swimlane:\n    rankSpacing: $gap\n---\n$body"))
+    assert expected!=render_swimlane(preprocess(body))
+    for key in ["flowchart","swimlane"] {
+        let directive="%%{init: { \"${key}\": { \"rankSpacing\": $gap } } }%%\n"
+        assert render_swimlane(preprocess("${directive}$body"))==expected
+    }
+}
+
+test "flow init interpolation survives preprocessing on flowcharts" (seed:u64,mut t:std.Tape) {
     let n=t.pick(1000)
     let directive="%%{init: { \"flowchart\": { \"curve\": \"linear\" } } }%%\n"
     let body="graph TD\nA$n --> B\nA$n --> C\nsubgraph section\nB\nC\nend"

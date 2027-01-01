@@ -266,6 +266,14 @@ for(const family of ['flowchart','swimlane-beta']) {
   assert.deepEqual(candidate.render(a),reference.render(b));
 }
 
+for(const key of ['flowchart','swimlane']){
+  const source='%%{init: {"'+key+'":{"rankSpacing":70}}}%%\nswimlane-beta LR\nA-->B';
+  const a=candidate.parse(source),b=reference.parse(source);
+  assert.deepEqual(candidate.render(source),reference.render(source));
+  a.direction=b.direction='TB';
+  assert.deepEqual(candidate.render(a),reference.render(b));
+}
+
 // A caption containing Mermaid syntax stays text. Only the selected
 // expanded edge changes, and a later edit starts from the original graph.
 fc.assert(fc.property(fc.constantFrom(...editedLabels),fc.nat(3),(text,i)=>{
@@ -277,7 +285,9 @@ fc.assert(fc.property(fc.constantFrom(...editedLabels),fc.nat(3),(text,i)=>{
     m.edges[i].text=text;
     m.direction='TB';
   }
-  assert.deepEqual(candidate.render(models[0],options),reference.render(models[1],options));
+  const {fits,...actual}=candidate.render(models[0],options);
+  assert.equal(fits,actual.width<=options.maxWidth);
+  assert.deepEqual(actual,reference.render(models[1],options));
   for(const m of models){m.edges[i].text='step';m.direction='LR'}
   assert.deepEqual(candidate.render(models[0]),reference.render(src));
 }),{seed:42129,numRuns:24});

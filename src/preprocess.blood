@@ -118,7 +118,7 @@ pub fn preprocess(raw: str) -> Source {
             cleaned.starts_with("quadrantChart") || cleaned.starts_with("radar") || cleaned.starts_with("journey") ||
             cleaned.starts_with("wardley-beta") || cleaned.starts_with("pie") {
         front.push(directives)
-    } else if cleaned.starts_with("flowchart") || cleaned.starts_with("graph ") {
+    } else if cleaned.starts_with("flowchart") || cleaned.starts_with("graph ") || cleaned.starts_with("swimlane-beta") {
         for line in directives.lines() {
             if line.starts_with("%%{init:") { front.push(line); front.push("\n") }
         }
