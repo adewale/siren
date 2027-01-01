@@ -73,4 +73,4 @@ All four timed engines completed the same 1,306 exports. On 522 repeated inputs 
 | pele-go and pele_dart | Pin upstream, freeze the clock and replay edits through both engines. |
 | [Agentic Mermaid’s Basalt branch](docs/BASALT.md) | Reuse a preview only when the source, options and font state allow it. |
 
-[Porting with AI agents](PORTING.md) · [Tracking Pele](docs/USAGE.md#track-pele) · [Dependencies and other ports](docs/PORTS.md) · [Pele license](LICENSE.pele)
+[Porting with AI agents](Porting_lessons.md) · [Tracking Pele](docs/USAGE.md#track-pele) · [Dependencies and other ports](docs/PORTS.md) · [Pele license](LICENSE.pele)
