@@ -24,6 +24,10 @@ priv fn flow_attribute_end(s:str, start:u64, mapping:bool) -> u64 {
 
 priv fn flow_attr_value(raw:str) -> str {
     let value=raw.trim()
+    if value.starts_with("\"") && value.contains("#") {
+        let end=0u64
+        if yaml_quote(value,mut end) && value[end..].trim().starts_with("#") { value=value[..end].clone() }
+    }
     if value.len()>=2 && value.byte(0)==39 && value.byte(value.len()-1)==39 {
         return value[1..value.len()-1].clone().replace("''","'").replace("\n"," ").replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n")
     }

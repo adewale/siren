@@ -58,7 +58,8 @@ test "flow output escapes both node and edge label text" {
     assert s.contains("stroke-dasharray")
     assert !s.contains("<x>")
     assert !s.contains("<yes>")
-    assert !render_flowchart("graph TB; X[\"\"]").is_empty()
+    assert render_flowchart("graph TB; X[\"\"]").is_empty()
+    assert !render_flowchart("graph TB; X[\" \"]").is_empty()
 }
 
 test "flow branch expansion preserves exact number of edges and nodes" (seed: u64, mut tape: std.Tape) {
@@ -147,7 +148,11 @@ test "flow quoted metadata preserves commas and validates shapes" (seed:u64, mut
 test "flow inert style and callback fields retain only approved SVG attributes" (seed:u64, mut t:std.Tape) {
     let name = "class${t.pick(999)}"
     let src = "flowchart LR\nA:::$name --> B\nclassDef $name fill:#abc,stroke:url(example),onload:foo\nclick A call handler() \"<title>\""
-    let result = render_flowchart(src)
+    assert render_flowchart(src).is_empty()
+    let filtered=flow_paint("fill:#abc,stroke:url(example),onload:foo")
+    assert filtered.shape.contains("fill:#abc;")
+    assert !filtered.shape.contains("onload") && !filtered.shape.contains("url(")
+    let result = render_flowchart(src.replace("stroke:url(example),",""))
     assert result.contains("fill:#abc;")
     assert result.contains("<title>&lt;title&gt;</title>")
     assert !result.contains("onload") && !result.contains("handler") && !result.contains("url(")
@@ -616,4 +621,38 @@ test "flow quoted edge delimiters and callback arguments stay in their fields" (
     assert !render_flowchart(chart).contains("<title>arg")
     assert render_flowchart("$chart \"tip$n\"").contains("<title>tip$n</title>")
     assert g.edges[0].link.label.starts_with("a ") && g.edges[0].link.label.ends_with(" b")
+}
+
+test "flow chart text fields terminate on a shape token outside quotes" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let c=["(",")","]","[","{","}","|"][t.pick(7)]
+    let raw="x$n${c}y"
+    assert flow_parse("graph TB\nA[$raw]").is_none()
+    assert flow_parse("graph TB\nA -->|$raw| B").is_none()
+    let .Some(g)=flow_parse("graph TB\nA[\"$raw\"tail] -->|\"$raw\"| B") else { assert false; return }
+    assert g.nodes[0].label=="${raw}tail" && g.edges[0].link.label==raw
+    assert flow_parse("graph TB\nA[]").is_none()
+    assert flow_parse("graph TB\nA -->|| B").is_none()
+}
+
+test "flow directives require an existing edge and a well-formed declaration" (seed:u64,mut t:std.Tape) {
+    let n=1+t.pick(7)
+    let chart="flowchart TD\nA"
+    for i in 0..n { chart.push(" --> N$i") }
+    let valid=t.pick(n)
+    assert flow_parse("$chart\nlinkStyle $valid stroke:red").is_some()
+    assert flow_parse("$chart\nlinkStyle $n stroke:red").is_none()
+    let invalid=["class A, B cool","classDef hot fill:\"red\"","style A fill:rgb(1,2,3)","direction XYZ"][t.pick(4)]
+    assert flow_parse("$chart\n$invalid").is_none()
+    let .Some(g)=flow_parse("$chart\nclassDef hot fill:#fff;color:#f00") else { assert false; return }
+    assert g.nodes.len()==n+1
+}
+
+test "flow metadata accepts trailing comments outside a quoted value" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let .Some(g)=flow_parse("flowchart TB\nA@{\n  label: \"value #$n\" # note\n  shape: rect\n}") else { assert false; return }
+    assert g.nodes[0].label=="value #$n"
+    assert flow_parse("flowchart TB\nA@{ label: \"bad\\q$n\" }").is_none()
+    let s=render_flowchart("flowchart TB\nsubgraph ID[<img src=\"x$n\">]\nA\nend")
+    assert s.contains("pele-cluster-label") && s.contains("<tspan x=\"52\"")
 }

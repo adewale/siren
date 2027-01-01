@@ -1,6 +1,7 @@
 import * as fc from 'fast-check';
 import assert from 'node:assert/strict';
 import {checkSvg,reference,siren} from './runner.mjs';
+import './flow-syntax.mjs';
 
 const seed = Number(process.env.SEED || 424242);
 const numRuns = Number(process.env.RUNS || 100);

@@ -56,8 +56,7 @@ priv fn flow_mapping_valid(raw:str) -> bool {
                         if colon+1<part.len() {
                             let value=part[colon+1..].trim()
                             if value.starts_with("\"") {
-                                let close=value.find_from("\"",1) ?? value.len()
-                                if close+1<value.len() && !value[close+1..].trim().is_empty() { return false }
+                                if !flow_quoted_property(value) { return false }
                             }
                         }
                     }
@@ -76,18 +75,14 @@ priv fn flow_mapping_valid(raw:str) -> bool {
         let colon=part.find(":") ?? part.len()
         if colon+1>=part.len() { continue }
         let value=part[colon+1..].trim()
-        if value.starts_with("\"") && !value.ends_with("\"") { return false }
-        if value.starts_with("\"") && value.len()>1 {
-            let close=value.find_from("\"",1) ?? value.len()
-            if close+1<value.len() && value.byte(close-1)!=92 { return false }
-        }
+        if value.starts_with("\"") && !flow_quoted_property(value) { return false }
     }
     true
 }
 
 // Style and class statements must contain a target and a declaration.
 // Their scanner has a smaller alphabet than arbitrary SVG or CSS.
-priv fn flow_directive_valid(cmd:str) -> bool {
+priv fn flow_directive_valid(cmd:str,edges:u64) -> bool {
     let n=cmd.find(" ") ?? cmd.len()
     if n==cmd.len() { return false }
     let rest=cmd[n+1..].trim()
@@ -113,6 +108,24 @@ priv fn flow_directive_valid(cmd:str) -> bool {
         return true
     }
     if !flow_unicode_id(rest) || rest.contains("-->") { return false }
+    let ids=rest[..next].clone()
+    let spec=rest[next+1..].trim()
+    if ids.ends_with(",") { return false }
+    if cmd.starts_with("class ") {
+        if spec.contains(" ") { return false }
+    } else {
+        for i in 0..spec.len() {
+            let c=spec.byte(i)
+            if c>=128 || c=='(' || c==')' || c==34 { return false }
+        }
+    }
+    if cmd.starts_with("linkStyle ") {
+        for id in ids.split(",") {
+            if id=="default" { continue }
+            let index=std.num.parse_u64(id) ?? std.u64.MAX
+            if index>=edges { return false }
+        }
+    }
     for i in 0..rest.len() {
         let c=rest.byte(i)
         if c==0 || c=='<' || c=='>' || c=='[' || c==']' || c=='{' || c=='}' ||
@@ -121,19 +134,76 @@ priv fn flow_directive_valid(cmd:str) -> bool {
     true
 }
 
-// Before a label is tokenized an adjacent non-space run ending in
-// @ is lexed as a link id. Once the opener has been consumed, later
-// @ characters are ordinary label content.
-priv fn flow_chart_label(raw:str,rect:bool) -> bool {
+// Flowchart text starts with an optional quoted token followed by bare
+// TEXT tokens. Parentheses and other shape delimiters end TEXT, whereas
+// split-link text has its own grammar and allows all these characters.
+priv fn flow_text_token(raw:str,trap:bool,split:bool) -> Option<str> {
+    if raw.is_empty() { return .None }
     let text=outline_id(raw)
-    if text.trim().starts_with("\"") { return flow_label_syntax(text) }
-    let slash=rect && (text.starts_with("/") || text.starts_with("\\"))
-    if text.contains("[") || text.contains("{") ||
-        (!slash && (text.contains("|") || text.contains("\""))) { return false }
-    for i in 0..text.len() {
-        let c=text.byte(i)
-        if c<=32 || c==34 { break }
-        if c=='@' { return false }
+    let start=0u64
+    if text.starts_with("\"") {
+        let end=text.find_from("\"",1) ?? text.len()
+        if end==text.len() || (end==1 && end+1==text.len()) { return .None }
+        start=end+1
     }
-    true
+    // A non-space run ending in @ is lexed as a link id before the
+    // opener is read. Later @ characters are ordinary label content.
+    let adjacent=!split && start==0
+    for i in start..text.len() {
+        let c=text.byte(i)
+        if c<=32 || c==34 { adjacent=false }
+        if adjacent && c=='@' { return .None }
+        if c==34 && !trap { return .None }
+        if split { continue }
+        if c=='(' || c==')' || c=='[' || c==']' || c=='{' || c=='}' ||
+            (!trap && c=='|') { return .None }
+    }
+    if start!=0 && start<text.len() {
+        return .Some(flow_label("${raw[1..start-1]}${raw[start..]}"))
+    }
+    .Some(flow_label(raw))
+}
+
+// YAML checks escapes but the outer shapeData scanner still treats
+// the first double quote as the end of a quoted scalar.
+priv fn flow_quoted_property(value:str) -> bool {
+    let end=0u64
+    if !yaml_quote(value,mut end) { return false }
+    let close=value.find_from("\"",1) ?? value.len()
+    if close+1!=end {
+        let inner=value[1..end-1].clone().replace("\\\"","\"")
+        if outline_id(inner).contains("\"") { return false }
+    }
+    end==value.len() || (yaml_space(value.byte(end)) && value[end..].trim().starts_with("#"))
+}
+
+// src/preprocess.ts dropColorSemicolons removes only the final semicolon
+// after a style's color on each line. Track colon and hash independently
+// so a space before # resets the candidate.
+priv fn flow_color_semicolons(raw:str,keyword:str) -> str {
+    let out=""
+    let start=0u64
+    let scan=0u64
+    while scan<raw.len() {
+        let at=raw.find_from(keyword,scan) ?? raw.len()
+        if at==raw.len() { break }
+        let end=raw.find_from("\n",at) ?? raw.len()
+        let colon=false
+        let color=false
+        let semi=end
+        for i in at+keyword.len()..end {
+            let c=raw.byte(i)
+            if c==':' { colon=true }
+            else if c=='#' && colon { color=true }
+            else if c<=32 { colon=false }
+            else if c==';' && color { semi=i }
+        }
+        if semi<end {
+            out.push(raw[start..semi])
+            start=semi+1
+        }
+        scan=end+1
+    }
+    out.push(raw[start..])
+    move out
 }

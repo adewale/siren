@@ -533,6 +533,7 @@ priv fn flow_boundary_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,mut
         if room>=6.0 || room>gap+0.5 { x=candidate; gap=room }
         if room>=6.0 { break }
     }
+    if half==0.0 { x=box.x }
     let id=esc(group.key)
     let classes=flow_classes(group.classes)
     let alpha=if style.filled { "" } else { " fill-opacity=\"0.5\"" }
