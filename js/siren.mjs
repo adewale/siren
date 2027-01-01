@@ -177,7 +177,7 @@ function canvasHost(decoder,getMemory) {
     }
     return measured;
   }
-  return {width,select,measureWith(value){measurer=value}};
+  return {width,select,headless(){return !measurer && !context},measureWith(value){measurer=value}};
 }
 
 // Keep trusted markup in the host. Only slot numbers and dimensions cross
@@ -220,7 +220,12 @@ function inlineHost({math,icons,monospace}) {
 }
 
 export function createSiren(bytes) {
-  const module = bytes instanceof WebAssembly.Module ? bytes : new WebAssembly.Module(bytes);
+  return bindSiren(bytes instanceof WebAssembly.Module ? bytes : new WebAssembly.Module(bytes));
+}
+
+// The optional local Node build supplies a headless accelerator and defers
+// loading the WASM module until a drawing actually requires host callbacks.
+function bindSiren(module,accelerator) {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8',{fatal:true});
   let instance,measuring=false,inline;
@@ -236,7 +241,14 @@ export function createSiren(bytes) {
     // TextEncoder silently changes lone UTF-16 surrogates into U+FFFD.
     // Drop those invalid XML scalars, preserving real replacement glyphs.
     if(!text.isWellFormed?.())text=text.replace(/[\ud800-\udfff]/gu,'');
+    if(accelerator && !inline && host.headless() && symbol.startsWith('siren_render')){
+      const result=idPrefix===undefined?accelerator.draw(text,...params):accelerator.draw(text,...params,idPrefix);
+      if(typeof result==='string')return result;
+      if(result!==-2)throw new SirenError(result===-1?'unsupported-diagram':'limit');
+      // Reconstruct syntax diagnostics with the existing factory path.
+    }
     if (!instance) {
+      module??=accelerator.load();
       const fresh = new WebAssembly.Instance(module,{env:{siren_text_width:host.width,siren_inline:inlineValue}}).exports;
       fresh.__wasm_call_ctors?.();
       instance = fresh;

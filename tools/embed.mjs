@@ -5,6 +5,7 @@ import {deflateRawSync} from 'node:zlib';
 import {transform} from 'esbuild';
 import {unpack} from '../js/unpack.mjs';
 import assert from 'node:assert/strict';
+const addon=process.argv.includes('--addon');
 const bytes=readFileSync('dist/siren-web.wasm');
 const module=new WebAssembly.Module(bytes);
 const subset=process.argv.includes('--subset');
@@ -32,7 +33,7 @@ const lazyNative = {
 };
 export const {parse,register,registered,render,detectType,supports}=createRegistry(lazyNative,modelSyntax);
 `;
-writeFileSync('dist/index.js',binding+syntax+`
+if(!addon)writeFileSync('dist/index.js',binding+syntax+`
 function initializeSiren() {
   const data = "${compressed.toString('base64')}";
   let packed;
@@ -52,9 +53,19 @@ function initializeSiren() {
 `+registry);
 // Node can load the already distributed binary directly, avoiding the
 // base64 string, decompression and an intermediate copy on first render.
-if(!subset)writeFileSync('dist/node.js',`import {readFileSync as readWasm} from 'node:fs';\n`+binding+syntax+`
+if(!subset && !addon)writeFileSync('dist/node.js',`import {readFileSync as readWasm} from 'node:fs';\n`+binding+syntax+`
 function initializeSiren(){
   const bytes=readWasm(new URL('./siren-web.wasm',import.meta.url));
   return createSiren(new WebAssembly.Module(bytes));
+}
+`+registry);
+if(addon)writeFileSync('dist/native.js',`
+import {createRequire as nativeRequire} from 'node:module';
+import {readFileSync as readWasm} from 'node:fs';
+`+binding+syntax+`
+function initializeSiren(){
+  const draw=nativeRequire(import.meta.url)('./siren.node');
+  const load=()=>new WebAssembly.Module(readWasm(new URL('./siren-web.wasm',import.meta.url)));
+  return bindSiren(undefined,{draw,load});
 }
 `+registry);
