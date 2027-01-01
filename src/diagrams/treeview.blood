@@ -5,7 +5,7 @@ namespace siren
 priv struct TreeRow {
     indent: u64 = 0, depth: u64 = 0, parent: u64 = 0, children: Vec<u64> = []
     name: str = "", note: str = "", directory: bool = false, highlight: bool = false
-    icon: str = "", slot: bool = false
+    classes:str = "", icon: str = "", slot: bool = false
 }
 
 priv struct TreeIcons {
@@ -89,6 +89,7 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
     for i in 1..lines.len() {
         let line = lines[i].replace("\t","    ")
         let s = line.trim()
+        if chart_keyword(s,"title") { continue }
         if s.is_empty() || s.replace("┃","").replace("│","").trim().is_empty() { continue }
         let indent = line.find(s) ?? 0
         let at = tree_branch(line)
@@ -107,17 +108,22 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
         let entry = s[..hash].trim()
         let marker = entry.find(" icon(") ?? entry.len()
         if marker < entry.len() {
-            if !entry.ends_with(")") { return [] }
-            row.icon = entry[marker+6..entry.len()-1].trim().clone()
+            let end = entry.find_from(")",marker+6) ?? entry.len()
+            if end == entry.len() { return [] }
+            row.icon = entry[marker+6..end].trim().clone()
             if row.icon.is_empty() { row.icon = "none" }
+            entry = "${entry[..marker]}${entry[end+1..]}"
         }
-        let name = entry[..marker].trim()
-        let colon = name.find(":::") ?? name.len()
-        row.highlight = colon < name.len() && name[colon+3..].trim() == "highlight"
-        row.name = decode_entities(unquote(name[..colon].trim()),true)
+        let colon = entry.find(" :::") ?? entry.len()
+        if colon < entry.len() {
+            row.classes = branch_classes(entry[colon+4..].trim())
+            row.highlight = " ${row.classes} ".contains(" highlight ")
+        }
+        let name = entry[..colon].trim()
+        if name.is_empty() { return [] }
+        row.name = decode_entities(unquote(name),true)
         row.directory = row.name.ends_with("/")
         if row.directory { row.name = row.name[..row.name.len()-1].clone() }
-        if row.name.is_empty() { return [] }
         row.icon = tree_icon(row, icons)
         if !row.icon.is_empty() { rows[parent].slot = true }
         let id = rows.len()
@@ -136,6 +142,11 @@ priv fn tree_glyph(row: TreeRow, x: u64, y: u64) -> str {
 }
 
 pub fn render_treeview(source: Source) -> str {
+    let title = source.title.clone()
+    for raw in source.text.lines() {
+        let line = raw.trim()
+        if chart_keyword(line,"title") { title = chart_single(line[5..]) }
+    }
     let rows = tree_parse(source)
     if rows.is_empty() { return "" }
     let indent = 15u64
@@ -162,8 +173,8 @@ pub fn render_treeview(source: Source) -> str {
         desc = std.f64.max(desc, measure(r.note,16.0,false))
     }
     let width = right + if desc == 0.0 { 0.0 } else { 16.0 + desc }
-    let w = std.f64.max(width,measure(source.title,16.0,true)).ceil().to_u64() + 2 * inset
-    let top = if source.title.is_empty() { 8u64 } else { 44u64 }
+    let w = std.f64.max(width,measure(title,16.0,true)).ceil().to_u64() + 2 * inset
+    let top = if title.is_empty() { 8u64 } else { 44u64 }
     let h = top + (rows.len()-1)*pitch + 8
     let guides = ""
     let body = ""
@@ -184,7 +195,7 @@ pub fn render_treeview(source: Source) -> str {
             guides.push("\"/>")
         }
         let class_name = if r.directory { "dir" } else { "file" }
-        let highlight = if r.highlight { " highlight" } else { "" }
+        let highlight = if r.classes.is_empty() { "" } else { " ${r.classes}" }
         body.push("<g class=\"pele-node pele-tree-${class_name}${highlight}\" data-id=\"${esc(r.name)}\">")
         if r.highlight {
             body.push("<rect class=\"pele-tree-highlight\" x=\"${x-4}\" y=\"${y+1}\" width=\"${w+8-inset-x}\" height=\"${pitch-2}\" fill=\"var(--_c)\" fill-opacity=\"0.14\" style=\"rx:var(--_r)\"/>")
@@ -192,14 +203,14 @@ pub fn render_treeview(source: Source) -> str {
         if !r.icon.is_empty() { body.push(tree_glyph(r,x,y+pitch/2-8)) }
         let label_x = x + if rows[r.parent].slot { 22 } else { 0 }
         let weight = if r.directory { " font-weight=\"var(--_hw)\"" } else { "" }
-        body.push("<text class=\"pele-label\" x=\"$label_x\" y=\"${y+pitch/2+5}.6\"${weight} xml:space=\"preserve\">${esc(r.name)}</text>")
+        if !r.name.is_empty() { body.push("<text class=\"pele-label\" x=\"$label_x\" y=\"${y+pitch/2+5}.6\"${weight} xml:space=\"preserve\">${esc(r.name)}</text>") }
         if !r.note.is_empty() {
             body.push("<text class=\"pele-tree-description\" x=\"${num(inset.to_f64()+right+16.0)}\" y=\"${y+pitch/2+5}.6\" font-style=\"italic\" fill=\"var(--_m)\" xml:space=\"preserve\">${esc(r.note)}</text>")
         }
         body.push("</g>")
     }
     let content = ""
-    if top > 8 { content.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"${num(w.to_f64()/2.0)}\" y=\"25.6\">${esc(source.title)}</tspan></text>") }
+    if top > 8 { content.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"${num(w.to_f64()/2.0)}\" y=\"25.6\">${esc(title)}</tspan></text>") }
     if !guides.is_empty() { content.push("<g class=\"pele-tree-guides\" fill=\"none\" stroke=\"var(--_b)\" stroke-width=\"$thickness\">$guides</g>") }
     content.push(body)
     svg("treeView",w,h,content)

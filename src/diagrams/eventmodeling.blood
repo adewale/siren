@@ -37,6 +37,7 @@ pub fn render_eventmodeling(source: Source) -> str {
     let block = ""
     for line in rows.fields {
         if !key.is_empty() {
+            if line == "{" && block.is_empty() { continue }
             if line == "}" {
                 if !data.contains(key) { data.insert(key.clone(),block.clone()) }
                 key = ""
@@ -45,8 +46,9 @@ pub fn render_eventmodeling(source: Source) -> str {
                 if !block.is_empty() { block.push("\n") }
                 block.push(line)
             }
-        } else if line.starts_with("data ") && line.ends_with("{") {
-            key = line[5..line.len()-1].trim().clone()
+        } else if line.starts_with("data ") {
+            let end = line.find("{") ?? line.len()
+            key = line[5..end].trim().clone()
         } else { entities.push(line.clone()) }
     }
     if !key.is_empty() || entities.is_empty() || entities.len()>1000 { return "" }
@@ -86,8 +88,12 @@ pub fn render_eventmodeling(source: Source) -> str {
         if open < line.len() {
             if close <= open || close == line.len() { return "" }
             details = line[open+1..close].trim().clone()
-        } else if frame.len()>4 && frame[4].starts_with("[[") && frame[4].ends_with("]]") {
-            details = (data.get(frame[4][2..frame[4].len()-2]) ?? "").clone()
+        } else {
+            for token in frame {
+                if token.starts_with("[[") && token.ends_with("]]") {
+                    details = (data.get(token[2..token.len()-2]) ?? "").clone()
+                }
+            }
         }
         data_length += details.len()
         if data_length > 200000 { return "" }
@@ -109,7 +115,8 @@ pub fn render_eventmodeling(source: Source) -> str {
         let refs = line.split("->>")
         if refs.len()>1 {
             let wanted = Set.new<str>()
-            for r in 1..refs.len() { let _ = wanted.insert(refs[r].trim()) }
+            for r in 1..refs.len() { let id = refs[r].trim().split(" ")
+                if !id.is_empty() { let _ = wanted.insert(id[0].clone()) } }
             for j in 0..index { if wanted.contains(boxes[j].id) { links.push((j,index)) } }
         } else if !reset {
             for j in 0..index {
@@ -173,4 +180,13 @@ test "explicit sources feed only later frames, duplicated IDs fail" (seed: u64, 
     let source = "eventmodeling\ntf 0 cmd Save\nrf $n evt Saved ->> 0"
     assert render_eventmodeling(preprocess(source)).contains("data-id=\"0-$n\"")
     assert render_eventmodeling(preprocess("$source\ntf $n ui Error")).is_empty()
+}
+
+test "data references coexist with explicit relations" (seed:u64,mut t:std.Tape) {
+    let n = 1+t.pick(500)
+    let text="eventmodeling\ntf 0 ui Cart\ntf 1 cmd Save ->> 0 [[Data]]\ndata Data"
+    let body="{\n  id: $n\n}"
+    let out=render_eventmodeling(preprocess("$text\n$body"))
+    assert out.contains("data-id=\"0-1\"") && out.contains(">id: $n<")
+    assert out==render_eventmodeling(preprocess("$text $body"))
 }

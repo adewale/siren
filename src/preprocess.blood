@@ -52,6 +52,7 @@ pub fn preprocess(raw: str) -> Source {
     let directives = ""
     let first = true
     let metadata = false
+    let pending_directive = false
     let normalized=raw.replace("\r\n","\n").replace("\r","\n")
     // A second opening delimiter can be YAML's document-start marker.
     // Only consume it if a distinct closing delimiter precedes the graph.
@@ -76,6 +77,10 @@ pub fn preprocess(raw: str) -> Source {
             if line.starts_with("title:") { title = unquote(s[6..s.len()].trim()).clone() }
             front.push(line)
             front.push("\n")
+        } else if pending_directive || (s.starts_with("%%{") && !s.ends_with("}%%") && body.is_empty()) {
+            directives.push(s)
+            directives.push("\n")
+            pending_directive = !s.ends_with("}%%")
         } else if s.starts_with("%%{") && s.ends_with("}%%") &&
                 (body.is_empty() || body.starts_with("sequenceDiagram")) {
             directives.push(s)
@@ -86,7 +91,7 @@ pub fn preprocess(raw: str) -> Source {
         }
     }
     let cleaned = js_trim(body)
-    if cleaned.starts_with("sequenceDiagram") {
+    if cleaned.starts_with("sequenceDiagram") || cleaned.starts_with("gitGraph") {
         front.push(directives)
     } else if cleaned.starts_with("flowchart") || cleaned.starts_with("graph ") {
         for line in directives.lines() {

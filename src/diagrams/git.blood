@@ -62,7 +62,7 @@ priv fn git_statement(mut d: GitDiagram, raw: str) -> bool {
     if !head.is_empty() { item.parents.push(head.clone()) }
     if cmd == "branch" || cmd == "checkout" || cmd == "switch" || cmd == "merge" {
         let name_pair = git_word(tail)
-        let name = name_pair.0
+        let name = decode_entities(name_pair.0,true)
         tail = name_pair.1.clone()
         if name.is_empty() { return false }
         let i = git_branch(d.lanes, name)
@@ -71,8 +71,10 @@ priv fn git_statement(mut d: GitDiagram, raw: str) -> bool {
             let order = 0u64
             if !tail.is_empty() {
                 if !tail.starts_with("order:") { return false }
-                order = std.num.parse_u64(tail[6..].trim()) ?? std.u64.MAX
-                if order == std.u64.MAX { return false }
+                let digits = tail[6..].trim()
+                if digits.is_empty() { return false }
+                for i in 0..digits.len() { if !entity_digit(digits.byte(i)) { return false } }
+                order = std.num.parse_u64(digits) ?? std.u64.MAX
             }
             let lane = GitLane { name: name.clone(), order, head: head.clone(), label: card_lines(name, 14.0, false, 4000.0) }
             d.lanes.push(move lane)
@@ -112,10 +114,10 @@ priv fn git_statement(mut d: GitDiagram, raw: str) -> bool {
         let .Some(found) = chart_string(tail) else { return false }
         tail = found.1.clone()
         match key {
-            "id" => item.id = found.0.clone()
+            "id" => item.id = decode_entities(found.0,true)
             "msg" => { if cmd != "commit" { return false }; item.message = found.0.clone() }
-            "tag" => item.tags.push(found.0.clone())
-            "parent" => { if cmd != "cherry-pick" { return false }; parent = found.0.clone() }
+            "tag" => item.tags.push(decode_entities(found.0,true))
+            "parent" => { if cmd != "cherry-pick" { return false }; parent = decode_entities(found.0,true) }
             _ => return false
         }
     }
@@ -145,18 +147,46 @@ priv fn git_statement(mut d: GitDiagram, raw: str) -> bool {
     true
 }
 
-priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
-    let header = source.text[..(source.text.find("\n") ?? source.text.len())].trim()
-    if header != "gitGraph" && header != "gitGraph:" {
-        if header != "gitGraph LR:" && header != "gitGraph TB:" && header != "gitGraph BT:" { return .None }
-        d.vertical = header != "gitGraph LR:"
-        d.flip = header == "gitGraph BT:"
+// Newlines inside quoted fields are data. Keep indentation for identity,
+// while the card formatter trims each visual line.
+priv fn git_lines(text:str) -> str {
+    let out = ""
+    let quote = 0u8
+    let start = 0u64
+    let i = 0u64
+    while i < text.len() {
+        let c = text.byte(i)
+        if quote==0 {
+            if c=='"' || c=='\'' { quote=c }
+        } else if c==quote { quote=0 }
+        else if c=='\\' { i+=1 }
+        else if c=='\n' {
+            out.push(text[start..i])
+            out.push("\\n")
+            start=i+1
+        }
+        i+=1
     }
-    let .Some(rows) = chart_rows(source.text, header) else { return .None }
+    if start==0 { return text.clone() }
+    out.push(text[start..])
+    move out
+}
+
+priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
+    let header = "gitGraph"
+    for key in ["gitGraph LR:","gitGraph TB:","gitGraph BT:","gitGraph:"] {
+        if chart_keyword(source.text[..(source.text.find("\n") ?? source.text.len())].trim(), key) {
+            header = key.clone()
+            break
+        }
+    }
+    d.vertical = header=="gitGraph TB:" || header=="gitGraph BT:"
+    d.flip = header=="gitGraph BT:"
+    let .Some(rows) = chart_rows(git_lines(source.text), header) else { return .None }
     let name = "main"
     let order = 0u64
     for raw in source.front.lines() {
-        let s = raw.trim()
+        let s = raw.trim().replace("\"","").replace("'","").replace(",","")
         let colon = s.find(":") ?? s.len()
         if colon == s.len() { continue }
         let value = unquote(s[colon+1..].trim())

@@ -38,3 +38,18 @@ test "git visual lane order preserves the selected branch and head" (seed: u64, 
     assert lane.head == (if checkout { "first" } else { "second" })
     assert d.lanes[0].order <= d.lanes[1].order
 }
+
+test "git header statements and multiline directives keep the same lane" (seed:u64,mut t:std.Tape) {
+    let header = ["gitGraph","gitGraph:","gitGraph LR:","gitGraph TB:","gitGraph BT:"][t.pick(5)]
+    let n=t.pick(1000)
+    let config="%%{init: { 'gitGraph': {\n  'rotateCommitLabel': false\n} } }%%"
+    let a = render_git(preprocess("$config\n$header commit id: \"a#35;b$n\""))
+    let b = render_git(preprocess("---\nconfig:\n  gitGraph:\n    rotateCommitLabel: false\n---\n$header\ncommit id: \"a#35;b$n\""))
+    assert !a.is_empty() && a.contains("a#b$n") && a==b
+}
+
+test "git quoted branch retains source indentation" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(99)
+    let out=render_git(preprocess("gitGraph LR:\n commit\n branch \"Topic\n  $n\"\n commit"))
+    assert out.contains("data-id=\"Topic\n  $n\"") && out.contains(">$n</tspan>")
+}

@@ -29,3 +29,15 @@ test "branch columns survive variable width and heavy tree glyphs" (seed:u64,mut
     source.front="treeView:\n  paddingY: $width"
     assert render_treeview(source).contains("height=\"${112+8*width}\"")
 }
+
+test "tree class, note and hidden icon compose" (seed:u64,mut t:std.Tape) {
+    let cls = ["important","my-class","highlight"][t.pick(3)]
+    let out = render_treeview(preprocess("treeView-beta\ntitle Files\napp.ts icon(none) :::$cls ## entry"))
+    assert out.contains("pele-tree-file $cls") && out.contains(">entry<")
+    assert out.contains(">Files<") && !out.contains("pele-icon")
+}
+
+test "empty tree names keep the node without an empty label" {
+    let result=render_treeview(preprocess("treeView-beta\n\"\""))
+    assert result.contains("data-id=\"\"") && !result.contains("pele-label")
+}
