@@ -7,126 +7,139 @@ priv struct BlockCell {
 }
 priv struct BlockGrid {
     node: u64, depth: u64 = 0, columns: u64 = 0, cells: Vec<BlockCell> = []
+    seen: bool = false, hidden: bool = false, anonymous: bool = false, gap:f64=12.0
     cols: u64 = 0, heights: Vec<f64> = [], width: f64 = 0.0, height: f64 = 0.0
 }
 
-priv fn block_span(text: str) -> u64 {
-    let span = std.num.parse_u64(text) ?? 0
-    if span <= 100000 { span } else { 0 }
+// As in src/diagrams/block/db.ts, only the first declaration takes a cell.
+// A subsequent shape or label still updates the original declaration.
+priv fn block_insert(mut g:FlowGraph,mut grid:BlockGrid,mut v:FlowNode,span:u64) -> u64 {
+    if g.ids.lookup(v.id) is .Some(k) {
+        if !v.shape.is_empty() { g.nodes[k].shape=v.shape.clone() }
+        if v.shape=="block-group" || (!v.label.is_empty() && v.label!=v.id) { g.nodes[k].label=v.label.clone() }
+        return k
+    }
+    if g.nodes.len()>=2048 { return std.u64.MAX }
+    if v.shape.is_empty() { v.shape="rect" }
+    if v.label.is_empty() && v.shape!="block-group" { v.label=v.id.clone() }
+    let index=g.nodes.len()
+    if !v.id.is_empty() { g.ids.insert(v.id.clone(),index) }
+    g.nodes.push(v.clone())
+    grid.cells.push(BlockCell { node:index,span:std.num.max(1u64,std.num.min(1000u64,span)) })
+    index
 }
-
-priv fn block_row(mut g: FlowGraph, mut grid: BlockGrid, line: str, mut spaces: u64) -> bool {
-    let i = 0u64
-    let previous = std.u64.MAX
-    let link = FlowLink {}
-    while i < line.len() {
-        let pos = i
-        let id = flow_identifier(line,mut pos)
-        let index = std.u64.MAX
-        let fresh = !g.ids.contains(id)
-        if id == "space" {
-            if previous != std.u64.MAX { return false }
-            i = pos
-        } else {
-            let .Some(node) = flow_node(mut g,line,mut i) else { return false }
-            index = node
-            if flow_at(line,i,"<[") {
-                let end = line.find_from("]>(",i+2) ?? line.len()
-                if end == line.len() { return false }
-                let close = line.find_from(")",end+3) ?? line.len()
-                if close == line.len() { return false }
-                let dir = line[end+3..close].trim()
-                g.nodes[node].annotation = dir
-                g.nodes[node].label = flow_label(line[i+2..end]).replace("&nbsp;"," ")
-                g.nodes[node].shape = "block-arrow"
-                i = close + 1
-            }
-        }
-        flow_spaces(line,mut i)
-        let span = 1u64
-        if flow_at(line,i,":") {
-            i += 1
-            let amount = flow_identifier(line,mut i)
-            span = block_span(amount)
-            if span == 0 { return false }
-            flow_spaces(line,mut i)
-        }
-        if index == std.u64.MAX {
-            spaces += span
-            if spaces > 100000 { return false }
-            for k in 0..span { grid.cells.push(BlockCell { node: index, span: 1 }) }
-        } else if fresh { grid.cells.push(BlockCell { node: index, span: std.num.min(1000,span) }) }
-        if previous != std.u64.MAX {
-            if g.edges.len() >= 5000 { return false }
-            g.edges.push(FlowEdge { a: previous, b: index, link: link.clone() })
-            previous = std.u64.MAX
-        }
-        if i == line.len() { break }
-        if flow_at(line,i,"--") || flow_at(line,i,"-.") || flow_at(line,i,"==") || flow_at(line,i,"<--") {
-            if index == std.u64.MAX { return false }
-            let .Some(parsed) = flow_link(line,mut i) else { return false }
-            previous = index
-            link = move parsed
+priv fn block_chain(s:str,mut i:u64,mut g:FlowGraph,mut grid:BlockGrid,mut previous:u64) -> bool {
+    while block_linked(s,i) {
+        if g.edges.len()>=5000 { return false }
+        let .Some(link)=block_link(s,mut i) else { return false }
+        let .Some(node)=block_node(s,mut i) else { return false }
+        if previous!=std.u64.MAX {
+            let index=block_insert(mut g,mut grid,mut node,1)
+            if index==std.u64.MAX { return false }
+            g.edges.push(FlowEdge { a:previous,b:index,link })
+            previous=index
         }
     }
-    previous == std.u64.MAX
+    true
 }
 
-pub fn render_block(source: str) -> str {
-    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
-    let grids = Vec.new<BlockGrid>()
-    grids.push(BlockGrid { node: std.u64.MAX })
-    let stack = Vec.new<u64>()
-    stack.push(0)
-    let spaces = 0u64
-    let styles = BlockStyles {}
-    let started = false
-    for raw in source.lines() {
-        let line = raw.trim()
-        if line.is_empty() || line.starts_with("%%") { continue }
-        if !started {
-            if line != "block" && line != "block-beta" { return "" }
-            started = true
+pub fn render_block(source:str) -> str {
+    render_block_source(preprocess(source))
+}
+
+pub fn render_block_source(source:Source) -> str {
+    let opts=chart_options(source.front,"block")
+    let gap=std.num.parse_f64(opts.get("padding") ?? "12") ?? 12.0
+    if gap<0.0 || !gap.is_finite() { gap=12.0 }
+    gap=std.f64.min(gap,200.0)
+    let s=source.text
+    let i=0u64
+    if !block_header(s,mut i) { return "" }
+    let g=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),horizontal:false,reverse:false }
+    let grids=Vec.new<BlockGrid>()
+    grids.push(BlockGrid { node:std.u64.MAX,gap })
+    let stack:Vec<u64> = [0]
+    let spaces=0u64
+    let generated=0u64
+    let linked=Vec.new<u64>()
+    let styles=BlockStyles {}
+    while i<s.len() {
+        block_ws(s,mut i)
+        if i==s.len() { break }
+        let current=stack[stack.len()-1]
+        if block_keyword(s,i,"end") {
+            if current==0 || !grids[current].seen { return "" }
+            i+=3
+            generated+=1
+            if grids[current].anonymous {
+                g.nodes[grids[current].node].id="id-$generated"
+            }
+            let done=stack.pop() ?? 0
             continue
         }
-        if line.starts_with("style ") || line.starts_with("classDef ") || line.starts_with("class ") {
-            block_declare(mut styles,line)
+        grids[current].seen=true
+        if flow_at(s,i,"columns") {
+            let pos=i+7
+            block_ws(s,mut pos)
+            if pos>i+7 {
+                if block_keyword(s,pos,"auto") { i=pos+4; grids[current].columns=0; continue }
+                if block_digits(s,mut pos) is .Some(count) {
+                    if count==0 { return "" }
+                    grids[current].columns=count
+                    i=pos
+                    continue
+                }
+            }
+        }
+        if block_keyword(s,i,"space") {
+            i+=5
+            let width=1u64
+            if flow_at(s,i,":") { i+=1; width=block_digits(s,mut i) ?? std.u64.MAX }
+            if width>100000-spaces { return "" }
+            spaces+=width
+            generated+=1
+            for j in 0..width { grids[current].cells.push(BlockCell {node:std.u64.MAX,span:1}) }
             continue
         }
-        let current = stack[stack.len()-1]
-        if line == "end" {
-            if current == 0 { return "" }
-            let done = stack.pop() ?? 0
-        } else if line.starts_with("columns ") {
-            let value = line[8..].trim()
-            let columns = block_span(value)
-            if columns == 0 && value != "auto" { return "" }
-            grids[current].columns = columns
-        } else if line == "block" || line.starts_with("block:") {
-            if stack.len() > 32 || g.nodes.len() >= 2048 { return "" }
-            let pos = 6u64
-            let id = if line.len() > pos { flow_identifier(line,mut pos) } else { "id-${grids.len()}" }
-            let label = ""
-            if flow_at(line,pos,"[") {
-                let end = line.find_from("]",pos+1) ?? line.len()
-                if end == line.len() { return "" }
-                label = flow_label(line[pos+1..end])
-                pos = end+1
+        let style=block_style_command(s,mut i,mut styles)
+        if style==2 { return "" }
+        if style==1 { continue }
+        let named=flow_at(s,i,"block:")
+        let composite=named || block_header(s,mut i)
+        let node=FlowNode { id:"",shape:"",label:"" }
+        let span=1u64
+        if !composite || named {
+            if named { i+=6; block_ws(s,mut i) }
+            let .Some(info)=block_node(s,mut i) else { return "" }
+            node=move info
+            if flow_at(s,i,":") {
+                i+=1
+                let .Some(n)=block_digits(s,mut i) else { return "" }
+                span=n
+                block_ws(s,mut i)
             }
-            let span = 1u64
-            if pos < line.len() {
-                if !flow_at(line,pos,":") { return "" }
-                span = block_span(line[pos+1..].trim())
-            }
-            if span == 0 || id.is_empty() || g.ids.contains(id) { return "" }
-            let index = g.nodes.len()
-            g.ids.insert(id.clone(),index)
-            g.nodes.push(FlowNode { id, label, shape: "block-group" })
-            grids[current].cells.push(BlockCell { node: index, span: std.num.min(1000,span) })
+        }
+        let chain=block_linked(s,i)
+        if chain { span=1 }
+        let ephemeral=named && chain
+        if ephemeral { node.id=""; node.label="" }
+        if composite { node.shape="block-group" }
+        let fresh=!g.ids.contains(node.id)
+        let index=block_insert(mut g,mut grids[current],mut node,span)
+        if index==std.u64.MAX { return "" }
+        if chain {
+            let previous=if ephemeral { std.u64.MAX } else { index }
+            if !block_chain(s,mut i,mut g,mut grids[current],mut previous) { return "" }
+        }
+        if composite {
+            if stack.len()>32 || grids.len()>2048 { return "" }
+            let hidden=grids[current].hidden || !fresh
+            if ephemeral { linked.push(index) }
             stack.push(grids.len())
-            grids.push(BlockGrid { node: index, depth: stack.len()-1 })
-        } else if !block_row(mut g,mut grids[current],line,mut spaces) { return "" }
+            grids.push(BlockGrid {node:index,depth:stack.len()-1,hidden,anonymous:!named,gap})
+        }
     }
-    if stack.len() != 1 || g.nodes.is_empty() { return "" }
+    if stack.len()!=1 || !grids[0].seen { return "" }
+    for index in linked { generated+=1; g.nodes[index].id="id-$generated" }
     block_draw(g,mut grids,styles)
 }

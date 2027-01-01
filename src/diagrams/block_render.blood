@@ -22,7 +22,7 @@ priv fn block_outline(v: BlockView) -> str {
     shape.replace(line,stroke)
 }
 
-priv fn block_cluster(v: BlockView, id: str) -> str {
+priv fn block_cluster(v: BlockView, id: str, gap:f64) -> str {
     let b = v.box
     let top = b.y-b.height/2.0
     let fill = if v.style.shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
@@ -30,7 +30,7 @@ priv fn block_cluster(v: BlockView, id: str) -> str {
     let rect = card_rect(b.x-b.width/2.0,top,b.width,b.height,attrs)
     if !v.style.shape.is_empty() { rect = rect.replace("rx:var(--_r)","rx:var(--_r);${v.style.shape}") }
     let ink = if v.style.text.is_empty() { " fill=\"var(--_m)\"" } else { v.style.text.clone() }
-    let label = card_text(v.label,b.x,top+(v.head+12.0)/2.0+2.0," class=\"pele-cluster-label\"$ink")
+    let label = card_text(v.label,b.x,top+(v.head+gap)/2.0+2.0," class=\"pele-cluster-label\"$ink")
     "<g class=\"pele-cluster${v.style.classes}\" data-id=\"${esc(id)}\">$rect$label</g>"
 }
 
@@ -39,10 +39,12 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
     for node in g.nodes { views.push(block_view(node,styles)) }
     for k in 0..grids.len() {
         let i = grids.len()-1-k
+        if grids[i].hidden { continue }
         if !block_measure(mut grids[i],mut views) { return "" }
     }
     let max_depth = 0u64
     for grid in grids {
+        if grid.hidden { continue }
         block_place(grid,mut views)
         max_depth = std.num.max(max_depth,grid.depth)
     }
@@ -53,13 +55,13 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
     let nodes = ""
     for depth in 0..=max_depth {
         for grid in grids {
-            if grid.depth != depth { continue }
+            if grid.hidden || grid.depth != depth { continue }
             for cell in grid.cells {
                 if cell.node == std.u64.MAX { continue }
                 let v = views[cell.node]
                 let b = v.box
                 let id = g.nodes[cell.node].id
-                if b.kind == "block-group" { clusters.push(block_cluster(v,id)); continue }
+                if b.kind == "block-group" { clusters.push(block_cluster(v,id,grid.gap)); continue }
                 nodes.push("<g class=\"pele-node pele-shape-${esc(b.kind)}${v.style.classes}\" data-id=\"${esc(id)}\" transform=\"translate(${num(b.x)},${num(b.y)})\">")
                 nodes.push(block_outline(v))
                 nodes.push(card_text(v.label,v.dx,b.dy," class=\"pele-label\"${v.style.text}"))

@@ -49,3 +49,26 @@ test "block connectors cross the empty row to avoid occupied cells" (seed:u64,mu
     assert target.len() == 2
     assert target[1] == parts[1] && target[0] != parts[0]
 }
+
+test "block tokens keep Unicode identifiers, nested grids and edge chains across lines" (seed:u64,mut tape:std.Tape) {
+    let punctuation=["@","+++","|","🦕","地","*","]","/"]
+    let id="v${punctuation[tape.pick(punctuation.len())]}1"
+    let n=1+tape.pick(8)
+    let input="block\ncolumns $n\n$id[\"one\ntwo\"]\nspace\nB C\n$id\n-->\nB --> C"
+    let out=render_block(input)
+    assert out.split("class=\"pele-node ").len()==4
+    assert out.split("class=\"pele-edge\"").len()==3
+    assert out.contains("data-id=\"$id\"")
+    assert out.contains(">one</tspan>") && out.contains(">two</tspan>")
+    assert render_block("block\nA:0 B")==render_block("block\nA B")
+    assert render_block("block\nA --> B:2").is_empty()
+    assert render_block("block\n$id[\"open]").is_empty()
+}
+
+test "block anonymous IDs are allocated after nested bodies and space entries" {
+    let out=render_block("block\nblock\nblock\nA\nend\nspace:3\nend")
+    assert out.contains("data-id=\"id-3\"") && out.contains("data-id=\"id-1\"")
+    assert render_block("block\nblock\nend").is_empty()
+    assert render_block("block\nblock:g\nA\nend\nblock:g\nB\nend")==render_block("block\nblock:g\nA\nend")
+    assert render_block("block\nclassDef hot fill:#f96\na b\nclass a, b hot").split("fill:#f96;").len()==3
+}

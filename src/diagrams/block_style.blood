@@ -7,25 +7,44 @@ priv struct BlockPaint {
     classes: str = "", shape: str = "", line: str = "", text: str = ""
 }
 
-priv fn block_declare(mut styles: BlockStyles, line: str) {
-    let begin = (line.find(" ") ?? line.len())+1
-    if begin >= line.len() { return }
-    let fields = line[begin..].trim()
-    let split = fields.find(" ") ?? fields.len()
-    if split == fields.len() { return }
-    let ids = fields[..split].trim()
-    let body = fields[split+1..].trim()
-    if line.starts_with("classDef ") { styles.defs.insert(ids,body); return }
-    for raw in ids.split(",") {
-        let id = raw.trim()
-        if line.starts_with("class ") {
-            let key = body[..(body.find(";") ?? body.len())].trim()
-            if !key.is_empty() { styles.classes.insert(id,key) }
-        } else {
-            let prev = styles.inline.get(id) ?? ""
-            styles.inline.insert(id,"$prev;$body")
+// Class and style declarations read an ASCII word list, then the
+// remainder of the physical line. The separator may include whitespace.
+priv fn block_style_command(s:str,mut i:u64,mut styles:BlockStyles) -> u64 {
+    let name=if flow_at(s,i,"classDef") { "classDef" } else if flow_at(s,i,"style") { "style" } else if flow_at(s,i,"class") { "class" } else { return 0 }
+    let p=i+name.len()
+    block_ws(s,mut p)
+    if p==i+name.len() { return 0 }
+    let start=p
+    while p<s.len() && entity_word(s.byte(p)) { p+=1 }
+    if p==start { return 2 }
+    if name!="classDef" {
+        while flow_at(s,p,",") {
+            let q=p+1
+            block_ws(s,mut q)
+            if q==s.len() || !entity_word(s.byte(q)) { break }
+            p=q
+            while p<s.len() && entity_word(s.byte(p)) { p+=1 }
         }
     }
+    let ids=s[start..p].clone()
+    if name=="classDef" {
+        let previous=p
+        block_ws(s,mut p)
+        if p==previous || ids=="DEFAULT" { return 2 }
+    }
+    i=s.find_from("\n",p) ?? s.len()
+    let body=s[p..i].trim().clone()
+    if name=="classDef" {
+        let before=styles.defs.get(ids) ?? ""
+        styles.defs.insert(ids,"$before;$body")
+    } else if name=="class" {
+        let key=body[..(body.find(";") ?? body.len())].trim()
+        for raw in ids.split(",") {
+            let id=raw.trim()
+            if !key.is_empty() { styles.classes.insert(id,key.clone()) }
+        }
+    } else if !body.is_empty() { styles.inline.insert(ids,body) }
+    1
 }
 
 // Shape and label colours follow the same safe subset as the treemap.
