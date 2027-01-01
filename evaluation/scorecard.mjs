@@ -19,7 +19,7 @@ const panels=[
 ];
 const output=['<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="618" viewBox="0 0 1040 618" role="img" aria-labelledby="chart-title" font-family="system-ui, sans-serif">',
   '<title id="chart-title">Rendering benchmarks. Lower values are better in each panel.</title>',
-  '<style>.pele-bars rect{fill:#617fa5}.pele-bars rect:first-child{fill:#08796b}.pele-data-labels{font-weight:650;font-size:15px}.pele-axis-labels{font-size:15px}</style>',
+  '<style>.pele-bars rect{fill:#617fa5}.pele-bars rect:first-child{fill:#a62e4b}.pele-axis-labels text:nth-last-child(4){fill:#922641;font-weight:700}.pele-data-labels{font-weight:650;font-size:15px}.pele-axis-labels{font-size:15px}</style>',
   '<rect width="1040" height="618" rx="18" fill="#e9eff5"/>'];
 for (const [i,[title,unit,value]] of panels.entries()) {
   const values=names.map((k,j)=>Number(value(k,j).toFixed(i===2?0:1)));
