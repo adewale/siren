@@ -295,3 +295,30 @@ test "schema aggregation distinguishes the letter o in endpoint names" (seed:u64
     assert composed.contains("id_A${n}o_other${n}_1")
     assert composed.split("class=\"pele-marker\"").len()==3
 }
+
+test "schema ER compact tuples and separate declarations share layout" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(6)+2
+    let rows=""
+    for i in 0..n { rows.push("DECIMAL(10,2) price$i PK \"price $i\"\n") }
+    let compact=rows.replace("\n"," ")
+    let a=render_er("erDiagram\nA B { $compact}")
+    assert a.split("class=\"pele-er-name\"").len()==n+1
+    assert a==render_er("erDiagram\nA\nB {\n$rows}")
+}
+
+test "schema names concatenate unquoted tokens and retain parenthesis fragments as fields" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let a=render_class("classDiagram\nclass A $n { broken(\n +method( x ) int }\nA $n --> B")
+    let b=render_class("classDiagram\nclass A$n {\nbroken(\n+method(x) int\n}\nA$n --> B")
+    assert a==b && a.contains("broken(</text>") && a.contains("+method(x) : int")
+    assert a.split("pele-attribute").len()==2
+}
+
+test "schema config remains scoped under the front matter config key" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let source="classDiagram\nclass X$n"
+    let options="  class:\n    hideEmptyMembersBox: true"
+    let other="---\nother:\n$options\n---\n$source"
+    assert render_class(other)==render_class(source)
+    assert !render_class(other.replace("other:","config:")).contains("pele-divider")
+}

@@ -16,7 +16,7 @@ priv fn schema_paint(raw: str, er: bool) -> SchemaStyle {
         let valid = true
         for i in 0..value.len() {
             let c = value.byte(i)
-            let space = c == ' ' && key == "stroke-dasharray"
+            let space = (c == ' ' || c=='[' || c==']') && key == "stroke-dasharray"
             if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '#' || c == '.' || space) { valid = false }
         }
         // Pele splits CSS declarations on commas before resolving them.
@@ -56,8 +56,18 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
     let classes = Map.new<str,str>()
     let tips = Map.new<str,str>()
     let anchors = Map.new<str,str>()
+    let pending=""
     for row in source.lines() {
         let raw = row.trim()
+        if !pending.is_empty() {
+            pending.push("\n$row")
+            if !row.contains("\"") { continue }
+            raw=pending.trim_end(); pending=""
+        }
+        if !er && (raw.starts_with("link ") || raw.starts_with("click ") || raw.starts_with("callback ")) && raw.split("\"").len()%2==0 {
+            pending=raw.clone()
+            continue
+        }
         if raw.starts_with("%%") { continue }
         if raw.starts_with("classDef ") || raw.starts_with("style ") {
             let named = raw.starts_with("classDef ")

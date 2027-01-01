@@ -58,11 +58,12 @@ priv fn schema_vertex(mut g: FlowGraph, token: str, er: bool) -> Option<u64> {
         label="${base}&lt;$params&gt;"
         name=name[..generic].clone()
     }
+    if !er && !name.starts_with("`") { name=name.replace(" ","").replace("\t","") }
     if name.len() > 1 && ((name.starts_with("\"") && name.ends_with("\"")) || (name.starts_with("`") && name.ends_with("`"))) {
         name = name[1..name.len()-1].clone()
     } else if name.contains(" ") || name.contains("{") || name.contains("}") || name.contains(":") || name.contains("\"") {
         return .None
-    }
+    } else if !er && !name.starts_with("@note") && !schema_class_name(name) { return .None }
     if name.is_empty() { return .None }
     if g.ids.lookup(name) is .Some(index) {
         if !label.is_empty() { g.nodes[index].label = move label }
@@ -80,9 +81,11 @@ priv fn schema_vertex(mut g: FlowGraph, token: str, er: bool) -> Option<u64> {
 }
 
 priv fn schema_member(mut node: FlowNode, row: str) {
+    if node.shape=="entity" { schema_er_fields(mut node,row); return }
+    let a=row.find("(") ?? row.len()
     if node.shape == "class" && row.starts_with("<<") && row.ends_with(">>") {
         node.annotation = row.clone()
-    } else if node.shape == "class" && row.contains("(") {
+    } else if a>0 && a<row.len() && (row.find_from(")",a+1) ?? row.len())<row.len() {
         node.methods.push(row.clone())
     } else {
         node.fields.push(row.clone())
@@ -202,18 +205,29 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             continue
         }
         if open {
-            if raw == "}" { open = false }
-            else { schema_member(mut g.nodes[current],raw) }
+            if raw.ends_with("}") {
+                open=false
+                raw=raw[..raw.len()-1].trim()
+            }
+            if !raw.is_empty() { schema_member(mut g.nodes[current],raw) }
             continue
         }
-        if schema_declaration(raw) {
+        if er {
+            let dir=schema_dir(raw,true)
+            if !dir.is_empty() { raw="direction $dir" }
+        }
+        if !er && (raw.starts_with("callback ") || raw.starts_with("link ") || raw.starts_with("click ")) {
+            let quotes=raw.split("\"").len()-1
+            if quotes%2==1 { alias=raw.clone(); close="\""; continue }
+        }
+        if schema_declaration(raw) && !raw.starts_with("\"") {
             if er { return "" }
             alias=raw.clone(); close="\"]"; continue
         }
         if !er && schema_quoted_id(raw) {
             alias=raw.clone(); close="`"; continue
         }
-        if !raw.starts_with("note ") && !raw.contains("\n") { styles.push("$raw\n") }
+        if !raw.starts_with("note ") && (!raw.contains("\n") || raw.starts_with("callback ") || raw.starts_with("click ") || raw.starts_with("link ")) { styles.push("$raw\n") }
         if schema_assignment(raw,er) || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
         if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("click ") || raw.starts_with("link ") || raw.starts_with("callback ") { continue }
         if raw.starts_with("direction ") {
@@ -241,6 +255,10 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             let title = if er { raw[9..].trim() } else { raw[10..raw.len()-1].trim() }
             let bracket = title.find("[") ?? title.len()
             group_id = flow_label(title[..bracket])
+            if !er && !group_id.starts_with("`") {
+                group_id=group_id.replace(" ","").replace("\t","")
+                if title.len()==bracket { title=group_id.clone() }
+            }
             if !er && group_id.len()>1 && group_id.starts_with("`") && group_id.ends_with("`") {
                 group_id=group_id[1..group_id.len()-1].clone()
                 if bracket==title.len() { title=group_id.clone() }
@@ -287,18 +305,23 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             continue
         }
         let decl = subject.clone()
-        if !er && decl.starts_with("class ") { decl = decl[6..].trim() }
+        let explicit= !er && decl.starts_with("class ")
+        if explicit { decl = decl[6..].trim() }
         let inline=""
-        if decl.ends_with("}") {
-            let brace=schema_find(decl,'{')
-            if brace<decl.len()-1 {
-                inline=decl[brace+1..decl.len()-1].trim()
-                decl=decl[..brace].trim()
-            }
+        let brace=schema_find(decl,'{')
+        if brace<decl.len() {
+            open= !decl.ends_with("}")
+            let end=if open {decl.len()} else {decl.len()-1}
+            inline=decl[brace+1..end].trim()
+            decl=decl[..brace].trim()
         }
-        if decl.ends_with("{") {
-            open = true
-            decl = decl[..decl.len()-1].trim()
+        if er && !decl.starts_with("\"") && !decl.contains("[") && decl.contains(" ") {
+            let pieces=decl.split(" ")
+            for i in 0..pieces.len()-1 {
+                if pieces[i].is_empty() { continue }
+                let .Some(index)=schema_vertex(mut g,pieces[i],true) else {return ""}
+            }
+            decl=pieces[pieces.len()-1].clone()
         }
         let annotation = ""
         if !er && decl.contains("<<") {
@@ -309,6 +332,10 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             decl = decl.replace(annotation,"").trim()
         }
         if er && colon < line.len() { return "" }
+        if !er && !explicit && annotation.is_empty() && label.is_empty() {
+            if open || !inline.is_empty() || !schema_class_name(decl) { return "" }
+            continue
+        }
         let .Some(v) = schema_vertex(mut g,decl,er) else { return "" }
         current = v
         if !inline.is_empty() { schema_member(mut g.nodes[v],inline) }

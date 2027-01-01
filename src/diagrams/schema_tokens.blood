@@ -67,3 +67,79 @@ priv fn schema_quoted_id(raw:str) -> bool {
     let at=raw.find("`") ?? raw.len()
     at<raw.len() && (raw.find_from("`",at+1) ?? raw.len())==raw.len()
 }
+
+// The ER grammar consumes complete attribute tuples. Line breaks are
+// optional between them, and quoted names/comments may themselves contain
+// spaces. Preserve each tuple for the renderer's column pass.
+priv fn schema_er_token(raw:str,mut pos:u64,keys:bool) -> str {
+    flow_spaces(raw,mut pos)
+    let start=pos
+    if pos==raw.len() { return "" }
+    let c=raw.byte(pos)
+    if c==34 || c==96 {
+        pos+=1
+        while pos<raw.len() && raw.byte(pos)!=c { pos+=1 }
+        if pos<raw.len() { pos+=1 }
+    } else {
+        while pos<raw.len() && raw.byte(pos)>32 && raw.byte(pos)!=34 && (!keys || raw.byte(pos)!=44) { pos+=1 }
+        if pos==start { pos+=1 }
+    }
+    raw[start..pos].clone()
+}
+
+priv fn schema_er_fields(mut node:FlowNode,raw:str) {
+    let pos=0u64
+    while pos<raw.len() {
+        let start=pos
+        let kind=schema_er_token(raw,mut pos,false)
+        if kind.is_empty() { break }
+        let name=schema_er_token(raw,mut pos,false)
+        while pos<raw.len() {
+            let mark=pos
+            let token=schema_er_token(raw,mut pos,true)
+            if token.starts_with("\"") || token.is_empty() { break }
+            if token!="PK" && token!="FK" && token!="UK" && token!="," {
+                pos=mark
+                break
+            }
+        }
+        node.fields.push(raw[start..pos].trim())
+    }
+}
+
+// Pele's direction rule consumes the entire line even when preceding
+// text would otherwise be an unrecognized token.
+priv fn schema_dir(raw:str,er:bool) -> str {
+    let line=if er {std.text.ascii_lower_str(raw)} else {raw.clone()}
+    let at=line.find("direction") ?? line.len()
+    if at==line.len() || at+9==line.len() || line.byte(at+9)>32 { return "" }
+    let remaining=std.text.ascii_upper_str(line[at+9..].trim())
+    for dir in ["TB","BT","RL","LR"] {
+        if remaining.starts_with(dir) { return dir.clone() }
+    }
+    ""
+}
+
+priv fn schema_option_scope(front:str) -> str {
+    let root=std.u64.MAX
+    let config=""
+    for raw in front.lines() {
+        let line=raw.trim()
+        if line.is_empty() || line.starts_with("#") { continue }
+        let depth=raw.find(line) ?? 0
+        if depth<=root { root=std.u64.MAX }
+        if line=="config:" { root=depth }
+        else if depth>root { config.push("$raw\n") }
+    }
+    move config
+}
+
+priv fn schema_class_name(raw:str) -> bool {
+    if raw.starts_with("`") && raw.ends_with("`") { return raw.len()>2 }
+    for c in raw.chars() {
+        if c<128 {
+            if !entity_word(c.to_u8()) && c!=45 && c!=46 && c!=32 && c!=9 { return false }
+        } else if c<0xaa || c>0xffdc { return false }
+    }
+    !raw.is_empty()
+}

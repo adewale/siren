@@ -98,7 +98,7 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
 }
 
 priv fn schema_draw_graph(g:FlowGraph,er:bool,source:str,front:str) -> str {
-    let config=chart_options(front,if er { "er" } else { "class" })
+    let config=chart_options(schema_option_scope(front),if er { "er" } else { "class" })
     let hierarchy=(config.get("hierarchicalNamespaces") ?? "")!="false"
     let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
     let opt=LayerOptions { node_sep:chart_length(config,"nodeSpacing",if er { 48.0 } else { 40.0 },2000.0),

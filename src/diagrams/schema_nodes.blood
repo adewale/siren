@@ -31,16 +31,19 @@ priv fn schema_member_display(raw: str) -> (str,str) {
         mark = if text.ends_with("*") { " pele-abstract\" font-style=\"italic" } else { " pele-static\" style=\"text-decoration:underline" }
         text = text[..text.len()-1].trim()
     }
-    let p = text.find(")") ?? text.len()
-    if p < text.len() && p+1 < text.len() {
+    let open=text.find("(") ?? text.len()
+    let p=if open>0 && open<text.len() { text.find_from(")",open+1) ?? text.len() } else { text.len() }
+    if p<text.len() {
+        let prefix="${text[..open].trim()}(${text[open+1..p].trim()})"
         let rest = text[p+1..].trim()
-        if (text.byte(p+1)==36 || text.byte(p+1)==42) && (rest.starts_with("$") || rest.starts_with("*")) {
+        if p+1<text.len() && (text.byte(p+1)==36 || text.byte(p+1)==42) && (rest.starts_with("$") || rest.starts_with("*")) {
             mark = if rest.starts_with("*") { " pele-abstract\" font-style=\"italic" } else { " pele-static\" style=\"text-decoration:underline" }
             rest = rest[1..].trim()
         }
         if !rest.is_empty() && !rest.starts_with(":") {
-            return ("${schema_generic(text[..p+1].clone())} : ${schema_generic(rest)}",move mark)
+            return ("${schema_generic(prefix)} : ${schema_generic(rest)}",move mark)
         }
+        if rest.is_empty() { return (schema_generic(prefix),move mark) }
     }
     (schema_generic(text),move mark)
 }
