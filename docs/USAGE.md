@@ -1,5 +1,7 @@
 # Render a diagram
 
+Already have the npm tarball? Use the [installed CLI, Bun and agent guide](ACCESS.md) to start without the compiler.
+
 Use Blood 0.0.29 with Clang 16+ for native Linux builds. For the JavaScript module add LLD (including `wasm-ld`), Git and Node 24.4 or newer in the Node 24 series. Install [Blood v0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and put its extracted directory on PATH. The SHA-256 for `blood-0.0.29-linux-x86_64.tar.gz` is `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`. Generated files are checked in. Native builds do not require Node or a Pele checkout.
 
 ```sh
@@ -9,7 +11,7 @@ printf 'graph LR\n A --> B\n' | ./siren --detect
 ./siren --no-responsive --max-width 800 < docs/examples/review.mmd > print.svg
 ```
 
-The CLI reads one UTF-8 diagram on stdin. Both the native command and `siren-compile` accept `--no-responsive`, `--max-width PX` and `--direction-breakpoint PX`. Use `--no-responsive` to omit the responsive CSS when printing. For Gantt charts, `./siren --now 1768478400000` reproduces the test clock in epoch milliseconds. The native program without that flag, the Blood convenience method and the stream-only WASI program use the Unix epoch. The lower-level Blood method `siren.render_at(text, seconds)` takes seconds. Gantt dates use UTC in the standalone tools and local calendar time in the JS package. The JS package defaults to the current instant and accepts `now` in milliseconds or as a Date. `siren-compile` uses the current instant and has no `--now` flag. A failed render exits nonzero and emits diagnostics on stderr. Detection prints the family and Mermaid type separated by a tab. In Blood, `siren.render(text)` returns SVG or fails with `RenderError`. Use `siren.detect(text)` for the two type names.
+The native CLI reads one UTF-8 diagram on stdin. Both the native command and the npm command `siren` (also `siren-compile`) accept `--no-responsive`, `--max-width PX` and `--direction-breakpoint PX`. Use `--no-responsive` to omit the responsive CSS when printing. For Gantt charts, `./siren --now 1768478400000` reproduces the test clock in epoch milliseconds. The native program without that flag, the Blood convenience method and the stream-only WASI program use the Unix epoch. The lower-level Blood method `siren.render_at(text, seconds)` takes seconds. Gantt dates use UTC in the standalone tools and local calendar time in the JS package. The JS package defaults to the current instant and accepts `now` in milliseconds or as a Date. The installed CLI follows the JS clock. Use `TZ=UTC ./node_modules/.bin/siren --now 1768478400000` to match the native test clock. A failed render exits nonzero and emits diagnostics on stderr. Native `--detect` prints the family and Mermaid type separated by a tab. In Blood, `siren.render(text)` returns SVG or fails with `RenderError`. Use `siren.detect(text)` for the two type names.
 
 ## Choose a build
 
@@ -20,7 +22,7 @@ The private npm archive contains the JavaScript entry points, the browser WebAss
 | Native Linux CLI | `siren` and applicable notices | Build for the target with Blood and Clang. Pipe UTF-8 input to stdin. |
 | WASI preview 1 | `dist/siren.wasm` and notices | Run `npm run wasm` after the native build. This command uses stdin and stdout. |
 | Node | The installed archive | Import `@adewale/siren/node`. Keep its adjacent `siren-web.wasm` file. The declarations work without the DOM type library. |
-| Static SVG | Only the generated image | Run `siren-compile` from the installed archive during your site build. |
+| Static SVG | Only the generated image | Run `siren` or `siren-compile` from an npm script during your site build. |
 | Browser, one file | `dist/index.js` | Use `@adewale/siren` with a bundler or copy the self-contained module. |
 | Browser, streaming | `dist/browser.js` and `dist/siren-web.wasm` side by side | Import `@adewale/siren/browser`. Serve the binary as `application/wasm`. |
 | Raw WebAssembly | `@adewale/siren/factory` and the `@adewale/siren/siren.wasm` package export | Load the browser binary with your own host. It is distinct from the WASI command. |
@@ -41,7 +43,7 @@ npm pack --ignore-scripts
 
 Use `npm run build` followed by `npm run web` to include the native comparison and offline browser tests. Those tests require Chromium at `/usr/bin/chromium` or `CHROMIUM` set to its executable. Run `node evaluation/readme.mjs --write` to regenerate the themed README illustrations.
 
-Run `node tests/package.mjs` after building the web module to pack a temporary copy and install it offline in an isolated application. This runs the installed README example, compiler, Node entry points, factory and streamed browser module. It compiles strict TypeScript consumers with and without DOM types and checks notices and dependencies. Set `CHROMIUM` as above if needed.
+Run `node tests/package.mjs` after building the web module to pack a temporary copy and install it offline in an isolated application. This runs the installed README example, compiler, Node entry points, factory and streamed browser module. It compiles strict TypeScript consumers with and without DOM types and checks notices and dependencies. Set `CHROMIUM` as above if needed. With Bun on PATH, `npm run test:access` also installs the archive in a separate Bun application and exercises both command names.
 
 Install the resulting local tarball in a consumer with `npm install /path/to/adewale-siren-0.1.0-dev.0.tgz`. This package is private and unpublished. Alternatively, import `./dist/index.js` directly.
 
@@ -177,7 +179,7 @@ Ported code, diagram styling and text metrics retain the [Pele license and notic
 
 ## Static pages and streaming
 
-For a static page, compile the SVG during the site build and reference the file with an ordinary image tag. This delivers zero bytes of renderer JavaScript or WASM to the reader. The package includes the `siren-compile` executable. Without `-o` it writes SVG to stdout. It refuses to overwrite a destination and validates before creating one.
+For a static page, compile the SVG during the site build and reference the file with an ordinary image tag. This delivers zero bytes of renderer JavaScript or WASM to the reader. The package includes the `siren` executable and its `siren-compile` alias. Without `-o` it writes SVG to stdout. It refuses to overwrite a destination and validates before creating one.
 
 ```sh
 printf 'graph LR\nA-->B\n' | ./node_modules/.bin/siren-compile --no-links --no-images -o static.svg
