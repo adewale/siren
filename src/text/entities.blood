@@ -1,0 +1,81 @@
+namespace siren
+
+// Pele src/text/entities.ts, NAMED. Keep the table in name:code-point order.
+const ENTITY_CODES: str = ",amp:38,lt:60,gt:62,quot:34,apos:39,nbsp:160,shy:173,iexcl:161,cent:162,pound:163,curren:164,yen:165,sect:167,copy:169,laquo:171,not:172,reg:174,deg:176,plusmn:177,sup2:178,sup3:179,micro:181,para:182,middot:183,sup1:185,raquo:187,frac14:188,frac12:189,frac34:190,iquest:191,times:215,divide:247,ndash:8211,mdash:8212,lsquo:8216,rsquo:8217,sbquo:8218,ldquo:8220,rdquo:8221,bdquo:8222,dagger:8224,Dagger:8225,bull:8226,hellip:8230,permil:8240,prime:8242,Prime:8243,lsaquo:8249,rsaquo:8250,euro:8364,trade:8482,larr:8592,uarr:8593,rarr:8594,darr:8595,harr:8596,lArr:8656,uArr:8657,rArr:8658,dArr:8659,hArr:8660,forall:8704,part:8706,exist:8707,empty:8709,nabla:8711,isin:8712,notin:8713,ni:8715,prod:8719,sum:8721,minus:8722,radic:8730,infin:8734,and:8743,or:8744,cap:8745,cup:8746,int:8747,there4:8756,sim:8764,cong:8773,asymp:8776,ne:8800,equiv:8801,le:8804,ge:8805,sub:8834,sup:8835,sube:8838,supe:8839,oplus:8853,otimes:8855,perp:8869,sdot:8901,loz:9674,spades:9824,clubs:9827,hearts:9829,diams:9830,check:10003,cross:10007,AMP:38,LT:60,GT:62,QUOT:34,lsqb:91,rsqb:93,lcub:123,rcub:125,verbar:124,VerticalLine:124,midast:42,DiacriticalGrave:96,Hat:94,UnderBar:95,equals:61,colon:58,semi:59,num:35,percnt:37,lpar:40,rpar:41,lbrack:91,rbrack:93,lbrace:123,rbrace:125,vert:124,sol:47,bsol:92,quest:63,excl:33,ast:42,plus:43,comma:44,period:46,dollar:36,commat:64,grave:96,hat:94,lowbar:95,tilde:126,Alpha:913,Beta:914,Gamma:915,Delta:916,Epsilon:917,Zeta:918,Eta:919,Theta:920,Iota:921,Kappa:922,Lambda:923,Mu:924,Nu:925,Xi:926,Omicron:927,Pi:928,Rho:929,Sigma:931,Tau:932,Upsilon:933,Phi:934,Chi:935,Psi:936,Omega:937,alpha:945,beta:946,gamma:947,delta:948,epsilon:949,zeta:950,eta:951,theta:952,iota:953,kappa:954,lambda:955,mu:956,nu:957,xi:958,omicron:959,pi:960,rho:961,sigmaf:962,sigma:963,tau:964,upsilon:965,phi:966,chi:967,psi:968,omega:969,"
+
+priv fn entity_digit(c: u8) -> bool { c >= '0' && c <= '9' }
+priv fn entity_word(c: u8) -> bool {
+    entity_digit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'
+}
+
+priv fn entity_code(name: str, numeric: bool) -> u64 {
+    if !numeric {
+        let i = ENTITY_CODES.find(",$name:") ?? ENTITY_CODES.len()
+        if i == ENTITY_CODES.len() { return 0 }
+        let start = i + name.len() + 2
+        let end = ENTITY_CODES.find_from(",",start) ?? start
+        return std.num.parse_u64(ENTITY_CODES[start..end]) ?? 0
+    }
+    if name.starts_with("x") || name.starts_with("X") {
+        let n = 0u64
+        for i in 1..name.len() {
+            let c = name.byte(i)
+            if entity_digit(c) { n = n * 16 + c.to_u64() - 48 }
+            else if c >= 'a' && c <= 'f' { n = n * 16 + c.to_u64() - 87 }
+            else if c >= 'A' && c <= 'F' { n = n * 16 + c.to_u64() - 55 }
+            else { return 0 }
+            if n > 1114111 { return 0 }
+        }
+        return n
+    }
+    std.num.parse_u64(name) ?? 0
+}
+
+// Mermaid #name; and #123; codes decode once. Most labels also decode HTML
+// entities, but literal terminals such as "&lt;" must show what was typed.
+pub fn decode_entities(value: str, html: bool) -> str {
+    let result = ""
+    let pos = 0u64
+    let start = 0u64
+    while pos < value.len() {
+        let token = pos
+        let c = value.byte(pos)
+        pos += 1
+        if c != '#' && (!html || c != '&') { continue }
+        let numeric = c == '&' && pos < value.len() && value.byte(pos) == '#'
+        if numeric { pos += 1 }
+        let first = pos
+        let digits = true
+        while pos < value.len() && entity_word(value.byte(pos)) {
+            if !entity_digit(value.byte(pos)) { digits = false }
+            pos += 1
+        }
+        if pos == first || pos >= value.len() || value.byte(pos) != ';' { continue }
+        let name = value[first..pos]
+        let number = numeric || (c == '#' && digits)
+        let n = entity_code(name,number)
+        result.push(value[start..token])
+        if n > 0 && n < 1114112 && (n < 55296 || n > 57343) {
+            std.text.push_char(mut result,std.text.Char(n.to_u32()))
+        } else if number { result.push("&#$name;") }
+        else { result.push("&$name;") }
+        pos += 1
+        start = pos
+    }
+    result.push(value[start..])
+    move result
+}
+
+test "entities decode once and respect literal terminal text" {
+    assert decode_entities("&amp; #amp; #9829; #bogus;",false) == "&amp; & ♥ &bogus;"
+    assert decode_entities("&amp;gt; &#x41; &gt; #infin;",true) == "&gt; A > ∞"
+    assert decode_entities("#0; #55296; &#x110000;",true) == "&#0; &#55296; &#x110000;"
+}
+
+test "entities decimal and HTML numeric codes preserve Unicode scalar values" (seed: u64, mut tape: std.Tape) {
+    let n = 32 + tape.pick(50000)
+    let glyph = ""
+    std.text.push_char(mut glyph,std.text.Char(n.to_u32()))
+    assert decode_entities("#$n;",false) == glyph
+    assert decode_entities("&#$n;",true) == glyph
+}
