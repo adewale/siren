@@ -2,7 +2,7 @@
 
 The [specification](SPEC.md) governs this work. This plan supersedes the [earlier milestones](https://github.com/adewale/siren/blob/b00c499/PLAN.md). Verification, parity, upstream sync, model editing and performance are open again. Historical passes apply to their recorded builds only. Step 150 is out of scope by request.
 
-Run `npm run plan` to check dependencies and evidence. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
+Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test and verifies the published measurements. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
 
 The historical comparison targets are under 49.3 ms for portable first draw, 48.3 ms for 522 Node renders, 402 ms for Trident SVG and 10.06 s for PNG. Target at most 267 KiB compressed and under 82.2 MiB Node peak. The native target is under 8.94 ms and 2.5 MiB on the 247 shared cases. Compare equivalent work on the same host. Report misses.
 

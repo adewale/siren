@@ -22,7 +22,9 @@ for(const state of ['done','active','pending','excluded']){
   const ids=[...tasks.keys()].filter(id=>tasks.get(id).state===state);
   console.log(state,ids.length,...(process.argv.includes('--list')?ids:[]));
 }
-if(process.argv.includes('--complete') || tasks.get(180).state==='done'){
+if(process.argv.includes('--complete')){
   assert.equal(tasks.get(180).state,'done','Unfinished work');
   execFileSync('npm',['test'],{stdio:'inherit'});
+  for(const file of ['compare-replays','check-readme','network-report'])
+    execFileSync(process.execPath,['evaluation/'+file+'.mjs'],{stdio:'inherit'});
 }
