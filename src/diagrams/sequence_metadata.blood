@@ -40,14 +40,71 @@ priv fn seq_field(s:str,mut i:u64,key:bool,block:bool) -> Option<str> {
     .Some(s[start..i].trim())
 }
 
+// util/yaml.ts folds line breaks inside quoted values, never inside
+// a mapping key. Keep document separators inert while reading a value.
+priv fn seq_config_rows(body:str) -> Vec<str> {
+    let rows=Vec.new<str>()
+    let start=0u64
+    let i=0u64
+    let quote=0u8
+    let pending=""
+    while i<body.len() {
+        let c=body.byte(i)
+        if quote==0 && c==':' {
+            i+=1
+            seq_blanks(body,mut i)
+            if i<body.len() && (body.byte(i)==34 || body.byte(i)==39) {
+                quote=body.byte(i)
+                i+=1
+            }
+            continue
+        }
+        if quote!=0 && c==quote { quote=0 }
+        else if quote==34 && c==92 && i+1<body.len() && body.byte(i+1)!=10 { i+=1 }
+        if c!=10 { i+=1; continue }
+        if quote==0 {
+            pending.push(body[start..i])
+            rows.push(move pending)
+            pending=""
+            i+=1
+        } else {
+            let end=i
+            while end>start && (body.byte(end-1)==32 || body.byte(end-1)==9) { end-=1 }
+            let escaped=quote==34 && end>start && body.byte(end-1)==92
+            if escaped { end-=1 }
+            pending.push(body[start..end])
+            let breaks=0u64
+            while i<body.len() && body.byte(i)==10 {
+                i+=1
+                seq_blanks(body,mut i)
+                if breaks>0 { pending.push("\n") }
+                breaks+=1
+            }
+            if breaks==1 && !escaped { pending.push(" ") }
+        }
+        start=i
+    }
+    pending.push(body[start..])
+    rows.push(move pending)
+    move rows
+}
+
 priv fn seq_config_fields(raw:str) -> Option<Map<str,str>> {
     if raw.is_empty() { return .None }
     let result=Map.new<str,str>()
     let body=raw.trim()
     let block=body.contains("\n")
-    if block && !body.contains(":") { return .Some(move result) }
+    if block && !body.contains(":") {
+        if body.starts_with("\"") || body.starts_with("'") {
+            let i=0u64
+            if seq_field(body,mut i,false,true).is_none() { return .None }
+            let tail=body[i..].trim()
+            if !tail.is_empty() && !tail.starts_with("#") { return .None }
+        } else if body.contains("\n---\n") || body.ends_with("\n---") { return .None }
+        return .Some(move result)
+    }
     let nested=false
-    for line in body.lines() {
+    for line in seq_config_rows(body) {
         if line.trim().is_empty() || line.trim().starts_with("#") { continue }
         if block && (line.starts_with(" ") || line.starts_with("\t")) {
             if nested { continue }

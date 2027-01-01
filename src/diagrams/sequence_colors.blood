@@ -85,10 +85,20 @@ priv fn seq_color_chars(value: str) -> bool {
 priv fn seq_rect_paint(raw: str) -> (str,str) {
     let (paint,ink) = seq_paint(raw)
     if !paint.is_empty() || raw.is_empty() { return (paint,ink) }
-    let word = if raw.starts_with("rgb(") && raw.ends_with(")") { raw[4..raw.len()-1].clone() } else { raw.clone() }
+    // An incomplete CSS color still has an inert literal representation.
+    // Restrict all function syntax to color functions and allow no nested
+    // calls, declaration separators or XML delimiters in the value.
+    let word=raw.clone()
+    let open=word.find("(") ?? word.len()
+    if open<word.len() {
+        let name=std.text.ascii_lower_str(word[..open].trim())
+        if name!="rgb" && name!="rgba" && name!="hsl" && name!="hsla" { return ("","") }
+        word=word[open+1..].clone()
+    }
     for i in 0..word.len() {
-        let c = word.byte(i)
-        if !(c>='a' && c<='z') && !(c>='A' && c<='Z') { return ("","") }
+        let c=word.byte(i)
+        if !entity_word(c) && c!=' ' && c!=')' && c!=',' && c!='.' && c!='%' &&
+            c!='|' && c!='@' && c!='+' && c!='-' { return ("","") }
     }
     (raw.clone(),"")
 }

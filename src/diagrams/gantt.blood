@@ -73,8 +73,17 @@ priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
     d.row_h=d.bar_h+d.gap
     let section = ""
     let serial = 0u64
+    let carry=""
     for raw in rows.fields {
-        let row = chart_uncomment(raw.replace("\t", " "))
+        // In the lexer a keyword's one whitespace separator can itself
+        // be a newline. Its value then consumes the next physical row.
+        let item=if carry.is_empty() { raw.clone() } else { "$carry $raw" }
+        carry=""
+        if item=="tickInterval" || item=="axisFormat" || item=="dateFormat" {
+            carry=move item
+            continue
+        }
+        let row = chart_uncomment(item.replace("\t", " "))
         let space = row.find(" ") ?? row.len()
         let value = row[space..].trim()
         let remainder=if space<row.len() { row[space+1..].clone() } else { "" }
@@ -123,11 +132,13 @@ priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
             }
             _ => {}
         }
-        let colon = row.find(":") ?? row.len()
-        if colon == row.len() || colon == 0 { return false }
-        let data = row[colon + 1..].trim().split(",")
+        // Once taskTxt starts, %% is literal text up to the first colon.
+        // A bare colon emits COLON, not the required taskData token.
+        let colon = item.find(":") ?? item.len()
+        if colon+1>=item.len() || colon==0 { return false }
+        let data = item[colon + 1..].trim().split(",")
         let n = data.len()
-        let task = GanttTask { name: row[..colon].trim(), section: section.clone(), raw_end: data[n-1].trim() }
+        let task = GanttTask { name: item[..colon].trim(), section: section.clone(), raw_end: data[n-1].trim() }
         let pos = 0u64
         while pos < n {
             let flag = data[pos].trim()
@@ -151,6 +162,7 @@ priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
         }
         d.tasks.push(move task)
     }
+    if !carry.is_empty() { return false }
     if d.axis.is_empty() { d.axis=if d.date=="D" { "%d" } else { "%Y-%m-%d" } }
     true
 }

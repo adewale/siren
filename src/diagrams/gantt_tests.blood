@@ -169,3 +169,16 @@ test "gantt unresolved icons contribute no label width but retain the raw sectio
     assert out.contains("data-id=\"$rich\"")
     assert out.replace(rich,name)==plain
 }
+
+test "gantt separates task text from data at the first colon and requires a data token" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(200)
+    let header="gantt\n"
+    let task="Check %% detail $n"
+    assert render_gantt(preprocess("$header$task : 2024-02-01, 3d")).contains(">$task</text>")
+    assert render_gantt(preprocess("${header}Check$n:")).is_empty()
+    let chart="\nweekday monday\nTask : 2024-02-01, 40d"
+    let keyword=["tickInterval","axisFormat","dateFormat"][t.pick(3)]
+    let value=if keyword=="dateFormat" { "YYYY-MM-DD" } else if keyword=="axisFormat" { "%m-%d" } else { "1week" }
+    let inline=render_gantt(preprocess("$header$keyword $value$chart"))
+    assert !inline.is_empty() && inline==render_gantt(preprocess("$header$keyword\n$value$chart"))
+}

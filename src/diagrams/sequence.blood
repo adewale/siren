@@ -341,8 +341,11 @@ priv fn seq_menu(mut d:SeqDiagram,key:str,rest:str,line:str) -> bool {
 priv fn seq_statement(mut d: SeqDiagram, line: str) -> bool {
     if line.is_empty() || line.starts_with("%%") { return true }
     let sep=std.num.min(line.find(" ") ?? line.len(),line.find("\t") ?? line.len())
-    for word in ["and","else","option"] {
-        if sep>word.len() && line.starts_with(word) && !entity_word(line.byte(word.len())) { sep=word.len(); break }
+    // These lexer keywords end at a word boundary. Punctuation starts
+    // the participant ID or frame title, without a required space.
+    for word in ["participant","actor","loop","alt","opt","par","par_over","critical","break","rect","box","and","else","option"] {
+        if sep>word.len() && !entity_word(line.byte(word.len())) && line.is_char_boundary(word.len()) &&
+            std.text.eq_ignore_ascii_case(line[..word.len()],word) { sep=word.len(); break }
     }
     let key = std.text.ascii_lower_str(line[0..sep].clone())
     let rest = line[sep..line.len()].trim()
@@ -448,6 +451,19 @@ priv fn seq_parse(mut d:SeqDiagram,source:str) -> bool {
             i=source.find_from("\n",i) ?? source.len()
             continue
         }
+        // The header and frame end are individual tokens, so the next
+        // statement may start on the very same physical line.
+        if !header || !d.frames.is_empty() {
+            let word=if !header { "sequencediagram" } else { "end" }
+            let end=i+word.len()
+            if end<=source.len() && source.is_char_boundary(end) && (end==source.len() || !entity_word(source.byte(end))) &&
+                std.text.eq_ignore_ascii_case(source[i..end],word) {
+                if header && !seq_statement(mut d,word) { return false }
+                header=true
+                i=end
+                continue
+            }
+        }
         // Before splitting on comments or semicolons, consume a multiline
         // description through the first closing brace. At EOF Pele emits
         // one final empty description token, replacing an unclosed value.
@@ -504,11 +520,7 @@ priv fn seq_parse(mut d:SeqDiagram,source:str) -> bool {
         let line=source[start..i].trim()
         if comment { i=source.find_from("\n",i) ?? source.len() }
         if line.is_empty() { continue }
-        if !header {
-            if std.text.ascii_lower_str(line)!="sequencediagram" { return false }
-            header=true
-            continue
-        }
+        if !header { return false }
         while line.starts_with("/") || line.starts_with("\\") {
             if line.starts_with("//--") || line.starts_with("/|-") || line.starts_with("\\|-") || line.starts_with("\\\\--") { break }
             line=line[1..].trim()

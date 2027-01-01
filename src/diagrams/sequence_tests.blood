@@ -265,3 +265,38 @@ test "sequence monospace measures only message labels and keeps rich text advanc
     let other=preprocess("sequenceDiagram\nactor A as $wide\nnote over A: $narrow")
     assert seq_document(other,true)==seq_document(other,false)
 }
+
+test "sequence YAML folds line breaks in quoted values but rejects extra documents" (seed:u64,mut t:std.Tape) {
+    let id="A${t.pick(500)}"
+    let begin="sequenceDiagram\nparticipant $id"
+    let tail="\n$id->>B: hello"
+    let expected=render_sequence("$begin as First Last$tail")
+    assert !expected.is_empty()
+    assert expected==render_sequence("$begin@{ \"alias\" : \"First  \n   Last\" }$tail")
+    assert render_sequence("$begin@{ \"type\"\n---\nother\" }$tail").is_empty()
+    assert render_sequence("$begin@{ \"type\" : \"data\n---\nbase\" }$tail")==render_sequence("$begin$tail")
+    assert render_sequence("$begin@{ \"one\n---\ntwo\" }$tail")==render_sequence("$begin$tail")
+}
+
+test "sequence keywords end before punctuation and end returns to initial scanning" (seed:u64,mut t:std.Tape) {
+    let name=["+++ Team","| User","*John"][t.pick(3)]
+    let frame=["loop","alt","critical","opt"][t.pick(4)]
+    let begin="sequenceDiagram\nparticipant"
+    let body="{some text\nA->>B: value\nend"
+    let expected=render_sequence("$begin $name\n$frame $body\nB->>A: done")
+    let actual=render_sequence("$begin$name\n$frame$body/ B->>A: done")
+    assert !expected.is_empty() && expected==actual
+    assert render_sequence("sequenceDiagram A->B: $name")==render_sequence("sequenceDiagram\nA->B: $name")
+}
+
+test "sequence rect paints retain inert punctuation but never nested CSS calls" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(255)
+    let doc="sequenceDiagram\nrect "
+    let msg="\nA->>B: hello\nend"
+    for paint in ["rgb($n, 1|)","rg@$n, 2, 3)"] {
+        assert render_sequence("$doc$paint$msg").contains("fill:$paint;")
+    }
+    for paint in ["url(name$n)","rgb(url(name$n))","rgb(4,5,6)\""] {
+        assert !render_sequence("$doc$paint$msg").contains("fill:$paint;")
+    }
+}
