@@ -100,7 +100,7 @@ priv fn arch_leg(a: ArchPoint,b: ArchPoint) -> f64 {
     ((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)).sqrt()
 }
 
-priv fn arch_route(a: ArchPort,b: ArchPort,edge: FlowEdge,id: str,sites: Vec<ArchSite>,groups: Vec<ArchGroup>,obstacles:Vec<ArchObstacle>,mut bounds: ArchExtent) -> str {
+priv fn arch_route(a: ArchPort,b: ArchPort,edge: FlowEdge,id: str,sites: Vec<ArchSite>,groups: Vec<ArchGroup>,obstacles:ArchObstacles,mut bounds: ArchExtent) -> str {
     let link=edge.link
     let s = a.clone()
     let e = b.clone()
