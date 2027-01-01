@@ -56,6 +56,7 @@ priv fn ward_lex(s:str) -> Vec<WardToken> {
         }
         if c==';' {
             i=s.find_from("\n",i+1) ?? s.len()
+            if i==start+1 { return [] }
             tokens.push(WardToken {kind:"caption",text:s[start+1..i].trim()})
             continue
         }
@@ -97,6 +98,9 @@ priv fn ward_lex(s:str) -> Vec<WardToken> {
             let kind=s[start..i].clone()
             while i<s.len() && (s.byte(i)==' ' || s.byte(i)=='\t') { i+=1 }
             let text=""
+            if kind=="accDescr" && !flow_at(s,i,":") {
+                while i<s.len() && js_space(std.text.decode_char(s,i).c) { i+=std.text.decode_char(s,i).len }
+            }
             if kind=="accDescr" && flow_at(s,i,"{") {
                 let end=s.find_from("}",i+1) ?? s.len()
                 if end==s.len() { return [] }

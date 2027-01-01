@@ -21,7 +21,7 @@ priv fn ward_pipelines(mut m: WardMap,mut b: WardBounds) -> str {
         ward_grow(mut b,lo-15.0,y-12.0,hi-lo+30.0,24.0)
         out.push("<g class=\"pele-wardley-pipeline\" data-id=\"${ward_id(id)}\">")
         out.push(card_rect(lo-15.0,y-12.0,hi-lo+30.0,24.0," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
-        if count > 1 { out.push("<path d=\"M${num(lo)},${num(y)}H${num(hi)}\" stroke=\"var(--_l)\" stroke-dasharray=\"4 4\"/>") }
+        if (m.members.lookup(id) ?? count)>1 { out.push("<path d=\"M${num(lo)},${num(y)}H${num(hi)}\" stroke=\"var(--_l)\" stroke-dasharray=\"4 4\"/>") }
         out.push("</g>")
     }
     move out

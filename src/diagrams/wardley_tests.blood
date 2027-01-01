@@ -54,3 +54,25 @@ test "Wardley directives share front matter configuration" (seed:u64,mut t:std.T
     let b=render_wardley(preprocess("---\nconfig:\n  wardley-beta:\n    width: $width\n    showGrid: true\n    useMaxWidth: false\n---\n$chart"))
     assert a==b && a.contains("pele-wardley-grid") && !a.contains("max-width:")
 }
+
+test "Wardley repeated child names keep the last position and pipeline segment" (seed:u64,mut t:std.Tape) {
+    let n=10+t.pick(85)
+    let intro="wardley-beta\ncomponent Hub [0.4,0.8]\npipeline Hub {\n"
+    let s="${intro}component X [0.1]\ncomponent X [0.$n]\n}"
+    let .Some(m)=ward_parse(preprocess(s)) else { assert false; return }
+    let bounds=WardBounds {right:m.w,bottom:m.h}
+    let path=ward_pipelines(mut m,mut bounds)
+    assert m.nodes.len()==2 && m.nodes[0].x==m.nodes[1].x
+    assert path.contains("stroke-dasharray=\"4 4\"")
+    let single="$s\npipeline Hub {\ncomponent X [0.$n]\n}"
+    let .Some(reset)=ward_parse(preprocess(single)) else { assert false; return }
+    assert !ward_pipelines(mut reset,mut bounds).contains("stroke-dasharray")
+}
+
+test "Wardley description whitespace and link caption boundaries" (seed:u64,mut t:std.Tape) {
+    let gap=[" ","\t","\n","\n  "][t.pick(4)]
+    let s="wardley-beta\naccDescr${gap}{hello}\ncomponent A [0.9,0.5]\ncomponent B [0.2,0.8]\nA -> B;"
+    assert render_wardley(preprocess("$s ")).contains(">hello</desc>")
+    assert render_wardley(preprocess(s)).is_empty()
+    assert render_wardley(preprocess("$s note")).contains(">hello</desc>")
+}

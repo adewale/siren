@@ -15,6 +15,7 @@ priv struct WardMap {
     nodes: Vec<WardPoint>, ids: Map<str,u64>, edges: Vec<WardEdge>,
     boundaries:Vec<f64>=[], batch:Map<str,u64> = Map.new(), responsive:bool,
     pipeline_ids: Vec<str>, extras: Vec<WardPoint>,
+    members: Map<str,u64> = Map.new(),
 }
 
 priv struct WardEdge {
@@ -173,6 +174,10 @@ priv fn ward_parse(source: Source) -> Option<WardMap> {
         if batch>0 && kind!="component" && kind!="}" { return .None }
         if kind=="}" {
             if batch==0 || start==points.len() { return .None }
+            // The node table retains only the last position of an ID.
+            // Line visibility, however, counts all declarations in the
+            // latest pipeline, including repeated child names.
+            m.members.insert(pipeline.clone(),points.len()-start)
             batch=0
             pipeline=""
         } else if kind=="title" || kind=="accTitle" || kind=="accDescr" {
