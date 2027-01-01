@@ -19,7 +19,7 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "kanban" { render_kanban(source) }
         else if kind == "ishikawa" { render_ishikawa(source) }
         else if kind == "requirement" { render_requirement_source(source) }
-        else if kind == "c4" { render_c4(source.text) }
+        else if kind == "c4" { render_c4_source(source) }
         else if kind == "cynefin" { render_cynefin(source) }
         else if kind == "wardley" { render_wardley(source) }
         else if kind == "gantt" { render_gantt(source) }
