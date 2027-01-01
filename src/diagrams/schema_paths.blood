@@ -77,6 +77,13 @@ priv fn schema_er_path(d:SchemaDiagram,e:CompoundEdge) -> FlowPath {
 
 priv fn schema_paths(g:FlowGraph,d:SchemaDiagram) -> SchemaLayers {
     let result=SchemaLayers {}
+    let fills=Vec.new<FlowFill>()
+    for i in 0..d.groups {
+        if !d.er || !d.styles[i].filled { continue }
+        let c=d.nodes[i]
+        let left=c.x-c.w/2.0; let top=c.y-c.h/2.0
+        fills.push(FlowFill { left,top,right:left+c.w,bottom:top+c.h,ink:d.styles[i].edge_ink.clone() })
+    }
     for i in 0..d.edges.len() {
         let e=d.edges[i]
         let link=g.edges[i].link
@@ -105,9 +112,16 @@ priv fn schema_paths(g:FlowGraph,d:SchemaDiagram) -> SchemaLayers {
             else if note { "note-edge" } else { "relation" }
         let dash=if note { " stroke-dasharray=\"2 4\"" } else if !dashed { "" }
             else if d.er { " stroke-dasharray=\"4 3\"" } else { " stroke-dasharray=\"6 4\"" }
-        result.edges.push("<g class=\"pele-edge pele-$kind\" data-id=\"$id\"><path d=\"${path.d}\"$dash/>")
-        result.edges.push(schema_tip(first,link.tail)); result.edges.push(schema_tip(last,link.tip))
-        result.edges.push("</g>")
+        let markers=schema_tip(first,link.tail)
+        markers.push(schema_tip(last,link.tip))
+        let paint=""
+        if flow_under(path,fills,false) is .Some(ink) {
+            if ink.is_empty() {
+                let tips=markers.replace(" class=\"pele-marker\"","")
+                result.casings.push("<path d=\"${path.d}\"/>$tips")
+            } else { paint=" stroke=\"$ink\"" }
+        }
+        result.edges.push("<g class=\"pele-edge pele-$kind\" data-id=\"$id\"$paint><path d=\"${path.d}\"$dash/>$markers</g>")
         if label.width>0.0 {
             let w=label.width+8.0
             result.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")

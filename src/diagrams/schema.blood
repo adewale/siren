@@ -130,11 +130,15 @@ priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: 
         right=right[b..].trim()
     } else {
         for (start,end,kind) in [("<|","|>","triangle"), ("<",">","open"), ("*","*","compose"), ("o","o","aggregate"), ("()","()","circle")] {
-            if left.ends_with(start) && link.tail.is_empty() {
+            // Aggregation is a standalone token. An identifier ending in
+            // “o” or beginning with “o” is consumed as a word by the lexer.
+            let tail_word=kind=="aggregate" && left.len()>1 && (entity_word(left.byte(left.len()-2)) || left.byte(left.len()-2)>127)
+            let tip_word=kind=="aggregate" && right.len()>1 && entity_word(right.byte(1))
+            if left.ends_with(start) && link.tail.is_empty() && !tail_word {
                 link.tail = kind.clone()
                 left = left[..left.len()-start.len()].trim()
             }
-            if right.starts_with(end) && link.tip.is_empty() {
+            if right.starts_with(end) && link.tip.is_empty() && !tip_word {
                 link.tip = kind.clone()
                 right = right[end.len()..].trim()
             }

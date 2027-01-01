@@ -261,3 +261,37 @@ test "schema multiline identifiers and generic tag names survive layout" (seed:u
     assert image.contains("data-id=\"$name\"")
     assert image.contains("List&lt;B&gt;")
 }
+
+test "schema ER tables measure styled headers, multiline rows and quoted field names" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(5)+1
+    let rows=""
+    for i in 0..n { rows.push("string `first name$i` PK \"line<br>**bold**\"\n") }
+    let result=render_er("erDiagram\nContact {\n$rows}\n")
+    assert result.split("class=\"pele-er-comment\"").len()==n+1
+    assert result.split("first name").len()==n+1
+    assert result.split(">bold</tspan>").len()==n+1
+    assert result.contains("height=\"${42+45*n}\"")
+    let header=render_er("erDiagram\nContact:::hot\nclassDef hot font-size:24px,font-weight:bold")
+    assert header.contains("height=\"60\"")
+    assert header.contains("font-size:24px;font-weight:bold;")
+}
+
+test "schema ER casings follow edges that cross a filled group only" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let src="erDiagram\nsubgraph G$n\nB\nend\nA ||--|| B : enters"
+    assert !render_er(src).contains("pele-casings")
+    let colored=render_er("$src\nstyle G$n fill:#cde")
+    assert colored.split("pele-casings").len()==2
+    assert colored.split("class=\"pele-marker\"").len()==3
+}
+
+test "schema aggregation distinguishes the letter o in endpoint names" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let body="classDiagram\nA${n}o -- other$n"
+    let plain=render_class(body)
+    assert plain.contains("id_A${n}o_other${n}_1")
+    assert !plain.contains("class=\"pele-marker\"")
+    let composed=render_class(body.replace("--","o--o"))
+    assert composed.contains("id_A${n}o_other${n}_1")
+    assert composed.split("class=\"pele-marker\"").len()==3
+}

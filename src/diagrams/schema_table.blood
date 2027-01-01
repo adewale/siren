@@ -1,0 +1,127 @@
+namespace siren
+
+// Port of the entity table in diagrams/er/render.ts. Lay out all four
+// cells together so omitted key/comment columns consume no space.
+priv struct SchemaTable {
+    title:FlowLabel=FlowLabel {size:16.0}, rows:Vec<SchemaRow>=[]
+    cols:Vec<f64>=[], head:f64=0.0, size:f64=14.0, key:f64=12.0
+}
+priv struct SchemaRow { cells:Vec<FlowLabel>=[], h:f64 }
+
+priv fn schema_cells(raw:str) -> Vec<str> {
+    let cells=Vec.filled<str>(4,"")
+    let i=0u64
+    for k in 0..2 {
+        flow_spaces(raw,mut i)
+        if i>=raw.len() { break }
+        let start=i
+        if raw.byte(i)==96 {
+            i+=1
+            let end=raw.find_from("`",i) ?? raw.len()
+            cells[k]=raw[i..end].clone()
+            i=if end==raw.len() { end } else { end+1 }
+        } else {
+            while i<raw.len() && raw.byte(i)>32 && raw.byte(i)!=34 { i+=1 }
+            cells[k]=raw[start..i].clone()
+        }
+    }
+    let quote=raw.find_from("\"",i) ?? raw.len()
+    if quote<raw.len() { cells[3]=flow_label(raw[quote..]) }
+    for key in raw[i..quote].clone().replace(","," ").replace("\t"," ").split(" ") {
+        if key.is_empty() { continue }
+        if !cells[2].is_empty() { cells[2].push(", ") }
+        cells[2].push(key)
+    }
+    for k in [0u64,1u64,3u64] {
+        if !cells[k].contains("~") { continue }
+        let text=schema_generic(cells[k])
+        if text!=cells[k] { cells[k]=text.replace("<","&lt;").replace(">","&gt;") }
+    }
+    move cells
+}
+
+priv fn schema_table(n:FlowNode,style:SchemaStyle,mut table:SchemaTable) -> FlowBox {
+    if style.custom { table.size=style.size; table.key=style.size }
+    let title=schema_label(n.label,style.size,240.0,style.base,true)
+    let width=std.f64.max(96.0,title.width+36.0)
+    let height=std.f64.max(title.h,(style.size*1.5).round())+if n.fields.is_empty() {24.0} else {18.0}
+    table.head=height
+    table.title=move title
+    let widths=Vec.filled<f64>(4,0.0)
+    for raw in n.fields {
+        let cells=schema_cells(raw)
+        let row=SchemaRow {h:(table.size*1.5).round()}
+        for k in 0..4 {
+            let size=if k==2 {table.key} else {table.size}
+            let label=schema_label(cells[k],size,if k==3 {260.0} else {1000000.0},style.base,k!=2)
+            widths[k]=std.f64.max(widths[k],label.width)
+            row.h=std.f64.max(row.h,label.h)
+            row.cells.push(move label)
+        }
+        row.h+=9.0
+        height+=row.h
+        table.rows.push(move row)
+    }
+    let inner:f64=0.0; let count=0u64
+    for w in widths {
+        if w==0.0 { continue }
+        inner+=w+(if count==0 {0.0} else {16.0})
+        count+=1
+    }
+    width=std.f64.max(width,inner+24.0)
+    let spare=if count==0 {0.0} else {(width-inner-24.0)/count.to_f64()}
+    let x:f64=12.0
+    for w in widths {
+        table.cols.push(x)
+        if w>0.0 { x+=w+spare+16.0 }
+    }
+    FlowBox {kind:"entity",width,height}
+}
+
+priv fn schema_cell_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
+    if label.lines.is_empty() { return "" }
+    let center=y-label.size*0.35-label.step/2.0+label.h/2.0
+    flow_label_svg(label,x,center,attrs).replace(" text-anchor=\"middle\"","")
+}
+
+priv fn schema_er_svg(n:FlowNode,box:FlowBox,style:SchemaStyle,table:SchemaTable,mut out:str) {
+    let top= -box.height/2.0
+    let left= -box.width/2.0
+    let x=num(left); let w=num(box.width)
+    let shape="x=\"$x\" y=\"${num(top)}\" width=\"$w\" height=\"${num(box.height)}\""
+    let paint="${style.ink}${style.text}"
+    let muted=if style.ink.is_empty() {" fill=\"var(--_m)\"${style.text}"} else {paint.clone()}
+    let mid=if table.rows.is_empty() {0.0} else {top+table.head/2.0}
+    out.push("<g class=\"pele-node pele-entity${style.classes}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    out.push("<rect $shape fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>")
+    let cells=""
+    if !table.rows.is_empty() {
+        let stroke=if style.stroke.is_empty() {"var(--_b)"} else {style.stroke.clone()}
+        let line=(table.size*1.5).round()
+        let y=top+table.head
+        out.push("<g class=\"pele-er-stripes\"${style.stripes}>")
+        for i in 0..table.rows.len() {
+            let row=table.rows[i]
+            if i%2==0 {
+                let span="x=\"$x\" width=\"$w\" y=\"${num(y)}\""
+                if i+1==table.rows.len() {
+                    out.push("<rect $span height=\"${num(row.h)}\" style=\"rx:var(--_r)\"/><rect $span height=\"${num(row.h/2.0)}\"/>")
+                } else { out.push("<rect $span height=\"${num(row.h)}\"/>") }
+            }
+            let baseline=y+4.5+line/2.0+table.size*0.35
+            let types=["type","name","keys","comment"]
+            for k in 0..4 {
+                let color=if k==1 {paint.clone()} else {muted.clone()}
+                let size=if k==2 {" font-size=\"${num(table.key)}\""} else {""}
+                let attrs=" class=\"pele-er-${types[k]}\"$size$color"
+                cells.push(schema_cell_svg(row.cells[k],left+table.cols[k],baseline,attrs))
+            }
+            y+=row.h
+        }
+        out.push("</g><path class=\"pele-er-divider\" d=\"M$x,${num(top+table.head)}H${num(left+box.width)}\" stroke=\"$stroke\"/>")
+        out.push("<rect $shape fill=\"none\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.line}\"/>")
+    }
+    out.push(flow_label_svg(table.title,0.0,mid," class=\"pele-label\"$paint"))
+    if !table.rows.is_empty() { out.push("<g class=\"pele-er-attributes\" font-size=\"${num(table.size)}\">$cells</g>") }
+    out.push("</g>")
+}

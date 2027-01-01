@@ -3,7 +3,7 @@ namespace siren
 // A marker's local origin is where the relationship meets the box. Positive
 // 'back' runs toward the other endpoint and 'side' runs across the stroke.
 priv struct SchemaEnd { horizontal: bool, along: f64, cross: f64, d: f64 }
-priv struct SchemaLayers { edges: str = "", labels: str = "", cards: str = "" }
+priv struct SchemaLayers { casings:str="", edges: str = "", labels: str = "", cards: str = "" }
 
 priv fn schema_point(p: SchemaEnd, back: f64, side: f64) -> str {
     flow_point(p.horizontal,p.along-p.d*back,p.cross+side*(if p.horizontal { p.d } else { -p.d }))

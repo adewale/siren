@@ -4,6 +4,7 @@ namespace siren
 // compartments, while entity rows share column widths including optional keys
 // and comments. Only the final viewport extent is rounded up.
 priv struct SchemaStyle {
+    size:f64=16.0,base:u32=0,custom:bool=false,filled:bool=false,edge_ink:str=""
     anchor: str = "", tooltip: str = "", classes: str = "", shape: str = "", line: str = "", stroke: str = ""
     ink: str = "", text: str = "", stripes: str = " fill=\"var(--_bg)\""
 }
@@ -49,7 +50,7 @@ priv fn schema_section(count: u64) -> f64 {
 }
 
 priv fn schema_label(raw:str,size:f64,wrap:f64,base:u32,markdown:bool) -> FlowLabel {
-    let text=seq_icons(raw)
+    let text=seq_icons(raw).replace("<br>","\n").replace("<br/>","\n").replace("<br />","\n")
     let kind=if markdown {"markdown"} else {"text"}
     let label=flow_typed_label(text,size,wrap,base,kind)
     if text.contains("&") || text.contains("#") {
@@ -121,110 +122,6 @@ priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out:
         out.push("</g>")
     }
     if !style.anchor.is_empty() { out.push("</a>") }
-    out.push("</g>")
-}
-
-priv fn schema_cells(raw: str) -> Vec<str> {
-    let quote = raw.find("\"") ?? raw.len()
-    let cells = Vec.filled<str>(4,"")
-    if quote < raw.len() { cells[3] = flow_label(raw[quote..]) }
-    let i = 0u64
-    for word in raw[..quote].clone().replace("\t"," ").split(" ") {
-        if word.is_empty() { continue }
-        if i < 2 { cells[i] = schema_generic(word); i += 1 }
-        else {
-            for key in word.split(",") {
-                if key.is_empty() { continue }
-                if !cells[2].is_empty() { cells[2].push(", ") }
-                cells[2].push(key)
-            }
-        }
-    }
-    move cells
-}
-
-priv fn schema_table(n: FlowNode) -> (FlowBox,Vec<f64>) {
-    let measured = measure(n.label,16.0,false)
-    if n.label.contains("*") || n.label.contains(" _") {
-        let (label,text) = flow_marked_text("`${n.label}`")
-        measured = label.width
-    }
-    let width = std.f64.max(96.0,measured+36.0)
-    let height = if n.fields.is_empty() { 48.0 } else { 42.0+30.0*n.fields.len().to_f64() }
-    let columns = Vec.filled<f64>(4,0.0)
-    for row in n.fields {
-        let cells = schema_cells(row)
-        for k in 0..4 {
-            let w = measure(cells[k],if k == 2 { 12.0 } else { 14.0 },false)
-            if w > columns[k] { columns[k] = w }
-        }
-    }
-    let used: f64 = 0.0
-    let count = 0u64
-    for w in columns {
-        if w > 0.0 {
-            if count > 0 { used += 16.0 }
-            used += w
-            count += 1
-        }
-    }
-    width = std.f64.max(width,used+24.0)
-    let spare = if count > 0 { (width-used-24.0)/count.to_f64() } else { 0.0 }
-    let pos = 12.0-width/2.0
-    for k in 0..4 {
-        let w = columns[k]
-        columns[k] = pos
-        if w > 0.0 { pos += w+16.0+spare }
-    }
-    (FlowBox { kind: "entity", width, height },move columns)
-}
-
-priv fn schema_er_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out: str) {
-    let (model,cols) = schema_table(n)
-    let top = -box.height/2.0
-    let x = num(-box.width/2.0)
-    let w = num(box.width)
-    let shape = "x=\"$x\" y=\"${num(top)}\" width=\"$w\" height=\"${num(box.height)}\""
-    let paint = "${style.ink}${style.text}"
-    let muted = if style.ink.is_empty() { " fill=\"var(--_m)\"${style.text}" } else { paint.clone() }
-    let mid = if n.fields.is_empty() { 0.0 } else { top+21.0 }
-    out.push("<g class=\"pele-node pele-entity${style.classes}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
-    out.push("<rect $shape fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>")
-    if !n.fields.is_empty() {
-        let stroke = if style.stroke.is_empty() { "var(--_b)" } else { style.stroke.clone() }
-        out.push("<g class=\"pele-er-stripes\"${style.stripes}>")
-        for i in 0..n.fields.len() {
-            if i%2 != 0 { continue }
-            let span = "x=\"$x\" width=\"$w\" y=\"${num(top+42.0+30.0*i.to_f64())}\""
-            if i+1 == n.fields.len() {
-                out.push("<rect $span height=\"30\" style=\"rx:var(--_r)\"/><rect $span height=\"15\"/>")
-            } else { out.push("<rect $span height=\"30\"/>") }
-        }
-        out.push("</g><path class=\"pele-er-divider\" d=\"M$x,${num(top+42.0)}H${num(box.width/2.0)}\" stroke=\"$stroke\"/>")
-        out.push("<rect $shape fill=\"none\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.line}\"/>")
-    }
-    if n.label.contains("*") || (n.label.contains("_") && n.label.contains(" _")) {
-        let (label,text) = flow_marked_text("`${n.label}`")
-        out.push(text.replace("y=\"5.6\"","y=\"${num(mid+5.6)}\""))
-    } else {
-        out.push("<text class=\"pele-label\"$paint x=\"0\" y=\"${num(mid+5.6)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
-    }
-    if !n.fields.is_empty() {
-        out.push("<g class=\"pele-er-attributes\" font-size=\"14\">")
-        let baseline = top+61.9
-        for row in n.fields {
-            let cells = schema_cells(row)
-            let types = ["type","name","keys","comment"]
-            for k in 0..4 {
-                if cells[k].is_empty() { continue }
-                let color = if k == 1 { paint.clone() } else { muted.clone() }
-                let size = if k == 2 { " font-size=\"12\"" } else { "" }
-                out.push("<text class=\"pele-er-${types[k]}\"$size$color x=\"${num(cols[k])}\" y=\"${num(baseline)}\">${esc(cells[k])}</text>")
-            }
-            baseline += 30.0
-        }
-        out.push("</g>")
-    }
     out.push("</g>")
 }
 

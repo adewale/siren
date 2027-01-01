@@ -50,8 +50,8 @@ priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut
     move result
 }
 
-priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram,source:str) -> str {
-    let styles=schema_styles(g,source,d.er)
+priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
+    let styles=d.styles
     let title=card_lines(g.title,16.0,true,4000.0)
     if d.er {
         let inner=std.f64.max(d.w,title.width)
@@ -75,6 +75,9 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram,source:str) -> str {
         for i in 0..d.groups { body.push(schema_cluster(g.nodes[i],d,i,styles[i],mut titles)) }
         body.push("</g>")
     }
+    if !layers.casings.is_empty() {
+        body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">${layers.casings}</g>")
+    }
     if !layers.edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
     if !titles.is_empty() { body.push("<g class=\"pele-cluster-titles\">$titles</g>") }
     if !layers.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${layers.labels}</g>") }
@@ -82,7 +85,7 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram,source:str) -> str {
     body.push("<g class=\"pele-nodes\">")
     for i in d.groups..g.nodes.len() {
         let node=g.nodes[i]; let box=d.boxes[i]
-        if d.er { schema_er_svg(node,box,styles[i],mut body) }
+        if d.er { schema_er_svg(node,box,styles[i],d.tables[i],mut body) }
         else if node.shape=="class" { schema_class_svg(node,box,styles[i],mut body) }
         else if node.shape=="note" { schema_note_svg(node,box,mut body) }
         else {
@@ -102,6 +105,7 @@ priv fn schema_draw_graph(g:FlowGraph,er:bool,source:str,front:str) -> str {
         edge_sep:if er { 20.0 } else { 16.0 },port_sep:if er { 24.0 } else { 20.0 },head_room:0.0,apart: !er }
     let d=SchemaDiagram { er,dir,opt }
     let .Some(graph)=schema_graph(g,mut d,hierarchy) else { return "" }
+    d.styles=schema_styles(graph,source,er)
     schema_build(graph,mut d,config)
     let .Some(extent)=compound_layout(mut d.nodes,mut d.edges,d.dir,d.opt) else { return "" }
     let (w,h)=extent
@@ -109,5 +113,5 @@ priv fn schema_draw_graph(g:FlowGraph,er:bool,source:str,front:str) -> str {
     for i in 0..d.groups { d.boxes[i].width=d.nodes[i].w; d.boxes[i].height=d.nodes[i].h }
     schema_ports(mut d)
     if er { schema_er_loops(mut d) } else { schema_cardinalities(graph,mut d) }
-    schema_output(graph,mut d,source)
+    schema_output(graph,mut d)
 }

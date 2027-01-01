@@ -6,6 +6,7 @@ namespace siren
 // refer to a subgraph declared later and still determine the edge ID.
 priv struct SchemaDiagram {
     er:bool,dir:str,opt:LayerOptions
+    styles:Vec<SchemaStyle>=[],tables:Vec<SchemaTable>=[]
     nodes:Vec<CompoundNode> = [],edges:Vec<CompoundEdge> = []
     boxes:Vec<FlowBox> = [],labels:Vec<FlowLabel> = []
     groups:u64=0,loops:Vec<SchemaLoop> = [],below:Vec<bool> = []
@@ -148,6 +149,7 @@ priv fn schema_build(g:FlowGraph,mut d:SchemaDiagram,config:Map<str,str>) {
     for i in 0..n {
         let v=g.nodes[i]
         let c=d.nodes[i].clone()
+        if d.er { d.tables.push(SchemaTable {}) }
         let box=FlowBox { kind:v.shape.clone(),width:0.0,height:0.0 }
         if i<d.groups {
             let title=schema_label(v.label,16.0,4000.0,0,d.er)
@@ -173,8 +175,7 @@ priv fn schema_build(g:FlowGraph,mut d:SchemaDiagram,config:Map<str,str>) {
                 }
             }
         } else if v.shape=="entity" {
-            let (table,cols)=schema_table(v)
-            box=move table
+            box=schema_table(v,d.styles[i],mut d.tables[i])
         } else if v.shape=="note" { box=schema_note_box(v) }
         else { box.width=std.f64.max(measure(v.label,14.0,false),12.0)+4.0; box.height=21.0 }
         let extra=0.0
