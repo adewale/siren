@@ -51,10 +51,10 @@ priv fn flow_capture(g:FlowGraph,s:FlowScene) -> FlowCaptions {
     move labels
 }
 
-priv fn flow_attempt(move g:FlowGraph,place:bool) -> FlowChoice {
+priv fn flow_attempt(move g:FlowGraph,place:bool,work:Option<RenderWork> = .None) -> FlowChoice {
     if place {
         if flow_scene(g) is .Some(s) {
-            if flow_positioned(g,mut s) is .Some(frame) {
+            if flow_positioned(g,mut s,work) is .Some(frame) {
                 let captions=flow_capture(g,s)
                 if flow_marker_reach(g,s) is .Some(reach) {
                     let width=frame.width.to_f64()
@@ -65,7 +65,8 @@ priv fn flow_attempt(move g:FlowGraph,place:bool) -> FlowChoice {
         }
     }
     // Do not rebuild a failed compound scene. That would measure it twice.
-    let svg=if place { flow_draw_fallback(mut g) } else { flow_draw(mut g) }
+    if work_failed(work) { return FlowChoice {width:0.0} }
+    let svg=if place { flow_draw_fallback(mut g,work) } else { flow_draw(mut g,work) }
     FlowChoice {width:flow_width(svg),drawn:move svg}
 }
 

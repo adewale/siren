@@ -129,7 +129,7 @@ priv fn flow_loop_top(s:FlowScene) -> f64 {
 // Retry a bounded number of local fan permutations on compact graphs,
 // accepting only a crossing-free result and restoring original edge IDs
 // and drawing order before exposing any candidate to the renderer.
-priv fn flow_unwind_fans(mut s:FlowScene,dir:str,opt:LayerOptions) -> Option<(f64,f64)> {
+priv fn flow_unwind_fans(mut s:FlowScene,dir:str,opt:LayerOptions,work:Option<RenderWork> = .None) -> Option<(f64,f64)> {
     if s.edges.len()<3 || s.edges.len()>128 || s.nodes.len()>128 { return .None }
     let vertical=compound_vertical(dir)
     let fan=layer_lists(s.nodes.len())
@@ -157,7 +157,10 @@ priv fn flow_unwind_fans(mut s:FlowScene,dir:str,opt:LayerOptions) -> Option<(f6
             let edges=s.edges.clone()
             let prior=edges[a].clone()
             edges[a]=edges[b].clone(); edges[b]=move prior
-            let .Some(size)=compound_layout(mut nodes,mut edges,dir,opt) else { continue }
+            let .Some(size)=compound_layout(mut nodes,mut edges,dir,opt,work) else {
+                if work_failed(work) { return .None }
+                continue
+            }
             if compound_crossings(nodes,edges,opt)>0 { continue }
             let routed=edges[a].clone()
             edges[a]=edges[b].clone(); edges[b]=move routed

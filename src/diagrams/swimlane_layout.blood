@@ -67,7 +67,7 @@ priv fn swim_routes(g:SwimGraph,p:SwimPlace,nodes:Vec<CompoundNode>,mut edges:Ve
     }
 }
 
-priv fn swim_round(g:SwimGraph,mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,plain:Vec<bool>,margins:Vec<bool>) -> SwimPlace {
+priv fn swim_round(g:SwimGraph,mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,plain:Vec<bool>,margins:Vec<bool>,work:Option<RenderWork> = .None) -> SwimPlace {
     let p=swim_place(g,plain,margins)
     swim_align(g,mut p,nodes)
     swim_bands(g,mut p,plain)
@@ -76,16 +76,19 @@ priv fn swim_round(g:SwimGraph,mut nodes:Vec<CompoundNode>,mut edges:Vec<Compoun
     let points=0u64
     for e in edges { points+=e.route.len()/3 }
     p.work=g.edges.len()*(g.real.len()+edges.len()+points)
-    if p.work<=2000000 { swim_handoffs(g,mut p,mut edges) }
+    if p.work<=2000000 && work_routing(work,p.work) { swim_handoffs(g,mut p,mut edges) }
     move p
 }
 
-priv fn swim_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,dir:str,opt:LayerOptions,tight:bool) -> Option<(f64,f64)> {
+priv fn swim_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,dir:str,opt:LayerOptions,tight:bool,work:Option<RenderWork> = .None) -> Option<(f64,f64)> {
     if nodes.is_empty() { return .Some((0.0,0.0)) }
+    if !work_layout(work,nodes.len()) || !work_routing(work,edges.len()) { return .None }
     let .Some(g)=swim_graph(nodes,edges,dir,opt,tight) else { return .None }
     let plain=Vec.filled<bool>(g.edges.len(),false)
     let margins=Vec.filled<bool>(g.lanes.len(),false)
-    let p=swim_round(g,mut nodes,mut edges,plain,margins)
+    if !work_layout(work,nodes.len()+edges.len()) { return .None }
+    let p=swim_round(g,mut nodes,mut edges,plain,margins,work)
+    if work_failed(work) { return .None }
     for round in 0..3 {
         if p.work>250000 { break }
         let changed=false
@@ -97,13 +100,17 @@ priv fn swim_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,dir:
             if p.used[k]!=margins[k] { changed=true; margins[k]=p.used[k] }
         }
         if !changed { break }
-        p=swim_round(g,mut nodes,mut edges,plain,margins)
+        if !work_layout(work,nodes.len()+edges.len()) { return .None }
+        p=swim_round(g,mut nodes,mut edges,plain,margins,work)
+        if work_failed(work) { return .None }
     }
     for k in 0..plain.len() {
         if plain[k] && !p.routed[k] {
             plain=Vec.filled<bool>(g.edges.len(),false)
             margins=Vec.filled<bool>(g.lanes.len(),false)
-            p=swim_round(g,mut nodes,mut edges,plain,margins)
+            if !work_layout(work,nodes.len()+edges.len()) { return .None }
+            p=swim_round(g,mut nodes,mut edges,plain,margins,work)
+            if work_failed(work) { return .None }
             break
         }
     }
