@@ -41,3 +41,13 @@ test "agentflow unterminated declarations are rejected" (seed: u64, mut t: std.T
     assert render_agentflow("${header}a[Pending\nend").is_empty()
     assert render_agentflow("${header}a@{ shape: tool\nend").is_empty()
 }
+
+test "agentflow multiline labels and metadata retain punctuation" (seed:u64,mut t:std.Tape) {
+    let id=["node*name","node+task","a:b","node?","node.path"][t.pick(5)]
+    let n=t.pick(1000)
+    let split="agentflow-beta LR\n$id[\"Line$n\nTwo\"]@{\n shape: tool\n} --> Next"
+    let single="agentflow-beta LR\n$id[\"Line$n<br/>Two\"]@{ shape: tool } --> Next"
+    let drawing=render_agentflow(split)
+    assert !drawing.is_empty() && drawing==render_agentflow(single)
+    assert drawing.contains("data-id=\"$id\"") && drawing.contains(">Two</tspan>")
+}

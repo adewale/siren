@@ -58,9 +58,50 @@ priv fn agent_field(s: str, mut i: u64, closing: str) -> Option<str> {
     .None
 }
 
+// Agentflow's NODE_STRING alphabet is broader than a flowchart name.
+// A double quote starts a string only inside a label or mapping.
+priv fn agent_identifier(s:str,mut pos:u64) -> str {
+    let first = pos
+    while pos<s.len() {
+        let c=s.byte(pos)
+        if c=='-' && (flow_at(s,pos,"--") || flow_at(s,pos,"-.") || flow_at(s,pos,"->")) { break }
+        if c=='%' && flow_at(s,pos,"%%") { break }
+        if !(entity_word(c) || c>=128 || c=='-' || c=='/' || c=='.' || c==':' ||
+             c=='!' || c=='"' || c=='#' || c=='$' || c=='%' || c=='&' ||
+             c=='\'' || c=='*' || c=='+' || c==96 || c=='?' || c=='\\') { break }
+        pos+=1
+    }
+    s[first..pos].clone()
+}
+
+// Read through line breaks inside a label or metadata mapping. Unterminated
+// fields are left for agent_field to diagnose, never emitted piecemeal.
+priv fn agent_rows(source:str) -> Vec<str> {
+    let rows=Vec.new<str>()
+    let start=0u64
+    let end=0u8
+    let quoted=false
+    let i=0u64
+    while i<source.len() {
+        let c=source.byte(i)
+        if end!=0 {
+            if c=='"' { quoted = !quoted }
+            else if !quoted && c==end { end=0 }
+        } else if c=='[' { end=']' }
+        else if c=='{' && i>0 && source.byte(i-1)=='@' { end='}' }
+        else if c=='\n' || c==';' {
+            rows.push(source[start..i].clone())
+            start=i+1
+        }
+        i+=1
+    }
+    if start<source.len() { rows.push(source[start..].clone()) }
+    move rows
+}
+
 priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bool) -> Option<u64> {
     flow_spaces(s,mut i)
-    let id = flow_identifier(s,mut i)
+    let id = agent_identifier(s,mut i)
     if id.is_empty() { return .None }
     let index = g.ids.lookup(id) ?? g.nodes.len()
     if index >= 2048 { return .None }
@@ -77,7 +118,7 @@ priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bo
     if flow_at(s,i,"[") {
         i += 1
         let .Some(raw) = agent_field(s,mut i,"]") else { return .None }
-        g.nodes[index].name = flow_label(raw)
+        g.nodes[index].name = decode_entities(flow_label(raw),true)
         flow_spaces(s,mut i)
     }
     if flow_at(s,i,"@{") {
@@ -103,7 +144,7 @@ priv fn agent_length(opts: Map<str,str>, key: str, fallback: f64) -> f64 {
 }
 
 priv fn agent_parse(source: Source) -> Option<AgentGraph> {
-    let lines = source.text.lines()
+    let lines = agent_rows(source.text)
     if lines.is_empty() || !chart_keyword(lines[0],"agentflow-beta") { return .None }
     let dir = chart_uncomment(lines[0][14..])
     if dir != "TB" && dir != "TD" && dir != "BT" && dir != "LR" && dir != "RL" && !dir.is_empty() { return .None }
