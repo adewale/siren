@@ -1,0 +1,559 @@
+{
+  "before": "b00c4998fba8e1cf45715f51497fd342b9f9207e",
+  "revision": "0711abfa2145df35a96c5cb02c936ec080789085",
+  "module": "3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8",
+  "decisions": 113532,
+  "exact": 65548,
+  "rejections": 46728,
+  "different": 1256,
+  "unique": 18675,
+  "uniqueChanged": 232,
+  "hosts": {
+    "node": {
+      "total": 19936,
+      "exact": 11260,
+      "bothRejected": 8432,
+      "changed": 244
+    },
+    "chromium": {
+      "total": 19936,
+      "exact": 11413,
+      "bothRejected": 8432,
+      "changed": 91
+    },
+    "parsed": {
+      "total": 13915,
+      "exact": 9137,
+      "bothRejected": 4589,
+      "changed": 189
+    },
+    "native": {
+      "total": 19915,
+      "exact": 11246,
+      "bothRejected": 8425,
+      "changed": 244
+    },
+    "factory": {
+      "total": 19915,
+      "exact": 11246,
+      "bothRejected": 8425,
+      "changed": 244
+    },
+    "wasi": {
+      "total": 19915,
+      "exact": 11246,
+      "bothRejected": 8425,
+      "changed": 244
+    }
+  },
+  "weighted": {
+    "total": 5790,
+    "drawn": 5634,
+    "exact": 5522,
+    "accepted": 5634,
+    "rejectionAgreement": 156,
+    "mismatchedDecisions": 0
+  },
+  "distinct": {
+    "total": 4585,
+    "drawn": 4447,
+    "exact": 4346,
+    "accepted": 4447,
+    "rejectionAgreement": 138,
+    "mismatchedDecisions": 0
+  },
+  "deltaHash": "dfdde4569b22b6581d467c5088eece8feb49d63b1aedb66e602df61b106d9e56",
+  "observations": 208,
+  "changedPrior": 18,
+  "records": 35,
+  "changes": [
+    {
+      "group": "documentation",
+      "id": "sankey-0-c6739c6a8302",
+      "source": "c6739c6a83029fbe481d653c74d1e302c8226bc89edcbebec88062125baa78d3",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "trident",
+      "id": "docs/syntax/all-examples.md:1851",
+      "source": "6b1b4fd79c097e333d4f408b8d264b7d098ffe388f641f6ba9b4d9c8d88b0e2f",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "trident",
+      "id": "docs/syntax/all-examples.md:1866",
+      "source": "6b1b4fd79c097e333d4f408b8d264b7d098ffe388f641f6ba9b4d9c8d88b0e2f",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "trident",
+      "id": "docs/syntax/all-examples.md:1917",
+      "source": "cf7b4020847c79750bd2f9d8cb9630f5c7f605fd207366c93d389f70701eeb4f",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "trident",
+      "id": "docs/syntax/all-examples.md:1998",
+      "source": "cf7b4020847c79750bd2f9d8cb9630f5c7f605fd207366c93d389f70701eeb4f",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "trident",
+      "id": "docs/syntax/sankey.md:17",
+      "source": "c6739c6a83029fbe481d653c74d1e302c8226bc89edcbebec88062125baa78d3",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "trident",
+      "id": "docs/syntax/sankey.md:95",
+      "source": "c6739c6a83029fbe481d653c74d1e302c8226bc89edcbebec88062125baa78d3",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "architecture/nightly-check/layout-bends-follow-written-sides.mmd",
+      "source": "c2a8d7a2404ddb2e392748295e7c859cf2489c2b01a0dac79bfcb8e7d8cb3762",
+      "property": "tests/layout-geometry.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "architecture/nightly-check/layout-detour-neighbour-blocked.mmd",
+      "source": "2419579346813d92a0dfb0eec896140f7088e3e19ca80eeff6600dda4b52fe37",
+      "property": "tests/layout-geometry.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "architecture/nightly-check/layout-group-edge-detours-round-a-service.mmd",
+      "source": "94ba53c233c93c8da46ede399ae03b87cc84bffc1fa58e261269293abddacec4",
+      "property": "tests/layout-geometry.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "architecture/pr-check/should-render-a-deterministic-layout-for-a-complex-deeply-nested-diagram.mmd",
+      "source": "e62172ca7ddfbd9cc08729564376281b7ad7c531c92c5b363c108df0e7fa8efb",
+      "property": "tests/layout-geometry.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "architecture/pr-check/should-render-with-randomize-true-without-errors.mmd",
+      "source": "75f29a101b163df98dd9af1684b5ab412e4997ccd55c48b7570e5aaf180b18cd",
+      "property": "tests/layout-geometry.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "flowchart/baseline/shapes/bolt.mmd",
+      "source": "5848dfcd2d287816ca21fef3b39eb8be3d15dcf559edfbaf3cdeda86f01c1fa2",
+      "property": "tests/agentic-assertions.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "flowchart/nightly-check/shape-themes/02-connect-all-shapes-with-each-other.mmd",
+      "source": "a8efdc88002a401024d099d0de3b1ab29367edc859588b0a3bce6904dbaee22e",
+      "property": "tests/agentic-assertions.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "flowchart/nightly-check/shape-themes/12-connect-all-shapes-with-each-other.mmd",
+      "source": "40274af77bf8ade30265e95d770b06c094437ecd9569b7d2e22509d754d98c9a",
+      "property": "tests/agentic-assertions.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "flowchart/nightly-check/shape-themes/22-connect-all-shapes-with-each-other.mmd",
+      "source": "d30be929581652766f759801fa38f9100d87e3b17f6de623988c04a95c4a08fd",
+      "property": "tests/agentic-assertions.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "flowchart/nightly-check/shape-themes/32-connect-all-shapes-with-each-other.mmd",
+      "source": "f3fe3e89b62a929c07005f10235febb0572e1ff7ee53b848a1ece8b58ab9ccd5",
+      "property": "tests/agentic-assertions.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "grid/nightly-check/34-labelled-self-loop-near-neighbours.mmd",
+      "source": "607d8e3d0e8754984f0c8c49dd51a80c16c499f6d1d8ab453344a7b14139bb1f",
+      "property": "tests/layout-geometry.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "sankey/baseline/config/outlined-labels-dark.mmd",
+      "source": "66bc92c835b3f0f3080de1998041bc4e172db03ad0d3d31feec7d7f14dd69ac1",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "sankey/baseline/data/many-nodes-center.mmd",
+      "source": "69f8f66c608bce8e9c4d8ba327abec09f7708409dcf50189914ce6bdfd3be2ad",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "sankey/baseline/data/quoted-names.mmd",
+      "source": "6e006b9779191174de734e0f6646ab6297c1d9632c94c6f8ae0b7783ca8f2153",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "sankey/baseline/themes/classic.mmd",
+      "source": "32bd71a90143f9dff6311df42db4221e71a6218d08a1ca50248779dc40cd933b",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "sankey/baseline/themes/neo-dark.mmd",
+      "source": "e84f1d35398b8b21ce526c20a39ebab15f18856f78290b1b8099ab9dcfa62a40",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "sankey/baseline/themes/neo.mmd",
+      "source": "510403d1ad24041d0ea6e2dff975e32b5ba6ac68e373d0554ff676aff6048e49",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mermaid13",
+      "id": "sankey/baseline/themes/redux.mmd",
+      "source": "f9878e1b2bf3b339f1a4d4dcf6f060e60ea9b4b672f9f1e7cdfb2429b754c34b",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "upstream",
+      "id": "combined-47ef2c5c4aee",
+      "source": "47ef2c5c4aeeab0e77c987145f65da7efc97cfc37aebd0f0abd520058bb0989c",
+      "property": "tests/route-clearance.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "upstream",
+      "id": "combined-30938d4bf1f7",
+      "source": "30938d4bf1f78a2bf478f37447c1be4306555f3893c5ec6eb44d9d0e4cddb48e",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "parsed",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "extension",
+      "id": "sankey-5-57a2dc77e556-7132",
+      "source": "86db41cc0590a0d7977d38cd6f54b8f6a1dd34c9606deb1d0acdc345f1d88ea0",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "parsed",
+        "chromium",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "extension",
+      "id": "sankey-0-c6739c6a8302-7502",
+      "source": "6208d1fdd3622d346e24e650ec3d7e4aee3f315a5adecd1c6809e2f8e475fc93",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "parsed",
+        "chromium",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "extension",
+      "id": "sankey-0-c6739c6a8302-8815",
+      "source": "01096a4c1ca674f608b4a9b64b0df86f631a79a0be3a9ce31cda39174ffe11f5",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "parsed",
+        "chromium",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "extension",
+      "id": "sankey-0-c6739c6a8302-9645",
+      "source": "629c9e7d55c18731a7dfeb699af94955c82baa840df50106e7c2daaa24a94252",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "parsed",
+        "chromium",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "extension",
+      "id": "sankey-0-c6739c6a8302-10661",
+      "source": "f4a59c95ebe7df0225a81e130f411d03c8dfe46287907de7a8860cc568e5b642",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "parsed",
+        "chromium",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "extension",
+      "id": "sankey-0-c6739c6a8302-11089",
+      "source": "97ac6e744208ca381fcab4049b9ba16ba487d0176edf3ae0a1693572346c95c7",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "parsed",
+        "chromium",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mutations",
+      "id": "sankey-0-c6739c6a8302-417",
+      "source": "262c4fcfb3525b51a71f1311f04ac377ebe8a8b8131d237435dbefd9bcfc12ab",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    },
+    {
+      "group": "mutations",
+      "id": "sankey-6-b2407cbd8da6-5301",
+      "source": "c2cf7bbb5257b1285df52aa295e4fca91c7178b515f9042fb39b9ec4f2d1b13d",
+      "property": "tests/bands.mjs",
+      "hosts": [
+        "node",
+        "chromium",
+        "native",
+        "factory",
+        "wasi"
+      ]
+    }
+  ]
+}

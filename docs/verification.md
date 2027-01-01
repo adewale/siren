@@ -6,33 +6,39 @@ The [Agentic Mermaid review](AGENTIC-MERMAID.md) now guards small numeric model 
 
 ## Pinned replay
 
-The [43-suite report](data/replay.json) covers 113,532 comparisons across 18,675 distinct input hashes. A comparison is one case through one interface. Some suites repeat the same text. All accept and reject decisions agreed. **65,738 SVGs were byte-identical**, 46,728 rejections matched and 1,066 drawings differed in geometry or paint. Raw agreement was 99.06% including rejections and 98.40% among drawings. The strict verdict remains `incompatible`.
+The [43-suite report](data/replay.json) covers **113,532 comparisons** through six interfaces for 18,675 distinct input hashes. All acceptance decisions agreed. There were 65,548 exact SVGs, 46,728 shared rejections and 1,256 different drawings. Agreement was 98.89% including rejections and 98.12% among drawings. The strict verdict is ~incompatible~. The [reviewed check](../tests/issue-regression.mjs) binds every row, including successful matches and diagnostics, to a suite fingerprint and checks the local build.
 
 | Interface | Comparisons | Exact SVG | Both rejected | Changed drawing |
 | --- | ---: | ---: | ---: | ---: |
-| Node source | 19,936 | 11,292 | 8,432 | 212 |
-| Chromium source | 19,936 | 11,445 | 8,432 | 59 |
-| Node parsed model | 13,915 | 9,167 | 4,589 | 159 |
-| Native CLI | 19,915 | 11,278 | 8,425 | 212 |
-| Raw WASM | 19,915 | 11,278 | 8,425 | 212 |
-| WASI | 19,915 | 11,278 | 8,425 | 212 |
+| Node source | 19,936 | 11,260 | 8,432 | 244 |
+| Chromium source | 19,936 | 11,413 | 8,432 | 91 |
+| Node parsed model | 13,915 | 9,137 | 4,589 | 189 |
+| Native CLI | 19,915 | 11,246 | 8,425 | 244 |
+| Raw WASM | 19,915 | 11,246 | 8,425 | 244 |
+| WASI | 19,915 | 11,246 | 8,425 | 244 |
 
-The previous 1,042 differences kept their original hashes. All 24 new observations come from [four flowcharts](../tests/loop-clearance.mjs) on six interfaces. They include three overlapping-loop examples and a missing reverse arrow. The [reviewed fingerprints](../tests/issue-layouts.json) preserve each source and the two SVG hashes. No new acceptance, detection, metadata or public diagnostic mismatch, invalid SVG or WebAssembly trap appeared in the pinned comparison.
-The optimized build preserved **every recorded observation** from the previous build. The [replay check](data/replay-check.json) pins a digest per suite, including input identities, generated edits, failure details and reviewed differences. Run `node evaluation/compare-replays.mjs` after `npm run verify:fixes`. Build hashes are reported separately. The [option comparison](data/feature-matrix.json) is independent of this check.
+The [candidate review](data/review-summary.json) compares 0711abf to b00c499. We inspected 208 changed observations for 35 records across 31 distinct source hashes. Eighteen observations were already divergent architecture drawings. The other 190 introduce deliberate differences. No decision, detection, link, public error, source location or other returned field changed outside SVG and dimensions. The independent checks cover each change.
 
-All [561 native tests](../src/) passed. A separate run exercised all 500 seeded properties at 64 seeds each. The 61 unseeded tests run in the regular suite. `blood lint` still reports 60 warnings, mostly unused locals and exports.
+| Records | Reason | Independent checks |
+| ---: | --- | --- |
+| 23 | Respect minimum Sankey thickness without spilling out of a bar | [Emitted cubic ends, bar positions, overlap, IDs and titles](../tests/bands.mjs) |
+| 6 | Route architecture connections around unrelated services | [Pele issue 138](../tests/route-clearance.mjs) and [five other examples](../tests/layout-geometry.mjs) |
+| 5 | Terminate a lightning connection on the visible outline | [Painted polygon distances and known-bad controls](../tests/agentic-assertions.mjs) |
+| 1 | Prevent fan-out from running through a retry label | [Emitted path and caption checks](../tests/layout-geometry.mjs) |
+
+The [change inventory](../evaluation/review-changes.mjs) is specific to this migration. Run it after [replaying the frozen baseline](ACCEPTANCE.md#reviewing-a-change). The four benchmark suites contain 5,790 records and 4,585 distinct sources. Of 5,634 accepted records 5,522 match bytes. Counting each source once, 4,346 of 4,447 accepted sources match. All 156 rejections match, or 138 distinct rejections.
+
+The 64-seed native run exercised 524 properties. Unseeded examples run separately in the normal test command. The local build checks Blood warnings as well as errors, without suppressing advisory suggestions.
 
 ### What happened to the 137 disagreements
 
-The previous public replay found 70 missed renders, 37 different drawings and 30 differing failures. We pinned all [2,125 inputs](../tests/corpora/README.md#pele-render-tests) and independently checked the extraction. On **each of six interfaces** there are now 1,511 byte-identical drawings, 613 matching rejections and one changed SVG. Of the previous 137 public disagreements, 136 reached exact agreement. The remaining one is the [Pele #138 correction](../tests/route-clearance.mjs). Two routes avoid five collisions without changing the 12 services, nine links, endpoints or markers. Those six observations and the 691 changes from the [first issue review](UPSTREAM-ISSUES.md) account for 697 differences.
+The previous public replay found 70 missed renders, 37 different drawings and 30 differing failures. We pinned the [2,125 inputs](../tests/corpora/README.md#pele-render-tests). Each of the six interfaces now has 1,510 byte-identical drawings, 613 shared rejections and two differing drawings. [Two rerouted connections](../tests/route-clearance.mjs) avoid five collisions in Pele #138. The other difference is a Sankey correction on `combined-30938d4bf1f7`.
 
 ### What the second sample caught
 
 The second 6,000 seeded edits contain 5,997 distinct texts within that sample. They exposed more parser and layout gaps after the first 6,000 passed their reviewed checks. They also caught an incorrect assumption about measurement. Edit 6,411 contained an emoji inside a color declaration. Changing text widths left the difference in place. Fixing [label paint](../src/diagrams/block_style.blood) removed it across all hosts.
 
-Chromium matched all 6,000 edits, including 3,820 rejections. Each headless path retained 69 corrected emoji layouts, adding 345 observations. Across **all** corpora the [measurement control](../tests/measure-control.mjs) restored Pele’s exact SVG with only the font advances changed for 153 records, covering 712 headless-only observations. The native and WASI controls use the raw Blood WASM renderer after reproducing both recorded hashes with the same stream text and clock. Neither executable accepts a JavaScript callback.
-
-The other 354 observations correspond to 59 records across six interfaces. These include 28 Gantt theme changes, 21 flowchart corrections, eight architecture reroutes and two strikethrough cases. The 1,066 changed observations represent 204 distinct source hashes. A different output for any of them requires review. This evidence applies to the pinned inputs and settings.
+Chromium matched 5,994 of the second 6,000 edits including 3,820 rejections. The six differences are changes to Sankey bands. The five headless paths each had 69 additional differences from emoji metrics. Across all suites the [font control](../tests/measure-control.mjs) injects Pele's advances only after proving the inputs and original output hashes agree. For CLI and WASI it first reproduces the recorded result in raw Blood WASM with the same text and clock. The [reviewed hashes](../tests/issue-layouts.json) cover 232 distinct changed source hashes, including the earlier deliberate corrections.
 
 ## Feature coverage
 
@@ -79,7 +85,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **41,720 distinct states across 40 models**, summing the separate state counts. All 40 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
+Everystate exhausted **42,758 distinct states across 44 models**, summing the separate state counts. All 44 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -122,6 +128,10 @@ Everystate exhausted **41,720 distinct states across 40 models**, summing the se
 | [WardleyPipeline](../verification/WardleyPipeline.md) | 109 | Repeated child IDs still count toward the dashed pipeline segment. |
 | [WebOutput](../verification/WebOutput.md) | 40 | Success and failure clear a borrowed overflow result before the next draw. |
 | [XyTokens](../verification/XyTokens.md) | 101 | Closing a category or point list restores the enclosing axis or series mode. |
+| [ModelEdits](../verification/ModelEdits.md) | 224 | Edits preserve edge identity and provider generation. |
+| [PreviewCommit](../verification/PreviewCommit.md) | 7 | A failed or nested draw cannot publish an incomplete preview. |
+| [ReleaseReport](../verification/ReleaseReport.md) | 26 | Concurrent release checks publish coherent reports. |
+| [SpatialRows](../verification/SpatialRows.md) | 781 | Insertions remain observable after a fallback to a full scan. |
 | [Zoom](../verification/Zoom.md) | 13 | Focus stays usable and teardown clears stale contacts and viewport listeners. |
 
 ## Reproduce the checks

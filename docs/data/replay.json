@@ -1,8 +1,20 @@
 {
   "status": "incompatible",
   "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
-  "revision": "7446825e7a53526cb611a39fa77fe6c59bc1a566",
-  "moduleHash": "4000f47de878dd0ec3fc1c6fab017c8eb07a8543e628e0aed40297dc308b2e14",
+  "revision": "0711abfa2145df35a96c5cb02c936ec080789085",
+  "moduleHash": "3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8",
+  "builds": {
+    "siren": "fa13fc22cf09919142665c1fc95c28b834e12f52425960e36ae28ca3511c55f0",
+    "dist/siren-web.wasm": "870309df3c4c12cb246275f5d1f65883b1d2d1466f542d789000ff418a7024aa",
+    "dist/siren.wasm": "b7f62f07514b0f52bbf5c0febc5b9dd869e00cbd1709f7a11dc63e98d5efa048",
+    "dist/index.js": "3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8",
+    "dist/browser.js": "e6fb6c85c7ffb33d3993f04d1275f331df5433f3635ae729081c623922bfc96d",
+    "dist/node.js": "a2eae1259ce974636c67fae7d06b8227faf6ca79a0d6076771220310b605fbd2",
+    "js/siren.mjs": "8cf2a72892d39677beef7a59792bb5ea104835462c908dd41ae4dda464cdbca4",
+    "package-lock.json": "2a1299f707d7a149635f54dfafc1e80efe3578afe69248d2a0ad9e86a4711a84",
+    "tests/corpora/lock.json": "4152efa0d2220693f91e85a5ceafa0e2fcf83ea73a0270b94b8f11ac88f585c3",
+    "upstream.lock": "20e69a0f5fa1dc63a8e81c49fb5017755c902847c4f0f95681f4a1dba1c2fc43"
+  },
   "missing": [],
   "seed": 424242,
   "comparisons": 113532,
@@ -12,14 +24,14 @@
       "unique": 522,
       "pele": 522,
       "siren": 522,
-      "exact": 520,
-      "renderMatch": 520,
+      "exact": 519,
+      "renderMatch": 519,
       "rejectedByBoth": 0,
       "sameErrorCode": 0,
-      "incompatible": 2,
+      "incompatible": 3,
       "byField": {
         "width": 2,
-        "svg": 2
+        "svg": 3
       }
     },
     "trident": {
@@ -27,13 +39,13 @@
       "unique": 662,
       "pele": 1306,
       "siren": 1306,
-      "exact": 1296,
-      "renderMatch": 1296,
+      "exact": 1290,
+      "renderMatch": 1290,
       "rejectedByBoth": 36,
       "sameErrorCode": 36,
-      "incompatible": 10,
+      "incompatible": 16,
       "byField": {
-        "svg": 10,
+        "svg": 16,
         "width": 6
       }
     },
@@ -58,15 +70,15 @@
       "unique": 3795,
       "pele": 3680,
       "siren": 3680,
-      "exact": 3612,
-      "renderMatch": 3612,
+      "exact": 3596,
+      "renderMatch": 3596,
       "rejectedByBoth": 119,
       "sameErrorCode": 119,
-      "incompatible": 68,
+      "incompatible": 84,
       "byField": {
-        "svg": 68,
-        "width": 11,
-        "height": 8
+        "svg": 84,
+        "width": 14,
+        "height": 10
       }
     },
     "upstream": {
@@ -74,13 +86,14 @@
       "unique": 2125,
       "pele": 1512,
       "siren": 1512,
-      "exact": 1511,
-      "renderMatch": 1511,
+      "exact": 1510,
+      "renderMatch": 1510,
       "rejectedByBoth": 613,
       "sameErrorCode": 613,
-      "incompatible": 1,
+      "incompatible": 2,
       "byField": {
-        "svg": 1
+        "svg": 2,
+        "height": 1
       }
     },
     "options": {
@@ -100,25 +113,27 @@
       "unique": 522,
       "pele": 522,
       "siren": 522,
-      "exact": 522,
-      "renderMatch": 522,
+      "exact": 521,
+      "renderMatch": 521,
       "rejectedByBoth": 0,
       "sameErrorCode": 0,
-      "incompatible": 0,
-      "byField": {}
+      "incompatible": 1,
+      "byField": {
+        "svg": 1
+      }
     },
     "chromium-trident": {
       "total": 1342,
       "unique": 662,
       "pele": 1306,
       "siren": 1306,
-      "exact": 1302,
-      "renderMatch": 1302,
+      "exact": 1296,
+      "renderMatch": 1296,
       "rejectedByBoth": 36,
       "sameErrorCode": 36,
-      "incompatible": 4,
+      "incompatible": 10,
       "byField": {
-        "svg": 4
+        "svg": 10
       }
     },
     "chromium-drawing": {
@@ -142,15 +157,15 @@
       "unique": 3795,
       "pele": 3680,
       "siren": 3680,
-      "exact": 3630,
-      "renderMatch": 3630,
+      "exact": 3614,
+      "renderMatch": 3614,
       "rejectedByBoth": 119,
       "sameErrorCode": 119,
-      "incompatible": 50,
+      "incompatible": 66,
       "byField": {
-        "svg": 50,
-        "width": 2,
-        "height": 7
+        "svg": 66,
+        "width": 5,
+        "height": 9
       }
     },
     "chromium-upstream": {
@@ -158,13 +173,14 @@
       "unique": 2125,
       "pele": 1512,
       "siren": 1512,
-      "exact": 1511,
-      "renderMatch": 1511,
+      "exact": 1510,
+      "renderMatch": 1510,
       "rejectedByBoth": 613,
       "sameErrorCode": 613,
-      "incompatible": 1,
+      "incompatible": 2,
       "byField": {
-        "svg": 1
+        "svg": 2,
+        "height": 1
       }
     },
     "extension": {
@@ -172,15 +188,15 @@
       "unique": 5997,
       "pele": 2180,
       "siren": 2180,
-      "exact": 2111,
-      "renderMatch": 2111,
+      "exact": 2105,
+      "renderMatch": 2105,
       "rejectedByBoth": 3820,
       "sameErrorCode": 3820,
-      "incompatible": 69,
+      "incompatible": 75,
       "byField": {
         "width": 64,
-        "svg": 69,
-        "height": 1
+        "svg": 75,
+        "height": 2
       }
     },
     "parsed-extension": {
@@ -188,15 +204,15 @@
       "unique": 5997,
       "pele": 2180,
       "siren": 2180,
-      "exact": 2111,
-      "renderMatch": 2111,
+      "exact": 2105,
+      "renderMatch": 2105,
       "rejectedByBoth": 3820,
       "sameErrorCode": 3820,
-      "incompatible": 69,
+      "incompatible": 75,
       "byField": {
         "width": 64,
-        "svg": 69,
-        "height": 1
+        "svg": 75,
+        "height": 2
       }
     },
     "chromium-extension": {
@@ -204,26 +220,29 @@
       "unique": 5997,
       "pele": 2180,
       "siren": 2180,
-      "exact": 2180,
-      "renderMatch": 2180,
+      "exact": 2174,
+      "renderMatch": 2174,
       "rejectedByBoth": 3820,
       "sameErrorCode": 3820,
-      "incompatible": 0,
-      "byField": {}
+      "incompatible": 6,
+      "byField": {
+        "svg": 6,
+        "height": 1
+      }
     },
     "mutations": {
       "total": 6000,
       "unique": 5995,
       "pele": 2164,
       "siren": 2164,
-      "exact": 2111,
-      "renderMatch": 2111,
+      "exact": 2109,
+      "renderMatch": 2109,
       "rejectedByBoth": 3836,
       "sameErrorCode": 3836,
-      "incompatible": 53,
+      "incompatible": 55,
       "byField": {
         "width": 42,
-        "svg": 53,
+        "svg": 55,
         "height": 1
       }
     },
@@ -232,12 +251,14 @@
       "unique": 5995,
       "pele": 2164,
       "siren": 2164,
-      "exact": 2164,
-      "renderMatch": 2164,
+      "exact": 2162,
+      "renderMatch": 2162,
       "rejectedByBoth": 3836,
       "sameErrorCode": 3836,
-      "incompatible": 0,
-      "byField": {}
+      "incompatible": 2,
+      "byField": {
+        "svg": 2
+      }
     },
     "chromium-options": {
       "total": 21,
@@ -256,14 +277,14 @@
       "unique": 522,
       "pele": 522,
       "siren": 522,
-      "exact": 520,
-      "renderMatch": 520,
+      "exact": 519,
+      "renderMatch": 519,
       "rejectedByBoth": 0,
       "sameErrorCode": 0,
-      "incompatible": 2,
+      "incompatible": 3,
       "byField": {
         "width": 2,
-        "svg": 2
+        "svg": 3
       }
     },
     "parsed-trident": {
@@ -271,13 +292,13 @@
       "unique": 662,
       "pele": 1306,
       "siren": 1306,
-      "exact": 1296,
-      "renderMatch": 1296,
+      "exact": 1290,
+      "renderMatch": 1290,
       "rejectedByBoth": 36,
       "sameErrorCode": 36,
-      "incompatible": 10,
+      "incompatible": 16,
       "byField": {
-        "svg": 10,
+        "svg": 16,
         "width": 6
       }
     },
@@ -302,15 +323,15 @@
       "unique": 3795,
       "pele": 3680,
       "siren": 3680,
-      "exact": 3612,
-      "renderMatch": 3612,
+      "exact": 3596,
+      "renderMatch": 3596,
       "rejectedByBoth": 119,
       "sameErrorCode": 119,
-      "incompatible": 68,
+      "incompatible": 84,
       "byField": {
-        "svg": 68,
-        "width": 11,
-        "height": 8
+        "svg": 84,
+        "width": 14,
+        "height": 10
       }
     },
     "parsed-upstream": {
@@ -318,13 +339,14 @@
       "unique": 2125,
       "pele": 1512,
       "siren": 1512,
-      "exact": 1511,
-      "renderMatch": 1511,
+      "exact": 1510,
+      "renderMatch": 1510,
       "rejectedByBoth": 613,
       "sameErrorCode": 613,
-      "incompatible": 1,
+      "incompatible": 2,
       "byField": {
-        "svg": 1
+        "svg": 2,
+        "height": 1
       }
     },
     "native-documentation": {
@@ -332,13 +354,13 @@
       "unique": 522,
       "pele": 522,
       "siren": 522,
-      "exact": 520,
-      "renderMatch": 520,
+      "exact": 519,
+      "renderMatch": 519,
       "rejectedByBoth": 0,
-      "incompatible": 2,
+      "incompatible": 3,
       "byField": {
         "acceptance": 0,
-        "svg": 2
+        "svg": 3
       }
     },
     "factory-documentation": {
@@ -346,13 +368,13 @@
       "unique": 522,
       "pele": 522,
       "siren": 522,
-      "exact": 520,
-      "renderMatch": 520,
+      "exact": 519,
+      "renderMatch": 519,
       "rejectedByBoth": 0,
-      "incompatible": 2,
+      "incompatible": 3,
       "byField": {
         "acceptance": 0,
-        "svg": 2
+        "svg": 3
       }
     },
     "wasi-documentation": {
@@ -360,13 +382,13 @@
       "unique": 522,
       "pele": 522,
       "siren": 522,
-      "exact": 520,
-      "renderMatch": 520,
+      "exact": 519,
+      "renderMatch": 519,
       "rejectedByBoth": 0,
-      "incompatible": 2,
+      "incompatible": 3,
       "byField": {
         "acceptance": 0,
-        "svg": 2
+        "svg": 3
       }
     },
     "native-trident": {
@@ -374,13 +396,13 @@
       "unique": 662,
       "pele": 1306,
       "siren": 1306,
-      "exact": 1296,
-      "renderMatch": 1296,
+      "exact": 1290,
+      "renderMatch": 1290,
       "rejectedByBoth": 36,
-      "incompatible": 10,
+      "incompatible": 16,
       "byField": {
         "acceptance": 0,
-        "svg": 10
+        "svg": 16
       }
     },
     "factory-trident": {
@@ -388,13 +410,13 @@
       "unique": 662,
       "pele": 1306,
       "siren": 1306,
-      "exact": 1296,
-      "renderMatch": 1296,
+      "exact": 1290,
+      "renderMatch": 1290,
       "rejectedByBoth": 36,
-      "incompatible": 10,
+      "incompatible": 16,
       "byField": {
         "acceptance": 0,
-        "svg": 10
+        "svg": 16
       }
     },
     "wasi-trident": {
@@ -402,13 +424,13 @@
       "unique": 662,
       "pele": 1306,
       "siren": 1306,
-      "exact": 1296,
-      "renderMatch": 1296,
+      "exact": 1290,
+      "renderMatch": 1290,
       "rejectedByBoth": 36,
-      "incompatible": 10,
+      "incompatible": 16,
       "byField": {
         "acceptance": 0,
-        "svg": 10
+        "svg": 16
       }
     },
     "native-drawing": {
@@ -458,13 +480,13 @@
       "unique": 3795,
       "pele": 3680,
       "siren": 3680,
-      "exact": 3612,
-      "renderMatch": 3612,
+      "exact": 3596,
+      "renderMatch": 3596,
       "rejectedByBoth": 119,
-      "incompatible": 68,
+      "incompatible": 84,
       "byField": {
         "acceptance": 0,
-        "svg": 68
+        "svg": 84
       }
     },
     "factory-mermaid13": {
@@ -472,13 +494,13 @@
       "unique": 3795,
       "pele": 3680,
       "siren": 3680,
-      "exact": 3612,
-      "renderMatch": 3612,
+      "exact": 3596,
+      "renderMatch": 3596,
       "rejectedByBoth": 119,
-      "incompatible": 68,
+      "incompatible": 84,
       "byField": {
         "acceptance": 0,
-        "svg": 68
+        "svg": 84
       }
     },
     "wasi-mermaid13": {
@@ -486,13 +508,13 @@
       "unique": 3795,
       "pele": 3680,
       "siren": 3680,
-      "exact": 3612,
-      "renderMatch": 3612,
+      "exact": 3596,
+      "renderMatch": 3596,
       "rejectedByBoth": 119,
-      "incompatible": 68,
+      "incompatible": 84,
       "byField": {
         "acceptance": 0,
-        "svg": 68
+        "svg": 84
       }
     },
     "native-upstream": {
@@ -500,13 +522,13 @@
       "unique": 2125,
       "pele": 1512,
       "siren": 1512,
-      "exact": 1511,
-      "renderMatch": 1511,
+      "exact": 1510,
+      "renderMatch": 1510,
       "rejectedByBoth": 613,
-      "incompatible": 1,
+      "incompatible": 2,
       "byField": {
         "acceptance": 0,
-        "svg": 1
+        "svg": 2
       }
     },
     "factory-upstream": {
@@ -514,13 +536,13 @@
       "unique": 2125,
       "pele": 1512,
       "siren": 1512,
-      "exact": 1511,
-      "renderMatch": 1511,
+      "exact": 1510,
+      "renderMatch": 1510,
       "rejectedByBoth": 613,
-      "incompatible": 1,
+      "incompatible": 2,
       "byField": {
         "acceptance": 0,
-        "svg": 1
+        "svg": 2
       }
     },
     "wasi-upstream": {
@@ -528,13 +550,13 @@
       "unique": 2125,
       "pele": 1512,
       "siren": 1512,
-      "exact": 1511,
-      "renderMatch": 1511,
+      "exact": 1510,
+      "renderMatch": 1510,
       "rejectedByBoth": 613,
-      "incompatible": 1,
+      "incompatible": 2,
       "byField": {
         "acceptance": 0,
-        "svg": 1
+        "svg": 2
       }
     },
     "native-extension": {
@@ -542,13 +564,13 @@
       "unique": 5997,
       "pele": 2180,
       "siren": 2180,
-      "exact": 2111,
-      "renderMatch": 2111,
+      "exact": 2105,
+      "renderMatch": 2105,
       "rejectedByBoth": 3820,
-      "incompatible": 69,
+      "incompatible": 75,
       "byField": {
         "acceptance": 0,
-        "svg": 69
+        "svg": 75
       }
     },
     "factory-extension": {
@@ -556,13 +578,13 @@
       "unique": 5997,
       "pele": 2180,
       "siren": 2180,
-      "exact": 2111,
-      "renderMatch": 2111,
+      "exact": 2105,
+      "renderMatch": 2105,
       "rejectedByBoth": 3820,
-      "incompatible": 69,
+      "incompatible": 75,
       "byField": {
         "acceptance": 0,
-        "svg": 69
+        "svg": 75
       }
     },
     "wasi-extension": {
@@ -570,13 +592,13 @@
       "unique": 5997,
       "pele": 2180,
       "siren": 2180,
-      "exact": 2111,
-      "renderMatch": 2111,
+      "exact": 2105,
+      "renderMatch": 2105,
       "rejectedByBoth": 3820,
-      "incompatible": 69,
+      "incompatible": 75,
       "byField": {
         "acceptance": 0,
-        "svg": 69
+        "svg": 75
       }
     },
     "native-mutations": {
@@ -584,13 +606,13 @@
       "unique": 5995,
       "pele": 2164,
       "siren": 2164,
-      "exact": 2111,
-      "renderMatch": 2111,
+      "exact": 2109,
+      "renderMatch": 2109,
       "rejectedByBoth": 3836,
-      "incompatible": 53,
+      "incompatible": 55,
       "byField": {
         "acceptance": 0,
-        "svg": 53
+        "svg": 55
       }
     },
     "factory-mutations": {
@@ -598,13 +620,13 @@
       "unique": 5995,
       "pele": 2164,
       "siren": 2164,
-      "exact": 2111,
-      "renderMatch": 2111,
+      "exact": 2109,
+      "renderMatch": 2109,
       "rejectedByBoth": 3836,
-      "incompatible": 53,
+      "incompatible": 55,
       "byField": {
         "acceptance": 0,
-        "svg": 53
+        "svg": 55
       }
     },
     "wasi-mutations": {
@@ -612,13 +634,13 @@
       "unique": 5995,
       "pele": 2164,
       "siren": 2164,
-      "exact": 2111,
-      "renderMatch": 2111,
+      "exact": 2109,
+      "renderMatch": 2109,
       "rejectedByBoth": 3836,
-      "incompatible": 53,
+      "incompatible": 55,
       "byField": {
         "acceptance": 0,
-        "svg": 53
+        "svg": 55
       }
     }
   }
