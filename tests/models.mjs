@@ -211,3 +211,36 @@ fc.assert(fc.property(fc.constantFrom(...graphHeaders),
     same();
     assert.deepEqual(candidate.render(source),reference.render(source));
 }),{seed:424242,numRuns:64});
+
+// A single expanded edge, its siblings and unrelated diagrams are independent.
+// Exercise the public rendering path for edits and again after restoration.
+fc.assert(fc.property(fc.integer({min:0,max:3}),fc.constantFrom("",...editedLabels),fc.boolean(),
+  (i,text,markdown)=>{
+    const source='flowchart LR\nA & B -->|default| C & D';
+    const models=[candidate,reference].map(api=>api.parse(source));
+    const saved=models.map(m=>({...m.edges[i]}));
+    for(const model of models){
+      model.edges[i].text=text;
+      model.edges[i].labelType=markdown?'markdown':'text';
+      model.title='One\nTwo';
+    }
+    const options={idPrefix:'order',fontSize:18};
+    assert.deepEqual(candidate.render(models[0],options),reference.render(models[1],options));
+    models.forEach((model,j)=>{Object.assign(model.edges[i],saved[j]);model.title=undefined});
+    assert.deepEqual(candidate.render(models[0]),reference.render(source));
+}),{seed:35803,numRuns:64});
+
+for(const source of ['info','pie\n"Section": 4']){
+  const models=[independent,reference].map(api=>api.parse(source));
+  for(const title of ['First\nSecond','Short','First\n\nThird','']){
+    for(const m of models)m.title=title;
+    assert.deepEqual(independent.render(models[0]),reference.render(models[1]));
+  }
+}
+
+// Host options must not erase front-matter keys containing spaces.
+{
+  const source=docs.find(row=>row.id.startsWith('sankey-7-')).source;
+  for(const config of [{theme:'dark'},{pie:{textPosition:0.25}}])
+    assert.deepEqual(independent.render(source,{config}),reference.render(source,{config}));
+}

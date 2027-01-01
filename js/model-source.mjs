@@ -5,7 +5,7 @@ function configuration(config, indent='  ', stack=new Set()) {
   stack.add(config);
   let lines='';
   for(const [key,value] of Object.entries(config)) {
-    if(!/^[\w.-]+$/.test(key) || value==null) continue;
+    if(!/^[\p{L}\p{N}_.-][\p{L}\p{N}_. -]*$/u.test(key) || value==null) continue;
     if(typeof value==='object' && !Array.isArray(value)){
       const children=configuration(value,indent+'  ',stack);
       if(children) lines+=indent+key+':\n'+children;
@@ -28,7 +28,7 @@ function editableSource({model:m,family,config}, syntax) {
   if(family.type!=='pie' && family.type!=='info') return;
   const rows=[family.type+(m.showData?' showData':'')];
   const line=value=>syntax.writtenCodes(String(value)).replace(/[\r\n]/g,' ');
-  if(m.title) rows.push('title '+line(m.title));
+  if(m.title) rows.push('title '+syntax.writtenCodes(String(m.title)).replace(/\r\n?|\n/g,'<br/>'));
   if(m.accTitle) rows.push('accTitle: '+line(m.accTitle));
   if(m.accDescr) rows.push('accDescr {\n'+syntax.writtenCodes(m.accDescr)+'\n}');
   if(family.type==='pie'){
@@ -43,22 +43,32 @@ function snapshot(record,syntax) {
   if(record.family.type==='flowchart') {
     record.labels = new Map(Array.from(record.model.nodes,([id,v])=>[id,{text:v.text,labelType:v.labelType}]));
     record.direction = record.model.direction;
+    record.title = record.model.title;
+    record.edges = record.model.edges.map(({text,labelType})=>({text,labelType}));
   }
 }
 
-// A public label can contain literal Mermaid codes or HTML entities.
-// Protect the former before restoring placeholders from parsed input.
-// Keep each line break separate so blank lines survive re-serialization.
-function flowModelLabel(text,syntax) {
-  const raw=text.replace(/&#(?:x[\da-f]+|\d+);|#(?=\w+;)|["\\]|\r\n?|\n/gi,token=>{
-    if(token.endsWith('\n'))return '<br/>';
-    if(token.startsWith('&')){
-      const char=syntax.decodeEntities(token);
-      return char===token?'&#35;'+token.slice(2):'#'+char.codePointAt(0)+';';
-    }
-    return '#'+token.charCodeAt(0)+';';
+// Send changed labels separately from Mermaid source. In particular, editing
+// one edge of a Cartesian product must not rename all its siblings. A NUL
+// cannot occur in XML. Strip it before using it as the field delimiter.
+function modelEdits(record,syntax){
+  if(!record.labels)return;
+  const {model}=record;
+  const fields=[];
+  const clean=value=>String(value).replaceAll('\0','');
+  function add(key,kind,text){
+    fields.push(clean(key),kind==='markdown'?'markdown':'text',syntax.decodeEntities(clean(text??'')));
+  }
+  if(model.title!==record.title)add('t','text',model.title);
+  for(const [id,node] of model.nodes){
+    const old=record.labels.get(id);
+    if(old && (old.text!==node.text || old.labelType!==node.labelType))add('n'+id,node.labelType,node.text??id);
+  }
+  model.edges.forEach((edge,i)=>{
+    const old=record.edges[i];
+    if(old && (old.text!==edge.text || old.labelType!==edge.labelType))add('e'+i,edge.labelType,edge.text);
   });
-  return syntax.writtenCodes(raw);
+  if(fields.length)return fields.join('\0');
 }
 
 function drawingSource(record,syntax) {
@@ -74,17 +84,6 @@ function drawingSource(record,syntax) {
       // single-character direction aliases accepted by the lexer.
       source=source.replace(/^([ \t]*(?:graph|flowchart(?:-elk)?))\b(?:[ \t]*(?:(?:LR|RL|TD|TB|BT|BR|v)\b|[<>^]))?/m,
         (_,header)=>header+' '+model.direction);
-    }
-    // A later node declaration updates its label while retaining edge order.
-    for(const [id,node] of model.nodes) {
-      const old=record.labels.get(id);
-      if(old && old.text===node.text && old.labelType===node.labelType) continue;
-      if(!/^[\p{L}\p{N}_./-]+$/u.test(id)) continue;
-      // A shape-data label defaults to markdown. Retain the node's
-      // actual mode and protect literal text from the YAML string lexer.
-      const mode=node.labelType==='markdown'?'markdown':'text';
-      const label=flowModelLabel(String(node.text??id),syntax);
-      source+='\n'+id+'@{ labelType: '+mode+', label: "'+label+'" }';
     }
     return source;
   }

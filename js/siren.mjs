@@ -282,10 +282,10 @@ export function createSiren(bytes) {
       throw error;
     }
   }
-  function render(text, options = {}) {
+  function render(text, options = {}, edits) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     // A callback can render while the outer WASM stack is live.
-    if(measuring)return createSiren(module).render(text,options);
+    if(measuring)return createSiren(module).render(text,options,edits);
     const limit=options.limit ?? 50000;
     if (text.length > limit) throw new SirenError('limit',`Diagram source is longer than the limit of ${limit} characters.`);
     if (options.maxEdges!==undefined && detectType(text)==='flowchart' &&
@@ -307,7 +307,7 @@ export function createSiren(bytes) {
       available=width;
       const breakpoint=options.directionBreakpoint;
       const turn=options.autoDirection!==false && (!(breakpoint>0) || width<breakpoint);
-      const flags=2 | Number(turn) | (!(breakpoint>0) && width>=640?4:0) | (padding!=null?8:0);
+      const flags=2 | Number(turn) | (!(breakpoint>0) && width>=640?4:0) | (padding!=null?8:0) | (edits===undefined?0:16);
       // Resolve host getters and coercions before selecting the font. A
       // nested render in a getter must not change this call's metrics.
       const measurer=options.measurer;
@@ -316,7 +316,9 @@ export function createSiren(bytes) {
       let result;
       inline=labels;
       measuring=true;
-      try {result=call(idPrefix===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,flags,now],idPrefix)}
+      // Flowcharts only use the prefix on the JS side for accessibility IDs.
+      const extra=edits??idPrefix;
+      try {result=call(extra===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,flags,now],extra)}
       finally {measuring=false;inline=undefined;host.measureWith(undefined)}
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');

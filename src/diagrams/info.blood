@@ -26,17 +26,19 @@ priv fn info_options(source:Source, size:f64, pad:f64) -> str {
     }
     let version = "Pele v${PELE_VERSION}"
     let line=(size*1.5+0.5).floor()
-    let w = (std.f64.max(measure(title,size,true),measure(version,size,false))+2.0*pad).ceil().to_u64()
+    let heading=flow_typed_label(state_label_value(title),size,4000.0,1,"plain")
+    let w = (std.f64.max(heading.width,measure(version,size,false))+2.0*pad).ceil().to_u64()
     let x = num(w.to_f64()/2.0)
     let body = ""
     let y = pad+line/2.0+size*0.35
     let height = line+2.0*pad
     if !acc.is_empty() { body.push("<title id=\"pele-title\">${esc(acc)}</title>") }
     if !desc.is_empty() { body.push("<desc id=\"pele-desc\">${esc(desc)}</desc>") }
-    if !title.is_empty() {
-        body.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"${x}\" y=\"${num(y)}\">${esc(title)}</tspan></text>")
-        y+=line+8.0
-        height+=line+8.0
+    if heading.h>0.0 {
+        let text=flow_label_svg(heading,w.to_f64()/2.0,pad+heading.h/2.0," class=\"pele-title\"")
+        body.push(text.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
+        y+=heading.h+8.0
+        height+=heading.h+8.0
     }
     body.push("<text class=\"pele-version\" fill=\"var(--_m)\" x=\"${x}\" y=\"${num(y)}\" text-anchor=\"middle\">${version}</text>")
     svg_sized("info",w,height.ceil().to_u64(),body,size)
@@ -48,4 +50,12 @@ test "info title and version share the configured line box" (seed:u64, mut t:std
     let result=info_options(preprocess("info\ntitle Test"),size.to_f64(),pad.to_f64())
     assert result.contains("height=\"${3*size+2*pad+8}\"")
     assert result.contains(";font:${size}px sans-serif;")
+}
+
+test "info multiline titles advance the version line" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(20)
+    let title="One<br/>Two$n"
+    let out=render_info(preprocess("info\ntitle $title"))
+    assert out.contains(">One</tspan>") && out.contains(">Two$n</tspan>")
+    assert out.contains("height=\"90\"")
 }

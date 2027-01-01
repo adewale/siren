@@ -12,6 +12,7 @@ pub struct Source {
     max_width:f64=0.0
     auto_direction:bool=true
     padding_set:bool=false
+    model_edits:str=""
 }
 
 pub fn utf16_len(text: str) -> u64 {

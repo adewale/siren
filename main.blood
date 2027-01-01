@@ -32,7 +32,7 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.
         i+=1
     }
     let turn=width>0.0 && (breakpoint==0.0 || width<breakpoint)
-    let output=render_sized_prefixed(input,16.0,8.0,width,turn,instant,.None,breakpoint==0.0 && width>=640.0,false)?
+    let output=render_sized_prefixed(input,16.0,8.0,width,turn,instant,.None,breakpoint==0.0 && width>=640.0,false,false)?
     if responsive { std.sys.Stdio.write_out(output.drawing)? }
     else { std.sys.Stdio.write_out(output.drawing.replace("style=\"max-width:100%;height:auto;","style=\""))? }
 }

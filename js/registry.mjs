@@ -93,7 +93,7 @@ function createRegistry(native, syntax) {
       if (family.type==='gantt' && options.now==null) options={...options,now:Date.now()};
       checked(()=>validateForDrawing(record,options.now),family);
       try {
-        return native.render(drawingSource(record,syntax),{...options,config,responsive,limit:50000,maxEdges:undefined});
+        return native.render(drawingSource(record,syntax),{...options,config,responsive,limit:50000,maxEdges:undefined},modelEdits(record,syntax));
       } catch(error) {
         if(family.type==='sankey' && error instanceof SirenError && error.code==='syntax')
           checked(()=>sankeyDiagnostic(record),family);

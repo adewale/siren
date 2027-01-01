@@ -35,9 +35,9 @@ function initializeSiren() {
 // Parser-only clients pay no WebAssembly compilation or linear memory cost.
 let engine;
 const lazyNative = {
-  render(source,options) {
+  render(source,options,edits) {
     engine ??= initializeSiren();
-    return engine.render(source,options);
+    return engine.render(source,options,edits);
   }
 };
 export const {parse,register,registered,render,detectType,supports}=createRegistry(lazyNative,modelSyntax);
