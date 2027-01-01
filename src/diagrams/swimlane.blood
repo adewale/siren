@@ -1,0 +1,226 @@
+namespace siren
+
+// Pele src/diagrams/swimlane/index.ts and src/layout/lanes.ts. Reuse the
+// flowchart grammar and ranker. Ranks are shared across all lanes.
+priv struct SwimItem {
+    x: f64 = 0.0, y: f64 = 0.0, w: f64, h: f64, lane: u64, offset: f64,
+    label: CardLabel, shape: str
+}
+
+priv struct SwimLane {
+    name: str, label: CardLabel, start: f64 = 0.0, breadth: f64
+}
+
+priv fn swim_lane_svg(lane: SwimLane, side: bool, length: f64) -> str {
+    let x = if side { 8.0 } else { lane.start }
+    let y = if side { lane.start } else { 8.0 }
+    let width = if side { length } else { lane.breadth }
+    let height = if side { lane.breadth } else { length }
+    let tw = if side { 40.0 } else { width }
+    let th = if side { height } else { 40.0 }
+    let cx = x + tw / 2.0
+    let cy = y + th / 2.0
+    let out = "<g class=\"pele-cluster pele-lane\" data-id=\"${esc(lane.name)}\">"
+    out.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(width)}\" height=\"${num(height)}\" fill=\"none\" stroke=\"var(--_b)\"/>")
+    out.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(tw)}\" height=\"${num(th)}\" fill=\"var(--_a)\" stroke=\"var(--_b)\"/>")
+    let text = card_text(lane.label,cx,cy," class=\"pele-cluster-label\" fill=\"var(--_m)\"")
+    if side && !text.is_empty() { out.push("<g transform=\"rotate(-90 ${num(cx)} ${num(cy)})\">$text</g>") }
+    else { out.push(text) }
+    out.push("</g>")
+    move out
+}
+
+priv fn swim_node(n: SwimItem, id: str) -> str {
+    let w = n.w / 2.0
+    let h = n.h / 2.0
+    let paint = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
+    let body = "<g class=\"pele-node pele-shape-${esc(n.shape)}\" data-id=\"${esc(id)}\" transform=\"translate(${num(n.x)},${num(n.y)})\">"
+    if n.shape == "diam" {
+        body.push("<polygon points=\"0,${num(-h)} ${num(w)},0 0,${num(h)} ${num(-w)},0\"$paint/>")
+    } else if n.shape == "circle" {
+        body.push("<circle r=\"${num(w)}\"$paint/>")
+    } else if n.shape == "stadium" || n.shape == "rounded" {
+        let radius = if n.shape == "stadium" { h } else { 12.0 }
+        body.push("<rect x=\"${num(-w)}\" y=\"${num(-h)}\" width=\"${num(n.w)}\" height=\"${num(n.h)}\" rx=\"${num(radius)}\"$paint/>")
+    } else { body.push(card_rect(-w,-h,n.w,n.h,paint)) }
+    body.push(card_text(n.label,0.0,0.0," class=\"pele-label\""))
+    body.push("</g>")
+    move body
+}
+
+priv fn swim_edge(a: SwimItem,b: SwimItem,side: bool,link: FlowLink,id: str,mut labels: str) -> str {
+    if link.style == "invisible" { return "" }
+    let dx: f64 = if b.x >= a.x { 1.0 } else { -1.0 }
+    let dy: f64 = if b.y >= a.y { 1.0 } else { -1.0 }
+    let trim: f64 = if link.arrow { 7.0 } else { 0.0 }
+    let end_x = if side { b.x - dx * b.w / 2.0 } else { b.x }
+    let end_y = if side { b.y } else { b.y - dy * b.h / 2.0 }
+    let vx = if side { dx } else { 0.0 }
+    let vy = if side { 0.0 } else { dy }
+    let path = ""
+    let lx = (a.x + b.x) / 2.0
+    let ly = (a.y + b.y) / 2.0
+    if a.x == b.x && a.y == b.y {
+        path = "M${num(a.x)},${num(a.y-a.h/2.0)}c0,-28 26,-28 26,0"
+    } else if (side && a.y == b.y) || (!side && a.x == b.x) {
+        let x = a.x + vx * a.w / 2.0
+        let y = a.y + vy * a.h / 2.0
+        path = "M${num(x)},${num(y)}"
+        lx = (x + end_x) / 2.0
+        ly = (y + end_y) / 2.0
+    } else if side {
+        let first = a.y + dy * a.h / 2.0
+        let r = std.f64.min(20.0,std.f64.min((b.y-first).abs(),(end_x-a.x).abs()) / 2.0)
+        path = "M${num(a.x)},${num(first)}L${num(a.x)},${num(b.y-r*dy)}C${num(a.x)},${num(b.y-r*0.38*dy)} ${num(a.x+r*0.38*dx)},${num(b.y)} ${num(a.x+r*dx)},${num(b.y)}"
+        lx = a.x
+        ly = (first + b.y - dy * b.h / 2.0) / 2.0
+    } else {
+        let first = a.x + dx * a.w / 2.0
+        let r = std.f64.min(20.0,std.f64.min((b.x-first).abs(),(end_y-a.y).abs()) / 2.0)
+        path = "M${num(first)},${num(a.y)}L${num(b.x-r*dx)},${num(a.y)}C${num(b.x-r*0.38*dx)},${num(a.y)} ${num(b.x)},${num(a.y+r*0.38*dy)} ${num(b.x)},${num(a.y+r*dy)}"
+        lx = (first + b.x - dx * b.w / 2.0) / 2.0
+        ly = a.y
+    }
+    path.push("L${num(end_x-vx*trim)},${num(end_y-vy*trim)}")
+    let attrs = if link.style == "dotted" { " stroke-dasharray=\"4 4\"" } else if link.style == "thick" { " stroke-width=\"3\"" } else { "" }
+    let out = "<g class=\"pele-edge\" data-id=\"$id\"><path d=\"$path\"$attrs/>"
+    if link.arrow {
+        let x = end_x - vx * 8.0
+        let y = end_y - vy * 8.0
+        out.push("<path class=\"pele-marker\" d=\"M${num(end_x)},${num(end_y)}L${num(x-vy*3.36)},${num(y+vx*3.36)}L${num(x+vy*3.36)},${num(y-vx*3.36)}Z\" fill=\"var(--_l)\" stroke=\"none\"/>")
+    }
+    if !link.label.is_empty() {
+        let label = card_lines(link.label,14.0,false,240.0)
+        let w = label.width + 8.0
+        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(lx-w/2.0)}\" y=\"${num(ly-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+        labels.push(card_text(label,lx,ly,""))
+        labels.push("</g>")
+    }
+    out.push("</g>")
+    move out
+}
+
+pub fn render_swimlane(source: Source) -> str {
+    if !source.text.starts_with("swimlane-beta") { return "" }
+    let flow = "flowchart"
+    let names: Vec<str> = []
+    let title = ""
+    let desc = ""
+    for row in source.text[13..].clone().lines() {
+        let s = row.trim()
+        if s.starts_with("accTitle:") { title = s[9..].trim(); continue }
+        if s.starts_with("accDescr:") { desc = s[9..].trim(); continue }
+        if s.starts_with("subgraph ") {
+            let name = s[9..].trim()
+            names.push(name[..(name.find("[") ?? name.len())].trim())
+        }
+        flow.push(row)
+        flow.push("\n")
+    }
+    let .Some(g) = flow_parse(flow) else { return "" }
+    flow_ranks(mut g)
+    let n = g.nodes.len()
+    let side = g.horizontal
+    let lanes: Vec<SwimLane> = []
+    let owners = Vec.filled<u64>(n,std.u64.MAX)
+    for j in 0..g.groups.len() {
+        let group = g.groups[j]
+        if group.depth != 1 { continue }
+        for id in group.members { owners[id] = lanes.len() }
+        let label = card_lines(group.title,16.0,false,4000.0)
+        let breadth = std.f64.max(48.0,label.width + 28.0)
+        let name = if j < names.len() { names[j].clone() } else { group.title.clone() }
+        lanes.push(SwimLane { name, label, breadth })
+    }
+    if owners.contains(std.u64.MAX) {
+        for i in 0..n {
+            if owners[i] == std.u64.MAX { owners[i] = lanes.len() }
+        }
+        lanes.push(SwimLane { name: "__swimlane_default__", label: card_lines("",16.0,false,0.0), breadth: 48.0 })
+    }
+    let used = Map.new<u64,f64>()
+    let items: Vec<SwimItem> = []
+    let depths = Vec.filled<f64>(n,0.0)
+    let gaps = Vec.filled<f64>(n,16.0)
+    let max_rank = 0u64
+    for i in 0..n {
+        let node = g.nodes[i]
+        let lane = owners[i]
+        let slot = lane * n + node.rank
+        let label = card_lines(node.label,16.0,false,4000.0)
+        let w = label.width + 36.0
+        let h = label.h + 24.0
+        let shape = node.shape.clone()
+        if shape == "diamond" || shape == "diam" {
+            shape = "diam"
+            w = label.width + 16.0 + 1.6 * (label.h + 8.0)
+            h = w / 1.6
+        } else if shape == "circle" {
+            w = std.f64.max(44.0,std.f64.sqrt(label.width*label.width+label.h*label.h)+16.0)
+            h = w
+        } else if shape == "stadium" { w += h / 2.0 - 8.0 }
+        let size = if side { h } else { w }
+        let before = used.get(slot) ?? 0.0
+        let offset = before + size / 2.0
+        used.insert(slot,before + size + 40.0)
+        lanes[lane].breadth = std.f64.max(lanes[lane].breadth,before + size + 48.0)
+        depths[node.rank] = std.f64.max(depths[node.rank],if side { w } else { h })
+        max_rank = std.num.max(max_rank,node.rank)
+        items.push(SwimItem { w,h,label,shape,lane,offset })
+    }
+    for edge in g.edges {
+        let a = g.nodes[edge.a].rank
+        let b = g.nodes[edge.b].rank
+        if a == b { continue }
+        let rank = std.num.min(a,b)
+        if owners[edge.a] == owners[edge.b] { gaps[rank] = 48.0 }
+        if !edge.link.label.is_empty() {
+            let width = measure(edge.link.label,14.0,false)
+            let extra = if side { std.f64.min(240.0,width) + 24.0 } else { 48.0 }
+            gaps[rank] = std.f64.max(gaps[rank],extra)
+        }
+    }
+    let pos = Vec.filled<f64>(n,0.0)
+    let length: f64 = 64.0
+    for rank in 0..=max_rank {
+        pos[rank] = length + depths[rank] / 2.0
+        length += depths[rank]
+        if rank < max_rank { length += gaps[rank] }
+    }
+    length += 24.0
+    let breadth: f64 = 0.0
+    for lane in mut lanes { lane.start = breadth + 8.0; breadth += lane.breadth }
+    for i in 0..n {
+        let rank = g.nodes[i].rank
+        let lane = owners[i]
+        let occupied = (used.get(lane*n + rank) ?? 40.0) - 40.0
+        let cross = lanes[lane].start + items[i].offset + (lanes[lane].breadth - occupied) / 2.0
+        let main = 8.0 + (if g.reverse { length + 40.0 - pos[rank] } else { pos[rank] })
+        items[i].x = if side { main } else { cross }
+        items[i].y = if side { cross } else { main }
+    }
+    let body = chart_accessible(title,desc)
+    body.push("<g class=\"pele-clusters\">")
+    for i in 0..lanes.len() { body.push(swim_lane_svg(lanes[lanes.len()-1-i],side,length)) }
+    body.push("</g>")
+    let labels = ""
+    let ids = Map.new<str,u64>()
+    if !g.edges.is_empty() {
+        body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
+        for edge in g.edges {
+            let key = "L_${esc(g.nodes[edge.a].id)}_${esc(g.nodes[edge.b].id)}"
+            let index = ids.get(key) ?? 0
+            let id = "${key}_$index"
+            ids.insert(move key,index+1)
+            body.push(swim_edge(items[edge.a],items[edge.b],side,edge.link,id,mut labels))
+        }
+        body.push("</g>")
+    }
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    body.push("<g class=\"pele-nodes\">")
+    for i in 0..n { body.push(swim_node(items[i],g.nodes[i].id)) }
+    body.push("</g>")
+    let w = (if side { length } else { breadth }) + 16.0
+    let h = (if side { breadth } else { length }) + 16.0
+    svg("swimlane",w.ceil().to_u64(),h.ceil().to_u64(),body)
+}

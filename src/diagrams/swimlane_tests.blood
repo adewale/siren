@@ -1,0 +1,24 @@
+namespace siren
+
+test "swimlanes partition ranked tasks and preserve an unnamed lane" (seed: u64, mut tape: std.Tape) {
+    let dir = if tape.pick(2) == 0 { "LR" } else { "TB" }
+    let n = tape.pick(8)+1
+    let input = "swimlane-beta $dir\n"
+    for i in 0..n {
+        input.push("subgraph G$i\nA$i\nB$i\nend\nA$i --> Next\nB$i --> Next\n")
+    }
+    let result = render_swimlane(preprocess(input))
+    assert result.split("pele-lane").len() == n+2
+    assert result.split("pele-node pele-shape-").len() == n*2+2
+    assert result.contains("__swimlane_default__")
+}
+
+test "swimlane preserves accessible labels and rejects unclosed groups" {
+    let source = "swimlane-beta LR\naccTitle: Ship & deliver\nsubgraph sales [Sales team]\nA[Order]\nend\nA -->|ship| B"
+    let out = render_swimlane(preprocess(source))
+    assert out.contains("Ship &amp; deliver")
+    assert out.contains("data-id=\"sales\"")
+    assert out.contains("Sales team")
+    assert out.contains(">ship<")
+    assert render_swimlane(preprocess("swimlane-beta\nsubgraph Sales\nA-->B")).is_empty()
+}
