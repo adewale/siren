@@ -58,4 +58,6 @@ if(process.argv.includes('--complete')){
       execFileSync(process.execPath,['evaluation/'+name+'.mjs',campaign],{stdio:'inherit'});
   for(const file of ['compare-replays','check-readme','network-report','scorecard','status','shared-model'])
     execFileSync(process.execPath,['evaluation/'+file+'.mjs'],{stdio:'inherit'});
+  for(const flag of ['--compact','--path'])
+    execFileSync(process.execPath,['evaluation/shared-model.mjs',flag],{stdio:'inherit'});
 }

@@ -5,13 +5,14 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {hash} from '../tests/contract.mjs';
 import {ids,verifyTimes} from './trident-verify.mjs';
-const compact=process.argv.includes('--compact');
-const campaign=compact?'compact':'shared';
+const path=process.argv.includes('--path');
+const compact=path || process.argv.includes('--compact');
+const campaign=path?'path':compact?'compact':'shared';
 const load=(name,set=campaign)=>JSON.parse(readFileSync('docs/data/performance/'+set+'/'+name+'.json'));
 const previous=name=>load(name,compact?'shared':'four');
 const replay=load('replay'),before=previous('replay'),check=load('replay-check');
 const {revision,moduleHash}=replay;
-assert.equal(revision,compact?'a954931dd86a1d66f3c56127dbecbb65f2b72248':'37a6143c6cc4b37a1753e8a1d6c2510ef70933cf');
+assert.equal(revision,path?'c6e16ac411917cc78f51a5e135014ab6ee1c5b56':compact?'a954931dd86a1d66f3c56127dbecbb65f2b72248':'37a6143c6cc4b37a1753e8a1d6c2510ef70933cf');
 assert.equal(check.before.revision,before.revision);
 assert.equal(check.candidate.revision,revision);
 assert.equal(check.candidate.artifacts.module,moduleHash);
@@ -62,6 +63,15 @@ for(const [name,id] of Object.entries(ids)){
     row[format+'Ms']=sample.medianMs;
     row[format+'Rank']=sample.rank;
   }
+}
+if(path){
+  const readme=readFileSync('README.md','utf8');
+  for(const [name,row] of Object.entries(results)){
+    const cells=[name,row.labels,row.svgMs.toFixed(1),(row.pngMs/1000).toFixed(2)];
+    assert.ok(readme.includes('| '+cells.join(' | ')+' |'),name+' row in README');
+  }
+  const report=load('compact');
+  for(const mode of ['fresh','parsed','edit'])assert.ok(readme.includes(report.summary[mode].compact.toFixed(2)+' ms'));
 }
 console.table(results);
 console.log('Earlier renderer, repeated on this host',previousRun.projects[ids.Siren].svg.medianMs,
@@ -117,6 +127,14 @@ assert.deepEqual(fidelity.files.filter((f,i)=>f.afterDigest!==earlier.files[i].a
 console.log('Mermaid Fidelity',fidelity.candidate.stockScored);
 if(compact){
   const wire=load('flow-wire'),memory=load('flow-memory');
+  if(path){
+    const validation=load('path-control');
+    assert.equal(validation.driver,hash(readFileSync('evaluation/path-control.mjs')));
+    assert.equal(validation.reference,load('replay','compact').moduleHash);
+    assert.equal(validation.candidate,moduleHash);
+    assert.equal(validation.numRuns,2000);
+    assert.deepEqual(wire.sets,load('flow-wire','compact').sets);
+  }
   assert.equal(load('compact').compact,moduleHash);
   assert.equal(wire.driver,hash(readFileSync('tests/flow-model.mjs')));
   assert.equal(memory.driver,hash(readFileSync('evaluation/flow-memory.mjs')));
@@ -146,5 +164,5 @@ if(compact){
   assert.ok(memory.current.phases.small.released>0 && memory.current.phases.large.released>0);
   console.log('Linear memory growth vs previous, KiB',
     (memory.current.highWaterPages-memory.previous.highWaterPages)*memory.pageBytes/1024);
-  execFileSync(process.execPath,['evaluation/compact.mjs','--check','docs/data/performance/compact/compact.json'],{stdio:'inherit'});
+  execFileSync(process.execPath,['evaluation/compact.mjs','--check','docs/data/performance/'+campaign+'/compact.json'],{stdio:'inherit'});
 }else execFileSync(process.execPath,['evaluation/flow-transfer.mjs','--check'],{stdio:'inherit'});

@@ -127,6 +127,10 @@ The [alternating Chromium comparison](data/performance/path/flow-browser.json) c
 
 The [previous build rerun in DaveBench](data/performance/path/previous-trident-ports.json) took 725.9 ms SVG (719.4–878.9) and 10.08 s PNG (9.84–10.67). The final SVG median is 11.7% lower. Both ranges overlap. No reliable improvement in PNG or in overall browser rendering follows from these runs.
 
+### Mermaid Fidelity
+
+Trident’s [review list](https://github.com/adewale/trident/blob/2e0df3ef766f06a89a5445261f6981f31126c92a/unified/mermaid-fidelity/views/reviewed-versions.mjs#L24-L39) does not include this archive. **All 4,844 scored callbacks were blocked.** There is no official Fidelity score. In the [352-file raw comparison](data/performance/path/fidelity-raw.json), Vitest reported 3,407 passes, 2,957 failures, 73 skips and 2 todos. Trident marked 20 files missing. Statuses, failure messages before stack traces, operations, calls and rejections were unchanged. Three full traces differed. These tests exercise Mermaid’s own API and have a different scope from the Pele comparison.
+
 ## Reproduce the checks
 
 To check both archives from the repository root without rerunning the benchmarks, use Node 24.
