@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import * as pele from 'pele';
 import * as siren from '@adewale/siren';
 import {verifyCheckout,lock} from '../tools/checkout.mjs';
+import {standalone} from './standalone.mjs';
 import {browserDocs} from './chromium.mjs';
 import {documents,edits,replayEdit} from './edits.mjs';
 import {probe,readFixtures,record} from './differential.mjs';
@@ -76,6 +77,9 @@ for(const name of ['documentation','trident','drawing','mermaid13']) {
   const rows=fixtures.map(item=>probe({...item,parsed:true}));
   suites['parsed-'+name]=record('parsed-'+name,rows,true,directory);
 }
+Object.assign(suites,standalone({documentation:docs,trident:readFixtures('trident'),
+  drawing:readFixtures('drawing'),mermaid13:readFixtures('mermaid13'),
+  mutations:mutations.map(r=>replayEdit(docs,r))},directory));
 assert.equal(hash(readFileSync('dist/index.js')),moduleHash,'Module changed during verification');
 const result={reference:lock.commit,revision,moduleHash,missing,seed,suites};
 
