@@ -189,7 +189,10 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
     // Fit the schedule to the host before choosing ticks and placing bars.
     // Explicit gantt.useWidth in the document takes precedence.
     if max_width>0.0 { d.width=max_width.floor().clamp(100.0,20000.0) }
-    if !gantt_parse(mut d,rows,source.front) || !gantt_schedule(mut d) { return "" }
+    if !gantt_parse(mut d,rows,source.front) { return "" }
+    if source.model_edits.is_empty() {
+        if !gantt_schedule(mut d) { return "" }
+    } else if !gantt_instants(mut d,source.model_edits) { return "" }
     let title=gantt_rich(if rows.title.is_empty() { source.title } else { rows.title },size,4000.0,1)
     let colors=gantt_colors(source.front)
     let bound=if max_width>0.0 && !d.fixed_width { max_width.floor().clamp(1.0,20000.0).to_u64() } else { 0u64 }
