@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 import {chromium} from 'playwright-core';
-import {compare,hash} from './contract.mjs';
+import {outcomes,compare,hash} from './contract.mjs';
 import {record} from './differential.mjs';
 import {checkSvg} from './runner.mjs';
+import {verifyBands} from './bands.mjs';
 
 async function load(context,name) {
   const page=await context.newPage();
@@ -55,6 +56,7 @@ function diagnostic({id,source,options={}},reference,candidate) {
     differences.push('trap');
   }
   if(b.svg!==undefined) {
+    if(a.svg!==b.svg && b.type==='sankey')verifyBands(b.svg);
     try { checkSvg(b.svg,b.type) }
     catch(e) { row.invalid=e.message.slice(0,250); differences.push('invalidSVG') }
   }
@@ -67,14 +69,12 @@ function diagnostic({id,source,options={}},reference,candidate) {
     if(!isDeepStrictEqual(reference[method],candidate[method])) differences.push(method);
   }
   if(a.svg && b.svg && !row.exact){
-    row.expected=hash(a.svg);
-    row.actual=hash(b.svg);
     let i=0;
     while(a.svg[i]===b.svg[i]) i++;
     row.firstDifference={offset:i,pele:a.svg.slice(i,i+70),siren:b.svg.slice(i,i+70)};
-    row.dimensions={pele:[a.width,a.height],siren:[b.width,b.height]};
   }
-  return row;
+  const headers=[reference,candidate].map(r=>({detectType:r.detectType??null,supports:r.supports??null}));
+  return {...row,...outcomes(a,b,headers)};
 }
 
 async function collect(browser,docs) {
