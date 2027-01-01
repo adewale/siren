@@ -18,7 +18,7 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "architecture" { render_architecture(source.text) }
         else if kind == "kanban" { render_kanban(source) }
         else if kind == "ishikawa" { render_ishikawa(source) }
-        else if kind == "requirement" { render_requirement(source.text) }
+        else if kind == "requirement" { render_requirement_source(source) }
         else if kind == "c4" { render_c4(source.text) }
         else if kind == "cynefin" { render_cynefin(source) }
         else if kind == "wardley" { render_wardley(source) }
