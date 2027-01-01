@@ -57,7 +57,7 @@ priv fn state_cluster(draw:StateDrawing,node:FlowNode,i:u64,children:Vec<u64>,mu
     let left=c.x+draw.pad-c.w/2.0
     let top=c.y+draw.pad-c.h/2.0
     let title_h=draw.shapes[i].title_h
-    let label=card_lines(node.label,16.0,false,4000.0)
+    let label=state_lines(node.label,16.0,false,false,4000.0)
     let x=state_title_x(draw,c,label.width)+draw.pad
     let (shape,attrs)=state_paint(node.css)
     let stroke=schema_paint(node.css,false).line
@@ -68,7 +68,7 @@ priv fn state_cluster(draw:StateDrawing,node:FlowNode,i:u64,children:Vec<u64>,mu
     result.push("<rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" rx=\"10\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\"$shape/>")
     if title_h>0.0 {
         result.push("<path d=\"M${num(left)},${num(top+title_h)}H${num(left+c.w)}\" fill=\"none\" stroke=\"var(--_b)\"$line/>")
-        result.push(card_text(label,x,top+title_h/2.0," class=\"pele-cluster-label\"$attrs"))
+        result.push(flow_label_svg(label,x,top+title_h/2.0," class=\"pele-cluster-label\"$attrs"))
     }
     result.push("</g>")
     state_divide(draw,children,left,top+title_h,left+c.w,top+c.h,mut dividers)
@@ -82,7 +82,7 @@ priv fn state_note_svg(node:FlowNode,box:FlowBox,wrap:f64) -> str {
     let turn=num(8.0-box.height/2.0)
     let body="<g class=\"pele-note\" data-id=\"${esc(node.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">"
     body.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\"/>")
-    body.push(card_text(card_lines(node.label,14.0,false,std.f64.max(wrap,320.0)),0.0,0.0," class=\"pele-label\" font-size=\"14\" fill=\"var(--_m)\""))
+    body.push(flow_label_svg(state_lines(node.label,14.0,false,false,std.f64.max(wrap,320.0)),0.0,0.0," class=\"pele-label\" font-size=\"14\" fill=\"var(--_m)\""))
     body.push("</g>")
     move body
 }

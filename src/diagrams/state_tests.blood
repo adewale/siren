@@ -211,3 +211,30 @@ test "state shapes bind on first mention and label entities decode once" (seed:u
     assert after.contains(">request: start</text>")
     assert after==render_state("stateDiagram-v2\n$edge")
 }
+
+test "state adjacency, punctuation and optional whitespace obey token boundaries" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(100)
+    let header="stateDiagram-v2\n"
+    let first="s@$id"
+    let second="s+$id"
+    let inline=render_state("${header}$first $second --> tail")
+    assert !inline.is_empty()
+    assert inline==render_state("${header}$first\n$second --> \n tail")
+    assert inline.contains("data-id=\"$first\"")
+}
+
+test "state inline notes end before the next semicolon token" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(100)
+    let suffix="n$id"
+    let out=render_state("stateDiagram-v2\nA --> B\nnote right of A : note$id; $suffix")
+    assert out.contains(">note$id</text>")
+    assert out.contains("data-id=\";\"") && out.contains("data-id=\"$suffix\"")
+}
+
+test "state inner edges use their composite contrast and styled labels" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(100)
+    let out=render_state("stateDiagram-v2\nstate Box$id {\nA --> B: text **bold**\n}\nB --> C\nstyle Box$id fill:#111827")
+    assert out.contains("font-weight=\"var(--_w)\">bold")
+    assert out.contains("stroke=\"var(--pele-fg-on-dark,#fff)\" data-id=\"edge0\"")
+    assert out.contains("class=\"pele-edge pele-transition\" data-id=\"edge1\"")
+}

@@ -123,8 +123,26 @@ priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> str {
         let note=link.style=="note"
         let path=if draw.edges[i].src==draw.edges[i].dst { state_loop(mut draw,i) } else { state_transition(draw,reach,i,note) }
         let kind=if note { "pele-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4" } else { "pele-transition" }
+        let color=""
+        let parent=draw.nodes[g.edges[i].a].parent
+        if !note && parent==draw.nodes[g.edges[i].b].parent {
+            while parent<g.nodes.len() {
+                if !draw.shapes[parent].is_region {
+                    for prop in g.nodes[parent].css.split(",") {
+                        if prop.trim().starts_with("fill:") { color=schema_paint(prop,false).ink }
+                    }
+                    break
+                }
+                parent=draw.nodes[parent].parent
+            }
+        }
+        if !color.is_empty() { kind.push("\" stroke=\"${color[7..color.len()-1]}") }
         paths.push("<g class=\"pele-edge $kind\" data-id=\"$id\"><path d=\"${path.d}\"/>")
-        if !note { paths.push(state_tip(path)) }
+        if !note {
+            let tip=state_tip(path)
+            if !color.is_empty() { tip=tip.replace(" fill=\"var(--_l)\"",color) }
+            paths.push(tip)
+        }
         paths.push("</g>")
         let label=draw.labels[i]
         if label.width>0.0 {
@@ -132,7 +150,7 @@ priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> str {
             let y=draw.edges[i].label_y+draw.pad
             let w=label.width+8.0
             labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
-            labels.push(card_text(label,x,y,"")); labels.push("</g>")
+            labels.push(flow_label_svg(label,x,y,"")); labels.push("</g>")
         }
     }
     let result=""

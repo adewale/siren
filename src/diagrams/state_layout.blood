@@ -10,7 +10,7 @@ priv struct StateShape {
 }
 priv struct StateDrawing {
     nodes:Vec<CompoundNode> = [],edges:Vec<CompoundEdge> = [],shapes:Vec<StateShape> = []
-    anchors:Vec<u64> = [],labels:Vec<CardLabel> = []
+    anchors:Vec<u64> = [],labels:Vec<FlowLabel> = []
     dir:str,curve:str,wrap:f64,pad:f64,options:LayerOptions
 }
 
@@ -91,13 +91,13 @@ priv fn state_shapes(g:FlowGraph,mut draw:StateDrawing) -> bool {
             if s.is_region {
                 c.pad_x=10.0; c.pad_top=10.0; c.pad_bottom=10.0
             } else {
-                let label=card_lines(node.label,16.0,false,4000.0)
+                let label=state_lines(node.label,16.0,false,false,4000.0)
                 if label.h>0.0 { s.title_h=label.h+12.0 }
                 c.pad_x=16.0; c.pad_top=s.title_h+16.0; c.pad_bottom=16.0
                 c.min_w=label.width+32.0
             }
         } else if node.shape=="note" {
-            let label=card_lines(node.label,14.0,false,std.f64.max(draw.wrap,320.0))
+            let label=state_lines(node.label,14.0,false,false,std.f64.max(draw.wrap,320.0))
             c.w=label.width+24.0; c.h=label.h+16.0
             s.box.width=c.w; s.box.height=c.h; s.owner=node.rank-1
         } else {
@@ -123,7 +123,7 @@ priv fn state_encloses(nodes:Vec<CompoundNode>,group:u64,item:u64) -> bool {
 }
 priv fn state_transitions(g:FlowGraph,mut draw:StateDrawing) {
     for e in g.edges {
-        let label=card_lines(e.link.label,14.0,false,draw.wrap)
+        let label=state_lines(e.link.label,14.0,false,false,draw.wrap)
         let w=if label.width>0.0 { label.width+12.0 } else { 0.0 }
         let h=if label.h>0.0 { label.h+4.0 } else { 0.0 }
         let src=e.a

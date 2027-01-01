@@ -30,7 +30,9 @@ priv fn state_styles(mut g: FlowGraph, source: str) {
                 if start == token.len() { continue }
                 let id = token[..start].clone()
                 let end = start+3
-                let name = flow_identifier(token,mut end)
+                let name=state_word(token,mut end)
+                for separator in ["|","\"","<",">"] { name=name.replace(separator," ") }
+                name=name.trim()
                 let previous = classes.lookup(id) ?? ""
                 if !previous.split(" ").contains(name) { classes.insert(id,"$previous $name".trim()) }
             }
@@ -39,7 +41,7 @@ priv fn state_styles(mut g: FlowGraph, source: str) {
     for node in mut g.nodes {
         node.classes = classes.lookup(node.id) ?? ""
         node.css = flow_spec(node.classes,defs)
-        if direct.lookup(node.id) is .Some(style) { node.css=style.clone(); node.classes="" }
+        if direct.lookup(node.id) is .Some(style) { node.css=style.clone() }
     }
 }
 
@@ -51,12 +53,24 @@ priv fn state_paint(css: str) -> (str,str) {
     let outer = ""
     for prop in css.split(",") {
         let raw = prop.trim()
-        if raw == "font-style:italic" || raw == "font-weight:bold" { text.push("$raw;") }
+        if raw.starts_with("font-style:") || raw.starts_with("font-weight:") || raw.starts_with("font-family:") {
+            let value=raw[(raw.find(":") ?? 0)+1..].trim()
+            let valid=!value.is_empty()
+            for i in 0..value.len() { if !entity_word(value.byte(i)) { valid=false; break } }
+            if valid { text.push("$raw;") }
+        } else if raw.starts_with("fill:rgb(") || raw.starts_with("stroke:hsl(") {
+            // A comma ends a style value in the state grammar. Retain the
+            // incomplete numeric prefix only, never arbitrary CSS functions.
+            let value=raw[(raw.find("(") ?? 0)+1..]
+            let n=std.num.parse_u64(value) ?? 0
+            if "$n"==value {
+                if shape.is_empty() { shape=" style=\"$raw;\"" }
+                else { shape=" style=\"$raw;${shape[8..]}" }
+            }
+        }
         else if raw.starts_with("color:") && !style.text.is_empty() { text.push(style.text[8..style.text.len()-1]) }
     }
     if css.contains("fill:white") && style.text.is_empty() { style.ink = " fill=\"var(--pele-fg-on-light,#1f1f1f)\"" }
     if !text.is_empty() { outer = " style=\"$text\"" }
-    if css.contains("font-weight:bold") { outer.push(" font-weight=\"var(--_w)\"") }
-    if css.contains("font-style:italic") { outer.push(" font-style=\"italic\"") }
     (move shape,"${style.ink}$outer")
 }

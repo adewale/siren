@@ -13,10 +13,6 @@ priv fn state_vertex(mut g: FlowGraph, raw: str, final: bool, section: u64) -> O
         let owner=if g.active.is_empty() { "root" } else { g.groups[g.active[g.active.len()-1]].key.clone() }
         id = if final { "${owner}_end" } else { "${owner}_start" }
         label = ""
-    } else {
-        let pos = 0u64
-        let valid = flow_identifier(key, mut pos)
-        if valid.len() != key.len() { return .None }
     }
     let index = g.nodes.len()
     if g.ids.lookup(id) is .Some(known) {
@@ -53,8 +49,11 @@ priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
             id=id[..colon].trim()
         }
     } else {
-        if decl.ends_with("[[choice]]") { decl=decl.replace("[[choice]]","<<choice>>"); id=decl.clone() }
-        if decl.contains(":") { return true }
+        for name in ["fork","join","choice"] {
+            if decl.ends_with("[[$name]]") { decl=decl.replace("[[$name]]","<<$name>>"); id=decl.clone() }
+        }
+        // Bare COMPOSIT_STATE tokens carry no node until a body opens.
+        if !block && !decl.ends_with("<<fork>>") && !decl.ends_with("<<join>>") && !decl.ends_with("<<choice>>") { return true }
         let marker = decl.find("<<") ?? decl.len()
         if marker < decl.len() {
             if !decl.ends_with(">>") || marker+4 >= decl.len() { return false }
@@ -82,17 +81,90 @@ priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
     true
 }
 
-priv fn state_strip_classes(line: str) -> str {
-    let result = ""
-    let at = 0u64
-    while at < line.len() {
-        let start = line.find_from(":::",at) ?? line.len()
-        result.push(line[at..start])
-        if start == line.len() { break }
-        at = start + 3
-        if flow_identifier(line,mut at).is_empty() { return "" }
+// The state grammar uses a run of non-delimiters for an id, including
+// punctuation. Whitespace can separate complete statements on the same line.
+priv fn state_word(line:str, mut i:u64) -> str {
+    let start=i
+    if flow_at(line,i,"[*]") { i+=3 }
+    else {
+        while i<line.len() {
+            let c=line.byte(i)
+            if c==':' || c=='-' || c=='{' || c>=9 && c<=13 || c==' ' { break }
+            i+=1
+        }
     }
-    move result
+    line[start..i].clone()
+}
+
+priv fn state_endpoint(line:str,mut i:u64) -> str {
+    flow_spaces(line,mut i)
+    let key=state_word(line,mut i)
+    flow_spaces(line,mut i)
+    if flow_at(line,i,":::") {
+        i+=3
+        flow_spaces(line,mut i)
+        if state_word(line,mut i).is_empty() { return "" }
+        flow_spaces(line,mut i)
+    }
+    move key
+}
+
+// Semicolons terminate descriptions, then start the next ID. Pele protects
+// Mermaid numeric/named #codes; before tokenization, unlike HTML &names;.
+priv fn state_text_end(line:str,start:u64) -> u64 {
+    let i=start
+    while i<line.len() {
+        if line.byte(i)==';' { break }
+        if line.byte(i)=='#' {
+            let k=i+1
+            while k<line.len() {
+                let c=line.byte(k)
+                if !(c>='A' && c<='Z' || c>='a' && c<='z' || c>='0' && c<='9') { break }
+                k+=1
+            }
+            if k>i+1 && k<line.len() && line.byte(k)==';' { i=k }
+        }
+        i+=1
+    }
+    i
+}
+
+priv fn state_statements(mut g:FlowGraph,line:str,section:u64) -> bool {
+    let i=0u64
+    while i<line.len() {
+        flow_spaces(line,mut i)
+        if i==line.len() || line.byte(i)=='#' { break }
+        if line.byte(i)=='}' && !g.active.is_empty() {
+            let closed=g.active.pop() ?? 0
+            i+=1
+            continue
+        }
+        if g.active.is_empty() && line.byte(i)=='"' && (line.find_from("\"",i+1) ?? line.len())<line.len() { return false }
+        if flow_at(line,i,"state ") { return state_declare(mut g,line[i+6..]) }
+        if !g.active.is_empty() && flow_at(line,i,"--") && !flow_at(line,i,"-->") { i+=2; continue }
+        let id=state_endpoint(line,mut i)
+        let .Some(a)=state_vertex(mut g,id,false,section) else { return false }
+        let edge=flow_at(line,i,"-->")
+        let b=0u64
+        if edge {
+            i+=3
+            let to=state_endpoint(line,mut i)
+            let .Some(dest)=state_vertex(mut g,to,true,section) else { return false }
+            b=dest
+        }
+        let label=""
+        if i<line.len() && line.byte(i)==':' {
+            if i+1==line.len() { return false }
+            let end=state_text_end(line,i+1)
+            label=line[i+1..end].trim()
+            i=end
+        }
+        if edge {
+            if g.edges.len()>=5000 { return false }
+            g.edges.push(FlowEdge { a,b,link:FlowLink { id:"edge${g.edges.len()+g.notes.len()}",label,arrow:true } })
+        } else if !label.is_empty() { state_description(mut g.nodes[a],label) }
+    }
+    true
 }
 
 priv fn state_parse(source: str) -> Option<FlowGraph> {
@@ -134,8 +206,15 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             continue
         }
         if raw.starts_with("style ") || raw.starts_with("classDef ") || raw.starts_with("class ") || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
-        let line = state_strip_classes(raw)
-        if line.is_empty() { return .None }
+        let line=raw.clone()
+        if line.starts_with("#") || line.starts_with("hide empty description") || line.starts_with("scale ") { continue }
+        if line.contains("direction ") {
+            let wanted=line.split("direction ")
+            let rest=wanted[wanted.len()-1].trim()
+            for dir in ["TB","BT","RL","LR"] {
+                if rest.starts_with(dir) { line="direction $dir"; break }
+            }
+        }
         if line.starts_with("direction ") {
             let dir = line[10..].trim()
             if dir != "LR" && dir != "RL" && dir != "TB" && dir != "TD" && dir != "BT" { return .None }
@@ -149,17 +228,24 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             continue
         }
         if line.starts_with("state ") {
-            if !state_declare(mut g,line[6..]) { return .None }
+            if line.contains("{") && !line.ends_with("{") && !line.contains("\"") { return .None }
+            let end=line.len()
+            for marker in ["<<fork>>","<<join>>","<<choice>>","[[fork]]","[[join]]","[[choice]]"] {
+                let at=line.find(marker) ?? line.len()
+                if at<line.len() { end=at+marker.len(); break }
+            }
+            if !state_declare(mut g,line[6..end]) { return .None }
+            if end<line.len() && !state_statements(mut g,line[end..],0) { return .None }
             if line.ends_with("{") { next_region += 1; regions.push(next_region) }
             continue
         }
-        if line == "}" {
-            if g.active.is_empty() { return .None }
+        if line == "}" && !g.active.is_empty() {
             let done = g.active.pop() ?? 0
-            let closed = regions.pop() ?? 0
+            if regions.len()>1 { let closed = regions.pop() ?? 0 }
             continue
         }
         if line == "--" {
+            if g.active.is_empty() { return .None }
             next_region += 1
             let last = regions.len() - 1
             regions[last] = next_region
@@ -167,26 +253,21 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
         }
         let colon = line.find(":") ?? line.len()
         let subject = line[..colon].trim()
-        let label = if colon < line.len() { flow_label(line[colon+1..]) } else { "" }
         let section = regions[regions.len()-1]
         if subject.starts_with("note right of ") || subject.starts_with("note left of ") {
             let pos: u64 = if subject.starts_with("note right of ") { 14 } else { 13 }
             let .Some(vertex) = state_vertex(mut g,subject[pos..],false,section) else { return .None }
             left = pos==13
             if colon == line.len() { multiline = true; note_target = vertex }
-            else { g.notes.push(StateNote { index: vertex, left, text: label.clone(), at: g.edges.len() }) }
+            else {
+                let end=state_text_end(line,colon+1)
+                let start=if colon+1<end && subject.len()==colon && line.byte(colon+1)<128 { colon+2 } else { colon+1 }
+                g.notes.push(StateNote { index:vertex,left,text:line[start..end].trim(),at:g.edges.len() })
+                if end<line.len() && !state_statements(mut g,line[end..],section) { return .None }
+            }
             continue
         }
-        let arrow = subject.find("-->") ?? subject.len()
-        if arrow < subject.len() {
-            let .Some(a) = state_vertex(mut g,subject[..arrow],false,section) else { return .None }
-            let .Some(b) = state_vertex(mut g,subject[arrow+3..],true,section) else { return .None }
-            if g.edges.len() >= 5000 { return .None }
-            g.edges.push(FlowEdge { a, b, link: FlowLink { id: "edge${g.edges.len()+g.notes.len()}", label, arrow: true } })
-        } else {
-            let .Some(vertex) = state_vertex(mut g,subject,false,section) else { return .None }
-            if colon < line.len() { state_description(mut g.nodes[vertex],label) }
-        }
+        if !state_statements(mut g,line,section) { return .None }
     }
     if multiline || !g.active.is_empty() || g.nodes.is_empty() { return .None }
     .Some(move g)
@@ -198,13 +279,25 @@ pub fn render_state(source: str) -> str {
 
 pub fn render_state_source(source: Source) -> str {
     let text=source.text.clone()
-    if text.contains("{") {
+    if text.contains("{") || text.contains("--> ") || text.contains("-->\t") || text.contains("class\n") {
         let joined=""
         let pending=false
+        let incomplete=false
         for row in text.lines() {
-            if !joined.is_empty() { joined.push(if pending && row.trim()=="{" { " " } else { "\n" }) }
+            if !joined.is_empty() { joined.push(if (pending && row.trim()=="{") || incomplete { " " } else { "\n" }) }
             pending=row.trim().starts_with("state ")
-            joined.push(row)
+            incomplete=(row.trim().ends_with("-->") && !row.ends_with("-->") && !row.contains(":")) || row.trim()=="class"
+            // A concurrent separator can be adjacent to its first id.
+            // Split only before a description, outside declaration strings.
+            let split=row.find("--") ?? row.len()
+            if split<row.len() && !flow_at(row,split,"-->") && row.trim()!="--" &&
+                !row.contains(":") && !row.contains("\"") && !row.trim().starts_with("state ") {
+                joined.push(row[..split])
+                joined.push("\n--\n")
+                let tail=row[split+2..].trim()
+                if tail.ends_with(" }") { joined.push(tail[..tail.len()-1]); joined.push("\n}") }
+                else { joined.push(tail) }
+            } else { joined.push(row) }
         }
         text=move joined
     }
@@ -217,7 +310,7 @@ pub fn render_state_source(source: Source) -> str {
     for note in mut g.notes { note.text=state_label_value(note.text) }
     for edge in mut g.edges { edge.link.label=state_label_value(edge.link.label) }
     g.title = source.title.clone()
-    state_styles(mut g,source.text)
+    state_styles(mut g,text)
     state_drawing(mut g,source.front)
 }
 
@@ -259,5 +352,19 @@ priv fn state_regions(source: str) -> str {
 }
 
 priv fn state_label_value(text:str) -> str {
-    decode_entities(text.replace("\\n","\n").replace("<br\t/>","\n"),true)
+    decode_entities(seq_icons(text).replace("\\n","\n").replace("<br\t/>","\n").replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n"),true)
+}
+
+// Other diagram parsers share the narrower flowchart class grammar.
+priv fn state_strip_classes(line: str) -> str {
+    let result = ""
+    let at = 0u64
+    while at < line.len() {
+        let start = line.find_from(":::",at) ?? line.len()
+        result.push(line[at..start])
+        if start == line.len() { break }
+        at = start + 3
+        if flow_identifier(line,mut at).is_empty() { return "" }
+    }
+    move result
 }
