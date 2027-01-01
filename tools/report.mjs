@@ -9,10 +9,9 @@ assert.equal(report.ref,lock.commit);
 assert.equal(report.candidate,lock.commit);
 const baseline=JSON.parse(readFileSync('tests/coverage.json'));
 checkRegression(report.records,baseline);
-if(process.argv.includes('--promote')) {
-  for(const row of report.records) if(row.exact) baseline[row.id]='exact';
-  writeFileSync('tests/coverage.json',JSON.stringify(baseline,null,2)+'\n');
-}
+assert.equal(process.argv.length,2,'Run without flags. Review dist/coverage-candidate.json before changing any pin.');
+for(const row of report.records) if(row.exact) baseline[row.id]='exact';
+writeFileSync('dist/coverage-candidate.json',JSON.stringify(baseline,null,2)+'\n');
 const fields=['cases','detected','svg','dimensions','exact'];
 const rows=Object.entries(report.summary);
 const counts=fields.map(field=>rows.reduce((n,[,s])=>n+s[field],0));

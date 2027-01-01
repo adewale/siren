@@ -16,7 +16,7 @@ value in each node's applied style log with the expected value after each
 statement. It excludes tokenization, multi-ID lists, the default class,
 CSS validation and the copy budget. The positive configuration checks
 the intended separation of identities. Everystate explored 1,421 distinct
-states. Run both configurations with `bash tools/models.sh`.
+states. Run both configurations with `node tools/models.mjs`.
 
 The negative control conflates the two logs by name. It fails `Resolved`
 (exit 12) after declaring a requirement, declaring the same-named element,

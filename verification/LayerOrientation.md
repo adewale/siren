@@ -17,4 +17,4 @@ including parallel edges, is tested separately in Blood.
 
 The positive configuration passed with 1,114 distinct states. The negative
 control disables reversal. With edges 1 → 2 and 2 → 1, finishing vertex 2
-violates `Acyclic` (exit 12). Reproduce with `bash tools/models.sh`.
+violates `Acyclic` (exit 12). Reproduce with `node tools/models.mjs`.

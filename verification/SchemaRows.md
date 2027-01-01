@@ -23,5 +23,5 @@ The independent audit reproduced this class of bug on native input with
 a brace at the end of a quoted comment line. The seeded regression also
 checks that a following table on the same line remains visible.
 
-Run both configurations with `bash tools/models.sh`. Run the parser tests
+Run both configurations with `node tools/models.mjs`. Run the parser tests
 with `blood test --engine native -k schema --seeds 24`.
