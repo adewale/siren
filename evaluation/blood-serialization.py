@@ -139,6 +139,10 @@ def main():
     if args.pairs < 2 or args.pairs % 2:
         parser.error("--pairs must be a positive even integer to balance order")
     pin = json.loads(Path("upstream.lock").read_text(encoding="utf-8"))
+    # Resolve both names before the first compiler invocation. A concurrent
+    # commit during a long build must not silently move the second revision.
+    args.before, args.after = [git("rev-parse", "--verify", "--end-of-options", rev + "^{commit}").decode().strip()
+                               for rev in [args.before, args.after]]
     suites = workloads(pin)
     report = {"blood": subprocess.check_output(["blood", "--version"], text=True).strip(),
               "pele": pin["commit"], "pairs": args.pairs}
