@@ -24,7 +24,7 @@ priv struct BudgetState {
 }
 
 @derive(Copy)
-priv struct RenderWork { cells:[std.cell.Cell<BudgetState>] }
+priv struct RenderWork { cells:[std.cell.Cell<BudgetState>],edges:u64=5000 }
 
 priv fn work_failed(work:Option<RenderWork>) -> bool {
     let .Some(w)=work else { return false }
@@ -50,3 +50,80 @@ priv fn work_routing(work:Option<RenderWork>,units:u64) -> bool { work_charge(wo
 
 // JSON is produced from the same fields returned by render_checked.
 pub fn diagnostic_json(d:RenderDiagnostic) -> str { std.json.encode(d) }
+
+// Return the first scalar which would exceed the UTF-16 input quota.
+// CRLF counts as two units of input but one line break for diagnostics.
+priv fn checked_input(text:str,limit:u64) fails { RenderDiagnostic } {
+    if text.len()<=limit { return }
+    let remaining=limit
+    let line=1u64
+    let column=1u64
+    let cr=false
+    for c in text.chars() {
+        let units=if c>=65536 { 2u64 } else { 1u64 }
+        if units>remaining {
+            fail RenderDiagnostic {code:"limit",resource:"input",limit,location:"input",line,column}
+        }
+        remaining-=units
+        if c==13 || c==10 {
+            if c!=10 || !cr { line+=1 }
+            column=1
+        } else { column+=units }
+        cr=c==13
+    }
+}
+
+// The layout engine has no token cursor. Report the location of the
+// document header, leaving the operation in a separate location field.
+priv fn checked_header(text:str) -> (u64,u64) {
+    let normalized=text.replace("\r\n","\n").replace("\r","\n")
+    let line=0u64
+    let front=false
+    let directive=false
+    for row in normalized.lines() {
+        line+=1
+        let (start,end)=js_trim_bounds(row)
+        let value:view str=row[start..end]
+        if line==1 && value=="---" { front=true; continue }
+        if front { if value=="---" { front=false }; continue }
+        if directive || value.starts_with("%%{") { directive=!value.ends_with("}%%"); continue }
+        if value.is_empty() || value.starts_with("%%") { continue }
+        return (line,1+utf16_len(row[..start].clone()))
+    }
+    (1,1)
+}
+
+priv fn checked_error(text:str,code:str,location:str,resource:str="",limit:u64=0) -> RenderDiagnostic {
+    let (line,column)=checked_header(text)
+    RenderDiagnostic {code:code.clone(),resource:resource.clone(),limit,location:location.clone(),line,column}
+}
+
+// One invocation owns the ledger. It cannot escape into a retained model,
+// survive an error or be reset by a speculative orientation/spacing trial.
+// now is in seconds, as in render_at. All budgets are inclusive.
+pub fn render_checked(text:str,limits:RenderLimits,now:f64=0.0,max_width:f64=0.0,auto_direction:bool=false) -> str fails { RenderDiagnostic } {
+    checked_input(text,limits.input)?
+    if !now.is_finite() || !max_width.is_finite() || max_width<0.0 {
+        fail checked_error(text,"invalid-option","options")
+    }
+    let cells:Vec<std.cell.Cell<BudgetState>>=[]
+    cells.push(std.cell.Cell.new(BudgetState {layout:limits.layout,routing:limits.routing}))
+    let work:Option<RenderWork> = .Some(RenderWork {cells:cells.view_of(),edges:limits.edges})
+    let flags:i32=if limits.output>4000000 { 192 } else { 64 }
+    let result=try render_sized_prefixed(text,16.0,8.0,max_width,auto_direction,now,.None,max_width>=640.0,false,false,flags,work)
+    // Resource failures take precedence over an ordinary missing-layout
+    // result or an earlier candidate still held by the width selector.
+    let failed=cells[0].get().failed
+    if failed==1 { fail checked_error(text,"limit","edge expansion","edges",limits.edges) }
+    if failed==2 { fail checked_error(text,"limit","layout","layout",limits.layout) }
+    if failed==3 { fail checked_error(text,"limit","routing","routing",limits.routing) }
+    let value=result.unwrap_or_else { move err =>
+        if err is .Unsupported { fail checked_error(text,"unsupported-diagram","header") }
+        if err is .Limit { fail checked_error(text,"limit","serialization","output",limits.output) }
+        fail checked_error(text,"syntax","diagram")
+    }
+    if value.drawing.len()>limits.output && utf16_len(value.drawing)>limits.output {
+        fail checked_error(text,"limit","serialization","output",limits.output)
+    }
+    value.drawing
+}

@@ -19,7 +19,7 @@ priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:
     render_sized_prefixed(text,size,padding,max_width,auto_direction,now,.None,max_width>=640.0,padding!=8.0,false,0)?
 }
 
-priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64,id_prefix:Option<str>,wide_graph_only:bool,padding_set:bool,edited_model:bool,budget:i32=0) -> RenderedDocument fails { RenderError } {
+priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64,id_prefix:Option<str>,wide_graph_only:bool,padding_set:bool,edited_model:bool,budget:i32=0,work:Option<RenderWork> = .None) -> RenderedDocument fails { RenderError } {
     // UTF-16 units never exceed the UTF-8 byte count. Scan only ambiguous inputs.
     if (budget & 64)==0 && (text.len() > 150000 || (text.len()>50000 && utf16_len(text) > 50000)) { fail .Limit }
     let source = preprocess(text)
@@ -30,6 +30,7 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
     source.auto_direction=auto_direction && !wide_graph_only
     source.padding_set=padding_set
     if budget>=256 { source.edge_limit=(budget/256).to_u64() }
+    if work is .Some(w) { source.edge_limit=w.edges }
     source.extended_output=(budget & 128)!=0
     let detected = detect_clean(source.text)
     let kind = detected.kind
@@ -43,7 +44,7 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
         if !graph_access(mut source,mut access) { fail .Invalid }
     }
     let result = if kind == "info" { info_options(source,size,padding) }
-        else if kind == "flowchart" { render_flow_options(source,padding,max_width,auto_direction) }
+        else if kind == "flowchart" { render_flow_options(source,padding,max_width,auto_direction,work) }
         else if kind == "state" { render_state_source(source) }
         else if kind == "agentflow" { render_agentflow_options(source,padding,max_width,source.auto_direction) }
         else if kind == "architecture" { render_architecture_source(source) }
@@ -56,7 +57,7 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
         else if kind == "gantt" { render_gantt_sized(source,now,max_width) }
         else if kind == "radar" { render_radar(source) }
         else if kind == "venn" { render_venn(source) }
-        else if kind == "swimlane" { render_swim_options(source,padding,max_width,source.auto_direction) }
+        else if kind == "swimlane" { render_swim_options(source,padding,max_width,source.auto_direction,work) }
         else if kind == "sankey" { sankey_prefixed(source,id_prefix ?? "") }
         else if kind == "railroad" { render_railroad_source(source) }
         else if kind == "block" { render_block_source(source) }

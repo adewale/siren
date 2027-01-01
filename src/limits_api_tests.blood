@@ -1,0 +1,35 @@
+namespace siren
+
+test "checked budget returns flow diagnostics and never poisons the next call" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(3)
+    let src="---\ntitle: Report\n---\n%% skip\n  flowchart LR\nA & B --> C & D"
+    let opts=RenderLimits {edges:if n==0 { 2u64 } else { 4u64 },
+        layout:if n==1 { 0u64 } else { 50000u64 },routing:if n==2 { 0u64 } else { 50000u64 }}
+    let .Err(err)=try render_checked(src,opts) else { assert false;return }
+    assert err.code=="limit" && err.resource==["edges","layout","routing"][n]
+    assert err.line==5 && err.column==3
+    let json=diagnostic_json(err)
+    assert json.contains("\"resource\"") && json.contains(err.resource) && json.contains("\"line\":5")
+    assert render_checked(src,RenderLimits {})?==render(src)?
+}
+
+test "checked UTF-16 quotas are inclusive and count surrogate pairs" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(20)
+    let v="info\r\n%%"
+    for _ in 0..n { v.push("a") }
+    v.push("🧭")
+    let input=utf16_len(v)
+    let .Err(short)=try render_checked(v,RenderLimits {input:input-1}) else { assert false; return }
+    assert short.resource=="input" && short.line==2 && short.column==n+3 && short.limit==input-1
+    let drawing=render(v)?
+    let output=utf16_len(drawing)
+    assert render_checked(v,RenderLimits {input,output})?==drawing
+    let .Err(over)=try render_checked(v,RenderLimits {output:output-1}) else { assert false; return }
+    assert over.resource=="output" && over.limit==output-1
+}
+
+test "checked syntax and unsupported diagrams remain distinct" {
+    let .Err(invalid)=try render_checked("info bad",RenderLimits {}) else { assert false;return }
+    let .Err(unknown)=try render_checked("no-such-family",RenderLimits {}) else { assert false;return }
+    assert invalid.code=="syntax" && unknown.code=="unsupported-diagram"
+}
