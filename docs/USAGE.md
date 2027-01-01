@@ -1,6 +1,6 @@
 # Render a diagram
 
-Use Blood 0.0.29 with Clang and LLD (including `wasm-ld`), Git and Node 24. Install [Blood v0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and put its extracted directory on PATH. The SHA-256 for `blood-0.0.29-linux-x86_64.tar.gz` is `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`. Generated files are checked in, so the native executable can be built with the Blood toolchain alone.
+Use Blood 0.0.29 with Clang 16+ for native Linux builds. For the JavaScript module add LLD (including `wasm-ld`), Git and Node 24.4 or newer in the Node 24 series. Install [Blood v0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and put its extracted directory on PATH. The SHA-256 for `blood-0.0.29-linux-x86_64.tar.gz` is `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`. Generated files are checked in. Native builds do not require Node or a Pele checkout.
 
 ```sh
 blood build siren.main -o siren
@@ -18,10 +18,11 @@ From a checkout, install the locked test dependencies and build the self-contain
 ```sh
 npm ci --ignore-scripts
 npm run upstream
-npm run build
-npm run web
+npm run build:web
 npm pack --ignore-scripts
 ```
+
+Use `npm run build` followed by `npm run web` to include the native comparison and offline browser tests. Those tests require Chromium at `/usr/bin/chromium` or `CHROMIUM` set to its executable. Run `node evaluation/readme.mjs --write` to regenerate the themed README illustrations.
 
 Install the resulting local tarball in a consumer with `npm install /path/to/adewale-siren-0.1.0-dev.0.tgz`. This package is private and unpublished. Alternatively, import `./dist/index.js` directly.
 
@@ -39,7 +40,7 @@ if (supports(source)) {
 
 ### Width, small pie slices and themes
 
-With a positive `maxWidth`, built-in diagrams return a `fits` boolean. Flowcharts can turn to fit a wide print column as well as a narrow phone screen. Set `autoDirection: false` to preserve direction or `directionBreakpoint: 640` to restrict turning to widths below 640 px. A long unbreakable label can still overflow.
+With a positive `maxWidth`, built-in diagrams return a `fits` boolean. This extra field is specific to Siren. Flowcharts can turn to fit a wide print column as well as a narrow phone screen. Set `autoDirection: false` to preserve direction or `directionBreakpoint: 640` to restrict turning to widths below 640 px. A long unbreakable label can still overflow.
 
 ```js
 const chart = render(source, { maxWidth: 800, responsive: false })
@@ -60,7 +61,7 @@ All 23 option names have a working example in the [API checks](../tests/features
 
 ### Interactive diagrams
 
-`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Blood re-parses the retained source when drawing. Model editing currently covers pie and info fields, flowchart direction and ordinary node captions. For other edits change the source and parse again. Plugins receive their own live model and own their output. Register trusted plugins only.
+`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Blood re-parses the retained source when drawing. Model editing currently covers a subset of pie and info fields, flowchart direction and ordinary node captions. Multiline info titles, whitespace-only captions, some numeric entities and edits to flowchart edge text can differ or be ignored. For other edits change the source and parse again. Plugins receive their own live model and own their output. Register trusted plugins only.
 
 ```js
 import { parse, registered, render } from '@adewale/siren'
@@ -107,7 +108,7 @@ Use `npm run plan` to see dependencies and `npm run plan -- --complete` to check
 
 ## Check Trident’s documentation corpus locally
 
-With [Trident](https://github.com/adewale/trident) and Mermaid checked out, install Trident’s locked dependencies with Bun. The Mermaid checkout must contain the commit pinned by Trident’s DaveBench extractor. From Siren, after `npm run verify:fixes`, run this command with the two checkout paths.
+Use [Trident at a75ffc7](https://github.com/adewale/trident/tree/a75ffc7679f6c71bbdb69730ec926e495836d421) with its locked dependencies installed by Bun. The extractor checks `corpus`, `fidelity` and `unified` against that revision. The Mermaid checkout needs [commit 370c4af](https://github.com/mermaid-js/mermaid/tree/370c4af57f43cb0bda05f4a9fe2d99c912ba16dd). From Siren, after `npm run verify:fixes`, run this command with the two checkout paths.
 
 ```sh
 npm run trident -- ../trident ../mermaid
@@ -120,7 +121,9 @@ This imports Trident’s input extractor and checks each example against the two
 1. Start by saving the current regression and compatibility reports. For a trial comparison, run `npm run upstream -- 1.12.0` or substitute a newer stable release number. This builds the candidate in a separate checkout and compares the union of the two documentation corpora. Run `npm run upstream -- latest` locally to check for a newer npm release and compare it if the version differs. Nothing runs on a schedule or on push.
 2. Review `dist/upstream.diff`, `dist/impact.json` and `dist/candidate.json`. They list changed files, likely Blood modules to inspect and per-example output hashes. The impact map is a starting point. Review shared code, changed tests and new syntax manually.
 3. To adopt a release, update the tag and commit in `upstream.lock` and use `npm install --save-dev --save-exact --ignore-scripts pele@VERSION`. Regenerate with `npm run upstream`. Port behavior changes in small commits with properties and minimized regressions.
-4. Rebuild, compare the old and new reports and investigate losses. Review changed identifiers and non-exact hashes individually. Run `node tests/corpus.mjs --report` then `node tools/report.mjs --promote` to promote newly exact examples. Inspect the baseline diff, commit it alongside the pin and rerun `npm run verify`. A candidate comparison cannot replace the pinned baseline.
+4. Compare old and new documentation IDs, including order, in `tests/coverage.json`. Reconcile changed inputs explicitly. `node tools/report.mjs --promote` can promote newly exact cases after `node tests/corpus.mjs --report` passes. It cannot reconcile deleted or reordered cases.
+5. Retain old fixtures for replay. Review the [extractor](../tools/check-upstream-inputs.mjs), update the upstream JSONL and [corpus manifest](../tests/corpora/lock.json) together and cross-check the new extraction. Changes in document order can change both generated ranges. Diff both ordered inputs before updating the two digests in `tests/compatibility.mjs`.
+6. Run `npm run regression`. Compare the fresh traces to the stored reports and reproduce each issue against the new reference. Review the commit and hashes in `tests/issue-layouts.json` individually. Update the feature matrix, then run `npm run verify:fixes` and `npm run verify`. Publish both verdicts and the reviewed pin changes.
 
 For changes to stateful code, follow [the independent audit procedure](../AGENTS.md). The bounded models cover specific transitions and invariants. They cannot prove that all possible inputs are handled correctly.
 

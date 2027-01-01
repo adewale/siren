@@ -6,20 +6,19 @@ Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Sire
 
 ## Try it
 
-From a checkout with [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) on your path, render the [flowchart above](docs/examples/review.mmd).
+From a checkout with [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and Clang 16+ on your path, render the [flowchart above](docs/examples/review.mmd).
 
 ```sh
 blood build siren.main -o siren
 ./siren < docs/examples/review.mmd > review.svg
 ```
 
-For JavaScript, build the local module with Node 24, Git, Clang and LLD including `wasm-ld`. The package is unpublished.
+For JavaScript, add Node 24.4+, Git and LLD with `wasm-ld`. Build the unpublished module locally.
 
 ```sh
 npm ci --ignore-scripts
 npm run upstream
-npm run build
-npm run web
+npm run build:web
 ```
 
 ```js
