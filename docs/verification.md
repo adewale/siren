@@ -47,9 +47,9 @@ npm ci --ignore-scripts
 npm run verify
 ```
 
-The [comparison](../tests/compatibility.mjs) checks the public module in Node and Chromium, including metadata and rejection diagnostics. It also exercises rendering parsed models in Node. The [standalone checks](../tests/standalone.mjs) bypass the public model grammar and compare exact SVG or rejection separately for the native CLI and raw WebAssembly factory. The WASI stream build has a [four-input smoke test](../tests/wasm.mjs).
+The [comparison](../tests/compatibility.mjs) checks the public module in Node and Chromium, including metadata and rejection diagnostics. It also exercises rendering parsed models in Node. The [standalone checks](../tests/standalone.mjs) bypass the public model grammar and compare exact SVG or rejection separately for the native CLI, raw WebAssembly factory and [WASI streams](../tests/wasi-host.mjs). The WASI runner uses a new instance for every call, verifies that rejections produce no output and compares with Pele at the Unix epoch. The other hosts use 2026-01-15 12:00 UTC, with specific clock overrides in the options suite.
 
-The strict run uses at least 6,000 generated edits with the fixed seed 424242. Increase `MUTATIONS` for a larger run. The report records the revision, module hash, reference commit and directory of per-case results. A match covers the inputs and fields exercised by that run.
+The strict run uses at least 6,000 generated edits with the fixed seed 424242. Increase `MUTATIONS` for a larger run. The report records the revision, module hash, reference commit and directory of per-case results. A final [completeness check](../tests/contract.mjs) requires each input ID and source hash in order on every applicable host. It recounts disagreements directly from the rows. A match covers the inputs and fields exercised by that run.
 
 | Local command | Scope |
 | --- | --- |

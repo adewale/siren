@@ -41,3 +41,35 @@ export function enforce(name,rows,passes) {
       bad.slice(0,5).map(r=>r.id).join(', '));
   }
 }
+
+// Check the matrix against the *requested* inputs before publishing a
+// verdict. A missing host, omitted case or reused row must fail even if
+// all observations that made it into the report have a green summary.
+export function verifyMatrix(inputs,suites,readRows) {
+  const required=new Set();
+  let comparisons=0;
+  for(const group of ['documentation','trident','drawing','mermaid13','mutations','options']){
+    const fixtures=inputs[group];
+    assert.ok(fixtures?.length,'Missing '+group+' fixtures');
+    assert.equal(new Set(fixtures.map(r=>r.id)).size,fixtures.length,'Repeated '+group+' ID');
+    const hosts=[group,group==='documentation'?'chromium':'chromium-'+group];
+    if(group!=='options') {
+      for(const host of ['native','factory','wasi']) hosts.push(host+'-'+group);
+      if(group!=='mutations') hosts.push('parsed-'+group);
+    }
+    const expected=fixtures.map(({id,source})=>[id,hash(source)]);
+    for(const host of hosts){
+      required.add(host);
+      assert.equal(suites[host]?.total,fixtures.length,'Missing or incomplete '+host);
+      const rows=readRows(host);
+      assert.equal(rows.length,fixtures.length,'Incomplete trace '+host);
+      for(const [i,row] of rows.entries()){
+        assert.deepEqual([row.id,row.sourceHash],expected[i],host+' input '+i);
+      }
+      assert.equal(suites[host].incompatible,rows.filter(row=>row.differences.length).length,'Stale '+host);
+      comparisons+=rows.length;
+    }
+  }
+  assert.deepEqual(new Set(Object.keys(suites)),required);
+  return comparisons;
+}

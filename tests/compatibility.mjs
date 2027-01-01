@@ -2,7 +2,7 @@
 // credit or environment switches can turn differences into a release.
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,renameSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {hash} from './contract.mjs';
+import {hash,verifyMatrix} from './contract.mjs';
 import assert from 'node:assert/strict';
 import * as pele from 'pele';
 import * as siren from '@adewale/siren';
@@ -77,11 +77,14 @@ for(const name of ['documentation','trident','drawing','mermaid13']) {
   const rows=fixtures.map(item=>probe({...item,parsed:true}));
   suites['parsed-'+name]=record('parsed-'+name,rows,true,directory);
 }
-Object.assign(suites,standalone({documentation:docs,trident:readFixtures('trident'),
+const groups={documentation:docs,trident:readFixtures('trident'),
   drawing:readFixtures('drawing'),mermaid13:readFixtures('mermaid13'),
-  mutations:mutations.map(r=>replayEdit(docs,r))},directory));
+  mutations:mutations.map(r=>replayEdit(docs,r))};
+Object.assign(suites,standalone(groups,directory));
+const comparisons=verifyMatrix({...groups,options:cases},suites,
+  name=>JSON.parse(readFileSync(directory+'/'+name+'.json')).rows);
 assert.equal(hash(readFileSync('dist/index.js')),moduleHash,'Module changed during verification');
-const result={reference:lock.commit,revision,moduleHash,missing,seed,suites};
+const result={reference:lock.commit,revision,moduleHash,missing,seed,comparisons,suites};
 
 const gaps=Object.entries(suites).filter(([,s])=>s.incompatible).map(([name,s])=>name+' '+s.incompatible+'/'+s.total);
 if(missing.length) gaps.push('missing exports '+missing.join(', '));

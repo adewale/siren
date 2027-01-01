@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {hash,checkRegression,exactDocument,compare,enforce} from './contract.mjs';
+import {hash,checkRegression,exactDocument,compare,enforce,verifyMatrix} from './contract.mjs';
 import {checkSvg} from './runner.mjs';
 const head='<svg xmlns="http://www.w3.org/2000/svg" aria-roledescription="state" width="20" height="20">';
 const correct=head+'<text>Still</text></svg>';
@@ -50,4 +50,23 @@ test('link checks separate inert text from image origins and navigation',()=>{
     assert.throws(()=>checkSvg(anchor(value),'state'));
     assert.throws(()=>checkSvg(image(value),'state'));
   }
+});
+
+test('a green subset, corrupt row or stale mismatch count cannot certify the matrix',()=>{
+  const groups=['documentation','trident','drawing','mermaid13','mutations','options'];
+  const inputs=Object.fromEntries(groups.map(key=>[key,[{id:'one',source:'info'}]]));
+  const names=[...groups,'chromium','chromium-options'];
+  for(const group of groups.slice(0,-1)){
+    for(const host of ['native','factory','wasi']) names.push(host+'-'+group);
+    if(group!=='mutations') names.push('parsed-'+group);
+    if(group!=='documentation') names.push('chromium-'+group);
+  }
+  const suites=Object.fromEntries(names.map(name=>[name,{total:1,incompatible:0}]));
+  const row={id:'one',sourceHash:hash('info'),differences:[]};
+  const read=()=>[row];
+  assert.equal(verifyMatrix(inputs,suites,read),31);
+  assert.throws(()=>verifyMatrix(inputs,suites,()=>[{...row,sourceHash:hash('pie')}]),/input 0/);
+  assert.throws(()=>verifyMatrix(inputs,suites,()=>[{...row,differences:['svg']}]),/Stale/);
+  delete suites['wasi-mermaid13'];
+  assert.throws(()=>verifyMatrix(inputs,suites,read),/incomplete wasi-mermaid13/);
 });
