@@ -28,3 +28,11 @@ test "venn rejects unknown members and replaces repeated region labels" {
     assert !out.contains(">old<") && out.contains(">new<") && out.contains("&lt;safe&gt;")
     assert out.split("class=\"pele-venn-region\"").len() == 4
 }
+
+test "venn intersection captions wrap within the available diameter" (seed:u64,mut tape:std.Tape) {
+    let n = tape.pick(90)+10
+    let source = "venn-beta\nset A\nset B\nset C\nunion A,B[\"Compare requirements $n\"]"
+    let result = render_venn(preprocess(source))
+    assert result.contains("<tspan")
+    assert result.contains("Compare") && result.contains("requirements") && result.contains("$n")
+}

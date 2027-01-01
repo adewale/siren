@@ -35,13 +35,31 @@ priv fn venn_prepare(mut chart: VennChart) -> f64 {
             growth = std.f64.max(growth,std.f64.min(need/(part.spot.margin*scale),1.6))
         }
     }
-    scale*growth
+    // Growth is capped at 1.6. Regions still too small for a single
+    // line wrap to 90% of the inscribed diameter, with a 72px floor.
+    scale *= growth
+    for part in mut chart.regions {
+        let room = std.f64.max(part.spot.margin*scale*1.8,72.0)
+        let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
+        let label = card_lines(part.label,size,false,room)
+        let w = label.width
+        let h = label.h
+        for j in 0..part.texts.len() {
+            let text = card_lines(part.texts[j].text,13.0,false,room)
+            w = std.f64.max(w,text.width)
+            h += text.h
+        }
+        part.width = w
+        part.height = h
+    }
+    scale
 }
 
 priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64) -> str {
     let out = ""
     for part in c.regions {
         if part.height == 0.0 { continue }
+        let room = std.f64.max(part.spot.margin*scale*1.8,72.0)
         let x = part.spot.x*scale+ox
         let y = part.spot.y*scale+oy-part.height/2.0
         out.push("<g class=\"pele-venn-region\" data-id=\"${esc(part.key)}\">")
@@ -49,14 +67,16 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64) -> str {
             let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
             let attr = if size == 16.0 { "" } else { " font-size=\"14\"" }
             let color = c.colors.get(part.key) ?? ""
-            out.push(chart_label(part.label,x,y+size*0.75,size," class=\"pele-label\"$attr$color"))
-            y += size*1.5
+            let label = card_lines(part.label,size,false,room)
+            out.push(card_text(label,x,y+label.h/2.0," class=\"pele-label\"$attr$color"))
+            y += label.h
         }
         for line in part.texts {
             let style = c.colors.get(line.id) ?? ""
             let attr = " class=\"pele-venn-text\" data-id=\"${esc(line.id)}\" font-size=\"13\" fill=\"var(--_m)\"$style"
-            out.push(chart_label(line.text,x,y+10.0,13.0,attr))
-            y += 20.0
+            let text = card_lines(line.text,13.0,false,room)
+            out.push(card_text(text,x,y+text.h/2.0,attr))
+            y += text.h
         }
         out.push("</g>")
     }
