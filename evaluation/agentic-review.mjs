@@ -87,8 +87,9 @@ function labelConflict(svg){
   const [x,y]=pointOf(rect,'x','y'),[w,h]=pointOf(rect,'width','height')
   const radius=Number(rect.getAttribute('rx')||0)
   const path=nodes(group('pele-edge','L_B_E_0'),'path')[0].getAttribute('d')
-  assert.match(path,/^M[-\d.,]+C/)
-  const [a,b,c,d]=pairs(path)
+  assert.match(path,/^M[-\d.,]+(?:L[-\d.,]+)*C/)
+  const a=pairs(path.split('C')[0]).at(-1)
+  const [b,c,d]=pairs(path.slice(path.indexOf('C')+1))
   // One point strictly inside the solid part of the rounded rectangle
   // proves an intersection. This is a witness for this particular curve.
   const t=0.6,u=1-t
