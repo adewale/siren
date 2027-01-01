@@ -1,0 +1,169 @@
+namespace siren
+
+// Pele src/diagrams/c4/render.ts. Route before placing the headings and
+// labels, so labels can steer clear of arrowheads and earlier captions.
+priv struct C4Area { x: f64,y: f64,r: f64,b: f64 }
+priv struct C4Canvas {
+    width: f64,height: f64,x: f64 = 0.0,y: f64 = 0.0
+    taken: Vec<C4Area> = [], careful: bool
+}
+priv fn c4_area(x: f64,y: f64,r: f64,b: f64) -> C4Area { C4Area { x,y,r,b } }
+priv fn c4_grow(mut canvas: C4Canvas,area: C4Area) {
+    canvas.x = std.f64.min(canvas.x,area.x)
+    canvas.y = std.f64.min(canvas.y,area.y)
+    canvas.width = std.f64.max(canvas.width,area.r)
+    canvas.height = std.f64.max(canvas.height,area.b)
+}
+
+priv fn c4_overlap(canvas: C4Canvas,area: C4Area) -> f64 {
+    let sum = 0.0
+    for box in canvas.taken {
+        let w = std.f64.min(box.r,area.r)-std.f64.max(box.x,area.x)
+        if w<=0.0 { continue }
+        let h = std.f64.min(box.b,area.b)-std.f64.max(box.y,area.y)
+        if h>0.0 { sum += w*h }
+    }
+    sum
+}
+
+priv fn c4_heading(mut f: C4Element,mut canvas: C4Canvas,routes: Vec<C4Route>) {
+    if !canvas.careful || f.head_w==0.0 { return }
+    let top = f.box.y+10.0
+    let bottom = f.box.y+f.text_h-20.0
+    let fewest = std.u64.MAX
+    for x in [16.0f64,(f.box.w-f.head_w)/2.0,f.box.w-16.0-f.head_w] {
+        let count = 0u64
+        for route in routes {
+            for k in 1..route.pts.len() {
+                if c4_rect_hit(f.box.x+x-4.0,top,f.box.x+x+f.head_w+4.0,bottom,route.pts[k-1],route.pts[k])<=1.0 {
+                    count += 1
+                    break
+                }
+            }
+        }
+        if count<fewest { fewest = count; f.head_x = x }
+        if count==0 { break }
+    }
+    canvas.taken.push(c4_area(f.box.x+f.head_x-4.0,top,f.box.x+f.head_x+f.head_w+4.0,bottom))
+}
+
+priv fn c4_marker(mut canvas: C4Canvas,p: C4Point,u: C4Point,color: str) -> str {
+    if canvas.careful { canvas.taken.push(c4_area(p.x-8.0,p.y-8.0,p.x+8.0,p.y+8.0)) }
+    let arrow = block_marker(p.x,p.y,u.x,u.y)
+    if color.is_empty() { return move arrow }
+    arrow.replace("var(--_l)",color)
+}
+
+priv fn c4_offset_value(e: C4Rel,key: str) -> f64 {
+    let n = std.num.parse_f64(e.fields.get(key) ?? "") ?? 0.0
+    if !n.is_finite() { return 0.0 }
+    std.f64.max(-2000.0,std.f64.min(2000.0,n))
+}
+
+priv fn c4_caption(mut canvas: C4Canvas,e: C4Rel,r: C4Route,prefix: str) -> str {
+    let name = e.fields.get("label") ?? ""
+    let text = c4_lines("$prefix$name",13.0,false,r.room)
+    let tech = c4_lines(c4_tag(e.fields.get("techn") ?? ""),13.0,false,r.room)
+    let w = std.f64.max(text.width,tech.width)+8.0
+    let h = text.h+tech.h
+    if h==0.0 { return "" }
+    let beside = r.nx.abs()*w/2.0+r.ny.abs()*h/2.0+2.0
+    let aside = if r.lean>0.0 { std.f64.max(0.0,std.f64.min(r.lean,beside-14.0)) } else { beside }
+    let x = c4_offset_value(e,"offsetX")
+    let y = c4_offset_value(e,"offsetY")
+    let dx = r.nx*aside+x
+    let dy = r.ny*aside+y
+    let at: f64 = 0.5
+    if canvas.careful {
+        let least: f64 = 1.0e25
+        for pass in 0..2u64 {
+            if pass==1 && (least==0.0 || (x==0.0 && y==0.0)) { break }
+            let px = if pass==0 { dx } else { r.nx*aside }
+            let py = if pass==0 { dy } else { r.ny*aside }
+            for t in [0.5f64,0.4,0.6,0.3,0.7,0.2,0.8] {
+                let p = c4_mix(r.a,r.b,t)
+                let cx = p.x+px
+                let cy = p.y+py
+                let score = c4_overlap(canvas,c4_area(cx-w/2.0,cy-h/2.0,cx+w/2.0,cy+h/2.0))
+                if score<least { least = score; at = t; dx = px; dy = py }
+                if score==0.0 { break }
+            }
+        }
+    }
+    let p = c4_mix(r.a,r.b,at)
+    let cx = p.x+dx
+    let top = p.y+dy-h/2.0
+    let area = c4_area(cx-w/2.0,top,cx+w/2.0,top+h)
+    c4_grow(mut canvas,area)
+    if canvas.careful { canvas.taken.push(move area) }
+    let fg = c4_color(e.fields,"textColor")
+    let ink = if fg.is_empty() { "" } else { " style=\"fill:$fg;\"" }
+    let label = card_text(text,cx,top+text.h/2.0,ink)
+    tech.bold = true
+    label.push(card_text(tech,cx,top+text.h+tech.h/2.0," class=\"pele-c4-techn\" fill=\"var(--_m)\"$ink font-style=\"italic\""))
+    let desc = e.fields.get("descr") ?? ""
+    let tooltip = if desc.is_empty() { "" } else { "<title>${esc(desc)}</title>" }
+    let rect = "<rect x=\"${num(cx-w/2.0)}\" y=\"${num(top)}\" width=\"${num(w)}\" height=\"${num(h)}\" rx=\"3\" fill=\"var(--_bg)\"/>"
+    "<g class=\"pele-edge-label\" data-id=\"${esc(e.from)}-${esc(e.to)}\">$tooltip$rect${c4_link(e.fields,label)}</g>"
+}
+
+priv fn c4_draw(mut d: C4Diagram) -> str {
+    let lanes = C4Lanes {}
+    let count = d.rels.len()
+    let careful = count*(d.cards.len()+d.frames.len()+3*count)<=2000000
+    let canvas = C4Canvas { width:d.frames[0].box.w,height:d.frames[0].box.h,careful }
+    for e in d.cards {
+        let b = e.box
+        canvas.taken.push(c4_area(b.x+8.0,b.y+8.0,b.x+b.w-8.0,b.y+b.h-8.0))
+    }
+    for i in 1..d.frames.len() {
+        let b = d.frames[i].box
+        for x in [b.x,b.x+b.w] { lanes.taken.push(C4Lane { up:true,at:x,lo:b.y,hi:b.y+b.h,frame:true }) }
+        for y in [b.y,b.y+b.h] { lanes.taken.push(C4Lane { up:false,at:y,lo:b.x,hi:b.x+b.w,frame:true }) }
+    }
+    let routes = Vec.new<C4Route>()
+    let edges = ""
+    for e in d.rels {
+        let start = e.kind == "BiRel" || e.kind == "Rel_Back"
+        let end = e.kind != "Rel_Back"
+        let r = c4_route(d,e,mut lanes,if start { 7.0 } else { 0.0 },if end { 7.0 } else { 0.0 },careful)
+        c4_grow(mut canvas,c4_area(std.f64.min(r.a.x,r.b.x),std.f64.min(r.a.y,r.b.y),std.f64.max(r.a.x,r.b.x),std.f64.max(r.a.y,r.b.y)))
+        let stroke = c4_color(e.fields,"lineColor")
+        let style = if stroke.is_empty() { "" } else { " style=\"stroke:$stroke;\"" }
+        edges.push("<g class=\"pele-edge\" data-id=\"${esc(e.from)}-${esc(e.to)}\"$style><path d=\"${r.path}\"/>")
+        if start { edges.push(c4_marker(mut canvas,r.start,r.sd,stroke)) }
+        if end { edges.push(c4_marker(mut canvas,r.end,r.ed,stroke)) }
+        edges.push("</g>")
+        routes.push(move r)
+    }
+    let clusters = ""
+    let nodes = ""
+    let labels = ""
+    for i in d.order {
+        if i != 0 {
+            c4_heading(mut d.frames[i],mut canvas,routes)
+            clusters.push(c4_boundary(d.frames[i]))
+        }
+        for n in d.frames[i].shapes { nodes.push(c4_node(d.cards[n])) }
+    }
+    for i in 0..count {
+        let prefix = if d.dynamic { "${i+1}: " } else { "" }
+        labels.push(c4_caption(mut canvas,d.rels[i],routes[i],prefix))
+    }
+    let title = c4_lines(d.title,16.0,true,4000.0)
+    let heading = if title.h>0.0 { title.h+12.0 } else { 0.0 }
+    let inner = std.f64.max(canvas.width-canvas.x,title.width)
+    let width = (inner+16.0).ceil()
+    let height = (canvas.height-canvas.y+heading+16.0).ceil()
+    let ox = 8.0-canvas.x+(inner-(canvas.width-canvas.x))/2.0
+    let oy = 8.0+heading-canvas.y
+    let body = chart_accessible(d.acc_title,d.description)
+    body.push(card_heading(title,width-16.0))
+    body.push("<g transform=\"translate(${num(ox)},${num(oy)})\">")
+    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
+    if !edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$edges</g>") }
+    if !nodes.is_empty() { body.push("<g class=\"pele-nodes\">$nodes</g>") }
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"13\">$labels</g>") }
+    body.push("</g>")
+    svg("c4",width.to_u64(),height.to_u64(),body)
+}

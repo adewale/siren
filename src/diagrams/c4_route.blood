@@ -1,0 +1,148 @@
+namespace siren
+
+// Pele src/diagrams/c4/route.ts. Clip the line against the actual shape
+// (including a person's head and both elliptical caps of each cylinder).
+priv struct C4Point { x: f64 = 0.0, y: f64 = 0.0 }
+priv struct C4Route {
+    path: str = "", pts: Vec<C4Point> = []
+    start: C4Point = C4Point {}, end: C4Point = C4Point {}
+    sd: C4Point = C4Point {}, ed: C4Point = C4Point {}
+    a: C4Point = C4Point {}, b: C4Point = C4Point {}
+    nx: f64 = 0.0, ny: f64 = 0.0, lean: f64 = 0.0, room: f64 = 160.0
+}
+
+priv fn c4_point(x: f64,y: f64) -> C4Point { C4Point { x,y } }
+priv fn c4_sign(x: f64) -> f64 { if x>0.0 { 1.0 } else if x<0.0 { -1.0 } else { 0.0 } }
+priv fn c4_pt(p: C4Point) -> str { "${num(p.x)},${num(p.y)}" }
+priv fn c4_mix(p: C4Point,q: C4Point,t: f64) -> C4Point {
+    c4_point(p.x+(q.x-p.x)*t,p.y+(q.y-p.y)*t)
+}
+priv fn c4_center(b: C4Box) -> C4Point { c4_point(b.x+b.w/2.0,b.y+b.h/2.0) }
+priv fn c4_shift(p: C4Point,u: C4Point,d: f64) -> C4Point { c4_point(p.x+u.x*d,p.y+u.y*d) }
+priv fn c4_unit(a: C4Point,b: C4Point) -> C4Point {
+    let x = b.x-a.x
+    let y = b.y-a.y
+    let length = (x*x+y*y).sqrt()
+    if length == 0.0 { return c4_point(0.0,0.0) }
+    c4_point(x/length,y/length)
+}
+
+priv fn c4_rect_hit(x0: f64,y0: f64,x1: f64,y1: f64,p: C4Point,q: C4Point) -> f64 {
+    let enter = 0.0
+    let leave = 1.0
+    let dx = q.x-p.x
+    let dy = q.y-p.y
+    if dx == 0.0 {
+        if p.x<x0 || p.x>x1 { return 2.0 }
+    } else {
+        let a = (x0-p.x)/dx
+        let b = (x1-p.x)/dx
+        enter = std.f64.max(enter,std.f64.min(a,b))
+        leave = std.f64.min(leave,std.f64.max(a,b))
+    }
+    if dy == 0.0 {
+        if p.y<y0 || p.y>y1 { return 2.0 }
+    } else {
+        let a = (y0-p.y)/dy
+        let b = (y1-p.y)/dy
+        enter = std.f64.max(enter,std.f64.min(a,b))
+        leave = std.f64.min(leave,std.f64.max(a,b))
+    }
+    if enter<=leave { enter } else { 2.0 }
+}
+
+priv fn c4_ellipse(cx: f64,cy: f64,rx: f64,ry: f64,p: C4Point,q: C4Point) -> f64 {
+    let ux = (q.x-p.x)/rx
+    let uy = (q.y-p.y)/ry
+    let vx = (p.x-cx)/rx
+    let vy = (p.y-cy)/ry
+    let a = ux*ux+uy*uy
+    let b = 2.0*(ux*vx+uy*vy)
+    let c = vx*vx+vy*vy-1.0
+    let disc = b*b-4.0*a*c
+    if a == 0.0 || disc < 0.0 { return 2.0 }
+    let t = (-b-disc.sqrt())/(2.0*a)
+    if t>=0.0 && t<=1.0 { t } else if c<=0.0 { 0.0 } else { 2.0 }
+}
+
+priv fn c4_hit(box: C4Box,p: C4Point,q: C4Point) -> f64 {
+    let x = box.x
+    let y = box.y
+    let r = x+box.w
+    let b = y+box.h
+    let c = c4_center(box)
+    if box.form == "person" {
+        return std.f64.min(c4_rect_hit(x,y+26.0,r,b,p,q),c4_ellipse(c.x,y+14.0,13.0,13.0,p,q))
+    }
+    if box.form == "cyl" {
+        let top = c4_ellipse(c.x,y+12.0,box.w/2.0,12.0,p,q)
+        let bottom = c4_ellipse(c.x,b-12.0,box.w/2.0,12.0,p,q)
+        return std.f64.min(c4_rect_hit(x,y+12.0,r,b-12.0,p,q),std.f64.min(top,bottom))
+    }
+    if box.form == "h-cyl" {
+        let left = c4_ellipse(x+12.0,c.y,12.0,box.h/2.0,p,q)
+        let right = c4_ellipse(r-12.0,c.y,12.0,box.h/2.0,p,q)
+        return std.f64.min(c4_rect_hit(x+12.0,y,r-12.0,b,p,q),std.f64.min(left,right))
+    }
+    c4_rect_hit(x,y,r,b,p,q)
+}
+
+priv fn c4_contains(a: C4Box,b: C4Box) -> bool {
+    a.x<=b.x && a.y<=b.y && a.x+a.w>=b.x+b.w && a.y+a.h>=b.y+b.h
+}
+
+priv fn c4_connect(a: C4Box,b: C4Box,shift: f64) -> (C4Point,C4Point) {
+    let down = c4_contains(a,b)
+    if down || c4_contains(b,a) {
+        let outer = if down { a.clone() } else { b.clone() }
+        let inner = if down { b.clone() } else { a.clone() }
+        let left = inner.x-outer.x
+        let right = outer.x+outer.w-inner.x-inner.w
+        let top = inner.y-outer.y
+        let bottom = outer.y+outer.h-inner.y-inner.h
+        let least = std.f64.min(std.f64.min(left,right),std.f64.min(top,bottom))
+        let inside = c4_center(inner)
+        let outside = inside.clone()
+        if least==left { outside.x = outer.x }
+        else if least==right { outside.x = outer.x+outer.w }
+        else if least==bottom { outside.y = outer.y+outer.h }
+        else { outside.y = outer.y }
+        let end = c4_mix(outside,inside,std.f64.min(1.0,c4_hit(inner,outside,inside)))
+        if down { return (outside,end) }
+        return (end,outside)
+    }
+    let p = c4_center(a)
+    let q = c4_center(b)
+    let x0 = std.f64.max(a.x,b.x)
+    let x1 = std.f64.min(a.x+a.w,b.x+b.w)
+    let y0 = std.f64.max(a.y,b.y)
+    let y1 = std.f64.min(a.y+a.h,b.y+b.h)
+    if x0<x1 { p.x = (x0+x1)/2.0; q.x = p.x }
+    else if y0<y1 { p.y = (y0+y1)/2.0; q.y = p.y }
+    let u = c4_unit(p,q)
+    let normal = c4_point(-u.y,u.x)
+    p = c4_shift(p,normal,shift)
+    q = c4_shift(q,normal,shift)
+    let ta = c4_hit(a,q,p)
+    let tb = c4_hit(b,p,q)
+    if ta>1.0 || tb>1.0 {
+        p = c4_center(a)
+        q = c4_center(b)
+        ta = std.f64.min(1.0,c4_hit(a,q,p))
+        tb = std.f64.min(1.0,c4_hit(b,p,q))
+    }
+    (c4_mix(q,p,ta),c4_mix(p,q,tb))
+}
+
+priv fn c4_loop(a: C4Box,start: f64,end: f64) -> C4Route {
+    let x = a.x+a.w
+    let y = a.y+a.h/2.0
+    let u = c4_unit(c4_point(0.0,0.0),c4_point(28.0,10.0))
+    let p = c4_point(x,y-10.0)
+    let q = c4_point(x,y+10.0)
+    let sd = c4_point(-u.x,u.y)
+    let ed = c4_point(-u.x,-u.y)
+    let path = "M${c4_pt(c4_shift(p,sd,-start))}C${num(x+28.0)},${num(y-20.0)} ${num(x+28.0)},${num(y+20.0)} ${c4_pt(c4_shift(q,ed,-end))}"
+    C4Route { path,start:p,end:q,sd,ed,a:c4_point(x+32.0,y),b:c4_point(x+32.0,y),nx:1.0,room:64.0 }
+}
+

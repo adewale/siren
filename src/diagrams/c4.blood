@@ -24,42 +24,153 @@ priv fn c4_element(kind: str) -> bool {
         _ => false
     }
 }
-
-// Resolve aliases only after all shapes are known. Ordered endpoint pairs
-// retain their first position when a later relationship updates the label.
-priv struct C4Pending {
-    a: str, b: str, kind: str, label: str, tech: str = ""
+// Pele src/diagrams/c4/db.ts. Aliases keep their first index when
+// redefined, but their metadata and enclosing boundary can change.
+priv struct C4Element {
+    id: str = "", kind: str = "", parent: u64 = 0
+    fields: Map<str,str> = Map.new()
+    labels: Vec<CardLabel> = [], text_h: f64 = 0.0
+    children: Vec<u64> = [], shapes: Vec<u64> = []
+    head_w: f64 = 0.0, head_x: f64 = 16.0
+    box: C4Box = C4Box {}
+}
+priv struct C4Rel {
+    from: str, to: str, kind: str, fields: Map<str,str> = Map.new()
+    a: u64 = 0, b: u64 = 0, reverse: bool = false
+}
+priv struct C4Diagram {
+    frames: Vec<C4Element> = [], cards: Vec<C4Element> = [], order: Vec<u64> = []
+    rels: Vec<C4Rel> = [], boxes: Vec<C4Box> = []
+    ids: Map<str,u64> = Map.new(), scopes: Map<str,u64> = Map.new(), pairs: Map<str,u64> = Map.new()
+    shapes: u64 = 4, groups: u64 = 2, title: str, dynamic: bool = false
+    acc_title: str = "", description: str = ""
 }
 
-pub fn render_c4(source: str) -> str {
-    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
-    let frames = Vec.new<C4Frame>()
-    frames.push(C4Frame {})
+priv fn c4_pair(a: str,b: str) -> str { "${a.len()}:$a$b" }
+
+priv fn c4_fields(mut fields: Map<str,str>,args: Vec<str>,start: u64,keys: str) {
+    let names = keys.split(" ")
+    for i in start..args.len() {
+        if i-start >= names.len() { break }
+        let v = args[i]
+        let eq = v.find("=") ?? v.len()
+        if v.starts_with("$$") && eq < v.len() {
+            fields.insert(v[1..eq].trim(),flow_label(v[eq+1..]))
+        } else { fields.insert(names[i-start].clone(),v.clone()) }
+    }
+}
+
+priv fn c4_statement(mut d: C4Diagram, mut current: u64, kind: str,args: Vec<str>,scope: bool) -> bool {
+    let alias = args[0]
+    if scope {
+        let tag = match kind {
+            "Enterprise_Boundary" => "ENTERPRISE"
+            "System_Boundary" => "SYSTEM"
+            "Container_Boundary" => "CONTAINER"
+            "Boundary" | "Deployment_Node" | "Node" | "Node_L" | "Node_R" => ""
+            _ => return false
+        }
+        if args.len()<2 || d.frames.len()>512 { return false }
+        let node = !kind.ends_with("Boundary")
+        let at = d.scopes.lookup(alias) ?? d.frames.len()
+        if at == d.frames.len() {
+            d.scopes.insert(alias.clone(),at)
+            d.frames[current].children.push(at)
+            d.frames.push(C4Element { id:alias.clone(),parent:current })
+        } else if d.frames[at].parent != current { return false }
+        d.frames[at].kind = if node { "node" } else { "boundary" }
+        let key = if !tag.is_empty() { "label tags link" } else if node { "label type descr sprite tags link" } else { "label type tags link" }
+        if !tag.is_empty() || args.len()<3 {
+            let fallback = if !tag.is_empty() { tag.clone() } else if node { "node" } else { "system" }
+            d.frames[at].fields.insert("type",fallback)
+        }
+        c4_fields(mut d.frames[at].fields,args,1,key)
+        current = at
+        return true
+    }
+    if kind == "UpdateLayoutConfig" {
+        for slot in 0..std.num.min(2u64,args.len()) {
+            let option = args[slot]
+            let eq = option.find("=") ?? option.len()
+            let value = if eq == option.len() { option.clone() } else { unquote(option[eq+1..].trim()) }
+            let n = std.num.parse_u64(value) ?? 0
+            if n < 1 || n > 2048 { continue }
+            if slot==0 { d.shapes = n } else { d.groups = n }
+        }
+        return true
+    }
+    if kind == "UpdateElementStyle" {
+        let keys = "bgColor fontColor borderColor shadowing shape sprite techn legendText legendSprite"
+        if d.ids.lookup(alias) is .Some(i) { c4_fields(mut d.cards[i].fields,args,1,keys) }
+        else if d.scopes.lookup(alias) is .Some(i) { c4_fields(mut d.frames[i].fields,args,1,keys) }
+        return true
+    }
+    if args.len()<2 { return false }
+    if kind == "UpdateRelStyle" {
+        if d.pairs.lookup(c4_pair(alias,args[1])) is .Some(i) {
+            c4_fields(mut d.rels[i].fields,args,2,"textColor lineColor offsetX offsetY")
+        }
+        return true
+    }
+    if kind == "Rel" || kind.starts_with("Rel_") || kind == "BiRel" || kind == "RelIndex" {
+        let at = if kind == "RelIndex" { 1u64 } else { 0u64 }
+        if args.len()<at+3 { return false }
+        let key = c4_pair(args[at],args[at+1])
+        let i = d.pairs.lookup(key) ?? d.rels.len()
+        if i == d.rels.len() {
+            if i >= 5000 { return false }
+            d.pairs.insert(key,i)
+            d.rels.push(C4Rel { from:args[at].clone(), to:args[at+1].clone(),kind:kind.clone() })
+        }
+        d.rels[i].kind = kind.clone()
+        c4_fields(mut d.rels[i].fields,args,at+2,"label techn descr sprite tags link")
+        return true
+    }
+    if !c4_element(kind) { return false }
+    let i = d.ids.lookup(alias) ?? d.cards.len()
+    if i == d.cards.len() {
+        if i >= 2048 { return false }
+        d.ids.insert(alias.clone(),i)
+        d.cards.push(C4Element { id:alias.clone() })
+    }
+    let stem = std.text.ascii_lower_str(kind.replace("_Ext","").replace("Db","_db").replace("Queue","_queue"))
+    d.cards[i].kind = if kind.ends_with("_Ext") { "external_$stem" } else { stem.clone() }
+    d.cards[i].parent = current
+    let keys = if stem.starts_with("container") || stem.starts_with("component") { "label techn descr sprite tags link" } else { "label descr sprite tags link" }
+    c4_fields(mut d.cards[i].fields,args,1,keys)
+    true
+}
+
+priv fn c4_endpoint(d: C4Diagram,id: str) -> Option<u64> {
+    if d.ids.lookup(id) is .Some(i) { return .Some(i) }
+    if d.scopes.lookup(id) is .Some(i) { return .Some(i+d.cards.len()) }
+    .None
+}
+
+pub fn render_c4_source(source: Source) -> str {
+    let d = C4Diagram { title: source.title.clone() }
+    d.frames.push(C4Element {})
     let current = 0u64
     let depth = 0u64
-    let shapes = 4u64
-    let groups = 2u64
-    let cards = Vec.new<C4Card>()
-    let owners = Vec.new<u64>()
-    let pending = Vec.new<C4Pending>()
-    let pairs = Map.new<str,u64>()
-    let scopes = Map.new<str,u64>()
     let started = false
-    let dynamic = false
-    let title = ""
-    for raw in source.lines() {
-        let line = raw.trim()
+    let rows = source.text.lines()
+    let next = 0u64
+    while next < rows.len() {
+        let line = rows[next].trim()
+        next += 1
         if line.is_empty() || line.starts_with("%%") { continue }
         if !started {
             if line != "C4Context" && line != "C4Container" && line != "C4Component" && line != "C4Dynamic" && line != "C4Deployment" { return "" }
-            dynamic = line == "C4Dynamic"
+            d.dynamic = line == "C4Dynamic"
             started = true
             continue
         }
-        if line.starts_with("title ") { title = line[6..].trim(); continue }
+        if line.starts_with("title ") { d.title = line[6..].trim(); continue }
+        if line.starts_with("accTitle:") { d.acc_title = line[9..].trim(); continue }
+        if line.starts_with("accDescr:") { d.description = line[9..].trim(); continue }
         if line == "}" {
             if current == 0 { return "" }
-            current = frames[current].parent
+            current = d.frames[current].parent
             depth -= 1
             continue
         }
@@ -67,92 +178,31 @@ pub fn render_c4(source: str) -> str {
         let scope = line.ends_with("{")
         let call = if scope { line[..line.len()-1].trim() } else { line.clone() }
         if !call.ends_with(")") || open+1 >= call.len() { return "" }
+        if !scope && next < rows.len() && rows[next].trim() == "{" { scope = true; next += 1 }
         let kind = call[..open].trim()
         let args = c4_arguments(call[open+1..call.len()-1])
         if args.is_empty() || args[0].is_empty() { return "" }
-        if scope && kind != "Boundary" && kind != "Enterprise_Boundary" && kind != "System_Boundary" && kind != "Container_Boundary" &&
-            kind != "Deployment_Node" && kind != "Node" && kind != "Node_L" && kind != "Node_R" { return "" }
-        if kind == "UpdateLayoutConfig" {
-            for slot in 0..std.num.min(2u64,args.len()) {
-                let option = args[slot]
-                let eq = option.find("=") ?? option.len()
-                let value = if eq == option.len() { option.clone() } else { unquote(option[eq+1..].trim()) }
-                let n = std.num.parse_u64(value) ?? 0
-                if n < 1 || n > 2048 { continue }
-                if slot==0 { shapes = n }
-                if slot==1 { groups = n }
-            }
-            continue
-        }
-        if kind == "UpdateElementStyle" || kind == "UpdateRelStyle" { continue }
-        if args.len() < 2 || args[1].is_empty() { return "" }
-        if scope {
-            if depth >= 32 || frames.len()>512 { return "" }
-            let deployment = !kind.ends_with("Boundary")
-            let tag = match kind {
-                "Enterprise_Boundary" => "ENTERPRISE"
-                "System_Boundary" => "SYSTEM"
-                "Container_Boundary" => "CONTAINER"
-                _ => if args.len()>2 {args[2].replace("\n"," ")} else if deployment {"node"} else {"system"}
-            }
-            let detail = if tag.is_empty() { "" } else { "[$tag]" }
-            if scopes.lookup(args[0]) is .Some(existing) {
-                // Do not permit a back edge into an open ancestor.
-                if frames[existing].parent != current { return "" }
-                frames[existing].label = args[1].clone()
-                frames[existing].detail = move detail
-                frames[existing].deployment = deployment
-                current = existing
-                depth += 1
-                continue
-            }
-            let next = frames.len()
-            scopes.insert(args[0].clone(),next)
-            frames[current].children.push(next)
-            frames.push(C4Frame { parent:current, label:args[1].clone(), detail, deployment })
-            current = next
-            depth += 1
-            continue
-        }
-        if kind == "Rel" || kind.starts_with("Rel_") || kind == "BiRel" {
-            if args.len()<3 { return "" }
-            let key = "${args[0].len()}:${args[0]}${args[1]}"
-            let at = pairs.lookup(key) ?? pending.len()
-            if at == pending.len() {
-                if at >= 5000 { return "" }
-                pairs.insert(move key,at)
-                pending.push(C4Pending { a:args[0].clone(), b:args[1].clone(), kind:kind.clone(), label:args[2].clone() })
-            } else {
-                pending[at].kind = kind.clone()
-                pending[at].label = args[2].clone()
-            }
-            if args.len()>3 && !args[3].starts_with("$$") { pending[at].tech = args[3].clone() }
-            continue
-        }
-        if !c4_element(kind) { return "" }
-        let .Some(index) = schema_vertex(mut g,args[0],true) else { return "" }
-        let next = c4_card(kind,args,mut g.nodes[index])
-        if index < cards.len() {
-            cards[index] = move next
-            owners[index] = current
-        } else {
-            owners.push(current)
-            cards.push(move next)
-        }
+        if scope { depth += 1; if depth > 32 { return "" } }
+        if !c4_statement(mut d,mut current,kind,args,scope) { return "" }
     }
-    if current != 0 || g.nodes.is_empty() { return "" }
-    for i in 0..owners.len() { frames[owners[i]].shapes.push(i) }
-    for rel in pending {
-        let .Some(a) = g.ids.lookup(rel.a) else { return "" }
-        let .Some(b) = g.ids.lookup(rel.b) else { return "" }
-        let label = if dynamic { "${g.edges.len()+1}: ${rel.label}" } else { rel.label.clone() }
-        if !rel.tech.is_empty() { label.push(" [${rel.tech}]") }
-        let link = FlowLink { label, arrow: rel.kind != "Rel_Back", reverse: rel.kind == "Rel_Back" || rel.kind == "BiRel" }
-        g.edges.push(FlowEdge { a, b, link })
+    if current != 0 || !started || d.cards.is_empty() { return "" }
+    for i in 0..d.cards.len() {
+        let p = d.cards[i].parent
+        d.frames[p].shapes.push(i)
     }
-    c4_rows(mut frames,mut g,shapes,groups)
-    c4_draw(mut frames,mut g,cards,title)
+    for i in 0..d.rels.len() {
+        let .Some(a) = c4_endpoint(d,d.rels[i].from) else { return "" }
+        let .Some(b) = c4_endpoint(d,d.rels[i].to) else { return "" }
+        let reverse = a != b && d.pairs.contains(c4_pair(d.rels[i].to,d.rels[i].from))
+        d.rels[i].a = a
+        d.rels[i].b = b
+        d.rels[i].reverse = reverse
+    }
+    c4_rows(mut d)
+    c4_draw(mut d)
 }
+
+pub fn render_c4(source: str) -> str { render_c4_source(preprocess(source)) }
 
 test "C4 dynamics number each relation in input order" (seed: u64, mut tape: std.Tape) {
     let count = 1 + tape.pick(8)
@@ -161,7 +211,7 @@ test "C4 dynamics number each relation in input order" (seed: u64, mut tape: std
     let result = render_c4(source)
     assert result.contains("A, User")
     for i in 1..=count { assert result.contains("$i: &lt;send&gt;") }
-    assert result.split("class=\"edge\"").len() == count+1
+    assert result.split("class=\"pele-edge\"").len() == count+1
     assert render_c4("C4Context\nPerson(a,\"User\")\nRel(a,b,\"send\")").is_empty()
 }
 
@@ -174,7 +224,7 @@ test "nested deployment frames preserve metadata and every shape in document ord
     assert render_c4(source).is_empty()
     for i in 0..depth { source.push("}\n") }
     let result = render_c4(source)
-    assert result.split("class=\"pele-cluster\"").len()==depth+1
+    assert result.split("class=\"pele-cluster pele-c4-").len()==depth+1
     for i in 0..depth {
         assert result.contains("[Host $i &amp; OS]")
         assert result.contains("[Engine $i]")
@@ -199,7 +249,7 @@ test "C4 ordered endpoint updates resolve after declaration and shape reassignme
     for i in 1..=n { source.push("Person(a,\"name$i\")\nRel(a,b,\"label$i\")\n") }
     let out = render_c4(source)
     assert out.contains("name$n") && out.contains("1: label$n") && out.contains("2: other")
-    assert out.split("class=\"edge\"").len()==3
+    assert out.split("class=\"pele-edge\"").len()==3
     assert !out.contains("initial")
 }
 
@@ -212,5 +262,41 @@ test "C4 layout slots and malformed scopes" {
     let scope = "System_Boundary(x,\"Old\"){\nPerson(a,\"User\")\n}\nSystem_Boundary(x,\"New\"){\nSystem(b,\"API\")\n}"
     let result = render_c4("C4Context\n$scope")
     assert result.contains("New") && !result.contains("Old")
-    assert result.split("class=\"pele-cluster\"").len()==2
+    assert result.split("class=\"pele-cluster pele-c4-").len()==2
+}
+
+
+test "C4 routed endpoints are on the visible outlines" (seed:u64,mut t:std.Tape) {
+    let gap = 32.0+t.pick(240).to_f64()
+    let size = 80.0+t.pick(120).to_f64()
+    let a = C4Box { form:"person", w:216.0,h:size }
+    let b = C4Box { form:"cyl", x:216.0+gap, w:216.0,h:size }
+    let (p,q) = c4_connect(a,b,0.0)
+    assert (p.x-216.0).abs()<0.001 && (q.x-p.x-gap).abs()<0.001
+    assert p.y == q.y && p.y == size/2.0
+    let (r,s) = c4_connect(b,a,7.0)
+    assert (r.y+7.0-q.y).abs()<0.001 && (s.y-r.y).abs()<0.001
+}
+
+test "C4 horizontal detours keep clear of the intervening card" (seed:u64,mut t:std.Tape) {
+    let gap = 40.0+t.pick(110).to_f64()
+    let d = C4Diagram { title:"" }
+    for i in 0..3u64 {
+        d.cards.push(C4Element {})
+        d.boxes.push(C4Box { w:216.0,h:96.0,x:i.to_f64()*(216.0+gap) })
+    }
+    let e = C4Rel { from:"a",to:"c",kind:"Rel",a:0,b:2 }
+    let lanes = C4Lanes {}
+    let route = c4_route(d,e,mut lanes,0.0,7.0,true)
+    assert route.pts.len() == 4 && !c4_blocked(d,e,route.pts)
+    assert route.a.y == route.b.y && route.a.y<0.0
+    assert lanes.taken.len()==3 && lanes.ports.len()==2
+}
+
+test "C4 style updates are scoped and reject unsafe references" (seed:u64,mut t:std.Tape) {
+    let n = t.pick(1000)
+    let src = "C4Context\nSystem(a,\"App $n\",$$link=\"javascript:alert(1)\")\nSystem(b,\"Service\")\nRel(a,b,\"Uses\")"
+    let doc = render_c4("$src\nUpdateRelStyle(a,b,$$lineColor=\"blue\")\nUpdateElementStyle(a,$$bgColor=\"red\",$$fontColor=\"white\")")
+    assert doc.contains("App $n") && doc.contains("stroke:blue;") && doc.contains("fill:red;")
+    assert !doc.contains("javascript:") && !doc.contains("href=")
 }

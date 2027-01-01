@@ -1,0 +1,240 @@
+namespace siren
+
+// Route around occupied cards. A lane spans a closed interval on one
+// axis, with a clearance from earlier routes and the enclosing frames.
+priv struct C4Lane { up: bool, at: f64, lo: f64, hi: f64, frame: bool = false }
+priv struct C4Lanes {
+    taken: Vec<C4Lane> = [], ports: Vec<(u64,u64,f64)> = []
+}
+priv struct C4Way {
+    pts: Vec<C4Point> = [], cost: u64 = 5, side: u64 = 0
+    p: f64 = 0.0, q: f64 = 0.0, outside: bool = true, forward: bool
+}
+
+priv fn c4_across(p: C4Point,up: bool) -> f64 { if up { p.x } else { p.y } }
+priv fn c4_at(up: bool,coord: f64,along: f64) -> C4Point {
+    if up { c4_point(coord,along) } else { c4_point(along,coord) }
+}
+priv fn c4_lane(a: C4Point,b: C4Point) -> C4Lane {
+    let up = a.x==b.x
+    let x = c4_across(a,!up)
+    let y = c4_across(b,!up)
+    C4Lane { up,at:c4_across(b,up),lo:std.f64.min(x,y),hi:std.f64.max(x,y) }
+}
+priv fn c4_take(mut lanes: C4Lanes,pts: Vec<C4Point>) {
+    for i in 1..pts.len() {
+        if pts[i].x == pts[i-1].x || pts[i].y == pts[i-1].y {
+            lanes.taken.push(c4_lane(pts[i-1],pts[i]))
+        }
+    }
+}
+priv fn c4_free(lanes: C4Lanes,line: C4Lane) -> bool {
+    for prev in lanes.taken {
+        if prev.up != line.up || prev.lo>=line.hi || prev.hi<=line.lo { continue }
+        if (prev.at-line.at).abs() < (if prev.frame { 3.0 } else { 6.0 }) { return false }
+    }
+    true
+}
+priv fn c4_crossings(lanes: C4Lanes,pts: Vec<C4Point>) -> u64 {
+    let n = 0u64
+    for i in 1..pts.len() {
+        let line = c4_lane(pts[i-1],pts[i])
+        for p in lanes.taken {
+            if p.frame || p.up == line.up { continue }
+            if p.at>line.lo && p.at<line.hi && p.lo<line.at && p.hi>line.at { n += 1 }
+        }
+    }
+    n
+}
+priv fn c4_ports(lanes: C4Lanes,id: u64,side: u64,want: f64,lo: f64,hi: f64) -> Vec<f64> {
+    let out = Vec.new<f64>()
+    for k in 0..9u64 {
+        let at = want+((k+1)/2).to_f64()*(if k%2==0 { -12.0 } else { 12.0 })
+        if at<lo || at>hi { continue }
+        let clear = true
+        for (n,j,x) in lanes.ports {
+            if id==n && side==j && (x-at).abs()<12.0 { clear = false }
+        }
+        if clear { out.push(at) }
+        if out.len()==4 { break }
+    }
+    if out.is_empty() { out.push(want) }
+    move out
+}
+
+priv fn c4_blocked(d: C4Diagram,rel: C4Rel,pts: Vec<C4Point>) -> bool {
+    for i in 0..d.cards.len() {
+        if i==rel.a || i==rel.b { continue }
+        let box = d.boxes[i]
+        for j in 1..pts.len() {
+            if c4_rect_hit(box.x,box.y,box.x+box.w,box.y+box.h,pts[j-1],pts[j])<=1.0 { return true }
+        }
+    }
+    false
+}
+
+priv fn c4_offset(a: C4Box,up: bool,p: f64,at: f64) -> C4Point {
+    let src = c4_at(up,at,p)
+    let dst = c4_at(up,c4_across(c4_center(a),up),p)
+    c4_mix(src,dst,std.f64.min(c4_hit(a,src,dst),1.0))
+}
+priv fn c4_bent(pts: Vec<C4Point>,start: f64,end: f64,up: bool,lean: f64) -> C4Route {
+    let sd = c4_unit(pts[1],pts[0])
+    let ed = c4_unit(pts[2],pts[3])
+    let path = "M${c4_pt(c4_shift(pts[0],sd,-start))}"
+    for i in 1..3u64 {
+        let v = pts[i]
+        let p = pts[i-1]
+        let q = pts[i+1]
+        let in_dir = c4_unit(v,p)
+        let out_dir = c4_unit(v,q)
+        let r = std.f64.min(8.0,std.f64.min((v.x-p.x+v.y-p.y).abs(),(q.x-v.x+q.y-v.y).abs())/2.0)
+        let before = c4_shift(v,in_dir,r)
+        let after = c4_shift(v,out_dir,r)
+        if in_dir.x != 0.0 { path.push("H${num(before.x)}") } else { path.push("V${num(before.y)}") }
+        path.push("Q${c4_pt(v)} ${c4_pt(after)}")
+    }
+    let last = c4_shift(pts[3],ed,-end)
+    if ed.x != 0.0 { path.push("H${num(last.x)}") } else { path.push("V${num(last.y)}") }
+    C4Route { path,sd,ed,start:pts[0].clone(),end:pts[3].clone(),a:pts[1].clone(),b:pts[2].clone(),
+        nx:lean,lean:if lean==0.0 { 0.0 } else { 30.0 },room:if up { 88.0 } else { 160.0 },pts:pts.clone() }
+}
+
+priv fn c4_way(d: C4Diagram,e: C4Rel,lanes: C4Lanes,start: C4Point,end: C4Point,up: bool,forward: bool) -> C4Way {
+    let a = d.boxes[e.a]
+    let b = d.boxes[e.b]
+    let ax = if up { a.x } else { a.y }
+    let bx = if up { b.x } else { b.y }
+    let ay = if up { a.y } else { a.x }
+    let by = if up { b.y } else { b.x }
+    let aw = if up { a.w } else { a.h }
+    let bw = if up { b.w } else { b.h }
+    let ah = if up { a.h } else { a.w }
+    let bh = if up { b.h } else { b.w }
+    let lane = if forward { std.f64.max(ax+aw,bx+bw) } else { std.f64.min(ax,bx) }
+    let outer = lane
+    for i in 0..d.cards.len() {
+        if i==e.a || i==e.b { continue }
+        let other = d.boxes[i]
+        let lo = if up { other.y } else { other.x }
+        let hi = lo+(if up { other.h } else { other.w })
+        let edge = if up { other.x } else { other.y }
+        if forward { edge += if up { other.w } else { other.h } }
+        if lo<std.f64.max(ay+ah,by+bh) && hi>std.f64.min(ay,by) {
+            outer = if forward { std.f64.max(outer,edge) } else { std.f64.min(outer,edge) }
+        }
+        if c4_rect_hit(other.x,other.y,other.x+other.w,other.y+other.h,start,end)<=1.0 {
+            lane = if forward { std.f64.max(lane,edge) } else { std.f64.min(lane,edge) }
+        }
+    }
+    let toward = c4_sign(by+bh/2.0-ay-ah/2.0)
+    let side = (if up { 0u64 } else { 2u64 })+(if forward { 1u64 } else { 0u64 })
+    let p = c4_ports(lanes,e.a,side,ay+ah/2.0+toward*ah/4.0,ay+8.0,ay+ah-8.0)[0]
+    let q = c4_ports(lanes,e.b,side,by+bh/2.0-toward*bh/4.0,by+8.0,by+bh-8.0)[0]
+    let result = C4Way { side,p,q,outside:lane==outer,forward }
+    for k in 0..5u64 {
+        let at = lane+(if forward { 1.0 } else { -1.0 })*(20.0+k.to_f64()*7.0)
+        let pts: Vec<C4Point> = [c4_offset(a,up,p,at),c4_at(up,at,p),c4_at(up,at,q),c4_offset(b,up,q,at)]
+        if k==0 { result.pts = pts.clone() }
+        if c4_blocked(d,e,pts) { continue }
+        result.pts = pts.clone()
+        if c4_free(lanes,c4_lane(pts[1],pts[2])) { result.cost = k; break }
+    }
+    result.cost += c4_crossings(lanes,result.pts)*8
+    move result
+}
+
+priv fn c4_route(d: C4Diagram,e: C4Rel,mut lanes: C4Lanes,start: f64,end: f64,careful: bool) -> C4Route {
+    let a = d.boxes[e.a]
+    let b = d.boxes[e.b]
+    if e.a == e.b { return c4_loop(a,start,end) }
+    let (s,t) = c4_connect(a,b,if e.reverse { 7.0 } else { 0.0 })
+    let up = s.x == t.x
+    let pts: Vec<C4Point> = [s.clone(),t.clone()]
+    let blocked = careful && !c4_contains(a,b) && !c4_contains(b,a) && c4_blocked(d,e,pts)
+    if blocked && !up && s.y!=t.y {
+        let best = C4Elbow {}
+        c4_search(d,e,lanes,true,mut best)
+        c4_search(d,e,lanes,false,mut best)
+        if !best.pts.is_empty() {
+            c4_take(mut lanes,best.pts)
+            lanes.ports.push((e.a,best.side,c4_across(best.pts[0],!best.up)))
+            lanes.ports.push((e.b,best.other,c4_across(best.pts[3],!best.up)))
+            return c4_bent(best.pts,start,end,best.up,0.0)
+        }
+    }
+    if blocked && (up || s.y==t.y) {
+        let natural = if up { t.y>s.y } else { t.x<s.x }
+        let way = c4_way(d,e,lanes,s,t,up,natural)
+        let back = c4_way(d,e,lanes,s,t,up,!natural)
+        if (back.outside && !way.outside) || (back.outside == way.outside && back.cost<way.cost) { way = move back }
+        c4_take(mut lanes,way.pts)
+        lanes.ports.push((e.a,way.side,way.p))
+        lanes.ports.push((e.b,way.side,way.q))
+        let lean = if !up { 0.0 } else if way.forward { 1.0 } else { -1.0 }
+        return c4_bent(way.pts,start,end,up,lean)
+    }
+    let u = c4_unit(s,t)
+    let first = c4_shift(s,u,start)
+    let last = c4_shift(t,u,-end)
+    let path = "M${c4_pt(first)}L${c4_pt(last)}"
+    if careful { c4_take(mut lanes,pts) }
+    C4Route { path,sd:c4_point(-u.x,-u.y),ed:u.clone(),start:s.clone(),end:t.clone(),a:s,b:t,
+        nx:if e.reverse { -u.y } else { 0.0 },ny:if e.reverse { u.x } else { 0.0 },
+        room:if u.x.abs()>u.y.abs() { 88.0 } else { 160.0 },pts }
+}
+
+// For a diagonal blocked by another card, compare the first available
+// channels between rows and columns. A crossing costs more than distance.
+priv struct C4Elbow {
+    up: bool = false, side: u64 = 0, other: u64 = 0, cost: f64 = 1.0e24
+    pts: Vec<C4Point> = []
+}
+
+priv fn c4_search(d: C4Diagram,e: C4Rel,lanes: C4Lanes,up: bool,mut best: C4Elbow) {
+    let a = d.boxes[e.a]
+    let b = d.boxes[e.b]
+    let ac = c4_center(a)
+    let bc = c4_center(b)
+    let ax = c4_across(ac,up)
+    let bx = c4_across(bc,up)
+    let ay = c4_across(ac,!up)
+    let by = c4_across(bc,!up)
+    let aw = if up { a.w } else { a.h }
+    let bw = if up { b.w } else { b.h }
+    let ah = if up { a.h } else { a.w }
+    let bh = if up { b.h } else { b.w }
+    let forward = bx>ax
+    let lo = if forward { ax+aw/2.0 } else { bx+bw/2.0 }
+    let hi = if forward { bx-bw/2.0 } else { ax-aw/2.0 }
+    if hi-lo<12.0 { return }
+    let mid = (lo+hi)/2.0
+    let step = std.f64.max(7.0,(hi-lo)/4.0)
+    let base = if up { 0u64 } else { 2u64 }
+    let side = if forward { base+1 } else { base }
+    let other = if forward { base } else { base+1 }
+    let dir = c4_sign(by-ay)
+    let ports_a = c4_ports(lanes,e.a,side,ay+dir*ah/4.0,ay-ah/2.0+8.0,ay+ah/2.0-8.0)
+    let ports_b = c4_ports(lanes,e.b,other,by-dir*bh/4.0,by-bh/2.0+8.0,by+bh/2.0-8.0)
+    for p in ports_a {
+        for q in ports_b {
+            for k in 0..9u64 {
+                let lane = mid+(if k%2==1 { step } else { -step })*((k+1)/2).to_f64()
+                if lane<lo+6.0 || lane>hi-6.0 { continue }
+                let pts: Vec<C4Point> = [c4_offset(a,up,p,lane),c4_at(up,lane,p),c4_at(up,lane,q),c4_offset(b,up,q,lane)]
+                if c4_blocked(d,e,pts) { continue }
+                let cost = c4_crossings(lanes,pts).to_f64()*1000000.0
+                let free = true
+                for j in 1..4u64 {
+                    let part = c4_lane(pts[j-1],pts[j])
+                    if !c4_free(lanes,part) { free = false; break }
+                    cost += part.hi-part.lo
+                }
+                if free && cost<best.cost {
+                    best = C4Elbow { up,side,other,cost,pts }
+                    return
+                }
+            }
+        }
+    }
+}

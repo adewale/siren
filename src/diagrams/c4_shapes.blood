@@ -1,0 +1,121 @@
+namespace siren
+
+// C4 shares the theme's style allowlist and web-link validation.
+priv fn c4_color(fields: Map<str,str>, key: str) -> str {
+    let color = fields.get(key) ?? ""
+    if color.len()>64 { return "" }
+    for c in color.chars() {
+        if !(c>='a' && c<='z') && !(c>='A' && c<='Z') && !(c>='0' && c<='9') && c!='#' { return "" }
+    }
+    move color
+}
+
+priv fn c4_style(e: C4Element) -> TmStyle {
+    let bg = c4_color(e.fields,"bgColor")
+    let fg = c4_color(e.fields,"fontColor")
+    let line = c4_color(e.fields,"borderColor")
+    let result = tm_style("fill:$bg;stroke:$line;color:$fg")
+    if !bg.is_empty() && fg.is_empty() && result.ink.is_empty() {
+        let dark = bg == "black" || bg == "blue" || bg == "navy" || bg == "purple"
+        result.ink = if dark { " fill=\"var(--pele-fg-on-dark,#fff)\"" } else { " fill=\"var(--pele-fg-on-light,#1f1f1f)\"" }
+    }
+    move result
+}
+
+priv fn c4_link(fields: Map<str,str>, body: str) -> str {
+    let href = web_href(fields.get("link") ?? "")
+    if href.is_empty() { return body.clone() }
+    "<a href=\"${esc(href)}\" rel=\"noopener\">$body</a>"
+}
+
+priv fn c4_ink(style: TmStyle, muted: bool) -> str {
+    let base = if style.ink.is_empty() && muted { " fill=\"var(--_m)\"" } else { style.ink.clone() }
+    "$base${style.text}"
+}
+
+priv fn c4_round(style: TmStyle) -> str {
+    let extra = if style.shape.is_empty() { "" } else { ";${style.shape}" }
+    " style=\"rx:var(--_r)$extra\""
+}
+
+priv fn c4_boundary(e: C4Element) -> str {
+    let b = e.box
+    let style = c4_style(e)
+    let dash = if e.kind == "node" { "" } else { " stroke-dasharray=\"6 4\"" }
+    let rect = "<rect x=\"${num(b.x)}\" y=\"${num(b.y)}\" width=\"${num(b.w)}\" height=\"${num(b.h)}\" fill=\"none\" stroke=\"var(--_b)\"$dash${c4_round(style)}/>"
+    let x = num(b.x+e.head_x)
+    let y = b.y+10.0
+    let text = ""
+    for i in 0..e.labels.len() {
+        let l = e.labels[i]
+        if l.lines.is_empty() { continue }
+        let attrs = match i {
+            0 => "class=\"pele-cluster-label\" font-weight=\"var(--_hw)\""
+            1 => "class=\"pele-c4-type\" font-size=\"13\""
+            _ => "class=\"pele-c4-descr\" font-size=\"13\""
+        }
+        let ink = c4_ink(style,i != 0)
+        let step = l.h/l.lines.len().to_f64()
+        for line in l.lines {
+            let pos = num(y+step/2.0+l.size*0.35)
+            text.push("<text $attrs$ink x=\"$x\" y=\"$pos\" text-anchor=\"start\" xml:space=\"preserve\">${esc(line)}</text>")
+            y += step
+        }
+    }
+    "<g class=\"pele-cluster pele-c4-${e.kind}\" data-id=\"${esc(e.id)}\">$rect${c4_link(e.fields,text)}</g>"
+}
+
+priv fn c4_outline(e: C4Element,style: TmStyle,external: bool) -> str {
+    let b = e.box
+    let x = b.w/2.0
+    let y = b.h/2.0
+    let fill = if external { "var(--_bg)" } else { "var(--_s)" }
+    let dash = if external { " stroke-dasharray=\"4 3\"" } else { "" }
+    let stroke = " stroke=\"var(--_b)\"$dash"
+    let tint = " fill=\"$fill\"$stroke"
+    let attrs = "$tint${block_style(style.shape)}"
+    let line = " fill=\"none\"$stroke${block_style(tm_style("stroke:${c4_color(e.fields,"borderColor")}").shape)}"
+    if b.form == "person" {
+        return "<rect x=\"${num(-x)}\" y=\"${num(26.0-y)}\" width=\"${num(b.w)}\" height=\"${num(b.h-26.0)}\" rx=\"12\"$attrs/><circle cy=\"${num(14.0-y)}\" r=\"13\"$attrs/>"
+    }
+    if b.form == "cyl" {
+        let r = num(x)
+        let h = num(y-12.0)
+        let path = "M-$r,-${h}A$r,12 0 0 1 $r,-${h}V${h}A$r,12 0 0 1 -$r,${h}Z"
+        let cap = "M-$r,-${h}A$r,12 0 0 0 $r,-$h"
+        return "<path d=\"$path\"$attrs/><path d=\"$cap\"$line/>"
+    }
+    if b.form == "h-cyl" {
+        let r = num(x-12.0)
+        let h = num(y)
+        let path = "M-$r,-${h}H${r}A12,$h 0 0 1 $r,${h}H-${r}A12,$h 0 0 1 -$r,-${h}Z"
+        let cap = "M$r,-${h}A12,$h 0 0 0 $r,$h"
+        return "<path d=\"$path\"$attrs/><path d=\"$cap\"$line/>"
+    }
+    "<rect x=\"${num(-x)}\" y=\"${num(-y)}\" width=\"${num(b.w)}\" height=\"${num(b.h)}\"$tint${c4_round(style)}/>"
+}
+
+priv fn c4_node(e: C4Element) -> str {
+    let b = e.box
+    let style = c4_style(e)
+    let ext = e.kind.starts_with("external")
+    let cls = if ext { " pele-c4-external" } else { "" }
+    let contents = c4_outline(e,style,ext)
+    let x = if b.form == "h-cyl" { -6.0 } else { 0.0 }
+    let y = (if b.form == "person" { 13.0 } else if b.form == "cyl" { 6.0 } else { 0.0 })-e.text_h/2.0
+    for i in 0..e.labels.len() {
+        if i == 3 { y += 4.0 }
+        let label = e.labels[i]
+        let attrs = match i {
+            0 => " class=\"pele-c4-type\" font-size=\"12\""
+            1 => " class=\"pele-label\" font-weight=\"var(--_hw)\""
+            2 => " class=\"pele-c4-techn\" font-size=\"13\""
+            _ => " class=\"pele-c4-descr\" font-size=\"13\""
+        }
+        attrs.push(c4_ink(style,i == 0 || i == 2))
+        contents.push(card_text(label,x,y+label.h/2.0,attrs))
+        y += label.h
+    }
+    let at = "${num(b.x+b.w/2.0)},${num(b.y+b.h/2.0)}"
+    "<g class=\"pele-node pele-shape-${b.form} pele-c4-${e.kind}$cls\" data-id=\"${esc(e.id)}\" transform=\"translate($at)\">${c4_link(e.fields,contents)}</g>"
+}
