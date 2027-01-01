@@ -189,12 +189,31 @@ pub fn render_flow_options(source:Source,padding:f64,max_width:f64,auto_directio
     flow_render_graph(source,padding,max_width,auto_direction,false,work)
 }
 
-priv fn flow_configured_graph(source:Source,padding:f64,swim:bool,work:Option<RenderWork> = .None) -> Option<FlowGraph> {
+// The common unedited draw borrows the prepared graph. Styles, edits,
+// fitting and legacy layout can write to nodes, so give them a private
+// copy. No coordinates or host-specific values enter the retained graph.
+priv fn render_flow_prepared(source:Source,padding:f64,max_width:f64,auto_direction:bool,work:Option<RenderWork>,prepared:Option<FlowGraph>) -> str {
+    if prepared is .Some(base) {
+        if base.edges.len()>source.edge_limit || !padding.is_finite() || padding<0.0 || padding>100000000.0 { return "" }
+        if max_width<=0.0 && padding==8.0 && source.font_size==16.0 && !source.extended_output &&
+           source.front.is_empty() && source.title.is_empty() && source.model_edits.is_empty() {
+            if flow_graph_scene(base,work) is .Some(result) { return move result }
+            if work_failed(work) { return "" }
+            let g=base.clone()
+            return flow_draw_fallback(mut g,work)
+        }
+        return flow_render_graph(source,padding,max_width,auto_direction,false,work,prepared)
+    }
+    render_flow_options(source,padding,max_width,auto_direction,work)
+}
+
+priv fn flow_configured_graph(source:Source,padding:f64,swim:bool,work:Option<RenderWork> = .None,prepared:Option<FlowGraph> = .None) -> Option<FlowGraph> {
     let edits=source.model_edits
-    let projected=!swim && edits.starts_with("flow/1\x00")
+    let projected=prepared.is_none() && !swim && edits.starts_with("flow/2\x00")
     let split=if projected { edits.find("\x01") ?? edits.len() } else { 0u64 }
     if projected && split==edits.len() { return .None }
-    let graph=if projected { flow_model(edits[..split].clone(),source.edge_limit) }
+    let graph:Option<FlowGraph>=if prepared is .Some(base) { .Some(base.clone()) }
+        else if projected { flow_model(edits[..split].clone(),source.edge_limit) }
         else { flow_parse_graph(source.text,swim,source.edge_limit,work) }
     let .Some(g)=graph else { return .None }
     g.extended_output=source.extended_output
@@ -222,8 +241,8 @@ priv fn flow_configured_graph(source:Source,padding:f64,swim:bool,work:Option<Re
     .Some(move g)
 }
 
-priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction:bool,swim:bool,work:Option<RenderWork> = .None) -> str {
-    let .Some(g)=flow_configured_graph(source,padding,swim,work) else { return "" }
+priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction:bool,swim:bool,work:Option<RenderWork> = .None,prepared:Option<FlowGraph> = .None) -> str {
+    let .Some(g)=flow_configured_graph(source,padding,swim,work,prepared) else { return "" }
     if max_width<=0.0 { return flow_draw(mut g,work) }
     let place=flow_can_place(g)
     let out=flow_fit_choice(g,max_width,place,work)

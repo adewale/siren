@@ -294,6 +294,15 @@ export function createSiren(bytes) {
 // The optional local Node build supplies a headless accelerator and defers
 // loading the WASM module until a drawing actually requires host callbacks.
 const expandedEdges=Symbol();
+let graphOwner=0n;
+
+// The parsed graph supplies its entire body. Keep original bytes when
+// Blood needs directives, front matter or source-level accessibility.
+function flowHeader(source){
+  if(source.includes('%%') || /acc(?:Title|Descr)/.test(source))return source;
+  const match=/^\s*(flowchart-elk|flowchart|graph)\b/.exec(source);
+  return match?match[1]:source;
+}
 function bindSiren(module,accelerator) {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8',{fatal:true});
@@ -332,7 +341,37 @@ function bindSiren(module,accelerator) {
     return inline.get(text,size,field);
   }
   const host=canvasHost(decoder,()=>instance.memory);
-  function call(symbol, text, params=[], idPrefix) {
+  // Only immutable packets are keys. A handle can never cross instances.
+  // Cache ownership is private to this binding, independent of SVG reuse.
+  let graphs;
+  function prepared(api,packet){
+    if(!api.siren_flow_prepare || packet.length>24576 || !packet.endsWith('\x01'))return 0n;
+    if(!graphs || graphs.api!==api)graphs={api,owner:++graphOwner,items:new Map(),units:0};
+    const {items,owner}=graphs;
+    const found=items.get(packet);
+    if(found)return found;
+    const size=packet.length*3;
+    const p=api.blood_alloc(size,16)>>>0;
+    if(!p)return 0n;
+    const buffer=new Uint8Array(api.memory.buffer,p,size);
+    const {written}=encoder.encodeInto(packet,buffer);
+    // Exclude the final SOH. It separates updates only on the one-shot ABI.
+    const handle=api.siren_flow_prepare(p,written-1,owner);
+    api.blood_free(p,size);
+    if(!handle)return 0n;
+    while(items.size>=128 || graphs.units+packet.length>24576){
+      const first=items.keys().next().value;
+      if(!api.siren_flow_release(items.get(first),owner))throw Error('Invalid graph release');
+      graphs.units-=first.length;
+      items.delete(first);
+    }
+    items.set(packet,handle);
+    graphs.units+=packet.length;
+    return handle;
+  }
+
+  function call(symbol, text, params=[], idPrefix,flow,retain) {
+    if(flow!==undefined)text=flowHeader(text);
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     // TextEncoder silently changes lone UTF-16 surrogates into U+FFFD.
     // Drop those invalid XML scalars, preserving real replacement glyphs.
@@ -342,7 +381,8 @@ function bindSiren(module,accelerator) {
         // schedule needs the time-zone callbacks in the WebAssembly path.
         (!(params[3]&16) || !idPrefix?.startsWith('gantt\0') ||
           globalThis.Intl?.DateTimeFormat?.().resolvedOptions().timeZone==='UTC')){
-      const result=idPrefix===undefined?accelerator.draw(text,...params):accelerator.draw(text,...params,idPrefix);
+      const fields=flow===undefined?idPrefix:flow+(idPrefix??'');
+      const result=fields===undefined?accelerator.draw(text,...params):accelerator.draw(text,...params,fields);
       if(typeof result==='string')return result;
       if(result!==-2)throw new SirenError(result===-1?'unsupported-diagram':'limit');
       // Reconstruct syntax diagnostics with the existing factory path.
@@ -351,12 +391,22 @@ function bindSiren(module,accelerator) {
       module??=accelerator.load();
       const fresh = new WebAssembly.Instance(module,{env:{siren_text_width:host.width,siren_inline:inlineValue}}).exports;
       fresh.__wasm_call_ctors?.();
+      graphs=undefined;
       instance = fresh;
     }
     const api = instance;
     // Bit 5 offers the overflow callback. Older binaries ignore it and
     // return the required size, in which case the original retry applies.
     if(symbol.startsWith('siren_render'))params[3]|=32;
+    let handle=0n;
+    if(flow!==undefined){
+      if(retain && !inline){
+        try { handle=prepared(api,flow) }
+        catch(error){ graphs=instance=undefined; throw error }
+      }
+      if(handle)idPrefix??='';
+      else idPrefix=flow+(idPrefix??'');
+    }
     const size = Math.max(1,(text.length+(idPrefix?.length??0))*3);
     if(size>0x7fffffff)throw new SirenError('limit');
     let capacity = symbol.startsWith('siren_render') ? 32768 : 128;
@@ -376,12 +426,20 @@ function bindSiren(module,accelerator) {
         q = api.blood_alloc(capacity,16) >>> 0;
         if (!q) throw new RangeError('Cannot allocate output');
         let n;
-        try { n = api[symbol](p,written,q,capacity,...params) }
+        try {
+          n=handle?api.siren_flow_render(handle,graphs.owner,p,written,q,capacity,...params)
+            :api[symbol](p,written,q,capacity,...params);
+        }
         catch (error) {
           // An exception crossing back from the Canvas import unwinds
           // the WASM frame too, even when it is an ordinary host Error.
-          instance=undefined;
+          graphs=instance=undefined;
           throw error;
+        }
+        if(handle && n===-4){
+          // A rejected lease must not be retried on the stale instance.
+          graphs=instance=overflow=undefined;
+          return call(symbol,text,params.slice(0,5),idPrefix,flow,false);
         }
         if (n < 0) throw new SirenError(({'-1':'unsupported-diagram','-2':'syntax','-3':'limit'})[n]);
         if (n <= capacity) {
@@ -394,16 +452,19 @@ function bindSiren(module,accelerator) {
       }
     } catch (error) {
       // A trapped Blood instance cannot be reused, even to call blood_free.
-      if (error instanceof WebAssembly.RuntimeError) instance = undefined;
+      if (error instanceof WebAssembly.RuntimeError) graphs=instance=undefined;
       throw error;
     } finally {
       overflow=undefined;
-      if (instance) {
+      if (instance===api) {
         // A trap during cleanup also invalidates the instance.
-        instance = undefined;
-        if (q) api.blood_free(q,capacity);
-        if (p) api.blood_free(p,size);
-        instance = api;
+        try {
+          if (q) api.blood_free(q,capacity);
+          if (p) api.blood_free(p,size);
+        }catch(error){
+          instance=graphs=undefined;
+          throw error;
+        }
       }
     }
   }
@@ -441,10 +502,10 @@ function bindSiren(module,accelerator) {
     recurring.set(key,{text,result});
     units+=cost;
   }
-  function render(text, options = {}, edits, repeatable=false) {
+  function render(text, options = {}, edits, repeatable=false,flow,retain=false) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     // A callback can render while the outer WASM stack is live.
-    if(measuring)return createSiren(module).render(text,options,edits);
+    if(measuring)return createSiren(module).render(text,options,edits,false,flow);
     const limit=options.limit ?? 50000;
     if (text.length > limit) throw new SirenError('limit',`Diagram source is longer than the limit of ${limit} characters.`);
     if (options.maxEdges!==undefined && options.maxEdges<5000 && detectType(text)==='flowchart' &&
@@ -468,7 +529,7 @@ function bindSiren(module,accelerator) {
       available=width;
       const breakpoint=options.directionBreakpoint;
       const turn=options.autoDirection!==false && (!(breakpoint>0) || width<breakpoint);
-      const flags=2 | Number(turn) | (!(breakpoint>0) && width>=640?4:0) | (padding!=null?8:0) | (edits===undefined?0:16)
+      const flags=2 | Number(turn) | (!(breakpoint>0) && width>=640?4:0) | (padding!=null?8:0) | (edits===undefined && flow===undefined?0:16)
         | (text.length>50000?64:0) | (outputLimit>4000000?128:0)
         | (edgeBudget>5000?Math.min(0x7fffff,Math.ceil(edgeBudget))<<8:0);
       // Resolve host getters and coercions before selecting the font. A
@@ -480,13 +541,13 @@ function bindSiren(module,accelerator) {
       inline=labels;
       measuring=true;
       // Flowcharts only use the prefix on the JS side for accessibility IDs.
-      const extra=edits??idPrefix;
+      const extra=flow===undefined?edits??idPrefix:edits;
       try {
         // Only reuse raw, time-independent drawings. Always reapply host
         // policy, rebuild links and check the final output limit below.
         // Projected sources keep the same immutable graph under the validation
         // key. Caller-owned parsed models never get preview permission.
-        const projected=flags===19 && typeof edits==='string' && edits.startsWith('flow/1\0') && edits.endsWith('\x01') && idPrefix===undefined;
+        const projected=flow!==undefined && edits===undefined && flags===19 && idPrefix===undefined;
         const canReuse=repeatable && Number.isFinite(now) && !labels && !measurer &&
           size===16 && pad===8 && width===0 && (projected || (extra===undefined && flags===3)) &&
           family===undefined && mono===undefined;
@@ -503,7 +564,8 @@ function bindSiren(module,accelerator) {
           result=previous.result;
         if(result===undefined){
           previous=undefined;
-          result=call(extra===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,flags,now],extra);
+          result=call(extra===undefined && flow===undefined?'siren_render_at':'siren_render_prefixed',
+            text,[size,pad,width,flags,now],extra,flow,retain);
           if(epoch>=0 && epoch===host.currentEpoch() && text.length+result.length<=65536)
             pending={text,result,epoch,key};
         }

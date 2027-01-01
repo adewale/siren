@@ -13,7 +13,7 @@ let packets=0,graphBytes=0,sourceBytes=0;
 globalThis.TextEncoder=class extends Encoder {
   encodeInto(s,out){
     const result=super.encodeInto(s,out);
-    if(s.startsWith('flow/1\0')){
+    if(s.startsWith('flow/2\0')){
       packets++;
       graphBytes+=result.written;
     }else sourceBytes+=result.written;
@@ -78,6 +78,7 @@ try{
       const source='flowchart '+dir+'\nA & B --> C & D';
       const a=api.parse(source),b=control.parse(source);
       const initial=api.render(source);
+      assert.deepEqual(api.render(a),initial);
       const count=packets;
       for(const m of [a,b]){
         m.edges[i].text=label;
@@ -85,7 +86,7 @@ try{
         m.direction='BT';
       }
       assert.deepEqual(api.render(a),control.render(b));
-      assert.ok(packets>count);
+      assert.equal(packets,count,'an edit must reuse the decoded graph');
       assert.deepEqual(api.render(source),initial);
       a.edges.reverse();
       assert.throws(()=>api.render(a),{code:'semantic',message:/Unsupported flowchart model edit/});

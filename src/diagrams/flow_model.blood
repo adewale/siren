@@ -153,6 +153,13 @@ test "one validated graph feeds drawing and edits without reading the graph synt
     data.model_edits.push(update)
     let edited=render_flow_options(data,8.0,0.0,false)
     assert edited!=expected && edited==render_flow_options(raw,8.0,0.0,false)
+    let saved=flow_model(wire,n)
+    let fitted=if t.pick(2)==0 { 240.0 } else { 0.0 }
+    assert render_flow_prepared(raw,8.0,fitted,true,.None,saved)==render_flow_options(raw,8.0,fitted,true)
+    raw.model_edits="nA\x00unsupported"
+    assert render_flow_prepared(raw,8.0,0.0,false,.None,saved).is_empty()
+    raw.model_edits=""
+    assert render_flow_prepared(raw,8.0,0.0,false,.None,saved)==expected
     assert flow_model(wire,n-1).is_none()
     assert flow_model(wire,n,n+1).is_none()
     assert flow_model(wire,n,n+2).is_some()

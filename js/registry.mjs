@@ -202,9 +202,11 @@ function createRegistry(native, syntax) {
         const drawingOptions={...options,config,responsive,limit:drawing.length,maxEdges:undefined};
         if(record.maxEdges>5000)drawingOptions[expandedEdges]=record.maxEdges;
         const updates=dates??modelEdits(record,syntax);
-        const fields=record.flow===undefined?updates:record.flow+(updates??'');
-        const result=renderer.render(drawing,drawingOptions,fields,
-          record.key ?? (typeof source==='string' && arguments[1]===undefined && family.type!=='gantt'));
+        // Keep an edit separate from the immutable graph. A one-off
+        // source should not pin a second copy in WebAssembly memory.
+        const result=renderer.render(drawing,drawingOptions,updates,
+          record.key ?? (typeof source==='string' && arguments[1]===undefined && family.type!=='gantt'),
+          record.flow,typeof source!=='string' || record.key!==undefined);
         if(record.version!==undefined)publishValidation(record);
         return result;
       } catch(error) {

@@ -36,9 +36,9 @@ const lazy=`
 // Parser-only clients pay no WebAssembly compilation or linear memory cost.
 let engine;
 const drawing = {
-  render(source,options,edits,repeatable) {
+  render(source,options,edits,repeatable,flow,retain) {
     engine ??= initializeSiren();
-    return engine.render(source,options,edits,repeatable);
+    return engine.render(source,options,edits,repeatable,flow,retain);
   }
 };
 `;
