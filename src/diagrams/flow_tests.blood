@@ -359,3 +359,12 @@ test "flow and state self loops keep labels beside the owner" (seed:u64,mut t:st
     assert out.split("class=\"pele-marker\"").len()==n+2
     assert render_flowchart("flowchart TD\nA --> A").contains("M82,24C108,16 108,48")
 }
+
+test "flow grouped decision entries share the diamonds sloped face" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(9)
+    let graph="flowchart LR\nsubgraph Source\nA --> B\nend\nsubgraph Stage\nC --> D\nD --> E{Tests pass?}\nend\nsubgraph Next\nF --> G\nend\nB --> C\nE -->|go $n| F\nE -->|retry| A"
+    let out=render_flowchart(graph)
+    assert out.contains("class=\"pele-node pele-shape-diam\"")
+    assert out.contains(">go $n</text>") && out.contains(">retry</text>")
+    assert out.contains("height=\"157.95\"") && out.split("class=\"pele-marker\"").len()==8
+}

@@ -137,6 +137,15 @@ priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
             if sources[w.a]==2 { u-=std.f64.max(0.0,p.boxes[w.a].width/2.0-20.0) }
             if targets[w.b]==2 { v+=std.f64.max(0.0,p.boxes[w.b].width/2.0-20.0) }
         }
+        // A broad diamond can meet both approach tracks directly.
+        // Respect the diamond's narrower 60% usable span.
+        if !outer && targets[w.b]==2 && p.boxes[w.b].kind=="diam" {
+            let reach=p.boxes[w.b].width*0.3
+            let size=0.0
+            for item in layers[ranks[w.b]-1] { size+=p.boxes[item].width/2.0 }
+            let pitch=(size+28.0)/2.0
+            if pitch<=reach { v=if index_b==0 { -pitch } else { pitch } }
+        }
         p.wires[j].u=u
         p.wires[j].v=v
         let prev=w.a
@@ -174,14 +183,16 @@ priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
     for w in mut p.wires {
         let a=p.boxes[w.a]
         let b=p.boxes[w.b]
-        w.points.push(FlowWaypoint { x:a.x+w.u,y:a.y+a.height/2.0 })
+        let start=if a.kind=="diam" { w.u.abs()*a.height/a.width } else { 0.0 }
+        let stop=if b.kind=="diam" { w.v.abs()*b.height/b.width } else { 0.0 }
+        w.points.push(FlowWaypoint { x:a.x+w.u,y:a.y+a.height/2.0-start })
         let through=w.via.clone()
         for z in through {
             let t=heights[ranks[z]]/2.0
             w.points.push(FlowWaypoint { x:p.boxes[z].x,y:p.boxes[z].y-t })
             w.points.push(FlowWaypoint { x:p.boxes[z].x,y:p.boxes[z].y+t })
         }
-        w.points.push(FlowWaypoint { x:b.x+w.v,y:b.y-b.height/2.0 })
+        w.points.push(FlowWaypoint { x:b.x+w.v,y:b.y-b.height/2.0+stop })
     }
     true
 }
@@ -386,7 +397,7 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
             let tail=wire.points[wire.points.len()-1]
             cx=g.pad+(head.y+tail.y)/2.0
             cy=g.pad+(head.x+tail.x)/2.0
-            if wire.reversed { cx+=3.5; cy=tail.x+g.pad }
+            if wire.reversed { cx+=3.5; cy=tail.x+g.pad } else { cx-=3.5 }
             if !h {
                 if !wire.via.is_empty() {
                     let bend=outer.boxes[wire.via[wire.via.len()/2]]
