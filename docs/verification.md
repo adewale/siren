@@ -2,6 +2,33 @@
 
 The target is [Pele 1.13.0](../upstream.lock). `npm run verify:fixes` checks reviewed corrections. `npm run verify` compares against the original bytes and exits nonzero on deliberate repairs. Both use the [same local runner](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [31-suite comparison](RESULTS.md), [historical audit](COMPATIBILITY-AUDIT.md) and [first issue review](UPSTREAM-ISSUES.md#verification) describe earlier revisions.
 
+## Pinned replay
+
+The [43-suite report](data/replay.json) covers 113,532 comparisons across 18,675 distinct input hashes. A comparison is one case through one interface. Some suites repeat the same text. All accept and reject decisions agreed. **65,762 SVGs were byte-identical**, 46,728 rejections matched and 1,042 outputs differed in layout or paint. Raw agreement was 99.08% including rejections and 98.44% among drawings. The strict verdict remains `incompatible`.
+
+| Interface | Comparisons | Exact SVG | Both rejected | Changed drawing |
+| --- | ---: | ---: | ---: | ---: |
+| Node source | 19,936 | 11,296 | 8,432 | 208 |
+| Chromium source | 19,936 | 11,449 | 8,432 | 55 |
+| Node parsed model | 13,915 | 9,171 | 4,589 | 155 |
+| Native CLI | 19,915 | 11,282 | 8,425 | 208 |
+| Raw WASM | 19,915 | 11,282 | 8,425 | 208 |
+| WASI | 19,915 | 11,282 | 8,425 | 208 |
+
+The original 31 suites retained their [reviewed fingerprints](../tests/issue-layouts.json), including 691 changes for [upstream issues](UPSTREAM-ISSUES.md). No new acceptance, detection, metadata or public diagnostic mismatch, invalid SVG or WebAssembly trap appeared in the pinned comparison. The [510 native tests](../src/) and the state checks below run before the host comparison.
+
+### What happened to the 137 disagreements
+
+The previous public replay found 70 missed renders, 37 different drawings and 30 differing failures. We pinned all [2,125 inputs](../tests/corpora/README.md#pele-render-tests) and independently checked the extraction. On **each of six interfaces** there are now 1,511 byte-identical drawings, 613 matching rejections and one changed SVG. Of the previous 137 public disagreements, 136 reached exact agreement. The remaining one is the [Pele #138 correction](../tests/route-clearance.mjs). Two routes avoid five collisions without changing the 12 services, nine links, endpoints or markers. Those six observations bring the running total to 697.
+
+### What the second sample caught
+
+The second 6,000 seeded edits contain 5,997 distinct texts within that sample. They exposed more parser and layout gaps after the first 6,000 passed their reviewed checks. They also caught an incorrect assumption about measurement. Edit 6,411 contained an emoji inside a color declaration. Changing text widths left the difference in place. Fixing [label paint](../src/diagrams/block_style.blood) removed it across all hosts.
+
+Chromium matched all 6,000 edits, including 3,820 rejections. Each headless path retained 69 corrected emoji layouts, adding 345 observations. Across **all** corpora the [measurement control](../tests/measure-control.mjs) restored Pele’s exact SVG with only the font advances changed for 153 records, covering 712 headless-only observations. The native and WASI controls use the raw Blood WASM renderer after reproducing both recorded hashes with the same stream text and clock. Neither executable accepts a JavaScript callback.
+
+The other 330 observations correspond to 55 records across six interfaces. These include 28 Gantt theme changes, 17 flowchart layout fixes, eight architecture reroutes and two strikethrough cases. The 1,042 changed observations represent 200 distinct source hashes. A different output for any of them requires review. This evidence applies to the pinned inputs and settings.
+
 ## Feature coverage
 
 Siren implements the ten exports of Pele’s main JavaScript entry point. [Targeted tests](../tests/features.mjs) exercise each of the 23 top-level render options on a case where Pele demonstrably changes output, using both source and parsed models. The [model checks](../tests/models.mjs) cover 7,915 public parser outcomes across five corpora, including failures. The public grammar and model constructors are generated from the same upstream sources. The CLI, raw factory and WASI check separate Blood parsers. All built-in layout and SVG rendering run in Blood.

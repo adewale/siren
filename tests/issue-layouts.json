@@ -182,6 +182,35 @@
       "total": 2125,
       "changed": 1,
       "digest": "3c18f3cbaf4bf901de0c6a6dbd32fdf4e9a126cab4823482b571eb71c5bd20a5"
+    },
+    "extension": {
+      "total": 6000,
+      "changed": 69,
+      "digest": "60fd320c4d83351eda090de55fdb66eb42c83310c5c32fee42e526a6f5e5e6a8"
+    },
+    "parsed-extension": {
+      "total": 6000,
+      "changed": 69,
+      "digest": "60fd320c4d83351eda090de55fdb66eb42c83310c5c32fee42e526a6f5e5e6a8"
+    },
+    "chromium-extension": {
+      "total": 6000,
+      "changed": 0
+    },
+    "native-extension": {
+      "total": 6000,
+      "changed": 69,
+      "digest": "8edc13d74b9a2f8d4136d024ab6436928f1c50a64f5e20181cea45117a84b7b2"
+    },
+    "factory-extension": {
+      "total": 6000,
+      "changed": 69,
+      "digest": "66143a0cc11f6949cd6d71b8112d308ddeae6154e1d1fdedf734c61b1fa6e8c7"
+    },
+    "wasi-extension": {
+      "total": 6000,
+      "changed": 69,
+      "digest": "6ed8dc7906ccbd7783fd3032fb49ca4d62b3a04f6f2fb56978ff1a024bfa39b6"
     }
   }
 }

@@ -20,6 +20,7 @@ const artifacts={native:'siren',factory:'dist/siren-web.wasm',wasi:'dist/siren.w
 let changed=0,total=0;
 for(const [suite,summary] of Object.entries(report.suites)) {
   const trace=read(report.directory+'/'+suite+'.json');
+  assert.equal(trace.suite,suite);
   assert.deepEqual(trace.summary,summary);
   const file=artifacts[suite.split('-')[0]];
   if(file) assert.equal(trace.artifact,hash(readFileSync(file)),'Stale '+file);
