@@ -13,11 +13,7 @@ priv fn uc_key(text: str) -> str {
 priv fn uc_vertex(mut g: FlowGraph, text: str) -> Option<u64> {
     let name = text.trim()
     let quoted = name.len() > 1 && name.starts_with("\"") && name.ends_with("\"")
-    if !quoted {
-        let pos = 0u64
-        let id = flow_identifier(name,mut pos)
-        if id.is_empty() || pos != name.len() { return .None }
-    }
+    if !quoted && !uc_id(name) { return .None }
     let (label,label_type)=uc_text_token(name)
     let id = if quoted { uc_key(label) } else { label.clone() }
     if g.ids.lookup(id) is .Some(index) {
@@ -38,15 +34,20 @@ priv fn uc_decl(mut g: FlowGraph, line: str) -> bool {
     let meta = uc_delim(content,"@{",0)
     let tag = uc_delim(content,"<<",0)
     let raw = content[..std.num.min(meta,tag)].trim()
-    let left = std.num.min(raw.find("(") ?? raw.len(), raw.find("[") ?? raw.len())
-    if meta < content.len() && left == raw.len() && !actor { return content.contains("}") }
+    let left=std.num.min(uc_delim(raw,"(",0),uc_delim(raw,"[",0))
+    if meta<content.len() && !uc_metadata(content,meta) { return false }
+    if meta < content.len() && left == raw.len() && !actor {
+        return uc_id(raw) || (raw.starts_with("\"") && uc_label_valid(raw))
+    }
     let .Some(index) = uc_vertex(mut g,raw[..left]) else { return false }
+    if !actor && g.nodes[index].shape=="use-actor" { return false }
     if actor { g.nodes[index].shape = "use-actor" }
     if left < raw.len() {
         if raw.byte(left) == '[' {
-            if !raw.ends_with("]") { return false }
+            if actor || !raw.ends_with("]") { return false }
             if !actor { g.nodes[index].shape = "rect" }
         } else if !raw.ends_with(")") { return false }
+        if !uc_label_valid(raw[left+1..raw.len()-1].trim()) { return false }
         let (label,kind)=uc_text_token(raw[left+1..raw.len()-1])
         g.nodes[index].label=move label
         g.nodes[index].label_type=move kind
@@ -77,7 +78,7 @@ priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
     let rest = line[pos..].trim()
     let edge_id = rest.find("@") ?? rest.len()
     let name = ""
-    if edge_id < uc_dash(rest) { name = rest[..edge_id].trim(); rest = rest[edge_id+1..].trim() }
+    if edge_id < uc_dash(rest) { name = rest[..edge_id].trim(); if !uc_id(name) { return false }; rest = rest[edge_id+1..].trim() }
     let link = FlowLink {}
     let target = ""
     if rest.starts_with("..>") {
@@ -167,6 +168,7 @@ pub fn render_usecase_source(input: Source) -> str {
     let styles = BlockStyles {}
     let groups = Vec.new<UcBoundary>()
     let notes = 0u64
+    let targets=Vec.new<str>()
     let animation = Map.new<str,str>()
     let json_key = ""
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: true, reverse: false }
@@ -189,6 +191,7 @@ pub fn render_usecase_source(input: Source) -> str {
             if raw.starts_with("accDescr {") { description = !raw.ends_with("}"); continue }
             if raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
             if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("class ") {
+                if !uc_style_targets(raw,mut targets) { return "" }
                 rel_declare(mut styles,raw)
                 continue
             }
@@ -247,7 +250,9 @@ pub fn render_usecase_source(input: Source) -> str {
             let meta = uc_delim(line,"@{",0)
             if meta < 15 { return "" }
             let title = line[15..meta].trim()
-            let bracket = title.find("[") ?? title.len()
+            let bracket=uc_delim(title,"[",0)
+            if !title.starts_with("\"") && !uc_id(title[..bracket].trim()) { return "" }
+            if meta<line.len() && !uc_metadata(line,meta) { return "" }
             if bracket < title.len() && title.ends_with("]") { title = title[bracket+1..title.len()-1].clone() }
             let id = flow_label(line[15..meta].trim())
             if bracket < id.len() && id.is_char_boundary(bracket) { id = id[..bracket].trim() }
@@ -273,6 +278,10 @@ pub fn render_usecase_source(input: Source) -> str {
                 key = uc_key(flow_label(text[..pos]))
             }
             if flow_at(text,pos,"@{") {
+                if !line.starts_with("actor ") {
+                    if key.is_empty() { return "" }
+                    targets.push(key.clone())
+                }
                 for group in mut groups { if group.id == key && text.contains("package") { group.package = true } }
                 if text.contains("animation: fast") || text.contains("animate: true") { animation.insert(key.clone(),"fast") }
                 if text.contains("animation: slow") { animation.insert(key.clone(),"slow") }
@@ -281,6 +290,14 @@ pub fn render_usecase_source(input: Source) -> str {
         }
     }
     if quote!=0 || description || !json.is_empty() || !g.active.is_empty() || !started { return "" }
+    // References may precede the corresponding declaration. Resolve
+    // styles and metadata only after all edge and boundary IDs exist.
+    if !targets.is_empty() {
+        let known=Set.new<str>()
+        for group in groups { known.insert(group.id.clone()) }
+        for edge in g.edges { if !edge.link.id.is_empty() { known.insert(edge.link.id.clone()) } }
+        for key in targets { if !known.contains(key) && !g.ids.contains(key) { return "" } }
+    }
     if g.nodes.is_empty() { return svg("usecase",16,16,"<g class=\"pele-nodes\"></g>") }
     g.title = input.title.clone()
     let opts = chart_options(input.front,"usecase")
@@ -367,4 +384,16 @@ test "use cases quoted syntax remains text in every parser pass" (seed:u64,mut t
     assert image.contains("hi :::two --&gt;")
     assert image.contains("literal @{ value")
     assert !image.contains("class=\"pele-edges\"")
+}
+
+test "use cases validate identifiers and resolve forward style and metadata targets" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let source="usecase-beta\nactor A$n\nA$n --> B$n\n"
+    assert render_usecase("${source}style B$n stroke:red").contains("stroke:red")
+    assert !render_usecase("usecase-beta\nstyle B$n stroke:red\nB$n").is_empty()
+    for row in ["actor A/$n","u-$n --> B$n","actor U(hello[world])","style C$n fill:blue",
+        "A$n bad-name@--> B$n","C$n@{ type: package }","A$n@{ icon/ bad }","A$n@{ type: blue! }",
+        "A$n B$n@{ type: package }","style B$n extra fill:red"] {
+        assert render_usecase("$source$row").is_empty()
+    }
 }

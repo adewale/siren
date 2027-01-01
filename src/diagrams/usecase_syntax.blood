@@ -1,0 +1,77 @@
+namespace siren
+
+// Pele src/diagrams/usecase/{lexer,parser}.ts. CSS property names can
+// contain hyphens. The identifiers naming nodes and edges cannot.
+priv fn uc_id(raw:str) -> bool {
+    if raw.is_empty() { return false }
+    for i in 0..raw.len() { if !entity_word(raw.byte(i)) { return false } }
+    true
+}
+
+priv fn uc_label_valid(text:str) -> bool {
+    if text.starts_with("\"") {
+        if text.starts_with("\"`") { return text.ends_with("`\"") }
+        return text.len()>=2 && (text.find_from("\"",1) ?? text.len())==text.len()-1
+    }
+    !text.contains("[") && !text.contains("]") && !text.contains("(") && !text.contains(")")
+}
+
+priv fn uc_meta_scalar(s:str,mut i:u64) -> bool {
+    uc_space(s,mut i)
+    if i==s.len() { return false }
+    if s.byte(i)=='"' {
+        let end=s.find_from("\"",i+1) ?? s.len()
+        if end==s.len() { return false }
+        i=end+1
+        return true
+    }
+    let start=i
+    while i<s.len() && entity_word(s.byte(i)) { i+=1 }
+    i>start
+}
+
+priv fn uc_metadata(text:str,start:u64) -> bool {
+    let i=start+2
+    uc_space(text,mut i)
+    while i<text.len() && text.byte(i)!='}' {
+        if !uc_meta_scalar(text,mut i) { return false }
+        uc_space(text,mut i)
+        if i==text.len() || text.byte(i)!=':' { return false }
+        i+=1
+        if !uc_meta_scalar(text,mut i) { return false }
+        uc_space(text,mut i)
+        if i==text.len() || text.byte(i)!=',' { break }
+        i+=1
+        uc_space(text,mut i)
+    }
+    if i==text.len() || text.byte(i)!='}' { return false }
+    let tail=text[i+1..].trim()
+    tail.is_empty() || (tail.starts_with("<<") && tail.ends_with(">>"))
+}
+
+priv fn uc_style_targets(row:str,mut targets:Vec<str>) -> bool {
+    let direct=row.starts_with("style ")
+    let assignment=row.starts_with("class ")
+    let start=if direct || assignment {6u64} else {9u64}
+    let content=row[start..].trim()
+    let i=0u64
+    while i<content.len() {
+        let first=i
+        while i<content.len() && entity_word(content.byte(i)) { i+=1 }
+        if first==i || i==content.len() { return false }
+        if direct || assignment { targets.push(content[first..i].clone()) }
+        if content.byte(i)!=',' { break }
+        if direct { return false }
+        i+=1
+        uc_space(content,mut i)
+    }
+    if i==content.len() || content.byte(i)>32 { return false }
+    let rest=content[i..].trim()
+    if assignment {
+        for key in rest.split(",") { if !uc_id(key.trim()) { return false } }
+        return !rest.is_empty()
+    }
+    let colon=rest.find(":") ?? rest.len()
+    if colon==rest.len() || colon==0 { return false }
+    uc_id(rest[..colon].trim().replace("-","_"))
+}
