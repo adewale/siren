@@ -2,6 +2,10 @@
 
 The review covered 36 open issues in [Pele](https://github.com/obsidianmd/pele/issues), four across the [compared ports](PORTS.md), and eleven in 28 additional repositories found while searching for ports. We checked open issues without requiring a bug label. The list is a snapshot of public repositories we could identify. The changes are in Siren only.
 
+![Pele routes the web page connection through New item. Siren detours below it. Siren also fits a 494 px flowchart in a 342 px column.](issue-examples.svg)
+
+[Rebuild this comparison](../evaluation/issue-examples.mjs) with `node evaluation/issue-examples.mjs` after `npm run web`. Both columns use the same input and scale.
+
 ## Pele
 
 The width and height comparisons use the public APIs in Node without a canvas. Gantt themes are Siren palettes approximating the named themes. They do not replicate every Mermaid color. See the [layout properties](../src/diagrams/flow_issue_tests.blood), [architecture properties](../src/diagrams/architecture_tests.blood), [web API tests](../tests/web.mjs), [offline Chromium interactions](../tests/dom-zoom.mjs) and [text regressions](../src/text/label_tests.blood).
