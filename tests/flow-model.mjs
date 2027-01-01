@@ -27,6 +27,10 @@ function outcome(renderer,source,parsed=false){
   }
 }
 try{
+  for(const dir of ['BR','v','^','<','>']){
+    const source='graph '+dir+'\nA((Before)) --> B';
+    assert.deepEqual(outcome(api,source,true),outcome(control,source));
+  }
   let total=0,projected=0;
   for(const suite of ['docs','drawing','trident','mermaid13','upstream']){
     let used=0,valid=0;

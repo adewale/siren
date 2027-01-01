@@ -37,7 +37,11 @@ function flowFields(m,source) {
   const styles=[];
   for(const [name,def] of m.classes)styles.push('def',name,def.styles.join(','));
   if(m.defaultEdgeStyle)styles.push('link','default',m.defaultEdgeStyle.join(','));
-  const fields=['flow/1',m.direction||'TB',m.nodes.size,m.edges.length,m.subgraphs.length];
+  // The pinned parser preserves the legacy BR spelling. Blood lays it
+  // out top to bottom, even when an edit later changes the direction.
+  const direction=m.direction==='BR'?'TB':m.direction;
+  if(!/^(LR|RL|TD|TB|BT)$/.test(direction))return;
+  const fields=['flow/1',direction,m.nodes.size,m.edges.length,m.subgraphs.length];
   const mode=n=>n.labelType==='markdown'?'markdown':'text';
   for(const [id,n] of m.nodes){
     if(typeof n.text!=='string' || n.text.endsWith('\n') || n.link || n.icon || n.img ||
