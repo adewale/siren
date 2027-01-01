@@ -1,0 +1,144 @@
+{
+  "driver": "e3ebbab0b84c588f29cc713fb592b6e67561cf1111f7aa3b0cb27dcc1352c7e0",
+  "node": "v24.19.0",
+  "v8": "13.6.233.17-node.51",
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "corpus": "f0543a8fae40fd31ebc46dd62941d1115ebc790380fd250391b5273ef1d375ef",
+  "options": {
+    "now": 1768478400000,
+    "limit": 50001
+  },
+  "zone": "UTC",
+  "pageBytes": 65536,
+  "pressure": {
+    "small": "0a36c01f622d796f2e95e65fb32912d18a636e2aaaaa7ae9a26f47125b57e413",
+    "large": "dfa40202dda19d3128eeffc5f0693fc8d7f4570bcb1af4d67bb9d44704ddf944"
+  },
+  "scope": "Drawing WebAssembly linear memory capacity only. Excludes JS heap, decoder and process RSS.",
+  "previous": {
+    "moduleHash": "e65cf26e82ed42ebb6f81732e6a6842123dbaca0649b8ef09a632169000b8bff",
+    "initialPages": 7,
+    "highWaterPages": 8,
+    "growthPages": 1,
+    "phases": {
+      "first": {
+        "draws": 114,
+        "svgDigest": "5ec89b9d5a1ec7c5abd67eb414b438c2785705b8767287b0b142a06bc99b3d52",
+        "pages": 8,
+        "growthPages": 1,
+        "retainedHandles": 0,
+        "prepared": 0,
+        "released": 0,
+        "handleRenders": 0,
+        "otherRenders": 114
+      },
+      "repeat": {
+        "draws": 114,
+        "svgDigest": "5ec89b9d5a1ec7c5abd67eb414b438c2785705b8767287b0b142a06bc99b3d52",
+        "pages": 8,
+        "growthPages": 0,
+        "retainedHandles": 0,
+        "prepared": 0,
+        "released": 0,
+        "handleRenders": 0,
+        "otherRenders": 114
+      },
+      "small": {
+        "draws": 384,
+        "svgDigest": "69111d0e4e509cdbe8035ef8e2bc91da86a557071675e1e0e070660454aaefd7",
+        "pages": 8,
+        "growthPages": 0,
+        "retainedHandles": 0,
+        "prepared": 0,
+        "released": 0,
+        "handleRenders": 0,
+        "otherRenders": 384
+      },
+      "large": {
+        "draws": 192,
+        "svgDigest": "ac538b2778ed9f42130d55e87a2e7ab02738002bb3b43e9f165c87a8526a7ebd",
+        "pages": 8,
+        "growthPages": 0,
+        "retainedHandles": 0,
+        "prepared": 0,
+        "released": 0,
+        "handleRenders": 0,
+        "otherRenders": 192
+      },
+      "revisit": {
+        "draws": 114,
+        "svgDigest": "5ec89b9d5a1ec7c5abd67eb414b438c2785705b8767287b0b142a06bc99b3d52",
+        "pages": 8,
+        "growthPages": 0,
+        "retainedHandles": 0,
+        "prepared": 0,
+        "released": 0,
+        "handleRenders": 0,
+        "otherRenders": 114
+      }
+    }
+  },
+  "current": {
+    "moduleHash": "fc1db9da3298f825d18eba2db05f92305378d7a3137f4e6c62e57ed02b08c963",
+    "initialPages": 7,
+    "highWaterPages": 13,
+    "growthPages": 6,
+    "phases": {
+      "first": {
+        "draws": 114,
+        "svgDigest": "5ec89b9d5a1ec7c5abd67eb414b438c2785705b8767287b0b142a06bc99b3d52",
+        "pages": 12,
+        "growthPages": 5,
+        "retainedHandles": 101,
+        "prepared": 101,
+        "released": 0,
+        "handleRenders": 106,
+        "otherRenders": 8
+      },
+      "repeat": {
+        "draws": 114,
+        "svgDigest": "5ec89b9d5a1ec7c5abd67eb414b438c2785705b8767287b0b142a06bc99b3d52",
+        "pages": 12,
+        "growthPages": 0,
+        "retainedHandles": 101,
+        "prepared": 0,
+        "released": 0,
+        "handleRenders": 106,
+        "otherRenders": 8
+      },
+      "small": {
+        "draws": 384,
+        "svgDigest": "69111d0e4e509cdbe8035ef8e2bc91da86a557071675e1e0e070660454aaefd7",
+        "pages": 13,
+        "growthPages": 1,
+        "retainedHandles": 128,
+        "prepared": 384,
+        "released": 357,
+        "handleRenders": 384,
+        "otherRenders": 0
+      },
+      "large": {
+        "draws": 192,
+        "svgDigest": "ac538b2778ed9f42130d55e87a2e7ab02738002bb3b43e9f165c87a8526a7ebd",
+        "pages": 13,
+        "growthPages": 0,
+        "retainedHandles": 65,
+        "prepared": 192,
+        "released": 255,
+        "handleRenders": 192,
+        "otherRenders": 0
+      },
+      "revisit": {
+        "draws": 114,
+        "svgDigest": "5ec89b9d5a1ec7c5abd67eb414b438c2785705b8767287b0b142a06bc99b3d52",
+        "pages": 13,
+        "growthPages": 0,
+        "retainedHandles": 128,
+        "prepared": 101,
+        "released": 38,
+        "handleRenders": 106,
+        "otherRenders": 8
+      }
+    }
+  }
+}
