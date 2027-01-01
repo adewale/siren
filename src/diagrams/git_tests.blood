@@ -23,3 +23,18 @@ test "git fork then merge retains every parent" (seed: u64, mut t: std.Tape) {
     assert result.contains("&lt;merge&gt;")
     assert result == render_git(preprocess(text))
 }
+
+test "git visual lane order preserves the selected branch and head" (seed: u64, mut tape: std.Tape) {
+    let d = GitDiagram { lanes: [], commits: [], by_id: Map.new() }
+    let main = tape.pick(6)
+    let topic = tape.pick(6)
+    let source = "---\nconfig:\n  gitGraph:\n    mainBranchOrder: $main\n---\ngitGraph\n"
+    source.push("commit id:\"first\"\nbranch dev order: $topic\ncommit id:\"second\"")
+    let checkout = tape.pick(2) == 0
+    if checkout { source.push("\ncheckout main") }
+    assert git_parse(mut d,preprocess(source)).is_some()
+    let lane = d.lanes[d.current]
+    assert lane.name == (if checkout { "main" } else { "dev" })
+    assert lane.head == (if checkout { "first" } else { "second" })
+    assert d.lanes[0].order <= d.lanes[1].order
+}

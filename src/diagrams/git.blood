@@ -174,7 +174,10 @@ priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
     for line in rows.fields {
         if !git_statement(mut d, line) { return .None }
     }
+    // The rank order is visual. Keep the checked-out branch across the permutation.
+    let checked_out = d.lanes[d.current].name.clone()
     d.lanes.sort_by { a,b => a.order.cmp(b.order) }
+    d.current = git_branch(d.lanes, checked_out)
     if d.commits.len() != d.by_id.len() {
         let nodes: Vec<GitCommit> = []
         for i in 0..d.commits.len() {
