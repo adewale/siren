@@ -39,3 +39,13 @@ test "mindmap palettes start at cScale1 and do not copy active CSS" (seed:u64,mu
     assert !svg.contains("#001122")
     assert !render_mindmap(preprocess(source.replace("#abcdef","url(bad)"))).contains("url(bad)")
 }
+
+test "mindmap multiline labels preserve nesting and escaped markup" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(99)
+    let src="mindmap\n root((\n   Root$n\n ))\n  ::ICON(book)\n  child[**Line**\nnumber $n]\n  ::plain\n  &lt;br/&gt;"
+    let rows=branches(preprocess(src),"mindmap")
+    assert rows.len()==5 && rows[1].children.len()==3
+    let result=render_mindmap(preprocess(src))
+    assert result.contains("Root$n") && result.contains("number $n")
+    assert result.contains("font-weight=\"var(--_w)\"") && result.contains(">&lt;br/&gt;</text>")
+}

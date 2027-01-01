@@ -38,7 +38,7 @@ priv fn branch_label(raw: str, mut b: Branch) {
     }
     let tail = raw[start..]
     let close = ""
-    for token in ["))","((","}}","(-","-)","]",")","("] {
+    for token in ["))","((","}}","(-","]",")","("] {
         if tail.ends_with(token) { close = token.clone(); break }
     }
     if close.is_empty() { return }
@@ -47,7 +47,11 @@ priv fn branch_label(raw: str, mut b: Branch) {
         if open.len()+close.len() >= tail.len() { return }
         let label = tail[open.len()..tail.len()-close.len()].clone()
         if label.starts_with("\"") && !label.ends_with("\"") { return }
-        b.name = unquote(label).replace("`","")
+        b.name=label.clone()
+        if label.len()>=2 && label.byte(0)==34 && label.byte(label.len()-1)==34 {
+            b.name=label[1..label.len()-1].clone()
+            if flow_markdown(b.name) { b.name=b.name[1..b.name.len()-1].clone() }
+        }
         b.node_id = if start == 0 { b.name.clone() } else { raw[..start].clone() }
         b.shape = if open == "(" && close != ")" { "cloud" } else { shape.clone() }
         return
@@ -111,15 +115,32 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
             let last = rows.len()-1
             rows[last].classes = branch_classes(s[3..])
         }
-        if s.is_empty() || s.starts_with("classDef ") || s.starts_with("::") { continue }
+        if s.is_empty() || s.starts_with("classDef ") || s.starts_with(":::") || std.text.ascii_lower_str(s).starts_with("::icon(") { continue }
+        if kind=="treemap" && s.starts_with("::") { continue }
         let indent = raw.find(s) ?? 0
-        if s.contains("[\"`") && !s.contains("`\"]") {
-            while i < lines.len() && !s.contains("`\"]") { s.push("\n"); s.push(lines[i].trim()); i += 1 }
-            if !s.contains("`\"]") { return [] }
-        }
-        if kind == "kanban" && s.contains("@{") {
-            while i < lines.len() && !s.ends_with("}") { s.push("\n"); s.push(lines[i].trim()); i += 1 }
-            if !s.ends_with("}") { return [] }
+        if kind!="treemap" {
+            // A node description extends to its closing delimiter, even
+            // across newlines. Only the opening line establishes nesting.
+            let start=0u64
+            while start<s.len() && s.byte(start)!='(' && s.byte(start)!=')' &&
+                s.byte(start)!='[' && s.byte(start)!='{' && s.byte(start)!='@' { start+=1 }
+            let reading=start<s.len() && s.byte(start)!='@'
+            let opening=start+if flow_at(s,start,"((") || flow_at(s,start,"))") || flow_at(s,start,"{{") ||
+                flow_at(s,start,"(-") { 2u64 } else { 1u64 }
+            while true {
+                let comment=s.find(" %%") ?? s.len()
+                if comment<s.len() { s=s[..comment].trim_end() }
+                if !reading || s.contains("@{") || (s.len()>opening && (s.ends_with("]") ||
+                    s.ends_with(")") || s.ends_with("(") || s.ends_with("}}") || s.ends_with("(-"))) { break }
+                if i>=lines.len() { return [] }
+                s.push("\n")
+                s.push(lines[i].trim())
+                i+=1
+            }
+            if kind=="kanban" && s.contains("@{") {
+                while i<lines.len() && !s.ends_with("}") { s.push("\n"); s.push(lines[i].trim()); i+=1 }
+                if !s.ends_with("}") { return [] }
+            }
         }
         if kind == "kanban" && rows.len() > 1 {
             if misplaced { return [] }
@@ -148,8 +169,9 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
         } else {
             let tag = if kind == "kanban" { text.find("@{") ?? text.len() } else { text.len() }
             branch_label(text[..tag].trim(),mut b)
+            b.node_id=decode_entities(outline_id(b.node_id),true)
             if tag < text.len() {
-                if !text.ends_with("}") || !branch_metadata(text[tag+2..text.len()-1],mut b) { return [] }
+                if !text.ends_with("}") || !branch_metadata(outline_id(text[tag+2..text.len()-1].clone()),mut b) { return [] }
             }
         }
         if b.name.is_empty() { return [] }

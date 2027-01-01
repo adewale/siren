@@ -1,0 +1,26 @@
+namespace siren
+
+// Both outline grammars call Pele layoutLabel with markdown enabled.
+// Bare backticks are part of the text. Only quoted markdown strings
+// lose their delimiters in the outline tokenizer.
+priv fn outline_label(raw:str,size:f64,room:f64,base:u32,markdown:bool) -> FlowLabel {
+    let text=raw.replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n").trim()
+    flow_label_runs(text,size,room,base,if markdown { "markdown" } else { "text" },true)
+}
+
+// Pele preprocesses double-quoted attributes inside tags before the
+// outline parser assigns an anonymous node its own label as an id.
+priv fn outline_id(raw:str) -> str {
+    if !raw.contains("<") || !raw.contains("=\"") { return raw.clone() }
+    let out=""
+    let i=0u64
+    while i<raw.len() {
+        let start=raw.find_from("<",i) ?? raw.len()
+        let end=raw.find_from(">",start) ?? raw.len()
+        if end>=raw.len() { out.push(raw[i..]); break }
+        out.push(raw[i..start])
+        out.push(raw[start..end].clone().replace("\"","'"))
+        i=end
+    }
+    move out
+}

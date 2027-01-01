@@ -8,7 +8,7 @@ priv struct MindBox {
     label: str = "",
 }
 
-priv fn mind_size(mut r: Branch, label: CardLabel, root: bool) {
+priv fn mind_size(mut r: Branch, label: FlowLabel, root: bool) {
     let tw = label.width
     let th = std.f64.max(label.h,24.0)
     if r.shape.is_empty() {
@@ -48,7 +48,8 @@ priv fn mind_stack(rows: Vec<Branch>, mut boxes: Vec<MindBox>, ids: Vec<u64>, st
 priv fn mind_layout(mut rows: Vec<Branch>, wrap: f64) -> Vec<MindBox> {
     let boxes: Vec<MindBox> = [MindBox {}]
     for i in 1..rows.len() {
-        let (label,text) = mind_label(rows[i].name,wrap)
+        let label=outline_label(rows[i].name,16.0,wrap,0,true)
+        let text=flow_label_svg(label,0.0,0.0," class=\"pele-label\"")
         mind_size(mut rows[i],label,i == 1)
         boxes.push(MindBox { extent: rows[i].h, label: move text })
     }

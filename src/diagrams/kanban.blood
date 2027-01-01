@@ -3,28 +3,81 @@ namespace siren
 // Pele src/diagrams/kanban/render.ts. Measure the shared title band before
 // stacking cards. A tall card grows its own column and all peer backgrounds.
 priv struct KanbanCard {
-    label: CardLabel, ticket: CardLabel, assigned: CardLabel, meta: f64, height: f64
+    label: FlowLabel, ticket: FlowLabel, assigned: FlowLabel, meta: f64, height: f64
+}
+
+// Kanban has a fixed column width. Ordinary wrapping leaves an
+// unbreakable word intact, then fitLabel splits it by code point while
+// retaining the line height chosen for the original label.
+priv fn kanban_fit(raw:str,size:f64,room:f64,base:u32,markdown:bool) -> FlowLabel {
+    let label=outline_label(raw,size,room,base,markdown)
+    if label.width<=room { return move label }
+    let result=FlowLabel {size,step:label.step}
+    for line in label.lines {
+        let width=0.0
+        for span in line { width+=flow_run_width(span.text,size,span.style) }
+        if width<=room {
+            result.lines.push(line.clone())
+            result.width=std.f64.max(result.width,width)
+            continue
+        }
+        width=0.0
+        let runs=Vec.new<FlowSpan>()
+        for span in line {
+            let start=0u64
+            let i=0u64
+            while i<span.text.len() {
+                let next=i+std.text.decode_char(span.text,i).len
+                let w=flow_run_width(span.text[i..next].clone(),size,span.style)
+                if width>0.0 && width+w>room {
+                    flow_push_text(mut runs,span.text[start..i].clone(),span.style)
+                    result.lines.push(runs.clone())
+                    result.width=std.f64.max(result.width,width)
+                    runs=[]
+                    width=0.0
+                    start=i
+                }
+                width+=w
+                i=next
+            }
+            flow_push_text(mut runs,span.text[start..].clone(),span.style)
+        }
+        result.lines.push(move runs)
+        result.width=std.f64.max(result.width,width)
+    }
+    result.h=result.step*result.lines.len().to_f64()
+    move result
 }
 
 priv fn kanban_measure(r: Branch, room: f64) -> KanbanCard {
-    let label = card_lines(r.name,14.0,false,room)
-    let ticket = card_lines(r.ticket,14.0,false,room)
-    let assigned = card_lines(r.assigned,14.0,false,room)
+    let label = kanban_fit(r.name,14.0,room,0,true)
+    let ticket = kanban_fit(r.ticket,14.0,room,0,false)
+    let assigned = kanban_fit(r.assigned,14.0,room,0,false)
     let meta = if ticket.width+assigned.width+8.0 > room { ticket.h+assigned.h }
         else { std.f64.max(ticket.h,assigned.h) }
     let height = 20.0+std.f64.max(label.h,21.0)+if meta > 0.0 { 4.0+meta } else { 0.0 }
     KanbanCard { label: move label, ticket: move ticket, assigned: move assigned, meta, height }
 }
 
-priv fn kanban_text(label: CardLabel, x: f64, top: f64, attrs: str, end: bool) -> str {
-    if label.lines.is_empty() { return "" }
-    let out = ""
-    let step = label.h/label.lines.len().to_f64()
-    let y = top+step/2.0+label.size*0.35
-    let anchor = if end { " text-anchor=\"end\"" } else { "" }
+priv fn kanban_text(label:FlowLabel,x:f64,top:f64,attrs:str,end:bool) -> str {
+    let out=""
+    let anchor=if end { " text-anchor=\"end\"" } else { "" }
+    let cy=top+label.step/2.0
     for line in label.lines {
-        out.push("<text$attrs x=\"${num(x)}\" y=\"${num(y)}\"$anchor>${esc(line)}</text>")
-        y += step
+        let base=if attrs.contains(" font-weight=") { 1u32 } else { 0u32 }
+        if line.len()==1 && (line[0].style & 56)==0 {
+            let extra=flow_span_style(line[0].style & (63^base))
+            out.push("<text$attrs$extra x=\"${num(x)}\" y=\"${num(cy+label.size*0.35)}\"$anchor>${esc(line[0].text)}</text>")
+        } else {
+            let width=0.0
+            for span in line { width+=flow_run_width(span.text,label.size,span.style) }
+            let one=FlowLabel {size:label.size,lines:[line.clone()],step:label.step,h:label.step,width}
+            let mid=x+if end { -width/2.0 } else { width/2.0 }
+            let text=flow_label_svg(one,mid,cy,attrs)
+            if base==1 { text=text.replace(" font-weight=\"var(--_w)\"","") }
+            out.push(text)
+        }
+        cy+=label.step
     }
     move out
 }
@@ -74,14 +127,14 @@ pub fn render_kanban(source: Source) -> str {
     let section = chart_length(opts,"sectionWidth",200.0,2000.0)
     let col_w = if section == 0.0 { 200.0 } else { std.f64.max(section,80.0) }
     let base = opts.get("ticketBaseUrl") ?? ""
-    let headings: Vec<CardLabel> = []
+    let headings: Vec<FlowLabel> = []
     let cards: Vec<KanbanCard> = []
     let header = 24.0
     let tallest = 8.0
     for id in rows[0].children {
         let col = rows[id]
         let reserved = measure("${col.children.len()}",14.0,false)
-        let label = card_lines(col.name,16.0,true,col_w-36.0-reserved)
+        let label = kanban_fit(col.name,16.0,col_w-36.0-reserved,1,true)
         header = std.f64.max(header,label.h)
         headings.push(move label)
         let height: f64 = 0.0
@@ -139,8 +192,8 @@ test "Kanban metadata stacks when it cannot share a row" (seed: u64, mut t: std.
     assert body.contains("pele-priority-high")
     assert body.split("pele-ticket").len() == card.ticket.lines.len()+1
     assert body.split("pele-assigned").len() == card.assigned.lines.len()+1
-    for text in card.ticket.lines { assert body.contains(text) }
-    for text in card.assigned.lines { assert body.contains(text) }
+    for line in card.ticket.lines { for span in line { assert body.contains(span.text) } }
+    for line in card.assigned.lines { for span in line { assert body.contains(span.text) } }
     assert !body.contains("href=")
 }
 
@@ -153,4 +206,19 @@ test "Kanban web links substitute and validate the ticket" (seed: u64, mut t: st
     let source = "---\nconfig:\n  kanban:\n    ticketBaseUrl: '$url'\n---\nkanban\nA\n  T[Demo]@{ticket: $id}"
     let doc = render_kanban(preprocess(source))
     assert doc.contains("${id}&amp;view=full\" target=\"_blank\" rel=\"noopener\"")
+}
+
+test "Kanban wraps long words by character without losing styled text" (seed:u64,mut t:std.Tape) {
+    let room=36.0+t.pick(56).to_f64()
+    let raw="VeryLongUnbrokenTicket${t.pick(9999)}"
+    let label=kanban_fit("**$raw**",14.0,room,0,true)
+    assert label.width<=room && label.lines.len()>1
+    let joined=""
+    for line in label.lines {
+        for span in line { assert span.style==1; joined.push(span.text) }
+    }
+    assert joined==raw
+    let src="kanban\nTodo\n  item[First\nsecond]@{ticket: \"<b class=\"x\">T-1</b>\", assigned: Alex}"
+    let doc=render_kanban(preprocess(src))
+    assert doc.contains(">T-1</text>") && doc.contains(">Alex</text>") && doc.contains(">second</text>")
 }

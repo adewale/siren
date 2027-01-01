@@ -160,6 +160,12 @@ priv fn flow_layout_label(raw:str,size:f64,max_width:f64,base:u32) -> FlowLabel 
 // Quoted markdown carries delimiters in our parser representation.
 // In ordinary text and shape-data labels the same backticks are literal.
 priv fn flow_typed_label(raw:str,size:f64,max_width:f64,base:u32,kind:str) -> FlowLabel {
+    flow_label_runs(raw,size,max_width,base,kind,false)
+}
+
+// Outlines keep encoded characters until the style runs are known.
+// A literal encoded tag is text, never a formatting instruction.
+priv fn flow_label_runs(raw:str,size:f64,max_width:f64,base:u32,kind:str,entities:bool) -> FlowLabel {
     let label=FlowLabel {size}
     if raw.is_empty() { return move label }
     let quoted=kind.is_empty() && flow_markdown(raw)
@@ -168,6 +174,9 @@ priv fn flow_typed_label(raw:str,size:f64,max_width:f64,base:u32,kind:str) -> Fl
     let open=FlowFormatting {style:base}
     for part in text.replace("\\n","\n").replace("\\N","\n").replace("<BR/>","\n").replace("<BR>","\n").split("\n") {
         let spans=flow_inline(part.trim(),markdown,base,mut open)
+        if entities {
+            for span in mut spans { span.text=decode_entities(span.text,true) }
+        }
         let width=0.0
         for span in spans { width+=flow_run_width(span.text,size,span.style) }
         if width<=max_width {
