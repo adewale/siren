@@ -4,10 +4,16 @@ namespace siren
 priv fn c4_color(fields: Map<str,str>, key: str) -> str {
     let color = fields.get(key) ?? ""
     if color.len()>64 { return "" }
+    // Preserve unknown single color tokens. A malformed bare field may
+    // contain quotes and newlines, but never allow CSS declarations,
+    // network references, escape sequences or XML attribute breaks.
+    let lower=std.text.ascii_lower_str(color)
+    if lower.contains("url") || lower.contains("expression") { return "" }
     for c in color.chars() {
-        if !(c>='a' && c<='z') && !(c>='A' && c<='Z') && !(c>='0' && c<='9') && c!='#' { return "" }
+        if !(c>='a' && c<='z') && !(c>='A' && c<='Z') && !(c>='0' && c<='9')
+            && c!='#' && c!='"' && c!='(' && c!=')' && c!=' ' && c!='\n' { return "" }
     }
-    move color
+    esc(color)
 }
 
 priv fn c4_style(e: C4Element) -> TmStyle {
@@ -16,14 +22,13 @@ priv fn c4_style(e: C4Element) -> TmStyle {
     let line = c4_color(e.fields,"borderColor")
     let result = tm_style("fill:$bg;stroke:$line;color:$fg")
     if !bg.is_empty() && fg.is_empty() && result.ink.is_empty() {
-        let dark = bg == "black" || bg == "blue" || bg == "navy" || bg == "purple"
-        result.ink = if dark { " fill=\"var(--pele-fg-on-dark,#fff)\"" } else { " fill=\"var(--pele-fg-on-light,#1f1f1f)\"" }
+        result.ink=flow_paint("fill:$bg").ink
     }
     move result
 }
 
 priv fn c4_link(fields: Map<str,str>, body: str) -> str {
-    let href = web_href(fields.get("link") ?? "")
+    let href = anchor_href(fields.get("link") ?? "")
     if href.is_empty() { return body.clone() }
     "<a href=\"${esc(href)}\" rel=\"noopener\">$body</a>"
 }
@@ -56,9 +61,20 @@ priv fn c4_boundary(e: C4Element) -> str {
         }
         let ink = c4_ink(style,i != 0)
         let step = l.h/l.lines.len().to_f64()
+        let shared=7u32
+        for line in l.lines { for span in line { shared=shared & span.style } }
+        let style=flow_span_style(if i==0 { shared & 6 } else { shared })
         for line in l.lines {
             let pos = num(y+step/2.0+l.size*0.35)
-            text.push("<text $attrs$ink x=\"$x\" y=\"$pos\" text-anchor=\"start\" xml:space=\"preserve\">${esc(line)}</text>")
+            let content=""
+            for span in line {
+                let own=flow_span_style(span.style & (63^shared))
+                if own.is_empty() { content.push(esc(span.text)) }
+                else { content.push("<tspan$own>${esc(span.text)}</tspan>") }
+            }
+            if !content.is_empty() {
+                text.push("<text $attrs$ink$style x=\"$x\" y=\"$pos\" text-anchor=\"start\" xml:space=\"preserve\">$content</text>")
+            }
             y += step
         }
     }
@@ -113,7 +129,7 @@ priv fn c4_node(e: C4Element) -> str {
             _ => " class=\"pele-c4-descr\" font-size=\"13\""
         }
         attrs.push(c4_ink(style,i == 0 || i == 2))
-        contents.push(card_text(label,x,y+label.h/2.0,attrs))
+        contents.push(c4_text(label,x,y+label.h/2.0,attrs))
         y += label.h
     }
     let at = "${num(b.x+b.w/2.0)},${num(b.y+b.h/2.0)}"

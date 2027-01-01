@@ -60,7 +60,7 @@ priv fn c4_rows(mut d: C4Diagram) {
         let width = 32.0
         if i != 0 {
             let f = d.frames[i]
-            let labels: Vec<CardLabel> = [
+            let labels: Vec<FlowLabel> = [
                 c4_lines(f.fields.get("label") ?? "",16.0,true,4000.0),
                 c4_lines(c4_tag(f.fields.get("type") ?? ""),13.0,false,4000.0),
                 c4_lines(f.fields.get("descr") ?? "",13.0,false,4000.0)
@@ -125,25 +125,14 @@ priv fn c4_rows(mut d: C4Diagram) {
 
 
 
-// Pele wraps at a word boundary. An indivisible identifier wider than its
-// available space enlarges the label instead of being split mid-word.
-priv fn c4_lines(text: str,size: f64,bold: bool,room: f64) -> CardLabel {
-    if text.is_empty() { return CardLabel { lines:[],size,bold } }
-    let out = CardLabel { lines:[],size,bold }
-    for paragraph in text.lines() {
-        let line = ""
-        for part in paragraph.split(" ") {
-            if part.is_empty() { continue }
-            if !line.is_empty() && measure("$line $part",size,bold)>room {
-                out.lines.push(line.clone())
-                line = ""
-            }
-            if !line.is_empty() { line.push(" ") }
-            line.push(part)
-        }
-        out.lines.push(move line)
-    }
-    for line in out.lines { out.width = std.f64.max(out.width,measure(line,size,bold)) }
-    out.h = out.lines.len().to_f64()*(if out.lines.len()>1 { (size*1.3).round() } else { (size*1.5).round() })
-    move out
+// Keep style runs across word wrapping and explicit line breaks.
+priv fn c4_lines(text:str,size:f64,bold:bool,room:f64) -> FlowLabel {
+    schema_label(text,size,room,if bold {1u32} else {0u32},false)
+}
+
+// The enclosing heading sets its own weight via the theme.
+priv fn c4_text(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
+    let result=flow_label_svg(label,x,y,attrs)
+    if attrs.contains("font-weight=") { return result.replace(" font-weight=\"var(--_w)\"","") }
+    move result
 }

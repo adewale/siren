@@ -1,20 +1,135 @@
 namespace siren
 
-// C4 strings can contain commas as well as text in parentheses.
-priv fn c4_arguments(input: str) -> Vec<str> {
-    let parts = Vec.new<str>()
-    let start = 0u64
-    let quoted = false
-    for i in 0..input.len() {
-        if input.byte(i) == '"' { quoted = !quoted }
-        if !quoted && input.byte(i) == ',' {
-            parts.push(flow_label(input[start..i]))
-            start = i+1
+// Pele src/diagrams/c4/lexer.ts. Arguments consume a continuous stream.
+// Only ASCII spaces introduce quoted values. Bare attributes run to the
+// next comma, even across parentheses or a line break.
+priv struct C4Attr { key:str="", value:str="" }
+
+priv fn c4_arguments(input:str,mut i:u64) -> Vec<C4Attr> {
+    let parts=Vec.new<C4Attr>()
+    let n=input.len()
+    let first=true
+    while i<n {
+        let c=input.byte(i)
+        if c==')' { i+=1; return move parts }
+        if c==',' && !first {
+            i+=1
+            if i<n && input.byte(i)==',' { parts.push(C4Attr {}); i+=1 }
+            continue
+        }
+        let start=i
+        while i<n && input.byte(i)==' ' { i+=1 }
+        if i==n { return [] }
+        if first && input.byte(i)==',' { parts.push(C4Attr {}); i+=1;first=false; continue }
+        first=false
+        let key=""
+        if input.byte(i)==36 {
+            let eq=input.find_from("=",i+1) ?? n
+            if eq==n { return [] }
+            key=input[i+1..eq].trim()
+            i=eq+1
+            while i<n && input.byte(i)==' ' { i+=1 }
+            if i==n || input.byte(i)!='"' { return [] }
+        }
+        if input.byte(i)=='"' {
+            i+=1
+            let end=input.find_from("\"",i) ?? n
+            if end==i && !key.is_empty() { return [] }
+            parts.push(C4Attr { key,value:js_trim(input[i..end]).clone() })
+            i=if end<n { end+1 } else { n }
+        } else {
+            i=input.find_from(",",start) ?? n
+            parts.push(C4Attr { value:js_trim(input[start..i]).clone() })
         }
     }
-    if quoted { return [] }
-    parts.push(flow_label(input[start..]))
-    move parts
+    []
+}
+
+priv fn c4_skip(text:str,mut i:u64) {
+    while i<text.len() {
+        let c=std.text.decode_char(text,i)
+        if !js_space(c.c) { break }
+        i+=c.len
+    }
+}
+
+priv fn c4_read(mut d:C4Diagram,s:str) -> bool {
+    let current=0u64
+    let depth=0u64
+    let i=0u64
+    while i<s.len() && entity_word(s.byte(i)) { i+=1 }
+    let header=s[..i]
+    if header!="C4Context" && header!="C4Container" && header!="C4Component" && header!="C4Dynamic" && header!="C4Deployment" { return false }
+    d.dynamic=header=="C4Dynamic"
+    // A normal declaration must be followed by NEWLINE, a closing
+    // brace, or EOF. The comment lexer consumes the newline it ends on.
+    let require_break=true
+    while i<s.len() {
+        let before=i
+        c4_skip(s,mut i)
+        if s[before..i].contains("\n") { require_break=false }
+        if i==s.len() { break }
+        if flow_at(s,i,"%%") {
+            i=s.find_from("\n",i) ?? s.len()
+            while i<s.len() && s.byte(i)=='\n' { i+=1 }
+            continue
+        }
+        if s.byte(i)=='}' {
+            if current==0 { return false }
+            current=d.frames[current].parent
+            depth-=1
+            require_break=true
+            i+=1
+            continue
+        }
+        if require_break { return false }
+        let start=i
+        while i<s.len() && entity_word(s.byte(i)) { i+=1 }
+        if start==i { return false }
+        let kind=s[start..i].clone()
+        if kind=="title" || kind=="accTitle" || kind=="accDescription" || kind=="accDescr" {
+            if kind=="accTitle" || kind=="accDescr" {
+                c4_skip(s,mut i)
+                if i==s.len() { return false }
+                if kind=="accDescr" && s.byte(i)=='{' {
+                    i+=1
+                    let end=s.find_from("}",i) ?? s.len()
+                    if end==s.len() { return false }
+                    d.description=""
+                    for row in s[i..end].trim().lines() {
+                        if !d.description.is_empty() { d.description.push("\n") }
+                        d.description.push(row.trim())
+                    }
+                    i=end+1
+                    continue
+                }
+                if s.byte(i)!=':' { return false }
+                i+=1
+                c4_skip(s,mut i)
+                if i==s.len() { return false }
+            }
+            let end=s.find_from("\n",i) ?? s.len()
+            let value=s[i..end].trim()
+            if (kind=="title" || kind=="accDescription") && (value.contains("#") || value.contains(";")) { return false }
+            // C4 sends accTitle to the same setter as the displayed title.
+            if kind=="title" || kind=="accTitle" {
+                if !value.is_empty() { d.title=move value }
+            } else { d.description=move value }
+            i=end
+            continue
+        }
+        if i==s.len() || s.byte(i)!='(' { return false }
+        i+=1
+        let args=c4_arguments(s,mut i)
+        if args.is_empty() { return false }
+        let end=i
+        c4_skip(s,mut i)
+        let scope=i<s.len() && s.byte(i)=='{'
+        require_break=!scope && !s[end..i].contains("\n")
+        if scope { depth+=1; if depth>32 { return false }; i+=1 }
+        if !c4_statement(mut d,mut current,kind,args,scope) { return false }
+    }
+    current==0 && !d.cards.is_empty()
 }
 
 priv fn c4_element(kind: str) -> bool {
@@ -29,7 +144,7 @@ priv fn c4_element(kind: str) -> bool {
 priv struct C4Element {
     id: str = "", kind: str = "", parent: u64 = 0
     fields: Map<str,str> = Map.new()
-    labels: Vec<CardLabel> = [], text_h: f64 = 0.0
+    labels: Vec<FlowLabel> = [], text_h: f64 = 0.0
     children: Vec<u64> = [], shapes: Vec<u64> = []
     head_w: f64 = 0.0, head_x: f64 = 16.0
     box: C4Box = C4Box {}
@@ -43,25 +158,23 @@ priv struct C4Diagram {
     rels: Vec<C4Rel> = [], boxes: Vec<C4Box> = []
     ids: Map<str,u64> = Map.new(), scopes: Map<str,u64> = Map.new(), pairs: Map<str,u64> = Map.new()
     shapes: u64 = 4, groups: u64 = 2, title: str, dynamic: bool = false
-    acc_title: str = "", description: str = ""
+    description: str = ""
 }
 
 priv fn c4_pair(a: str,b: str) -> str { "${a.len()}:$a$b" }
 
-priv fn c4_fields(mut fields: Map<str,str>,args: Vec<str>,start: u64,keys: str) {
+priv fn c4_fields(mut fields: Map<str,str>,args: Vec<C4Attr>,start: u64,keys: str) {
     let names = keys.split(" ")
     for i in start..args.len() {
         if i-start >= names.len() { break }
         let v = args[i]
-        let eq = v.find("=") ?? v.len()
-        if v.starts_with("$$") && eq < v.len() {
-            fields.insert(v[1..eq].trim(),flow_label(v[eq+1..]))
-        } else { fields.insert(names[i-start].clone(),v.clone()) }
+        let name=if v.key.is_empty() { names[i-start].clone() } else { v.key.clone() }
+        fields.insert(name,v.value.clone())
     }
 }
 
-priv fn c4_statement(mut d: C4Diagram, mut current: u64, kind: str,args: Vec<str>,scope: bool) -> bool {
-    let alias = args[0]
+priv fn c4_statement(mut d: C4Diagram, mut current: u64, kind: str,args: Vec<C4Attr>,scope: bool) -> bool {
+    let alias = args[0].value
     if scope {
         let tag = match kind {
             "Enterprise_Boundary" => "ENTERPRISE"
@@ -90,10 +203,10 @@ priv fn c4_statement(mut d: C4Diagram, mut current: u64, kind: str,args: Vec<str
     }
     if kind == "UpdateLayoutConfig" {
         for slot in 0..std.num.min(2u64,args.len()) {
-            let option = args[slot]
-            let eq = option.find("=") ?? option.len()
-            let value = if eq == option.len() { option.clone() } else { unquote(option[eq+1..].trim()) }
-            let n = std.num.parse_u64(value) ?? 0
+            let value=args[slot].value
+            let stop=0u64
+            while stop<value.len() && entity_digit(value.byte(stop)) { stop+=1 }
+            let n = std.num.parse_u64(value[..stop]) ?? 0
             if n < 1 || n > 2048 { continue }
             if slot==0 { d.shapes = n } else { d.groups = n }
         }
@@ -107,7 +220,7 @@ priv fn c4_statement(mut d: C4Diagram, mut current: u64, kind: str,args: Vec<str
     }
     if args.len()<2 { return false }
     if kind == "UpdateRelStyle" {
-        if d.pairs.lookup(c4_pair(alias,args[1])) is .Some(i) {
+        if d.pairs.lookup(c4_pair(alias,args[1].value)) is .Some(i) {
             c4_fields(mut d.rels[i].fields,args,2,"textColor lineColor offsetX offsetY")
         }
         return true
@@ -115,12 +228,12 @@ priv fn c4_statement(mut d: C4Diagram, mut current: u64, kind: str,args: Vec<str
     if kind == "Rel" || kind.starts_with("Rel_") || kind == "BiRel" || kind == "RelIndex" {
         let at = if kind == "RelIndex" { 1u64 } else { 0u64 }
         if args.len()<at+3 { return false }
-        let key = c4_pair(args[at],args[at+1])
+        let key = c4_pair(args[at].value,args[at+1].value)
         let i = d.pairs.lookup(key) ?? d.rels.len()
         if i == d.rels.len() {
             if i >= 5000 { return false }
             d.pairs.insert(key,i)
-            d.rels.push(C4Rel { from:args[at].clone(), to:args[at+1].clone(),kind:kind.clone() })
+            d.rels.push(C4Rel { from:args[at].value.clone(), to:args[at+1].value.clone(),kind:kind.clone() })
         }
         d.rels[i].kind = kind.clone()
         c4_fields(mut d.rels[i].fields,args,at+2,"label techn descr sprite tags link")
@@ -150,42 +263,7 @@ priv fn c4_endpoint(d: C4Diagram,id: str) -> Option<u64> {
 pub fn render_c4_source(source: Source) -> str {
     let d = C4Diagram { title: source.title.clone() }
     d.frames.push(C4Element {})
-    let current = 0u64
-    let depth = 0u64
-    let started = false
-    let rows = source.text.lines()
-    let next = 0u64
-    while next < rows.len() {
-        let line = rows[next].trim()
-        next += 1
-        if line.is_empty() || line.starts_with("%%") { continue }
-        if !started {
-            if line != "C4Context" && line != "C4Container" && line != "C4Component" && line != "C4Dynamic" && line != "C4Deployment" { return "" }
-            d.dynamic = line == "C4Dynamic"
-            started = true
-            continue
-        }
-        if line.starts_with("title ") { d.title = line[6..].trim(); continue }
-        if line.starts_with("accTitle:") { d.acc_title = line[9..].trim(); continue }
-        if line.starts_with("accDescr:") { d.description = line[9..].trim(); continue }
-        if line == "}" {
-            if current == 0 { return "" }
-            current = d.frames[current].parent
-            depth -= 1
-            continue
-        }
-        let open = line.find("(") ?? line.len()
-        let scope = line.ends_with("{")
-        let call = if scope { line[..line.len()-1].trim() } else { line.clone() }
-        if !call.ends_with(")") || open+1 >= call.len() { return "" }
-        if !scope && next < rows.len() && rows[next].trim() == "{" { scope = true; next += 1 }
-        let kind = call[..open].trim()
-        let args = c4_arguments(call[open+1..call.len()-1])
-        if args.is_empty() || args[0].is_empty() { return "" }
-        if scope { depth += 1; if depth > 32 { return "" } }
-        if !c4_statement(mut d,mut current,kind,args,scope) { return "" }
-    }
-    if current != 0 || !started || d.cards.is_empty() { return "" }
+    if !c4_read(mut d,source.text) { return "" }
     for i in 0..d.cards.len() {
         let p = d.cards[i].parent
         d.frames[p].shapes.push(i)
@@ -299,4 +377,27 @@ test "C4 style updates are scoped and reject unsafe references" (seed:u64,mut t:
     let doc = render_c4("$src\nUpdateRelStyle(a,b,$$lineColor=\"blue\")\nUpdateElementStyle(a,$$bgColor=\"red\",$$fontColor=\"white\")")
     assert doc.contains("App $n") && doc.contains("stroke:blue;") && doc.contains("fill:red;")
     assert !doc.contains("javascript:") && !doc.contains("href=")
+}
+
+test "C4 quoted values span lines and preserve named-looking labels" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let base="C4Container\naccTitle: Customer $n\naccDescr {\n  A user\n  and a shop\n}\n"
+    let card="Container(a,\"$$label=site$n\",\"App,\nServer\")"
+    let result=render_c4("$base$card %% trailing comment")
+    assert result.contains("$$label=site$n") && result.contains("Customer $n")
+    assert result.contains("A user\nand a shop")
+    assert result.contains("[App,") && result.contains("Server]")
+    assert render_c4("$base${card[..card.len()-1]}").is_empty()
+    assert render_c4("$base$card$card").is_empty()
+    assert render_c4("$base$card %% hidden newline\n$card").is_empty()
+}
+
+test "C4 edge casings reflect filled boundaries and style slots" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(999)
+    let start="C4Container\nPerson(u,\"U$n\")\nBoundary(x,\"Box\""
+    let end="){\nContainer(c,\"C\",\"orig\")\n}\nRel(u,c,\"Calls\")\nUpdateElementStyle(c,,,,,,,\"other\")"
+    let plain=render_c4("$start$end")
+    let filled=render_c4("$start,$$bgColor=\"#222\"$end")
+    assert !plain.contains("pele-casings") && filled.contains("pele-casings")
+    assert filled.contains("[orig]") && !filled.contains("[other]")
 }
