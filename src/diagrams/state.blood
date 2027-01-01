@@ -216,6 +216,7 @@ pub fn render_state_source(source: Source) -> str {
         if g.groups.is_empty() && flow_compound(g,true) is .Some(result) { return move result }
     } else {
         if state_noted(mut g) is .Some(result) { return move result }
+        if g.horizontal && flow_compound(g,true) is .Some(result) { return move result }
         for note in g.notes { g.nodes[note.index].label.push("\n${note.text}") }
     }
     for i in 0..g.nodes.len() {

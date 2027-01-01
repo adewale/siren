@@ -33,7 +33,7 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
         }
         parents.push(group.parent)
         slots.push(index)
-        let axis = if group.dir.is_empty() { dir[group.parent].clone() } else { group.dir.clone() }
+        let axis = if state && group.dir.is_empty() { "TB" } else if group.dir.is_empty() { dir[group.parent].clone() } else { group.dir.clone() }
         dir.push(move axis)
     }
     // A group mentioned by an outgoing link in another group's body
@@ -79,6 +79,15 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
         let .Some(box) = candidate else { return .None }
         boxes.push(move box)
     }
+    let noted=Set.new<u64>()
+    let places=Vec.new<StateNote>()
+    for note in g.notes {
+        if owner[note.index]!=0 { return .None }
+        noted.insert(note.index)
+        let local=note.clone()
+        local.index=positions[note.index]
+        places.push(move local)
+    }
     let routes = Vec.filled<StateBend>(g.edges.len(),StateBend {})
     let width: f64 = 0.0
     let height: f64 = 0.0
@@ -104,6 +113,10 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
             part.edges.push(FlowEdge { a: positions[e.a], b: positions[e.b], link: e.link.clone() })
         }
         let placed = flow_place(mut part,mut local,state)
+        if k==0 && !places.is_empty() {
+            placed=state_parallel(part,mut local,places,links[k],mut routes)
+            if placed.is_none() { return .None }
+        }
         if state && placed.is_none() { placed = state_feedback(mut part,mut local,links[k],mut routes) }
         let .Some(size) = placed else { return .None }
         let (w,ht) = size
@@ -124,6 +137,7 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
             if state && g.groups[k-1].key.starts_with("divider-id-") { dy = -ht/2.0 }
         } else { width = w; height = ht }
         for i in children[k] {
+            boxes[i].inset=local[positions[i]].inset
             boxes[i].x = local[positions[i]].x+dx
             boxes[i].y = local[positions[i]].y+dy
         }
@@ -169,7 +183,7 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
         for k in frames { for i in children[k] { order.push(i) } }
     } else { for i in 0..n { order.push(i) } }
     for i in order {
-        if collapsed[owner[i]] || boxes[i].kind == "group" || boxes[i].kind == "collapsedGroup" { continue }
+        if noted.contains(i) || collapsed[owner[i]] || boxes[i].kind == "group" || boxes[i].kind == "collapsedGroup" { continue }
         if state { state_box_svg(g.nodes[i],boxes[i],mut nodes) }
         else { flow_box_svg(g.nodes[i],boxes[i],mut nodes) }
     }
@@ -192,6 +206,17 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
         let h = axis=="LR" || axis=="RL"
         g.horizontal = h
         g.reverse = axis=="BT" || axis=="RL"
+        if routes[i].mode=="shortcut" {
+            let x=boxes[a].x+boxes[a].width/2.0
+            let end=boxes[b].x-boxes[b].width/2.0
+            let points=Vec.new<FlowWaypoint>()
+            points.push(FlowWaypoint {x:boxes[a].y,y:x})
+            points.push(FlowWaypoint {x:boxes[a].y,y:end-44.0})
+            points.push(FlowWaypoint {x:boxes[b].y,y:end})
+            let path=flow_waypoints(points,true,false,1.0)
+            paths.push("<g class=\"pele-edge pele-transition\" data-id=\"${esc(e.link.id)}\"><path d=\"$path\"/>${flow_arrow("point",true,end,boxes[b].y,1.0)}</g>")
+            continue
+        }
         if !routes[i].mode.is_empty() {
             state_bend_path(e,boxes[a],boxes[b],routes[i],mut paths,mut labels)
             continue
@@ -211,6 +236,7 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
         ends[b] += 1
         if paths.len()+labels.len()>4000000 { return .Some("") }
     }
+    if !g.notes.is_empty() { state_parallel_notes(g,boxes,mut paths,mut nodes) }
     let body = ""
     if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
     if !dividers.is_empty() { body.push("<g class=\"pele-dividers\" stroke-dasharray=\"4 4\" fill=\"none\" stroke=\"var(--_b)\">$dividers</g>") }

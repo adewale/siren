@@ -170,3 +170,12 @@ test "state brace placement and choice spelling preserve identities" (seed:u64,m
     assert out.contains("pele-state-choice")
     assert out==render_state(input.replace("\n {"," {").replace("[[choice]]","<<choice>>"))
 }
+
+test "state horizontal notes follow their owner while a long exit bypasses the composite" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let source="stateDiagram-v2\ndirection LR\n[*] --> A\nA --> B: ok\nA --> C: cancel\nB --> Phase\nstate Phase {\n[*] --> Working\nWorking --> [*]\n}\nPhase --> Done\nDone --> [*]\nC --> [*]\nnote right of B\nmessage $n\nend note"
+    let out=render_state(source)
+    assert out.contains("class=\"pele-note\"") && out.contains(">message $n</text>")
+    assert out.split("class=\"pele-marker\"").len()==10
+    assert out.contains("data-id=\"Phase_start\"")
+}

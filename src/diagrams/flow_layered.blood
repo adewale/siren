@@ -85,7 +85,14 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
         let room = if horiz { 12.0+flow_edge_width(link.label) } else { 25.0 }
         center = if horiz { (actual+b-d*7.0-d*dst.inset)/2.0 } else { actual + d*(rank_gap+room-7.0)/2.0 }
     }
-    if (u-v).abs() > 0.001 {
+    if !state && horiz && !g.reverse && src.kind=="rect" && link.label.is_empty() && (u-v).abs()>96.0 && dst.inset>0.0 {
+        // The outer tracks of a wide merge use two rounded corners.
+        let turn=b-28.0
+        let stop=tip-std.f64.min(6.0,(tip-turn)/4.0)
+        let middle=(u+v)/2.0
+        path.push("C${num(a+0.62*(turn-a))},${num(u)} ${num(turn)},${num(u+0.19*(v-u))} ${num(turn)},${num(middle)}")
+        path.push("C${num(turn)},${num(v+0.19*(u-v))} ${num(turn+0.38*(stop-turn))},${num(v)} ${num(stop)},${num(v)}")
+    } else if (u-v).abs() > 0.001 {
         let boundary = if horiz { src.x+d*src.width/2.0 } else { src.y+d*src.height/2.0 }
         let stop = if branch_label { boundary + d*(if state { 18.5 } else { (g.rank_gap-7.0)/2.0 }) } else { tip - d*6.0 }
         let mid = (a+stop)/2.0
@@ -190,6 +197,7 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
         }
         let branch_label = leaving[a] > 1 && entering[b] == 1 && !edge.link.label.is_empty()
         let target=boxes[b].clone()
+        if !state && g.horizontal && entering[b]>3 && edge.link.label.is_empty() { target.inset=20.0 }
         if branch_label && g.horizontal && !state {
             let rank=g.nodes[b].rank
             let left=target.x-target.width/2.0
@@ -256,6 +264,15 @@ priv fn flow_place(mut g: FlowGraph, mut boxes: Vec<FlowBox>, state: bool) -> Op
         spans[r] += span
         max_span = std.f64.max(max_span,spans[r])
     }
+    let incoming=Vec.filled<u64>(n,0)
+    if !state && g.horizontal {
+        for edge in g.edges { incoming[edge.b]+=1 }
+        for i in 0..n {
+            if incoming[i]<4 { continue }
+            let r=g.nodes[i].rank
+            gaps[r-1]+=20.0*((incoming[i]-2)/2).to_f64()
+        }
+    }
     let extents = widths.clone()
     let along = 8.0
     for i in 0..n {
@@ -305,12 +322,16 @@ priv fn flow_place(mut g: FlowGraph, mut boxes: Vec<FlowBox>, state: bool) -> Op
     // Parallel chains stay on the same axis through consecutive ranks.
     // A lone sink beside disconnected components follows its own parent.
     if !state && !g.reverse {
-        let incoming=Vec.filled<u64>(n,0)
         let outgoing=Vec.filled<u64>(n,0)
         let counts=Vec.filled<u64>(n,0)
         for node in g.nodes { counts[node.rank]+=1 }
-        for e in g.edges { incoming[e.b]+=1; outgoing[e.a]+=1 }
+        for e in g.edges { if !g.horizontal { incoming[e.b]+=1 }; outgoing[e.a]+=1 }
         if g.horizontal {
+            for e in g.edges {
+                if incoming[e.b]>3 && outgoing[e.a]==1 && g.nodes[e.a].rank==0 {
+                    boxes[e.a].x+=(extents[0]-boxes[e.a].width)/2.0
+                }
+            }
             for r in 1..n {
                 for e in g.edges {
                     let k=g.nodes[e.b].rank

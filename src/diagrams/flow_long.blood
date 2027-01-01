@@ -9,7 +9,8 @@ priv struct FlowRun {
 priv struct FlowWaypoint { x:f64, y:f64 }
 
 priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
-    if g.horizontal || g.reverse || input.len()>512 { return .None }
+    let h=g.horizontal
+    if g.reverse || input.len()>512 { return .None }
     let n=g.nodes.len()
     let rank=Vec.filled<u64>(n,0)
     let runs=Vec.new<FlowRun>()
@@ -35,7 +36,8 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
     if last>2048 { return .None }
     let layers=Vec.new<Vec<u64>>()
     for r in 0..=last { layers.push([]) }
-    let boxes=input.clone()
+    let boxes=Vec.new<FlowBox>()
+    for box in input { boxes.push(flow_project(box,h)) }
     let heights=Vec.filled<f64>(last+1,0.0)
     let sides=Vec.filled<u64>(2*n,0)
     let shared=Vec.filled<bool>(2*n,false)
@@ -61,8 +63,9 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
             layers[r].push(i)
             runs[j].pieces.push(i)
             if k==mid && !label.is_empty() {
-                boxes.push(FlowBox { kind:"edge-label", width:flow_edge_width(label)+12.0,height:25.0 })
-                heights[r]=std.f64.max(heights[r],25.0)
+                let label_box=flow_project(FlowBox { kind:"edge-label", width:flow_edge_width(label)+12.0,height:25.0 },h)
+                heights[r]=std.f64.max(heights[r],label_box.height)
+                boxes.push(move label_box)
             } else { boxes.push(FlowBox { kind:"dummy", width:0.0, height:0.0 }) }
         }
     }
@@ -104,11 +107,13 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
         let u=if run.backward { run.end } else { run.start }
         let v=if run.backward { run.start } else { run.end }
         let side=2*e.b+if run.backward { 1u64 } else { 0u64 }
-        if sides[side]>1 && b.kind=="rect" {
-            let x=if run.pieces.is_empty() { a.x+u } else if run.backward { boxes[run.pieces[0]].x } else { boxes[run.pieces[run.pieces.len()-1]].x }
+        if a.kind=="sl-rect" && !h { u=0.0 }
+        if b.kind=="sl-rect" && !h { v=0.0 }
+        if sides[side]>1 && (b.kind=="rect" || b.kind=="diam") && (!run.backward || run.pieces.len()>=step) {
+            let x=if run.pieces.len()<step { a.x+u } else if run.backward { boxes[run.pieces[0]].x } else { boxes[run.pieces[run.pieces.len()-1]].x }
             if (x-b.x).abs()<=b.width/2.0-12.0 { v=x-b.x }
         }
-        if run.backward && a.kind=="rect" && !run.pieces.is_empty() {
+        if run.backward && (a.kind=="rect" || a.kind=="diam") && run.pieces.len()>=step {
             let x=boxes[run.pieces[run.pieces.len()-1]].x
             if (x-a.x).abs()<=a.width/2.0-12.0 { u=x-a.x }
         }
@@ -118,6 +123,7 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
         let points=Vec.new<FlowWaypoint>()
         let x_label=0.0
         let y_label=0.0
+        if a.kind=="docs" && !h && !run.backward { start-=10.0 }
         if a.kind=="diam" { start-=d*u.abs()*a.height/a.width }
         if b.kind=="diam" { stop+=d*v.abs()*b.height/b.width }
         points.push(FlowWaypoint { x:a.x+u,y:start })
@@ -131,22 +137,24 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
             if bend.kind=="edge-label" {
                 x_label=bend.x
                 y_label=bend.y
-                if r%step!=0 { top-=d*3.5; y_label-=d*3.5 }
+                if r%step!=0 { top-=d*3.5; end-=d*3.5; y_label-=d*3.5 }
             }
             points.push(FlowWaypoint { x:bend.x,y:top })
             points.push(FlowWaypoint { x:bend.x,y:end })
         }
         points.push(FlowWaypoint { x:b.x+v,y:stop })
         let leave=shared[e.a*2+if run.backward { 0u64 } else { 1u64 }]
-        let path=flow_waypoints(points,false,leave,d)
-        flow_routed_edge(g,e,path,false,stop,b.x+v,d,x_label,y_label,mut paths,mut labels)
+        let path=flow_waypoints(points,h,leave,d)
+        flow_routed_edge(g,e,path,h,stop,b.x+v,d,if h { y_label } else { x_label },if h { x_label } else { y_label },mut paths,mut labels)
     }
     let body="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>"
     if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
     body.push("<g class=\"pele-nodes\">")
-    for i in 0..n { flow_box_svg(g.nodes[i],boxes[i],mut body) }
+    for i in 0..n { flow_box_svg(g.nodes[i],flow_project(boxes[i],h),mut body) }
     body.push("</g>")
-    .Some(flow_titled_svg("flowchart",g.title,high-low+2.0*g.pad,bottom+g.pad,body))
+    let cross=high-low+2.0*g.pad
+    let along=bottom+g.pad
+    .Some(flow_titled_svg("flowchart",g.title,if h { along } else { cross },if h { cross } else { along },body))
 }
 
 // Store points as (across, along), so the same clipping and lead-in

@@ -299,3 +299,20 @@ test "flow front matter accepts explicit YAML document marker" {
     assert render_flowchart(src)==render_flowchart("flowchart LR\nA --> B")
     assert preprocess("---\n---\nflowchart LR\nA --> B").text.starts_with("flowchart")
 }
+
+test "flow rank balance works across horizontal returning edges with labels" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let src="flowchart LR\nClient --> A\nA --> B\nB -->|check $n| C\nC --> A\nA --> Client"
+    let output=render_flowchart(src)
+    assert output.split("class=\"pele-marker\"").len()==6
+    assert output.contains(">check $n</text>")
+    assert output.contains("data-id=\"L_C_A_0\"")
+}
+
+test "flow wide merges reserve an outside track and align source faces" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(9)
+    let src="flowchart LR\nA --> E\nB --> E\nC --> E\nD[$n] --> E"
+    let out=render_flowchart(src)
+    assert out.split("class=\"pele-marker\"").len()==5
+    assert out.contains("width=\"180\"")
+}

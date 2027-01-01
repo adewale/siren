@@ -84,3 +84,119 @@ priv fn state_noted(mut g: FlowGraph) -> Option<str> {
     body.push("<g class=\"pele-nodes\">$nodes</g>")
     .Some(flow_titled_svg("state",g.title,high-low+16.0,height,body))
 }
+
+// A returning branch can skip ranks occupied by the principal branch.
+// Each intermediate rank has a zero-width bend along the bypass. The
+// diagram's direction rotates the note axis along with the state machine.
+priv fn state_parallel(part:FlowGraph,mut boxes:Vec<FlowBox>,notes:Vec<StateNote>,indices:Vec<u64>,mut bends:Vec<StateBend>) -> Option<(f64,f64)> {
+    if !part.horizontal || part.reverse || part.nodes.len()<2 { return .None }
+    let n=part.nodes.len()
+    let counts=Vec.filled<u64>(n,0)
+    let width=Vec.filled<f64>(n,0.0)
+    let gaps=Vec.filled<f64>(n,44.0)
+    let id=Vec.filled<u64>(n,n)
+    let top=Vec.filled<f64>(n,0.0)
+    let bottom=Vec.filled<f64>(n,0.0)
+    let side=n
+    let entry=n
+    let exit=n
+    for j in 0..part.edges.len() {
+        let e=part.edges[j]
+        let a=part.nodes[e.a].rank
+        let b=part.nodes[e.b].rank
+        if a>=b { return .None }
+        if a+1<b {
+            if side<n || !e.link.label.is_empty() { return .None }
+            side=e.a
+            entry=a
+            exit=b
+            bends[indices[j]]=StateBend {mode:"shortcut"}
+        } else if !e.link.label.is_empty() {
+            gaps[a]=std.f64.max(gaps[a],56.0+flow_edge_width(e.link.label))
+        }
+    }
+    if side==n || entry==0 { return .None }
+    for i in 0..n {
+        let r=part.nodes[i].rank
+        if i!=side {
+            if id[r]!=n { return .None }
+            id[r]=i
+        }
+        if r==n-1 { return .None }
+        counts[r]+=1
+        width[r]=std.f64.max(width[r],boxes[i].width)
+        top[i]=boxes[i].height/2.0
+        bottom[i]=top[i]
+    }
+    for note in notes {
+        let i=note.index
+        let r=part.nodes[i].rank
+        let label=card_lines(note.text,14.0,false,320.0)
+        width[r]=std.f64.max(width[r],label.width+24.0)
+        if note.left { top[i]+=60.0+label.h }
+        else { bottom[i]+=60.0+label.h }
+    }
+    let above=0.0
+    let below=0.0
+    let span=0.0
+    for r in 0..n-1 {
+        if id[r]==n { return .None }
+        let i=id[r]
+        if r>=entry && r<exit {
+            above=std.f64.max(above,top[i])
+            below=std.f64.max(below,bottom[i])
+            let room=if r==entry { top[side]+40.0 } else { 28.0 }
+            span=std.f64.max(span,bottom[i]+room)
+        }
+    }
+    let baseline=above+span/2.0+8.0
+    let total=above+std.f64.max(below,span+bottom[side])+16.0
+    let left=8.0
+    for r in 0..n-1 {
+        let i=id[r]
+        let x=left+width[r]/2.0
+        boxes[i].x=x
+        boxes[i].y=if r>=entry && r<exit { above+8.0 } else { baseline }
+        boxes[i].inset=(width[r]-boxes[i].width)/2.0
+        if r==entry {
+            boxes[side].x=x
+            boxes[side].y=above+span+8.0
+            boxes[side].inset=(width[r]-boxes[side].width)/2.0
+        }
+        if boxes[i].y<top[i]+8.0 || boxes[i].y+bottom[i]+8.0>total { return .None }
+        left+=width[r]
+        if r+2<n { left+=gaps[r] }
+    }
+    .Some((left+8.0,total))
+}
+
+priv fn state_parallel_notes(g:FlowGraph,boxes:Vec<FlowBox>,mut paths:str,mut nodes:str) {
+    let offset=Vec.filled<f64>(2*boxes.len(),44.0)
+    let emitted=Set.new<u64>()
+    for j in 0..g.notes.len() {
+        let note=g.notes[j]
+        let i=note.index
+        let item=boxes[i]
+        if emitted.insert(i) { state_box_svg(g.nodes[i],item,mut nodes) }
+        let slot=2*i+if note.left { 0u64 } else { 1u64 }
+        let id=g.nodes[i].id
+        let key="${id}----note-${j+note.at}"
+        let label=card_lines(note.text,14.0,false,320.0)
+        let w=num(label.width/2.0+12.0)
+        let h=num(label.h/2.0+8.0)
+        let fold=num(label.width/2.0+4.0)
+        let turn=num(-label.h/2.0)
+        let d=if note.left { -1.0 } else { 1.0 }
+        let start=item.y+d*item.height/2.0
+        let end=start+d*offset[slot]
+        let x=num(item.x)
+        let y=num(end+d*(label.h/2.0+8.0))
+        let edge=if note.left { "$key-$id" } else { "$id-$key" }
+        paths.push("<g class=\"pele-edge pele-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4\" data-id=\"${esc(edge)}\"><path d=\"M$x,${num(start)}L$x,${num(end)}\"/></g>")
+        nodes.push("<g class=\"pele-note\" data-id=\"${esc(key)}\" transform=\"translate($x,$y)\">")
+        nodes.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\"/>")
+        nodes.push(card_text(label,0.0,0.0," class=\"pele-label\" font-size=\"14\" fill=\"var(--_m)\""))
+        nodes.push("</g>")
+        offset[slot]+=60.0+label.h
+    }
+}
