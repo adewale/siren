@@ -23,6 +23,9 @@ priv fn timeline_parse(mut d: Timeline, rows: ChartRows) -> bool {
         }
         let line = row.replace("\t", " ").trim()
         if line.starts_with("#") { continue }
+        // The lexer reserves the diagram keyword at a word boundary.
+        if !follows_section && std.text.ascii_lower_str(line).starts_with("timeline") &&
+            (line.len()==8 || !flow_word(line.byte(8))) { return false }
         if follows_section || chart_keyword(std.text.ascii_lower_str(line), "section") {
             let name = if follows_section { line.clone() } else { line[7..].trim() }
             follows_section = name.is_empty()

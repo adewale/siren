@@ -160,8 +160,10 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
     // single level and more space between relationship markers.
     l.protect_inner = true
     let level = UcLevel { l: move l }
-    uc_rank(mut level)
-    uc_measure(mut level)
+    if !g.nodes.is_empty() {
+        uc_rank(mut level)
+        uc_measure(mut level)
+    }
     let width = if level.l.side { level.l.length } else { level.l.breadth }
     let height = if level.l.side { level.l.breadth } else { level.l.length }
     let title = card_lines(g.title,16.0,true,4000.0)

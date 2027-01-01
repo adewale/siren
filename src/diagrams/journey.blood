@@ -28,13 +28,17 @@ priv fn journey_parse(mut d: Journey, rows: ChartRows) -> bool {
             continue
         }
         let parts = line.split(":")
-        if parts.len() < 2 || line.starts_with(":") || line.ends_with(":") && parts.len() == 2 { return false }
+        if parts.len() < 2 || line.starts_with(":") || raw.ends_with(":") && parts.len() == 2 { return false }
         let name = parts[0].trim()
         let label=timeline_label(name,14.0,false,124.0,false)
         d.pitch=std.f64.max(d.pitch,std.f64.min(200.0,label.width.ceil())+32.0)
         let data = parts[1].trim()
         let score = if data.is_empty() { 0.0 } else { std.num.parse_f64(data) ?? 3.0 }
-        if !score.is_finite() { score = 3.0 }
+        // Number("Infinity") saturates the scale at the happy end.
+        // Invalid numeric text uses neutral, negative infinity uses sad.
+        if data=="Infinity" || data=="+Infinity" { score=5.0 }
+        else if data=="-Infinity" { score=1.0 }
+        else if !score.is_finite() { score=3.0 }
         let people: Vec<str> = []
         if parts.len() > 2 {
             for raw_person in parts[2].split(",") {

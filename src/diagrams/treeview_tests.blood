@@ -51,3 +51,13 @@ test "tree 147 slash root retains highlighted descendants and italic notes" (see
     assert output.contains("pele-tree-highlight") && output.contains("font-style=\"italic\"")
     assert output.contains(">note $n</text>")
 }
+
+test "tree drawing mode rejects a mixed indentation-only child" (seed:u64,mut t:std.Tape) {
+    let branch=["├──","└──","┣━━","┗━━"][t.pick(4)]
+    let pad=" "
+    for i in 0..t.pick(6) { pad.push(" ") }
+    let raw="treeView-beta\n$branch parent"
+    assert render_treeview(preprocess("$raw\n${pad}child")).is_empty()
+    assert !render_treeview(preprocess("$raw\n$pad$branch child")).is_empty()
+    assert !render_treeview(preprocess("treeView-beta\nparent\n${pad}child")).is_empty()
+}

@@ -211,3 +211,10 @@ priv fn em_parse(source:Source) -> Option<EmModel> {
     }
     .Some(move m)
 }
+
+test "eventmodeling keeps comment lines inside data only" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(500)
+    let source="eventmodeling\n%% outside $n\ntf 01 evt Event [[Details]]\ndata Details {\n  %% inside $n\n  item: $n\n}"
+    let svg=render_eventmodeling(preprocess(source))
+    assert svg.contains("%% inside $n") && !svg.contains("outside $n")
+}

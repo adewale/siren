@@ -139,9 +139,14 @@ priv fn radar_lines(source:str) -> str {
 priv fn radar_config(front:str) -> str {
     let config=""
     let root=std.u64.MAX
+    let init=""
     for raw in front.lines() {
         let line=raw.trim()
         if line.is_empty() || line.starts_with("#") { continue }
+        if line.starts_with("%%{") || !init.is_empty() {
+            init.push("$line\n")
+            continue
+        }
         let depth=raw.find(line) ?? 0
         if depth<=root { root=std.u64.MAX }
         if line=="config:" { root=depth; continue }
@@ -149,6 +154,22 @@ priv fn radar_config(front:str) -> str {
         let colon=line.find(":") ?? line.len()
         if colon==line.len() { return "" }
         config.push("$raw\n")
+    }
+    for value in chart_initializers(init) {
+        let radar=value.get("radar") ?? std.json.Value.Null
+        config.push("radar:\n")
+        for key in ["width","height","axisScaleFactor","axisLabelFactor","marginLeft","marginRight","marginTop","marginBottom","curveTension"] {
+            let option=radar.get(key) ?? std.json.Value.Null
+            if option.is_number() { config.push("  $key: $option\n") }
+        }
+        let theme=value.get("themeVariables") ?? std.json.Value.Null
+        config.push("themeVariables:\n")
+        for i in 0..8u64 {
+            let option=theme.get("cScale$i") ?? std.json.Value.Null
+            if option.as_str() is .Some(color) {
+                if color.starts_with("#") && chart_hex(color[1..]) { config.push("  cScale$i: '$color'\n") }
+            }
+        }
     }
     move config
 }

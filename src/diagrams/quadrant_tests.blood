@@ -63,3 +63,24 @@ test "quadrant structure ignores delimiters inside quoted labels" (seed:u64,mut 
     assert out.contains("data-id=\"${esc(caption)}\"")
     assert out.contains(">End</text>")
 }
+
+test "quadrant keywords fold case independently from the displayed labels" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(999)
+    let axis=["x","y"][t.pick(2)]
+    let content="\"Case$n\" --> \"Urgent$n\""
+    let title="quadrantChart\nquAdrant-1 Text\n"
+    let actual=render_quadrant(preprocess("$title$axis-AxIS $content"))
+    let expected=render_quadrant(preprocess("$title$axis-axis $content"))
+    assert !expected.is_empty() && actual==expected
+    assert actual.contains("Case$n") && actual.contains("Urgent$n")
+    let single=render_quadrant(preprocess("$title$axis-AxIS \"Quoted$n\" -->"))
+    assert single.contains(">Quoted$n ⟶</text>")
+}
+
+test "quadrant coordinates tokenize before the numeric range filter" (seed:u64,mut t:std.Tape) {
+    let n=2+t.pick(8)
+    let before="quadrantChart\nA: [0x$n, 0.5]\nB: [0,$n, 0.5]\n"
+    let point="C: [0.5, 0.5]"
+    assert render_quadrant(preprocess("$before$point"))==render_quadrant(preprocess("quadrantChart\n$point"))
+    assert render_quadrant(preprocess("${before}D: [0,0]")).is_empty()
+}

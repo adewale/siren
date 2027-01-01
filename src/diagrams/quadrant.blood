@@ -49,15 +49,31 @@ priv fn quad_style(s: str) -> Option<QuadStyle> {
     .Some(move style)
 }
 
-priv fn quad_coordinate(raw: str) -> f64 {
-    let value = raw.trim()
-    if value == "1" { return 1.0 }
-    if value == "0" { return 0.0 }
-    if !value.starts_with("0.") || value.len() < 3 { return -1.0 }
-    for i in 2..value.len() {
-        if value.byte(i) < '0' || value.byte(i) > '9' { return -1.0 }
+// The original lexical token is 1|0(.\d+)? with a wildcard dot,
+// followed by JS Number conversion. Syntactically valid coordinates
+// outside the unit square affect axis placement but do not draw a dot.
+priv fn quad_coordinate(raw:str,mut i:u64) -> f64 {
+    flow_spaces(raw,mut i)
+    let start=i
+    if i==raw.len() { return -1.0 }
+    let c=raw.byte(i)
+    i+=1
+    if c=='1' { return 1.0 }
+    if c!='0' { return -1.0 }
+    if i==raw.len() { return 0.0 }
+    let mark=std.text.decode_char(raw,i)
+    let first=i+mark.len
+    if mark.c>65535 || first>=raw.len() || raw.byte(first)<'0' || raw.byte(first)>'9' { return 0.0 }
+    i=first
+    while i<raw.len() && raw.byte(i)>='0' && raw.byte(i)<='9' { i+=1 }
+    let sep=raw.byte(start+1)
+    if sep=='.' { return std.num.parse_f64(raw[start..i]) ?? 2.0 }
+    if sep=='e' || sep=='E' { return 0.0 }
+    if sep>='0' && sep<='9' { return std.num.parse_f64(raw[start..i]) ?? 2.0 }
+    if sep=='x' || sep=='X' || sep=='o' || sep=='O' || sep=='b' || sep=='B' {
+        return std.num.parse_f64(raw[first..i]) ?? 2.0
     }
-    std.num.parse_f64(value) ?? -1.0
+    2.0
 }
 
 // Locate a structural separator outside a quoted or markdown label.
@@ -100,11 +116,15 @@ priv fn quad_point(s: str) -> Option<QuadPoint> {
     }
     let end = s.find_from("]",start+1) ?? s.len()
     if end == s.len() { return .None }
-    let coords = s[start+1..end].clone().split(",")
-    if coords.len() != 2 { return .None }
-    let x = quad_coordinate(coords[0])
-    let y = quad_coordinate(coords[1])
-    if x < 0.0 || y < 0.0 { return .None }
+    let coords=s[start+1..end]
+    let at=0u64
+    let x=quad_coordinate(coords,mut at)
+    flow_spaces(coords,mut at)
+    if x<0.0 || at>=coords.len() || coords.byte(at)!=',' { return .None }
+    at+=1
+    let y=quad_coordinate(coords,mut at)
+    flow_spaces(coords,mut at)
+    if y<0.0 || at!=coords.len() { return .None }
     let .Some(style) = quad_style(s[end+1..].trim()) else { return .None }
     .Some(QuadPoint { text, class_id, x, y, style })
 }
@@ -119,22 +139,23 @@ priv fn quad_parse(source: Source) -> Option<QuadChart> {
     }
     for raw in rows.fields {
         let line=raw[..quad_separator(raw,"%%")].trim()
-        if line.starts_with("quadrant-") {
+        let token=std.text.ascii_lower_str(line.clone())
+        if token.starts_with("quadrant-") {
             if line.len() < 12 || line.byte(9) < '1' || line.byte(9) > '4' { return .None }
             let text=line[10..].trim()
             if !quad_valid(text) { return .None }
             chart.headings[line.byte(9).to_u64()-49] = move text
-        } else if line.starts_with("x-axis ") || line.starts_with("y-axis ") {
+        } else if token.starts_with("x-axis ") || token.starts_with("y-axis ") {
             let axis=line[7..].trim()
             let sep=quad_separator(axis,"-->")
             let a=axis[..sep].trim()
             let b=if sep<axis.len() { axis[sep+3..].trim() } else { "" }
             if quad_separator(b,"-->")<b.len() { return .None }
             if !quad_valid(a) || (!b.is_empty() && !quad_valid(b)) { return .None }
-            if sep<axis.len() && b.is_empty() { a.push(" ⟶") }
-            if line.starts_with("x") { chart.x1 = move a; if !b.is_empty() { chart.x2 = move b } }
+            if sep<axis.len() && b.is_empty() { a=unquote(a); a.push(" ⟶") }
+            if token.starts_with("x") { chart.x1 = move a; if !b.is_empty() { chart.x2 = move b } }
             else { chart.y1 = move a; if !b.is_empty() { chart.y2 = move b } }
-        } else if line.starts_with("classDef ") {
+        } else if token.starts_with("classdef ") {
             let rest = line[9..].trim()
             let at = rest.find(" ") ?? rest.len()
             if at == rest.len() { return .None }

@@ -95,6 +95,11 @@ priv fn branch_marker(s:str) -> u64 {
 // Kanban accepts a flat YAML mapping in braces. Only split values at
 // unquoted separators so a name like "Smith, Alex" stays with its card.
 priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
+    let clean=raw.trim()
+    // The metadata reader accepts a YAML sequence but reads named
+    // properties only from mappings. Check nested collections even on
+    // unknown keys so malformed values cannot pass through silently.
+    if clean.starts_with("- ") || clean.starts_with("[") { return yaml_valid(clean) }
     let i = 0u64
     while i < raw.len() {
         let c = raw.byte(i)
@@ -123,6 +128,8 @@ priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
             }
             if i >= raw.len() { return false }
             i += 1
+        } else if i<raw.len() && (raw.byte(i)=='[' || raw.byte(i)=='{') {
+            if !yaml_value(raw,mut i,0,false,0) { return false }
         } else {
             while i < raw.len() && raw.byte(i) != ',' && raw.byte(i) != '\n' { i += 1 }
         }
@@ -305,4 +312,25 @@ test "outline Kanban quotes shield metadata markers and commas in keys" (seed:u6
     let rows=branches(preprocess(text),"kanban")
     assert rows.len()==5 && rows[2].name=="Demo @{foo}$n" && rows[2].assigned=="Joe"
     assert rows[3].name=="Raw @{data}" && rows[4].name=="V"
+}
+
+test "outline empty headers require whitespace and preserve the diagram title" (seed:u64,mut t:std.Tape) {
+    let space=[" ","\n","\t","\n\n","\n%% empty"][t.pick(5)]
+    let heading="---\ntitle: Example${t.pick(50)}\n---\n"
+    for prefix in ["",heading] {
+        let k=render_kanban(preprocess("${prefix}kanban$space"))
+        let m=render_mindmap(preprocess("${prefix}mindmap$space"))
+        assert !k.is_empty() && !m.is_empty()
+        assert k.contains("pele-title")==!prefix.is_empty() && m.contains("pele-title")==!prefix.is_empty()
+    }
+    assert render_kanban(preprocess("kanban")).is_empty() && render_mindmap(preprocess("mindmap")).is_empty()
+}
+
+test "kanban checks ignored collections before committing a card" (seed:u64,mut t:std.Tape) {
+    let raw="kanban\n Todo\n  T${t.pick(40)}"
+    let expected=render_kanban(preprocess(raw))
+    assert !expected.is_empty()
+    assert render_kanban(preprocess("$raw@{\n - x\n}"))==expected
+    assert render_kanban(preprocess("$raw@{ a: [x, y] }"))==expected
+    assert render_kanban(preprocess("$raw@{ a: [ }")).is_empty()
 }

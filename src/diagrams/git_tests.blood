@@ -61,3 +61,12 @@ test "git graph multiline labels reserve their measured height and keep the writ
     assert out.contains("data-id=\"first\nsecond$k\"")
     assert out.contains(">first</tspan>") && out.contains(">second$k</tspan>")
 }
+
+test "git inline directives apply a renamed branch before the first commit" (seed:u64,mut t:std.Tape) {
+    let name="Work${t.pick(600)}"
+    let body="gitGraph\ncommit\nbranch release\ncommit\ncheckout $name\nmerge release"
+    let init="%%{init: {\"gitGraph\":{\"mainBranchName\":\"$name\",\"showCommitLabel\":false}}}%%"
+    let yaml="---\nconfig:\n  gitGraph:\n    mainBranchName: $name\n    showCommitLabel: false\n---"
+    let out=render_git(preprocess("$init\n$body"))
+    assert out.contains("data-id=\"$name\"") && out==render_git(preprocess("$yaml\n$body"))
+}

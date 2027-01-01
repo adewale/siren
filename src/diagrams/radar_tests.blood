@@ -57,3 +57,14 @@ test "radar whole-line comments are removed before multiline names" {
     let src="radar-beta\naxis A, B, C\ncurve c[\"First\n%% literal\"]{1,2,3}"
     assert render_radar(preprocess(src)).is_empty()
 }
+
+test "radar init settings use the same numeric bounds and palette as front matter" (seed:u64,mut t:std.Tape) {
+    let margin=30+t.pick(160)
+    let key=["init","initialize"][t.pick(2)]
+    let body="radar-beta\naxis A,B,C\ncurve scores{3,2,1}"
+    let init="%%{$key: {'radar': {'marginTop': $margin, 'axisLabelFactor': 1.25},\n 'themeVariables': {'cScale0': '#ee9933'}}}%%"
+    let yaml="---\nconfig:\n  radar:\n    marginTop: $margin\n    axisLabelFactor: 1.25\n  themeVariables:\n    cScale0: '#ee9933'\n---"
+    let actual=render_radar(preprocess("$init\n$body"))
+    assert actual.contains("--pele-series-1:#ee9933")
+    assert actual==render_radar(preprocess("$yaml\n$body"))
+}

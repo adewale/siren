@@ -122,7 +122,7 @@ priv fn kanban_card(r: Branch, card: KanbanCard, w: f64, y: f64, base: str) -> s
 
 pub fn render_kanban(source: Source) -> str {
     let rows = branches(source,"kanban")
-    if rows.len() < 2 || rows[0].children.len() > 100 { return "" }
+    if rows.is_empty() || (rows.len()==1 && source.text!="kanban\n") || rows[0].children.len() > 100 { return "" }
     let opts = chart_options(source.front,"kanban")
     let section = chart_length(opts,"sectionWidth",200.0,2000.0)
     let col_w = if section == 0.0 { 200.0 } else { std.f64.max(section,80.0) }
@@ -148,6 +148,11 @@ pub fn render_kanban(source: Source) -> str {
     header += 16.0
     let board = rows[0].children.len().to_f64()*(col_w+12.0)-12.0
     let title = card_lines(source.title,16.0,true,4000.0)
+    if rows.len()==1 {
+        let width=(title.width+16.0).ceil()
+        let h=if title.h>0.0 { title.h+32.0 } else { 16.0 }
+        return svg("kanban",width.to_u64(),h.to_u64(),card_heading(title,width-16.0))
+    }
     let top = if title.h > 0.0 { 24.0+title.h } else { 8.0 }
     let width = std.f64.max(title.width,board)
     let left = 8.0+(width-board)/2.0

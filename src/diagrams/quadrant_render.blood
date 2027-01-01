@@ -84,10 +84,17 @@ priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame:
     let pad = chart_length(c.opts,"pointTextPadding",5.0,200.0)
     let size = std.f64.max(4.0,chart_length(c.opts,"pointLabelFontSize",12.0,72.0))
     let fill = chart_series(0)
-    let careful = c.points.len() <= 300
+    let visible=Vec.new<u64>()
+    for i in 0..c.points.len() {
+        let p=c.points[i]
+        if p.x>=0.0 && p.x<=1.0 && p.y>=0.0 && p.y<=1.0 { visible.push(i) }
+    }
+    if visible.is_empty() { return }
+    let careful = visible.len() <= 300
     let dots: Vec<QuadDot> = []
     let circles: Vec<str> = []
-    for pt in c.points {
+    for index in visible {
+        let pt=c.points[index]
         let shared = c.classes.get(pt.class_id) ?? QuadStyle {}
         let r = if pt.style.radius >= 0.0 { pt.style.radius } else if shared.radius >= 0.0 { shared.radius } else { radius }
         let color = if pt.style.color.is_empty() { shared.color } else { pt.style.color }
@@ -115,7 +122,7 @@ priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame:
     for i in 0..circles.len() { body.push(circles[circles.len()-i-1]) }
     body.push("</g><g class=\"pele-point-labels\" font-size=\"${num(size)}\">")
     for i in 0..dots.len() {
-        let label=quad_label(c.points[i].text,size,frame.right-frame.x)
+        let label=quad_label(c.points[visible[i]].text,size,frame.right-frame.x)
         body.push(quad_place(mut boxes,frame,dots[i],label,pad,careful))
     }
     body.push("</g>")

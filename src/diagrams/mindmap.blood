@@ -46,7 +46,7 @@ priv fn mind_edge(r: Branch, p: Branch, dir: f64) -> str {
 
 pub fn render_mindmap(source: Source) -> str {
     let rows = branches(source,"mindmap")
-    if rows.len() < 2 || rows[0].children.len() != 1 { return "" }
+    if rows.is_empty() || (source.text!="mindmap\n" && rows[0].children.len() != 1) { return "" }
     let opts = chart_options(source.front,"mindmap")
     let wrap = chart_length(opts,"maxNodeWidth",200.0,2000.0)
     let boxes = mind_layout(mut rows,if wrap > 0.0 { wrap } else { 200.0 })

@@ -1,0 +1,24 @@
+namespace siren
+
+// Parse a complete directive before applying any field. Directives follow
+// front matter in source order. Invalid JSON has no partial effects.
+priv fn chart_initializers(front:str) -> Vec<std.json.Value> {
+    let values=Vec.new<std.json.Value>()
+    let pending=""
+    for raw in front.lines() {
+        let line=raw.trim()
+        if pending.is_empty() && !line.starts_with("%%{") { continue }
+        pending.push("$line\n")
+        if !line.ends_with("}%%") { continue }
+        let item=pending.trim()
+        pending=""
+        let colon=item.find(":") ?? item.len()
+        if colon>=item.len()-3 { continue }
+        let key=item[3..colon].trim()
+        if key!="init" && key!="initialize" { continue }
+        let text=item[colon+1..item.len()-3].clone().replace("'","\"")
+        let config=std.json.decode<std.json.Value>(text) ?? std.json.Value.Null
+        values.push(move config)
+    }
+    move values
+}

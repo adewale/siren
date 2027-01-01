@@ -41,3 +41,14 @@ test "journey literal labels preserve repeated spaces and escaped breaks" (seed:
     assert out.contains(">$text</tspan>") && out.contains(">$text</text>")
     assert out.contains(">A</tspan>") && out.contains(">B</tspan>")
 }
+
+test "journey empty score tokens and infinite scores use the clamped face" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(99)
+    let prefix="journey\nTask$id:"
+    assert render_journey(preprocess(prefix)).is_empty()
+    for tail in ["","\nAfter: 4"] {
+        assert render_journey(preprocess("$prefix $tail"))==render_journey(preprocess("${prefix}0$tail"))
+        assert render_journey(preprocess("${prefix}Infinity$tail"))==render_journey(preprocess("${prefix}5$tail"))
+        assert render_journey(preprocess("${prefix}-Infinity$tail"))==render_journey(preprocess("${prefix}1$tail"))
+    }
+}

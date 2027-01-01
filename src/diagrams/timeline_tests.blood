@@ -65,3 +65,10 @@ test "timeline honors valid init directives and ignores malformed mappings" (see
     assert basic.contains("var(--pele-series-2")
     assert !render_timeline(preprocess(directive)).contains("var(--pele-series-2")
 }
+
+test "timeline reserves its header keyword at a word boundary" (seed:u64,mut t:std.Tape) {
+    let word=["Timeline","TiMeLiNe","timeline"][t.pick(3)]
+    let n=t.pick(90)
+    assert render_timeline(preprocess("timeline\n $word of events : x$n")).is_empty()
+    assert !render_timeline(preprocess("timeline\n $word$n : x$n")).is_empty()
+}

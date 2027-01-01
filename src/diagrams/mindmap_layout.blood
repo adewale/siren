@@ -47,6 +47,7 @@ priv fn mind_stack(rows: Vec<Branch>, mut boxes: Vec<MindBox>, ids: Vec<u64>, st
 
 priv fn mind_layout(mut rows: Vec<Branch>, wrap: f64) -> Vec<MindBox> {
     let boxes: Vec<MindBox> = [MindBox {}]
+    if rows.len()<2 { return move boxes }
     for i in 1..rows.len() {
         let label=outline_label(rows[i].name,16.0,wrap,0,true)
         let text=flow_label_svg(label,0.0,0.0," class=\"pele-label\"")

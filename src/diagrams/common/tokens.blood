@@ -102,7 +102,12 @@ priv fn chart_rows(source: str, keyword: str) -> Option<ChartRows> {
             if !rest.starts_with(":") { return .None }
             if line.starts_with("accTitle") { model.acc_title = chart_single(chart_uncomment(rest[1..])) }
             else { model.description = chart_single(chart_uncomment(rest[1..])) }
-        } else { model.fields.push(move line) }
+        } else {
+            // A journey colon needs one following character for taskData.
+            // Whitespace counts and converts to the numeric score zero.
+            if keyword=="journey" && line.ends_with(":") && !raw.ends_with(":") { line.push(" ") }
+            model.fields.push(move line)
+        }
     }
     if !header || in_description { return .None }
     .Some(move model)

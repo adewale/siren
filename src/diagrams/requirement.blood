@@ -193,7 +193,7 @@ pub fn render_requirement_source(input: Source) -> str {
             req_style(mut styles,g,"class ${row[..at]} ${row[at+3..]}")
         } else { links.push(move line) }
     }
-    if quoted || open || g.nodes.is_empty() { return "" }
+    if !started || quoted || open { return "" }
     // Graph order is requirements first, then elements, irrespective of input order.
     let nodes = Vec.new<FlowNode>()
     let seen = Set.new<str>()
@@ -363,4 +363,15 @@ test "requirement quoted punctuation is data and unquoted punctuation ends a tok
     for row in ["class Q$n bad|name","style Q$n fill:#*","element Bad-name {\n}","+++A - verifies -> Q$n"] {
         assert render_requirement("$valid$row").is_empty()
     }
+}
+
+test "requirement empty diagrams still draw their title and node layer" (seed:u64,mut t:std.Tape) {
+    let name="System ${t.pick(999)}"
+    let raw="requirementDiagram"
+    assert render_requirement(raw)==svg("requirement",16,16,"<g class=\"pele-nodes\"></g>")
+    let out=render_requirement("---\ntitle: $name\n---\n$raw\ndirection LR")
+    assert out.contains(">$name</tspan>") && out.contains("<g class=\"pele-nodes\"></g>")
+    assert render_requirement("$raw\nrequirement R {").is_empty()
+    assert render_requirement("$raw\nA - satisfies -> B")==render_requirement(raw)
+    assert render_requirement("$raw\nA - unknown -> B").is_empty()
 }

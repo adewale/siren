@@ -199,7 +199,7 @@ priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
     let valid=true
     for raw in source.front.lines() {
         let value=raw.trim()
-        if value.starts_with("%%{") { config=true; break }
+        if value.starts_with("%%{") { break }
         if value.is_empty() || value.starts_with("#") { continue }
         if value==raw { mapping=value=="config:"; continue }
         if !mapping { continue }
@@ -207,7 +207,7 @@ priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
         if !value.contains(":") && !value.starts_with("-") { valid=false }
     }
     for raw in source.front.lines() {
-        if !config || !valid { break }
+        if !config || !valid || raw.trim().starts_with("%%{") { break }
         let s = raw.trim().replace("\"","").replace("'","").replace(",","")
         let colon = s.find(":") ?? s.len()
         if colon == s.len() { continue }
@@ -220,6 +220,24 @@ priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
             "rotateCommitLabel" => d.rotate = value != "false"
             "parallelCommits" => d.parallel = value == "true"
             _ => {}
+        }
+    }
+    for value in chart_initializers(source.front) {
+        let git=value.get("gitGraph") ?? std.json.Value.Null
+        let main=git.get("mainBranchName") ?? std.json.Value.Null
+        if main.as_str() is .Some(text) { name=text.clone() }
+        let priority=git.get("mainBranchOrder") ?? std.json.Value.Null
+        if priority.is_number() { order=std.num.parse_u64("$priority") ?? order }
+        for key in ["showBranches","showCommitLabel","rotateCommitLabel","parallelCommits"] {
+            let flag=git.get(key) ?? std.json.Value.Null
+            if !flag.is_bool() { continue }
+            let enabled="$flag"=="true"
+            match key {
+                "showBranches" => d.branches=enabled
+                "showCommitLabel" => d.labels=enabled
+                "rotateCommitLabel" => d.rotate=enabled
+                _ => d.parallel=enabled
+            }
         }
     }
     d.lanes.push(GitLane { name: name.clone(), order, label: card_lines(name, 14.0, false, 4000.0) })

@@ -147,9 +147,13 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
     let lines = source.text.lines()
     if lines.is_empty() || lines[0].trim() != "treeView-beta" { return [] }
     let segment = 4u64
+    let drawn=false
     for raw in lines {
         let line = raw.replace("\t","    ")
         let at = tree_branch(line)
+        if chart_keyword(line.trim(),"title") { continue }
+        if line.replace("│","").replace("┃","").trim().is_empty() { continue }
+        if at<line.len() || line.contains("─") || line.contains("━") || line.contains("│") || line.contains("┃") { drawn=true }
         if at > 0 && at < line.len() {
             segment = utf16_len(line[..at])
             break
@@ -161,6 +165,14 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
         if !lines[i].is_empty() && lines[i].trim().is_empty() { indent_only=lines[i].clone(); continue }
         let line = if !indent_only.is_empty() && lines[i].trim()==lines[i] { "$indent_only${lines[i]}" } else { lines[i].clone() }
         indent_only=""
+        // Validate physical lines before splitting off metadata and any
+        // subsequent entries. A continuation is not a new indented line.
+        if drawn && !line.trim().is_empty() && !chart_keyword(line.trim(),"title") &&
+           tree_branch(line)==line.len() {
+            if line.replace("│","").replace("┃","").replace("─","").replace("━","").trim().is_empty() { continue }
+            if line.trim_start()!=line && !line.contains("│") && !line.contains("┃") &&
+                !line.contains("─") && !line.contains("━") { return [] }
+        }
         tree_entries(line,mut entries)
     }
     for raw in entries {

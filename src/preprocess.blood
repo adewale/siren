@@ -49,7 +49,8 @@ priv fn js_trim(text: str) -> str {
 pub fn preprocess(raw: str) -> Source {
     if !raw.contains("\r") && !raw.contains("%%") && !raw.contains("---") {
         let t=js_trim(raw)
-        if t!="ishikawa" && t!="ishikawa-beta" && !(t.starts_with("wardley-beta") && t.ends_with(";")) {
+        if t!="ishikawa" && t!="ishikawa-beta" && t!="mindmap" && t!="kanban" &&
+            !(t.starts_with("journey") && t.ends_with(":")) && !(t.starts_with("wardley-beta") && t.ends_with(";")) {
             return Source {text:t.clone(),front:"",title:""}
         }
     }
@@ -60,6 +61,7 @@ pub fn preprocess(raw: str) -> Source {
     let first = true
     let metadata = false
     let pending_directive = false
+    let event_data = false
     let normalized=raw.replace("\r\n","\n").replace("\r","\n")
     // A second opening delimiter can be YAML's document-start marker.
     // Only consume it if a distinct closing delimiter precedes the graph.
@@ -92,7 +94,10 @@ pub fn preprocess(raw: str) -> Source {
                 (body.is_empty() || body.starts_with("sequenceDiagram")) {
             directives.push(s)
             directives.push("\n")
-        } else if !s.starts_with("%%") {
+        } else if event_data || !s.starts_with("%%") {
+            // Event modeling owns comments. Its lexer skips them between
+            // tokens but preserves the same spelling in a data payload.
+            if body.is_empty() && chart_keyword(s,"eventmodeling") { event_data=true }
             body.push(line)
             body.push("\n")
         }
@@ -109,15 +114,16 @@ pub fn preprocess(raw: str) -> Source {
             if line.starts_with("%%{init:") { front.push(line); front.push("\n") }
         }
     }
-    // Ishikawa requires whitespace after its header even when no causes
-    // follow. The newline appended by the line loop is synthetic.
+    // These empty diagrams require whitespace after the header. The
+    // line loop adds a synthetic newline even to a bare keyword.
     let text=cleaned.clone()
-    if cleaned=="ishikawa-beta" || cleaned=="ishikawa" {
+    if cleaned=="ishikawa-beta" || cleaned=="ishikawa" || cleaned=="mindmap" || cleaned=="kanban" {
         let last=normalized.len()
         while last>0 && normalized.byte(last-1)!=10 {last-=1}
         if normalized[last..].trim_start()!=cleaned { text.push("\n") }
     }
-    if cleaned.starts_with("wardley-beta") && cleaned.ends_with(";") {
+    if (cleaned.starts_with("wardley-beta") && cleaned.ends_with(";")) ||
+       (cleaned.starts_with("journey") && cleaned.ends_with(":")) {
         let end=normalized.len()
         while end>0 && (normalized.byte(end-1)==32 || normalized.byte(end-1)==9 || normalized.byte(end-1)==10) {end-=1}
         if end<normalized.len() && normalized.byte(end)!=10 { text.push(" ") }
