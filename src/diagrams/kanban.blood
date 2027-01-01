@@ -29,7 +29,16 @@ priv fn kanban_text(label: CardLabel, x: f64, top: f64, attrs: str, end: bool) -
     move out
 }
 
-priv fn kanban_card(r: Branch, card: KanbanCard, w: f64, y: f64, accent: bool) -> str {
+// Replace one placeholder, then validate the entire destination including
+// the ticket. Unusable references leave the card text in place.
+priv fn kanban_ticket_url(base: str, ticket: str) -> str {
+    if base.is_empty() || ticket.is_empty() { return "" }
+    let cut = base.find("#TICKET#") ?? base.len()
+    if cut == base.len() { return web_href(base) }
+    web_href("${base[..cut]}${ticket}${base[cut+8..]}")
+}
+
+priv fn kanban_card(r: Branch, card: KanbanCard, w: f64, y: f64, base: str) -> str {
     let p = std.text.ascii_lower_str(r.priority.trim())
     let color = match p {
         "high" => "stroke=\"var(--pele-critical,#e45756)\" opacity=\"0.5\""
@@ -48,9 +57,11 @@ priv fn kanban_card(r: Branch, card: KanbanCard, w: f64, y: f64, accent: bool) -
     }
     out.push(kanban_text(card.label,10.0,10.0," class=\"pele-label\"",false))
     let bottom = card.height-10.0
-    // Static SVG keeps the ticket and its theme color without an external link.
-    let ink = if accent { "var(--_c)" } else { "var(--_m)" }
+    let href = kanban_ticket_url(base,r.ticket)
+    if !href.is_empty() { out.push("<a href=\"${esc(href)}\" target=\"_blank\" rel=\"noopener\">") }
+    let ink = if href.is_empty() { "var(--_m)" } else { "var(--_c)" }
     out.push(kanban_text(card.ticket,10.0,bottom-card.meta," class=\"pele-ticket\" fill=\"$ink\"",false))
+    if !href.is_empty() { out.push("</a>") }
     out.push(kanban_text(card.assigned,w-10.0,bottom-card.assigned.h," class=\"pele-assigned\" fill=\"var(--_m)\"",true))
     out.push("</g>")
     move out
@@ -62,7 +73,7 @@ pub fn render_kanban(source: Source) -> str {
     let opts = chart_options(source.front,"kanban")
     let section = chart_length(opts,"sectionWidth",200.0,2000.0)
     let col_w = if section == 0.0 { 200.0 } else { std.f64.max(section,80.0) }
-    let accent = (opts.get("ticketBaseUrl") ?? "").starts_with("https://")
+    let base = opts.get("ticketBaseUrl") ?? ""
     let headings: Vec<CardLabel> = []
     let cards: Vec<KanbanCard> = []
     let header = 24.0
@@ -100,7 +111,7 @@ pub fn render_kanban(source: Source) -> str {
         body.push("<text class=\"pele-count\" x=\"${num(col_w-12.0)}\" y=\"24.9\" text-anchor=\"end\" font-size=\"14\" fill=\"var(--_m)\">${col.children.len()}</text>")
         let y = header
         for c in col.children {
-            body.push(kanban_card(rows[c],cards[k],col_w-16.0,y,accent))
+            body.push(kanban_card(rows[c],cards[k],col_w-16.0,y,base))
             y += cards[k].height+8.0
             k += 1
         }
@@ -124,11 +135,22 @@ test "Kanban metadata stacks when it cannot share a row" (seed: u64, mut t: std.
     let card = kanban_measure(rows[2],room)
     let wide = card.ticket.width+card.assigned.width+8.0 <= room
     assert card.meta == if wide { 21.0 } else { card.ticket.h+card.assigned.h }
-    let body = kanban_card(rows[2],card,room+20.0,8.0,true)
+    let body = kanban_card(rows[2],card,room+20.0,8.0,"")
     assert body.contains("pele-priority-high")
     assert body.split("pele-ticket").len() == card.ticket.lines.len()+1
     assert body.split("pele-assigned").len() == card.assigned.lines.len()+1
     for text in card.ticket.lines { assert body.contains(text) }
     for text in card.assigned.lines { assert body.contains(text) }
     assert !body.contains("href=")
+}
+
+test "Kanban web links substitute and validate the ticket" (seed: u64, mut t: std.Tape) {
+    let id = "ISSUE-${t.pick(999999)}"
+    let url = "https://tickets.example.test/query?id=#TICKET#&view=full"
+    assert kanban_ticket_url(url,id) == "https://tickets.example.test/query?id=${id}&view=full"
+    assert kanban_ticket_url(url,"bad\nline").is_empty()
+    assert kanban_ticket_url("file:///tmp/#TICKET#",id).is_empty()
+    let source = "---\nconfig:\n  kanban:\n    ticketBaseUrl: '$url'\n---\nkanban\nA\n  T[Demo]@{ticket: $id}"
+    let doc = render_kanban(preprocess(source))
+    assert doc.contains("${id}&amp;view=full\" target=\"_blank\" rel=\"noopener\"")
 }
