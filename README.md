@@ -37,15 +37,18 @@ const { svg } = render('flowchart LR\n  Draft --> Review --> Publish')
 
 Siren renders all [522 examples](COMPATIBILITY.md) from [Pele 1.13.0](upstream.lock). In Node, 520 SVGs match byte for byte. Two reserve more room for emoji. Across [2,125 additional inputs](tests/corpora/README.md#pele-render-tests), both renderers accept 1,512 and reject 613. One SVG differs because Siren reroutes two connections around services.
 
-Some [bug fixes](docs/UPSTREAM-ISSUES.md) deliberately change output. Non-default sizing and edits to parsed models have [limits](docs/verification.md#feature-coverage). Run `npm run verify:fixes` locally with Chromium installed. `npm run verify` flags every difference, including the fixes.
+[Bug fixes](docs/PORTS.md#visual-review) change some drawings. On [Trident](docs/TRIDENT.md), Siren passed 126 of 127 label checks. ZenUML is unsupported. See [verification and model editing limits](docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
 
 ## Benchmarks
 
-Median time to render 522 diagrams on Linux x64. [Method, memory, bundle sizes and raw results](docs/BENCHMARKS.md).
+Median time for 522 diagrams on Linux x64. Both engines saw the same inputs.
 
 | Warm batch | Pele 1.13.0 | Siren |
 | --- | ---: | ---: |
-| Node 24, separate processes | 111 ms | 139 ms |
-| Chromium 154 | 101 ms | 172 ms |
+| Node 24, repeated inputs | 118 ms | 90 ms |
+| Node 24, validation on every call | 115 ms | 147 ms |
+| Chromium 154, repeated inputs | 127 ms | 121 ms |
+
+Siren reuses successful validation on repeated inputs. Each draw still runs in Blood. Pele starts faster and ships a smaller module. [Methods, memory, native builds and raw results](docs/BENCHMARKS.md).
 
 [Porting with AI agents](PORTING.md) · [Tracking Pele](docs/USAGE.md#track-pele) · [Dependencies and other ports](docs/PORTS.md) · [Pele license](LICENSE.pele)

@@ -1,0 +1,124 @@
+{
+  "cases": 522,
+  "corpus": "146d86507dcef8f4a66e2f9baeb3a7c69303ee6c56da339a98bbea17ad408a36",
+  "options": {
+    "limit": 50001
+  },
+  "rejected": 0,
+  "chromium": "154.0.8037.57",
+  "pele": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "modules": [
+    "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+    "9bf7180b0c78feec029c5dc1212647d7820691c0114f15b6d399e8b6b55994d9"
+  ],
+  "rounds": [
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": 225.20000000298023,
+      "pele": 186.20000000298023
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": 147.70000000298023,
+      "siren": 179.29999999701977
+    },
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": 161,
+      "pele": 146
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": 131.19999999552965,
+      "siren": 201.80000000447035
+    },
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": 251.39999999850988,
+      "pele": 173
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": 138.29999999701977,
+      "siren": 207.30000000447035
+    },
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": 208.10000000149012,
+      "pele": 116.80000000447035
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": 97.39999999850988,
+      "siren": 150.70000000298023
+    },
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": 148.80000000447035,
+      "pele": 153.19999999552965
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": 123.20000000298023,
+      "siren": 150.59999999403954
+    },
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": 197,
+      "pele": 257
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": 149.70000000298023,
+      "siren": 271.6000000014901
+    }
+  ],
+  "summary": {
+    "pele": {
+      "medianMs": 146.85000000149012,
+      "minMs": 97.39999999850988,
+      "maxMs": 257
+    },
+    "siren": {
+      "medianMs": 199.40000000223517,
+      "minMs": 148.80000000447035,
+      "maxMs": 271.6000000014901
+    }
+  }
+}

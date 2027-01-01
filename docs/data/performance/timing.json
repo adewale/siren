@@ -1,0 +1,219 @@
+{
+  "revision": "c31cba5133bfaccf1e82e1a1f6e27a5c49bd822d",
+  "lock": {
+    "repository": "https://github.com/obsidianmd/pele.git",
+    "tag": "1.13.0",
+    "commit": "3a2f075ee0c3d914f0fad3545fc0f193693975ac"
+  },
+  "node": "v24.19.0",
+  "jsSha256": "9bf7180b0c78feec029c5dc1212647d7820691c0114f15b6d399e8b6b55994d9",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "platform": "linux x64",
+  "files": {
+    "siren": {
+      "bytes": 1615161,
+      "gzip9": 1064729
+    },
+    "pele": {
+      "bytes": 729332,
+      "gzip9": 276067
+    },
+    "rawWasm": {
+      "bytes": 2366932,
+      "gzip9": 929763
+    },
+    "native": {
+      "bytes": 4153208,
+      "gzip9": 2039719
+    }
+  },
+  "count": 522,
+  "warmup": "One correctness pass followed by two unmeasured rounds",
+  "rounds": [
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": {
+        "ms": 135.839927,
+        "medianUs": 179.29500000000002,
+        "p95Us": 642.576
+      },
+      "pele": {
+        "ms": 193.505055,
+        "medianUs": 223.03449999999998,
+        "p95Us": 922.851
+      }
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": {
+        "ms": 134.231278,
+        "medianUs": 172.55849999999998,
+        "p95Us": 637.458
+      },
+      "siren": {
+        "ms": 93.213544,
+        "medianUs": 128.257,
+        "p95Us": 409.358
+      }
+    },
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": {
+        "ms": 96.397467,
+        "medianUs": 129.80450000000002,
+        "p95Us": 444.883
+      },
+      "pele": {
+        "ms": 216.660535,
+        "medianUs": 255.885,
+        "p95Us": 1274.152
+      }
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": {
+        "ms": 146.413387,
+        "medianUs": 182.5095,
+        "p95Us": 733.931
+      },
+      "siren": {
+        "ms": 96.910054,
+        "medianUs": 135.5655,
+        "p95Us": 454.095
+      }
+    },
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": {
+        "ms": 81.780897,
+        "medianUs": 114.87,
+        "p95Us": 346.576
+      },
+      "pele": {
+        "ms": 111.893735,
+        "medianUs": 156.9385,
+        "p95Us": 524.656
+      }
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": {
+        "ms": 107.396569,
+        "medianUs": 148.4185,
+        "p95Us": 480.354
+      },
+      "siren": {
+        "ms": 107.342735,
+        "medianUs": 124.042,
+        "p95Us": 500.947
+      }
+    },
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": {
+        "ms": 98.570829,
+        "medianUs": 141.40550000000002,
+        "p95Us": 437.41
+      },
+      "pele": {
+        "ms": 136.997664,
+        "medianUs": 180.248,
+        "p95Us": 653.501
+      }
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": {
+        "ms": 145.987704,
+        "medianUs": 184.768,
+        "p95Us": 705.415
+      },
+      "siren": {
+        "ms": 155.868314,
+        "medianUs": 125.4285,
+        "p95Us": 577.863
+      }
+    },
+    {
+      "order": [
+        "siren",
+        "pele"
+      ],
+      "siren": {
+        "ms": 101.067625,
+        "medianUs": 118.4725,
+        "p95Us": 468.411
+      },
+      "pele": {
+        "ms": 111.387383,
+        "medianUs": 156.39749999999998,
+        "p95Us": 514.559
+      }
+    },
+    {
+      "order": [
+        "pele",
+        "siren"
+      ],
+      "pele": {
+        "ms": 132.576063,
+        "medianUs": 161.928,
+        "p95Us": 711.563
+      },
+      "siren": {
+        "ms": 84.61327,
+        "medianUs": 114.564,
+        "p95Us": 391.012
+      }
+    }
+  ],
+  "summary": {
+    "siren": {
+      "medianBatchMs": 97.7404415,
+      "fastestBatchMs": 81.780897,
+      "slowestBatchMs": 155.868314,
+      "medianUs": 128.66199999999998,
+      "p95Us": 499.399,
+      "diagramsPerSecond": 5340.675691545755,
+      "equalOutputMedianUs": 128.69299999999998,
+      "equalOutputP95Us": 500.019,
+      "svgBytes": 1764643
+    },
+    "pele": {
+      "medianBatchMs": 135.61447099999998,
+      "fastestBatchMs": 107.396569,
+      "slowestBatchMs": 216.660535,
+      "medianUs": 179.192,
+      "p95Us": 720.245,
+      "diagramsPerSecond": 3849.1467477685333,
+      "equalOutputMedianUs": 179.22899999999998,
+      "equalOutputP95Us": 720.283,
+      "svgBytes": 1764643
+    }
+  },
+  "identicalCases": 520
+}

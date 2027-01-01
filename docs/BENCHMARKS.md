@@ -1,79 +1,54 @@
 # Benchmarks
 
-[Siren d89b93b](https://github.com/adewale/siren/tree/d89b93b) and Pele 1.13.0 ran on Linux x64, Xeon Platinum 8573C, with Node 24.19.0 and Chromium 154. The Siren module has the same SHA-256 as the [43-suite comparison](data/replay.json). For the [local commands and controls](../evaluation/README.md), use an idle machine and UTC.
+The standard Siren module took **24% less time** than Pele in the repeated-input Node test. When we bypassed validation reuse, it took **28% more time**. The optional native build beat both in each experiment. The default module is still 3.86 times the size of Pele's over gzip.
 
-| Median or file size | Pele | Siren |
+We compared Pele 1.13.0 and [Siren 00594e2](https://github.com/adewale/siren/tree/00594e2) on Linux x64, Xeon Platinum 8573C, Node 24.19.0 and Chromium 154. The [harness](https://github.com/adewale/siren/tree/c31cba5/evaluation) verifies the same Siren module digest as the [43-suite comparison](data/replay.json) and [Trident](TRIDENT.md). [Reproduction commands](../evaluation/README.md) include the optional addon, CPU profile and memory controls. All measurements ran locally.
+
+## The 522 documentation examples
+
+Each warm batch calls the public API on the entire corpus in a seeded shuffle. The isolated Node experiment starts a fresh process for each engine in each round. It verifies the 522 SVG hashes for that engine, then runs four warm-ups and seven timed batches. We report the median of six process medians. All six process orders occur once. The two emoji differences remain in this workload.
+
+| Median per batch | Pele | Siren WASM | Siren Node-API |
+| --- | ---: | ---: | ---: |
+| [Node, default options](data/performance/isolated.json) | 118.49 ms | 89.65 ms | 45.68 ms |
+| [Node, custom parser budget](data/performance/custom-limit.json) | 115.24 ms | 147.27 ms | 91.41 ms |
+| [Chromium, default options](data/performance/browser-profile.json) | 127.25 ms | 121.05 ms | — |
+| [Chromium, custom parser budget](data/performance/browser-limit.json) | 146.85 ms | 199.40 ms | — |
+
+Siren WASM won six of six Node pairs with defaults and one of six with the custom budget. The addon won all six in both experiments. Chromium measured twelve alternating rounds after three warm-ups. The default browser results split six wins each, so the lower median gives little evidence of a consistent advantage. All 522 browser draws matched exactly with Canvas measurement.
+
+In a [shared Node process](data/performance/timing.json), medians were 135.61 ms for Pele and 97.74 ms for Siren. Individual calls took 179 versus 129 µs at the median and 720 versus 499 µs at p95. These samples include per-call timing and share a heap. Use the isolated results for the main comparison.
+
+## Why the result changes
+
+* Siren uses a JS grammar to validate source and expose public models. Blood independently parses and draws. With default parser limits it reuses up to 1,024 successful validations within a budget of 262,144 UTF-16 code units. Provider changes clear them. No SVG or public model is reused. The control gives all engines `limit: 50001`. Both Node runs verify the same output hashes. This isolates the cost on a repeated corpus. It cannot predict hit rates for an editor or a stream of new inputs.
+* The [CPU profile](data/performance/profile.json) uses the 520 exact headless examples. Wall time fell from 130.80 ms for the [prior module](https://github.com/adewale/siren/tree/ca8cb60) to 82.06 ms, with improvements in 11 of 12 paired rounds. The raw Blood factory took 67.55 ms. It skips the public JS grammar and diagnostics. Rendering pre-parsed models took 70.92 ms in Siren and 66.55 ms in Pele. Siren still reconstructs built-in graphs from their retained source.
+* The Linux addon calls a Blood static library through Node-API for headless rendering. It avoids WASM compilation and the JS-to-WASM buffer transfer. It still copies strings, and compiler and allocator differences also affect timings. Custom metrics and inline callbacks use WASM. The [addon checks](../tests/addon.mjs) compare 7,915 results and exercise workers and fallback.
+* The [first browser traversal](data/performance/browser-start.json) is a separate experiment. Each of six fresh pages per engine imports the module and warms up on 30 inputs. The next three passes in source order took 530, 197 and 162 ms in Pele and 729, 179 and 138 ms in Siren. A short warm-up can substantially change the comparison.
+
+## First result and memory
+
+[Five fresh Node processes per engine](data/performance/memory.json) ran three passes over the same 520 exactly matching inputs. First result includes module import and excludes process startup. Retained values are median increases over the pre-import baseline after two forced collections. Peak RSS includes the whole process. These measures overlap.
+
+| Median | Pele | Siren embedded | Siren `/node` | Siren Node-API |
+| --- | ---: | ---: | ---: | ---: |
+| Import and first render | 50.82 ms | 100.39 ms | 69.54 ms | 30.08 ms |
+| Retained JS heap | 13.62 MiB | 7.12 MiB | 6.53 MiB | 5.86 MiB |
+| Retained RSS | 60.60 MiB | 62.70 MiB | 56.37 MiB | 28.01 MiB |
+| Peak RSS | 97.84 MiB | 96.25 MiB | 92.30 MiB | 62.00 MiB |
+
+The embedded build retained slightly more process memory despite using less JS heap. For Node servers, [load the binary directly](USAGE.md) to avoid base64 decoding and inflation. The optional Linux addon had the smallest footprint on these headless inputs. Callback-heavy applications may also load its fallback.
+
+## Delivery size
+
+| Browser build, gzip level 9 | Pele | Siren |
 | --- | ---: | ---: |
-| [Node, separate processes](data/replay/isolated.json) | 111.39 ms | 138.73 ms |
-| [Node, shared process](data/replay/timing.json) | 113.83 ms | 136.41 ms |
-| [Chromium, shared page](data/replay/browser-profile.json) | 100.70 ms | 172.30 ms |
-| [Import and first render in Node](data/replay/memory.json) | 51.72 ms | 99.81 ms |
-| [Full module, gzip level 9](data/replay/isolated.json) | 276,067 B | 1,025,647 B |
-| [Retained JS heap increase](data/replay/memory.json) | 13.62 MiB | 7.38 MiB |
-| [Peak process RSS](data/replay/memory.json) | 104.64 MiB | 98.71 MiB |
+| [Full public module](data/performance/isolated.json) | 276,067 B | 1,064,729 B |
+| [Pie only](../tests/subset.mjs) | 25,435 B | 145,126 B |
+| [Flowchart and pie](../tests/subset.mjs) | 67,308 B | 382,153 B |
 
-The first three rows time 522 warm renders through the public JS API. Each engine saw the same shuffled orders. The Node outputs differ on two emoji examples. Each fresh child verified every drawing against its own engine’s validated hash before timing. All 522 browser outputs matched with Canvas measurement. Pele won six of six isolated Node pairs and eleven of twelve Chromium rounds.
+Run `node tests/subset.mjs` to build both family selections and bundle the equivalent Pele imports. Selecting pie alone cuts Siren's transfer by 86%. It still costs more than Pele's equivalent pie import. The full Siren module grew from 1,025,647 compressed bytes as support expanded. The [standalone factory](PORTS.md) and separately compressed WASM together take 936,913 bytes and offer a smaller API. For static pages, [compile the SVG ahead of time](USAGE.md#static-pages-and-streaming) to eliminate renderer transfer.
 
-The isolated result is the median of six process medians. Each process did a verification pass, four warm-ups and seven measured batches. Chromium used three warm-ups and twelve measured rounds. The shared Node benchmark also times individual calls. Keep comparisons within each row.
+The machine-specific addon is local only. Link-time section removal and stripping cut its shared object from 5,255,128 to 4,209,016 bytes. Its wrapper and fallback binary add 375,244 and 2,366,932 bytes on disk. Excluding them would understate deployment size.
 
-The memory experiment uses five fresh processes per engine and three passes over the 520 examples with identical output. It excludes `mindmap-12` and `treeview-11`. First render includes import and excludes Node startup. Siren retained less JS heap. Its WASM memory and other external allocations also contribute to the process footprint. Its compressed module was 3.72 times the size of Pele’s. For static sites [ship the SVG alone](USAGE.md#static-pages-and-streaming).
-
-## Earlier measurements
-
-These measurements refer to the revisions named below. For the expanded suites and current limitations see [verification](verification.md).
-
-[Siren 9134a70](https://github.com/adewale/siren/tree/9134a70) used less JavaScript heap than Pele 1.13.0, but its compressed module was 3.34× as large and its peak process memory was slightly higher. Pele was faster in every paired Chromium round. Node results depended on how the benchmarks ran.
-
-## Rendering time and footprint
-
-We measured the public JavaScript APIs on Linux x64 (Xeon Platinum 8573C) with Node 24.19.0 and Chromium 154. Each warm batch rendered the same 522 documentation examples in a shuffled order. Times are medians unless marked p95. The first render includes module import and excludes Node startup.
-
-| Measurement | Pele 1.13.0 | Siren |
-| --- | ---: | ---: |
-| [Node, first render](data/matched/memory.json) | 50.75 ms | 101.16 ms |
-| [Node, warm batch in separate processes](data/benchmark-review.json) | 113.41 ms | 137.17 ms |
-| [Node, warm batch in one shared process](data/matched/timing.json) | 155.91 ms | 146.21 ms |
-| [Node, single call in the shared process](data/matched/timing.json) | 199 µs | 216 µs |
-| [Node, single call p95 in the shared process](data/matched/timing.json) | 903 µs | 696 µs |
-| [Chromium, warm batch](data/matched/browser-profile.json) | 108.15 ms | 201.50 ms |
-| [Trident DaveBench, SVG export of 1,342 inputs](data/matched/trident-time.json) | 897.0 ms | 1,075.4 ms |
-| [Full JS module, gzip level 9](data/matched/timing.json) | 276,067 B | 922,038 B |
-| [Retained JS heap increase](data/matched/memory.json) | 13.66 MiB | 7.20 MiB |
-| [Peak Node process RSS](data/matched/memory.json) | 93.66 MiB | 95.69 MiB |
-
-That Siren revision was faster in 6 of 10 shared-process rounds, which timed individual calls as well as batches. Pele was faster in all six pairs when each engine ran in a fresh process and we timed only whole batches. For that experiment, we took the median of seven batches after four warm-ups in each process, then the median across processes.
-
-DaveBench measured three complete passes per engine. Both engines completed 1,306 SVGs per pass and failed on the same 36 inputs.
-
-Siren’s full module includes WebAssembly. Its memory use extends beyond the JS heap. For [static pages](USAGE.md#static-pages-and-streaming), precompile the SVG to avoid shipping a renderer.
-
-## Compatibility and visual results
-
-In the [subsequent issue-fix comparison](UPSTREAM-ISSUES.md#verification), both engines accepted and rejected the same inputs across all 31 suites. Of 64,782 comparisons, 64,091 matched and 691 changed SVG layout or paint. The [full report](data/issue-fixes.json) keeps these differences visible.
-
-Before the open-issue fixes, the [31 pinned suites](data/matched/compatibility.json) recorded 44,652 byte-identical SVGs and 20,130 matching rejections across 10,577 distinct source texts. Chromium produced identical pixels for [522 documentation pairs](data/matched/visual.json) and [126 Trident drawing pairs](data/matched/drawing-visual.json). Both engines rejected the remaining Trident drawing.
-
-The [follow-up review](data/benchmark-review.json) found differences outside those suites on that earlier build. Counts below are per interface. The same failure can occur on several interfaces.
-
-| Additional inputs | Public JS disagreements | CLI, WASI or raw WASM disagreements |
-| --- | ---: | ---: |
-| 2,125 distinct sources from Pele’s own tests | 146 | 158 |
-| Generated edits 6,001–12,000, seed `424242` | 77 | 111 |
-
-On the original benchmark build, Siren rejected 76 of the 1,512 additional upstream inputs Pele rendered and drew 40 differently. The [first replay after those fixes](UPSTREAM-ISSUES.md#verification) reduced those counts to 70 and 37. The JS package shares Pele’s grammar, and its tests compare detailed errors. The CLI, WASI and raw factory use independent Blood parsers. Their tests compare SVG output or rejection.
-
-On [Trident Mermaid Fidelity](data/benchmark-review.json), both engines passed 3,287 of 3,496 scored callbacks. The [official scoring step](https://github.com/adewale/trident/blob/48e9604/results/release/README.md#L124-L125) excluded 1,348 of the 4,844 callbacks in the initial report. Each engine had 85 failures, 120 unsupported cases and 4 blocked by Trident.
-
-## Other Pele ports
-
-Pele rendered 5,634 of [5,790 inputs](data/matched/ports.json). The table covers those 5,634 successful renders. Styling and serialization affect byte equality, so use the [gallery](ports.html) to judge appearance.
-
-| Port | Rendered out of 5,634 | Byte-identical SVGs |
-| --- | ---: | ---: |
-| Siren | 5,634 | 5,634 |
-| Ondine 0.0.3 | 5,634 | 0 |
-| pele-go | 5,634 | 5,276 |
-| pele_dart | 5,626 | 5,622 |
-| pele-rs | 2,729 | 0 |
-
-Ondine uses its own visual style, Go targets Pele 1.10.0, Dart ran in CSS variable mode and Rust supports eight families. See the [six-engine comparison](PORTS.md) for versions and examples.
+[Earlier benchmark reports](https://github.com/adewale/siren/blob/ca8cb60/docs/BENCHMARKS.md) use different revisions and runs. [Trident results](TRIDENT.md) measure a separate 1,342-input workload.
