@@ -62,5 +62,9 @@ export interface Siren {
   supports(text: string): boolean
   render(text: string, options?: RenderOptions): RenderResult
 }
-export function createSiren(bytes: WebAssembly.Module | BufferSource): Siren
-export function loadSiren(response: Response | PromiseLike<Response>): Promise<Siren>
+// Node exposes fetch and WebAssembly at runtime. Depending on the type
+// library, either global may be absent from TypeScript's environment.
+type CompiledModule = typeof globalThis extends { WebAssembly: { Module: { prototype: infer T } } } ? T : never
+type FetchResponse = typeof globalThis extends { Response: { prototype: infer T } } ? T : never
+export function createSiren(bytes: CompiledModule | ArrayBuffer | ArrayBufferView): Siren
+export function loadSiren(response: FetchResponse | PromiseLike<FetchResponse>): Promise<Siren>
