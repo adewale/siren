@@ -160,6 +160,14 @@ priv fn flow_scene_svg(g:FlowGraph) -> Option<str> {
 
 priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
     let .Some(s)=flow_scene(g) else { return .None }
+    let .Some((w,h))=flow_place_scene(g,mut s) else { return .None }
+    let frame=flow_frame(g,s,w,h)
+    flow_position_scene(mut s,frame)
+    flow_backgrounds(g,mut s)
+    flow_emit_scene(g,s,frame)
+}
+
+priv fn flow_place_scene(g:FlowGraph,mut s:FlowScene) -> Option<(f64,f64)> {
     let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
     let opt=LayerOptions { node_sep:g.node_gap,rank_sep:g.rank_gap,tracks:g.curve.starts_with("step"),straight:g.curve=="linear" }
     if !g.swim && !g.agent {
@@ -184,7 +192,14 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
         } else { flow_ancestor_links(mut s) }
     }
     flow_protect_turns(mut s)
-    flow_backgrounds(g,mut s)
+    .Some((w,h))
+}
+
+priv struct FlowFrame { width:u64,height:u64,ox:f64,oy:f64,title:FlowLabel }
+
+priv fn flow_frame(g:FlowGraph,s:FlowScene,base_w:f64,base_h:f64) -> FlowFrame {
+    let w=base_w
+    let h=base_h
     let trim=if g.swim || g.agent || !s.bands.is_empty() { 0.0 } else { flow_loop_top(s) }
     // Self-loops and links to an enclosing frame get their final label
     // centers after ranking. A wide or tall caption can exceed both sides.
@@ -223,10 +238,12 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
     let oy=g.pad+room-trim
     let width=(inner+2.0*g.pad).ceil().to_u64()
     let height=(h-trim+room+2.0*g.pad).ceil().to_u64()
-    let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
-    let nodes=std.text.with_capacity(s.nodes.len()*230)
-    let titles=""
-    let clusters=""
+    FlowFrame {width,height,ox,oy,title:move title}
+}
+
+priv fn flow_position_scene(mut s:FlowScene,frame:FlowFrame) {
+    let ox=frame.ox
+    let oy=frame.oy
     for edge in mut s.edges {
         for k in 0..edge.route.len()/3 { edge.route[3*k]+=ox; edge.route[3*k+1]+=oy }
         edge.label_x+=ox
@@ -240,6 +257,20 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
         if s.nodes[i].is_group {
             s.boxes[i].width=s.nodes[i].w
             s.boxes[i].height=s.nodes[i].h
+        }
+    }
+}
+
+priv fn flow_emit_scene(g:FlowGraph,s:FlowScene,frame:FlowFrame) -> Option<str> {
+    let title=frame.title
+    let width=frame.width
+    let height=frame.height
+    let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+    let nodes=std.text.with_capacity(s.nodes.len()*230)
+    let titles=""
+    let clusters=""
+    for i in 0..s.nodes.len() {
+        if s.nodes[i].is_group {
             if g.swim && s.nodes[i].parent==std.u64.MAX {
                 clusters.push(swim_lane_svg(g.groups[s.order[i]],s.nodes[i],g.horizontal,g.font_size))
                 continue
