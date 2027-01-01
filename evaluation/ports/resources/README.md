@@ -4,7 +4,7 @@ This experiment times synchronous conversion of Mermaid source into a complete h
 
 ## Build
 
-Use a clean checkout with Blood 0.0.29 and the same Linux x64 toolchains as the [port study](../README.md). Use Node 24.19.0, Python 3.12 and a C compiler. Keep the runtime files from the verified build and run `npm run build:addon`. The driver checks the pinned Siren, Node-API, Pele, Bezel, Ondine, Nimaki and MoonBit assets. For a new pin, regenerate and review the corresponding reports first.
+To reproduce the historical 27-build panel, check out [0711abf](https://github.com/adewale/siren/tree/0711abf) with Blood 0.0.29 and the same Linux x64 toolchains as the [port study](../README.md). Use Node 24.19.0, Python 3.12 and a C compiler. Keep the runtime files from the verified build and run `npm run build:addon`. The driver checks the pinned Siren, Node-API, Pele, Bezel, Ondine, Nimaki and MoonBit assets. For a new pin, regenerate and review the corresponding reports first.
 
 1. Run the [seven-engine comparison including Bezel](../README.md) with `P` as the Ondine npm directory and `BEZEL` the adapter file. `PELE` points at the reference checkout. Leave the reports in `dist/ports`.
 2. Run the [two released artifacts](../portable.md) and [additional Rust libraries](../extra-README.md). Set `artifacts` and `rust_scratch` to the respective directories containing their observations.

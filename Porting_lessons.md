@@ -165,7 +165,7 @@ Before splitting a project among agents, write three things next to each goal.
 
 | Record | Example |
 | --- | --- |
-| User operation | Start a new Node process, import the portable module and return the first SVG. |
+| User operation | In a fresh Node process, time module import through the first SVG. Measure process launch separately. |
 | Success condition | Complete the same work in under 49.3 ms with the expected drawing. |
 | Evidence that can change the decision | Fresh processes, a pinned input, the delivered artifact hash, the observed distribution and an interleaved control. |
 
@@ -190,3 +190,15 @@ For command-line tools, exercise two writers racing for a new path. Checking whe
 Look for repeated state transitions as well as copied lines. In two Siren layout passes, the caller had already settled the order of the vertices. Each then copied both neighbor lists, sorted them and put them back. One shared operation could take ownership of a list, skip lists shorter than two elements and preserve ties. A property checks both incoming and outgoing lists. In two grammars the accepted direction tokens differ, so we shared only the assignment to the active group and kept validation local.
 
 Run a [small exact-block scan](tools/duplicates.mjs) as a lead generator. Check whether the two copies should always change together, whether one is a generated artifact, and whether they are meant to check each other. Sharing code between a renderer and its independent observer can erase the only test that would have caught a mistake. A zero count says nothing about near-duplicates, common algorithms written differently or redundant work at runtime.
+
+## 14. Upgrade a compiler with two controls
+
+Keep a checkout on the old compiler as well as a checkout of the previous release. Build the new source with both compilers. Run the reviewed suite and the unfiltered comparison in separate trees. The first pair tells you whether changing compilers changed behavior. The second comparison catches a regression that both compilers would faithfully reproduce. Pin the compiler archive, bundled notices, system compiler and linker. Check the requirements for other architectures even when the build host stays the same.
+
+Compare the archive, executable, portable module and observation hashes separately. For example, changing a CLI flag can change an npm archive without changing the renderer that a browser benchmark measures. Give a result the identity of what actually ran. A compiler update can leave an executable identical and still change what callers need to build it.
+
+## 15. Borrow the decision before borrowing the implementation
+
+Read an independent implementation in the target language. Ask what it can decide earlier. [Blood’s Mermaid package](https://github.com/anomalyco/blood/tree/v0.0.30/pkg/mermaid) can compare layout widths before painting. A port that tries several orientations and wrapping widths by generating full SVGs pays for rejected drawings. Count how often the choice occurs, test the tie order and error fallback, then measure that subset as well as the default workload. A useful idea for constrained widths might do nothing for a benchmark without width constraints.
+
+Look for a shared limit on intermediate work. One capped graph per recursive call can still allocate many times the intended budget. Charge dummy vertices and routing probes before allocation, share the balance across nested calls, and test both exhaustion and recovery. Keep the last complete drawing when the contract allows fallback. Copying another renderer’s numerical limits could reject inputs your own public API promises to handle.

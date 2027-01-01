@@ -49,7 +49,7 @@ The [change inventory](../evaluation/review-changes.mjs) is specific to this mig
 
 The clean build at [7763941](https://github.com/adewale/siren/tree/7763941) passed all 590 native tests. The separate 64-seed run exercised 524 properties. The 66 unseeded tests run with the normal command.
 
-Blood 0.0.29 reported zero errors and zero warnings. The [local gate](../tools/check.sh) rejects warnings even if the compiler exits successfully. It leaves 61 lower-severity suggestions visible. Forty suggest making copies implicit, 16 offer alternative loop syntax, one identifies a shadowed size variable, and four concern storage or dictionary lookups. The candidate preserves existing ownership and growth behavior. These include two per-branch vectors in [railroad layout](../src/diagrams/railroad_render.blood), growing [block gaps](../src/diagrams/block_labels.blood) and a second [use-case lookup](../src/diagrams/usecase_symbols.blood). They have no measured performance claim.
+At that revision, Blood 0.0.29 reported zero errors and zero warnings. The [local gate](../tools/check.sh) rejects warnings even if the compiler exits successfully. The compiler also reported 61 lower-severity suggestions. Forty suggest making copies implicit, 16 offer alternative loop syntax, one identifies a shadowed size variable, and four concern storage or dictionary lookups. The candidate preserves existing ownership and growth behavior. These include two per-branch vectors in [railroad layout](../src/diagrams/railroad_render.blood), growing [block gaps](../src/diagrams/block_labels.blood) and a second [use-case lookup](../src/diagrams/usecase_symbols.blood). They have no measured performance claim.
 
 ### What happened to the 137 disagreements
 
