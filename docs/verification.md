@@ -17,7 +17,7 @@ The [43-suite report](data/replay.json) covers **113,532 comparisons** through s
 | Raw WASM | 19,915 | 11,246 | 8,425 | 244 |
 | WASI | 19,915 | 11,246 | 8,425 | 244 |
 
-The [candidate review](data/review-summary.json) compares 0711abf to b00c499. We inspected 208 changed observations for 35 records across 31 distinct source hashes. Eighteen observations were already divergent architecture drawings. The other 190 introduce deliberate differences. No decision, detection, link, public error, source location or other returned field changed outside SVG and dimensions. The independent checks cover each change.
+The [candidate review](data/review-summary.json) compares 0711abf to b00c499. We inspected 208 changed observations for 35 records across 31 distinct source hashes. Eighteen observations were already divergent architecture drawings. The other 190 introduce deliberate differences. No decision, detection, link, public error, source location or other returned field changed outside SVG and dimensions. Every changed record has a geometry check in Node. Chromium also checks [nine distinct browser layouts](../tests/canvas-geometry.mjs) and every changed Sankey SVG directly.
 
 | Records | Reason | Independent checks |
 | ---: | --- | --- |

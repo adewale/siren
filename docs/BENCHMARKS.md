@@ -20,7 +20,7 @@ Each observation starts a new Chromium page and downloads the actual Brotli-comp
 | Ondine | 501.8 | 64.9 | 82.3 | 106.2 | 619.9 | 189.0 | 87.7 | 162.4 | 173.5 |
 <!-- /browser-network -->
 
-The portable module transferred **917,655 bytes** including HTTP overhead in every sample, compared with a 917,355-byte compressed body. Streaming reduced the body by about 8%. The median first SVG was within 1 ms of the single-file build. Against b00c499 the new portable body grew by 14,477 bytes and its first result took 20.7 ms longer. Five measurements per profile are too few to attribute the latency change to a particular commit.
+Chromium reported **917,655 bytes** via `transferSize`. The compressed body measured 917,355 bytes. The remaining 300 bytes are the [standard header estimate](https://www.w3.org/TR/resource-timing-2/#dom-performanceresourcetiming-transfersize) for one response. Streaming reduced the body by about 8%. The median first SVG was within 1 ms of the single-file build. Against b00c499 the new portable body grew by 14,477 bytes and its first result took 20.7 ms longer. Five measurements per profile are too few to attribute the latency change to a particular commit.
 
 On the first batch Siren and Pele were within 2 ms of each other. The [raw observations](data/performance/first-visit.json) show the repeat batch favors Siren. Ondine was quicker across these workloads. The distinct batch retained 644 successes and 18 rejections. The checks compare the actual failed indices with the reference, require complete SVG and consume dimensions, links and lengths. These totals cannot establish per-source byte equality across engines.
 
