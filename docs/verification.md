@@ -21,6 +21,8 @@ We built [bd85769](https://github.com/adewale/siren/tree/bd85769) with Blood 0.0
 
 Blood 0.0.30 passed 602 native tests and emitted 60 lint suggestions, with zero warnings and zero errors. All [45 bounded models](data/model-checks.json) produced the expected results across 42,820 states and each deliberate fault yielded a counterexample. The normal option sweep still reports 50 differences in 4,698 probes.
 
+The separate 64-seed run passed all 536 seeded native tests. The other 66 run in the normal suite. A clean [a487480](https://github.com/adewale/siren/tree/a487480) passed the full plan check after fixing a [moving-clock comparison](../tests/models.mjs) in the test harness. A live Gantt marker moved by 0.01 pixels between two valid renders. The regression now pins one instant for equality and separately verifies that the marker advances and returns with the clock. No reference SVG or exception list was changed.
+
 ### What makes strict comparison fail
 
 The [breakdown](data/differences.json) groups each differing observation by the corresponding Chromium drawing, with a separate category when Chromium agrees. The [replay checker](../evaluation/compare-replays.mjs) recomputes both columns. Each interface counts separately. **232 distinct inputs** explain all 1,256 differences.

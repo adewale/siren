@@ -188,6 +188,10 @@ for(const side of [stuck.siren,stuck.pele]){
   assert.equal(side.replay.topology,'unassessed');
 }
 
+const installed=campaign('access-compatibility');
+for(const key of ['diagnostics','checks','versions','corpus','groups'])assert.deepEqual(installed[key],access[key]);
+assert.deepEqual(Object.keys(installed.files).filter(k=>installed.files[k]!==access.files[k]),['js/compile.mjs']);
+assert.ok(readFileSync('docs/PREVIEW.md','utf8').includes(installed.tarball));
 const fidelity=campaign('fidelity-raw');
 assert.equal(fidelity.candidate.archiveSha256,access.tarball);
 assert.equal(fidelity.candidate.moduleSha256,replay.moduleHash);

@@ -2,6 +2,10 @@
 
 Siren is a working development build. **It is not ready to publish as 0.0.1.** A preview can explicitly support the reviewed subset and list known differences. A claim of complete Pele parity would be inaccurate. Neither a release nor a public npm install currently follows from running the tests.
 
+## What we tested
+
+The [installed package check](data/performance/current/access-compatibility.json) at [a487480](https://github.com/adewale/siren/tree/a487480) reproduced the same runtime outcomes as the timed archive. Two local packs produced the same 76-file tarball, named adewale-siren-0.1.0-dev.0.tgz. Its SHA-256 was f495fe88c26de1aab905af215146f69e41c2917290e30c49b1a61806e505f3d3. The README and CLI source were the only two files whose contents differed from the [Trident archive](PERFORMANCE.md#trident). Both contained the same renderer. Neither is a 0.0.1 release.
+
 ## Where it would go
 
 * The proposed JS library and the `siren` and `siren-compile` commands would ship together as `@adewale/siren@0.0.1` on the public npm registry, initially with the `next` tag. The proposed name returned no public listing during this review. Verify scope ownership, previous private versions, access and publishing rights.
