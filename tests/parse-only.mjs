@@ -8,7 +8,9 @@ const result=await build({
   stdin:{contents:"export {parse,registered,register,supports,detectType} from '@adewale/siren'",resolveDir:process.cwd()},
   write:false,bundle:true,treeShaking:true,minify:true,format:'esm',target:'es2022',platform:'browser',
 })
+import {gzipSync} from 'node:zlib'
 const code=result.outputFiles[0].text
+assert.ok(gzipSync(code,{level:9}).length<=125*1024,'Parser exceeds 125 KiB gzip')
 assert.doesNotMatch(code,/WebAssembly\.Module|[A-Za-z0-9+/=]{10000,}/)
 const parser=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))
 assert.ok(parser.supports('sequenceDiagram\nA->>B: Hi'))
