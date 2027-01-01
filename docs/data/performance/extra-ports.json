@@ -1,0 +1,343 @@
+{
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "now": 1768478400000,
+  "referenceRowsSha256": "d094cae12ccc84301d3695a87df83bb98fe90656cf2d04c08c59d6bf135c6b63",
+  "results": {
+    "Nimaki": {
+      "binarySha256": "15d4889f1ceeeb851100da73e243926d95a15c00e3a04cd6a3492f38d0d44b76",
+      "rowsSha256": "1c6c43273485aece700ca389cb88dfa89915c318cab5f0ebb6da3f60f1dddc2f",
+      "suites": {
+        "documents": {
+          "total": 522,
+          "drawn": 522,
+          "exactSvg": 522,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 0,
+          "sameErrorCode": 0,
+          "faults": 0
+        },
+        "drawing": {
+          "total": 127,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 1,
+          "sameErrorCode": 1,
+          "faults": 0
+        },
+        "trident": {
+          "total": 1342,
+          "drawn": 1306,
+          "exactSvg": 1306,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 36,
+          "sameErrorCode": 36,
+          "faults": 0
+        },
+        "mermaid13": {
+          "total": 3799,
+          "drawn": 3680,
+          "exactSvg": 3679,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 119,
+          "sameErrorCode": 119,
+          "faults": 0
+        }
+      },
+      "total": {
+        "total": 5790,
+        "drawn": 5634,
+        "exactSvg": 5633,
+        "onlyCandidate": 0,
+        "onlyPele": 0,
+        "bothRejected": 156,
+        "sameErrorCode": 156,
+        "faults": 0
+      }
+    },
+    "MoonBit": {
+      "binarySha256": "4c574ec0cf068db066b8e9b54dc3d8ffac722189654dbb6e43a117a590835974",
+      "rowsSha256": "16607912dcfcbdc7eff0d22dc7888f576e9a6444e5d1f8f9eb8c36833a3e5602",
+      "suites": {
+        "documents": {
+          "total": 522,
+          "drawn": 522,
+          "exactSvg": 522,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 0,
+          "sameErrorCode": 0,
+          "faults": 0
+        },
+        "drawing": {
+          "total": 127,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 1,
+          "sameErrorCode": 1,
+          "faults": 0
+        },
+        "trident": {
+          "total": 1342,
+          "drawn": 1306,
+          "exactSvg": 1306,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 36,
+          "sameErrorCode": 36,
+          "faults": 0
+        },
+        "mermaid13": {
+          "total": 3799,
+          "drawn": 3680,
+          "exactSvg": 3680,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 119,
+          "sameErrorCode": 119,
+          "faults": 0
+        }
+      },
+      "total": {
+        "total": 5790,
+        "drawn": 5634,
+        "exactSvg": 5634,
+        "onlyCandidate": 0,
+        "onlyPele": 0,
+        "bothRejected": 156,
+        "sameErrorCode": 156,
+        "faults": 0
+      }
+    },
+    "Pelers": {
+      "binarySha256": "61a8b36a6fe247d6fff94e65b33b8d321ac4fbb39df84cd0d835ffdefeb8a8cf",
+      "rowsSha256": "4e0583050889815e3a583521ccbf524c8511279025b28e0fb22537918f047a56",
+      "suites": {
+        "documents": {
+          "total": 522,
+          "drawn": 522,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 0,
+          "sameErrorCode": 0,
+          "faults": 0
+        },
+        "drawing": {
+          "total": 127,
+          "drawn": 126,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 1,
+          "sameErrorCode": 1,
+          "faults": 0
+        },
+        "trident": {
+          "total": 1342,
+          "drawn": 1306,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 36,
+          "sameErrorCode": 36,
+          "faults": 0
+        },
+        "mermaid13": {
+          "total": 3799,
+          "drawn": 3680,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 119,
+          "sameErrorCode": 119,
+          "faults": 0
+        }
+      },
+      "total": {
+        "total": 5790,
+        "drawn": 5634,
+        "exactSvg": 0,
+        "onlyCandidate": 0,
+        "onlyPele": 0,
+        "bothRejected": 156,
+        "sameErrorCode": 156,
+        "faults": 0
+      }
+    },
+    "Hexuria": {
+      "binarySha256": "d01ea40f1fc00b2e0256212fa20e7ad4e82f1d00588bc4ef9217dbc1ed271cc7",
+      "rowsSha256": "2226e038cefad70b3d10e77ef8cb1e6fef3fab21a3ecc5196dcd15818f386f5d",
+      "suites": {
+        "documents": {
+          "total": 522,
+          "drawn": 522,
+          "exactSvg": 516,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 0,
+          "sameErrorCode": 0,
+          "faults": 0
+        },
+        "drawing": {
+          "total": 127,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 1,
+          "sameErrorCode": 1,
+          "faults": 0
+        },
+        "trident": {
+          "total": 1342,
+          "drawn": 1306,
+          "exactSvg": 1294,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 36,
+          "sameErrorCode": 36,
+          "faults": 0
+        },
+        "mermaid13": {
+          "total": 3799,
+          "drawn": 3677,
+          "exactSvg": 3628,
+          "onlyCandidate": 0,
+          "onlyPele": 3,
+          "bothRejected": 119,
+          "sameErrorCode": 119,
+          "faults": 0
+        }
+      },
+      "total": {
+        "total": 5790,
+        "drawn": 5631,
+        "exactSvg": 5564,
+        "onlyCandidate": 0,
+        "onlyPele": 3,
+        "bothRejected": 156,
+        "sameErrorCode": 156,
+        "faults": 0
+      }
+    },
+    "PelagoRaw": {
+      "binarySha256": "a270023ad6d86541b55f2febbe68db3db63da9a1a91367e185925fc76c88b313",
+      "rowsSha256": "8b7805f23bbc0dfb82d27745476aec2022a644692bd4ef4e14f088d38acffe26",
+      "suites": {
+        "documents": {
+          "total": 522,
+          "drawn": 521,
+          "exactSvg": 521,
+          "onlyCandidate": 0,
+          "onlyPele": 1,
+          "bothRejected": 0,
+          "sameErrorCode": 0,
+          "faults": 0
+        },
+        "drawing": {
+          "total": 127,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 1,
+          "sameErrorCode": 1,
+          "faults": 0
+        },
+        "trident": {
+          "total": 1342,
+          "drawn": 1304,
+          "exactSvg": 1304,
+          "onlyCandidate": 0,
+          "onlyPele": 2,
+          "bothRejected": 36,
+          "sameErrorCode": 36,
+          "faults": 0
+        },
+        "mermaid13": {
+          "total": 3799,
+          "drawn": 3307,
+          "exactSvg": 3304,
+          "onlyCandidate": 0,
+          "onlyPele": 373,
+          "bothRejected": 119,
+          "sameErrorCode": 119,
+          "faults": 0
+        }
+      },
+      "total": {
+        "total": 5790,
+        "drawn": 5258,
+        "exactSvg": 5255,
+        "onlyCandidate": 0,
+        "onlyPele": 376,
+        "bothRejected": 156,
+        "sameErrorCode": 156,
+        "faults": 0
+      }
+    },
+    "PelagoStatic": {
+      "binarySha256": "a270023ad6d86541b55f2febbe68db3db63da9a1a91367e185925fc76c88b313",
+      "rowsSha256": "8cea24089e315ab8dc5d014e827b4a85ad7e7bea14d6cf2fd0ef2f46b2700f12",
+      "suites": {
+        "documents": {
+          "total": 522,
+          "drawn": 521,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 1,
+          "bothRejected": 0,
+          "sameErrorCode": 0,
+          "faults": 0
+        },
+        "drawing": {
+          "total": 127,
+          "drawn": 126,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0,
+          "bothRejected": 1,
+          "sameErrorCode": 1,
+          "faults": 0
+        },
+        "trident": {
+          "total": 1342,
+          "drawn": 1304,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 2,
+          "bothRejected": 36,
+          "sameErrorCode": 36,
+          "faults": 0
+        },
+        "mermaid13": {
+          "total": 3799,
+          "drawn": 3307,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 373,
+          "bothRejected": 119,
+          "sameErrorCode": 119,
+          "faults": 0
+        }
+      },
+      "total": {
+        "total": 5790,
+        "drawn": 5258,
+        "exactSvg": 0,
+        "onlyCandidate": 0,
+        "onlyPele": 376,
+        "bothRejected": 156,
+        "sameErrorCode": 156,
+        "faults": 0
+      }
+    }
+  }
+}

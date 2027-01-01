@@ -80,8 +80,9 @@ Inspect `dist/compatibility.json` and the per-case files under its run directory
 
 Benchmark equivalent public calls with the same errors, input order, warm-up, output validation and timing boundary. Alternate engine order and isolate processes. Record cold startup, warm batches, compressed bytes, heap and process memory separately. Our [shared-process and isolated Node comparisons](docs/BENCHMARKS.md) reversed the apparent winner. Publish both results, the tested revision, the remaining gaps and the exact commands.
 
-### Three controls worth keeping
+### Controls worth keeping
 
+* **Test the host before blaming the port.** A bare JS sandbox omitted `URL`. Nimaki dropped links from six diagrams. Supplying the standard constructor made all six agree with Pele. Pin the clock, font backend, URL handling and text codecs alongside the binary. [Host setup](evaluation/ports/portable.mjs)
 * **Mutate the parsed object.** Unmodified swimlane models matched all 13 examples even though Siren silently discarded 51 node, edge, title and direction changes. Edit one field, require the reference to react, compare the drawing, then undo the edit. [Keep this test separate from the source corpus.](tests/models.mjs)
 * **Check the thing a reader sees.** Six renderers overprinted eight retry captions in [one diagram](docs/PORTS.md#visual-review). Count the rectangles, measure their intersections, verify each label's edge and check the arrowheads. A majority of ports can inherit the same defect.
 * **Count repeated inputs.** A 1,342-item benchmark contained 662 unique sources. Measure the original order, then a forced redraw and a pass over unique sources. Keep all three results. A faster editor preview says little about the first visit to an unfamiliar document.

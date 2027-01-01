@@ -102,3 +102,7 @@ node evaluation/trident-ports.mjs "$R/pele" "$R/siren" "$R/ondine" "$R/bezel" "$
 ```
 
 The final argument selects Trident’s own ranking function after a source digest check. Omit it to report raw times without ranks. Inspect `dist/trident-ports.json`. Drawing Correctness checks visible labels and syntax leakage on 127 cases. DaveBench measures three repeats of 1,342 documentation occurrences, including failed calls. Four occurrences were rejected by the reference. Check `failureDifferences` and completion counts before comparing median times. Each report describes its recorded build and host. A fresh run does not update previously published measurements.
+
+## Five additional ports
+
+Run [Nimaki and MoonBit](portable.md) and the [Rust readers](extra-README.md) after generating the four Siren reports. From the Siren root, run `node evaluation/ports/combine.mjs "$artifacts" "$rust_scratch"` with the two output directories. This verifies the ID, source hash and Pele observation on every row and recomputes the [published totals](../../docs/data/performance/extra-ports.json). Compare the row hashes for reproducibility. Native executable hashes may vary with build paths.

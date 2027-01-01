@@ -1,10 +1,10 @@
 # Lessons from five more Pele ports
 
-These are source reviews. We did not run these ports in the [cross-port comparison](PORTS.md). The links pin the code reviewed. Coverage claims belong to each project.
+The links below pin the code reviewed. The [comparison](PORTS.md) uses the same three Rust revisions and the earlier [Nimaki and MoonBit releases](../evaluation/ports/portable.md). Coverage claims belong to each project.
 
 ## Reduce temporary strings first
 
-[Pelers](https://github.com/farhnkrnapratma/pelers/blob/db628846f798c4c71b328621cc2a5ba03f500848/docs/05-differences-from-pele.md#L1-L7) targets Pele 1.13.0 and reports 33 diagram types with documented naming and output differences. Its [SVG writer](https://github.com/farhnkrnapratma/pelers/blob/db628846f798c4c71b328621cc2a5ba03f500848/src/svg/builder.rs#L45-L60) borrows unchanged text and [formats common numbers](https://github.com/farhnkrnapratma/pelers/blob/db628846f798c4c71b328621cc2a5ba03f500848/src/svg/builder.rs#L67-L142) in a fixed buffer. Siren’s [escape function](../src/svg/builder.blood) already scans for plain text but copies it. Try appending text and coordinates directly to the destination in [flowchart paths](../src/diagrams/flow_route.blood). Check exact SVG bytes, including negative rounding ties, then compare peak memory and render time separately in native Blood and WebAssembly.
+[Pelers](https://github.com/farhnkrnapratma/pelers/blob/db628846f798c4c71b328621cc2a5ba03f500848/docs/05-differences-from-pele.md#L1-L7) targets Pele 1.13.0 and reports 33 diagram types with documented naming and output differences. Its [SVG writer](https://github.com/farhnkrnapratma/pelers/blob/db628846f798c4c71b328621cc2a5ba03f500848/src/svg/builder.rs#L45-L60) borrows unchanged text and [formats common numbers](https://github.com/farhnkrnapratma/pelers/blob/db628846f798c4c71b328621cc2a5ba03f500848/src/svg/builder.rs#L67-L142) in a fixed buffer. Siren now appends text and coordinates to the destination in [flowchart paths](../src/diagrams/flow_route.blood). The [writer tests](../src/svg/builder_tests.blood) check exact bytes. We measured [memory and render time](BENCHMARKS.md) separately.
 
 ## Check the comparison itself
 
