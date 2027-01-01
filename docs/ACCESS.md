@@ -102,7 +102,7 @@ Use `parse` and `render` from the same module instance. Each registry owns its m
 
 ## Reproduce the runtime checks
 
-`npm pack` rebuilds the web bundle before packaging. `npm pack --ignore-scripts` skips that step, so run it only after an explicit build. To check the exact bytes you plan to share, set `SIREN_TARBALL` to the archive path. Both checks below require a byte-for-byte match with the current checkout before installing. Neither publishes the archive.
+`npm pack` rebuilds the web bundle before packaging. `npm pack --ignore-scripts` skips that step, so run it only after an explicit build. To check the exact bytes you plan to share, set `SIREN_TARBALL` to the archive path. Both checks below require a byte-for-byte match with a new pack of the current build outputs before installing. Use a clean build to establish that those outputs reflect the source. Neither publishes the archive.
 
 ```sh
 export SIREN_TARBALL="$PWD/$(npm pack --ignore-scripts --silent)"
