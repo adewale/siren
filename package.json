@@ -17,13 +17,13 @@
     "build": "blood build siren.main -o siren",
     "wasm": "mkdir -p dist && blood build siren.wasi.main --target wasm32-wasip1 -o dist/siren.wasm && node tests/wasm.mjs",
     "test": "npm run verify:fixes",
-    "corpus": "node tests/corpus.mjs",
+    "corpus": "TZ=UTC node tests/corpus.mjs",
     "upstream": "bash tools/upstream.sh",
     "build:addon": "node tools/addon.mjs",
     "build:speed": "node tools/subset.mjs --speed",
     "build:subset": "node tools/subset.mjs",
     "build:web": "mkdir -p dist && node tools/web-target.mjs && node tools/model-binding.mjs && node tools/embed.mjs",
-    "web": "npm run build:web && node tests/web.mjs && node tests/fonts.mjs && node tests/repeat.mjs && node tests/public-source.mjs && node tests/lexer-tables.mjs && node tests/features.mjs && node tests/host-parity.mjs && node tests/edited-models.mjs && node tests/local-dates.mjs && node tests/raised-limits.mjs && node tests/painted-flow.mjs && node tests/model-capabilities.mjs && node tests/layout-geometry.mjs && node tests/route-clearance.mjs && node evaluation/readme.mjs && node tests/models.mjs && node tests/delivery.mjs && node tests/browser-delivery.mjs && node tests/text-labels.mjs && node tests/contrast.mjs",
+    "web": "export TZ=UTC && npm run build:web && node tests/web.mjs && node tests/fonts.mjs && node tests/repeat.mjs && node tests/public-source.mjs && node tests/lexer-tables.mjs && node tests/features.mjs && node tests/host-parity.mjs && node tests/property-boundaries.mjs && node tests/edited-models.mjs && node tests/local-dates.mjs && node tests/raised-limits.mjs && node tests/painted-flow.mjs && node tests/model-capabilities.mjs && node tests/layout-geometry.mjs && node tests/route-clearance.mjs && node evaluation/readme.mjs && node tests/models.mjs && node tests/delivery.mjs && node tests/browser-delivery.mjs && node tests/text-labels.mjs && node tests/contrast.mjs",
     "examples": "node tests/examples.mjs",
     "verify": "bash tools/check.sh",
     "trident": "bash tools/trident.sh",
@@ -32,7 +32,7 @@
     "visual": "TZ=UTC node evaluation/visual.mjs && TZ=UTC node evaluation/gallery.mjs",
     "unit": "node tests/contract.test.mjs && node tests/unpack.mjs && blood check && blood test --engine native && npm run build && node tests/properties.mjs && bash tools/models.sh",
     "regression": "bash tools/check.sh --regression",
-    "verify:fixes": "npm run regression && node tests/issue-regression.mjs && TZ=UTC node evaluation/feature-matrix.mjs --check-report && node tests/option-controls.mjs && node tests/loop-clearance.mjs"
+    "verify:fixes": "export TZ=UTC && npm run regression && node tests/issue-regression.mjs && node evaluation/feature-matrix.mjs --check-report && node tests/option-controls.mjs && node tests/loop-clearance.mjs"
   },
   "version": "0.1.0-dev.0",
   "exports": {

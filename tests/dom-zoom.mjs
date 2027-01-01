@@ -161,7 +161,12 @@ export async function verifyZoom(browser) {
       const source='cynefin-beta\n  complex\n  complicated\n  clear\n  chaotic';
       await mount(source,'width:140px');
       const svg=page.locator('#diagram > svg');
-      const full=await page.evaluate(src=>lib.render(src,{maxWidth:140}).svg.match(/viewBox="([^"]+)"/)[1],source);
+      // Mount inherits the container family (Chromium defaults to a quoted
+      // serif face). Compare with the same font, including its quotes.
+      const full=await page.evaluate(src=>{
+        const fontFamily=getComputedStyle(document.querySelector('#diagram')).fontFamily;
+        return lib.render(src,{maxWidth:140,fontFamily}).svg.match(/viewBox="([^"]+)"/)[1];
+      },source);
       assert.ok(Number(full.split(' ')[2])>140,'the drawing has a minimum layout width');
       assert.equal(await svg.getAttribute('viewBox'),full);
       assert.ok((await geometry()).fit<1);

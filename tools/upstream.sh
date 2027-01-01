@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run from the Siren checkout. Keep the pin immutable during comparisons.
 set -euo pipefail
+export TZ=UTC
 pin_hash=$(git hash-object upstream.lock)
 repo=$(node -p "JSON.parse(require('fs').readFileSync('upstream.lock')).repository")
 sha=$(node -p "JSON.parse(require('fs').readFileSync('upstream.lock')).commit")
