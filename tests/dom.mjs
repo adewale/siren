@@ -2,10 +2,21 @@
 // includes the visible drawing after an edit fails and the next recovery.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
+import {render} from '@adewale/siren';
 import {verifyZoom} from './dom-zoom.mjs';
 import {chromium} from 'playwright-core';
 const browser=await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars'],headless:true,executablePath:process.env.CHROMIUM??'/usr/bin/chromium'});
 try {
+  // Pele #162. A path count alone misses coincident arc endpoints.
+  const preview=await browser.newPage();
+  for(const donutHole of [0,0.5]){
+    const {svg}=render('pie\n"Main":900\n"Small":0.001',{config:{pie:{drawSmallSlices:true,donutHole}}});
+    await preview.setContent(svg);
+    const widths=await preview.locator('.pele-slice').evaluateAll(paths=>paths.map(path=>path.getBBox().width));
+    assert.equal(widths.length,2);
+    assert.ok(widths[0]>239 && widths[1]>0 && widths[1]<0.01,JSON.stringify(widths));
+  }
+  await preview.close();
   const trace=async file=>{
     const page=await browser.newPage();
     await page.route('**/*',route=>route.abort());

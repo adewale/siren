@@ -138,3 +138,29 @@ test "unresolvable anchors never enable image loads or credentialed references" 
         assert anchor_href(link).is_empty()
     }
 }
+
+// A note is a document-relative name, never an external URL. Preserve the
+// original name for host integrations that resolve data-href themselves.
+priv fn note_link(classes:str,raw:str) -> (str,str) {
+    if !classes.contains("internal-link") || !classes.split(" ").contains("internal-link") { return ("","") }
+    let name=raw.trim()
+    if name.is_empty() || name.len()>8192 || name.starts_with("/") { return ("","") }
+    for i in 0..name.len() {
+        let c=name.byte(i)
+        if c<32 || c==127 || c==':' || c=='\\' || c=='%' { return ("","") }
+    }
+    let target=esc(name)
+    ("<a class=\"internal-link\" href=\"$target\" rel=\"noopener\" data-href=\"$target\">","</a>")
+}
+
+test "internal note anchors require a complete class token and local target" (seed:u64,mut t:std.Tape) {
+    let key="Notes/文 & Test ${t.pick(999)}"
+    let (tag,end)=note_link("one internal-link two",key)
+    assert tag.contains("data-href=\"${esc(key)}\"") && end=="</a>"
+    for bad in ["//site","app:note","\\note","a\nb",""] {
+        let (link,close)=note_link("internal-link",bad)
+        assert link.is_empty() && close.is_empty()
+    }
+    let (link,close)=note_link("internal-link-extra",key)
+    assert link.is_empty() && close.is_empty()
+}

@@ -96,14 +96,21 @@ priv fn state_word(line:str, mut i:u64) -> str {
     line[start..i].clone()
 }
 
-priv fn state_endpoint(line:str,mut i:u64) -> str {
+priv fn state_class_word(line:str,mut i:u64) -> str {
+    let start=i
+    while i<line.len() && (flow_word(line.byte(i)) || (line.byte(i)=='-' && !flow_at(line,i,"--"))) { i+=1 }
+    line[start..i].clone()
+}
+
+priv fn state_endpoint(line:str,mut i:u64,mut name:str) -> str {
     flow_spaces(line,mut i)
     let key=state_word(line,mut i)
     flow_spaces(line,mut i)
     if flow_at(line,i,":::") {
         i+=3
         flow_spaces(line,mut i)
-        if state_word(line,mut i).is_empty() { return "" }
+        name.push(state_class_word(line,mut i))
+        if name.is_empty() { return "" }
         flow_spaces(line,mut i)
     }
     move key
@@ -142,14 +149,18 @@ priv fn state_statements(mut g:FlowGraph,line:str,section:u64) -> bool {
         if g.active.is_empty() && line.byte(i)=='"' && (line.find_from("\"",i+1) ?? line.len())<line.len() { return false }
         if flow_at(line,i,"state ") { return state_declare(mut g,line[i+6..]) }
         if !g.active.is_empty() && flow_at(line,i,"--") && !flow_at(line,i,"-->") { i+=2; continue }
-        let id=state_endpoint(line,mut i)
+        let cls=""
+        let id=state_endpoint(line,mut i,mut cls)
         let .Some(a)=state_vertex(mut g,id,false,section) else { return false }
+        state_add_class(mut g.nodes[a],cls)
         let edge=flow_at(line,i,"-->")
         let b=0u64
         if edge {
             i+=3
-            let to=state_endpoint(line,mut i)
+            let target_class=""
+            let to=state_endpoint(line,mut i,mut target_class)
             let .Some(dest)=state_vertex(mut g,to,true,section) else { return false }
+            state_add_class(mut g.nodes[dest],target_class)
             b=dest
         }
         let label=""
@@ -205,7 +216,7 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             g.nodes[vertex].click=rest[split+1..].trim()
             continue
         }
-        if raw.starts_with("style ") || raw.starts_with("classDef ") || raw.starts_with("class ") || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
+        if raw.starts_with("style ") || raw.starts_with("classDef ") || raw.starts_with("class ") || raw.starts_with("class\t") || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
         let line=raw.clone()
         if line.starts_with("#") || line.starts_with("hide empty description") || line.starts_with("scale ") { continue }
         if line.contains("direction ") {

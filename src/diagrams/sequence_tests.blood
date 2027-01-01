@@ -190,3 +190,19 @@ test "sequence metadata closes nested values on a sibling field" (seed:u64,mut t
     assert render_sequence("$base@{alias: false}$end")==render_sequence("$base$end")
     assert render_sequence("$base@{alias: \"bad\\q\"}$end").is_empty()
 }
+
+test "sequence 147 autonumber emits visible badge text for ten or more messages" (seed:u64,mut t:std.Tape) {
+    let count=10+t.pick(8)
+    let src="sequenceDiagram\nautonumber\n"
+    for i in 0..count {
+        src.push(if i%2==0 { "A->>B: request\n" } else { "B-->>A: reply\n" })
+    }
+    let badges=render_sequence(src).split("class=\"pele-sequence-number\"")
+    assert badges.len()==count+1
+    for i in 1..count+1 {
+        let end=badges[i].find("</g>") ?? 0
+        let badge=badges[i][0..end]
+        assert badge.contains("<rect ") && badge.contains("<text ")
+        assert badge.contains(">$i</text>")
+    }
+}

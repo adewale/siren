@@ -30,6 +30,17 @@ const result=await build({
         .map(line=>line.replace('agentGraph, renderAgentflow','agentGraph')).join('\n');
       return {contents:imports+'\n'+body.replace(/^  render: .*$/m,''),loader:'ts'};
     });
+    // Keep the public model consistent with Blood for Pele #141 and #147.
+    // Fail on a changed upstream rule instead of silently dropping the fix.
+    builder.onLoad({filter:/\/diagrams\/(treeview\/model|state\/lexer)\.ts$/},({path})=>{
+      const original=readFileSync(path,'utf8');
+      const [before,after]=path.endsWith('/model.ts')
+        ? ["if (isDirectory) name = name.slice(0, -1);", "if (isDirectory && name !== '/') name = name.slice(0, -1);"]
+        : ['if (d === 58 || d === 45 || d === 123 || isSpace(d)) break;',
+           "if (d === 58 || d === 123 || isSpace(d) || (d === 45 && (src.slice(p-3,p) !== ':::' || src.charCodeAt(j+1) === 45))) break;"];
+      assert.equal(original.split(before).length,2,path);
+      return {loader:'ts',contents:original.replace(before,after)};
+    });
     // Extract just XML validation and escaping for the URL utilities.
     builder.onLoad({filter:/\/svg\/builder\.ts$/},({path})=>{
       const text=readFileSync(path,'utf8');

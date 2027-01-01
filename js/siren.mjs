@@ -95,7 +95,7 @@ function collectLinks(svg) {
     else if (tag.startsWith('<g ')) groups.push(tag.match(/ data-id="([^"]*)"/)?.[1] ?? groups.at(-1) ?? '');
     else {
       const href=attribute(tag.match(/ href="([^"]*)"/)[1]);
-      links.push({id:attribute(groups.at(-1)??''),href,internal:false});
+      links.push({id:attribute(groups.at(-1)??''),href,internal:tag.includes(' class="internal-link"')});
     }
   }
   return links;

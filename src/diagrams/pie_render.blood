@@ -10,6 +10,15 @@ priv fn pie_ring(radius: f64, sweep: u64) -> str {
     "M0,-${r}A$r,$r 0 1 $sweep 0,${r}A$r,$r 0 1 $sweep 0,-${r}Z"
 }
 
+// An SVG arc with coincident endpoints draws nothing. If rounding to
+// hundredths collapses a narrow gap, retain precision on both radii.
+priv fn pie_endpoints(start:f64,end:f64,r:f64) -> (str,str) {
+    let a=pie_point(start,r)
+    let b=pie_point(end,r)
+    if a!=b { return (move a,move b) }
+    ("${std.f64.sin(start)*r},${-std.f64.cos(start)*r}","${std.f64.sin(end)*r},${-std.f64.cos(end)*r}")
+}
+
 priv fn pie_path(start: f64, end: f64, hole: f64) -> str {
     if end - start >= std.f64.TAU - 0.000000001 {
         let full = pie_ring(120.0, 1)
@@ -17,10 +26,12 @@ priv fn pie_path(start: f64, end: f64, hole: f64) -> str {
         return move full
     }
     let large = if end - start > std.f64.PI { "1" } else { "0" }
-    let arc = "${pie_point(start, 120.0)}A120,120 0 $large 1 ${pie_point(end, 120.0)}"
+    let (a,b) = pie_endpoints(start,end,120.0)
+    let arc = "${a}A120,120 0 $large 1 $b"
     if hole <= 0.0 { return "M0,0L${arc}Z" }
     let r = num(hole)
-    "M${arc}L${pie_point(end, hole)}A$r,$r 0 $large 0 ${pie_point(start, hole)}Z"
+    let (c,d) = pie_endpoints(start,end,hole)
+    "M${arc}L${d}A$r,$r 0 $large 0 ${c}Z"
 }
 
 @derive(Copy)
@@ -64,12 +75,15 @@ priv fn pie_draw(model: PieModel, opts: PieOptions,theme:Map<str,str>) -> PieDra
         // Pele suppresses slices below 1% without renormalizing the others.
         if model.sum == 0.0 { continue }
         let share = value / model.sum
-        if share * 100.0 < 1.0 { continue }
+        let small = share * 100.0 < 1.0
+        if share <= 0.0 || (small && !opts.draw_small) { continue }
         let end = angle + share * std.f64.TAU
         let path = pie_path(angle, end, opts.hole)
         drawing.paths.push("<path class=\"pele-slice\" data-id=\"${esc(decode_entities(label,true))}\" d=\"$path\" fill=\"${chart_series(i)}\"/>")
         let mid = (angle + end) / 2.0
         angle = end
+        // Drawing a small sector advances the next one without adding a label.
+        if small { continue }
         let text = "${std.f64.round(share * 100.0).to_u64()}%"
         let w = measure(text, 14.0, false)
         let r = opts.label_radius

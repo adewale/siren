@@ -121,7 +121,10 @@ priv fn schema_er_svg(n:FlowNode,box:FlowBox,style:SchemaStyle,table:SchemaTable
         out.push("</g><path class=\"pele-er-divider\" d=\"M$x,${num(top+table.head)}H${num(left+box.width)}\" stroke=\"$stroke\"/>")
         out.push("<rect $shape fill=\"none\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.line}\"/>")
     }
+    let (begin,end)=note_link(style.classes,n.label)
+    out.push(begin)
     out.push(flow_label_svg(table.title,0.0,mid," class=\"pele-label\"$paint"))
+    out.push(end)
     if !table.rows.is_empty() { out.push("<g class=\"pele-er-attributes\" font-size=\"${num(table.size)}\">$cells</g>") }
     out.push("</g>")
 }

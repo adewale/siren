@@ -57,3 +57,28 @@ test "pie line breaks and entities keep source IDs separate from displayed spans
     assert out.contains("data-id=\"Cats&lt;br&gt;")
     assert out.contains(">Cats</tspan>")
 }
+
+test "pie 162 positive slivers fill the circle without extra labels" (seed:u64,mut t:std.Tape) {
+    let count=t.pick(20)+1
+    let data="pie showData\n'Main': 900\n'zero': 0"
+    for i in 0..count { data.push("\n'Small $i': 5") }
+    for hole in ["0","0.5"] {
+        let svg=render_pie("---\nconfig:\n  pie:\n    drawSmallSlices: true\n    donutHole: $hole\n---\n$data")
+        assert svg.split("class=\"pele-slice\"").len()==count+2
+        assert svg.split("%</text>").len()==2
+        assert svg.split("class=\"pele-legend-item\"").len()==count+3
+    }
+}
+
+test "pie 162 almost complete arcs survive SVG coordinate rounding" (seed:u64,mut t:std.Tape) {
+    let n=1000+t.pick(10000)
+    let delta=0.001/n.to_f64()
+    for radius in [120.0f64,60.0] {
+        let (a,b)=pie_endpoints(0.0,std.f64.TAU-delta,radius)
+        assert a!=b
+        let (c,d)=pie_endpoints(std.f64.TAU-delta,std.f64.TAU,radius)
+        assert c!=d && c==b
+    }
+    let svg=render_pie("%%{init: {\"pie\":{\"drawSmallSlices\":true}}}%%\npie\n'large': $n\n'small': 0.001")
+    assert svg.split("class=\"pele-slice\"").len()==3
+}

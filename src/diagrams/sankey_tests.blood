@@ -43,3 +43,15 @@ test "Sankey numeric prefixes and literal paint follow separate grammars" (seed:
     assert sankey_fill("color$n")==" style=\"fill:color$n;\""
     assert sankey_fill("url(#$n)").is_empty()
 }
+
+test "sankey 157 accepts one optional heading before the first record" (seed:u64,mut t:std.Tape) {
+    let record="A,B,${t.pick(100)+1}"
+    let expected=render_sankey(preprocess("sankey-beta\n$record"))
+    assert !expected.is_empty()
+    for header in ["Source,Target,Value"," source , TARGET, value","\"Source\",\"Target\",\"Value\""] {
+        assert render_sankey(preprocess("sankey-beta\n\n$header\n$record"))==expected
+        for data in [header.clone(),"$header\n$header\n$record","$record\n$header","Source,Target,missing\n$record"] {
+            assert render_sankey(preprocess("sankey-beta\n$data")).is_empty()
+        }
+    }
+}

@@ -260,3 +260,17 @@ test "state styles delegate each comma-delimited paint component once" (seed:u64
     let (shape,text)=state_paint("fill:rgb($n,0,0),stroke-width:3px")
     assert shape==" style=\"fill:rgb($n;stroke-width:3px;\""
 }
+
+test "state 141 class statements preserve internal note targets" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(999)
+    let source="stateDiagram-v2\n state \"Test Link $n\" as S1\n [*] --> S1"
+    for suffix in ["\nclass S1 internal-link;","\nclass S1 internal-link",":::internal-link","\nclass S1  internal-link; %% description","\nclass S1\tinternal-link;"] {
+        let svg=render_state("$source$suffix")
+        assert svg.contains("href=\"Test Link $n\"") && svg.contains("data-href=\"Test Link $n\"")
+        assert svg.split("<a ").len()==2
+    }
+    assert !render_state("$source\nstate \"prefix S1:::internal-link\" as S2").contains("<a ")
+    assert !render_state("$source\nS2: literal S1:::internal-link").contains("<a ")
+    let clicked=render_state("$source\nclass S1 internal-link;\nclick S1 \"https://example.org\"")
+    assert clicked.split("<a ").len()==2 && clicked.contains("https://example.org")
+}

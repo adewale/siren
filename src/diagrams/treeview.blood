@@ -210,7 +210,7 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
         if name.is_empty() { return [] }
         row.name = decode_entities(unquote(name),true)
         row.directory = row.name.ends_with("/")
-        if row.directory { row.name = row.name[..row.name.len()-1].clone() }
+        if row.directory && row.name!="/" { row.name = row.name[..row.name.len()-1].clone() }
         row.icon = tree_icon(row, icons)
         if !row.icon.is_empty() { rows[parent].slot = true }
         let id = rows.len()

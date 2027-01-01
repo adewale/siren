@@ -81,7 +81,10 @@ priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,mut body:str) {
                 body.push("<path d=\"M$left,${num(at+6.0)}H$x\" fill=\"none\" stroke=\"var(--_b)\"/>")
             }
             let center=if node.fields.is_empty() { 0.0 } else { at-text.h/2.0 }
+            let (begin,end)=if open.is_empty() { note_link(node.classes,node.label) } else { ("","") }
+            body.push(begin)
             body.push(flow_label_svg(text,0.0,center," class=\"pele-label\"$attrs"))
+            body.push(end)
             at+=14.0
             for field in node.fields {
                 let line=state_lines(if field.is_empty() { " " } else { field },14.0,bold,italic,wrap)

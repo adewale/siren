@@ -55,7 +55,15 @@ function createRegistry(native, syntax) {
     if (!provider) throw new SirenError('unsupported-diagram','Diagram type "'+family.type+'" is not supported yet.',family);
     const config = extra ? {...extra,...pre.config} : pre.config;
     const keep = provider.keepComments===true;
-    const parsed = syntax.encodeEntities(keep ? pre.withComments : pre.text)+'\n';
+    let parsed = syntax.encodeEntities(keep ? pre.withComments : pre.text)+'\n';
+    if (family.type==='sankey' && builtins.has(provider)) {
+      // Match Blood's optional CSV heading. Blank the row in place so that
+      // syntax errors still refer to the original line and UTF-16 offset.
+      parsed=parsed.replace(/^(\s*sankey(?:-beta)?[ \t]*\n(?:[ \t]*\n)*)([^\n]*)/, (all,prefix,line)=>{
+        const fields=line.split(',').map(field=>field.trim().replace(/^"(.*)"$/,'$1').trim().toLowerCase());
+        return fields.length===3 && fields.join(',')==='source,target,value' ? prefix+' '.repeat(line.length) : all;
+      });
+    }
     const model = checked(()=>syntax.locatingIn({parsed,find:origin(text,keep)},
       ()=>provider.parse(parsed,config,pre.title,pre.lineOffset,{maxEdges})),family);
     // Send explicit configuration through the native front matter reader.

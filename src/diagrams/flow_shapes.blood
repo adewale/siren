@@ -314,6 +314,8 @@ priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
         if !style.line.is_empty() { shape=shape.replace(line,"$line${style.line}") }
     }
     out.push(shape)
+    let (begin,end)=if box.label && open.is_empty() { note_link(classes,n.label) } else { ("","") }
+    out.push(begin)
     let bare=box.kind=="text" || box.kind=="brace" || box.kind=="brace-r" || box.kind=="braces" || !n.asset.is_empty()
     let paint = if bare { style.text.clone() } else { "${style.ink}${style.text}" }
     if box.label && n.label_type!="markdown" && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=n.wrap {
@@ -322,7 +324,7 @@ priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
         let rich=flow_typed_label(n.label,style.size,n.wrap,style.base,n.label_type)
         out.push(flow_label_svg(rich,0.0,box.dy," class=\"pele-label\"$paint"))
     }
-    out.push("$close</g>")
+    out.push("$end$close</g>")
 }
 
 

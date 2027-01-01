@@ -127,5 +127,6 @@ priv fn agent_draw_node(n: AgentNode) -> str {
     }
     let text=flow_label_svg(n.label,0.0,n.dy," class=\"pele-label\"${style.ink}${style.text}")
     let (open,close)=flow_click(n.click)
-    "<g class=\"pele-node pele-shape-${n.shape}$kind${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(n.x)},${num(n.y)})\">$open$shape$text$close</g>"
+    let (begin,end)=if open.is_empty() { note_link(n.classes,n.name) } else { ("","") }
+    "<g class=\"pele-node pele-shape-${n.shape}$kind${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(n.x)},${num(n.y)})\">$open$shape$begin$text$end$close</g>"
 }

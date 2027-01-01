@@ -68,7 +68,10 @@ priv fn state_cluster(draw:StateDrawing,node:FlowNode,i:u64,children:Vec<u64>,mu
     result.push("<rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" rx=\"10\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\"$shape/>")
     if title_h>0.0 {
         result.push("<path d=\"M${num(left)},${num(top+title_h)}H${num(left+c.w)}\" fill=\"none\" stroke=\"var(--_b)\"$line/>")
+        let (begin,end)=note_link(node.classes,node.label)
+        result.push(begin)
         result.push(flow_label_svg(label,x,top+title_h/2.0," class=\"pele-cluster-label\"$attrs"))
+        result.push(end)
     }
     result.push("</g>")
     state_divide(draw,children,left,top+title_h,left+c.w,top+c.h,mut dividers)

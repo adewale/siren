@@ -63,3 +63,20 @@ test "treemap numerical prefixes and precision" (seed:u64,mut t:std.Tape) {
     assert tm_number("${value}_000")==value.to_f64()
     assert tm_value(1001234567.0000123,",")=="1,001,234,567"
 }
+
+test "treemap 147 CJK leaves carry labels and values in each group" (seed:u64,mut t:std.Tape) {
+    let docs=7+t.pick(8)
+    let pipeline=5+t.pick(8)
+    let raw="treemap-beta\n\"需求\"\n  \"CLI 需求\":40\n  \"Web 需求\":30\n\"缺陷\"\n  \"前端缺陷\":18\n  \"后端缺陷\":12\n\"其它\"\n  \"文档\":$docs\n  \"流水线\":$pipeline"
+    let svg=render_treemap(preprocess(raw))
+    let names=["CLI 需求","Web 需求","前端缺陷","后端缺陷","文档","流水线"]
+    let values=[40u64,30u64,18u64,12u64,docs,pipeline]
+    for i in 0..names.len() {
+        let key="class=\"pele-node pele-leaf\" data-id=\"${names[i]}\""
+        let start=svg.find(key) ?? svg.len()
+        let end=svg.find_from("</g>",start) ?? start
+        let part=svg[start..end]
+        assert part.contains(">${names[i]}</text>")
+        assert part.contains("class=\"pele-value\"") && part.contains(">${values[i]}</text>")
+    }
+}

@@ -47,7 +47,11 @@ export function checkSvg(svg,kind) {
         const url=new URL(attr.value,base);
         if (!absolute) {
           assert.equal(element.localName,'a','Relative images are disallowed');
-          if(attr.value.includes('://')){
+          if(element.getAttribute('class')==='internal-link'){
+            assert.equal(attr.value,element.getAttribute('data-href'));
+            assert.doesNotMatch(attr.value,/^\/|[:\\%\x00-\x1f\x7f]/);
+            assert.equal(url.origin,new URL(base).origin);
+          } else if(attr.value.includes('://')){
             assert.match(attr.value,/^http[\w{}]*[{}][\w{}]*:\/\/[A-Za-z0-9.-]+$/);
             assert.equal(url.origin,new URL(base).origin);
           } else assert.match(attr.value,/^(?:mailto:|tel:)?[A-Za-z0-9_./@+~#?=-]+$/);

@@ -43,3 +43,11 @@ test "empty tree names keep the node without an empty label" {
     let result=render_treeview(preprocess("treeView-beta\n\"\""))
     assert result.contains("data-id=\"\"") && !result.contains("pele-label")
 }
+
+test "tree 147 slash root retains highlighted descendants and italic notes" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(500)
+    let output=render_treeview(preprocess("treeView-beta\n  /\n    wiki$n/ :::highlight ## note $n"))
+    assert output.contains(">/</text>") && output.contains(">wiki$n</text>")
+    assert output.contains("pele-tree-highlight") && output.contains("font-style=\"italic\"")
+    assert output.contains(">note $n</text>")
+}

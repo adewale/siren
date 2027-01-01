@@ -14,6 +14,7 @@ priv struct PieModel {
 priv struct PieOptions {
     hole: f64,
     label_radius: f64,
+    draw_small: bool = false,
     legend: str,
 }
 
@@ -30,6 +31,7 @@ priv fn pie_options(front: str) -> PieOptions {
         if colon == field.len() { continue }
         let value = field[colon+1..].trim()
         match field[..colon].trim() {
+            "drawSmallSlices" => opts.draw_small = value == "true",
             "textPosition" => {
                 let ratio = std.num.parse_f64(value) ?? -1.0
                 if ratio >= 0.0 && ratio <= 1.0 { opts.label_radius = ratio * 120.0 }
@@ -40,6 +42,18 @@ priv fn pie_options(front: str) -> PieOptions {
             }
             "legendPosition" => opts.legend = value.replace("\"", "").replace("'", "")
             _ => {}
+        }
+    }
+    if front.contains("%%{") {
+        for text in front.split("%%{") {
+            let end=text.find("}%%") ?? text.len()
+            let line=text[..end].trim()
+            if end==text.len() || (!line.starts_with("init:") && !line.starts_with("initialize:")) { continue }
+            let colon=line.find(":") ?? line.len()
+            let json=std.json.decode<std.json.Value>(line[colon+1..].clone().replace("'","\"")) ?? std.json.Value.Null
+            let pie=json.get("pie") ?? std.json.Value.Null
+            let value=pie.get("drawSmallSlices") ?? std.json.Value.Null
+            if value.is_bool() { opts.draw_small="$value"=="true" }
         }
     }
     move opts

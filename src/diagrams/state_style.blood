@@ -1,14 +1,23 @@
 namespace siren
 
+// Inline classes are collected from parsed endpoints only. Descriptions,
+// notes and quoted titles may contain literal class syntax.
+priv fn state_add_class(mut node:FlowNode,name:str) {
+    if !name.is_empty() && !node.classes.split(" ").contains(name) {
+        node.classes="${node.classes} $name".trim()
+    }
+}
+
 priv fn state_styles(mut g: FlowGraph, source: str) {
-    if !source.contains("style ") && !source.contains("class ") && !source.contains(":::") && !source.contains("classDef ") { return }
+    if !source.contains("style ") && !source.contains("class ") && !source.contains("class\t") && !source.contains(":::") && !source.contains("classDef ") { return }
     let defs = Map.new<str,str>()
     let classes = Map.new<str,str>()
     let direct = Map.new<str,str>()
     let inside=false
     for row in source.lines() {
         if state_note_row(row,mut inside) { continue }
-        let text = row.trim()
+        let comment=row.find("%%") ?? row.len()
+        let text = row[..comment].trim().replace("\t"," ")
         if text.starts_with("style ") {
             let rest=text[6..].trim()
             let end=rest.find(" ") ?? rest.len()
@@ -20,28 +29,30 @@ priv fn state_styles(mut g: FlowGraph, source: str) {
             let end = rest.find(" ") ?? rest.len()
             if end < rest.len() { defs.insert(rest[..end].clone(),rest[end+1..].trim().replace(";","")) }
         } else if text.starts_with("class ") {
-            let parts = text[6..].trim().replace(", ",",").split(" ")
-            if parts.len() < 2 { continue }
-            for id in parts[0].split(",") {
-                let previous = classes.lookup(id) ?? ""
-                classes.insert(id.clone(),"$previous ${parts[1]}".trim())
+            let fields=text[6..].trim()
+            let pos=0u64
+            let keys=Vec.new<str>()
+            while pos<fields.len() {
+                let start=pos
+                while pos<fields.len() && fields.byte(pos)!=',' && fields.byte(pos)!=' ' { pos+=1 }
+                if start==pos { break }
+                keys.push(fields[start..pos].clone())
+                flow_spaces(fields,mut pos)
+                if pos==fields.len() || fields.byte(pos)!=',' { break }
+                pos+=1
+                flow_spaces(fields,mut pos)
             }
-        } else if text.contains(":::") {
-            for token in text.split(" ") {
-                let start = token.find(":::") ?? token.len()
-                if start == token.len() { continue }
-                let id = token[..start].clone()
-                let end = start+3
-                let name=state_word(token,mut end)
-                for separator in ["|","\"","<",">"] { name=name.replace(separator," ") }
-                name=name.trim()
+            let name=fields[pos..].trim()
+            if name.ends_with(";") { name=name[..name.len()-1].trim() }
+            if name.is_empty() { continue }
+            for id in keys {
                 let previous = classes.lookup(id) ?? ""
-                if !previous.split(" ").contains(name) { classes.insert(id,"$previous $name".trim()) }
+                classes.insert(id.clone(),"$previous $name".trim())
             }
         }
     }
     for node in mut g.nodes {
-        node.classes = classes.lookup(node.id) ?? ""
+        if classes.lookup(node.id) is .Some(names) { state_add_class(mut node,names) }
         node.css = flow_spec(node.classes,defs)
         if direct.lookup(node.id) is .Some(style) { node.css=style.clone() }
     }
