@@ -16,6 +16,8 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "requirement" { render_requirement(source.text) }
         else if kind == "c4" { render_c4(source.text) }
         else if kind == "cynefin" { render_cynefin(source) }
+        else if kind == "block" { render_block(source.text) }
+        else if kind == "eventmodeling" { render_eventmodeling(source) }
         else if kind == "usecase" { render_usecase(source.text) }
         else if kind == "gitGraph" { render_git(source) }
         else if kind == "quadrantChart" { render_quadrant(source) }

@@ -1,0 +1,176 @@
+namespace siren
+
+priv struct EmBox {
+    id: str, kind: str, name: str, lane: u64, reset: bool, data: str
+    x: f64, y: f64 = 0.0, w: f64, h: f64
+}
+priv struct EmLane {
+    name: str, rank: u64, right: f64 = -16.0, y: f64 = 0.0, h: f64 = 0.0
+}
+
+priv fn em_edge(a: EmBox,b: EmBox) -> str {
+    let d: f64 = if b.y > a.y { 1.0 } else { -1.0 }
+    let start = std.f64.max(a.x,b.x)
+    let stop = std.f64.min(a.x+a.w,b.x+b.w)
+    let x = if stop-start >= 16.0 { (start+stop)/2.0 } else { a.x+a.w-24.0 }
+    let tx = if stop-start >= 16.0 { x } else { b.x+24.0 }
+    let y = if d > 0.0 { a.y+a.h } else { a.y }
+    let ty = if d > 0.0 { b.y } else { b.y+b.h }
+    let end = ty - d*7.0
+    let mid = (y+end)/2.0
+    let path = "M${num(x)},${num(y)}"
+    let arrow = "M${num(tx)},${num(ty)}L${num(tx-3.36*d)},${num(ty-d*8.0)}L${num(tx+3.36*d)},${num(ty-d*8.0)}Z"
+    if a.lane == b.lane {
+        let cy = a.y+a.h/2.0
+        path = "M${num(a.x+a.w)},${num(cy)}L${num(b.x-7.0)},${num(cy)}"
+        arrow = "M${num(b.x)},${num(cy)}L${num(b.x-8.0)},${num(cy+3.36)}L${num(b.x-8.0)},${num(cy-3.36)}Z"
+    } else if tx == x { path.push("V${num(end)}") }
+    else { path.push("C${num(x)},${num(mid)} ${num(tx)},${num(mid)} ${num(tx)},${num(end)}") }
+    "<g class=\"pele-edge\" data-id=\"${esc(a.id)}-${esc(b.id)}\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/><path class=\"pele-marker\" d=\"$arrow\" fill=\"var(--_l)\" stroke=\"none\"/></g>"
+}
+
+pub fn render_eventmodeling(source: Source) -> str {
+    let .Some(rows) = chart_rows(source.text,"eventmodeling") else { return "" }
+    let data = Map.new<str,str>()
+    let entities = Vec.new<str>()
+    let key = ""
+    let block = ""
+    for line in rows.fields {
+        if !key.is_empty() {
+            if line == "}" {
+                if !data.contains(key) { data.insert(key.clone(),block.clone()) }
+                key = ""
+                block = ""
+            } else {
+                if !block.is_empty() { block.push("\n") }
+                block.push(line)
+            }
+        } else if line.starts_with("data ") && line.ends_with("{") {
+            key = line[5..line.len()-1].trim().clone()
+        } else { entities.push(line.clone()) }
+    }
+    if !key.is_empty() || entities.is_empty() || entities.len()>1000 { return "" }
+    let bands = Vec.new<EmLane>()
+    let boxes = Vec.new<EmBox>()
+    let ids = Set.new<str>()
+    let links = Vec.new<(u64,u64)>()
+    let label_width = 0.0
+    let right = 0.0
+    let data_length = 0u64
+    for line in entities {
+        let frame = chart_single(line).split(" ")
+        if frame.len()<4 || !ids.insert(frame[1].clone()) { return "" }
+        let reset = frame[0]=="rf" || frame[0]=="resetframe"
+        if !reset && frame[0]!="tf" && frame[0]!="timeframe" { return "" }
+        let kind = match frame[2] {
+            "ui" => "ui", "cmd" | "command" => "command", "evt" | "event" => "event",
+            "rmo" | "readmodel" => "readmodel", "pcr" | "processor" => "processor", _ => ""
+        }
+        if kind.is_empty() { return "" }
+        let group = match kind { "ui" | "processor" => 0u64, "event" => 2, _ => 1 }
+        let parts = frame[3].split(".")
+        let name = if parts.len()==2 { parts[1].clone() } else { frame[3].clone() }
+        let groups = ["UI/Automation","Command/Read Model","Events"]
+        let prefixes = ["UI/A: ","C/RM: ","Stream: "]
+        let label = if parts.len()==2 { "${prefixes[group]}${parts[0]}" } else { groups[group].clone() }
+        let lane = bands.len()
+        for i in 0..bands.len() { if bands[i].name == label { lane = i; break } }
+        if lane == bands.len() {
+            let rank = group*2 + if parts.len()==2 { 1 } else { 0 }
+            label_width = std.f64.max(label_width,measure(label,13.0,true)+24.0)
+            bands.push(EmLane { name: label.clone(), rank })
+        }
+        let details = ""
+        let open = line.find("{") ?? line.len()
+        let close = line.find("}") ?? line.len()
+        if open < line.len() {
+            if close <= open || close == line.len() { return "" }
+            details = line[open+1..close].trim().clone()
+        } else if frame.len()>4 && frame[4].starts_with("[[") && frame[4].ends_with("]]") {
+            details = (data.get(frame[4][2..frame[4].len()-2]) ?? "").clone()
+        }
+        data_length += details.len()
+        if data_length > 200000 { return "" }
+        let w = std.f64.max(96.0,measure(name,14.0,true)+24.0)
+        let h: f64 = 41.0
+        if !details.is_empty() {
+            h += 6.0
+            for part in details.lines() {
+                h += 17.0
+                w = std.f64.max(w,utf16_len(part).to_f64()*7.2+24.0)
+            }
+        }
+        let index = boxes.len()
+        let x = bands[lane].right+16.0
+        if index > 0 {
+            let prev = boxes[index-1]
+            if prev.lane != lane { x = std.f64.max(x,prev.x+std.f64.max(prev.w/2.0,prev.w-80.0)) }
+        }
+        let refs = line.split("->>")
+        if refs.len()>1 {
+            let wanted = Set.new<str>()
+            for r in 1..refs.len() { let _ = wanted.insert(refs[r].trim()) }
+            for j in 0..index { if wanted.contains(boxes[j].id) { links.push((j,index)) } }
+        } else if !reset {
+            for j in 0..index {
+                if boxes[index-1-j].lane != lane { links.push((index-1-j,index)); break }
+            }
+        }
+        boxes.push(EmBox { id: frame[1].clone(), kind: kind.clone(), name: name.clone(), lane, reset, data: move details, x,w,h })
+        bands[lane].h = std.f64.max(bands[lane].h,h+24.0)
+        bands[lane].right = x+w
+        right = std.f64.max(right,x+w)
+    }
+    let width = label_width+right+12.0
+    let heading = card_lines(if rows.title.is_empty() {source.title} else {rows.title},16.0,true,4000.0)
+    let w = std.f64.max(width,heading.width).ceil().to_u64()+16
+    let body = chart_accessible(rows.acc_title,rows.description)
+    body.push(card_heading(heading,w.to_f64()-16.0))
+    let y: f64 = if heading.h>0.0 { 20.0+heading.h } else { 8.0 }
+    for rank in 0..6u64 {
+        for lane in mut bands {
+            if lane.rank != rank { continue }
+            lane.y = y
+            let name = card_lines(lane.name,13.0,true,4000.0)
+            body.push("<g class=\"pele-cluster pele-em-lane\" data-id=\"${esc(lane.name)}\">")
+            body.push(card_rect(8.0,y,width,lane.h," fill=\"var(--_s)\""))
+            body.push(card_text(name,20.0+name.width/2.0,y+lane.h/2.0," class=\"pele-cluster-label\" font-size=\"13\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\""))
+            body.push("</g>")
+            y += lane.h+8.0
+        }
+    }
+    for item in mut boxes {
+        item.x += label_width+8.0
+        item.y = bands[item.lane].y+(bands[item.lane].h-item.h)/2.0
+    }
+    for (a,b) in links { body.push(em_edge(boxes[a],boxes[b])) }
+    for item in boxes {
+        let suffix = if item.reset { " pele-em-reset" } else { "" }
+        body.push("<g class=\"pele-node pele-em-${item.kind}$suffix\" data-id=\"${esc(item.id)}\">")
+        if item.kind=="ui" { body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"var(--_bg)\" stroke=\"var(--_b)\"")) }
+        else {
+            let color = chart_series(match item.kind { "command"=>0, "event"=>1, "readmodel"=>2, _=>6 })
+            body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"var(--_bg)\""))
+            body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""))
+        }
+        body.push(card_text(card_lines(item.name,14.0,true,4000.0),item.x+item.w/2.0,item.y+20.5," class=\"pele-label\" font-size=\"14\" font-weight=\"var(--_hw)\""))
+        if !item.data.is_empty() {
+            body.push("<text class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"12\" xml:space=\"preserve\">")
+            let dy = item.y+49.7
+            for part in item.data.lines() {
+                body.push("<tspan x=\"${num(item.x+12.0)}\" y=\"${num(dy)}\">${esc(part)}</tspan>")
+                dy += 17.0
+            }
+            body.push("</text>")
+        }
+        body.push("</g>")
+    }
+    svg("eventmodeling",w,y.ceil().to_u64(),body)
+}
+
+test "explicit sources feed only later frames, duplicated IDs fail" (seed: u64, mut t: std.Tape) {
+    let n = 1+t.pick(99)
+    let source = "eventmodeling\ntf 0 cmd Save\nrf $n evt Saved ->> 0"
+    assert render_eventmodeling(preprocess(source)).contains("data-id=\"0-$n\"")
+    assert render_eventmodeling(preprocess("$source\ntf $n ui Error")).is_empty()
+}
