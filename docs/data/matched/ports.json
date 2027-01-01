@@ -1,0 +1,252 @@
+{
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "node": "v24.19.0",
+  "now": 1768478400000,
+  "suites": {
+    "documents": {
+      "total": 522,
+      "accepted": 522,
+      "ports": {
+        "Siren": {
+          "drawn": 522,
+          "exactSvg": 522,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Ondine": {
+          "drawn": 522,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Go": {
+          "drawn": 522,
+          "exactSvg": 492,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Dart": {
+          "drawn": 522,
+          "exactSvg": 522,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Rust": {
+          "drawn": 248,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 274
+        }
+      }
+    },
+    "drawing": {
+      "total": 127,
+      "accepted": 126,
+      "ports": {
+        "Siren": {
+          "drawn": 126,
+          "exactSvg": 126,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Ondine": {
+          "drawn": 126,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Go": {
+          "drawn": 126,
+          "exactSvg": 124,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Dart": {
+          "drawn": 126,
+          "exactSvg": 126,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Rust": {
+          "drawn": 107,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 19
+        }
+      }
+    },
+    "trident": {
+      "total": 1342,
+      "accepted": 1306,
+      "ports": {
+        "Siren": {
+          "drawn": 1306,
+          "exactSvg": 1306,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Ondine": {
+          "drawn": 1306,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Go": {
+          "drawn": 1306,
+          "exactSvg": 1238,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Dart": {
+          "drawn": 1304,
+          "exactSvg": 1304,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 2
+        },
+        "Rust": {
+          "drawn": 613,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 693
+        }
+      }
+    },
+    "mermaid13": {
+      "total": 3799,
+      "accepted": 3680,
+      "ports": {
+        "Siren": {
+          "drawn": 3680,
+          "exactSvg": 3680,
+          "faults": [],
+          "sameErrorCode": 119,
+          "bothRejected": 119,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Ondine": {
+          "drawn": 3680,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 119,
+          "bothRejected": 119,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Go": {
+          "drawn": 3680,
+          "exactSvg": 3422,
+          "faults": [],
+          "sameErrorCode": 119,
+          "bothRejected": 119,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Dart": {
+          "drawn": 3674,
+          "exactSvg": 3670,
+          "faults": [
+            [
+              "gantt/nightly-check/should-warn-when-a-milestone-is-declared-without-a-duration-issue-4121.mmd",
+              "Unsupported operation: Infinity or NaN toInt"
+            ],
+            [
+              "git/nightly-check/112-should-render-a-branch-order-too-large-for-a-number.mmd",
+              "FormatException: Positive input exceeds the limit of integer\n99999999999999999999"
+            ]
+          ],
+          "sameErrorCode": 119,
+          "bothRejected": 119,
+          "onlyCandidate": 0,
+          "onlyPele": 4
+        },
+        "Rust": {
+          "drawn": 1763,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 104,
+          "bothRejected": 117,
+          "onlyCandidate": 2,
+          "onlyPele": 1919
+        }
+      }
+    }
+  },
+  "sizes": {
+    "Pele": {
+      "bytes": 729332,
+      "gzip": 276067,
+      "sha256": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51"
+    },
+    "Siren": {
+      "bytes": 1419684,
+      "gzip": 922038,
+      "sha256": "b074dbb5cfaef3df57276f11f1714018391fd680310f72ec1435f013b16fe8b9"
+    },
+    "SirenWasm": {
+      "bytes": 2034489,
+      "gzip": 791172,
+      "sha256": "22c6e22c4e8a58123d1085c9db9c2bdf627dfa27061974e3e939355310c9f286"
+    },
+    "SirenFactory": {
+      "bytes": 12465,
+      "gzip": 4787,
+      "sha256": "64607f0d755d1004eab71942bf208976a58017e9996a5891aa91b0dfa3b71e34"
+    },
+    "OndineSpeed": {
+      "bytes": 3678935,
+      "gzip": 1270443,
+      "sha256": "90f5295b063318d9c22458dfac147ffd95ff1c402d4910dba448e82c7cdd7494"
+    },
+    "OndineSize": {
+      "bytes": 1477928,
+      "gzip": 637238,
+      "sha256": "dfc55a0542b71e496c5f7effbd3e02f7126c0012f8fd84ecb07d5ca7736e3890"
+    }
+  }
+}

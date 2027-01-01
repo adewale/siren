@@ -1,0 +1,244 @@
+{
+  "pele": [
+    [
+      "render",
+      "info"
+    ],
+    {
+      "step": "create",
+      "source": "info",
+      "shown": "info",
+      "error": null,
+      "content": "Pele v1.13.0",
+      "role": "info",
+      "scale": 1,
+      "buttons": 3
+    },
+    [
+      "render",
+      "flowchart"
+    ],
+    [
+      "width",
+      8,
+      189
+    ],
+    [
+      "render",
+      "flowchart"
+    ],
+    [
+      "width",
+      45,
+      263
+    ],
+    [
+      "render",
+      "flowchart"
+    ],
+    [
+      "width",
+      8,
+      189
+    ],
+    [
+      "render",
+      "info"
+    ],
+    {
+      "step": "clamp",
+      "source": "info",
+      "shown": "info",
+      "error": null,
+      "content": "Pele v1.13.0",
+      "role": "info",
+      "scale": 2,
+      "buttons": 3
+    },
+    [
+      "error",
+      "unsupported-diagram"
+    ],
+    {
+      "step": "invalid",
+      "source": "unknown",
+      "shown": "info",
+      "error": "unsupported-diagram",
+      "content": "Pele v1.13.0",
+      "role": "info",
+      "scale": 1,
+      "buttons": 3
+    },
+    [
+      "render",
+      "info"
+    ],
+    {
+      "step": "recovered",
+      "source": "info\ntitle Back",
+      "shown": "info",
+      "error": null,
+      "content": "BackPele v1.13.0",
+      "role": "info",
+      "scale": 1,
+      "buttons": 3
+    },
+    [
+      "render",
+      "info"
+    ],
+    [
+      "render",
+      "info"
+    ],
+    {
+      "step": "replace",
+      "source": "info",
+      "shown": "info",
+      "error": null,
+      "content": "ignoredPele v1.13.0",
+      "role": "info",
+      "scale": null,
+      "buttons": 3
+    },
+    {
+      "step": "destroy",
+      "source": "info",
+      "shown": "info",
+      "error": null,
+      "content": "ignoredPele v1.13.0",
+      "role": "info",
+      "scale": null,
+      "buttons": 3
+    },
+    [
+      "zoom",
+      2
+    ],
+    [
+      "remainingControls",
+      3
+    ]
+  ],
+  "siren": [
+    [
+      "render",
+      "info"
+    ],
+    {
+      "step": "create",
+      "source": "info",
+      "shown": "info",
+      "error": null,
+      "content": "Pele v1.13.0",
+      "role": "info",
+      "scale": 1,
+      "buttons": 3
+    },
+    [
+      "render",
+      "flowchart"
+    ],
+    [
+      "width",
+      8,
+      189
+    ],
+    [
+      "render",
+      "flowchart"
+    ],
+    [
+      "width",
+      45,
+      263
+    ],
+    [
+      "render",
+      "flowchart"
+    ],
+    [
+      "width",
+      8,
+      189
+    ],
+    [
+      "render",
+      "info"
+    ],
+    {
+      "step": "clamp",
+      "source": "info",
+      "shown": "info",
+      "error": null,
+      "content": "Pele v1.13.0",
+      "role": "info",
+      "scale": 2,
+      "buttons": 3
+    },
+    [
+      "error",
+      "unsupported-diagram"
+    ],
+    {
+      "step": "invalid",
+      "source": "unknown",
+      "shown": "info",
+      "error": "unsupported-diagram",
+      "content": "Pele v1.13.0",
+      "role": "info",
+      "scale": 1,
+      "buttons": 3
+    },
+    [
+      "render",
+      "info"
+    ],
+    {
+      "step": "recovered",
+      "source": "info\ntitle Back",
+      "shown": "info",
+      "error": null,
+      "content": "BackPele v1.13.0",
+      "role": "info",
+      "scale": 1,
+      "buttons": 3
+    },
+    [
+      "render",
+      "info"
+    ],
+    [
+      "render",
+      "info"
+    ],
+    {
+      "step": "replace",
+      "source": "info",
+      "shown": "info",
+      "error": null,
+      "content": "ignoredPele v1.13.0",
+      "role": "info",
+      "scale": null,
+      "buttons": 3
+    },
+    {
+      "step": "destroy",
+      "source": "info",
+      "shown": "info",
+      "error": null,
+      "content": "ignoredPele v1.13.0",
+      "role": "info",
+      "scale": null,
+      "buttons": 3
+    },
+    [
+      "zoom",
+      2
+    ],
+    [
+      "remainingControls",
+      3
+    ]
+  ]
+}

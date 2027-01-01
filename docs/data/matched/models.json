@@ -1,0 +1,1794 @@
+{
+  "distinct": 34115,
+  "rows": [
+    {
+      "name": "AgentMembership",
+      "inputs": [
+        "c0fe4a2918bf2935c6a636ccae4b96f9da4fbd3e1f901c7246a731948711233a",
+        "aecb7c5605a25fdd20dd3924a9fb3727b61bb4aeecd0648e71e86b0929cedb90",
+        "6a80596d7684eb5cdbe8567bf7e8ac2dbae6a08d9f2a7564127b50f38dc2eb99"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 8640,
+        "distinct": 8640,
+        "queue": 0,
+        "depth": 5
+      },
+      "mutant": {
+        "name": "NoCycle",
+        "distinct": 3969,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "nextFrame": "3",
+              "folded": "{}",
+              "target": "0",
+              "parent": "(0 :> 0 @@ 1 :> 0 @@ 2 :> 0 @@ 3 :> 0 @@ 4 :> 0)",
+              "claim": "<<0, 3, 2, 0>>",
+              "globalTask": "FALSE"
+            }
+          },
+          {
+            "action": "Install",
+            "state": {
+              "nextFrame": "2",
+              "folded": "{}",
+              "target": "0",
+              "parent": "(0 :> 0 @@ 1 :> 0 @@ 2 :> 3 @@ 3 :> 0 @@ 4 :> 0)",
+              "claim": "<<0, 3, 2, 0>>",
+              "globalTask": "FALSE"
+            }
+          },
+          {
+            "action": "Install",
+            "state": {
+              "nextFrame": "1",
+              "folded": "{}",
+              "target": "0",
+              "parent": "(0 :> 0 @@ 1 :> 0 @@ 2 :> 3 @@ 3 :> 2 @@ 4 :> 0)",
+              "claim": "<<0, 3, 2, 0>>",
+              "globalTask": "FALSE"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "BlockVisibility",
+      "inputs": [
+        "973999e48c51a5628247ff7a6ab7608beee75694840a9f20b6de2461dfe4bfc1",
+        "2c8da176bfb4628ff43c66bc7783818a92b0bffb4055f97db8d34f9cb89c94e3",
+        "b806fe494004dbc268d80026bf43cf951c9bb9c63a0075caae2a8f3d7938966b"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 81,
+        "distinct": 48,
+        "queue": 0,
+        "depth": 7
+      },
+      "mutant": {
+        "name": "NoOrphan",
+        "distinct": 11,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "root": "\"group\"",
+              "edits": "0",
+              "child": "\"group\"",
+              "phase": "\"declared\"",
+              "visible": "{1, 2}"
+            }
+          },
+          {
+            "action": "Retype",
+            "state": {
+              "root": "\"leaf\"",
+              "edits": "1",
+              "child": "\"group\"",
+              "phase": "\"declared\"",
+              "visible": "{1, 2}"
+            }
+          },
+          {
+            "action": "Measure",
+            "state": {
+              "root": "\"leaf\"",
+              "edits": "1",
+              "child": "\"group\"",
+              "phase": "\"layout\"",
+              "visible": "{1, 2}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "C4",
+      "inputs": [
+        "c480fc7c00d4ed2ac34f935325bb8616515693c18e486128539b22c1befe2f5d",
+        "b6699945a84eab4a881b755702b0e007f9caa9fc11964aa1f6583d057cbeaedc",
+        "6ceda5e3228d8931107a3f0b86f1819e28b2cfaaac6d48ccca7abfa274aecb0d"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 5076,
+        "distinct": 4972,
+        "queue": 0,
+        "depth": 19
+      },
+      "mutant": {
+        "name": "ChildrenReady",
+        "distinct": 121,
+        "depth": 6,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "measured": "{}",
+              "owner": "<<>>",
+              "stack": "<<1>>",
+              "placed": "<<>>",
+              "cover": "<<{}, {}, {}, {}>>",
+              "parent": "<<1>>",
+              "current": "1",
+              "phase": "\"parse\"",
+              "drawn": "{}"
+            }
+          },
+          {
+            "action": "Open",
+            "state": {
+              "measured": "{}",
+              "owner": "<<>>",
+              "stack": "<<1, 2>>",
+              "placed": "<<>>",
+              "cover": "<<{}, {}, {}, {}>>",
+              "parent": "<<1, 1>>",
+              "current": "2",
+              "phase": "\"parse\"",
+              "drawn": "{}"
+            }
+          },
+          {
+            "action": "Close",
+            "state": {
+              "measured": "{}",
+              "owner": "<<>>",
+              "stack": "<<1>>",
+              "placed": "<<>>",
+              "cover": "<<{}, {}, {}, {}>>",
+              "parent": "<<1, 1>>",
+              "current": "1",
+              "phase": "\"parse\"",
+              "drawn": "{}"
+            }
+          },
+          {
+            "action": "Card",
+            "state": {
+              "measured": "{}",
+              "owner": "<<1>>",
+              "stack": "<<1>>",
+              "placed": "<<>>",
+              "cover": "<<{}, {}, {}, {}>>",
+              "parent": "<<1, 1>>",
+              "current": "1",
+              "phase": "\"parse\"",
+              "drawn": "{}"
+            }
+          },
+          {
+            "action": "EndInput",
+            "state": {
+              "measured": "{}",
+              "owner": "<<1>>",
+              "stack": "<<1>>",
+              "placed": "<<>>",
+              "cover": "<<{}, {}, {}, {}>>",
+              "parent": "<<1, 1>>",
+              "current": "1",
+              "phase": "\"measure\"",
+              "drawn": "{}"
+            }
+          },
+          {
+            "action": "Measure",
+            "state": {
+              "measured": "{1}",
+              "owner": "<<1>>",
+              "stack": "<<1>>",
+              "placed": "<<>>",
+              "cover": "<<{1}, {}, {}, {}>>",
+              "parent": "<<1, 1>>",
+              "current": "1",
+              "phase": "\"measure\"",
+              "drawn": "{}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChartDelimiter",
+      "inputs": [
+        "243ebcc5c70d3fe9d582f34f16c03e16ce221c65d863451813c3d01c7a433d4e",
+        "2c25d9cb9808a4bf60d93ba6dd760f4aae4040938490da19b7ff842635992123",
+        "8eff2a58dc9bd7af52a7f1c7e130dee737dec5284152b06ce0f5ce6fb87d5153"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 301,
+        "distinct": 121,
+        "queue": 0,
+        "depth": 11
+      },
+      "mutant": {
+        "name": "QuoteAware",
+        "distinct": 6,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "scope": "\"plain\"",
+              "outside": "0",
+              "split": "0",
+              "count": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "scope": "\"quoted\"",
+              "outside": "0",
+              "split": "0",
+              "count": "1"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "scope": "\"quoted\"",
+              "outside": "0",
+              "split": "2",
+              "count": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Compatibility",
+      "inputs": [
+        "e03ad045102c90478d8414e2d6c4035c21924e722168d7530c12f51cfa7133af",
+        "2e3ab54d848fc3245ad0f69bea6b2cf52b53d3019580be4bec5cd75ce6a07dde",
+        "f0efb1e77b602bd0c29993163afde99d6bc53983f1f48f4583e525b306b8de2d"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 4444,
+        "distinct": 1776,
+        "queue": 0,
+        "depth": 10
+      },
+      "mutant": {
+        "name": "FreshFullPass",
+        "distinct": 1776,
+        "depth": 10,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "differences": "{}",
+              "mode": "\"strict\"",
+              "tested": "0",
+              "phase": "\"checkout\"",
+              "report": "\"missing\""
+            }
+          },
+          {
+            "action": "Begin",
+            "state": {
+              "differences": "{}",
+              "mode": "\"strict\"",
+              "tested": "0",
+              "phase": "\"testing\"",
+              "report": "\"missing\""
+            }
+          },
+          {
+            "action": "Observe",
+            "state": {
+              "differences": "{}",
+              "mode": "\"strict\"",
+              "tested": "1",
+              "phase": "\"testing\"",
+              "report": "\"missing\""
+            }
+          },
+          {
+            "action": "Observe",
+            "state": {
+              "differences": "{}",
+              "mode": "\"strict\"",
+              "tested": "2",
+              "phase": "\"testing\"",
+              "report": "\"missing\""
+            }
+          },
+          {
+            "action": "Observe",
+            "state": {
+              "differences": "{}",
+              "mode": "\"strict\"",
+              "tested": "3",
+              "phase": "\"testing\"",
+              "report": "\"missing\""
+            }
+          },
+          {
+            "action": "Observe",
+            "state": {
+              "differences": "{}",
+              "mode": "\"strict\"",
+              "tested": "4",
+              "phase": "\"testing\"",
+              "report": "\"missing\""
+            }
+          },
+          {
+            "action": "Observe",
+            "state": {
+              "differences": "{5}",
+              "mode": "\"strict\"",
+              "tested": "5",
+              "phase": "\"testing\"",
+              "report": "\"missing\""
+            }
+          },
+          {
+            "action": "Publish",
+            "state": {
+              "differences": "{5}",
+              "mode": "\"strict\"",
+              "tested": "5",
+              "phase": "\"decide\"",
+              "report": "\"fail\""
+            }
+          },
+          {
+            "action": "Overwrite",
+            "state": {
+              "differences": "{5}",
+              "mode": "\"strict\"",
+              "tested": "5",
+              "phase": "\"decide\"",
+              "report": "\"pass\""
+            }
+          },
+          {
+            "action": "Decide",
+            "state": {
+              "differences": "{5}",
+              "mode": "\"strict\"",
+              "tested": "5",
+              "phase": "\"eligible\"",
+              "report": "\"pass\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "CynefinScope",
+      "inputs": [
+        "532b0a57bee921e6543f4daf53fc92a92cab53c82d3ee775390d8cd365a6d929",
+        "81f12645ac4d196093c373e75e2b96a8980d6ff3998bd98d798d53759a93f7e0",
+        "0ff5884feb8a58f8780ecc70bbb6bba865b07a65729ecd1bfb5de356e4ff549a"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 111,
+        "distinct": 25,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "DomainOwnership",
+        "distinct": 15,
+        "depth": 4,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "active": "\"\"",
+              "last": "\"\"",
+              "step": "0",
+              "valid": "TRUE"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "active": "\"clear\"",
+              "last": "\"clear\"",
+              "step": "1",
+              "valid": "TRUE"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "active": "\"clear\"",
+              "last": "\"\"",
+              "step": "2",
+              "valid": "TRUE"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "active": "\"clear\"",
+              "last": "\"\"",
+              "step": "3",
+              "valid": "FALSE"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FlowAttributes",
+      "inputs": [
+        "90076b3b44dbf3167dfa4ca7bed3f24e0212be76dab4c5cbaaeefbd87872209b",
+        "5ceddf4e26854c38af1f4674eff92e668d02a5a9cad382e8bc2b697906749502",
+        "9b25e227e9d4386bfebdabdcd6acf7132e9940476f642628698feca3f477af7c"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 96,
+        "distinct": 30,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "Intact",
+        "distinct": 8,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "opening": "\"single\"",
+              "consumed": "0",
+              "mode": "\"awaiting\"",
+              "fields": "0",
+              "closed": "FALSE"
+            }
+          },
+          {
+            "action": "Open",
+            "state": {
+              "opening": "\"single\"",
+              "consumed": "0",
+              "mode": "\"plain\"",
+              "fields": "0",
+              "closed": "FALSE"
+            }
+          },
+          {
+            "action": "Read",
+            "state": {
+              "opening": "\"single\"",
+              "consumed": "1",
+              "mode": "\"plain\"",
+              "fields": "1",
+              "closed": "FALSE"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FlowNodes",
+      "inputs": [
+        "e18b07a9aa4959e899597ae0f3dd4a058770d09fad48a09cb57100ef11421dea",
+        "95e212d2420d242af7538d591d28401fc719d9ba74187f59124ca7bfa83a0363",
+        "8e584c33d8cfb9996605601bcd93e1843b964224cea1c1a52cbb70b6901281a7"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 3259,
+        "distinct": 181,
+        "queue": 0,
+        "depth": 3
+      },
+      "mutant": {
+        "name": "NoLostUpdate",
+        "distinct": 41,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "slot": "<<0, 0>>",
+              "lastShape": "<<0, 0>>",
+              "lastLabel": "<<0, 0>>",
+              "nodes": "<<>>"
+            }
+          },
+          {
+            "action": "Occurrence",
+            "state": {
+              "slot": "<<1, 0>>",
+              "lastShape": "<<0, 0>>",
+              "lastLabel": "<<1, 0>>",
+              "nodes": "<<[id |-> 1, label |-> 1, shape |-> 0]>>"
+            }
+          },
+          {
+            "action": "Occurrence",
+            "state": {
+              "slot": "<<1, 0>>",
+              "lastShape": "<<1, 0>>",
+              "lastLabel": "<<1, 0>>",
+              "nodes": "<<[id |-> 1, label |-> 0, shape |-> 1]>>"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FontCache",
+      "inputs": [
+        "67ffc4180a346e3a2b9948e1d57f60aacca98f12694df363fccc83b927c26930",
+        "d10083a5f5443b81cb19de689a531bd8ef6fc6257512d5e1239442061a99e15a",
+        "ec0dd7b999987bede17409a6068dc012ddccc553c3ac5617b61de68af032906e"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 186163,
+        "distinct": 9081,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "CurrentMeasurement",
+        "distinct": 559,
+        "depth": 4,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "seenGeneration": "0",
+              "fontGeneration": "0",
+              "observed": "0",
+              "seenFaces": "0",
+              "widths": "<<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>",
+              "faces": "0",
+              "storedFallback": "FALSE",
+              "expected": "0",
+              "families": "{}"
+            }
+          },
+          {
+            "action": "Measure",
+            "state": {
+              "seenGeneration": "0",
+              "fontGeneration": "0",
+              "observed": "1",
+              "seenFaces": "0",
+              "widths": "<<<<1, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>",
+              "faces": "0",
+              "storedFallback": "FALSE",
+              "expected": "1",
+              "families": "{1}"
+            }
+          },
+          {
+            "action": "Forget",
+            "state": {
+              "seenGeneration": "0",
+              "fontGeneration": "1",
+              "observed": "1",
+              "seenFaces": "0",
+              "widths": "<<<<1, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>",
+              "faces": "0",
+              "storedFallback": "FALSE",
+              "expected": "1",
+              "families": "{1}"
+            }
+          },
+          {
+            "action": "Measure",
+            "state": {
+              "seenGeneration": "1",
+              "fontGeneration": "1",
+              "observed": "1",
+              "seenFaces": "0",
+              "widths": "<<<<1, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>",
+              "faces": "0",
+              "storedFallback": "FALSE",
+              "expected": "4",
+              "families": "{1}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FrontMatter",
+      "inputs": [
+        "59b5461c39bece7b3e0b08a04c87039d96bf3c18a4b5f946220b478e87ffa9d3",
+        "ad75f56a2f5f2af208c56209b39b0ae440563458187b8d619dc60d7453d917a3",
+        "c926229fe833e8d35beccec562009ac7ff9870ab380a3d11e7145047e8f66569"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 6084,
+        "distinct": 2264,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "Literal",
+        "distinct": 18,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "changed": "FALSE",
+              "quoted": "FALSE",
+              "bad": "FALSE",
+              "frames": "<<>>",
+              "step": "0",
+              "escaped": "FALSE"
+            }
+          },
+          {
+            "action": "Read",
+            "state": {
+              "changed": "FALSE",
+              "quoted": "TRUE",
+              "bad": "FALSE",
+              "frames": "<<>>",
+              "step": "1",
+              "escaped": "FALSE"
+            }
+          },
+          {
+            "action": "Read",
+            "state": {
+              "changed": "TRUE",
+              "quoted": "TRUE",
+              "bad": "FALSE",
+              "frames": "<<\"map\">>",
+              "step": "2",
+              "escaped": "FALSE"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "GanttRetry",
+      "inputs": [
+        "462aad18dd18e4ccd6e50bfb30119d98719a078dc96d1b41f4c2e50a6a5fa7d3",
+        "344351aee09cd25f0a35ae9b91df94fb714a775821061afa2b74d28b65743294",
+        "acc8f5c23bc2433c123bc4bebd178742c5995bfaf39e5ae29f6c3ee77851003f"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 144,
+        "distinct": 144,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "Fresh",
+        "distinct": 129,
+        "depth": 9,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "after": "FALSE",
+              "pass": "1",
+              "b": "0",
+              "c": "0",
+              "d": "0",
+              "late": "1",
+              "stage": "\"B\""
+            }
+          },
+          {
+            "action": "VisitB",
+            "state": {
+              "after": "FALSE",
+              "pass": "1",
+              "b": "3",
+              "c": "0",
+              "d": "0",
+              "late": "1",
+              "stage": "\"C\""
+            }
+          },
+          {
+            "action": "VisitC",
+            "state": {
+              "after": "FALSE",
+              "pass": "1",
+              "b": "3",
+              "c": "0",
+              "d": "0",
+              "late": "1",
+              "stage": "\"D\""
+            }
+          },
+          {
+            "action": "VisitD",
+            "state": {
+              "after": "FALSE",
+              "pass": "1",
+              "b": "3",
+              "c": "0",
+              "d": "1",
+              "late": "1",
+              "stage": "\"check\""
+            }
+          },
+          {
+            "action": "Check",
+            "state": {
+              "after": "FALSE",
+              "pass": "2",
+              "b": "3",
+              "c": "0",
+              "d": "1",
+              "late": "1",
+              "stage": "\"B\""
+            }
+          },
+          {
+            "action": "VisitB",
+            "state": {
+              "after": "FALSE",
+              "pass": "2",
+              "b": "3",
+              "c": "0",
+              "d": "1",
+              "late": "1",
+              "stage": "\"C\""
+            }
+          },
+          {
+            "action": "VisitC",
+            "state": {
+              "after": "FALSE",
+              "pass": "2",
+              "b": "3",
+              "c": "1",
+              "d": "1",
+              "late": "1",
+              "stage": "\"D\""
+            }
+          },
+          {
+            "action": "VisitD",
+            "state": {
+              "after": "FALSE",
+              "pass": "2",
+              "b": "3",
+              "c": "1",
+              "d": "1",
+              "late": "1",
+              "stage": "\"check\""
+            }
+          },
+          {
+            "action": "Check",
+            "state": {
+              "after": "FALSE",
+              "pass": "2",
+              "b": "3",
+              "c": "1",
+              "d": "1",
+              "late": "1",
+              "stage": "\"draw\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "GitLanes",
+      "inputs": [
+        "3b58c1ede1ec27d3ef115582de05e9ba092410d6c5b5a584fc4eea782a7cfe51",
+        "859de710290580b72615a320b3feed8da8c743455d8079df5b3ba169d1d64fe8",
+        "94070c3d6b9d6b2d4d093c13f8660ccb5d1cb5d7e4509df90c292eee2aa74404"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 197,
+        "distinct": 160,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "CurrentBranch",
+        "distinct": 7,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "done": "FALSE",
+              "mainFirst": "TRUE",
+              "selected": "1",
+              "current": "1",
+              "branched": "FALSE",
+              "heads": "<<0, 0>>",
+              "latest": "0",
+              "count": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "done": "FALSE",
+              "mainFirst": "TRUE",
+              "selected": "2",
+              "current": "2",
+              "branched": "TRUE",
+              "heads": "<<0, 0>>",
+              "latest": "0",
+              "count": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "done": "TRUE",
+              "mainFirst": "FALSE",
+              "selected": "2",
+              "current": "2",
+              "branched": "TRUE",
+              "heads": "<<0, 0>>",
+              "latest": "0",
+              "count": "0"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LayerOrientation",
+      "inputs": [
+        "8ab17985f9f3ade7fa0bab0dee98b93523cb202b8e39a3242f822320ead79720",
+        "a414d2b9c5b195a24909e7ae06588b3c4c5191b0f9be7dbb29100c0602cedc9f",
+        "3b315bb00eb47f7a551de072402e85cd255a7da130d4c9c9019d807a198c432b"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 1480,
+        "distinct": 1114,
+        "queue": 0,
+        "depth": 8
+      },
+      "mutant": {
+        "name": "Acyclic",
+        "distinct": 869,
+        "depth": 5,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "pending": "{<<1, 2>>, <<2, 1>>}",
+              "done": "<<>>",
+              "active": "<<>>",
+              "oriented": "{}"
+            }
+          },
+          {
+            "action": "Start",
+            "state": {
+              "pending": "{<<1, 2>>, <<2, 1>>}",
+              "done": "<<>>",
+              "active": "<<1>>",
+              "oriented": "{}"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "pending": "{<<2, 1>>}",
+              "done": "<<>>",
+              "active": "<<1, 2>>",
+              "oriented": "{<<1, 2>>}"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "pending": "{}",
+              "done": "<<>>",
+              "active": "<<1, 2>>",
+              "oriented": "{<<1, 2>>, <<2, 1>>}"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "pending": "{}",
+              "done": "<<2>>",
+              "active": "<<1>>",
+              "oriented": "{<<1, 2>>, <<2, 1>>}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutlineMarker",
+      "inputs": [
+        "523b4e4b77361b188a0a1e63bd52681e636495005b98c2377101ff9f078d2f4c",
+        "981416ef57008aa04930f5955245a5cdd39c8e1bfdda9f8f996c7b50832f2cfe",
+        "8cb6e17981b1064133c7b57e340c4a80326b272df29bc09e6005fceb23a79a66"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 193,
+        "distinct": 81,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "OutsideLabel",
+        "distinct": 6,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "quoted": "FALSE",
+              "seen": "0",
+              "step": "0",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quoted": "TRUE",
+              "seen": "0",
+              "step": "1",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quoted": "TRUE",
+              "seen": "2",
+              "step": "2",
+              "expected": "0"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Packet",
+      "inputs": [
+        "17071206ddad8efb7a81e2fae34e67383d35b52a6e405ee202c5e489ebd28c2f",
+        "8edcbebcc072f935ee4944fe74e5174d47a11c38f1e69e84503e7431f244db57",
+        "cf023367da14fe1c64834c8be3dd0493c0a7d00214978e2b587507ec5491ace2"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 256,
+        "distinct": 256,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "NoGaps",
+        "distinct": 4,
+        "depth": 2,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "fields": "<<>>",
+              "cursor": "0"
+            }
+          },
+          {
+            "action": "AddField",
+            "state": {
+              "fields": "<<<<1, 1>>>>",
+              "cursor": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pie",
+      "inputs": [
+        "ff899283f0cbdd7693b74d79534196a79be0e741577f8bd338aca7e1dd5758f9",
+        "9b08557e2ec850b9e3612a3d8ec46a50812ba8299667d995c9d48ee321adcc7b",
+        "6000cd1b4758fe59fa0be62e5c3c458e8e9d3156f79c4a5e1da6f5aa644ac9e4"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 180,
+        "distinct": 81,
+        "queue": 0,
+        "depth": 6
+      },
+      "mutant": {
+        "name": "FirstWins",
+        "distinct": 17,
+        "depth": 4,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "first": "<<3, 3>>",
+              "phase": "\"header\"",
+              "ready": "FALSE",
+              "total": "0",
+              "sections": "<<3, 3>>"
+            }
+          },
+          {
+            "action": "Advance",
+            "state": {
+              "first": "<<3, 3>>",
+              "phase": "\"body\"",
+              "ready": "TRUE",
+              "total": "0",
+              "sections": "<<3, 3>>"
+            }
+          },
+          {
+            "action": "Section",
+            "state": {
+              "first": "<<0, 3>>",
+              "phase": "\"body\"",
+              "ready": "TRUE",
+              "total": "0",
+              "sections": "<<0, 3>>"
+            }
+          },
+          {
+            "action": "Section",
+            "state": {
+              "first": "<<0, 3>>",
+              "phase": "\"body\"",
+              "ready": "TRUE",
+              "total": "1",
+              "sections": "<<1, 3>>"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Registry",
+      "inputs": [
+        "15beb0689d5ee2db6e46c6fea3a4e60381a99e855ffac2ed3ff4aca82061b381",
+        "ceeba76904c0683a99ff60c9c42177f996ecb943b6c0276523c5506c78d2cdff",
+        "28fe48cfb96f976089ddbc061f877728b98a010ce80b09305557aaf4f1d4ddfc"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 886,
+        "distinct": 156,
+        "queue": 0,
+        "depth": 11
+      },
+      "mutant": {
+        "name": "Bound",
+        "distinct": 29,
+        "depth": 5,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "owner": "0",
+              "rendered": "0",
+              "current": "1",
+              "running": "0",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "BeginParse",
+            "state": {
+              "owner": "0",
+              "rendered": "0",
+              "current": "1",
+              "running": "1",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "Register",
+            "state": {
+              "owner": "0",
+              "rendered": "0",
+              "current": "2",
+              "running": "1",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "Commit",
+            "state": {
+              "owner": "1",
+              "rendered": "0",
+              "current": "2",
+              "running": "0",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "Draw",
+            "state": {
+              "owner": "1",
+              "rendered": "2",
+              "current": "2",
+              "running": "0",
+              "expected": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RequirementStyle",
+      "inputs": [
+        "4f6693e50e6f2cbe318344752d1d30c6fb65b2c16b2d9ba5ee45317f900fed4a",
+        "15c910793e10dcfa6489fe4ebbdea25f56a584c0ad44414b438f86a3c1b4b107",
+        "04ca20271aa18a8750db6f2c3917768e29b405771f743502bed2c1f8e0a2cea6"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 3851,
+        "distinct": 1421,
+        "queue": 0,
+        "depth": 7
+      },
+      "mutant": {
+        "name": "Resolved",
+        "distinct": 30,
+        "depth": 4,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "definition": "\"none\"",
+              "step": "0",
+              "known": "{}",
+              "assigned": "{}",
+              "expected": "[req |-> \"none\", elem |-> \"none\"]",
+              "log": "[req |-> <<>>, elem |-> <<>>]"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "definition": "\"none\"",
+              "step": "1",
+              "known": "{\"req\"}",
+              "assigned": "{}",
+              "expected": "[req |-> \"none\", elem |-> \"none\"]",
+              "log": "[req |-> <<>>, elem |-> <<>>]"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "definition": "\"none\"",
+              "step": "2",
+              "known": "{\"req\", \"elem\"}",
+              "assigned": "{}",
+              "expected": "[req |-> \"none\", elem |-> \"none\"]",
+              "log": "[req |-> <<>>, elem |-> <<>>]"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "definition": "\"none\"",
+              "step": "3",
+              "known": "{\"req\", \"elem\"}",
+              "assigned": "{}",
+              "expected": "[req |-> \"red\", elem |-> \"none\"]",
+              "log": "[req |-> <<\"red\">>, elem |-> <<\"red\">>]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SchemaRows",
+      "inputs": [
+        "f71eadf9f1acf3a366ccfb81853708d8afc199dffeda043a168a4333b95e7996",
+        "bf53771b05310ae6265d2a7dfbd5a10913da6207eb2d4af7b0aeec51bdc8c15b",
+        "f2918d13f0ebda1ca9e5ed5be9ac1e776bb63c66e1be6795a88c495d8c5e6d3c"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 265,
+        "distinct": 77,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "SafeSplit",
+        "distinct": 24,
+        "depth": 5,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "quote": "\"plain\"",
+              "source": "\"outside\"",
+              "complete": "0",
+              "closed": "0",
+              "steps": "0",
+              "block": "FALSE"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quote": "\"plain\"",
+              "source": "\"fields\"",
+              "complete": "0",
+              "closed": "0",
+              "steps": "1",
+              "block": "TRUE"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quote": "\"comment\"",
+              "source": "\"comment\"",
+              "complete": "0",
+              "closed": "0",
+              "steps": "2",
+              "block": "TRUE"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quote": "\"plain\"",
+              "source": "\"comment\"",
+              "complete": "0",
+              "closed": "0",
+              "steps": "3",
+              "block": "TRUE"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quote": "\"plain\"",
+              "source": "\"comment\"",
+              "complete": "0",
+              "closed": "1",
+              "steps": "4",
+              "block": "FALSE"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sequence",
+      "inputs": [
+        "5d42ffb3c32f97d21b9b351741a53e59f5c9c57200710e524b7e3dba34bb6e63",
+        "b196874ea426a8d437430918c1af56bcc940c3fbb9b05c65ddc4bc08b8e9736e",
+        "b277b2f99d08cabcc264c948ad3bf5cba59b5dfca70f967048848b6be9023735"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 1409,
+        "distinct": 848,
+        "queue": 0,
+        "depth": 8
+      },
+      "mutant": {
+        "name": "NoLostDeclaration",
+        "distinct": 104,
+        "depth": 4,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "born": "{}",
+              "pending": "{}",
+              "top": "{}",
+              "declared": "{}",
+              "crosses": "{}",
+              "resolved": "FALSE",
+              "ends": "{}",
+              "create": "0",
+              "destroy": "0",
+              "created": "{}"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "born": "{}",
+              "pending": "{1}",
+              "top": "{}",
+              "declared": "{1}",
+              "crosses": "{}",
+              "resolved": "FALSE",
+              "ends": "{}",
+              "create": "0",
+              "destroy": "1",
+              "created": "{}"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "born": "{}",
+              "pending": "{2}",
+              "top": "{}",
+              "declared": "{1, 2}",
+              "crosses": "{}",
+              "resolved": "FALSE",
+              "ends": "{}",
+              "create": "0",
+              "destroy": "2",
+              "created": "{}"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "born": "{}",
+              "pending": "{2}",
+              "top": "{}",
+              "declared": "{1, 2}",
+              "crosses": "{2}",
+              "resolved": "TRUE",
+              "ends": "{1, 2}",
+              "create": "0",
+              "destroy": "2",
+              "created": "{}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SequenceFields",
+      "inputs": [
+        "031fdf388082e8a0af06ebccc84bcc71ddc58787fbb9cbf8917b4e869d678ddc",
+        "2e39890e01f954f535459c0dfccb3db12f66db28a49bcadd2c2d81ac9adcd474",
+        "5962721d8ac71f7c2d03581ee3b013979c9d019a4333bfa8d4c544b8e3835489"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 221,
+        "distinct": 81,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "LastAlias",
+        "distinct": 6,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "alias": "0",
+              "child": "FALSE",
+              "wanted": "0",
+              "step": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "alias": "0",
+              "child": "TRUE",
+              "wanted": "0",
+              "step": "1"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "alias": "0",
+              "child": "TRUE",
+              "wanted": "2",
+              "step": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SequenceTokens",
+      "inputs": [
+        "a8054222956b203d7a600e1c494e653408817979d57f402fea845f78ac293286",
+        "880aae310003e1ef1c5a059847d74335c2de480966112db94ab5e2d9fac8133d",
+        "42606f37b88e1c92864748258be7c0e270c223621b4ed9902f63cc30c1560033"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 7813,
+        "distinct": 1421,
+        "queue": 0,
+        "depth": 11
+      },
+      "mutant": {
+        "name": "ConfigOrigin",
+        "distinct": 26,
+        "depth": 4,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "mode": "\"initial\"",
+              "staged": "0",
+              "step": "0",
+              "sent": "<<>>",
+              "captured": "FALSE",
+              "leaked": "FALSE"
+            }
+          },
+          {
+            "action": "Read",
+            "state": {
+              "mode": "\"id\"",
+              "staged": "0",
+              "step": "1",
+              "sent": "<<>>",
+              "captured": "FALSE",
+              "leaked": "FALSE"
+            }
+          },
+          {
+            "action": "Read",
+            "state": {
+              "mode": "\"alias\"",
+              "staged": "0",
+              "step": "2",
+              "sent": "<<>>",
+              "captured": "FALSE",
+              "leaked": "FALSE"
+            }
+          },
+          {
+            "action": "Read",
+            "state": {
+              "mode": "\"config\"",
+              "staged": "0",
+              "step": "3",
+              "sent": "<<>>",
+              "captured": "TRUE",
+              "leaked": "FALSE"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "StateNote",
+      "inputs": [
+        "76c1fc01e17bda8d43bec1415a956f107593fee533bc654099e6b2d693ef1a81",
+        "f7a5eef16ba4f1d181548b84278a45a44817449102dac959005f69275e26f6a3",
+        "73beed0bb21c3b536fe48c789da7df58313f4013381fdfd6a3f931d0124e0a08"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 683,
+        "distinct": 683,
+        "queue": 0,
+        "depth": 7
+      },
+      "mutant": {
+        "name": "Literal",
+        "distinct": 8,
+        "depth": 4,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "pending": "FALSE",
+              "lines": "<<>>",
+              "phase": "\"group\"",
+              "output": "<<>>"
+            }
+          },
+          {
+            "action": "Begin",
+            "state": {
+              "pending": "FALSE",
+              "lines": "<<>>",
+              "phase": "\"note\"",
+              "output": "<<>>"
+            }
+          },
+          {
+            "action": "Read",
+            "state": {
+              "pending": "FALSE",
+              "lines": "<<\"divider\">>",
+              "phase": "\"note\"",
+              "output": "<<\"close\", \"open\">>"
+            }
+          },
+          {
+            "action": "Finish",
+            "state": {
+              "pending": "FALSE",
+              "lines": "<<\"divider\">>",
+              "phase": "\"done\"",
+              "output": "<<\"close\", \"open\">>"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TreemapParents",
+      "inputs": [
+        "4cfcc933454408fd8af1ac3d32801cc8e1a099dcd8ef2156384540c63f4f0ccb",
+        "df03ee9067fc1ec654efd3860d9a8a83ea39dfb89baf7935ea01ff25fae4a6d7",
+        "62aec967aa7d7a2afa9c501a786d0fb0d9cf4c372651beb90f942c4c3e329b23"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 547,
+        "distinct": 140,
+        "queue": 0,
+        "depth": 7
+      },
+      "mutant": {
+        "name": "NearestSection",
+        "distinct": 16,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "wanted": "0",
+              "parent": "0",
+              "open": "<<0, 0, 0>>",
+              "expected": "<<0, 0, 0>>",
+              "count": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "wanted": "0",
+              "parent": "0",
+              "open": "<<1, 0, 0>>",
+              "expected": "<<0, 0, 0>>",
+              "count": "1"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "wanted": "0",
+              "parent": "1",
+              "open": "<<1, 2, 0>>",
+              "expected": "<<0, 0, 2>>",
+              "count": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VennText",
+      "inputs": [
+        "0f9a842d4b52c39cb742039ddf84fc80262c3b1965dc56fb8d9c4ec39c5899b3",
+        "c4f3c54490c59423c7b12f9117bd31c37d43657f5beaa6a133ac4bc31685138d",
+        "f62699966cb2bde6718a858d3aee9ec4e79549d52055d072027b85045c96cfcc"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 969,
+        "distinct": 104,
+        "queue": 0,
+        "depth": 8
+      },
+      "mutant": {
+        "name": "CorrectOwner",
+        "distinct": 48,
+        "depth": 4,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "prior": "\"\"",
+              "target": "\"\"",
+              "current": "\"\"",
+              "written": "\"\"",
+              "count": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "prior": "\"A\"",
+              "target": "\"\"",
+              "current": "\"A\"",
+              "written": "\"\"",
+              "count": "1"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "prior": "\"\"",
+              "target": "\"\"",
+              "current": "\"A\"",
+              "written": "\"\"",
+              "count": "2"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "prior": "\"\"",
+              "target": "\"B\"",
+              "current": "\"A\"",
+              "written": "\"A\"",
+              "count": "3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "WardleyPipeline",
+      "inputs": [
+        "139c880f5345a5de3a22073f57d9189ed791308c377d21420858e2cb7e9af6fd",
+        "955fb8b1462dc16da032ac6b01bb5d85bddb5f7389a7b301a44955dc44f58e44",
+        "a9769bfebb46ad7543cd77d3dbdc66e2e7a8cc4aff255dcb25d1cf10bee2d658"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 256,
+        "distinct": 109,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "AllDeclarations",
+        "distinct": 8,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "step": "0",
+              "names": "{}",
+              "dashed": "FALSE",
+              "multiple": "FALSE",
+              "members": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "step": "1",
+              "names": "{\"A\"}",
+              "dashed": "FALSE",
+              "multiple": "FALSE",
+              "members": "1"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "step": "2",
+              "names": "{\"A\"}",
+              "dashed": "FALSE",
+              "multiple": "TRUE",
+              "members": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "XyTokens",
+      "inputs": [
+        "fd676c387ee86de105df429852ddb2c0cf0c8853d95eb9bce2516e290d4dc2f4",
+        "b4cee46897b3a444b1645a5bc1105f8044ce2f2b571d58733742f1417ef08dbe",
+        "9addcd992660fc6ab4a85a027df4a89cc21635cb6199698cfed2d9a1e5c10ad6"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 261,
+        "distinct": 101,
+        "queue": 0,
+        "depth": 13
+      },
+      "mutant": {
+        "name": "ModeMatchesScope",
+        "distinct": 25,
+        "depth": 5,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "quoted": "FALSE",
+              "mode": "\"initial\"",
+              "inside": "FALSE",
+              "outer": "\"initial\"",
+              "tokens": "0"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quoted": "FALSE",
+              "mode": "\"axis\"",
+              "inside": "FALSE",
+              "outer": "\"axis\"",
+              "tokens": "1"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quoted": "FALSE",
+              "mode": "\"categories\"",
+              "inside": "TRUE",
+              "outer": "\"axis\"",
+              "tokens": "2"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quoted": "TRUE",
+              "mode": "\"categories\"",
+              "inside": "TRUE",
+              "outer": "\"axis\"",
+              "tokens": "3"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "quoted": "FALSE",
+              "mode": "\"axis\"",
+              "inside": "TRUE",
+              "outer": "\"axis\"",
+              "tokens": "4"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
