@@ -269,24 +269,24 @@ priv fn flow_emit_scene(g:FlowGraph,s:FlowScene,frame:FlowFrame) -> Option<str> 
     let nodes=std.text.with_capacity(s.nodes.len()*230)
     let titles=""
     let clusters=""
+    let index=flow_index_crossings(s,g.groups.len())
     for i in 0..s.nodes.len() {
         if s.nodes[i].is_group {
             if g.swim && s.nodes[i].parent==std.u64.MAX {
                 clusters.push(swim_lane_svg(g.groups[s.order[i]],s.nodes[i],g.horizontal,g.font_size))
                 continue
             }
-            let y=(s.nodes[i].y-s.nodes[i].h/2.0+0.5).floor()
-            let crossings=Vec.new<f64>()
-            for edge in s.edges {
-                for k in 0..edge.route.len()/3 {
-                    if (edge.route[3*k+1]+0.5).floor()==y { crossings.push(edge.route[3*k]) }
-                }
-            }
             let group=g.groups[s.order[i]].clone()
             group.depth=1
             let parent=s.nodes[i].parent
             while parent<s.nodes.len() && group.depth<8 { group.depth+=1; parent=s.nodes[parent].parent }
-            clusters.push(flow_sized_cluster(group,s.boxes[i],crossings,g.font_size,if g.tight { 6.0 } else { 14.0 },mut titles))
+            let inset=if g.tight { 6.0 } else { 14.0 }
+            if index.row.is_empty() {
+                let crossings=flow_scan_crossings(s,i)
+                clusters.push(flow_sized_cluster(group,s.boxes[i],crossings,g.font_size,inset,mut titles))
+            } else {
+                clusters.push(flow_sized_cluster(group,s.boxes[i],index.xs[index.row[i]],g.font_size,inset,mut titles))
+            }
         } else {
             flow_sized_box_svg(g.nodes[s.order[i]],s.boxes[i],g.font_size,mut nodes)
         }

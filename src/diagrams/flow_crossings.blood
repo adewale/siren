@@ -1,0 +1,86 @@
+namespace siren
+
+// All coordinates are already in the final viewport. Only keep rows
+// queried by group headings. A group sharing a top edge borrows the same
+// row. A small scene can inspect its routes directly without building a map.
+priv struct FlowCrossings { row:Vec<u64>=[], xs:Vec<Vec<f64>>=[] }
+
+priv fn flow_crossing_slot(y:f64) -> i64 { (y+0.5).floor().to_i64() }
+
+priv fn flow_index_crossings(s:FlowScene,count:u64) -> FlowCrossings {
+    let rows=FlowCrossings {}
+    if count<4 || s.edges.len()<12 { return move rows }
+    let keys=Map.new<i64,u64>()
+    for i in 0..count {
+        let y=flow_crossing_slot(s.nodes[i].y-s.nodes[i].h/2.0)
+        let k=keys.lookup(y) ?? rows.xs.len()
+        if k==rows.xs.len() {
+            keys.insert(y,k)
+            rows.xs.push([])
+        }
+        rows.row.push(k)
+    }
+    for edge in s.edges {
+        for k in 0..edge.route.len()/3 {
+            if keys.lookup(flow_crossing_slot(edge.route[3*k+1])) is .Some(j) {
+                rows.xs[j].push(edge.route[3*k])
+            }
+        }
+    }
+    for row in mut rows.xs { row.sort() }
+    move rows
+}
+
+priv fn flow_scan_crossings(s:FlowScene,i:u64) -> Vec<f64> {
+    let y=flow_crossing_slot(s.nodes[i].y-s.nodes[i].h/2.0)
+    let xs=Vec.new<f64>()
+    for edge in s.edges {
+        for k in 0..edge.route.len()/3 {
+            if flow_crossing_slot(edge.route[3*k+1])==y { xs.push(edge.route[3*k]) }
+        }
+    }
+    xs.sort()
+    move xs
+}
+
+// A title fits when its closest crossing inside this frame clears its
+// padded extent. Test the preferred position first. Only a conflict pays
+// for the centre or opposite-side queries.
+priv fn flow_title_gap(xs:Vec<f64>,left:f64,right:f64,x:f64,half:f64) -> f64 {
+    let at=0u64
+    let end=xs.len()
+    while at<end {
+        let mid=(at+end)/2
+        if xs[mid]<=left || (xs[mid]<x && xs[mid]<right) { at=mid+1 } else { end=mid }
+    }
+    let gap=1000000.0
+    if at>0 && xs[at-1]>left && xs[at-1]<right { gap=std.f64.min(gap,(x-xs[at-1]).abs()-half) }
+    if at<xs.len() && xs[at]>left && xs[at]<right { gap=std.f64.min(gap,(xs[at]-x).abs()-half) }
+    gap
+}
+
+test "flow indexed crossing rows reproduce exhaustive rounded ordinates" (seed:u64,mut t:std.Tape) {
+    let s=FlowScene {}
+    for i in 0..8 {
+        s.nodes.push(CompoundNode {w:60.0,h:40.0,y:20.0+(i%4).to_f64()})
+    }
+    for j in 0..20 {
+        let x=t.pick(160).to_f64()
+        let y=t.pick(60).to_f64()/10.0-1.0
+        s.edges.push(CompoundEdge {src:0,dst:1,route:[x,y,0.0,x+10.0,y+1.0,0.0]})
+    }
+    let index=flow_index_crossings(s,8)
+    for i in 0..8 {
+        let row=index.xs[index.row[i]]
+        let expected=flow_scan_crossings(s,i)
+        assert row.len()==expected.len()
+        let center=t.pick(165).to_f64()
+        let gap=1000000.0
+        for k in 0..expected.len() {
+            let x=expected[k]
+            assert row[k]==x
+            if x>30.0 && x<130.0 { gap=std.f64.min(gap,(x-center).abs()-20.0) }
+        }
+        assert flow_title_gap(row,30.0,130.0,center,20.0)==gap
+    }
+}
