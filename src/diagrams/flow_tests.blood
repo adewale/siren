@@ -199,3 +199,30 @@ test "flow ranked curves preserve each arrow through a cycle and a longer labell
     assert out.split("class=\"pele-marker\"").len()==6
     assert out.contains("data-id=\"L_D_B_0\"")
 }
+
+test "flow cross-group ports preserve labels, clusters and arrow identities" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let source="flowchart TB\nC$n --> B$n\nsubgraph First\nA$n --> B$n\nend\nsubgraph Last\nC$n --> D$n\nend"
+    let out=render_flowchart(source)
+    assert out.split("class=\"pele-cluster\"").len()==3
+    assert out.split("class=\"pele-marker\"").len()==4
+    assert out.split("class=\"pele-node pele-shape-rect\"").len()==5
+    assert out.contains("data-id=\"L_C${n}_B${n}_0\"")
+    assert out.contains(">First</text>") && out.contains(">Last</text>")
+}
+
+test "flow links to group members inherit parent direction while whole group links retain local direction" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let src="flowchart LR\nsubgraph L\ndirection TB\nA --> B\nend\nsubgraph R\ndirection TB\nC --> D\nend\nX$n --> L\nX$n ---> C"
+    let out=render_flowchart(src)
+    assert out.split("class=\"pele-marker\"").len()==5
+    assert out==render_flowchart(src.replace("subgraph R\ndirection TB","subgraph R\ndirection LR"))
+    assert out!=render_flowchart(src.replace("subgraph L\ndirection TB","subgraph L\ndirection LR"))
+}
+
+test "flow crossing titles move over edge strokes when every title position is obstructed" {
+    let source="flowchart TB\nC-->B\nsubgraph S\nA-->B\nend\nsubgraph T[two]\nX-->Y\nend\nsubgraph U\nC-->D\nend\nS-->T\nU-->T\nT-->D"
+    let out=render_flowchart(source)
+    assert out.contains("class=\"pele-cluster-title\" data-id=\"T\"")
+    assert out.split("class=\"pele-marker\"").len()==8
+}

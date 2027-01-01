@@ -46,6 +46,7 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
     let positions = Vec.filled<u64>(n,0)
     for i in 0..g.edges.len() {
         let e = g.edges[i]
+        if owner[e.a] != owner[e.b] && !state { return flow_boundaries(g,owner,slots,dir) }
         if owner[e.a] != owner[e.b] || e.a == e.b { return .None }
         links[owner[e.a]].push(i)
         leaving[e.a] += 1

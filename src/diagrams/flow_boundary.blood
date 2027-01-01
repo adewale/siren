@@ -1,0 +1,453 @@
+namespace siren
+
+// A connection through a group becomes a parent edge and one or two
+// child edges. A zero-width port is shared by the two coordinate systems.
+priv struct FlowWire {
+    id:u64, a:u64, b:u64, length:u64=1
+    fixed_a:bool=false, fixed_b:bool=false
+    u:f64=0.0, v:f64=0.0, via:Vec<u64> = []
+    points:Vec<FlowWaypoint> = [], reversed:bool=false
+}
+priv struct FlowPlane {
+    boxes:Vec<FlowBox> = [], indices:Vec<u64> = [], wires:Vec<FlowWire> = []
+    width:f64=0.0, height:f64=0.0
+    horizontal:bool=false, start:bool=false, finish:bool=false
+}
+
+priv fn flow_project(box:FlowBox,h:bool) -> FlowBox {
+    if !h { return box.clone() }
+    let projected=box.clone()
+    projected.width=box.height
+    projected.height=box.width
+    projected.x=box.y
+    projected.y=box.x
+    move projected
+}
+
+priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
+    let n=p.boxes.len()
+    if n==0 || n>512 { return false }
+    let ranks=Vec.filled<u64>(n,0)
+    let last=0u64
+    for pass in 0..n {
+        let changed=false
+        for w in p.wires {
+            if p.boxes[w.a].kind=="dummy" || p.boxes[w.b].kind=="dummy" { continue }
+            let r=ranks[w.a]+w.length
+            if r>1024 { return false }
+            if ranks[w.b]<r { changed=true; ranks[w.b]=r; last=std.num.max(last,r) }
+        }
+        if !changed { break }
+    }
+    let begin=if p.start { 1u64 } else { 0u64 }
+    let end=last+begin+if p.finish { 1u64 } else { 0u64 }
+    let layers=Vec.new<Vec<u64>>()
+    let heights=Vec.filled<f64>(end+1,0.0)
+    for r in 0..=end { layers.push([]) }
+    for i in 0..n {
+        if p.boxes[i].kind=="dummy" { continue }
+        ranks[i]+=begin
+        layers[ranks[i]].push(i)
+        heights[ranks[i]]=std.f64.max(heights[ranks[i]],p.boxes[i].height)
+    }
+    let sources=Vec.filled<u64>(n,0)
+    let targets=Vec.filled<u64>(n,0)
+    for w in p.wires {
+        if p.boxes[w.a].kind=="dummy" { ranks[w.a]=0; layers[0].push(w.a) }
+        if p.boxes[w.b].kind=="dummy" { ranks[w.b]=end; layers[end].push(w.b) }
+        if ranks[w.a]>=ranks[w.b] { return false }
+        if !w.fixed_a { sources[w.a]+=1 }
+        if !w.fixed_b { targets[w.b]+=1 }
+    }
+    // An edge passing through a rank is placed outside the local nodes.
+    // Respect the order of the ports at each boundary.
+    for j in 0..p.wires.len() {
+        let a=p.wires[j].a
+        let b=p.wires[j].b
+        let first=p.boxes[a].kind=="dummy"
+        let final=p.boxes[b].kind=="dummy"
+        let before=false
+        if first && !p.wires[j].reversed {
+            before=true
+            for k in 0..j { if p.wires[k].b==b { before=false } }
+        }
+        if final && !p.wires[j].reversed {
+            for k in 0..j { if p.wires[k].a==a { before=true } }
+            if layers[end].len()>1 { before=layers[end][0]==b }
+        }
+        for r in ranks[a]+1..ranks[b] {
+            let z=p.boxes.len()
+            if z>=4096 { return false }
+            p.boxes.push(FlowBox {kind:"dummy",width:0.0,height:0.0})
+            ranks.push(r)
+            p.wires[j].via.push(z)
+            layers[r].push(z)
+            if before {
+                let k=layers[r].len()-1
+                while k>0 { layers[r][k]=layers[r][k-1]; k-=1 }
+                layers[r][0]=z
+            }
+        }
+    }
+    // Keep a path to the far boundary on the same side as its port.
+    for w in p.wires {
+        if !w.via.is_empty() || p.boxes[w.b].kind!="dummy" || layers[end].len()!=1 { continue }
+        let r=ranks[w.a]
+        if layers[r].len()>1 && layers[r][0]!=w.a && p.start && layers[0].len()>1 {
+            let old=layers[r][0]
+            for k in 1..layers[r].len() {
+                if layers[r][k]==w.a { layers[r][0]=w.a; layers[r][k]=old; break }
+            }
+        }
+    }
+    let pos=Vec.filled<u64>(p.boxes.len(),0)
+    for row in layers { for k in 0..row.len() { pos[row[k]]=k } }
+    let links=Vec.new<FlowSegment>()
+    for j in 0..p.wires.len() {
+        let w=p.wires[j].clone()
+        let index_a=0u64
+        let index_b=0u64
+        let front=if w.via.is_empty() { w.b } else { w.via[0] }
+        let back=if w.via.is_empty() { w.a } else { w.via[w.via.len()-1] }
+        for k in 0..p.wires.len() {
+            if j==k { continue }
+            let other=p.wires[k]
+            if w.a==other.a && !other.fixed_a {
+                let z=if other.via.is_empty() { other.b } else { other.via[0] }
+                if pos[z]<pos[front] || (pos[z]==pos[front] && k<j) { index_a+=1 }
+            }
+            if w.b==other.b && !other.fixed_b {
+                let z=if other.via.is_empty() { other.a } else { other.via[other.via.len()-1] }
+                if pos[z]<pos[back] || (pos[z]==pos[back] && k<j) { index_b+=1 }
+            }
+        }
+        let u=if w.fixed_a { w.u } else { flow_port(index_a,sources[w.a],p.boxes[w.a].width) }
+        let v=if w.fixed_b { w.v } else { flow_port(index_b,targets[w.b],p.boxes[w.b].width) }
+        // A closely spaced split and merge with one common branch may
+        // slide together until one reaches the end of the usable span.
+        if p.start && p.finish && layers[0].len()>1 && layers[end].len()==1 && p.horizontal {
+            if sources[w.a]==2 { u-=std.f64.max(0.0,p.boxes[w.a].width/2.0-20.0) }
+            if targets[w.b]==2 { v+=std.f64.max(0.0,p.boxes[w.b].width/2.0-20.0) }
+        }
+        p.wires[j].u=u
+        p.wires[j].v=v
+        let prev=w.a
+        for z in w.via { links.push(FlowSegment { a:prev,b:z,u }); prev=z; u=0.0 }
+        links.push(FlowSegment { a:prev,b:w.b,u,v })
+    }
+    let .Some(xs)=flow_balance(layers,links,p.boxes) else { return false }
+    if outer { flow_settle_boundary(mut p,mut xs,targets) }
+    let low=1000000000.0
+    let high= -1000000000.0
+    let along=0.0
+    for r in 0..=end {
+        if r>0 {
+            let gap=if (p.start && r==1) || (p.finish && r==end) { 20.0 } else { 48.0 }
+            for w in p.wires {
+                let label=g.edges[w.id].link.label
+                if ranks[w.a]+1!=r || ranks[w.b]!=r || label.is_empty() || !outer { continue }
+                gap+=if p.horizontal { flow_edge_width(label)+12.0 } else { 25.0 }
+            }
+            along+=gap
+        }
+        for i in layers[r] {
+            let span=p.boxes[i].width
+            low=std.f64.min(low,xs[i]-span/2.0)
+            high=std.f64.max(high,xs[i]+span/2.0)
+            p.boxes[i].x=xs[i]
+            let delta=if !outer || p.boxes[i].kind=="dummy" { 0.0 } else if p.horizontal && r>begin { -1.0 } else if outer && r==0 { 1.0 } else { 0.0 }
+            p.boxes[i].y=along+heights[r]/2.0+delta*(heights[r]-p.boxes[i].height)/2.0
+        }
+        along+=heights[r]
+    }
+    p.width=high-low
+    p.height=along
+    for box in mut p.boxes { box.x-=low }
+    for w in mut p.wires {
+        let a=p.boxes[w.a]
+        let b=p.boxes[w.b]
+        w.points.push(FlowWaypoint { x:a.x+w.u,y:a.y+a.height/2.0 })
+        let through=w.via.clone()
+        for z in through {
+            let t=heights[ranks[z]]/2.0
+            w.points.push(FlowWaypoint { x:p.boxes[z].x,y:p.boxes[z].y-t })
+            w.points.push(FlowWaypoint { x:p.boxes[z].x,y:p.boxes[z].y+t })
+        }
+        w.points.push(FlowWaypoint { x:b.x+w.v,y:b.y-b.height/2.0 })
+    }
+    true
+}
+
+priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) -> Option<str> {
+    if g.depth!=1 || g.reverse || g.edges.len()>512 || g.nodes.len()>512 { return .None }
+    let n=g.nodes.len()
+    let m=g.edges.len()
+    let h=g.horizontal
+    let planes=Vec.new<FlowPlane>()
+    let outer=FlowPlane {horizontal:h}
+    let boxes=Vec.new<FlowBox>()
+    let projected=Vec.filled<u64>(n,n)
+    let index=Vec.filled<u64>(n,n)
+    let external=Vec.filled<bool>(slots.len(),false)
+    let root=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),horizontal:h,reverse:false }
+    for e in g.edges {
+        if !e.link.arrow || e.link.reverse || !e.link.tail.is_empty() || e.link.style=="invisible" { return .None }
+        if owner[e.a]!=owner[e.b] {
+            external[owner[e.a]]=true
+            external[owner[e.b]]=true
+        }
+    }
+    for k in 0..slots.len() {
+        let horizontal=if external[k] { h } else { dir[k]=="LR" || dir[k]=="RL" }
+        planes.push(FlowPlane { horizontal })
+    }
+    for i in 0..n {
+        let k=owner[i]
+        let key=if k==0 { i } else { slots[k] }
+        if projected[key]==n {
+            projected[key]=outer.indices.len()
+            outer.indices.push(key)
+            outer.boxes.push(FlowBox {kind:"group",width:0.0,height:0.0})
+            root.nodes.push(FlowNode {id:"",shape:"",label:""})
+        }
+        if g.nodes[i].shape=="group" {
+            boxes.push(FlowBox {kind:"group",width:0.0,height:0.0})
+            continue
+        }
+        let .Some(box)=flow_box(g.nodes[i]) else { return .None }
+        if k==0 { outer.boxes[projected[i]]=flow_project(box,h) }
+        else {
+            let axis=planes[k].horizontal
+            index[i]=planes[k].indices.len()
+            planes[k].indices.push(i)
+            planes[k].boxes.push(flow_project(box,axis))
+        }
+        boxes.push(move box)
+    }
+    let promoted=Vec.filled<u64>(m,m)
+    for j in 0..m {
+        let e=g.edges[j]
+        let from=owner[e.a]
+        let to=owner[e.b]
+        if from>0 && from==to { continue }
+        let a=projected[if from==0 { e.a } else { slots[from] }]
+        let b=projected[if to==0 { e.b } else { slots[to] }]
+        if a==b { return .None }
+        promoted[j]=root.edges.len()
+        root.edges.push(FlowEdge {a,b,link:e.link.clone()})
+    }
+    flow_ranks(mut root)
+    let backwards=Vec.filled<bool>(m,false)
+    let axes=Vec.filled<bool>(m,h)
+    let shared=Vec.filled<bool>(n,false)
+    for j in 0..m {
+        let e=g.edges[j]
+        if promoted[j]==m {
+            let k=owner[e.a]
+            axes[j]=planes[k].horizontal
+            planes[k].wires.push(FlowWire {id:j,a:index[e.a],b:index[e.b],length:e.link.length})
+            continue
+        }
+        let link=root.edges[promoted[j]]
+        if root.nodes[link.a].rank==root.nodes[link.b].rank { return .None }
+        let reverse=root.nodes[link.a].rank>root.nodes[link.b].rank
+        backwards[j]=reverse
+        let a=if reverse { link.b } else { link.a }
+        let b=if reverse { link.a } else { link.b }
+        let src=if reverse { e.b } else { e.a }
+        let dst=if reverse { e.a } else { e.b }
+        let from=owner[src]
+        let to=owner[dst]
+        if reverse { shared[src]=true }
+        outer.wires.push(FlowWire {id:j,a,b,length:e.link.length,reversed:reverse,fixed_a:from>0,fixed_b:to>0})
+        if from>0 {
+            let z=planes[from].boxes.len()
+            planes[from].finish=true
+            planes[from].boxes.push(FlowBox {kind:"dummy",width:0.0,height:0.0})
+            planes[from].wires.push(FlowWire {id:j,a:index[src],b:z,reversed:reverse})
+        }
+        if to>0 {
+            let z=planes[to].boxes.len()
+            planes[to].start=true
+            planes[to].boxes.push(FlowBox {kind:"dummy",width:0.0,height:0.0})
+            planes[to].wires.push(FlowWire {id:j,a:z,b:index[dst],reversed:reverse})
+        }
+    }
+    for k in 1..slots.len() {
+        if !flow_plane(mut planes[k],g,false) { return .None }
+        let p=planes[k]
+        let key=slots[k]
+        let cw=if p.horizontal { p.height } else { p.width }
+        let ch=if p.horizontal { p.width } else { p.height }
+        boxes[key].width=std.f64.max(cw+40.0,measure(g.groups[k-1].title,16.0,false)+28.0)
+        boxes[key].height=ch+60.0
+        outer.boxes[projected[key]]=flow_project(boxes[key],h)
+        let shift=if h { 10.0 } else { 0.0 }
+        for w in p.wires {
+            let j=promoted[w.id]
+            if j==m { continue }
+            if p.boxes[w.a].kind=="dummy" { outer.wires[j].v=w.points[0].x-p.width/2.0+shift }
+            else { outer.wires[j].u=w.points[w.points.len()-1].x-p.width/2.0+shift }
+        }
+    }
+    if !flow_plane(mut outer,g,true) { return .None }
+    let paths=Vec.new<Vec<FlowWaypoint>>()
+    let heads=Vec.new<Vec<FlowWaypoint>>()
+    let tails=Vec.new<Vec<FlowWaypoint>>()
+    for j in 0..m { paths.push([]); heads.push([]); tails.push([]) }
+    for i in 0..outer.indices.len() {
+        let b=flow_project(outer.boxes[i],h)
+        let key=outer.indices[i]
+        boxes[key].x=8.0+b.x
+        boxes[key].y=8.0+b.y
+    }
+    for k in 1..slots.len() {
+        let p=planes[k]
+        let parent=boxes[slots[k]]
+        let left=parent.x-(if p.horizontal { p.height } else { p.width })/2.0
+        let top=parent.y-parent.height/2.0+40.0
+        for i in 0..p.indices.len() {
+            let b=flow_project(p.boxes[i],p.horizontal)
+            boxes[p.indices[i]].x=left+b.x
+            boxes[p.indices[i]].y=top+b.y
+        }
+        for w in p.wires {
+            let parts=Vec.new<FlowWaypoint>()
+            for point in w.points {
+                parts.push(FlowWaypoint {x:point.x+if p.horizontal {top} else {left},y:point.y+if p.horizontal {left} else {top}})
+            }
+            if p.boxes[w.a].kind=="dummy" { tails[w.id]=move parts }
+            else if p.boxes[w.b].kind=="dummy" { heads[w.id]=move parts }
+            else { paths[w.id]=move parts }
+        }
+    }
+    for w in outer.wires {
+        let j=w.id
+        for pt in heads[j] { paths[j].push(pt.clone()) }
+        for pt in w.points {
+            paths[j].push(FlowWaypoint {x:pt.x+8.0,y:pt.y+8.0})
+            if w.reversed && !g.edges[j].link.label.is_empty() && pt.y==w.points[0].y {
+                // Reserve the straight interval of a returning label.
+                paths[j].push(FlowWaypoint {x:w.points[w.points.len()-1].x+8.0,y:pt.y+35.5})
+            }
+        }
+        for pt in tails[j] { paths[j].push(pt.clone()) }
+    }
+    let lines=""
+    let labels=""
+    for j in 0..m {
+        let e=g.edges[j]
+        let points=Vec.new<FlowWaypoint>()
+        let len=paths[j].len()
+        if len<2 { return .None }
+        for i in 0..len {
+            let k=if backwards[j] { len-i-1 } else { i }
+            points.push(paths[j][k].clone())
+        }
+        let d=if backwards[j] { -1.0 } else { 1.0 }
+        let axis=axes[j]
+        let path=flow_waypoints(points,axis,shared[e.a],d)
+        let tip=points[len-1]
+        let cx=0.0
+        let cy=0.0
+        if !e.link.label.is_empty() {
+            if promoted[j]==m { return .None }
+            let wire=outer.wires[promoted[j]]
+            let head=wire.points[0]
+            let tail=wire.points[wire.points.len()-1]
+            cx=8.0+(head.y+tail.y)/2.0
+            cy=8.0+(head.x+tail.x)/2.0
+            if wire.reversed { cx+=3.5; cy=tail.x+8.0 }
+        }
+        flow_routed_edge(g,e,path,axis,tip.y,tip.x,d,cx,cy,mut lines,mut labels)
+    }
+    let titles=""
+    let body="<g class=\"pele-clusters\">"
+    for i in 0..g.groups.len() {
+        let k=g.groups.len()-i
+        let crossings=Vec.new<f64>()
+        if !h {
+            for wire in outer.wires {
+                if outer.indices[wire.b]==slots[k] { crossings.push(wire.points[wire.points.len()-1].x+8.0) }
+            }
+        }
+        body.push(flow_boundary_cluster(g.groups[k-1],boxes[slots[k]],crossings,mut titles))
+    }
+    body.push("</g><g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$lines</g>")
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    if !titles.is_empty() { body.push("<g class=\"pele-cluster-titles\">$titles</g>") }
+    body.push("<g class=\"pele-nodes\">")
+    for i in 0..n { if boxes[i].kind!="group" { flow_box_svg(g.nodes[i],boxes[i],mut body) } }
+    body.push("</g>")
+    let width=if h { outer.height } else { outer.width }
+    let height=if h { outer.width } else { outer.height }
+    .Some(flow_titled_svg("flowchart",g.title,width+16.0,height+16.0,body))
+}
+
+// Preserve held ports on a group border. Pool free ends that would
+// otherwise cross, then snap the border to a nearby straight run.
+priv fn flow_settle_boundary(mut p:FlowPlane,mut xs:Vec<f64>,targets:Vec<u64>) {
+    for i in 0..p.indices.len() {
+        if p.boxes[i].kind!="group" { continue }
+        let left= -p.boxes[i].width/2.0
+        let right= -left
+        let pinned=false
+        let total=0.0
+        for w in p.wires {
+            if w.a==i && w.fixed_a {
+                pinned=true
+                if w.u<0.0 { left=std.f64.max(left,w.u+16.0) }
+                else { right=std.f64.min(right,w.u-16.0) }
+            }
+            if w.b==i && !w.fixed_b {
+                let delta=if w.via.is_empty() { 0.0 } else { xs[w.via[w.via.len()-1]]-xs[i] }
+                total+=delta-w.v
+            }
+        }
+        if pinned && left<=right {
+            for w in mut p.wires {
+                if w.a==i && !w.fixed_a { w.u=std.f64.max(left,std.f64.min(right,w.u)) }
+            }
+        }
+        if targets[i]>1 && total>0.0 {
+            let mean=total/targets[i].to_f64()
+            let correction=0.0
+            for w in mut p.wires {
+                if w.b!=i || w.fixed_b { continue }
+                w.v+=mean
+                if !w.via.is_empty() { correction=xs[w.via[w.via.len()-1]]-xs[i]-w.v }
+            }
+            if correction.abs()<=12.0 { xs[i]+=correction }
+        }
+        for w in p.wires {
+            if w.a!=i || !w.fixed_a || w.via.is_empty() { continue }
+            let shift=xs[w.via[0]]-xs[i]-w.u
+            if shift.abs()<=12.0 { xs[i]+=shift }
+        }
+    }
+}
+
+priv fn flow_boundary_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,mut titles:str) -> str {
+    if crossings.is_empty() || flow_markdown(group.title) { return flow_cluster_svg(group,box,false) }
+    let half=measure(group.title,16.0,false)/2.0
+    let left=box.x-box.width/2.0
+    let top=box.y-box.height/2.0
+    let x=left+14.0+half
+    let gap= -1.0
+    for candidate in [left+14.0+half,box.x,left+box.width-14.0-half] {
+        let room=1000000.0
+        for cross in crossings {
+            if cross>left && cross<left+box.width { room=std.f64.min(room,(cross-candidate).abs()-half) }
+        }
+        if room>=6.0 || room>gap+0.5 { x=candidate; gap=room }
+        if room>=6.0 { break }
+    }
+    let id=esc(group.key)
+    let text=" x=\"${num(x)}\" y=\"${num(top+25.6)}\" text-anchor=\"middle\">${esc(group.title)}</text>"
+    let title="<text class=\"pele-cluster-label\" fill=\"var(--_m)\"$text"
+    if gap<4.0 {
+        titles.push("<g class=\"pele-cluster-title\" data-id=\"$id\"><text fill=\"none\" stroke=\"color-mix(in srgb,var(--_a) 50%,var(--_bg))\" stroke-width=\"5\" stroke-linejoin=\"round\"$text$title</g>")
+        title=""
+    }
+    "<g class=\"pele-cluster\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>$title</g>"
+}
