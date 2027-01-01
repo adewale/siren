@@ -30,7 +30,7 @@ priv fn web_location(url:str,anchor:bool) -> bool {
             number = number*10 + (c-'0').to_u64()
             digits += 1
         } else if c=='-' || c=='.' {
-            if last==0 || last=='.' || (last=='-' && c=='.') { return false }
+            if last==0 || last=='.' || (!anchor && last=='-' && c=='.') { return false }
         } else if anchor && (c==123 || c==125) { last=c; continue }
         else if !(c>='a' && c<='z') && !(c>='A' && c<='Z') && !(c>='0' && c<='9') { return false }
         last=c
@@ -97,15 +97,16 @@ priv fn inert_web_anchor(url:str) -> bool {
 priv fn anchor_href(url:str) -> str {
     if inert_web_anchor(url) { return url.clone() }
     if url.starts_with("https://") || url.starts_with("http://") {
-        if !web_location(url,true) { return "" }
-        return normalized_web_location(url)
+        let normalized=ascii_anchor(url)
+        if !web_location(normalized,true) { return "" }
+        return normalized_web_location(normalized)
     }
     if url.is_empty() || url.len()>8192 || url.starts_with("//") { return "" }
     let start = if url.starts_with("mailto:") { 7u64 } else if url.starts_with("tel:") { 4u64 } else { 0u64 }
     if start>=url.len() { return "" }
     for i in start..url.len() {
         let c=url.byte(i)
-        if entity_word(c) || c=='.' || c=='-' || c=='/' || c=='@' || c=='+' || c=='~' || c=='#' || c=='?' || c=='=' { continue }
+        if (start==0 && (c==123 || c==125)) || entity_word(c) || c=='.' || c=='-' || c=='/' || c=='@' || c=='+' || c=='~' || c=='#' || c=='?' || c=='=' { continue }
         return ""
     }
     url.clone()
@@ -163,4 +164,32 @@ test "internal note anchors require a complete class token and local target" (se
     }
     let (link,close)=note_link("internal-link-extra",key)
     assert link.is_empty() && close.is_empty()
+}
+
+// Keep navigation and image validation independent. Encode international
+// domain labels before rechecking the ordinary HTTP(S) authority grammar.
+priv fn ascii_anchor(url:str) -> str {
+    if url.len()>8192 { return "" }
+    let start=if url.starts_with("https://") { 8u64 } else { 7u64 }
+    let end=start
+    let international=false
+    while end<url.len() {
+        let c=url.byte(end)
+        if c=='/' || c=='?' || c=='#' || c==':' { break }
+        if c>=128 { international=true }
+        end+=1
+    }
+    if !international { return url.clone() }
+    let .Ok(ascii)=try std.url.domain_to_ascii(url[start..end].clone()) else { return "" }
+    "${url[..start]}$ascii${url[end..]}"
+}
+
+test "international anchor names are canonicalized before authority validation" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(99)
+    let url="https://w地.example/test?n=$n"
+    assert anchor_href(url)=="https://xn--w-fi0b.example/test?n=$n"
+    assert !safe_web_url(url)
+    assert anchor_href("https://x-$n-.org")=="https://x-$n-.org/"
+    assert anchor_href("a{b$n.org")=="a{b$n.org"
+    assert anchor_href("https://user@w地.example").is_empty()
 }

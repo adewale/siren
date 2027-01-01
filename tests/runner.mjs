@@ -54,7 +54,7 @@ export function checkSvg(svg,kind) {
           } else if(attr.value.includes('://')){
             assert.match(attr.value,/^http[\w{}]*[{}][\w{}]*:\/\/[A-Za-z0-9.-]+$/);
             assert.equal(url.origin,new URL(base).origin);
-          } else assert.match(attr.value,/^(?:mailto:|tel:)?[A-Za-z0-9_./@+~#?=-]+$/);
+          } else assert.match(attr.value,/^(?:mailto:|tel:)?[A-Za-z0-9_./@+~#?={}-]+$/);
           assert.ok(!attr.value.startsWith('//'));
           assert.ok(url.origin===new URL(base).origin || ['mailto:','tel:'].includes(url.protocol));
         }
