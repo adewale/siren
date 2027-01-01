@@ -1,0 +1,187 @@
+namespace siren
+
+// Pele src/diagrams/git/{parser,db}.ts. Branch heads refer to commit IDs,
+// so an explicit repeated ID replaces the earlier drawing of that commit.
+priv struct GitLane {
+    name: str, order: u64 = 0, head: str = "", label: CardLabel,
+    lo: f64 = 7.0, hi: f64 = 7.0, cross: f64 = 0.0
+}
+
+priv struct GitCommit {
+    id: str = "", branch: str, message: str = "", mode: str = "normal",
+    merge: bool = false, label: bool = true, tags: Vec<str>, parents: Vec<str>,
+    lane: u64 = 0, main: f64 = 0.0, lead: f64 = 0.0, half: f64 = 7.0
+}
+
+priv struct GitDiagram {
+    lanes: Vec<GitLane>, commits: Vec<GitCommit>, by_id: Map<str,u64>,
+    current: u64 = 0, vertical: bool = false, flip: bool = false,
+    branches: bool = true, labels: bool = true, rotate: bool = true,
+    parallel: bool = false, last: f64 = 0.0
+}
+
+priv fn git_id(seq: u64, used: Map<str,u64>) -> str {
+    let salt = seq + 1
+    let hex = "0123456789abcdef"
+    while true {
+        let value = (salt * 2654435761) % 4294967296
+        let result = "$seq-"
+        let divisor = 268435456u64
+        for i in 0..7u64 {
+            let k = (value / divisor) % 16
+            result.push(hex[k..k+1])
+            divisor /= 16
+        }
+        if !used.contains(result) { return move result }
+        salt = (salt + 2654435761) % 4294967296
+    }
+    ""
+}
+
+priv fn git_word(raw: str) -> (str, str) {
+    if raw.starts_with("\"") || raw.starts_with("'") {
+        let .Some(parts) = chart_string(raw) else { return ("", "") }
+        return parts
+    }
+    let end = raw.find(" ") ?? raw.len()
+    (raw[..end].clone(), raw[end..].trim())
+}
+
+priv fn git_branch(lanes: Vec<GitLane>, name: str) -> u64 {
+    for i in 0..lanes.len() { if lanes[i].name == name { return i } }
+    lanes.len()
+}
+
+priv fn git_statement(mut d: GitDiagram, raw: str) -> bool {
+    let pair = git_word(raw.replace("\t", " "))
+    let cmd = pair.0
+    let tail = pair.1.clone()
+    let current = d.lanes[d.current].name
+    let head = d.lanes[d.current].head
+    let item = GitCommit { branch: current.clone(), tags: [], parents: [], label: d.labels }
+    if !head.is_empty() { item.parents.push(head.clone()) }
+    if cmd == "branch" || cmd == "checkout" || cmd == "switch" || cmd == "merge" {
+        let name_pair = git_word(tail)
+        let name = name_pair.0
+        tail = name_pair.1.clone()
+        if name.is_empty() { return false }
+        let i = git_branch(d.lanes, name)
+        if cmd == "branch" {
+            if i != d.lanes.len() { return false }
+            let order = 0u64
+            if !tail.is_empty() {
+                if !tail.starts_with("order:") { return false }
+                order = std.num.parse_u64(tail[6..].trim()) ?? std.u64.MAX
+                if order == std.u64.MAX { return false }
+            }
+            let lane = GitLane { name: name.clone(), order, head: head.clone(), label: card_lines(name, 14.0, false, 4000.0) }
+            d.lanes.push(move lane)
+            d.current = i
+            return true
+        }
+        if i == d.lanes.len() { return false }
+        if cmd != "merge" {
+            d.current = i
+            return tail.is_empty()
+        }
+        let other = d.lanes[i].head
+        if i == d.current || head.is_empty() || other.is_empty() || head == other { return false }
+        let k = d.by_id.get(head) ?? d.commits.len()
+        if k == d.commits.len() || d.commits[k].branch == name { return false }
+        item.parents.push(other.clone())
+        item.mode = "merge"
+        item.merge = true
+    } else if cmd != "commit" && cmd != "cherry-pick" { return false }
+
+    let parent = ""
+    while !tail.is_empty() {
+        let key = "msg"
+        if !tail.starts_with("\"") && !tail.starts_with("'") {
+            let colon = tail.find(":") ?? tail.len()
+            if colon == tail.len() { return false }
+            key = tail[..colon].clone()
+            tail = tail[colon + 1..].trim()
+        }
+        if key == "type" && cmd != "cherry-pick" {
+            let kind = git_word(tail)
+            if kind.0 != "NORMAL" && kind.0 != "REVERSE" && kind.0 != "HIGHLIGHT" { return false }
+            item.mode = std.text.ascii_lower_str(kind.0)
+            tail = kind.1.clone()
+            continue
+        }
+        let .Some(found) = chart_string(tail) else { return false }
+        tail = found.1.clone()
+        match key {
+            "id" => item.id = found.0.clone()
+            "msg" => { if cmd != "commit" { return false }; item.message = found.0.clone() }
+            "tag" => item.tags.push(found.0.clone())
+            "parent" => { if cmd != "cherry-pick" { return false }; parent = found.0.clone() }
+            _ => return false
+        }
+    }
+    if item.merge {
+        if d.by_id.contains(item.id) { return false }
+        item.label = d.labels && !item.id.is_empty()
+    }
+    if cmd == "cherry-pick" {
+        let i = d.by_id.get(item.id) ?? d.commits.len()
+        if i == d.commits.len() || head.is_empty() { return false }
+        let picked = d.commits[i]
+        if picked.branch == current || (picked.merge && parent.is_empty()) { return false }
+        if !parent.is_empty() && !picked.parents.contains(parent) { return false }
+        if item.tags.is_empty() {
+            let suffix = if picked.merge { "|parent:$parent" } else { "" }
+            item.tags.push("cherry-pick:${item.id}$suffix")
+        }
+        item.parents.push(item.id.clone())
+        item.id = ""
+        item.mode = "cherry-pick"
+        item.label = false
+    }
+    if item.id.is_empty() { item.id = git_id(d.commits.len(), d.by_id) }
+    d.lanes[d.current].head = item.id.clone()
+    d.by_id.insert(item.id.clone(), d.commits.len())
+    d.commits.push(move item)
+    true
+}
+
+priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
+    let header = source.text[..(source.text.find("\n") ?? source.text.len())].trim()
+    if header != "gitGraph" && header != "gitGraph:" {
+        if header != "gitGraph LR:" && header != "gitGraph TB:" && header != "gitGraph BT:" { return .None }
+        d.vertical = header != "gitGraph LR:"
+        d.flip = header == "gitGraph BT:"
+    }
+    let .Some(rows) = chart_rows(source.text, header) else { return .None }
+    let name = "main"
+    let order = 0u64
+    for raw in source.front.lines() {
+        let s = raw.trim()
+        let colon = s.find(":") ?? s.len()
+        if colon == s.len() { continue }
+        let value = unquote(s[colon+1..].trim())
+        match s[..colon].trim() {
+            "mainBranchName" => name = value.clone()
+            "mainBranchOrder" => order = std.num.parse_u64(value) ?? 0
+            "showBranches" => d.branches = value != "false"
+            "showCommitLabel" => d.labels = value != "false"
+            "rotateCommitLabel" => d.rotate = value != "false"
+            "parallelCommits" => d.parallel = value == "true"
+            _ => {}
+        }
+    }
+    d.lanes.push(GitLane { name: name.clone(), order, label: card_lines(name, 14.0, false, 4000.0) })
+    for line in rows.fields {
+        if !git_statement(mut d, line) { return .None }
+    }
+    d.lanes.sort_by { a,b => a.order.cmp(b.order) }
+    if d.commits.len() != d.by_id.len() {
+        let nodes: Vec<GitCommit> = []
+        for i in 0..d.commits.len() {
+            if (d.by_id.get(d.commits[i].id) ?? 0) == i { nodes.push(d.commits[i].clone()) }
+        }
+        d.commits = move nodes
+        for i in 0..d.commits.len() { d.by_id.insert(d.commits[i].id.clone(), i) }
+    }
+    .Some(move rows)
+}

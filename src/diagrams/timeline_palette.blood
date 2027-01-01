@@ -2,7 +2,7 @@ namespace siren
 
 // Pele svg/palette.ts and svg/ink.ts. Limit overrides to opaque six-digit
 // colors. No user CSS fragments or URL values can reach a style attribute.
-priv struct TimelinePalette {
+priv struct CardPalette {
     style: str = ""
     ink: Vec<str>
 }
@@ -12,8 +12,8 @@ priv fn timeline_channel(value: u64) -> f64 {
     if c <= 0.04045 { c / 12.92 } else { std.f64.pow((c + 0.055) / 1.055, 2.4) }
 }
 
-priv fn timeline_palette(front: str) -> TimelinePalette {
-    let p = TimelinePalette { ink: Vec.filled<str>(8, "var(--_bg)") }
+priv fn chart_palette(front: str, prefix: str) -> CardPalette {
+    let p = CardPalette { ink: Vec.filled<str>(8, "var(--_bg)") }
     let colors = Vec.filled<str>(8, "")
     let indent = std.u64.MAX
     for line in front.lines() {
@@ -22,11 +22,14 @@ priv fn timeline_palette(front: str) -> TimelinePalette {
         let level = line.find(item) ?? 0
         if item == "themeVariables:" { indent = level; continue }
         if level <= indent { indent = std.u64.MAX; continue }
-        if !item.starts_with("cScale") || item.len() < 8 || item.byte(7) != ':' { continue }
-        let digit = item.byte(6)
+        let colon = item.find(":") ?? item.len()
+        if colon == item.len() { continue }
+        let key = unquote(item[..colon].trim())
+        if !key.starts_with(prefix) || key.len() != prefix.len() + 1 { continue }
+        let digit = key.byte(prefix.len())
         if digit < '0' || digit > '7' { continue }
         let i = digit.to_u64() - 48
-        let color = unquote(item[8..].trim())
+        let color = unquote(item[colon+1..].trim())
         if !color.starts_with("#") || color.len() != 7 { continue }
         let rgb = 0u64
         let valid = true
@@ -46,4 +49,10 @@ priv fn timeline_palette(front: str) -> TimelinePalette {
         if !colors[i].is_empty() { p.style.push(";--pele-series-${i + 1}:${colors[i]}") }
     }
     move p
+}
+
+priv fn chart_apply_palette(doc: str, palette: CardPalette) -> str {
+    if palette.style.is_empty() { return doc.clone() }
+    let pos = doc.find("\" fill=\"var(--_fg)\"") ?? doc.len()
+    "${doc[..pos]}${palette.style}${doc[pos..]}"
 }

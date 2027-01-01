@@ -1,0 +1,25 @@
+namespace siren
+
+test "git branch heads must exist and differ for a merge" {
+    for line in ["merge main", "checkout unknown", "branch main", "branch topic\nmerge main", "cherry-pick id:\"A\""] {
+        assert render_git(preprocess("gitGraph\ncommit id:\"A\"\n$line")).is_empty()
+    }
+    let output = render_git(preprocess("gitGraph\ncommit\nbranch dev\ncommit id:\"draft\"\ncheckout main\ncherry-pick id:\"draft\""))
+    assert output.contains("pele-edge-cherry-pick")
+}
+
+test "git fork then merge retains every parent" (seed: u64, mut t: std.Tape) {
+    let n = 1 + t.pick(5)
+    let m = 1 + t.pick(4)
+    let text = "gitGraph\ncommit\nbranch dev\n"
+    for i in 0..n { text.push("commit\n") }
+    text.push("checkout main\n")
+    for i in 0..m { text.push("commit\n") }
+    text.push("merge dev id:\"<merge>\"")
+    let result = render_git(preprocess(text))
+    assert result.split("class=\"pele-commit pele-commit-").len() == n + m + 3
+    assert result.split("class=\"pele-edge\"").len() == n + m + 2
+    assert result.contains("pele-edge-merge")
+    assert result.contains("&lt;merge&gt;")
+    assert result == render_git(preprocess(text))
+}

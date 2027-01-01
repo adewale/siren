@@ -103,7 +103,7 @@ pub fn render_timeline(source: Source) -> str {
     let .Some(rows) = chart_rows(source.text, "timeline") else { return "" }
     let d = Timeline { periods: [], groups: [] }
     if !timeline_parse(mut d, rows) { return "" }
-    let palette = timeline_palette(source.front)
+    let palette = chart_palette(source.front, "cScale")
     let multi = !source.front.contains("disableMulticolor: true")
     let slots = 0u64
     let header = 0.0
@@ -162,7 +162,5 @@ pub fn render_timeline(source: Source) -> str {
     }
     out.push(body)
     let doc = svg("timeline", (width + 16.0).ceil().to_u64(), (bottom + 8.0).ceil().to_u64(), out)
-    if palette.style.is_empty() { return move doc }
-    let pos = doc.find("\" fill=\"var(--_fg)\"") ?? doc.len()
-    "${doc[..pos]}${palette.style}${doc[pos..]}"
+    chart_apply_palette(doc,palette)
 }
