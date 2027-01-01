@@ -32,10 +32,20 @@ export function probe({id,source,options={}}) {
   assert.equal(typeof id,'string');
   const opt={now:Date.UTC(2026,0,15,12),...options};
   const a=observe(()=>pele.render(source,opt),pele.PeleError);
-  const b=observe(()=>siren.render(source,opt),siren.SirenError);
+  let b,trap;
+  try { b=observe(()=>siren.render(source,opt),siren.SirenError) }
+  catch(e){
+    if(!(e instanceof WebAssembly.RuntimeError)) throw e;
+    // A trap is never a valid rejection, even when the reference rejects.
+    // Retain the failure and verify the replacement instance before proceeding.
+    trap=e.stack;
+    b={error:'wasm-trap'};
+    assert.equal(siren.render('info').type,'info','Failed to recover from a trap');
+  }
   const differences=compare(a,b);
   const row={id,sourceHash:hash(source),type:a.type??null,peleError:a.error,sirenError:b.error,
     exact:a.svg!==undefined && a.svg===b.svg,differences};
+  if(trap){ row.trap=trap; differences.push("trap") }
   if(b.svg!==undefined){
     try { checkSvg(b.svg,b.type) }
     catch(e) { row.invalid=e.message.slice(0,250); differences.push("invalidSVG") }

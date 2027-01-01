@@ -63,5 +63,5 @@ if(missing.length) gaps.push('missing exports '+missing.join(', '));
 publish({status:gaps.length?'incompatible':'matched',...result});
 if(gaps.length) {
   console.error('INCOMPATIBLE — '+gaps.join(' | '));
-  if(process.argv[2]!=='--report' || Object.values(suites).some(s=>s.byField.invalidSVG)) process.exitCode=1;
+  if(process.argv[2]!=='--report' || Object.values(suites).some(s=>s.byField.invalidSVG || s.byField.trap)) process.exitCode=1;
 }
