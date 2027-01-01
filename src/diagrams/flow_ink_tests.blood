@@ -1,0 +1,30 @@
+namespace siren
+
+test "flow ink matches opacity thresholds in all four hex formats" {
+    for value in ["#000","#0007","#0008","#000f","#000000","#0000007f","#00000080","#000000ff"] {
+        let doc=render_flowchart("flowchart LR\n A[Caption]\n style A fill:$value")
+        assert doc.contains(">Caption</text>")
+        assert doc.contains("var(--pele-fg-on-dark,#fff)") == (value!="#0007" && value!="#0000007f")
+    }
+    assert !flow_paint("fill:#00000000").paints
+    assert !flow_paint("fill:TrAnSPARENT").paints
+    assert flow_paint("fill:#111,fill-opacity:49%").ink.is_empty()
+    assert !flow_paint("fill:#111,fill-opacity:50%").ink.is_empty()
+    assert flow_paint("fill:#fff,opacity:inherit").ink.is_empty()
+    assert flow_paint("fill:#fff,color:blue").ink.is_empty()
+}
+
+test "flow ink uses combined pigment and declaration alpha" (seed:u64,mut t:std.Tape) {
+    let k=t.pick(16)
+    let s="0123456789ABCDEF"[k..k+1]
+    let percent=t.pick(101)
+    let black=t.pick(2)==0
+    let short=if black { "#000$s" } else { "#FFF$s" }
+    let long=if black { "#000000$s$s" } else { "#FFFFFF$s$s" }
+    let a=flow_paint("fill:$short,opacity:$percent%")
+    let b=flow_paint("fill:$long,fill-opacity:$percent%")
+    assert a.ink==b.ink && a.paints==b.paints
+    assert a.ink.is_empty()==(k*percent<750)
+    assert a.paints==(k*percent>0)
+    if !a.ink.is_empty() { assert a.ink.contains("on-dark")==black }
+}

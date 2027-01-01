@@ -4,6 +4,7 @@ namespace siren
 // maps in src/svg/theme.ts. Later declarations replace the value but
 // retain its first position. Keep accepted CSS to simple inert literals.
 priv struct FlowPaint {
+    surface:FlowSurface=FlowSurface {}
     shape:str="",line:str="",text:str="",ink:str="",stroke:str=""
     opacity:str="",stroke_opacity:str="",pen:str=""
     base:u32=0,size:f64=16.0,filled:bool=false, paints:bool=false, edge_ink:str=""
@@ -76,24 +77,8 @@ priv fn flow_sized_paint(css:str,default_size:f64) -> FlowPaint {
     style.stroke_opacity=values.lookup("stroke-opacity") ?? ""
     let fill=values.lookup("fill") ?? ""
     if fill.is_empty() { return move style }
-    let opacity=std.num.parse_f64(values.lookup("opacity") ?? "1") ?? 1.0
-    let alpha=std.num.parse_f64(values.lookup("fill-opacity") ?? "1") ?? 1.0
-    style.paints=opacity*alpha>0.0 && fill!="none" && fill!="transparent"
-    if opacity*alpha>=0.5 {
-        if fill.starts_with("#") {
-            let valid=true
-            for c in fill[1..].chars() {
-                if !((c>=48 && c<=57) || (c>=65 && c<=70) || (c>=97 && c<=102)) { valid=false }
-            }
-            if valid {
-                let ink=schema_paint("fill:$fill",false).ink
-                if !ink.is_empty() { style.edge_ink=ink[7..ink.len()-1].clone() }
-            }
-        } else {
-            let (color,ink)=seq_paint(fill)
-            style.edge_ink=move ink
-        }
-        if !text.contains("fill:") && !style.edge_ink.is_empty() { style.ink=" fill=\"${style.edge_ink}\"" }
-    }
+    style.surface=flow_surface(fill,values.lookup("opacity") ?? "1",values.lookup("fill-opacity") ?? "1")
+    style.paints=style.surface.alpha!=0.0
+    flow_auto_ink(mut style,FlowSurface {},false)
     move style
 }

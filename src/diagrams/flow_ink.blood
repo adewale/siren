@@ -1,0 +1,216 @@
+namespace siren
+
+// Alpha is separate from the pigment. A negative red channel denotes
+// unknown theme paint and a negative alpha denotes unresolved opacity.
+@derive(Copy)
+priv struct FlowSurface { r:f64= -1.0, g:f64=0.0, b:f64=0.0, alpha:f64=1.0 }
+
+priv fn flow_opacity(value:str) -> f64 {
+    let percent=value.ends_with("%")
+    let digits=if percent { value[..value.len()-1] } else { value }
+    let n=std.num.parse_f64(digits) ?? std.f64.NAN
+    if !n.is_finite() { return -1.0 }
+    (n/if percent { 100.0 } else { 1.0 }).clamp(0.0,1.0)
+}
+
+priv fn flow_surface(value:str,opacity:str,fill_opacity:str) -> FlowSurface {
+    let fill=std.text.ascii_lower_str(value)
+    if fill=="none" || fill=="transparent" { return FlowSurface {alpha:0.0} }
+    let a=flow_opacity(opacity)
+    let b=flow_opacity(fill_opacity)
+    let result=FlowSurface { alpha:if a<0.0 || b<0.0 { -1.0 } else { a*b } }
+    let raw=if fill.starts_with("#") { fill[1..].clone() } else { flow_named_rgb(fill) }
+    if !chart_hex(raw) { return result }
+    let n=if raw.len()<6 { 1u64 } else { 2u64 }
+    let scale=if n==1 { 15.0 } else { 255.0 }
+    result.r=(std.num.parse_u64_radix(raw[..n],16) ?? 0).to_f64()/scale
+    result.g=(std.num.parse_u64_radix(raw[n..n*2],16) ?? 0).to_f64()/scale
+    result.b=(std.num.parse_u64_radix(raw[n*2..n*3],16) ?? 0).to_f64()/scale
+    if raw.len()==4*n && result.alpha>=0.0 {
+        result.alpha*=(std.num.parse_u64_radix(raw[3*n..],16) ?? 0).to_f64()/scale
+    }
+    result
+}
+
+// Composite in sRGB paint order, then linearize once for contrast.
+// Unknown theme colors retain Pele's half-opacity fallback.
+priv fn flow_over(front:FlowSurface,back:FlowSurface) -> FlowSurface {
+    if front.alpha==0.0 { return back }
+    if front.alpha<0.0 || front.alpha>=1.0 || front.r<0.0 || back.r<0.0 || back.alpha<=0.0 { return front }
+    let a=front.alpha
+    let b=(1.0-a)*back.alpha
+    FlowSurface {r:(a*front.r+b*back.r)/(a+b),g:(a*front.g+b*back.g)/(a+b),
+        b:(a*front.b+b*back.b)/(a+b),alpha:a+b}
+}
+
+priv fn flow_linear(c:f64) -> f64 {
+    if c<=0.04045 { c/12.92 } else { std.f64.pow((c+0.055)/1.055,2.4) }
+}
+
+priv fn flow_ink(p:FlowSurface) -> str {
+    if p.r<0.0 || p.alpha<0.5 { return "" }
+    let lum=0.2126*flow_linear(p.r)+0.7152*flow_linear(p.g)+0.0722*flow_linear(p.b)
+    let even=(1.05*(flow_linear(31.0/255.0)+0.05)).sqrt()-0.05
+    if lum>even { "var(--pele-fg-on-light,#1f1f1f)" } else { "var(--pele-fg-on-dark,#fff)" }
+}
+
+priv fn flow_auto_ink(mut style:FlowPaint,under:FlowSurface,bare:bool) {
+    style.surface=if bare { under } else { flow_over(style.surface,under) }
+    style.edge_ink=flow_ink(style.surface)
+    style.ink=if style.text.contains("fill:") || style.edge_ink.is_empty() { "" } else { " fill=\"${style.edge_ink}\"" }
+}
+
+// CSS Color 4 named colors, https://www.w3.org/TR/css-color-4/#named-colors
+priv fn flow_named_rgb(name:str) -> str {
+    match name {
+        "aliceblue" => "f0f8ff",
+        "antiquewhite" => "faebd7",
+        "aqua" => "00ffff",
+        "aquamarine" => "7fffd4",
+        "azure" => "f0ffff",
+        "beige" => "f5f5dc",
+        "bisque" => "ffe4c4",
+        "black" => "000000",
+        "blanchedalmond" => "ffebcd",
+        "blue" => "0000ff",
+        "blueviolet" => "8a2be2",
+        "brown" => "a52a2a",
+        "burlywood" => "deb887",
+        "cadetblue" => "5f9ea0",
+        "chartreuse" => "7fff00",
+        "chocolate" => "d2691e",
+        "coral" => "ff7f50",
+        "cornflowerblue" => "6495ed",
+        "cornsilk" => "fff8dc",
+        "crimson" => "dc143c",
+        "cyan" => "00ffff",
+        "darkblue" => "00008b",
+        "darkcyan" => "008b8b",
+        "darkgoldenrod" => "b8860b",
+        "darkgray" => "a9a9a9",
+        "darkgreen" => "006400",
+        "darkgrey" => "a9a9a9",
+        "darkkhaki" => "bdb76b",
+        "darkmagenta" => "8b008b",
+        "darkolivegreen" => "556b2f",
+        "darkorange" => "ff8c00",
+        "darkorchid" => "9932cc",
+        "darkred" => "8b0000",
+        "darksalmon" => "e9967a",
+        "darkseagreen" => "8fbc8f",
+        "darkslateblue" => "483d8b",
+        "darkslategray" => "2f4f4f",
+        "darkslategrey" => "2f4f4f",
+        "darkturquoise" => "00ced1",
+        "darkviolet" => "9400d3",
+        "deeppink" => "ff1493",
+        "deepskyblue" => "00bfff",
+        "dimgray" => "696969",
+        "dimgrey" => "696969",
+        "dodgerblue" => "1e90ff",
+        "firebrick" => "b22222",
+        "floralwhite" => "fffaf0",
+        "forestgreen" => "228b22",
+        "fuchsia" => "ff00ff",
+        "gainsboro" => "dcdcdc",
+        "ghostwhite" => "f8f8ff",
+        "gold" => "ffd700",
+        "goldenrod" => "daa520",
+        "gray" => "808080",
+        "green" => "008000",
+        "greenyellow" => "adff2f",
+        "grey" => "808080",
+        "honeydew" => "f0fff0",
+        "hotpink" => "ff69b4",
+        "indianred" => "cd5c5c",
+        "indigo" => "4b0082",
+        "ivory" => "fffff0",
+        "khaki" => "f0e68c",
+        "lavender" => "e6e6fa",
+        "lavenderblush" => "fff0f5",
+        "lawngreen" => "7cfc00",
+        "lemonchiffon" => "fffacd",
+        "lightblue" => "add8e6",
+        "lightcoral" => "f08080",
+        "lightcyan" => "e0ffff",
+        "lightgoldenrodyellow" => "fafad2",
+        "lightgray" => "d3d3d3",
+        "lightgreen" => "90ee90",
+        "lightgrey" => "d3d3d3",
+        "lightpink" => "ffb6c1",
+        "lightsalmon" => "ffa07a",
+        "lightseagreen" => "20b2aa",
+        "lightskyblue" => "87cefa",
+        "lightslategray" => "778899",
+        "lightslategrey" => "778899",
+        "lightsteelblue" => "b0c4de",
+        "lightyellow" => "ffffe0",
+        "lime" => "00ff00",
+        "limegreen" => "32cd32",
+        "linen" => "faf0e6",
+        "magenta" => "ff00ff",
+        "maroon" => "800000",
+        "mediumaquamarine" => "66cdaa",
+        "mediumblue" => "0000cd",
+        "mediumorchid" => "ba55d3",
+        "mediumpurple" => "9370db",
+        "mediumseagreen" => "3cb371",
+        "mediumslateblue" => "7b68ee",
+        "mediumspringgreen" => "00fa9a",
+        "mediumturquoise" => "48d1cc",
+        "mediumvioletred" => "c71585",
+        "midnightblue" => "191970",
+        "mintcream" => "f5fffa",
+        "mistyrose" => "ffe4e1",
+        "moccasin" => "ffe4b5",
+        "navajowhite" => "ffdead",
+        "navy" => "000080",
+        "oldlace" => "fdf5e6",
+        "olive" => "808000",
+        "olivedrab" => "6b8e23",
+        "orange" => "ffa500",
+        "orangered" => "ff4500",
+        "orchid" => "da70d6",
+        "palegoldenrod" => "eee8aa",
+        "palegreen" => "98fb98",
+        "paleturquoise" => "afeeee",
+        "palevioletred" => "db7093",
+        "papayawhip" => "ffefd5",
+        "peachpuff" => "ffdab9",
+        "peru" => "cd853f",
+        "pink" => "ffc0cb",
+        "plum" => "dda0dd",
+        "powderblue" => "b0e0e6",
+        "purple" => "800080",
+        "rebeccapurple" => "663399",
+        "red" => "ff0000",
+        "rosybrown" => "bc8f8f",
+        "royalblue" => "4169e1",
+        "saddlebrown" => "8b4513",
+        "salmon" => "fa8072",
+        "sandybrown" => "f4a460",
+        "seagreen" => "2e8b57",
+        "seashell" => "fff5ee",
+        "sienna" => "a0522d",
+        "silver" => "c0c0c0",
+        "skyblue" => "87ceeb",
+        "slateblue" => "6a5acd",
+        "slategray" => "708090",
+        "slategrey" => "708090",
+        "snow" => "fffafa",
+        "springgreen" => "00ff7f",
+        "steelblue" => "4682b4",
+        "tan" => "d2b48c",
+        "teal" => "008080",
+        "thistle" => "d8bfd8",
+        "tomato" => "ff6347",
+        "turquoise" => "40e0d0",
+        "violet" => "ee82ee",
+        "wheat" => "f5deb3",
+        "white" => "ffffff",
+        "whitesmoke" => "f5f5f5",
+        "yellow" => "ffff00",
+        "yellowgreen" => "9acd32",
+        _ => ""
+    }
+}
