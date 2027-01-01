@@ -17,7 +17,8 @@ const median=values=>{
   return (ordered[(ordered.length-1)>>1]+ordered[ordered.length>>1])/2;
 };
 const withOndine=process.argv.includes('--ondine');
-const warmups=4,batches=7,pairs=withOndine?8:6;
+const compareBuilds=process.argv.includes('--previous');
+const warmups=4,batches=7,pairs=compareBuilds?12:withOndine?8:6;
 if(process.argv[2]==='--worker'){
   const {file,digest,rows,seed,customLimit,library}=JSON.parse(readFileSync(0,'utf8'));
   assert.equal(hash(readFileSync(file)),digest);
@@ -56,6 +57,11 @@ if(process.argv[2]==='--worker'){
   const {cases,...meta}=(await import('./inputs.mjs')).inputs();
   const files={pele:'node_modules/pele/dist/pele.js',siren:'dist/index.js'};
   if(process.argv.includes('--addon'))files.native='dist/native.js';
+  if(compareBuilds){
+    assert.ok(withOndine && files.native,'--previous requires --addon --ondine');
+    files.previous=resolve(process.argv[process.argv.indexOf('--previous')+1]);
+    files.external='dist/node.js';
+  }
   const modules={},rounds=[];
   let ondine,fast;
   if(withOndine){
@@ -77,6 +83,13 @@ if(process.argv[2]==='--worker'){
     modules[name]={file,bytes:bytes.length,gzip9:gzipSync(bytes,{level:9}).length,digest:hash(bytes)};
   }
   if(withOndine)modules.ondine.library=fast;
+  if(compareBuilds){
+    const file='dist/siren-web.wasm';
+    const binary=readFileSync(file);
+    modules.external.library={file,digest:hash(binary),bytes:binary.length,gzip9:gzipSync(binary,{level:9}).length};
+    const baseline=JSON.parse(readFileSync('docs/data/replay.json'));
+    assert.equal(modules.previous.digest,baseline.moduleHash);
+  }
   if(files.native){
     const {node,wasm}=addonAssets();
     modules.native.fallback=wasm;
@@ -89,7 +102,7 @@ if(process.argv[2]==='--worker'){
     // permanently in the middle. Cover all six permutations while still
     // alternating Pele and the standard Siren build within each pair.
     if(withOndine){
-      // Four rotations and their reversals balance ordinal position.
+      // Rotations and their reversals balance ordinal position.
       order.push(...order.splice(0,i>>1));
     }else if(files.native){
       order.pop();
@@ -99,7 +112,7 @@ if(process.argv[2]==='--worker'){
     const seed=424242+i,round={seed,order};
     for(const name of order){
       const rows=cases.map((c,j)=>({id:c.id,source:c.source,
-        svg:name==='ondine'?ondine[j][3]:hash(c[name==='native'?'siren':name].svg)}));
+        svg:name==='ondine'?ondine[j][3]:hash(c[name==='pele'?'pele':'siren'].svg)}));
       const input=JSON.stringify({...modules[name],rows,seed,customLimit});
       round[name]=JSON.parse(execFileSync(process.execPath,[fileURLToPath(import.meta.url),'--worker'],{input}));
     }
@@ -110,10 +123,11 @@ if(process.argv[2]==='--worker'){
     modules.ondine.file='ondine/dist/compiler/index.js';
     modules.ondine.library.file='ondine/dist/internal/all.fast.generated.wasm';
   }
+  if(compareBuilds)modules.previous.file='previous/index.js';
   const coldMs=Object.fromEntries(Object.keys(files).map(name=>[name,median(rounds.map(r=>r[name].firstMs))]));
   const medianMs=Object.fromEntries(Object.keys(files).map(name=>[name,median(rounds.map(r=>r[name].median))]));
-  const report={...meta,options:customLimit?{limit:50001}:{},platform:platform()+' '+arch(),cpu:cpus()[0].model,modules,cases:cases.length,
+  const report={...meta,...(compareBuilds?{driver:hash(readFileSync(fileURLToPath(import.meta.url)))}:{}),options:customLimit?{limit:50001}:{},platform:platform()+' '+arch(),cpu:cpus()[0].model,modules,cases:cases.length,
     different,corpus:hash(JSON.stringify(cases.map(c=>[c.id,c.source]))),warmups,batches,pairs,rounds,medianMs,coldMs};
-  writeFileSync(withOndine?'dist/node-ports.json':customLimit?'dist/custom-limit.json':'dist/isolated.json',JSON.stringify(report,null,2)+'\n');
+  writeFileSync(compareBuilds?'dist/node-current.json':withOndine?'dist/node-ports.json':customLimit?'dist/custom-limit.json':'dist/isolated.json',JSON.stringify(report,null,2)+'\n');
   console.log({medianMs,coldMs,different});
 }
