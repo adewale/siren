@@ -4,7 +4,7 @@ namespace siren
 // distributes its final width and height back through each nested grid.
 priv struct BlockView {
     box: FlowBox, label: FlowLabel, natural:f64=0.0, dx: f64 = 0.0, head: f64 = 0.0
-    arrow: BlockArrow = BlockArrow {}, style: BlockPaint
+    detached:bool=false, arrow: BlockArrow = BlockArrow {}, style: BlockPaint
 }
 
 priv fn block_label(text:str,room:f64) -> FlowLabel {

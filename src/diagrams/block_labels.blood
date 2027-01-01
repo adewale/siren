@@ -4,6 +4,7 @@ namespace siren
 // caption cancels the move so a failed proposal cannot shift its siblings.
 priv fn block_label_blocked(views:Vec<BlockView>,a:u64,b:u64,x:f64,y:f64,w:f64,h:f64,gap:f64) -> bool {
     for i in 0..views.len() {
+        if views[i].detached { continue }
         let v=views[i]
         let box=v.box
         if box.kind=="block-group" {

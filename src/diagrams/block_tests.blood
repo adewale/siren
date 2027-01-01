@@ -152,3 +152,15 @@ test "block group connections meet the nearest side in either direction" (seed:u
     let x=44+60*last
     assert out.contains("M$x,80L$x,75")
 }
+
+test "block shifted parallel paths touch curved outlines and preserve explicit breaks" (seed:u64,mut t:std.Tape) {
+    let offset=1.0+t.pick(20).to_f64()
+    let node=FlowNode {id:"x",shape:"circle",label:"x"}
+    let v=block_view(node,BlockStyles {},12.0)
+    let reach=block_reach(v,false,true,offset)
+    assert (std.f64.hypot(offset,reach)-v.box.width/2.0).abs()<0.0001
+    let label="second${t.pick(100)}"
+    let out=render_block("block\na space b\na -- \"first<br/>$label\" --> b")
+    assert out.contains(">first</tspan>") && out.contains(">$label</tspan>")
+    assert out.contains("height=\"36\"")
+}

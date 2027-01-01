@@ -60,7 +60,7 @@ priv fn block_turn(views: Vec<BlockView>,src: u64,dst: u64,check: bool) -> str {
     let along = 0u64
     let direct = 0u64
     for i in 0..views.len() {
-        if i == src || i == dst || views[i].box.kind == "block-group" { continue }
+        if views[i].detached || i == src || i == dst || views[i].box.kind == "block-group" { continue }
         let c = views[i].box
         if block_hit(a.x+right*a.width/2.0,a.y,b.x,a.y,c) || block_hit(b.x,a.y,b.x,b.y-down*b.height/2.0,c) { across += 1 }
         if block_hit(a.x,a.y+down*a.height/2.0,a.x,b.y,c) || block_hit(a.x,b.y,b.x-right*b.width/2.0,b.y,c) { along += 1 }
@@ -68,6 +68,27 @@ priv fn block_turn(views: Vec<BlockView>,src: u64,dst: u64,check: bool) -> str {
     }
     if direct < along && direct < across { return "direct" }
     if across < along || (across == along && wide) { "across" } else { "along" }
+}
+
+// The arrowhead touches the actual outline even when a parallel line is
+// shifted away from the centre. Flat-sided shapes use their central inset.
+priv fn block_reach(view:BlockView,horizontal:bool,positive:bool,offset:f64) -> f64 {
+    let box=view.box
+    let radius=if horizontal { box.width/2.0 } else { box.height/2.0 }
+    if box.kind=="block-arrow" {
+        let x=view.arrow.left || view.arrow.right
+        let y=view.arrow.up || view.arrow.down
+        if x!=y && x!=horizontal { return radius-7.0 }
+        return radius
+    }
+    if box.kind=="diam" {
+        let span=if horizontal { box.height/2.0 } else { box.width/2.0 }
+        return radius*std.f64.max(0.0,1.0-offset.abs()/span)
+    }
+    if box.kind=="circle" || box.kind=="dbl-circ" {
+        return std.f64.max(radius*radius-offset*offset,0.0).sqrt()
+    }
+    radius-flow_inset(box,horizontal,positive,0.0)
 }
 
 priv struct BlockRoute {
@@ -136,16 +157,16 @@ priv fn block_route(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLin
         ex = sx
         ay = down
         by = down
-        sy += down*a.height/2.0
-        ey -= down*b.height/2.0
+        sy+=down*block_reach(views[src],false,down>0.0,sx-a.x)
+        ey-=down*block_reach(views[dst],false,down<0.0,ex-b.x)
     } else if y2-y1 > 6.0 {
         let margin=std.f64.min(6.0,(y2-y1)/2.0)
         sy = std.f64.min(y2-margin,std.f64.max(y1+margin,(y1+y2)/2.0+shift))
         ey = sy
         ax = right
         bx = right
-        sx += right*a.width/2.0
-        ex -= right*b.width/2.0
+        sx+=right*block_reach(views[src],true,right>0.0,sy-a.y)
+        ex-=right*block_reach(views[dst],true,right<0.0,ey-b.y)
     } else {
         let bend = block_turn(views,src,dst,check)
         if bend == "direct" {
@@ -163,14 +184,14 @@ priv fn block_route(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLin
             cx = b.x
             ax = right
             by = down
-            sx += ax*a.width/2.0
-            ey -= by*b.height/2.0
+            sx+=ax*block_reach(views[src],true,ax>0.0,0.0)
+            ey-=by*block_reach(views[dst],false,by<0.0,0.0)
         } else {
             cy = b.y
             ay = down
             bx = right
-            sy += ay*a.height/2.0
-            ex -= bx*b.width/2.0
+            sy+=ay*block_reach(views[src],false,ay>0.0,0.0)
+            ex-=bx*block_reach(views[dst],true,bx<0.0,0.0)
         }
         if bend != "direct" {
             let first = (cx-sx).abs()+(cy-sy).abs()
@@ -292,7 +313,7 @@ priv fn block_label_spot(views:Vec<BlockView>,src:u64,dst:u64,sx:f64,sy:f64,mx:f
         let y=sy+(my-sy)*2.0*t
         let clear=true
         for i in 0..views.len() {
-            if i==src || i==dst { continue }
+            if views[i].detached || i==src || i==dst { continue }
             let v=views[i].box
             if v.kind!="block-group" && (x-v.x).abs()<(w+v.width)/2.0 && (y-v.y).abs()<(h+v.height)/2.0 {
                 clear=false
@@ -329,7 +350,7 @@ priv fn block_edge_ink(views:Vec<BlockView>,sx:f64,sy:f64,ex:f64,ey:f64,loop_ind
     let ink=""
     for v in views {
         let box=v.box
-        if box.kind!="block-group" || !v.style.shape.contains("fill:") ||
+        if v.detached || box.kind!="block-group" || !v.style.shape.contains("fill:") ||
            v.style.shape.contains("fill:none;") || v.style.shape.contains("fill:transparent;") { continue }
         if !block_hit(sx,sy,ex,ey,box) { continue }
         if std.f64.max((sx-box.x).abs(),(ex-box.x).abs())>box.width/2.0 ||

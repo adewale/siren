@@ -55,18 +55,18 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
     for grid in grids { if !grid.hidden { max_depth=std.num.max(max_depth,grid.depth) } }
     let check=g.nodes.len()*g.edges.len()<=2000000
     let grow=g.edges.len()*g.edges.len()<=2000000
-    if !block_arrange(g,mut grids,styles,mut views) { return "" }
+    if !block_arrange(g,mut grids,styles,visible,mut views) { return "" }
     if block_settle(g,mut grids,views,visible,check,grow,mut routes) {
         let before=block_overlaps(routes)
         for round in 0..3 {
-            if !block_arrange(g,mut grids,styles,mut views) { return "" }
+            if !block_arrange(g,mut grids,styles,visible,mut views) { return "" }
             if !block_settle(g,mut grids,views,visible,check,round<2,mut routes) { break }
         }
         // Keep the extra space only if at least one square pixel of label
         // overlap is gone. On rollback remeasure all ancestors too.
         if block_overlaps(routes)>before-1.0 {
             for grid in mut grids { grid.row_gaps=[]; grid.col_gaps=[] }
-            if !block_arrange(g,mut grids,styles,mut views) { return "" }
+            if !block_arrange(g,mut grids,styles,visible,mut views) { return "" }
             let retry=block_settle(g,mut grids,views,visible,check,false,mut routes)
         }
     }
@@ -136,9 +136,15 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
     svg("block",width,height,body)
 }
 
-priv fn block_arrange(g:FlowGraph,mut grids:Vec<BlockGrid>,styles:BlockStyles,mut views:Vec<BlockView>) -> bool {
+priv fn block_arrange(g:FlowGraph,mut grids:Vec<BlockGrid>,styles:BlockStyles,visible:Set<u64>,mut views:Vec<BlockView>) -> bool {
     views=[]
-    for node in g.nodes { views.push(block_view(node,styles,grids[0].gap)) }
+    for i in 0..g.nodes.len() {
+        let view=block_view(g.nodes[i],styles,grids[0].gap)
+        // An owner that was retyped as a leaf detaches its subtree.
+        // Detached cells must not obstruct a route or a proposed stack.
+        view.detached=!visible.contains(i)
+        views.push(move view)
+    }
     for k in 0..grids.len() {
         let i = grids.len()-1-k
         if grids[i].hidden { continue }
