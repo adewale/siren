@@ -5,8 +5,9 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {hash} from '../tests/contract.mjs';
 const read=file=>JSON.parse(readFileSync('docs/data/'+file+'.json'));
 const historical=process.argv.includes('--historical');
-const current=historical||process.argv.includes('--current');
-const series=historical?'current/':'seven/';
+const seven=process.argv.includes('--seven');
+const current=historical||seven||process.argv.includes('--current');
+const series=historical?'current/':seven?'seven/':'four/';
 const {observations,sizes,input,order,browser}=read('performance/'+(current?series:'')+'first-visit');
 const preview=read('performance/draw-order');
 const prior=read(current?'replay':'baseline').builds;
@@ -75,7 +76,7 @@ for(const [key,label] of Object.entries({siren:'Siren',stream:'Siren streaming',
   table.push('| '+[label,kb,...times].map(x=>typeof x==='number'?x.toFixed(1):x).join(' | ')+' |');
 }
 assert.deepEqual(data('siren').map(r=>r.rows.official.units),data('stream').map(r=>r.rows.official.units));
-const path=historical?'docs/PERFORMANCE-16bd565.md':current?'docs/PERFORMANCE.md':'docs/BENCHMARKS.md';
+const path=historical?'docs/PERFORMANCE-16bd565.md':seven?'docs/PERFORMANCE-cdfb11e.md':current?'docs/PERFORMANCE.md':'docs/BENCHMARKS.md';
 const old=readFileSync(path,'utf8'),marker=/<!-- browser-network -->[\s\S]*?<!-- \/browser-network -->/g;
 assert.equal(old.match(marker)?.length,1);
 const text=old.replace(marker,['<!-- browser-network -->',...table,'<!-- /browser-network -->'].join('\n'));

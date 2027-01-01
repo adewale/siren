@@ -1,5 +1,13 @@
 # What Trident spends on PNG
 
+The [35b6d48 recording](data/performance/four/png-profile.json.gz) reproduced every previous SVG and PNG digest, byte count, dimension and failure across the control, profile, replay and forced-readback passes. Every pass completed 1,306 of 1,342 exports. The [official Trident run](PERFORMANCE.md#trident) took a median 9.95 s, beating 10.06 s. Ondine took 9.07 s.
+
+In this single instrumented cycle, Siren took **7.49%** of PNG time to return the successful SVGs. Of those 1,146.5 ms, first encounters after warm-up cost 1,034.7 ms, adjacent repeats 81.1 ms and later revisits 30.7 ms. The total including browser conversion and failures was 15,304.9 ms. The large difference from official timings illustrates the effects of observation and host variation. This trace cannot establish how much of the improvement in official PNG time came from Siren.
+
+Check the [recording and negative controls](../evaluation/png-test.mjs) with `node evaluation/png-test.mjs docs/data/performance/four/png-profile.json.gz`. The [summary tool](../evaluation/png-report.mjs) accepts the same path.
+
+## Earlier three-cycle study
+
 **Siren generated the SVG in 7.60% of the measured PNG time.** Halving that work would save about 3.8% overall if everything else stayed constant. Even eliminating all successful SVG generation would yield roughly 1.08× throughput on that assumption. Chromium performs conversion after Siren returns.
 
 These are diagnostics for [cdfb11e](https://github.com/adewale/siren/tree/cdfb11e5b2aaabc35da705dbbe1b5d18e54b91fc). The [official local campaign](PERFORMANCE-cdfb11e.md#trident) measured 10.68 s for PNG against a target below 10.06 s. Its clock, adapter, results and rankings are unchanged. Avoid subtracting a separately timed SVG batch from the PNG median. The browser does different work between calls.

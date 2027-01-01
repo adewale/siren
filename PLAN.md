@@ -278,4 +278,15 @@ Keep the [original thresholds](docs/PERFORMANCE.md#eight-original-budgets) and t
 | F17 | F14 | Complete | [Reuse rank storage](src/layout/layer_order.blood) and [measure allocation counts](evaluation/rank-storage/README.md). |
 | F18 | F14 | Complete | [Separate SVG and canvas timing](docs/PNG.md), [verify paired PNGs](evaluation/png-test.mjs) and retain the original Trident clock. |
 | F19 | F15, F16, F17, F18 | Complete | [Independent clean replays](docs/verification.md#pinned-replay) reproduced all [43 suite digests](docs/data/performance/four/replay-check.json). The reviewed gate passed. Strict comparison still flags the same 1,256 drawings. |
-| F20 | F19 | In progress | Rerun Node, native and Trident comparisons. Record passes and misses against Ondine and the fixed thresholds. |
+| F20 | F19 | Complete | [Paired comparisons](docs/PERFORMANCE.md#node-and-native), [first visits](docs/PERFORMANCE.md#first-and-recurring-visits) and [Trident](docs/PERFORMANCE.md#trident). The experiment finished with four of eight targets met. Ondine still won on first visits and both browser formats. |
+
+### Performance objectives still open
+
+The four trials improved warm Node throughput and the Trident PNG median enough to meet those thresholds. They preserved two previous passes. Four objectives still fail the [unchanged gate](evaluation/status.mjs). F20 records the measurements. Closing a numerical objective requires a passing measurement.
+
+| Objective | Measured | Required | What still costs time or space |
+| --- | ---: | ---: | --- |
+| Node first draw | 61.26 ms | < 49.3 ms | [Import, validation, decoding, compilation and drawing](docs/PERFORMANCE.md#where-first-draw-time-goes) |
+| Trident SVG | 643.70 ms | < 402 ms | [First encounters with distinct sources](docs/PNG.md) |
+| Portable gzip-9 | 924.29 KiB | ≤ 267 KiB | [Generated code across all families](docs/PERFORMANCE.md#what-the-size-target-would-require) |
+| Native peak RSS | 3.72 MiB | < 2.5 MiB | [Resident code and data beyond reusable layout buffers](docs/PERFORMANCE.md#compiler-and-allocation-trials) |

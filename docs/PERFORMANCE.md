@@ -1,134 +1,174 @@
-# Performance after the Blood Mermaid changes
+# Performance after the four optimisation trials
 
-[Measured renderer cdfb11e](https://github.com/adewale/siren/tree/cdfb11e5b2aaabc35da705dbbe1b5d18e54b91fc) · [Raw samples](data/performance/seven) · [Previous campaign](PERFORMANCE-16bd565.md) · [All ports](../README.md#headless-rendering) · [Release review](PREVIEW.md)
+[Measured renderer 35b6d48](https://github.com/adewale/siren/tree/35b6d48544a2497739641a7cceec4fb613b715fa) · [Samples](data/performance/four) · [Previous measurements](PERFORMANCE-cdfb11e.md) · [Other ports](../README.md#headless-rendering) · [Compatibility](verification.md)
 
-**Two of eight original budgets passed.** Native throughput passed by 0.35 ms. Median Node peak RSS was about 21 KiB below its ceiling. The optional Linux addon won all 12 paired rounds against Ondine on 522 diagrams. Portable Siren won five of eight on the smaller 247-diagram panel and none on the full set. See the [Node and browser comparison](../README.md#how-siren-compares) and the separate [149-example native comparison with Blood Mermaid](BLOOD-MERMAID.md#matched-native-measurements).
+**Four of eight original targets passed.** Warm Node throughput and Trident PNG joined the two passes from [cdfb11e](PERFORMANCE-cdfb11e.md). The native throughput margin is extremely small. The main gain comes from reusing work on recurring sources. [Ondine won every first visit](#first-and-recurring-visits) in Node and finished the browser SVG batch faster. The [README](../README.md#how-siren-compares) gives the peer medians. No observation in the [43 compatibility suites](verification.md) changed.
 
 ## Eight original budgets
 
-The original plan counted an experiment as finished when a decision was recorded. It had no gate requiring the measurement to pass. The [plan checker](../tools/plan.mjs) now separates completion of an experiment from its outcome. Run `node evaluation/status.mjs --require-targets` to enforce every threshold. Run with `--historical` for the previous campaign.
-
-These are the [original thresholds](../PLAN.md), tested without relaxing them or substituting the addon for portable Siren. The historical column is from the [original campaign](RELEASE.md#measured-goals). The paired reruns below control for host variation. A before-and-after difference across dates alone cannot isolate the effect of a change.
+The [original thresholds](../PLAN.md) apply to the complete portable module and the native worker. The optional Linux addon is a separate build. `node evaluation/status.mjs --require-targets` checks the actual samples and fails on a miss. Use `--seven` or `--historical` to verify archived reports. The historical column is from the [original campaign](RELEASE.md#measured-goals). Results across dates also reflect host variation.
 
 <!-- outcome -->
-| Operation | Goal | 0711abf then | cdfb11e now | Result |
+| Operation | Goal | 0711abf then | 35b6d48 now | Result |
 | --- | ---: | ---: | ---: | ---: |
-| Node first draw, ms | < 49.3 | 76.57 | 66.91 | Missed |
-| Node portable, 522, ms | < 48.3 | 79.95 | 75.11 | Missed |
-| Trident SVG, ms | < 402 | 765.20 | 706.80 | Missed |
-| Trident PNG, s | < 10.06 | 11.06 | 10.68 | Missed |
-| Portable gzip-9, KiB | ≤ 267 | 931.28 | 930.78 | Missed |
-| Node peak RSS, 247, MiB | < 82.2 | 83.08 | 82.18 | Met |
-| Native, 247, ms | < 8.94 | 9.96 | 8.59 | Met |
-| Native peak RSS, MiB | < 2.5 | 3.62 | 3.60 | Missed |
+| Node first draw, ms | < 49.3 | 76.57 | 61.26 | Missed |
+| Node portable, 522, ms | < 48.3 | 79.95 | 9.25 | Met |
+| Trident SVG, ms | < 402 | 765.20 | 643.70 | Missed |
+| Trident PNG, s | < 10.06 | 11.06 | 9.95 | Met |
+| Portable gzip-9, KiB | ≤ 267 | 931.28 | 924.29 | Missed |
+| Node peak RSS, 247, MiB | < 82.2 | 83.08 | 78.89 | Met |
+| Native, 247, ms | < 8.94 | 9.96 | 8.9356 | Met |
+| Native peak RSS, MiB | < 2.5 | 3.62 | 3.72 | Missed |
 <!-- /outcome -->
 
-| Cost | Evidence and response |
+## What changed
+
+| Change | Evidence and limits |
 | --- | --- |
-| First draw and transfer | The embedded module loads the public model grammar, decoder and all-family renderer. The compiled renderer alone exceeds the target after compression. Compact shared bindings and direct decoding reduce overhead. The external Node entry avoids unpacking the embedded payload. Count the external WASM file as well. |
-| Repeated rendering | Much of the warm sample ran inside WASM. We removed repeated lowercasing and metadata copies, shared packed edge indices, selected layout medians in linear time and streamed palette styles. See [allocation counts](../evaluation/blood-allocations.json). |
-| Trident SVG | A new input usually goes through a public JS grammar as well as Blood. [Bypassing the grammar](HOST-TRIALS.md#grammar-authority) changed 2,853 diagnostics and accepted two invalid diagrams. Ondine’s Rust path reuses an arena. Even the earlier raw Blood experiment lagged. Preview reuse only helps adjacent repeats. |
-| Trident PNG | The timer includes browser conversion of the returned SVG. Layout speedups affect only one part. Check the three ranges and Trident’s overlap rule before claiming a lead. |
-| Peak memory | RSS includes loaded code, the host, linear memory and buffers that stay resident after a call. The peak during process startup can dominate. Bytes allocated during a batch measure a different cost. |
-| Native throughput | The comparison mixes short chart renderings with substantial flowchart work. Reducing the number of allocations helps a targeted chain more than it helps every diagram. The compiler trials below compare the same workload, including an identical executable as a noise control. |
+| Share successful validation and drawing work | The [registry](../js/registry.mjs) remembers successful static checks. When a source recurs, the [binding](../js/siren.mjs) can keep its immutable raw drawing. New sources still need validation and a first draw. Returned objects and links are always fresh. |
+| Reduce the embedded module | The [packer](../tools/payload.mjs) keeps literals outside the initializer, compresses the browser decoder and sizes the native decompression buffer. The [syntax generator](../tools/model-binding.mjs) escapes wide characters. We dropped full link-time optimisation after exploratory peak readings rose by roughly 20 MiB. |
+| Reuse layout storage | [Rank snapshots and placement scratch](../evaluation/rank-storage/README.md) live for a single graph. On 522 diagrams, buffer copies fell from 6,309 to 5,400. Across the shared 247 they fell from 3,248 to 2,467. Peak RSS also includes code pages and process startup. |
+| Profile the complete PNG pipeline | The [paired diagnostic](PNG.md) verifies all successful SVG and PNG digests, image dimensions, byte counts and all failures. Trident still times every export, including browser conversion. |
+
+### What the size target would require
+
+The [build breakdown](data/performance/four/footprint.json) compares the same all-family entries with Node’s compressor. Raw embedded bytes went from 1,492,392 to 1,450,295. Node gzip-9 went from 949,378 to 942,880. The original budget uses Python gzip-9 on the shipped files, shown below. The standalone binary itself grew 573 bytes. Its compiled code section alone occupies 721,283 bytes under Zstandard level 19. Even removing the complete JavaScript wrapper would leave the current compressed renderer far above 267 KiB. Reaching that target requires reducing generated code across families. A subset or a separately fetched binary would change the measurement.
+
+### Where first-draw time goes
+
+The [startup trace](data/performance/four/startup.json) follows one agentflow in a fresh Node process, alternating the current and previous embedded modules in 12 pairs. It observes the actual zlib lookup and WebAssembly constructors. Prepare includes grammar work and any lazy initialisation before unpacking. Unpack includes loading zlib, decoding base64 and decompressing. Host covers binding setup between compilation and instantiation. Draw includes remaining host work and rendering. Each column is a median, so columns need not sum to total. The clock hooks are confined to this diagnostic.
+
+<!-- startup -->
+| Node ms | Import | Prepare | Unpack | Compile | Host | Instance | Draw | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Siren | 24.87 | 6.36 | 9.27 | 7.37 | 0.80 | 0.39 | 15.29 | 69.00 |
+| Siren cdfb11e | 22.92 | 9.65 | 12.79 | 6.65 | 0.84 | 0.39 | 15.19 | 71.25 |
+<!-- /startup -->
+
+Unpacking fell from 12.79 to 9.27 ms, but the embedded import still took 24.87 ms. Even removing the entire unpack phase from the median instrumented run would leave startup over budget. The external entry bypasses this phase. Use the uninstrumented first-draw column below for comparisons.
+
+## First and recurring visits
+
+[This study](data/performance/four/visits.json) starts a new process per engine in each of eight balanced rounds. Each visit shuffles all 522 distinct sources. Import is separate and there is no earlier call to the renderer. Each engine must reproduce its own expected SVGs on every visit. The [driver](../evaluation/visits.mjs) checks all 183,744 results outside the timer. It keeps outputs only until verification and samples process RSS and used JS heap after two forced collections. These figures include inputs and the harness. Peak RSS comes from a separate experiment.
+
+<!-- visits -->
+| Node build | Import ms | Visit 1 ms | Visit 2 ms | Visits 5–11 ms | RSS MiB | Heap MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Siren embedded | 22.32 | 481.27 | 126.04 | 9.46 | 105.45 | 14.00 |
+| Siren cdfb11e | 22.56 | 489.01 | 110.21 | 71.10 | 108.88 | 12.30 |
+| Pele | 32.31 | 444.85 | 191.38 | 121.65 | 180.97 | 20.74 |
+| Ondine fast | 2.31 | 301.22 | 135.16 | 47.06 | 139.03 | 5.76 |
+<!-- /visits -->
+
+**Ondine won every first visit.** Siren took 481.27 ms to draw all 522 once after import, against Ondine’s 301.22 ms. The earlier Siren took 489.01 ms. On visit two Siren beat Ondine in five of eight pairs but lost to the previous Siren in all eight. On visit three it beat both in every pair. Admission on a successful repeat spares one-off inputs the cost of retaining their SVGs. It also defers much of the benefit until the third visit.
+
+The repeated result came with a cost. Median retained JS heap rose from 12.30 to 14.00 MiB relative to cdfb11e. Median post-collection process RSS fell from 108.88 to 105.45 MiB. These different measures can move independently. The warmed timings describe repeated previews. They do not estimate throughput on 522 new files.
+
+The [validation map](../verification/Validation.md) holds up to 1,024 entries and 262,144 UTF-16 code units of source. The separate [recurring cache](../verification/Recurring.md) admits at most 1,024 source and response pairs, 65,536 code units each and 2,097,152 in total. These are logical text limits. An entry can be evicted from either map. Edited models, Gantt clocks and custom measurements require independent work. Font changes invalidate previews and registration retires validation keys. A non-default parse limit forces the full path. The [grammar bypass experiment](HOST-TRIALS.md#grammar-authority) showed why skipping validation of unfamiliar inputs would break compatibility.
 
 ## Node and native
 
-Across the shared 247, portable Siren beat Ondine in five of eight rounds and Pele in all eight. Bezel had the lowest median. Siren won seven rounds against its paired 0711abf control. The native median passed 8.94 ms. The Node peak median passed by only 0.0203 MiB, about 21 KiB, and four of eight processes were over budget. The native process still peaked above its budget.
+On the 247 shared diagrams, portable Siren took 5.32 ms per warm pass against 37.05 ms for Ondine. All eight paired rounds favoured Siren. These inputs revisit a bounded working set. Native Blood recomputes every layout and does no cross-document reuse. Its median was 8.935596 ms, inside 8.94 ms by just 4.4 microseconds. Four of eight process medians exceeded the goal. The median portable Node peak was 78.89 MiB, with two of eight processes over 82.2 MiB. Native peak memory remained above 2.5 MiB.
 
-The 247-input panel and the 522-input workload have different family mixes and measurement protocols. The optional Linux addon is a separate distribution. Its times do not count toward the portable renderer’s budgets.
+<!-- paired-wins -->
+| Siren faster than | 247 portable / 8 | 522 portable / 12 | 522 addon / 12 |
+| --- | ---: | ---: | ---: |
+| Ondine | 8 | 12 | 12 |
+| Pele | 8 | 12 | 12 |
+| Siren 0711abf | 8 | 12 | 12 |
+<!-- /paired-wins -->
 
-The [shared panel](data/performance/seven/current.json) uses the same 247 inputs as the historical table. It contains 112 flowcharts and covers eight families. The [driver](../evaluation/ports/resources/current.py) verifies the SVG digests of every engine first. Each fresh process takes three warm-up passes and seven timed passes over one shuffle, counting UTF-8 bytes. Four permutations and their reversals give eight processes per engine. We report the median process median and median peak RSS. Python gzip level 9 compresses each asset separately. The Ondine payload here is its **fast Node compiler**, distinct from the smaller browser module.
+The [shared panel](data/performance/four/current.json) uses the same 247 inputs as the historical table. It contains 112 flowcharts and covers eight families. The [driver](../evaluation/ports/resources/current.py) verifies the SVG digests of every engine first. Each fresh process takes three warm-up passes and seven timed passes over one shuffle, counting UTF-8 bytes. Four permutations and their reversals give eight processes per engine. We report the median process median and median peak RSS. Python gzip level 9 compresses each asset separately. The Ondine payload here is its **fast Node compiler**, distinct from the smaller browser module.
 
 <!-- paired -->
 | Build | 247 ms | Peak MiB | Raw KiB | gzip KiB |
 | --- | ---: | ---: | ---: | ---: |
-| Siren | 34.18 | 82.18 | 1457.41 | 930.78 |
-| Siren 0711abf | 38.30 | 82.27 | 1466.89 | 931.28 |
-| Pele | 51.94 | 99.80 | 712.24 | 267.08 |
-| Ondine | 43.75 | 127.05 | 3600.47 | 1239.04 |
-| Bezel | 32.65 | 314.88 | 6190.84 | 2000.62 |
-| Siren native | 8.59 | 3.60 | 3995.59 | 1946.98 |
+| Siren | 5.32 | 78.89 | 1416.30 | 924.29 |
+| Siren 0711abf | 37.33 | 82.58 | 1466.89 | 931.28 |
+| Pele | 48.64 | 102.43 | 712.24 | 267.08 |
+| Ondine | 37.05 | 126.22 | 3600.47 | 1239.04 |
+| Bezel | 43.80 | 315.96 | 6190.84 | 2000.62 |
+| Siren native | 8.94 | 3.72 | 3995.41 | 1946.89 |
 <!-- /paired -->
 
-The [522-document study](data/performance/seven/node-current.json) covers all 33 families. It uses 12 balanced runs per build. First draw starts at import in a fresh Node process, with files already read for verification. It ends when the first agentflow SVG returns. It excludes process startup. Next comes a full output check and four warm-up passes, then seven timed, separately shuffled passes counting JavaScript string lengths. All times below are milliseconds. Do not subtract the 247-input and 522-input times to estimate per-document cost.
+The [522-document study](data/performance/four/node-current.json) covers all 33 families. It uses 12 balanced runs per build. First draw starts at import in a fresh Node process, with files already read for verification. It ends when the first agentflow SVG returns. It excludes process startup. Next comes a full output check and four warm-up passes, then seven timed, separately shuffled passes counting JavaScript string lengths. All times below are milliseconds. Do not subtract the 247-input and 522-input times to estimate per-document cost.
 
 <!-- node-passes -->
 | Node build | First draw | Pass 1 | Median | Pass 7 |
 | --- | ---: | ---: | ---: | ---: |
-| Siren embedded | 66.91 | 86.82 | 75.11 | 70.26 |
-| Siren external WASM | 51.64 | 85.45 | 75.19 | 71.64 |
-| Siren Linux addon | 27.90 | 37.37 | 38.11 | 37.74 |
-| Siren 0711abf | 69.12 | 100.12 | 86.82 | 80.46 |
-| Pele | 51.84 | 121.10 | 118.61 | 110.28 |
-| Ondine fast | 50.32 | 73.48 | 45.91 | 42.16 |
+| Siren embedded | 61.26 | 11.10 | 9.25 | 8.44 |
+| Siren external WASM | 51.77 | 11.10 | 9.67 | 8.91 |
+| Siren Linux addon | 27.17 | 8.49 | 8.60 | 7.74 |
+| Siren 0711abf | 73.91 | 98.83 | 85.43 | 79.11 |
+| Pele | 49.71 | 120.07 | 115.44 | 104.41 |
+| Ondine fast | 51.78 | 102.36 | 49.57 | 44.36 |
 <!-- /node-passes -->
 
-The Linux addon beat Ondine in all 12 paired process medians. The portable build lost to Ondine in all 12, beat Pele in all 12 and beat 0711abf in 11. Loading the external WASM file cut first-draw time from 66.91 to 51.64 ms on this host. Both missed the portable 49.3 ms budget.
-
-The 522-input comparison includes a byte check on each engine before timing. The old and new Siren builds use identical output fingerprints. Ondine has its own expected bytes. Similar timings do not imply equivalent output.
+These are repeated visits after warm-up. The old and new Siren builds use identical output fingerprints. Ondine has its own expected bytes. The two Node protocols count different units and cover different mixes of inputs.
 
 ## Bun and Node
 
-[Installed package checks](data/performance/seven/access.json) ran 7,915 inputs through both entries in each runtime. Every decision and all 7,146 successful result objects matched. One of 769 rejections varied in JSON error wording. The pinned Pele module reproduced it on the same runtimes. The error code, line and column agreed. The [access guide](ACCESS.md) includes commands and the exact input.
+[Installed package checks](data/performance/four/access.json) ran 7,915 inputs through both entries in each runtime. Every decision and all 7,146 successful result objects matched. One of 769 rejections varied in JSON error wording. The pinned Pele module reproduced it on the same runtimes. The error code, line and column agreed. The [access guide](ACCESS.md) includes commands and the exact input.
 
 The CLI column covers ten full process launches with one small input, stdin, result collection and teardown. The other columns are milliseconds per 522 examples, with two warm processes and five samples apiece. They have a different warm-up schedule from the table above.
 
 <!-- runtime -->
 | Runtime | CLI launch + SVG | External WASM | Embedded | Pele |
 | --- | ---: | ---: | ---: | ---: |
-| node 24.19.0 | 107.14 | 70.82 | 73.56 | 99.84 |
-| bun 1.4.2 | 93.73 | 85.89 | 77.70 | 136.03 |
+| node 24.19.0 | 106.27 | 10.38 | 8.66 | 97.28 |
+| bun 1.4.2 | 89.52 | 8.51 | 9.01 | 123.26 |
 <!-- /runtime -->
 
-Bun launched the CLI in 93.73 ms against 107.14 ms for Node. Node finished the repeated batches faster with both entry points. CLI timing includes process startup. The [later development archive](PREVIEW.md#what-we-tested) passed [offline CLI, types and browser checks](../tests/package.mjs) using explicitly supplied bytes. Only documentation and the package manifest changed between the two archives.
+Bun launched the CLI sooner and finished the repeated external-module batch faster. Node finished the embedded batch slightly sooner. The [later development archive](PREVIEW.md#what-we-tested) also passed [offline CLI, types and browser checks](../tests/package.mjs) using explicitly supplied bytes.
 
 ## Browser
 
-[Fresh HTTP pages](data/performance/seven/first-visit.json) downloaded Brotli bodies on loopback without HTTP caching. Five rotations balanced position. Import, first SVG and second frame are cumulative milliseconds. The five remaining columns are elapsed milliseconds per batch. Official and repeat use Trident order, distinct uses 662 unique sources, separated moves even occurrences ahead of odd ones, and shuffled uses a fixed seed. The original 1,342 occurrences include 668 adjacent repeats. This is a separate sensitivity check, outside the Trident rankings.
+[Fresh HTTP pages](data/performance/four/first-visit.json) downloaded Brotli bodies on loopback without HTTP caching. Five rotations balanced position. Import, first SVG and second frame are cumulative milliseconds. The five remaining columns are elapsed milliseconds per batch. Official and repeat use Trident order, distinct uses 662 unique sources, separated moves even occurrences ahead of odd ones, and shuffled uses a fixed seed. The original 1,342 occurrences include 668 adjacent repeats. This is a separate sensitivity check, outside the Trident rankings.
 
 <!-- browser-network -->
 | Module | Brotli KiB | Import | First SVG | Second frame | Official | Repeat | Distinct | Separated | Shuffled |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Siren | 895.8 | 70.9 | 155.5 | 172.3 | 761.5 | 176.0 | 136.1 | 233.8 | 270.9 |
-| Siren streaming | 825.9 | 106.4 | 129.1 | 145.2 | 800.5 | 221.1 | 148.1 | 250.8 | 275.7 |
-| Siren 0711abf | 895.9 | 64.0 | 156.9 | 171.2 | 795.6 | 265.9 | 164.0 | 286.2 | 274.6 |
-| Pele | 217.7 | 79.4 | 102.7 | 111.1 | 808.9 | 318.4 | 182.3 | 338.1 | 478.2 |
-| Ondine | 501.8 | 58.6 | 77.7 | 99.1 | 490.0 | 167.9 | 85.4 | 137.3 | 156.9 |
+| Siren | 895.2 | 66.1 | 163.0 | 170.6 | 767.3 | 222.2 | 134.4 | 213.9 | 75.1 |
+| Siren streaming | 826.5 | 115.1 | 134.6 | 149.1 | 755.8 | 208.9 | 143.0 | 230.1 | 76.5 |
+| Siren 0711abf | 895.9 | 67.4 | 143.6 | 152.0 | 779.5 | 228.8 | 142.8 | 242.9 | 256.7 |
+| Pele | 217.7 | 85.6 | 109.8 | 120.6 | 806.8 | 299.0 | 154.9 | 272.4 | 339.9 |
+| Ondine | 501.8 | 57.1 | 77.5 | 99.2 | 539.2 | 171.5 | 74.4 | 137.9 | 146.8 |
 <!-- /browser-network -->
 
-Siren took 176.0 ms on the repeated deck and 233.8 ms with repeats separated. Ondine took 167.9 and 137.3 ms respectively. On the 662 distinct sources Siren took 136.1 ms versus 85.4 ms. The same page ran these decks in a fixed order after the official workload. They measure sensitivity to order in a warm session. They cannot isolate cache effects from compilation and other warm-up effects. The portable entry holds the compressed all-family renderer and a synchronous browser decoder. The Node entry reads the external WASM binary directly. A smaller JS file still requires counting the external binary.
+Siren beat Ondine on the last shuffled deck, 75.1 versus 146.8 ms. Ondine won on the earlier four decks. Streaming reduced Siren’s first SVG from 163.0 to 134.6 ms. The same page ran these decks in fixed order after the official workload. Even the distinct deck revisits sources. These figures describe warm sessions. They cannot isolate the effect of caching from compiler warm-up.
 
 ### Trident
 
-The [local Trident comparison](data/performance/seven/trident-ports.json) uses the [Siren adapter](https://github.com/adewale/trident/pull/109). We reran DaveBench for all four engines sequentially with the same input hashes, three attempts per format and persistent browser APIs. Each completed the same 1,306 of 1,342 exports. Four failures were also rejected by the reference. Trident ranks first by minimum completions and groups overlapping time ranges. [README](../README.md#how-siren-compares) gives the medians.
+The [local Trident comparison](data/performance/four/trident-ports.json) uses the [Siren adapter](https://github.com/adewale/trident/pull/109). We reran DaveBench for all four engines sequentially with the same input hashes, three attempts per format and persistent browser APIs. Each completed the same 1,306 of 1,342 exports. Four failures were also rejected by the reference. Trident ranks first by minimum completions and groups overlapping time ranges. [Archived comparison](#archived-readme-and-native-peer-tables) gives the medians.
 
 <!-- ranks -->
 | Trident | Labels / 127 | SVG rank | SVG range, ms | PNG rank | PNG range, s |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Siren | 126 | 3 | 682.9–747.0 | 1 | 10.20–10.92 |
-| Pele | 125 | 4 | 781.7–952.7 | 1 | 10.20–10.38 |
-| Ondine | 124 | 1 | 416.8–454.2 | 1 | 10.08–10.74 |
-| Bezel | 125 | 2 | 557.6–560.2 | 1 | 10.32–11.30 |
+| Siren | 126 | 3 | 610.0–666.1 | 2 | 9.87–10.16 |
+| Pele | 125 | 4 | 744.9–817.0 | 2 | 9.90–10.28 |
+| Ondine | 124 | 1 | 382.9–466.9 | 1 | 8.85–9.23 |
+| Bezel | 125 | 2 | 486.7–600.0 | 2 | 10.22–11.88 |
 <!-- /ranks -->
 
-The [timing samples](data/performance/seven/trident-time.json) and the installed-package comparison use the same npm archive. Its SHA-256 is `671901f8d16737b53ae26277e16569f6ba10e3aeebe3050a72ed6a80c69cc85e`. The later packaging and README updates are outside this timing capture.
+Siren finished the SVG batch 17% sooner than Pele but took 64% longer than Ondine. For PNG, Ondine’s slowest run was faster than Siren’s fastest. Siren and Bezel have disjoint ranges. Both overlap Pele, so Trident groups all three in second place. Two of Siren’s three PNG runs finished under the absolute goal. The [instrumented breakdown](PNG.md) cannot establish that a change to Siren caused the change in end-to-end PNG time.
 
-The separate label observer inspects 127 drawings. Siren earned 126 correct verdicts. The remaining case used the excluded ZenUML family. All 126 retained SVGs matched the 0711abf capture byte for byte. We recaptured Siren and reused the pinned peer captures for labels. An unknown observation cannot establish a drawing defect. Label credit alone cannot show that a return arrow or a connector is present. See [the observer review](TRIDENT.md).
+The [timing samples](data/performance/four/trident-time.json) and the installed-package comparison use the same npm archive. Its SHA-256 is `989315c915c3405a8301f8fbfc23250c83c28ebfcbe8f812854ee5fbb1110043`. The later README update is outside this timing capture.
 
-The [paired drawing check](data/performance/seven/drawing.json) found 122 byte matches between Siren and Pele on 126 common SVGs. [All 13 layout metrics](data/performance/seven/trident-layout.json) agreed on jointly assessed cases. Out of 72 selected flowcharts, coverage varied from 5 to 67 per metric. Only five had a joint label and marker overlap assessment. The [visible-ink observer](data/performance/seven/trident-visibility.json) fully observed 67 Siren cases and 63 Pele cases, with 63 jointly observed. It classified another 58 Siren drawings as unassessed and encountered one observation error. No drawing was available for ZenUML. None of these partial checks proves visual equivalence.
+The separate label observer inspects 127 drawings. Siren earned 126 correct verdicts. The remaining case used the excluded ZenUML family. All 126 retained SVGs matched the 0711abf capture byte for byte. We recaptured Siren and reused the pinned peer captures for labels. The structure observer passed 75 topology checks and 91 layout checks. The one missing drawing counts as a failure on both axes. Another 39 topology and 34 layout checks remained unassessed. An unknown observation cannot establish a drawing defect. Label credit alone cannot show that a return arrow or a connector is present. See [the observer review](TRIDENT.md).
 
-One [structure observation](data/performance/seven/observer-replay.json) for drawing dbc553f665d05c10 expired after eight seconds and again at 60 seconds. Pele and Siren returned identical SVGs. The retained Pele observation also exceeded both deadlines. Both topology and layout stay unassessed. A useful Trident change would record the time spent in individual observation stages and avoid repeating identical analysis when the source, output, observer, profile and environment digests all match. Timing runs must still execute every export.
+The [paired drawing check](data/performance/four/drawing.json) found 122 byte matches between Siren and Pele on 126 common SVGs. [All 13 layout metrics](data/performance/four/trident-layout.json) agreed on jointly assessed cases. Out of 72 selected flowcharts, coverage varied from 5 to 67 per metric. Only five had a joint label and marker overlap assessment. The [visible-ink observer](data/performance/four/trident-visibility.json) fully observed 67 Siren cases and 63 Pele cases, with 63 jointly observed. It classified another 58 Siren drawings as unassessed and encountered one observation error. No drawing was available for ZenUML. None of these partial checks proves visual equivalence.
+
+One [structure observation](data/performance/four/observer-replay.json) for drawing dbc553f665d05c10 expired after eight seconds and again at 60 seconds. Pele and Siren returned identical SVGs. The retained Pele observation also exceeded both deadlines. Both topology and layout stay unassessed. A useful Trident change would record the time spent in individual observation stages and avoid repeating identical analysis when the source, output, observer, profile and environment digests all match. Timing runs must still execute every export.
 
 ### Mermaid Fidelity
 
 The unmodified [Trident version policy](https://github.com/adewale/trident/blob/2e0df3ef766f06a89a5445261f6981f31126c92a/unified/mermaid-fidelity/views/reviewed-versions.mjs#L24-L39) has no review for the new archive and revision. The official result for this build is **blocked**, including all 4,844 scored callbacks. We kept that verdict. The prior reviewed score belongs to the [previous candidate](TRIDENT.md#mermaid-fidelity).
 
-We ran the 352 selected files against the same Mermaid 12.3.0 control. The [raw comparison](data/performance/seven/fidelity-raw.json) found no changes across files in test status, pre-stack failure messages, setup refusals, recorded operations, calls or rejections. Three files had different full stack traces. Both versions had 20 files marked missing by Trident and the same 6,364 audited callbacks. Vitest reported 3,407 passes, 2,957 failures, 73 skips and 2 todos in both. Those raw counts include unsupported surfaces and setup limitations. They do not constitute a passing fidelity score. With both local runs and their original files retained, [recheck the receipts](../evaluation/fidelity-observations.py) using the two output directories.
+We ran the 352 selected files against the same Mermaid 12.3.0 control. The [raw comparison](data/performance/four/fidelity-raw.json) found no changes across files in test status, pre-stack failure messages, setup refusals, recorded operations, calls or rejections. Three files had different full stack traces. Both versions had 20 files marked missing by Trident and the same 6,364 audited callbacks. Vitest reported 3,407 passes, 2,957 failures, 73 skips and 2 todos in both. Those raw counts include unsupported surfaces and setup limitations. They do not constitute a passing fidelity score. With both local runs and their original files retained, [recheck the receipts](../evaluation/fidelity-observations.py) using the two output directories.
 
 ## Compiler and allocation trials
 
-The [three writer patches](../evaluation/output-allocations/README.md) reduced cumulative heap allocations from 141,930 to 130,875 across 522 examples and from 7,315 to 2,566 on the 38 sequences. The probe isolates those patches from unrelated changes. The whole candidate also includes resource checks and a new flowchart width selector. The latter saves work only on constrained layouts. The default throughput tests request natural width.
+The [previous writer trial](../evaluation/output-allocations/README.md) reduced allocations in SVG emission. The new [storage trial](../evaluation/rank-storage/README.md) isolates crossing reduction and placement with identical output on both batches. The native memory goal concerns process peak, so even a successful reduction in scratch buffers may have little effect on it.
 
 The [compiler study](data/performance/current/flags.json) used the older ca30294 sources and Blood 0.0.29 to isolate build options from the code changes. Each control reproduced every SVG in the 522-document suite before timing the shared 247. We alternated five processes forward and backward for six rounds. Timing varied even between copies of the same binary. We kept the default release mode. Full link-time optimization (LTO) with the speed setting increased peak memory, and optimizing for the smallest binary missed both native thresholds.
 
@@ -148,13 +188,16 @@ We also tried Binaryen 130 on the old 2,389,180-byte WASM. The O3 and Oz variant
 
 ## Repeat the comparison
 
-Use clean, separate checkouts of the measured revision and 0711abf. Build the older one with its original compiler. Use [the current toolchain](USAGE.md) for cdfb11e. Run the reviewed and strict checks separately and keep their report directories. See the [port workers](../evaluation/ports/resources/README.md), [Trident driver](TRIDENT.md#reproducing-the-checks) and [evaluation instructions](../evaluation/README.md) for the native worker, peak helper, reference checkout and frozen browser operands.
+Use clean, separate checkouts of the measured revision, cdfb11e (`PREVIOUS`) and 0711abf (`BEFORE`). Build the older one with its original compiler. Use [the current toolchain](USAGE.md) for 35b6d48 and cdfb11e. Use the diagnostics in the current repository with the measured build as working directory (`TOOLS` is the absolute path to the current evaluation directory). Run the reviewed and strict checks separately and keep their report directories. See the [port workers](../evaluation/ports/resources/README.md), [Trident driver](TRIDENT.md#reproducing-the-checks) and [evaluation instructions](../evaluation/README.md) for the native worker, peak helper, reference checkout and frozen browser operands.
 
 ```sh
 export TZ=UTC
 npm run build:addon
 python3 evaluation/ports/resources/current.py --pele "$PELE" --ondine "$PEERS/node_modules/ondine" --bezel "$BEZEL" --before "$BEFORE/dist/index.js" --peak "$PEAK" --native "$NATIVE"
 node evaluation/isolated.mjs --addon --ondine "$PEERS" --previous "$BEFORE/dist/index.js"
+node "$TOOLS/startup.mjs" "$PREVIOUS/dist/index.js"
+node "$TOOLS/footprint.mjs" "$PREVIOUS/dist"
+node evaluation/visits.mjs --previous "$PREVIOUS/dist/index.js" --ondine "$PEERS"
 node evaluation/access.mjs
 node evaluation/first-visit.mjs "$ONDINE_BROWSER" "$BEFORE/dist/index.js"
 node evaluation/trident-ports.mjs "$PELE_RUN" "$SIREN_RUN" "$ONDINE_RUN" "$BEZEL_RUN" "$TRIDENT"

@@ -1,7 +1,7 @@
 """Compare two local Trident runs while retaining the official admission verdict.
 
 Run in Siren with the original, unmodified Trident artifacts still in place.
-Pass 0711abf and the current Fidelity directories. Append --historical for 16bd565.
+Pass 0711abf and the current Fidelity directories. Append --historical for 16bd565 or --seven for cdfb11e.
 """
 from collections import Counter
 import hashlib
@@ -10,11 +10,10 @@ from pathlib import Path
 import re
 import sys
 
-historical = sys.argv[-1:] == ['--historical']
-if historical:
-    sys.argv.pop()
+archives = {'--historical': 'current', '--seven': 'seven'}
+series = archives[sys.argv.pop()] if sys.argv[-1] in archives else 'four'
 if len(sys.argv) != 3:
-    sys.exit('Usage: python3 evaluation/fidelity-observations.py PRIOR CURRENT')
+    sys.exit('Usage: python3 evaluation/fidelity-observations.py PRIOR CURRENT [--historical|--seven]')
 prior, out = map(Path, sys.argv[1:])
 report = Path('dist/fidelity-raw.json')
 report.parent.mkdir(exist_ok=True)
@@ -22,7 +21,6 @@ project = 'adewale/siren'
 worker = 'adewale%2Fsiren'
 pin = json.loads(Path('docs/data/performance/trident-fidelity.json').read_bytes())
 old = pin['siren']
-series = 'current' if historical else 'seven'
 candidate = json.loads(Path(f'docs/data/performance/{series}/fidelity-raw.json').read_bytes())['candidate']
 
 def load(path):

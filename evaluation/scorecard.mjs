@@ -6,19 +6,19 @@ import {render} from '@adewale/siren';
 import {checkSvg,now} from '../tests/runner.mjs';
 
 const read=name=>JSON.parse(readFileSync('docs/data/performance/'+name+'.json'));
-const {engines,cases}=read('seven/current');
-const {projects}=read('seven/trident-ports');
+const {engines,cases}=read('four/current');
+const {projects}=read('four/trident-ports');
 const names=['Siren','Pele','Ondine','Bezel'];
 const ids=['adewale/siren','obsidianmd/pele','wevm/ondine','crabtalk/bezel'];
 assert.equal(cases,247);
 const panels=[
-  ['Node rendering','ms per 247 diagrams', k=>engines[k].medianMs],
+  ['Warm Node renders','ms per 247 diagrams', k=>engines[k].medianMs],
   ['Node peak memory','MiB per process', k=>engines[k].peakKiB/1024],
   ['Node payload','KiB with gzip', k=>engines[k].gzip9/1024],
   ['Browser SVG export','ms per 1,342 attempts', (_,i)=>projects[ids[i]].svg.medianMs],
 ];
 const output=['<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="618" viewBox="0 0 1040 618" role="img" aria-labelledby="chart-title" font-family="system-ui, sans-serif">',
-  '<title id="chart-title">Rendering benchmarks. Lower values are better in each panel.</title>',
+  '<title id="chart-title">Repeated Node renders, peak process memory, compressed payload and browser SVG export. Lower values are better in each panel.</title>',
   '<style>.pele-bars rect{fill:#617fa5}.pele-bars rect:first-child{fill:#a62e4b}.pele-axis-labels text:nth-last-child(4){fill:#922641;font-weight:700}.pele-data-labels{font-weight:650;font-size:15px}.pele-axis-labels{font-size:15px}</style>',
   '<rect width="1040" height="618" rx="18" fill="#e9eff5"/>'];
 for (const [i,[title,unit,value]] of panels.entries()) {

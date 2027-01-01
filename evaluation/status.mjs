@@ -3,10 +3,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {hash} from '../tests/contract.mjs';
+import {load,summarize,published} from './png-report.mjs';
 const readFileJson=path=>JSON.parse(readFileSync(path));
 const read=x=>readFileJson('docs/data/'+x+'.json');
 const previous=process.argv.includes('--historical');
-const series=previous?'current':'seven';
+const seven=process.argv.includes('--seven');
+const archived=previous||seven;
+const series=previous?'current':seven?'seven':'four';
 const campaign=x=>read('performance/'+series+'/'+x);
 const baseline=read('performance/resources-all');
 const replay=campaign('replay'),check=previous?read('replay-check'):campaign('replay-check');
@@ -31,8 +34,8 @@ function update(file,section,block) {
   if(process.argv.includes('--write'))writeFileSync(file,fresh);
   else assert.ok(text===fresh,'Stale '+section+' in '+file);
 }
-const docs=previous?'docs/PERFORMANCE-16bd565.md':'docs/PERFORMANCE.md';
-const overview=previous?docs:'README.md';
+const docs=previous?'docs/PERFORMANCE-16bd565.md':seven?'docs/PERFORMANCE-cdfb11e.md':'docs/PERFORMANCE.md';
+const overview=archived?docs:'README.md';
 const t=trident.projects['adewale/siren'];
 assert.equal(replay.status,'incompatible');
 assert.deepEqual(replay.missing,[]);
@@ -85,6 +88,61 @@ const timings=Object.entries(entries).map(([key,label])=>{
   return [label,...[node.coldMs[key],pass(0),node.medianMs[key],pass(6)].map(n=>n.toFixed(2))];
 });
 update(docs,'node-passes',table(['Node build','First draw','Pass 1','Median','Pass 7'],timings));
+if(!archived){
+  const footprint=campaign('footprint');
+  for(const [k,r] of [['current',replay],['previous',read('performance/seven/replay')]]){
+    const s=footprint[k];
+    assert.equal(s.embedded.sha256,r.moduleHash);
+    assert.equal(s.external.sha256,r.builds['dist/node.js']);
+    assert.equal(s.wasm.sha256,r.builds['dist/siren-web.wasm']);
+  }
+  assert.equal(footprint.current.embedded.gzip9,node.modules.siren.gzip9);
+  const startup=campaign('startup');
+  assert.equal(startup.driver,hash(readFileSync('evaluation/startup.mjs')));
+  assert.equal(startup.revision,replay.revision);
+  assert.equal(startup.id,Object.keys(readFileJson('tests/coverage.json'))[0]);
+  assert.equal(startup.svg,'fce5770e06421aa4380f5af4604d91004c95666b20c73fd707496270b17070a7');
+  assert.deepEqual(startup.digests,{current:replay.moduleHash,previous:read('performance/seven/replay').moduleHash});
+  const stages=['import','prepare','unpack','compile','host','instance','draw'];
+  const startupRows=['current','previous'].map(k=>{
+    for(const [i,r] of startup.rounds.entries()){
+      assert.deepEqual(Object.keys(r),i%2?['previous','current']:['current','previous']);
+      const sum=stages.reduce((a,s)=>a+r[k][s],0);
+      assert.ok(Math.abs(sum-r[k].total)<1e-6);
+    }
+    return [k==='current'?'Siren':'Siren cdfb11e',
+      ...[...stages,'total'].map(step=>stats(startup.rounds.map(r=>r[k][step]),12).toFixed(2))];
+  });
+  update(docs,'startup',table(['Node ms','Import','Prepare','Unpack','Compile','Host','Instance','Draw','Total'],startupRows));
+  const visits=campaign('visits');
+  assert.equal(visits.driver,hash(readFileSync('evaluation/visits.mjs')));
+  assert.deepEqual([visits.revision,visits.reference,visits.corpus],[replay.revision,replay.reference,node.corpus]);
+  assert.deepEqual([visits.cases,visits.rounds.length,visits.warmups,visits.batches],[522,8,4,7]);
+  assert.equal(visits.modules.previous.expected,visits.modules.siren.expected);
+  const labels={siren:'Siren embedded',previous:'Siren cdfb11e',pele:'Pele',ondine:'Ondine fast'};
+  const keys=Object.keys(labels);
+  const hashes={siren:[replay.moduleHash],previous:[read('performance/seven/replay').moduleHash],
+    pele:[access.peleModule],ondine:e.Ondine.files.map(f=>f.sha256)};
+  const rows=keys.map(k=>{
+    assert.deepEqual(visits.modules[k].files,hashes[k]);
+    assert.deepEqual(visits.rounds.map(r=>r.order.indexOf(k)).sort(),[0,0,1,1,2,2,3,3]);
+    for(const [i,r] of visits.rounds.entries()){
+      assert.deepEqual(r.order.toSorted(),keys.toSorted());
+      if(i%2)assert.deepEqual(r.order,visits.rounds[i-1].order.toReversed());
+      assert.equal(r.seed,424242+i);
+      assert.equal(r[k].orderDigest,r.orderDigest);
+      assert.equal(r[k].checked,522*11);
+      stats(r[k].times,11);
+    }
+    const across=fn=>median(visits.rounds.map(r=>fn(r[k])));
+    const checked={importMs:across(r=>r.importMs),firstMs:across(r=>r.times[0]),secondMs:across(r=>r.times[1]),
+      warmMs:across(r=>stats(r.times.slice(4),7)),rssBytes:across(r=>r.retained.rss),heapBytes:across(r=>r.retained.heapUsed)};
+    assert.deepEqual(checked,visits.summary[k]);
+    return [labels[k],...[checked.importMs,checked.firstMs,checked.secondMs,checked.warmMs,
+      checked.rssBytes/2**20,checked.heapBytes/2**20].map(v=>v.toFixed(2))];
+  });
+  update(docs,'visits',table(['Node build','Import ms','Visit 1 ms','Visit 2 ms','Visits 5–11 ms','RSS MiB','Heap MiB'],rows));
+}
 assert.equal(access.total,7915);
 assert.equal(Object.keys(access.checks).length,4);
 for(const c of Object.values(access.checks)){
@@ -138,8 +196,12 @@ const goals=[
  ['Native, 247','ms',8.94,9.96,e.Blood.medianMs],
  ['Native peak RSS','MiB',2.5,3.62,e.Blood.peakKiB/1024],
 ];
-const outcome=goals.map(([name,unit,bound,was,now,inclusive])=>[
- name+', '+unit,(inclusive?'≤ ':'< ')+bound,was.toFixed(2),now.toFixed(2),(inclusive?now<=bound:now<bound)?'Met':'Missed']);
+const outcome=goals.map(([name,unit,bound,was,now,inclusive])=>{
+  // Show enough precision to explain a close pass or miss. Compare raw samples.
+  const digits=!archived && Number(now.toFixed(2))===bound?4:2;
+  return [name+', '+unit,(inclusive?'≤ ':'< ')+bound,was.toFixed(2),now.toFixed(digits),
+    (inclusive?now<=bound:now<bound)?'Met':'Missed'];
+});
 update(docs,'outcome',table(['Operation','Goal','0711abf then',replay.revision.slice(0,7)+' now','Result'],outcome));
 update(docs,'paired',table(['Build','247 ms','Peak MiB','Raw KiB','gzip KiB'],
  ['Siren','Previous','Pele','Ondine','Bezel','Blood'].map(k=>{
@@ -148,7 +210,7 @@ update(docs,'paired',table(['Build','247 ms','Peak MiB','Raw KiB','gzip KiB'],
      (x.peakKiB/1024).toFixed(2),(x.bytes/1024).toFixed(2),(x.gzip9/1024).toFixed(2)];
  })));
 
-const control=readFileSync(previous?'evaluation/mermaid/results.json':'docs/data/performance/seven/blood-peer.json');
+const control=readFileSync(previous?'evaluation/mermaid/results.json':'docs/data/performance/'+series+'/blood-peer.json');
 const pkg=JSON.parse(control);
 const blood=previous?readFileJson('evaluation/mermaid/timing.json'):campaign('blood-timing');
 assert.equal(blood.control,hash(control));
@@ -168,7 +230,7 @@ const bloodRows=Object.entries(blood.engines).map(([name,x])=>{
   return [name==='siren'?'Siren':'pkg/mermaid',x.medianMs.toFixed(2),(x.peakKiB/1024).toFixed(2),
     (x.bytes/1024).toFixed(1),(x.gzip9/1024).toFixed(1),x.svgBytes.toLocaleString('en-US')];
 });
-update(previous?docs:'docs/BLOOD-MERMAID.md','blood-times',table(
+update(archived?docs:'docs/BLOOD-MERMAID.md','blood-times',table(
  ['Native worker','149 SVGs, ms','Peak MiB','Binary KiB','gzip KiB','SVG bytes'],bloodRows));
 const flags=read('performance/current/flags');
 assert.equal(flags.siren.sha256,flags['s-3'].sha256);
@@ -185,6 +247,11 @@ const drawing=campaign('drawing'),visibility=campaign('trident-visibility');
 assert.equal(drawing.siren.artifactSha256,replay.moduleHash);
 assert.equal(drawing.siren.drawingSha256,t.drawingSha256);
 assert.equal(drawing.previousSiren.identical,126);
+if(!archived){
+  assert.deepEqual(drawing.siren.topology,{passed:75,failed:1,unassessed:39,'not-applicable':12});
+  assert.deepEqual(drawing.siren.layout,{passed:91,failed:1,unassessed:34,'not-applicable':1});
+  assert.equal(drawing.svg.identical,122);
+}
 assert.deepEqual(drawing.previousSiren.different,[]);
 assert.equal(visibility.siren.drawingSha256,t.drawingSha256);
 assert.equal(visibility.siren.counts.observed,67);
@@ -209,8 +276,9 @@ for(const side of [stuck.siren,stuck.pele]){
 }
 
 if(!previous) {
-  assert.deepEqual(check.before,read('replay-check').candidate);
-  assert.deepEqual(check.traces,read('replay-check').traces);
+  const prior=read(seven?'replay-check':'performance/seven/replay-check');
+  assert.deepEqual(check.before,prior.candidate);
+  assert.deepEqual(check.traces,prior.traces);
   const historical=readFileJson('evaluation/mermaid/results.json');
   assert.deepEqual(pkg,{...historical,siren:{...historical.siren,revision:replay.revision}});
   for(const k of ['siren','mermaid'])
@@ -220,6 +288,11 @@ const installed=campaign('access-compatibility');
 for(const key of ['diagnostics','checks','versions','corpus','groups'])assert.deepEqual(installed[key],access[key]);
 assert.deepEqual(Object.keys(installed.files).filter(k=>installed.files[k]!==access.files[k]),previous?['js/compile.mjs']:[]);
 assert.ok(readFileSync('docs/PREVIEW.md','utf8').includes(installed.tarball));
+if(!archived){
+  const png=load('docs/data/performance/'+series+'/png-profile.json.gz');
+  const {completed,failed,digest}=published(png,t,access.tarball);
+  assert.deepEqual([completed,failed,digest],[1306,36,summarize(load('docs/data/png-profile.json.gz')).digest]);
+}
 const fidelity=campaign('fidelity-raw');
 assert.equal(fidelity.candidate.archiveSha256,access.tarball);
 assert.equal(fidelity.candidate.moduleSha256,replay.moduleHash);
@@ -231,9 +304,12 @@ assert.equal(fidelity.files.length,352);
 assert.equal(fidelity.fullTraceChangedFiles.length,3);
 
 const wins=(a,b)=>node.rounds.filter(r=>r[a].median<r[b].median).length;
-assert.deepEqual([wins('native','ondine'),wins('siren','ondine'),wins('siren','previous'),wins('siren','pele')],previous?[11,0,11,12]:[12,0,11,12]);
+if(archived)assert.deepEqual([wins('native','ondine'),wins('siren','ondine'),wins('siren','previous'),wins('siren','pele')],previous?[11,0,11,12]:[12,0,11,12]);
 const sharedWins=k=>panel.rounds.filter(r=>median(r.samples.Siren.timesMs)<median(r.samples[k].timesMs)).length;
-assert.deepEqual(['Ondine','Previous','Pele'].map(sharedWins),previous?[4,4,7]:[5,7,8]);
+if(archived)assert.deepEqual(['Ondine','Previous','Pele'].map(sharedWins),previous?[4,4,7]:[5,7,8]);
+else update(docs,'paired-wins',table(['Siren faster than','247 portable / 8','522 portable / 12','522 addon / 12'],
+  [['Ondine','ondine'],['Pele','pele'],['Previous','previous']].map(([label,k])=>
+    [label==='Previous'?'Siren 0711abf':label,sharedWins(label),wins('siren',k),wins('native',k)])));
 const readme=readFileSync(overview,'utf8');
 for(const key of ['siren','pele','native','ondine'])assert.ok(readme.includes(node.medianMs[key].toFixed(2)+' ms'));
 const met=outcome.filter(r=>r.at(-1)==='Met').length;
