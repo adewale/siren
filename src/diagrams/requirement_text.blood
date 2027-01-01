@@ -1,0 +1,164 @@
+namespace siren
+
+// Plain and Markdown labels share the same baseline and wrapping rules.
+// Keep emphasis in separate spans so that markup never enters the SVG raw.
+priv struct RelRun { text: str, bold: bool, italic: bool }
+priv struct RelText {
+    lines: Vec<Vec<RelRun>> = [], width: f64 = 0.0, h: f64 = 0.0
+    bold: bool = true, italic: bool = true, size: f64
+}
+priv fn rel_runs(line: str,markup: bool,bold: bool) -> Vec<RelRun> {
+    let runs = Vec.new<RelRun>()
+    let start = 0u64
+    let i = 0u64
+    if markup {
+        while i < line.len() {
+            let c = line.byte(i)
+            if c != '*' && c != '_' { i += 1; continue }
+            if c == '_' && i > 0 && line.byte(i-1) != ' ' { i += 1; continue }
+            let strong = i+1 < line.len() && line.byte(i+1) == c
+            let n = if strong { 2u64 } else { 1u64 }
+            let close = line.find_from(line[i..i+n],i+n) ?? line.len()
+            if close == line.len() || i+n == close { i += n; continue }
+            if start < i { runs.push(RelRun { text: line[start..i].clone(),bold,italic: false }) }
+            runs.push(RelRun { text: line[i+n..close].clone(),bold: bold || strong,italic: !strong })
+            i = close+n
+            start = i
+        }
+    }
+    if start < line.len() || runs.is_empty() { runs.push(RelRun { text: line[start..].clone(),bold,italic: false }) }
+    move runs
+}
+
+priv fn rel_text(raw: str,size: f64,bold: bool,markup: bool,room: f64) -> RelText {
+    let result = RelText { size }
+    let wrapped = card_lines(raw,size,bold,room)
+    for line in wrapped.lines {
+        let runs = rel_runs(line,markup,bold)
+        let width: f64 = 0.0
+        for r in runs {
+            width += measure(r.text,size,r.bold)
+            if !r.bold { result.bold = false }
+            if !r.italic { result.italic = false }
+        }
+        result.width = std.f64.max(result.width,width)
+        result.lines.push(move runs)
+    }
+    result.h = wrapped.h
+    move result
+}
+
+priv fn rel_svg(label: RelText,x: f64,y: f64,attrs: str,left: bool) -> str {
+    let n = label.lines.len()
+    if n == 0 { return "" }
+    let pos = num(x)
+    let step = label.h/n.to_f64()
+    let at = y+label.size*0.35 - (label.h-step)/2.0
+    if !left && n == 1 && label.lines[0].len() == 1 && !label.bold && !label.italic {
+        return "<text$attrs x=\"$pos\" y=\"${num(at)}\" text-anchor=\"middle\">${esc(label.lines[0][0].text)}</text>"
+    }
+    let out = "<text$attrs"
+    if label.bold && !attrs.contains(" font-weight=") { out.push(" font-weight=\"var(--_w)\"") }
+    if label.italic { out.push(" font-style=\"italic\"") }
+    let anchor = if left { "start" } else { "middle" }
+    out.push(" text-anchor=\"$anchor\" xml:space=\"preserve\">")
+    for line in label.lines {
+        let first = true
+        for run in line {
+            out.push("<tspan")
+            if first { out.push(" x=\"$pos\" y=\"${num(at)}\""); first = false }
+            if run.bold && !label.bold { out.push(" font-weight=\"var(--_w)\"") }
+            if run.italic && !label.italic { out.push(" font-style=\"italic\"") }
+            out.push(">${esc(run.text)}</tspan>")
+        }
+        at += step
+    }
+    out.push("</text>")
+    move out
+}
+
+priv fn rel_label(id: str, label: RelText,x: f64,y: f64,attrs: str) -> str {
+    if label.width == 0.0 { return "" }
+    let w = label.width+8.0
+    let rect = "<rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>"
+    "<g class=\"pele-edge-label\" data-id=\"$id\">$rect${rel_svg(label,x,y,attrs,false)}</g>"
+}
+
+priv struct RelInk {
+    cls: str = "", shape: str = "", line: str = "", text: str = ""
+    color: str = "", muted: str = " fill=\"var(--_m)\"", bold: bool = false
+    stroke: str = "var(--_l)"
+}
+priv fn rel_ink(styles: BlockStyles,id: str) -> RelInk {
+    let ink = RelInk {}
+    let classes = styles.classes.get(id) ?? ""
+    let raw = styles.defs.get("default") ?? ""
+    let used = Set.new<str>()
+    for key in classes.replace(","," ").split(" ") {
+        if key.is_empty() || !used.insert(key.clone()) { continue }
+        ink.cls.push(" ${esc(key)}")
+        raw.push(";")
+        raw.push(styles.defs.get(key) ?? "")
+    }
+    raw.push(";")
+    raw.push(styles.inline.get(id) ?? "")
+    let css = Map.new<str,str>()
+    let order = Vec.new<str>()
+    for part in raw.replace(";",",").split(",") {
+        let p = part.find(":") ?? part.len()
+        if p == part.len() { continue }
+        let k = part[..p].trim()
+        let value = part[p+1..].trim()
+        if value.is_empty() || value.len() > 64 { continue }
+        if !css.contains(k) { order.push(k.clone()) }
+        css.insert(k,value)
+    }
+    let resolved = ""
+    let font = ""
+    for key in order {
+        let value = css.get(key) ?? ""
+        if key == "font-weight" && value == "bold" {
+            font = "font-weight:bold;"
+            ink.bold = true
+        }
+        resolved.push("$key:$value;")
+    }
+    let base = tm_style(resolved)
+    ink.shape = base.shape.clone()
+    for prop in ink.shape.split(";") {
+        if prop.starts_with("stroke") { ink.line.push("$prop;") }
+        if prop.starts_with("stroke:") { ink.stroke = prop[7..].clone() }
+    }
+    ink.line = block_style(ink.line)
+    ink.text = if base.text.is_empty() { block_style(font) } else { base.text.replace("style=\"","style=\"$font") }
+    ink.color = base.ink.clone()
+    if !ink.color.is_empty() { ink.muted = ink.color.clone() }
+    move ink
+}
+
+priv fn rel_declare(mut styles: BlockStyles,line: str) {
+    let p = (line.find(" ") ?? line.len())+1
+    if p >= line.len() { return }
+    let fields = line[p..].trim()
+    let k = fields.find(" ") ?? fields.len()
+    if k == fields.len() { return }
+    let body = fields[k+1..].trim()
+    for raw in fields[..k].clone().split(",") {
+        let key = raw.trim()
+        if line.starts_with("classDef ") { styles.defs.insert(key,body.clone()) }
+        else if line.starts_with("class ") {
+            let old = styles.classes.get(key) ?? ""
+            let cls = body[..(body.find(";") ?? body.len())].trim()
+            styles.classes.insert(key,"$old $cls")
+        } else {
+            let old = styles.inline.get(key) ?? ""
+            styles.inline.insert(key,"$old;$body")
+        }
+    }
+}
+
+priv fn rel_round(x: f64,y: f64,w: f64,h: f64,ink: RelInk) -> str {
+    let rect = card_rect(x,y,w,h," fill=\"var(--_s)\" stroke=\"var(--_b)\"")
+    if ink.shape.is_empty() { return move rect }
+    rect.replace("rx:var(--_r)","rx:var(--_r);${ink.shape}")
+}

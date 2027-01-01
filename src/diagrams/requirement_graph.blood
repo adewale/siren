@@ -1,0 +1,350 @@
+namespace siren
+
+// The shared layered layout used for requirements and use cases. Work in
+// flow-relative coordinates until serialization, including for reversed axes.
+// Each intermediate rank holds a label or a bend instead of a visible node.
+priv struct RelVertex {
+    depth: f64, span: f64, rank: u64 = 0, order: u64 = 0
+    along: f64 = 0.0, cross: f64 = 0.0
+    prev: Vec<u64> = [], next: Vec<u64> = []
+}
+priv struct RelArc {
+    a: u64, b: u64, label: RelText, via: Vec<u64> = []
+    offset_a: f64 = 0.0, offset_b: f64 = 0.0
+}
+priv struct RelLayout {
+    side: bool, reverse: bool, sep: f64, gap: f64
+    real: u64 = 0, v: Vec<RelVertex> = [], arcs: Vec<RelArc> = []
+    bands: Vec<Vec<u64>> = [], length: f64 = 0.0, breadth: f64 = 0.0
+    w: u64 = 0, h: u64 = 0
+}
+
+priv fn rel_vertex(w: f64,h: f64,side: bool) -> RelVertex {
+    if side { RelVertex { depth: w,span: h } } else { RelVertex { depth: h,span: w } }
+}
+
+priv fn rel_rank(mut layout: RelLayout,mut g: FlowGraph) {
+    flow_ranks(mut g)
+    // Initialize longest paths, then tighten dangling branches against
+    // the nearest successor that needs them. See layout/layered.ts rank().
+    let n = layout.real
+    let parents = Vec.filled<u64>(n,0)
+    let children = Vec.filled<u64>(n,0)
+    for arc in layout.arcs {
+        if arc.a == arc.b { continue }
+        let a = arc.a
+        let b = arc.b
+        if g.nodes[a].rank > g.nodes[b].rank { a = arc.b; b = arc.a }
+        parents[b] += 1
+        children[a] += 1
+        layout.v[a].next.push(b)
+        layout.v[b].prev.push(a)
+    }
+    let queue = Vec.new<u64>()
+    let indeg = parents.clone()
+    for i in 0..n { if parents[i] == 0 { queue.push(i) } }
+    let k = 0u64
+    while k < queue.len() {
+        let i = queue[k]
+        k += 1
+        let rank = layout.v[i].rank+1
+        let to = layout.v[i].next.clone()
+        for j in to {
+            layout.v[j].rank = std.num.max(layout.v[j].rank,rank)
+            indeg[j] -= 1
+            if indeg[j] == 0 { queue.push(j) }
+        }
+    }
+    for pass in 0..8 {
+        let changed = false
+        for z in 0..queue.len() {
+            let i = queue[queue.len()-1-z]
+            let rank = layout.v[i].rank
+            if children[i] > parents[i] {
+                let hi = std.u64.MAX
+                for j in layout.v[i].next { hi = std.num.min(hi,layout.v[j].rank) }
+                if hi > 0 && hi != std.u64.MAX { rank = hi-1 }
+            } else if parents[i] > children[i] {
+                let lo = 0u64
+                for j in layout.v[i].prev { lo = std.num.max(lo,layout.v[j].rank+1) }
+                rank = lo
+            }
+            if rank != layout.v[i].rank { layout.v[i].rank = rank; changed = true }
+        }
+        if !changed { break }
+    }
+    let max_rank = 0u64
+    for v in mut layout.v {
+        v.rank *= 2
+        max_rank = std.num.max(max_rank,v.rank)
+        v.prev = []
+        v.next = []
+    }
+    for r in 0..=max_rank { layout.bands.push(Vec.new<u64>()) }
+}
+
+priv fn rel_split(mut l: RelLayout) {
+    for k in 0..l.arcs.len() {
+        let arc = l.arcs[k]
+        let a = arc.a
+        let b = arc.b
+        let reverse = l.v[a].rank > l.v[b].rank
+        if reverse { a = arc.b; b = arc.a }
+        let begin = l.v[a].rank
+        let end = l.v[b].rank
+        if begin >= end { continue }
+        let last = a
+        let via = Vec.new<u64>()
+        if l.v.len()+end-begin < 22048 {
+            for r in begin+1..end {
+                let label = r == (begin+end)/2 && arc.label.width > 0.0
+                let w = if label { arc.label.width+12.0 } else { 0.0 }
+                let h = if label { arc.label.h+4.0 } else { 0.0 }
+                let mid = rel_vertex(w,h,l.side)
+                mid.rank = r
+                mid.prev.push(last)
+                let i = l.v.len()
+                l.v[last].next.push(i)
+                l.v.push(move mid)
+                via.push(i)
+                last = i
+            }
+        }
+        l.v[last].next.push(b)
+        l.v[b].prev.push(last)
+        if reverse { via.reverse() }
+        l.arcs[k].via = move via
+    }
+    for i in 0..l.v.len() {
+        let rank = l.v[i].rank
+        l.v[i].order = l.bands[rank].len()
+        l.bands[rank].push(i)
+    }
+}
+
+priv fn rel_sort(mut ids: Vec<u64>,v: Vec<RelVertex>,by_order: bool) {
+    for i in 1..ids.len() {
+        let item = ids[i]
+        let key = if by_order { v[item].order.to_f64() } else { v[item].cross }
+        let j = i
+        while j > 0 {
+            let before = ids[j-1]
+            let val = if by_order { v[before].order.to_f64() } else { v[before].cross }
+            if val <= key { break }
+            ids[j] = before
+            j -= 1
+        }
+        ids[j] = item
+    }
+}
+
+priv fn rel_order(mut l: RelLayout) {
+    // Stable sweeps preserve declaration order on ties.
+    for pass in 0..4u64 {
+        let down = pass%2 == 0
+        for k in 0..l.bands.len() {
+            let r = if down { k } else { l.bands.len()-1-k }
+            if l.bands[r].len() < 2 { continue }
+            for i in l.bands[r] {
+                let ids = if down { l.v[i].prev.clone() } else { l.v[i].next.clone() }
+                let sum: f64 = 0.0
+                for j in ids { sum += l.v[j].order.to_f64() }
+                let order = if ids.is_empty() { l.v[i].order.to_f64() } else { sum/ids.len().to_f64() }
+                // Resolve tied parallel starts by the positions of the other
+                // parents feeding their targets. This keeps join edges outside.
+                if down && i >= l.real && ids.len() == 1 && !l.v[i].next.is_empty() {
+                    let target = l.v[i].next[0]
+                    let delta: f64 = 0.0
+                    for peer in l.v[target].prev {
+                        if !l.v[peer].prev.is_empty() {
+                            delta += l.v[l.v[peer].prev[0]].order.to_f64()-order
+                        }
+                    }
+                    if delta > 0.0 { order += 0.25 }
+                    if delta < 0.0 { order -= 0.25 }
+                }
+                l.v[i].cross = order
+            }
+            let ids = l.bands[r].clone()
+            rel_sort(mut ids,l.v,false)
+            for j in 0..ids.len() { l.v[ids[j]].order = j }
+            l.bands[r] = move ids
+        }
+    }
+    for i in 0..l.v.len() {
+        let prev = l.v[i].prev.clone()
+        let next = l.v[i].next.clone()
+        rel_sort(mut prev,l.v,true)
+        rel_sort(mut next,l.v,true)
+        l.v[i].prev = move prev
+        l.v[i].next = move next
+    }
+}
+
+priv struct RelBlock {
+    x: f64 = 0.0, incoming: u64 = 0, to: Vec<(u64,f64)> = []
+}
+
+priv fn rel_room(l: RelLayout,i: u64) -> f64 {
+    l.v[i].span/2.0 + if i < l.real { l.sep/2.0 } else { 8.0 }
+}
+
+// Brandes–Köpf alignment from each corner. An aligned chain shares a
+// coordinate. Adjacent nodes in each rank impose minimum chain spacing.
+priv fn rel_align(l: RelLayout,down: bool,right: bool) -> Vec<f64> {
+    let n = l.v.len()
+    let root = Vec.new<u64>()
+    let blocks = Vec.new<RelBlock>()
+    for i in 0..n { root.push(i); blocks.push(RelBlock {}) }
+    for k in 0..l.bands.len() {
+        let band = l.bands[if down { k } else { l.bands.len()-1-k }]
+        let cursor = 0u64
+        for j in 0..band.len() {
+            let v = band[if right { band.len()-1-j } else { j }]
+            let ids = if down { l.v[v].prev.clone() } else { l.v[v].next.clone() }
+            if ids.is_empty() { continue }
+            for trial in 0..2u64 {
+                let u = ids[if (trial == 0) == right { ids.len()/2 } else { (ids.len()-1)/2 }]
+                let pos = if right { n-l.v[u].order } else { l.v[u].order }
+                if pos < cursor { continue }
+                root[v] = root[u]
+                cursor = pos+1
+                break
+            }
+        }
+    }
+    for band in l.bands {
+        for j in 1..band.len() {
+            let a = band[if right { band.len()-j } else { j-1 }]
+            let b = band[if right { band.len()-1-j } else { j }]
+            let sep = rel_room(l,a)+rel_room(l,b)
+            blocks[root[a]].to.push((root[b],sep))
+            blocks[root[b]].incoming += 1
+        }
+    }
+    let q = Vec.new<u64>()
+    for i in 0..n { if root[i] == i && blocks[i].incoming == 0 { q.push(i) } }
+    let k = 0u64
+    while k < q.len() {
+        let i = q[k]
+        k += 1
+        let targets = blocks[i].to.clone()
+        for (j,gap) in targets {
+            blocks[j].x = std.f64.max(blocks[j].x,blocks[i].x+gap)
+            blocks[j].incoming -= 1
+            if blocks[j].incoming == 0 { q.push(j) }
+        }
+    }
+    for j in 0..q.len() {
+        let i = q[q.len()-1-j]
+        let x = 1.0e16
+        for (other,gap) in blocks[i].to { x = std.f64.min(x,blocks[other].x-gap) }
+        if x < 1.0e16 { blocks[i].x = std.f64.max(blocks[i].x,x) }
+    }
+    let result = Vec.new<f64>()
+    for i in 0..n {
+        let x = blocks[root[i]].x
+        result.push(if right { -x } else { x })
+    }
+    move result
+}
+
+priv fn rel_balance(mut l: RelLayout) {
+    let layouts = Vec.new<Vec<f64>>()
+    let lows = Vec.new<f64>()
+    let highs = Vec.new<f64>()
+    let best = 0u64
+    for pass in 0..4u64 {
+        let coords = rel_align(l,pass<2,pass%2==1)
+        let left = 1.0e16
+        let right = -1.0e16
+        for i in 0..l.v.len() {
+            left = std.f64.min(left,coords[i]-l.v[i].span/2.0)
+            right = std.f64.max(right,coords[i]+l.v[i].span/2.0)
+        }
+        lows.push(left)
+        highs.push(right)
+        if right-left < highs[best]-lows[best] { best = pass }
+        layouts.push(move coords)
+    }
+    for i in 0..l.v.len() {
+        let options = Vec.new<f64>()
+        for p in 0..4u64 {
+            let delta = if p%2 == 0 { lows[best]-lows[p] } else { highs[best]-highs[p] }
+            options.push(layouts[p][i]+delta)
+        }
+        options.sort()
+        l.v[i].cross = (options[1]+options[2])/2.0
+    }
+}
+
+priv fn rel_labels(mut l: RelLayout) {
+    for arc in l.arcs {
+        if arc.via.is_empty() { continue }
+        let a = l.v[arc.a]
+        let b = l.v[arc.b]
+        let from = arc.via[0]
+        let mut_lo = -1.0e16
+        let mut_hi = 1.0e16
+        for i in arc.via {
+            let mid = l.v[i]
+            let row = l.bands[mid.rank]
+            if mid.order > 0 {
+                let prev = row[mid.order-1]
+                mut_lo = std.f64.max(mut_lo,l.v[prev].cross+rel_room(l,i)+rel_room(l,prev))
+            }
+            if mid.order+1 < row.len() {
+                let next = row[mid.order+1]
+                mut_hi = std.f64.min(mut_hi,l.v[next].cross-rel_room(l,i)-rel_room(l,next))
+            }
+        }
+        if mut_lo > mut_hi { continue }
+        if a.next.len() > 1 && b.prev.len() > 1 { continue }
+        let nearer = (a.cross-l.v[from].cross).abs() <= (b.cross-l.v[from].cross).abs()
+        let start = if a.next.len() == b.prev.len() { nearer } else { a.next.len() < b.prev.len() }
+        let x = if start { a.cross } else { b.cross }
+        let y = if start { b.cross } else { a.cross }
+        if (x < mut_lo || x > mut_hi) && y >= mut_lo && y <= mut_hi { x = y }
+        let aligned = std.f64.max(mut_lo,std.f64.min(mut_hi,x))
+        for i in arc.via { l.v[i].cross = aligned }
+    }
+}
+
+priv fn rel_layout(mut l: RelLayout,mut g: FlowGraph) {
+    l.real = l.v.len()
+    rel_rank(mut l,mut g)
+    rel_split(mut l)
+    rel_order(mut l)
+    rel_balance(mut l)
+    rel_labels(mut l)
+    let low = 1.0e16
+    let high = -1.0e16
+    let along = 0.0
+    for rank in 0..l.bands.len() {
+        let size = 0.0
+        for i in l.bands[rank] {
+            let v = l.v[i]
+            low = std.f64.min(low,v.cross-v.span/2.0)
+            high = std.f64.max(high,v.cross+v.span/2.0)
+            size = std.f64.max(size,v.depth)
+        }
+        if rank > 0 { along += l.gap/2.0 }
+        for i in l.bands[rank] { l.v[i].along = along+size/2.0 }
+        along += size
+    }
+    l.length = along
+    l.breadth = high-low
+    let width = if l.side { l.length } else { l.breadth }
+    let height = if l.side { l.breadth } else { l.length }
+    let headline = if g.title.is_empty() { 0.0 } else { 36.0 }
+    let page = std.f64.max(width,measure(g.title,16.0,true))
+    l.w = (page+16.0).ceil().to_u64()
+    l.h = (height+headline+16.0).ceil().to_u64()
+    let ox = 8.0+(page-width)/2.0
+    let oy = 8.0+headline
+    for v in mut l.v {
+        if l.reverse { v.along = along-v.along }
+        v.along += if l.side { ox } else { oy }
+        v.cross += (if l.side { oy } else { ox })-low
+    }
+}

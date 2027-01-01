@@ -77,8 +77,12 @@ priv fn req_relation(mut g: FlowGraph, line: str) -> bool {
     true
 }
 
-pub fn render_requirement(source: str) -> str {
+pub fn render_requirement(text: str) -> str { render_requirement_source(preprocess(text)) }
+
+pub fn render_requirement_source(input: Source) -> str {
+    let source = input.text
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
+    let styles = BlockStyles {}
     let started = false
     let open = false
     let current = 0u64
@@ -96,7 +100,7 @@ pub fn render_requirement(source: str) -> str {
             else if !req_field(mut g.nodes[current],row) { return "" }
             continue
         }
-        if row.starts_with("style ") || row.starts_with("classDef ") || row.starts_with("class ") { continue }
+        if row.starts_with("style ") || row.starts_with("classDef ") || row.starts_with("class ") { rel_declare(mut styles,row); continue }
         if row.starts_with("direction ") {
             let dir = row[10..].trim()
             if dir != "LR" && dir != "RL" && dir != "BT" && dir != "TB" && dir != "TD" { return "" }
@@ -107,13 +111,30 @@ pub fn render_requirement(source: str) -> str {
         let line = state_strip_classes(row)
         if line.ends_with("{") {
             let .Some(index) = req_declaration(mut g,line) else { return "" }
+            if row.contains(":::") {
+                let start = (row.find(":::") ?? row.len())+3
+                let class_id = row[start..row.len()-1].trim()
+                styles.classes.insert(g.nodes[index].id.clone(),class_id)
+            }
             current = index
             open = true
         } else { links.push(move line) }
     }
     if open || g.nodes.is_empty() { return "" }
+    // Graph order is requirements first, then elements, irrespective of input order.
+    let nodes = Vec.new<FlowNode>()
+    for element in [false,true] {
+        for node in g.nodes {
+            if (node.annotation == "«Element»") == element {
+                g.ids.insert(node.id.clone(),nodes.len())
+                nodes.push(node.clone())
+            }
+        }
+    }
+    g.nodes = move nodes
+    g.title = input.title.clone()
     for link in links { if !req_relation(mut g,link) { return "" } }
-    flow_document(mut g,"requirement")
+    req_draw(mut g,styles)
 }
 
 test "requirement links resolve forward references and equivalent reverse arrows" (seed: u64, mut tape: std.Tape) {
@@ -134,7 +155,7 @@ test "requirement headings and verification fields are readable regardless of in
     let how = method[t.pick(method.len())]
     let out = render_requirement("requirementDiagram\n$kind item {\nverifyMethod: $how\n}")
     assert out.contains("«Functional Requirement»")
-    assert out.contains("Verification: Test")
+    assert out.contains(">Verification</tspan>") && out.contains(">Test</tspan>")
 }
 
 test "requirement verification captions move outside intervening cards" (seed: u64, mut t: std.Tape) {
@@ -143,9 +164,21 @@ test "requirement verification captions move outside intervening cards" (seed: u
     for i in 0..n+1 { src.push("requirement R$i {\nid: $i\n}\n") }
     for i in 0..n { src.push("R$i - derives -> R${i+1}\n") }
     let chain = render_requirement(src)
-    assert !chain.contains("data-route")
+    assert chain.split("pele-relationship-arrow").len() == n+1
     let result = render_requirement("${src}R0 - verifies -> R$n")
-    assert result.split("data-route=\"outer\"").len() == 2
-    assert result.contains("<text x=\"-")
+    assert result.split("pele-relationship-arrow").len() == n+2
     assert result.contains(">«verifies»</text>")
+    assert result.contains("C")
+}
+
+test "requirement loops retain distinct labels in all four directions" (seed: u64, mut tape: std.Tape) {
+    let dirs = ["LR","RL","TB","BT"]
+    let n = tape.pick(4)+1
+    let input = "requirementDiagram\ndirection ${dirs[tape.pick(4)]}\nrequirement R {\ntext: Read & verify\n}\n"
+    for i in 0..n { input.push("R - traces -> R\n") }
+    let result = render_requirement(input)
+    assert result.split("class=\"pele-edge-label\"").len() == n+1
+    assert result.split("class=\"pele-marker\"").len() == n+1
+    assert result.contains("Read &amp; verify")
+    assert !result.contains("NaN")
 }

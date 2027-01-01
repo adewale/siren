@@ -1,0 +1,192 @@
+namespace siren
+
+priv struct ReqField { key: RelText, value: RelText, height: f64 }
+priv struct ReqCard {
+    heading: RelText, name: RelText, ink: RelInk
+    fields: Vec<ReqField> = [], keys: f64 = 0.0
+    w: f64, h: f64, head: f64
+}
+
+priv fn req_card(node: FlowNode,styles: BlockStyles) -> ReqCard {
+    let ink = rel_ink(styles,node.id)
+    let heading = rel_text(node.annotation,14.0,ink.bold,false,4000.0)
+    let name = rel_text(node.label,16.0,true,true,280.0)
+    let head = heading.h+name.h+20.0
+    let w = std.f64.max(120.0,std.f64.max(heading.width,name.width)+28.0)
+    let card = ReqCard { heading,name,ink,head,w,h: head }
+    let values = 0.0
+    for field in ["ID","Text","Risk","Verification","Type","Doc Ref"] {
+        let text = ""
+        for entry in node.fields {
+            if entry.starts_with("$field: ") { text = entry[field.len()+2..].clone() }
+        }
+        if text.is_empty() { continue }
+        let key = rel_text(field,14.0,card.ink.bold,false,4000.0)
+        let value = rel_text(text,14.0,card.ink.bold,true,240.0)
+        let height = std.f64.max(key.h,value.h)
+        card.keys = std.f64.max(card.keys,key.width)
+        values = std.f64.max(values,value.width)
+        card.h += height+2.0
+        card.fields.push(ReqField { key,value,height })
+    }
+    if !card.fields.is_empty() {
+        card.h += 18.0
+        card.w = std.f64.max(card.w,card.keys+12.0+values+28.0)
+    }
+    move card
+}
+
+priv fn req_node(node: FlowNode,c: ReqCard,at: str) -> str {
+    let ink = c.ink
+    let kind = if node.annotation == "«Element»" { "element" } else { "requirement" }
+    let out = "<g class=\"pele-node pele-${kind}${ink.cls}\" data-id=\"${esc(node.id)}\" transform=\"translate($at)\">"
+    let left = -c.w/2.0
+    let top = -c.h/2.0
+    out.push(rel_round(left,top,c.w,c.h,ink))
+    out.push(rel_svg(c.heading,0.0,top+10.0+c.heading.h/2.0," class=\"pele-stereotype\" font-size=\"14\"${ink.muted}${ink.text}",false))
+    out.push(rel_svg(c.name,0.0,top+10.0+c.heading.h+c.name.h/2.0," class=\"pele-label\" font-size=\"16\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
+    if !c.fields.is_empty() {
+        let y = top+c.head
+        out.push("<path class=\"pele-divider\" d=\"M${num(left)},${num(y)}H${num(-left)}\" stroke=\"var(--_b)\"${ink.line}/><g class=\"pele-fields\" font-size=\"14\">")
+        y += 10.0
+        for f in c.fields {
+            out.push(rel_svg(f.key,left+14.0,y+f.key.h/2.0," class=\"pele-field\"${ink.muted}${ink.text}",true))
+            out.push(rel_svg(f.value,left+14.0+c.keys+12.0,y+f.value.h/2.0," class=\"pele-value\"${ink.color}${ink.text}",true))
+            y += f.height+2.0
+        }
+        out.push("</g>")
+    }
+    out.push("</g>")
+    move out
+}
+
+priv fn rel_port(l: RelLayout,node: u64,mid: u64,lead: bool,step: f64,span: f64) -> f64 {
+    let ids = if lead { l.v[node].next.clone() } else { l.v[node].prev.clone() }
+    if ids.len() < 2 { return 0.0 }
+    let pitch = std.f64.min(step,std.f64.max(0.0,span)/(ids.len()-1).to_f64())
+    for i in 0..ids.len() {
+        if ids[i] == mid { return (i.to_f64()-(ids.len()-1).to_f64()/2.0)*pitch }
+    }
+    0.0
+}
+
+priv fn req_marker(side: bool,contains: bool,along: f64,cross: f64,d: f64) -> str {
+    let x = if side { along } else { cross }
+    let y = if side { cross } else { along }
+    let dx = if side { d } else { 0.0 }
+    let dy = if side { 0.0 } else { d }
+    if contains {
+        let cx = x-dx*6.0
+        let cy = y-dy*6.0
+        let path = "M${num(cx-dx*6.0)},${num(cy-dy*6.0)}L${num(x)},${num(y)}M${num(cx+dy*6.0)},${num(cy-dx*6.0)}L${num(cx-dy*6.0)},${num(cy+dx*6.0)}"
+        return "<circle class=\"pele-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"6\"/><path class=\"pele-marker\" d=\"$path\"/>"
+    }
+    let bx = x-dx*9.0
+    let by = y-dy*9.0
+    let path = "M${num(bx-dy*4.5)},${num(by+dx*4.5)}L${num(x)},${num(y)}L${num(bx+dy*4.5)},${num(by-dx*4.5)}"
+    "<path class=\"pele-marker\" d=\"$path\" stroke-linejoin=\"round\"/>"
+}
+
+priv fn rel_curve(side: bool,a: f64,u: f64,b: f64,v: f64) -> str {
+    if (u-v).abs() < 0.01 { return "" }
+    let m = (a+b)/2.0
+    "C${flow_point(side,m,u)} ${flow_point(side,m,v)} ${flow_point(side,b,v)}"
+}
+
+priv fn req_edge(l: RelLayout,k: u64,id: str,contains: bool,mut labels: str) -> str {
+    let arc = l.arcs[k]
+    let a = l.v[arc.a]
+    let b = l.v[arc.b]
+    let u = a.cross
+    let v = b.cross
+    let side = l.side
+    let d: f64 = if a.along <= b.along { 1.0 } else { -1.0 }
+    let start = a.along+d*a.depth/2.0
+    let end = b.along-d*b.depth/2.0
+    let first = start+if contains { d*12.0 } else { 0.0 }
+    let x = (start+end)/2.0
+    let y = (u+v)/2.0
+    let w = 0.0
+    if !arc.via.is_empty() {
+        let mid = l.v[arc.via[arc.via.len()/2]]
+        x = mid.along
+        y = mid.cross
+        w = mid.depth/2.0
+        u += rel_port(l,arc.a,arc.via[0],a.rank < b.rank,28.0,a.span-28.0)
+        v += rel_port(l,arc.b,arc.via[arc.via.len()-1],a.rank > b.rank,28.0,b.span-28.0)
+    }
+    let path = "M${flow_point(side,first,u)}"
+    if (u-y).abs() >= 0.01 {
+        let lead = if contains { std.f64.min(6.0,(x-d*w-first).abs()/4.0) } else { 0.0 }
+        if lead >= 1.0 { first += d*lead; path.push("L${flow_point(side,first,u)}") }
+        path.push(rel_curve(side,first,u,x-d*w,y))
+    }
+    if (v-y).abs() >= 0.01 {
+        path.push("L${flow_point(side,x+d*w,y)}")
+        path.push(rel_curve(side,x+d*w,y,end,v))
+    } else { path.push("L${flow_point(side,end,v)}") }
+    labels.push(rel_label(id,arc.label,if side { x } else { y },if side { y } else { x },""))
+    let marker = if contains { req_marker(side,true,start,u,-d) } else { req_marker(side,false,end,v,d) }
+    let kind = if contains { "contains" } else { "arrow" }
+    let dash = if contains { "" } else { " stroke-dasharray=\"5 4\"" }
+    "<g class=\"pele-edge pele-relationship-$kind\" data-id=\"$id\"><path d=\"$path\"$dash/>$marker</g>"
+}
+
+priv fn req_loop(l: RelLayout,card: ReqCard,k: u64,index: u64,id: str,contains: bool,mut labels: str) -> str {
+    let arc = l.arcs[k]
+    let v = l.v[arc.a]
+    let side = l.side
+    let border = v.cross + (if side { card.h } else { card.w })/2.0
+    let reach = 26.0+index.to_f64()*8.0
+    let pull = border+reach/0.75
+    let spread = std.f64.min(v.depth/2.0-4.0,12.0+index.to_f64()*6.0)
+    let a = v.along-spread
+    let b = v.along+spread
+    let start = if contains { border+12.0 } else { border }
+    let path = "M${flow_point(side,a,start)}C${flow_point(side,a,pull)} ${flow_point(side,b,pull)} ${flow_point(side,b,border)}"
+    let marker = req_marker(!side,contains,border,if contains { a } else { b },-1.0)
+    let kind = if contains { "contains" } else { "arrow" }
+    let dash = if contains { "" } else { " stroke-dasharray=\"5 4\"" }
+    let at = border+reach+4.0+(if side { arc.label.h+4.0 } else { arc.label.width+12.0 })/2.0
+    labels.push(rel_label(id,arc.label,if side { v.along } else { at },if side { at } else { v.along },""))
+    "<g class=\"pele-edge pele-relationship-$kind\" data-id=\"$id\"><path d=\"$path\"$dash/>$marker</g>"
+}
+
+priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
+    let l = RelLayout { side: g.horizontal,reverse: g.reverse,sep: 40.0,gap: 56.0 }
+    let cards = Vec.new<ReqCard>()
+    for n in g.nodes {
+        let card = req_card(n,styles)
+        l.v.push(rel_vertex(card.w,card.h,l.side))
+        cards.push(move card)
+    }
+    for edge in g.edges {
+        let label = rel_text(edge.link.label,14.0,false,false,4000.0)
+        if edge.a == edge.b {
+            l.v[edge.a].span += 2.0*(26.0 + if l.side { label.h+8.0 } else { label.width+12.0 })
+        }
+        l.arcs.push(RelArc { a: edge.a,b: edge.b,label })
+    }
+    rel_layout(mut l,mut g)
+    let body = flow_heading(g.title,l.w)
+    let labels = ""
+    if !g.edges.is_empty() {
+        body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
+        let loops = Vec.filled<u64>(l.real,0)
+        for k in 0..g.edges.len() {
+            let e = g.edges[k]
+            let id = "${esc(g.nodes[e.a].id)}-${esc(g.nodes[e.b].id)}-$k"
+            if e.a == e.b {
+                body.push(req_loop(l,cards[e.a],k,loops[e.a],id,e.link.tail=="circle",mut labels))
+                loops[e.a] += 1
+            } else { body.push(req_edge(l,k,id,e.link.tail=="circle",mut labels)) }
+        }
+        body.push("</g><g class=\"pele-edge-labels\" font-size=\"14\" fill=\"var(--_m)\">$labels</g>")
+    }
+    body.push("<g class=\"pele-nodes\">")
+    for i in 0..cards.len() {
+        body.push(req_node(g.nodes[i],cards[i],flow_point(l.side,l.v[i].along,l.v[i].cross)))
+    }
+    body.push("</g>")
+    svg("requirement",l.w,l.h,body)
+}
