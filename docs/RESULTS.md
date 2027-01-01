@@ -79,3 +79,46 @@ In the fresh control, 18 callbacks were skipped and two were unqualified. The wh
 Identical verdicts do not mean that either implementation passes all Mermaid tests. In the fresh run 56 of the 94 failures included at least one parser rejection. In nine GitGraph cases the eventual error complained about a missing `statements` field after a rejection. Trident could surface the first parser rejection alongside the final assertion. It could also distinguish an unavailable import from a file that did not collect callbacks more prominently. Twenty files had no expanded callbacks on either candidate. This is a measurement gap.
 
 The [comparison script](../evaluation/trident-fidelity.mjs) checks control identity, selected files, reference status, observations and the scores separately. The published JSON omits local executable paths.
+
+## Where time goes
+
+These are paired measurements on Linux x64, Node 24.19 and Chromium 154, with the same SVG output on successful inputs. The [method](../evaluation/README.md) alternates order and preserves each round. Times are medians. They depend on host, warm-up, workload and how the API is called.
+
+| Workload | Pele | Siren |
+| --- | ---: | ---: |
+| [Node batch](data/matched/timing.json), 522 sources, 10 rounds | 155.91 ms | 146.21 ms |
+| Individual Node median | 199 µs | 216 µs |
+| Individual Node p95 | 903 µs | 696 µs |
+| [Node thread CPU](data/matched/profile.json), 522 sources, 12 rounds | 123.86 ms | 121.94 ms |
+| Parse only, thread CPU | 34.02 ms | 33.49 ms |
+| Draw parsed models, thread CPU | 82.40 ms | 75.99 ms |
+| [Chromium](data/matched/browser-profile.json), 522 documentation sources | 108.15 ms | 201.50 ms |
+| [Chromium](data/matched/browser-davebench.json), 1,306 successful DaveBench sources | 309.70 ms | 503.70 ms |
+| [Trident DaveBench SVG](data/matched/trident-time.json), 1,342 sources | 0.897 s | 1.075 s |
+| [Trident DaveBench PNG](data/matched/trident-time.json), 1,342 sources | 11.296 s | 11.999 s |
+| [First Node result](data/matched/memory.json), including import | 50.75 ms | 101.16 ms |
+
+Trident ran three complete passes per project and format, with all Pele passes followed by all Siren passes. The identical 36 failures on each pass left 1,306 completions, with no timeouts or invalid XML. Siren took 19.9% longer on SVG. PNG includes rasterization and the measured ranges overlap. This workload includes rejected sources and a different warm-up from the direct Chromium measurements.
+
+Siren's 6.2% shorter median Node batch coexists with a slower median individual call. Expensive calls matter to batch totals. The p95 was about 23% lower and the draw phase used about 8% less CPU. Batch ranges overlap, and a separate 12-round CPU experiment recorded nearly identical elapsed medians, 122.96 ms for Pele and 123.14 ms for Siren. A general speed advantage is unproven.
+
+The [earlier Siren](https://github.com/adewale/siren/tree/ee4868bdb777225f1facc117d05774d604760766) used 149.98 ms of thread CPU for the same 522-source batch. The candidate used 18.7% less. We [bulk-copied output and skipped unnecessary UTF-16 scans](https://github.com/adewale/siren/commit/3abec97), [reduced temporary strings in escaping and coordinate formatting](https://github.com/adewale/siren/commit/ef11236), and skipped redundant cleanup on simple inputs. The binding reuses WASM memory without caching SVGs. Those measurements cover all intervening changes, so they cannot attribute an exact savings to each edit.
+
+The raw Blood factory took 71.84 ms of CPU per batch. It does less work than the full public module. A public source call prepares the JavaScript model and detailed diagnostics, then invokes the Blood renderer, which parses retained text itself. The browser also crosses the host boundary for canvas measurements. Neither path makes WebAssembly inherently faster. In the [browser start control](data/matched/browser-start.json), the first ordered DaveBench pass after 30 warm-ups took 777 ms in Pele and 1,083 ms in Siren. The third took 304 and 407 ms. The browser disadvantage persisted after warm-up. The next profiling targets are the two parsing passes and text measurement calls. Preserve exact error locations and font invalidation when testing alternatives.
+
+## Transfer and memory costs
+
+| Artifact or process metric | Pele | Siren |
+| --- | ---: | ---: |
+| Self-contained JS module | 729,332 B | 1,419,684 B |
+| Same module, gzip level 9 | 276,067 B | 922,038 B |
+| Retained JavaScript heap increase | 13.66 MiB | 7.20 MiB |
+| Retained external memory increase | < 0.01 MiB | 3.27 MiB |
+| Retained RSS increase | 58.66 MiB | 62.82 MiB |
+| Peak process RSS | 93.66 MiB | 95.69 MiB |
+
+The [memory experiment](data/matched/memory.json) used medians of five fresh processes after three passes each. Siren's JS heap increase was about 47% smaller. The embedded binary, decoder, compiled code and external storage still cost memory. The WASM linear memory grew from 384 KiB to 576 KiB. Linear memory can overlap external storage in process accounting. Do not sum these columns to estimate total memory.
+
+The full browser module was 3.34 times Pele's gzip size. Compact glue, size-oriented WASM compilation and lazy initialization help, but adding grammar validation grew the compressed module by 44,408 bytes against ee4868b. The loader defers compilation and allocation while still downloading the embedded bytes. For static pages, [precompile SVG](../js/compile.mjs) and ship no renderer. For an application that only needs the lower-level rendering contract, load the factory and the separate WASM resource. Their combined gzip size is 795,959 bytes. The public module remains appropriate for extensions and reference diagnostics.
+
+For runtime dependencies, installation and ported library functions, see [the dependency inventory](PORTS.md#dependencies-and-provenance). The Linux executable links to the system C library. The web package needs no npm dependencies at runtime.
