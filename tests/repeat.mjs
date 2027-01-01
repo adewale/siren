@@ -31,6 +31,7 @@ const fresh=(src,...args)=>{
   assert.ok(calls>before,'Expected a new render');
   return result;
 };
+assert.deepEqual(api.render(linked,{}),second);
 // Explicit parser budgets take the complete parse/render path.
 assert.deepEqual(fresh(linked,{limit:linked.length}),second);
 fresh(linked);
@@ -134,6 +135,7 @@ fc.assert(fc.property(fc.array(fc.integer({min:0,max:6}),{minLength:5,maxLength:
     if(e===5)api.render(next,{measurer});
     const a=api.render(next);
     assert.deepEqual(api.render(next),a);
+    assert.deepEqual(api.render(next,{}),a);
     assert.deepEqual(fresh(next,{limit:next.length}),a);
   }
 }),{seed:424242,numRuns:40});
@@ -155,6 +157,7 @@ try{
     for(const {id,source} of group){
       const first=outcome(()=>render(source));
       assert.deepEqual(outcome(()=>render(source)),first,id+' repeat');
+      assert.deepEqual(outcome(()=>render(source,{})),first,id+' empty options');
       assert.deepEqual(outcome(()=>render(source,{limit:Math.min(50000,Math.max(1,source.length))})),first,id+' redraw');
       checked++;
     }
