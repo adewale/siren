@@ -19,6 +19,8 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "wardley" { render_wardley(source) }
         else if kind == "gantt" { render_gantt(source) }
         else if kind == "radar" { render_radar(source) }
+        else if kind == "swimlane" { render_swimlane(source) }
+        else if kind == "sankey" { render_sankey(source) }
         else if kind == "railroad" { render_railroad(source.text) }
         else if kind == "block" { render_block(source.text) }
         else if kind == "eventmodeling" { render_eventmodeling(source) }

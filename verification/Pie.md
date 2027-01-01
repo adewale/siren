@@ -1,6 +1,6 @@
 # Pie parser state audit
 
-In `src/diagrams/pie.blood`, `pie_parse` waits for a header, reads the body,
+After the refactor in e806746, `pie_parse` calls `chart_rows` in `src/diagrams/common/tokens.blood`. That helper waits for a header, reads the body,
 enters a multiline description at `accDescr {` and returns to the body
 at `}`. Only end of input in the body can publish the model. A missing
 header, invalid declaration, invalid number, or unfinished description
