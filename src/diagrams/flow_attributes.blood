@@ -84,12 +84,23 @@ priv fn flow_valid_shape(shape: str) -> bool {
 priv fn flow_plain(raw: str) -> str {
     let text = decode_entities(raw,true)
     if !text.contains(":fa-") { return move text }
-    let out = ""
-    for part in text.split(" ") {
-        if part.starts_with("fa:fa-") || part.starts_with("fab:fa-") || part.starts_with("fas:fa-") || part.starts_with("far:fa-") { continue }
-        if !out.is_empty() { out.push(" ") }
-        out.push(part)
+    let out=""
+    let i=0u64
+    let begin=0u64
+    while i<text.len() {
+        if text.byte(i)!=102 || !flow_at(text,i,"fa") { i+=1; continue }
+        let k=i+2
+        if k<text.len() && (text.byte(k)==98 || text.byte(k)==107 || text.byte(k)==108 || text.byte(k)==114 || text.byte(k)==115) { k+=1 }
+        if !flow_at(text,k,":fa-") { i+=1; continue }
+        let j=k+4
+        while j<text.len() && (flow_word(text.byte(j)) || text.byte(j)==45) { j+=1 }
+        if j==k+4 { i+=1; continue }
+        out.push(text[begin..i])
+        if j<text.len() && text.byte(j)==32 { j+=1 }
+        else if j==text.len() && out.ends_with(" ") { out=out[..out.len()-1].clone() }
+        i=j; begin=i
     }
+    out.push(text[begin..])
     if out.is_empty() { return " " }
     move out
 }
@@ -144,7 +155,11 @@ priv fn flow_resolve(mut g: FlowGraph, commands: Vec<str>) -> bool {
                 let existing=styles.lookup(id) ?? ""
                 styles.insert(id.clone(),"$existing,$spec")
             }
-            if kind == "click" { clicks.insert(id.clone(),spec.clone()) }
+            if kind == "click" {
+                clicks.insert(id.clone(),spec.clone())
+                let existing=applies.lookup(id) ?? ""
+                applies.insert(id.clone(),"$existing clickable".trim())
+            }
             if kind == "linkStyle" { links.insert(id.clone(),spec.clone()) }
         }
     }
@@ -164,6 +179,7 @@ priv fn flow_resolve(mut g: FlowGraph, commands: Vec<str>) -> bool {
         if bytes > 1000000 { return false }
     }
     for group in mut g.groups {
+        group.title=flow_plain(group.title)
         group.classes=applies.lookup(group.key) ?? ""
         let direct=styles.lookup(group.key) ?? ""
         group.css="${flow_spec(group.classes,defs)},$direct"

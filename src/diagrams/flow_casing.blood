@@ -1,0 +1,114 @@
+namespace siren
+
+// Only flowchart commands emitted by flow_route_path and flow_scene_loop
+// occur here. Evaluate curves at eight intervals as Pele's fillUnder does,
+// then intersect the sampled segments with any painted group interiors.
+priv struct FlowFill { left:f64,top:f64,right:f64,bottom:f64,ink:str }
+
+priv fn flow_path_points(d:str) -> Vec<f64> {
+    let points=Vec.new<f64>()
+    let i=0u64
+    let x:f64=0.0
+    let y:f64=0.0
+    while i<d.len() {
+        let c=d.byte(i)
+        i+=1
+        let count=if c==67 { 6u64 } else if c==81 { 4u64 } else { 2u64 }
+        let a=Vec.new<f64>()
+        for j in 0..count {
+            if i<d.len() && (d.byte(i)==32 || d.byte(i)==44) { i+=1 }
+            let start=i
+            while i<d.len() {
+                let k=d.byte(i)
+                if k!=45 && k!=46 && (k<48 || k>57) { break }
+                i+=1
+            }
+            if i==start { return move points }
+            a.push(std.num.parse_f64(d[start..i]) ?? 0.0)
+        }
+        if count>=4 {
+            for j in 1..8 {
+                let t=j.to_f64()/8.0
+                let v=1.0-t
+                if count==4 {
+                    points.push(v*v*x+2.0*v*t*a[0]+t*t*a[2])
+                    points.push(v*v*y+2.0*v*t*a[1]+t*t*a[3])
+                } else {
+                    points.push(v*v*v*x+3.0*v*v*t*a[0]+3.0*v*t*t*a[2]+t*t*t*a[4])
+                    points.push(v*v*v*y+3.0*v*v*t*a[1]+3.0*v*t*t*a[3]+t*t*t*a[5])
+                }
+            }
+        }
+        x=a[count-2]
+        y=a[count-1]
+        points.push(x); points.push(y)
+    }
+    move points
+}
+
+// Liang–Barsky clipping, on the inside of the one-pixel border.
+priv fn flow_touches(f:FlowFill,x:f64,y:f64,x2:f64,y2:f64) -> bool {
+    let limits=[x-x2,x2-x,y-y2,y2-y]
+    let distance=[x-f.left-0.5,f.right-x-0.5,y-f.top-0.5,f.bottom-y-0.5]
+    let low:f64=0.0
+    let high:f64=1.0
+    for i in 0..4 {
+        if limits[i]==0.0 {
+            if distance[i]<0.0 { return false }
+        } else if limits[i]<0.0 { low=std.f64.max(low,distance[i]/limits[i]) }
+        else { high=std.f64.min(high,distance[i]/limits[i]) }
+    }
+    low<high
+}
+
+priv fn flow_under(path:FlowPath,fills:Vec<FlowFill>,styled:bool) -> Option<str> {
+    if fills.is_empty() { return .None }
+    let points=flow_path_points(path.d)
+    let min_x=std.f64.min(path.sx,path.ex)
+    let min_y=std.f64.min(path.sy,path.ey)
+    let max_x=std.f64.max(path.sx,path.ex)
+    let max_y=std.f64.max(path.sy,path.ey)
+    for k in 0..points.len()/2 {
+        min_x=std.f64.min(min_x,points[k*2]); min_y=std.f64.min(min_y,points[k*2+1])
+        max_x=std.f64.max(max_x,points[k*2]); max_y=std.f64.max(max_y,points[k*2+1])
+    }
+    let area:f64=1.0e30
+    let ink:Option<str> = .None
+    for f in fills {
+        if max_x<f.left+0.5 || min_x>f.right-0.5 || max_y<f.top+0.5 || min_y>f.bottom-0.5 { continue }
+        let touches=flow_touches(f,path.sx,path.sy,path.sx,path.sy) || flow_touches(f,path.ex,path.ey,path.ex,path.ey)
+        for k in 1..points.len()/2 {
+            if touches { break }
+            let at=2*k
+            touches=flow_touches(f,points[at-2],points[at-1],points[at],points[at+1])
+        }
+        if !touches { continue }
+        if min_x<f.left || min_y<f.top || max_x>f.right || max_y>f.bottom || styled { return .Some("") }
+        let size=(f.right-f.left)*(f.bottom-f.top)
+        if size<area { area=size; ink=.Some(f.ink.clone()) }
+    }
+    move ink
+}
+
+priv fn flow_casing(path:FlowPath,start:str,end:str,style:FlowPaint,thick:bool) -> str {
+    if style.stroke=="none" || style.stroke=="transparent" { return "" }
+    let bg="var(--_bg)"
+    let a=flow_graph_marker(start,path.sx,path.sy,path.sdx,path.sdy,bg,bg)
+    let b=flow_graph_marker(end,path.ex,path.ey,path.edx,path.edy,bg,bg)
+    let markers="$a$b".replace(" class=\"pele-marker\"","")
+    let body="<path d=\"${path.d}\"/>$markers"
+    let attrs=""
+    let css=""
+    let width=if thick { "2.5" } else { style.pen.clone() }
+    if !width.is_empty() {
+        let value=std.num.parse_f64(width.replace("px","")) ?? -1.0
+        if value>=0.0 {
+            if value!=1.0 && value.is_finite() && value<100000.0 { attrs.push(" stroke-width=\"${num(value+4.0)}\"") }
+        } else { css.push("stroke-width:calc($width + 4px);") }
+    }
+    if !style.opacity.is_empty() { css.push("opacity:${style.opacity};") }
+    if !style.stroke_opacity.is_empty() { css.push("stroke-opacity:${style.stroke_opacity};") }
+    if !css.is_empty() { attrs.push(" style=\"$css\"") }
+    if attrs.is_empty() { return move body }
+    "<g$attrs>$body</g>"
+}

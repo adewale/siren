@@ -502,3 +502,69 @@ test "flow cascade keeps declaration order and isolates explicit group fills" (s
     assert !out.contains("fill-opacity=\"0.5\"")
     assert !flow_paint("stroke:url(http://external/paint),fill:red").shape.contains("url")
 }
+
+test "flow reopened groups keep the first owner and redirect folded descendants" (seed:u64,mut t:std.Tape) {
+    let k=t.pick(200)
+    let open="flowchart TB\nsubgraph A\nsubgraph B\nX$k --> Y\nend\nend\nsubgraph A\nZ\nend\nsubgraph C\nX$k --> W\nend\n"
+    let out=render_flowchart(open)
+    assert out.split("class=\"pele-cluster\"").len()==4
+    assert out.split("data-id=\"X$k\"").len()==2
+    let compact=render_flowchart("${open}A@{ view: collapsed }")
+    assert compact.contains("pele-shape-collapsedGroup") && compact.contains("L_X${k}_W_0")
+    assert !compact.contains("data-id=\"X$k\"") && !compact.contains("L_X${k}_Y")
+}
+
+test "flow repeated connectors retain distinct automatic ids and their metadata" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(5)+2
+    let source="flowchart LR\n"
+    for i in 0..n { source.push("a --> b\n") }
+    source.push("L_a_b_$n@{ curve: linear }")
+    let out=render_flowchart(source)
+    assert out.split("class=\"pele-node ").len()==3
+    assert out.contains("data-id=\"L_a_b_0\"")
+    for i in 2..=n { assert out.split("data-id=\"L_a_b_$i\"").len()==2 }
+    assert out.split("class=\"pele-marker\"").len()==n+1
+}
+
+test "flow filled group chooses a local foreground and a crossing casing" (seed:u64,mut t:std.Tape) {
+    let dir=if t.pick(2)==0 { "TB" } else { "LR" }
+    let dark=t.pick(2)==0
+    let color=if dark { "#030303" } else { "lightblue" }
+    let ink=if dark { "on-dark" } else { "on-light" }
+    let out=render_flowchart("flowchart $dir\nsubgraph S\nA --> B\nend\nB --> C\nstyle S fill:$color")
+    assert out.contains("class=\"pele-casings\"")
+    assert out.contains("data-id=\"L_A_B_0\" stroke=\"var(--pele-fg-$ink,")
+    assert out.split("class=\"pele-marker\"").len()==3
+    assert out.contains("pointer-events=\"none\"")
+}
+
+test "flow branch clips include lateral shape ports and loops stay attached" (seed:u64,mut t:std.Tape) {
+    let dirs=["TB","LR","RL","BT"]
+    let dir=dirs[t.pick(4)]
+    let n=2+t.pick(5)
+    let src="flowchart $dir\nA{test} -->|again| A\nsubgraph S\n"
+    for i in 0..n { src.push("B$i((end $i))\n") }
+    src.push("end\n")
+    for i in 0..n { src.push("A --> B$i\n") }
+    let out=render_flowchart(src)
+    assert out.contains("class=\"pele-clusters\"") && out.contains(">again</text>")
+    assert out.split("class=\"pele-marker\"").len()==n+2
+    assert !out.contains("NaN") && !out.contains("Infinity")
+}
+
+test "flow configuration only applies typed values in the flowchart section" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)+20
+    let base="flowchart LR\nA --> B"
+    let front="---\nconfig:\n  curve: step\n  flowchart:\n    rankSpacing: "
+    assert render_flow_source(preprocess("$front'$n'\n---\n$base"))==render_flowchart(base)
+    let out=render_flow_source(preprocess("$front$n\n---\n$base"))
+    assert flow_width(out)==112.0+n.to_f64()
+}
+
+test "flow metadata label modes distinguish literal delimiters and escaped breaks" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(30)
+    let out=render_flowchart("flowchart LR\nA[`**literal**`] --> B@{label : '**bold $n**\\Nline', shape: note}")
+    assert out.contains(">`**literal**`</text>")
+    assert out.contains("font-weight=\"var(--_w)\">bold $n</tspan>") && out.contains(">line</tspan>")
+    assert out.contains("pele-shape-note")
+}

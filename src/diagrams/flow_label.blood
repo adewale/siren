@@ -137,6 +137,11 @@ priv fn flow_break_end(text:str,start:u64) -> u64 {
 }
 
 priv fn flow_finish_line(mut label:FlowLabel,mut line:Vec<FlowSpan>) {
+    if !line.is_empty() {
+        let last=line.len()-1
+        let tail=line[last].text.trim_end()
+        line[last].text=move tail
+    }
     let width=0.0
     for run in line { width+=flow_run_width(run.text,label.size,run.style) }
     label.width=std.f64.max(label.width,width)
@@ -145,16 +150,23 @@ priv fn flow_finish_line(mut label:FlowLabel,mut line:Vec<FlowSpan>) {
 }
 
 priv fn flow_label_markup(text:str) -> bool {
-    text.contains("<") || text.contains("\n") || text.contains("\\n") || flow_markdown(text) || text.starts_with(" ") || text.ends_with(" ")
+    text.contains("<") || text.contains("\n") || text.contains("\\n") || text.contains("\\N") || flow_markdown(text) || text.starts_with(" ") || text.ends_with(" ")
 }
 
 priv fn flow_layout_label(raw:str,size:f64,max_width:f64,base:u32) -> FlowLabel {
+    flow_typed_label(raw,size,max_width,base,"")
+}
+
+// Quoted markdown carries delimiters in our parser representation.
+// In ordinary text and shape-data labels the same backticks are literal.
+priv fn flow_typed_label(raw:str,size:f64,max_width:f64,base:u32,kind:str) -> FlowLabel {
     let label=FlowLabel {size}
     if raw.is_empty() { return move label }
-    let markdown=flow_markdown(raw)
-    let text=if markdown { raw[1..raw.len()-1].trim() } else { raw.trim() }
+    let quoted=kind.is_empty() && flow_markdown(raw)
+    let markdown=quoted || kind=="markdown"
+    let text=if quoted { raw[1..raw.len()-1].trim() } else { raw.trim() }
     let open=FlowFormatting {style:base}
-    for part in text.replace("\\n","\n").replace("<BR/>","\n").replace("<BR>","\n").split("\n") {
+    for part in text.replace("\\n","\n").replace("\\N","\n").replace("<BR/>","\n").replace("<BR>","\n").split("\n") {
         let spans=flow_inline(part.trim(),markdown,base,mut open)
         let width=0.0
         for span in spans { width+=flow_run_width(span.text,size,span.style) }

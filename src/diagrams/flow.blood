@@ -2,23 +2,23 @@ namespace siren
 
 // A stable index is the identity of a node, even when a later declaration changes its label.
 priv struct FlowNode {
-    id: str, label: str, shape: str
-    classes: str = "", css: str = "", click: str = "", asset: str = ""
+    id: str, label: str, shape: str, label_type:str=""
+    wrap:f64=200.0, classes: str = "", css: str = "", click: str = "", asset: str = ""
     fields: Vec<str> = [], methods: Vec<str> = [], annotation: str = ""
     rank: u64 = 0, x: u64 = 0, y: u64 = 0, w: u64 = 0, h: u64 = 0
 }
 priv struct FlowLink {
     id: str = "", css: str = "", curve: str = "", length: u64 = 1
-    label: str = "", arrow: bool = false, reverse: bool = false, style: str = ""
+    label_type:str="", label: str = "", arrow: bool = false, reverse: bool = false, style: str = ""
     tail: str = "", tip: str = "", from_text: str = "", to_text: str = ""
 }
 priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
-priv struct FlowGroup { css:str="", classes:str="", key: str = "", dir: str = "", title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
+priv struct FlowGroup { label_type:str="", css:str="", classes:str="", key: str = "", dir: str = "", title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
 priv struct FlowGraph {
     title: str = ""
     pad:f64=8.0, rank_gap:f64=48.0, node_gap:f64=40.0, tight:bool=false
     notes: Vec<StateNote> = []
-    groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
+    wrap:f64=200.0, curve:str="", closed:Vec<u64>=[], groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
     nodes: Vec<FlowNode>, edges: Vec<FlowEdge>, ids: Map<str, u64>
     horizontal: bool, reverse: bool
 }
@@ -63,6 +63,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
     let asset = ""
     let classes = ""
     let label = id.clone()
+    let label_type=""
     let update_label = false
     let update_shape = false
     for (op,cl,kind) in [
@@ -85,15 +86,24 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         let raw = s[start..i].clone()
         i += cl.len()
         if kind == "attrs" {
+            let mode="markdown"
+            let explicit=false
             for prop in flow_properties(raw) {
-                let part = prop.trim()
+                let part=prop.trim()
+                let colon=part.find(":") ?? part.len()
+                if colon<part.len() { part="${part[..colon].trim_end()}${part[colon..]}" }
                 if part.starts_with("view:") && flow_attr_value(part[5..]) == "collapsed" { shape = "collapsedGroup"; update_shape = true }
                 if part.starts_with("shape:") {
                     shape = flow_attr_value(part[6..])
                     if !flow_valid_shape(shape) { return .None }
                     update_shape = true
                 }
+                if part.starts_with("labelType:") {
+                    let t=flow_attr_value(part[10..])
+                    if t=="string" || t=="text" { mode="text" }
+                }
                 if part.starts_with("label:") {
+                    explicit=true
                     label = flow_attr_value(part[6..])
                     update_label = true
                 }
@@ -101,7 +111,9 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
                     asset.push("$part,")
                 }
             }
+            if explicit { label_type=move mode }
         } else {
+            if flow_markdown(raw.trim()) { label_type="text" }
             update_shape = true
             update_label = true
             shape = kind.clone()
@@ -126,14 +138,14 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
     if g.ids.lookup(id) is .Some(index) {
         if !classes.is_empty() { g.nodes[index].classes.push(" $classes") }
         if !asset.is_empty() { g.nodes[index].asset.push(asset) }
-        if update_label { g.nodes[index].label = move label }
+        if update_label { g.nodes[index].label = move label; g.nodes[index].label_type=move label_type }
         if update_shape { g.nodes[index].shape = move shape }
         return .Some(index)
     }
     let index = g.nodes.len()
     if index >= 2048 { return .None }
     g.ids.insert(id.clone(), index)
-    g.nodes.push(FlowNode { id, label, shape, classes, asset })
+    g.nodes.push(FlowNode { id, label, shape, classes, asset, label_type })
     .Some(index)
 }
 
@@ -165,11 +177,13 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         while i < s.len() && !flow_at(s,i,"--") && !flow_at(s,i,"==") && !flow_at(s,i,".-") && s.byte(i) != '\n' && s.byte(i) != ';' { i += 1 }
         if i == s.len() || s.byte(i) == '\n' || s.byte(i) == ';' { return .None }
         link.label = flow_label(s[text_at..i].clone())
+        if flow_markdown(s[text_at..i].trim()) { link.label_type="text" }
         let tail = i
         while i < s.len() && (s.byte(i) == marker || s.byte(i) == '.') { i += 1 }
         segments = i-tail
     }
     if flow_at(s,i,">") { link.arrow = true; i += 1 }
+    if !link.arrow && link.tip.is_empty() { link.reverse=false; link.tail="" }
     let normal: u64 = if link.style=="dotted" || (!link.arrow && link.tip.is_empty()) { 3 } else { 2 }
     if segments>normal { link.length = std.num.min(10,1+segments-normal) }
     flow_spaces(s,mut i)
@@ -178,6 +192,7 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         let end = s.find_from("|",i) ?? s.len()
         if end == s.len() { return .None }
         link.label = flow_label(s[i..end].clone())
+        if flow_markdown(s[i..end].trim()) { link.label_type="text" }
         i = end + 1
     }
     .Some(move link)
@@ -205,6 +220,7 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
     if dir != "TB" && dir != "TD" && dir != "BT" && dir != "LR" && dir != "RL" && !dir.is_empty() { return .None }
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: dir == "LR" || dir == "RL", reverse: dir == "RL" || dir == "BT" }
     let edge_ids = Set.new<str>()
+    let pair_count=Map.new<str,u64>()
     let label_bytes = 0u64
     let commands = Vec.new<str>()
     while i < source.len() {
@@ -229,12 +245,15 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
             }
             if !flow_begin_group(mut g, flow_label(title)) { return .None }
             let last = g.groups.len()-1
-            g.groups[last].key = if flow_markdown(key) { key[1..key.len()-1].clone() } else { key.clone() }
+            if flow_markdown(title.trim()) { g.groups[last].label_type="text" }
+            g.groups[last].key = if open==title.len() && (key.contains(" ") || key.contains("\t")) { "" } else if flow_markdown(key) { key[1..key.len()-1].clone() } else { key.clone() }
             continue
         }
         if flow_at(source,i,"end") && (i + 3 == source.len() || flow_at(source,i+3,"\n") || flow_at(source,i+3,";") || flow_at(source,i+3," ")) {
             if g.active.is_empty() { return .None }
             let closed = g.active.pop() ?? 0
+            if g.groups[closed].key.is_empty() { g.groups[closed].key="subGraph${g.closed.len()}" }
+            g.closed.push(closed)
             i += 3
             continue
         }
@@ -275,7 +294,18 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
             if label_bytes > 1000000 { return .None }
             for a in prev {
                 for b in next {
-                    g.edges.push(FlowEdge { a, b, link: link.clone() })
+                    let pair="$a,$b"
+                    let count=pair_count.lookup(pair) ?? 0
+                    pair_count.insert(pair,count+1)
+                    let attr=link.clone()
+                    if attr.id.is_empty() {
+                        let index=if count==0 { 0u64 } else { count+1 }
+                        attr.id="L_${g.nodes[a].id}_${g.nodes[b].id}_$index"
+                        label_bytes+=attr.id.len()
+                        if label_bytes>1000000 { return .None }
+                        edge_ids.insert(attr.id.clone())
+                    }
+                    g.edges.push(FlowEdge { a,b,link:move attr })
                 }
             }
             if flow_at(source,i,"\n") {
@@ -298,6 +328,7 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
         }
     }
     if !g.active.is_empty() || (g.nodes.is_empty() && !g.groups.is_empty()) { return .None }
+    flow_group_owners(mut g)
     if !flow_resolve(mut g,commands) { return .None }
     .Some(move g)
 }
@@ -409,4 +440,37 @@ priv fn flow_layout(mut g: FlowGraph) -> (u64, u64) {
     }
     let cross = max_span + padding * 2
     if g.horizontal { (total, cross) } else { (cross, total) }
+}
+
+// Membership is established at subgraph close. A later reference to
+// a node cannot silently reparent it. Reopening a named subgraph adds
+// its new members to the same entry without replacing the first title.
+priv fn flow_group_owners(mut g:FlowGraph) {
+    if g.groups.is_empty() { return }
+    let by_name=Map.new<str,u64>()
+    let refs=Vec.filled<u64>(g.groups.len(),0)
+    let closed=Vec.new<u64>()
+    let groups=Vec.new<FlowGroup>()
+    for i in 0..g.groups.len() {
+        let key=g.groups[i].key.clone()
+        let k=by_name.lookup(key) ?? groups.len()
+        refs[i]=k
+        if k<groups.len() { continue }
+        by_name.insert(key,k)
+        let group=g.groups[i].clone()
+        if group.parent>0 { group.parent=refs[group.parent-1]+1 }
+        group.members=[]
+        groups.push(move group)
+    }
+    let seen=Set.new<u64>()
+    let taken=Set.new<u64>()
+    for i in g.closed {
+        let k=refs[i]
+        if seen.insert(k) { closed.push(k) }
+        for j in g.groups[i].members {
+            if g.nodes[j].id!=groups[k].key && taken.insert(j) { groups[k].members.push(j) }
+        }
+    }
+    g.groups=move groups
+    g.closed=move closed
 }

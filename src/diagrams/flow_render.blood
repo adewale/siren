@@ -187,12 +187,21 @@ pub fn render_flow_source(source: Source) -> str {
 pub fn render_flow_options(source:Source,padding:f64,max_width:f64,auto_direction:bool) -> str {
     if !padding.is_finite() || padding<0.0 || padding>100000000.0 { return "" }
     let .Some(g) = flow_parse(source.text) else { return "" }
-    g.title = source.title.clone()
+    g.title = source.title.replace("\\\"","\"")
     g.pad=padding
-    if source.front.contains("curve") {
-        let options=source.front.replace("\"","").replace("'","").replace(" ","")
-        if options.contains("curve:linear") {
-            for edge in mut g.edges { if edge.link.curve.is_empty() { edge.link.curve = "linear" } }
+    if source.front.contains("flowchart") {
+        let options=flow_config(source.front)
+        g.rank_gap=flow_number_option(options,"rankSpacing:",48.0)
+        g.node_gap=flow_number_option(options,"nodeSpacing:",40.0)
+        g.wrap=flow_number_option(options,"wrappingWidth:",200.0)
+        for node in mut g.nodes { node.wrap=g.wrap }
+        let curves=options.replace("\"","").replace("'","")
+        for key in ["linear","stepBefore","stepAfter","step"] {
+            if curves.contains("curve:$key") {
+                g.curve=key.clone()
+                for edge in mut g.edges { if edge.link.curve.is_empty() { edge.link.curve=key.clone() } }
+                break
+            }
         }
     }
     if max_width<=0.0 { return flow_draw(mut g) }
@@ -230,6 +239,7 @@ priv fn flow_fit(g:FlowGraph,available:f64) -> str {
 }
 
 priv fn flow_draw(mut g:FlowGraph) -> str {
+    if flow_graph_scene(g) is .Some(result) { return move result }
     if flow_layers(mut g,false) is .Some(result) { return move result }
     flow_document(mut g, "flowchart")
 }
@@ -295,4 +305,35 @@ priv fn flow_emit(g: FlowGraph, kind: str, width: u64, height: u64) -> str {
         return svg(kind,full,h+36,"$title<g transform=\"translate($offset,36)\">$body</g>")
     }
     svg(kind, w, h, body)
+}
+
+// Only the flowchart section contributes layout options. A top-level
+// curve or a sibling diagram's curve must not change this layout.
+priv fn flow_config(front:str) -> str {
+    let options=""
+    let indent=std.u64.MAX
+    for line in front.lines() {
+        let clean=line.replace("\":",":").replace("':",":").replace("\"flowchart","flowchart").replace("'flowchart","flowchart")
+        let at=clean.find("flowchart:") ?? clean.len()
+        if at<clean.len() {
+            indent=at
+            options.push(clean[at+10..])
+        } else if !clean.trim().is_empty() && indent!=std.u64.MAX {
+            let start=clean.find(clean.trim()) ?? 0
+            if start>indent { options.push(clean.trim()) }
+            else { indent=std.u64.MAX }
+        }
+        options.push(",")
+    }
+    options.replace(" ","").replace("\t","")
+}
+
+priv fn flow_number_option(options:str,key:str,base:f64) -> f64 {
+    let at=options.find(key) ?? options.len()
+    if at==options.len() { return base }
+    let start=at+key.len()
+    let end=start
+    while end<options.len() && ((options.byte(end)>=48 && options.byte(end)<=57) || options.byte(end)==46) { end+=1 }
+    let n=std.num.parse_f64(options[start..end]) ?? base
+    if n>0.0 { std.f64.min(n,2000.0) } else { base }
 }

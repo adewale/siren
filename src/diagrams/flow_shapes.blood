@@ -44,8 +44,8 @@ priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
     let style=flow_paint(n.css)
     let tw=measure(n.label,16.0,false)
     let th=if n.label.is_empty() { 0.0 } else { 24.0 }
-    if style.base!=0 || style.size!=16.0 || tw>200.0 || flow_label_markup(n.label) {
-        let label=flow_layout_label(n.label,style.size,200.0,style.base)
+    if n.label_type=="markdown" || style.base!=0 || style.size!=16.0 || tw>n.wrap || flow_label_markup(n.label) {
+        let label=flow_typed_label(n.label,style.size,n.wrap,style.base,n.label_type)
         th=label.h
         tw=label.width
     }
@@ -54,6 +54,7 @@ priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
     let box=FlowBox { kind:kind.clone(),width:w,height:h,label:!n.label.is_empty() }
     match kind {
         "collapsedGroup" => { box.width+=8.0; box.height+=8.0; box.dy= -2.0 },
+        "choice" | "note" | "state" | "anchor" | "composite" | "icon" |
         "rect" | "rounded" | "notch-rect" | "tag-rect" | "datastore" => box.width=std.f64.max(w,48.0),
         "brace" | "brace-r" => box.width+=12.0,
         "braces" => box.width+=24.0,
@@ -161,7 +162,7 @@ priv fn flow_box_outline(box: FlowBox) -> str {
     let corner=num(x-y/2.0)
     if box.kind == "collapsedGroup" {
         let fill = " fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\""
-        return "<rect x=\"${num(6.0-x)}\" y=\"-20\" width=\"${num(box.width-12.0)}\" height=\"48\"$fill/><rect x=\"$l\" y=\"-28\" width=\"${num(box.width)}\" height=\"52\"$fill/>"
+        return "<rect x=\"${num(6.0-x)}\" y=\"${num(8.0-y)}\" width=\"${num(box.width-12.0)}\" height=\"${num(box.height-8.0)}\"$fill/><rect x=\"$l\" y=\"$t\" width=\"${num(box.width)}\" height=\"${num(box.height-4.0)}\"$fill/>"
     }
     let attrs = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
     let line = " fill=\"none\" stroke=\"var(--_b)\""
@@ -297,24 +298,26 @@ priv fn flow_box_outline(box: FlowBox) -> str {
 priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
     let style = flow_paint(n.css)
     let classes = if n.classes.is_empty() { "" } else { " ${esc(n.classes)}" }
-    if !n.click.is_empty() { classes.push(" clickable") }
     let (open,close) = flow_click(n.click)
     out.push("<g class=\"pele-node pele-shape-${box.kind}$classes\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">$open")
     let shape = if n.asset.is_empty() { flow_box_outline(box) } else { flow_asset_svg(n,box) }
     if !style.shape.is_empty() {
+        let base=" fill=\"var(--_s)\" stroke=\"var(--_b)\""
+        let line=" fill=\"none\" stroke=\"var(--_b)\""
         if shape.contains("style=\"rx:var(--_r)\"") {
-            shape = shape.replace("rx:var(--_r)\"","rx:var(--_r)${style.shape}\"")
+            shape=shape.replace("rx:var(--_r)\"","rx:var(--_r)${style.shape}\"")
         } else {
-            shape = shape.replace("stroke=\"var(--_b)\"","stroke=\"var(--_b)\" style=\"${style.shape[1..]}\"")
+            shape=shape.replace(base,"$base style=\"${style.shape[1..]}\"")
         }
+        if !style.line.is_empty() { shape=shape.replace(line,"$line${style.line}") }
     }
     out.push(shape)
     let bare=box.kind=="text" || box.kind=="brace" || box.kind=="brace-r" || box.kind=="braces" || !n.asset.is_empty()
     let paint = if bare { style.text.clone() } else { "${style.ink}${style.text}" }
-    if box.label && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=200.0 {
+    if box.label && n.label_type!="markdown" && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=n.wrap {
         out.push("<text class=\"pele-label\"$paint x=\"0\" y=\"${num(5.6+box.dy)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
     } else if box.label {
-        let rich=flow_layout_label(n.label,style.size,200.0,style.base)
+        let rich=flow_typed_label(n.label,style.size,n.wrap,style.base,n.label_type)
         out.push(flow_label_svg(rich,0.0,box.dy," class=\"pele-label\"$paint"))
     }
     out.push("$close</g>")

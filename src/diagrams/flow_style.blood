@@ -5,7 +5,8 @@ namespace siren
 // retain its first position. Keep accepted CSS to simple inert literals.
 priv struct FlowPaint {
     shape:str="",line:str="",text:str="",ink:str="",stroke:str=""
-    base:u32=0,size:f64=16.0,filled:bool=false
+    opacity:str="",stroke_opacity:str="",pen:str=""
+    base:u32=0,size:f64=16.0,filled:bool=false, paints:bool=false, edge_ink:str=""
 }
 priv fn flow_paint(css:str) -> FlowPaint {
     let style=FlowPaint {}
@@ -61,15 +62,29 @@ priv fn flow_paint(css:str) -> FlowPaint {
     if !shape.is_empty() { style.shape=";$shape" }
     if !line.is_empty() { style.line=" style=\"$line\"" }
     if !text.is_empty() { style.text=" style=\"$text\"" }
+    style.pen=values.lookup("stroke-width") ?? ""
+    style.opacity=values.lookup("opacity") ?? ""
+    style.stroke_opacity=values.lookup("stroke-opacity") ?? ""
     let fill=values.lookup("fill") ?? ""
-    if !text.contains("fill:") && fill.starts_with("#") {
-        let opacity=std.num.parse_f64(values.lookup("opacity") ?? "1") ?? 1.0
-        let alpha=std.num.parse_f64(values.lookup("fill-opacity") ?? "1") ?? 1.0
-        let valid=true
-        for c in fill[1..].chars() {
-            if !((c>=48 && c<=57) || (c>=65 && c<=70) || (c>=97 && c<=102)) { valid=false }
+    if fill.is_empty() { return move style }
+    let opacity=std.num.parse_f64(values.lookup("opacity") ?? "1") ?? 1.0
+    let alpha=std.num.parse_f64(values.lookup("fill-opacity") ?? "1") ?? 1.0
+    style.paints=opacity*alpha>0.0 && fill!="none" && fill!="transparent"
+    if opacity*alpha>=0.5 {
+        if fill.starts_with("#") {
+            let valid=true
+            for c in fill[1..].chars() {
+                if !((c>=48 && c<=57) || (c>=65 && c<=70) || (c>=97 && c<=102)) { valid=false }
+            }
+            if valid {
+                let ink=schema_paint("fill:$fill",false).ink
+                if !ink.is_empty() { style.edge_ink=ink[7..ink.len()-1].clone() }
+            }
+        } else {
+            let (color,ink)=seq_paint(fill)
+            style.edge_ink=move ink
         }
-        if valid && opacity*alpha>=0.5 { style.ink=schema_paint("fill:$fill",false).ink }
+        if !text.contains("fill:") && !style.edge_ink.is_empty() { style.ink=" fill=\"${style.edge_ink}\"" }
     }
     move style
 }

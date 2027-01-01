@@ -1,0 +1,256 @@
+namespace siren
+
+// Flowchart node and edge views in Pele's buildFlowGraph order. The
+// layout works with box extents, while drawing uses the shape dimensions
+// inside those extents (a node can also reserve room for self-loops).
+priv struct FlowScene {
+    nodes:Vec<CompoundNode>=[], edges:Vec<CompoundEdge>=[]
+    boxes:Vec<FlowBox>=[], labels:Vec<FlowLabel>=[]
+    order:Vec<u64>=[], sideways:Vec<bool>=[]
+}
+
+priv fn flow_shape_span(box:FlowBox,side:bool) -> f64 {
+    let h=box.height
+    let w=box.width
+    let extent=if side { h } else { w }
+    let span=match box.kind {
+        "rect" | "rounded" | "fr-rect" | "text" | "notch-rect" | "lin-rect" |
+        "div-rect" | "win-pane" | "notch-pent" | "datastore" | "console" |
+        "browser" | "tag-rect" => extent-24.0,
+        "stadium" => if side { h*0.6 } else { w-h },
+        "cyl" => if side { h-36.0 } else { w*0.6 },
+        "lin-cyl" => if side { h-44.0 } else { w*0.6 },
+        "circle" | "dbl-circ" | "ellipse" | "diam" | "sm-circ" | "f-circ" |
+        "fr-circ" | "cross-circ" => extent*0.6,
+        "hex" => if side { h*0.5 } else { w-h/2.0-12.0 },
+        "odd" => if side { 0.0 } else { w-24.0 },
+        "lean-r" | "lean-l" | "trap-b" | "trap-t" => if side { 0.0 } else { w-h/2.0-24.0 },
+        "fork" => extent-8.0,
+        "st-rect" => extent-32.0,
+        _ => 0.0
+    }
+    std.f64.max(0.0,span)
+}
+
+// A group cannot choose a perpendicular direction if an edge crosses
+// its border. Walk both ancestor chains only up to their common parent.
+priv fn flow_crossed(mut nodes:Vec<CompoundNode>,depth:Vec<u64>,src:u64,dst:u64) {
+    let a=nodes[src].parent
+    let b=nodes[dst].parent
+    while a!=b {
+        let da=if a<nodes.len() { depth[a] } else { 0u64 }
+        let db=if b<nodes.len() { depth[b] } else { 0u64 }
+        if da>=db && a<nodes.len() { nodes[a].dir=""; a=nodes[a].parent }
+        if db>=da && b<nodes.len() { nodes[b].dir=""; b=nodes[b].parent }
+    }
+}
+
+priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
+    let s=FlowScene {}
+    let groups=g.groups.len()
+    if g.closed.len()!=groups || g.nodes.is_empty() { return .None }
+    let slot=Vec.filled<u64>(groups+1,std.u64.MAX)
+    let refs=Vec.filled<u64>(g.nodes.len(),std.u64.MAX)
+    let owner=Vec.filled<u64>(g.nodes.len(),0)
+    let depth=Vec.new<u64>()
+    let pad=if g.tight { 12.0 } else { 20.0 }
+    for i in 0..groups {
+        let k=g.closed[groups-1-i]
+        slot[k+1]=i
+        let group=g.groups[k]
+        if group.parent>k || group.key.is_empty() { return .None }
+        let id=g.ids.lookup(group.key) ?? refs.len()
+        if id<refs.len() {
+            if refs[id]!=std.u64.MAX || g.nodes[id].shape=="collapsedGroup" { return .None }
+            refs[id]=i
+        }
+        let style=flow_paint(group.css)
+        let label=flow_typed_label(group.title,style.size,4000.0,style.base,group.label_type)
+        let top=if label.h>0.0 { label.h+16.0 } else { 20.0 }
+        let dir=if group.dir=="TD" { "TB" } else { group.dir.clone() }
+        s.nodes.push(CompoundNode { w:0.0,h:0.0,is_group:true,dir,seq:i,span:1.0e30,
+            pad_x:pad,pad_top:top,pad_bottom:pad,min_w:label.width+2.0*pad-12.0 })
+        s.boxes.push(FlowBox { kind:"group",width:0.0 })
+        s.order.push(k)
+        depth.push(group.depth)
+    }
+    for k in 0..groups {
+        s.nodes[slot[k+1]].parent=slot[g.groups[k].parent]
+        for member in g.groups[k].members { owner[member]=k+1 }
+    }
+    for j in 0..g.nodes.len() {
+        if refs[j]!=std.u64.MAX {
+            if owner[j]>0 && slot[owner[j]]!=refs[j] { s.nodes[refs[j]].parent=slot[owner[j]] }
+            continue
+        }
+        let .Some(box)=flow_box(g.nodes[j]) else { return .None }
+        let i=s.nodes.len()
+        refs[j]=i
+        s.nodes.push(CompoundNode { w:box.width,h:box.height,seq:i,parent:slot[owner[j]] })
+        s.boxes.push(move box)
+        s.order.push(j)
+    }
+    if groups>0 {
+        // A subgraph can be listed as a member before it is declared.
+        // Resolve non-lexical parents and cycles before direction inheritance.
+        let tree=compound_tree(mut s.nodes,"TB")
+        for k in 0..groups { depth[k]=tree.depth[k]+1 }
+    }
+    for edge in g.edges {
+        let a=refs[edge.a]
+        let b=refs[edge.b]
+        if a!=b && groups>0 { flow_crossed(mut s.nodes,depth,a,b) }
+        let label=flow_typed_label(edge.link.label,14.0,g.wrap,0,edge.link.label_type)
+        s.edges.push(CompoundEdge { src:a,dst:b,minlen:edge.link.length,
+            label_w:if label.width>0.0 { label.width+12.0 } else { 0.0 },
+            label_h:if label.h>0.0 { label.h+4.0 } else { 0.0 } })
+        s.labels.push(move label)
+    }
+    for i in 0..s.nodes.len() {
+        let p=s.nodes[i].parent
+        let side=g.horizontal
+        while p<groups {
+            if !s.nodes[p].dir.is_empty() {
+                side=s.nodes[p].dir=="LR" || s.nodes[p].dir=="RL"
+                break
+            }
+            p=s.nodes[p].parent
+        }
+        s.sideways.push(side)
+        if i>=groups && g.nodes[s.order[i]].asset.is_empty() {
+            s.nodes[i].span=flow_shape_span(s.boxes[i],side)
+        }
+    }
+    for i in 0..s.edges.len() {
+        let e=s.edges[i]
+        if e.src!=e.dst { continue }
+        let label=s.labels[i]
+        if s.sideways[e.src] { s.nodes[e.src].h+=52.0+if label.h>0.0 { 2.0*(label.h+8.0) } else { 0.0 } }
+        else { s.nodes[e.src].w+=52.0+if label.width>0.0 { 2.0*(label.width+12.0) } else { 0.0 } }
+    }
+    .Some(move s)
+}
+
+priv fn flow_graph_scene(g:FlowGraph) -> Option<str> {
+    if !g.groups.is_empty() {
+        for n in g.nodes {
+            if n.shape=="collapsedGroup" {
+                let visible=flow_visible(g)
+                return flow_scene_svg(visible)
+            }
+        }
+    }
+    flow_scene_svg(g)
+}
+
+priv fn flow_scene_svg(g:FlowGraph) -> Option<str> {
+    let .Some(s)=flow_scene(g) else { return .None }
+    let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
+    let opt=LayerOptions { node_sep:g.node_gap,rank_sep:g.rank_gap,tracks:g.curve.starts_with("step"),straight:g.curve=="linear" }
+    let .Some((w,h))=compound_layout(mut s.nodes,mut s.edges,dir,opt) else { return .None }
+    let title=flow_layout_label(g.title,16.0,4000.0,1)
+    let room=if title.h==0.0 { 0.0 } else { title.h+12.0 }
+    let inner=std.f64.max(w,title.width)
+    let ox=g.pad+(inner-w)/2.0
+    let oy=g.pad+room
+    let width=(inner+2.0*g.pad).ceil().to_u64()
+    let height=(h+room+2.0*g.pad).ceil().to_u64()
+    let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+    let nodes=""
+    let titles=""
+    let clusters=""
+    for edge in mut s.edges {
+        for k in 0..edge.route.len()/3 { edge.route[3*k]+=ox; edge.route[3*k+1]+=oy }
+        edge.label_x+=ox
+        edge.label_y+=oy
+    }
+    for i in 0..s.nodes.len() {
+        s.nodes[i].x+=ox
+        s.nodes[i].y+=oy
+        s.boxes[i].x=s.nodes[i].x
+        s.boxes[i].y=s.nodes[i].y
+        if s.nodes[i].is_group {
+            s.boxes[i].width=s.nodes[i].w
+            s.boxes[i].height=s.nodes[i].h
+            let y=(s.nodes[i].y-s.nodes[i].h/2.0+0.5).floor()
+            let crossings=Vec.new<f64>()
+            for edge in s.edges {
+                for k in 0..edge.route.len()/3 {
+                    if (edge.route[3*k+1]+0.5).floor()==y { crossings.push(edge.route[3*k]) }
+                }
+            }
+            let group=g.groups[s.order[i]].clone()
+            group.depth=1
+            let parent=s.nodes[i].parent
+            while parent<s.nodes.len() && group.depth<8 { group.depth+=1; parent=s.nodes[parent].parent }
+            clusters.push(flow_boundary_cluster(group,s.boxes[i],crossings,mut titles))
+        } else {
+            flow_box_svg(g.nodes[s.order[i]],s.boxes[i],mut nodes)
+        }
+    }
+    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
+    let .Some(paths)=flow_scene_paths(g,s,titles) else { return .None }
+    body.push(paths)
+    body.push("<g class=\"pele-nodes\">$nodes</g>")
+    .Some(svg("flowchart",width,height,body))
+}
+
+// Collapse an entire subtree into its outermost folded card. Keep the
+// original edge identity when either endpoint moves onto that card.
+priv fn flow_visible(g:FlowGraph) -> FlowGraph {
+    let view=g.clone()
+    view.closed=[]; view.groups=[]; view.nodes=[]; view.edges=[]; view.ids=Map.new<str,u64>()
+    let count=g.groups.len()
+    let collapse=Vec.filled<u64>(count+1,0)
+    let hidden=Vec.filled<u64>(g.nodes.len(),0)
+    let slots=Vec.filled<u64>(count+1,0)
+    let redirect=Vec.filled<u64>(count+1,0)
+    let map=Vec.filled<u64>(g.nodes.len(),0)
+    for k in 0..count {
+        let group=g.groups[k]
+        let id=g.ids.lookup(group.key) ?? g.nodes.len()
+        let parent=collapse[group.parent]
+        let folded=id<g.nodes.len() && g.nodes[id].shape=="collapsedGroup"
+        if parent>0 || folded {
+            let target=if parent>0 { parent } else { k+1 }
+            collapse[k+1]=target
+            if id<g.nodes.len() { hidden[id]=target }
+            for j in group.members { hidden[j]=target }
+        } else {
+            view.groups.push(group.clone())
+            slots[k+1]=view.groups.len()
+        }
+    }
+    for i in 0..count {
+        let k=g.closed[count-1-i]
+        if collapse[k+1]!=k+1 { continue }
+        let group=g.groups[k]
+        let index=view.nodes.len()
+        redirect[k+1]=index
+        view.ids.insert(group.key.clone(),index)
+        view.nodes.push(FlowNode { id:group.key.clone(),label:group.title.clone(),shape:"collapsedGroup",
+            css:group.css.clone(),classes:group.classes.clone(),wrap:g.wrap })
+    }
+    for i in 0..g.nodes.len() {
+        if hidden[i]>0 { map[i]=redirect[hidden[i]]; continue }
+        map[i]=view.nodes.len()
+        view.ids.insert(g.nodes[i].id.clone(),map[i])
+        view.nodes.push(g.nodes[i].clone())
+    }
+    for k in g.closed { if slots[k+1]>0 { view.closed.push(slots[k+1]-1) } }
+    for group in mut view.groups {
+        group.parent=slots[group.parent]
+        for member in mut group.members { member=map[member] }
+    }
+    for k in 0..count {
+        let parent=slots[g.groups[k].parent]
+        if collapse[k+1]==k+1 && parent>0 { view.groups[parent-1].members.push(redirect[k+1]) }
+    }
+    for edge in g.edges {
+        let a=map[edge.a]
+        let b=map[edge.b]
+        if a==b && (hidden[edge.a]>0 || hidden[edge.b]>0) { continue }
+        view.edges.push(FlowEdge { a,b,link:edge.link.clone() })
+    }
+    move view
+}
