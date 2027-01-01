@@ -31,7 +31,7 @@ export function inputs() {
 }
 
 // A workload for profiles requiring identical output. Restrict exclusions
-// to the two reviewed headless adjustments. Never drop a newly failing row.
+// to the individually reviewed headless adjustments. Never drop a newly failing row.
 export function matchedInputs() {
   const {cases,...meta}=inputs();
   const excluded=cases.filter(c=>c.pele.svg!==c.siren.svg).map(c=>c.id);

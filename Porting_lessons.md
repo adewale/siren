@@ -134,3 +134,17 @@ node evaluation/check-readme.mjs
 ```
 
 Inspect `dist/compatibility.json` and the per-case files in its run directory. The replay check compares observations with the pinned baseline. The README check uses the committed benchmark reports. For strict identity, run `npm run verify` and `TZ=UTC node evaluation/feature-matrix.mjs --strict` separately. Both currently flag [documented differences](docs/verification.md). Report those verdicts alongside the regression results.
+
+## 9. Inspect what an optimization removes
+
+On Siren, a parser import kept almost the entire renderer alive. The registry initializer captured a reference to a lazy renderer, so a bundler still had to ship it. Passing the renderer only when drawing [removed 87% of the parser-only download](docs/HOST-TRIALS.md). Rendering still costs essentially the same number of bytes. Bundle an installed consumer that imports only the feature you intend to measure. Test its output, inspect the retained modules, and keep a size ceiling on that consumer.
+
+We also tried skipping the shared public grammar. A drawing test made the shortcut look plausible. A rejection test found two invalid sequence names that became valid and 2,853 changed diagnostics. Retaining the grammar protects callers that use error positions to highlight text. A proposal to delete a dependency should include the exact user obligations that will move with it.
+
+Three practical checks are worth repeating on another port.
+
+1. **Test unchanged input through the edit path.** Parse a document, draw it, change one field, revert it, draw again. Include text significant to the transport. Siren sent unchanged chart text through a NUL-delimited model protocol. An inserted control character crashed a valid source call. Retaining the authored source until a real edit fixed it. The [regression](tests/edited-models.mjs) also checks explicit invalid edits.
+2. **Recreate the observation independently.** Change an accepted width while leaving the SVG, update a verdict without changing its evidence, or swap two same-looking input rows. All must fail. Pin successful results and full errors. Save the original run, render with a separately built candidate, and inspect the [proposed delta](evaluation/replay-delta.mjs) before changing any checked-in digest. A clean replay of the same new program establishes repeatability only.
+3. **Freeze the experiment before delegating it.** Resolve both revisions *before* starting a build. A branch can advance while a worker compiles. Give each worker its own checkout. Compare the delivered artifact hash as well as the Git revision. Run timings on an idle machine, include paired same-binary controls, and report changes in allocations separately. A 13% improvement on a large obstacle set can coexist with a slowdown on small charts.
+
+Record environmental assumptions with the reproduction. A zoom test compared the page's inherited serif font to a direct draw with the default sans-serif face. For calendar parity, a one-hour transition in the US missed both a half-hour change on Lord Howe Island and historical sub-minute offsets in Kathmandu. Keep the original failing example even after adding generated cases.
