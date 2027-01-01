@@ -564,3 +564,13 @@ test "class wrapping moves whole disconnected parts including cardinalities" (se
     input.max_width=flow_width(full)
     assert render_class_source(input)==full
 }
+
+test "empty label in a class keeps a sized blank name row" (seed:u64,mut tape:std.Tape) {
+    let input=preprocess("classDiagram\nclass A[\"  \"]")
+    input.font_size=(10+tape.pick(22)).to_f64()
+    input.max_width=90.0
+    input.padding=tape.pick(17).to_f64()
+    let svg=render_class_source(input)
+    let y=num(-10.0+input.font_size*0.35)
+    assert svg.contains("<tspan x=\"0\" y=\"$y\" font-weight=\"var(--_w)\"></tspan>")
+}

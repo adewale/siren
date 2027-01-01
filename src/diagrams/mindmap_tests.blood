@@ -8,7 +8,7 @@ test "mindmap splits branches without overlapping peers" (seed: u64, mut t: std.
         for j in 0..t.pick(6) { text.push("\n    leaf $j") }
     }
     let rows = branches(preprocess(text),"mindmap")
-    let boxes = mind_layout(mut rows,200.0)
+    let boxes = mind_layout(mut rows,200.0,16.0,false,0.0)
     let last = 0u64
     for i in rows[1].children {
         if last != 0 && boxes[last].dir == boxes[i].dir {
@@ -48,4 +48,25 @@ test "mindmap multiline labels preserve nesting and escaped markup" (seed:u64,mu
     let result=render_mindmap(preprocess(src))
     assert result.contains("Root$n") && result.contains("number $n")
     assert result.contains("font-weight=\"var(--_w)\"") && result.contains(">&lt;br/&gt;</text>")
+}
+
+test "mindmap outline retries preserve every branch and connect adjacent trunks" (seed:u64,mut t:std.Tape) {
+    let n=3+t.pick(12)
+    let text="mindmap\n  root((Root))"
+    for i in 0..n { text.push("\n    b$i[Branch $i]\n      order details $i\n      leaf $i") }
+    let d=preprocess(text)
+    d.font_size=(12+t.pick(13)).to_f64()
+    d.padding=t.pick(24).to_f64()
+    d.max_width=125.0
+    d.auto_direction=false
+    let wide=render_mindmap(d)
+    d.auto_direction=true
+    let fit=render_mindmap(d)
+    assert flow_width(fit)>0.0 && flow_width(fit)<flow_width(wide)
+    assert fit.contains("pele-shape-stadium pele-root")
+    assert fit.split("class=\"pele-edge\"").len()==3*n+1
+    assert fit.split("class=\"pele-branch ").len()==n+1
+    assert !fit.contains("NaN")
+    d.auto_direction=false
+    assert render_mindmap(d)==wide
 }

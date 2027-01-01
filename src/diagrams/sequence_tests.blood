@@ -350,3 +350,14 @@ test "sequence compact wrapping splits long scalars without changing their conte
     for row in label.lines { restored.push(row) }
     assert restored==word
 }
+
+test "empty label in a compact sequence preserves the arrow and omits the caption" (seed:u64,mut tape:std.Tape) {
+    let input=preprocess("sequenceDiagram\nloop\nAlice->>Bob:\nend")
+    input.font_size=(10+tape.pick(22)).to_f64()
+    input.max_width=90.0
+    input.padding=tape.pick(17).to_f64()
+    let out=render_sequence_source(input)
+    assert out.contains("class=\"pele-edge pele-message\"")
+    assert out.contains("pele-frame-loop")
+    assert !out.contains("pele-edge-label")
+}

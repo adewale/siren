@@ -5,12 +5,12 @@ namespace siren
 priv struct MindBox {
     extent: f64 = 0.0, own: f64 = 0.0, kids: f64 = 0.0,
     rel: f64 = 0.0, band: f64 = 0.0, dir: f64 = 1.0, section: u64 = 0,
-    label: str = "",
+    label: str = "", indent:f64=0.0
 }
 
 priv fn mind_size(mut r: Branch, label: FlowLabel, root: bool) {
     let tw = label.width
-    let th = std.f64.max(label.h,24.0)
+    let th = std.f64.max(label.h,(label.size*1.5).round())
     if r.shape.is_empty() {
         r.shape = if root { "stadium" } else if !r.children.is_empty() { "branch" } else { "text" }
     }
@@ -45,15 +45,47 @@ priv fn mind_stack(rows: Vec<Branch>, mut boxes: Vec<MindBox>, ids: Vec<u64>, st
     (center,y)
 }
 
-priv fn mind_layout(mut rows: Vec<Branch>, wrap: f64) -> Vec<MindBox> {
-    let boxes: Vec<MindBox> = [MindBox {}]
-    if rows.len()<2 { return move boxes }
-    for i in 1..rows.len() {
-        let label=outline_label(rows[i].name,16.0,wrap,0,true)
-        let text=flow_label_svg(label,0.0,0.0," class=\"pele-label\"")
-        mind_size(mut rows[i],label,i == 1)
-        boxes.push(MindBox { extent: rows[i].h, label: move text })
+// In an outline, left-align each wrapped line within its original label.
+// Inline math and emphasis retain their per-line metrics.
+priv fn mind_left_label(label:FlowLabel) -> str {
+    let out=""
+    let top= -label.h/2.0
+    for spans in label.lines {
+        let width:f64=0.0
+        for span in spans { width+=inline_width(span,label.size) }
+        let h=inline_height(spans,label.step,label.size)
+        let line=FlowLabel {size:label.size,width,h,step:label.step,lines:[spans.clone()]}
+        out.push(flow_label_svg(line,(width-label.width)/2.0,top+h/2.0," class=\"pele-label\""))
+        top+=h
     }
+    move out
+}
+
+priv fn mind_layout(mut rows:Vec<Branch>,wrap:f64,size:f64,down:bool,room:f64) -> Vec<MindBox> {
+    let boxes:Vec<MindBox>=[MindBox {}]
+    if rows.len()<2 { return move boxes }
+    let row:f64=0.0
+    let branch=0u64
+    for i in 1..rows.len() {
+        let p=rows[i].parent
+        let indent=if i==1 { 0.0 } else { boxes[p].indent+28.0 }
+        let fit=if down { std.f64.min(wrap,std.f64.max(72.0,room-indent-12.0)) } else { wrap }
+        let label=outline_label(rows[i].name,size,fit,0,true)
+        if down && i==1 && rows[i].shape!="rect" && rows[i].shape!="rounded" { rows[i].shape="stadium" }
+        let text=if down && rows[i].shape.is_empty() && label.lines.len()>1 {
+            mind_left_label(label)
+        } else { flow_label_svg(label,0.0,0.0," class=\"pele-label\"") }
+        mind_size(mut rows[i],label,i == 1)
+        let section=boxes[p].section
+        if down {
+            if p==1 { row+=10.0; section=branch%11; branch+=1 }
+            rows[i].x=indent+rows[i].w/2.0
+            rows[i].y=row+rows[i].h/2.0
+            row+=rows[i].h+10.0
+        }
+        boxes.push(MindBox { extent:rows[i].h,label:move text,indent,section })
+    }
+    if down { return move boxes }
     for k in 1..rows.len()-1 {
         let i = rows.len()-k
         let list = rows[i].children

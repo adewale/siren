@@ -44,12 +44,38 @@ priv fn mind_edge(r: Branch, p: Branch, dir: f64) -> str {
     "<path class=\"pele-edge\" d=\"M${num(start)},${num(p.y)}C$mid,${num(p.y)} $mid,${num(r.y)} ${num(end)},${num(r.y)}\"/>"
 }
 
+// Trunks advance only after a child joins them. The next sibling starts
+// at the previous bend so a shared segment has a single branch color.
+priv fn mind_outline_edge(r:Branch,p:Branch,mut trunk:f64) -> str {
+    let stem=if r.parent==1 { std.f64.min(std.f64.max(12.0,p.h/2.0),20.0) } else { 12.0 }
+    let start=p.x-p.w/2.0+std.f64.min(stem,p.w/2.0)
+    let top=if trunk>0.0 { trunk } else { p.y+p.h/2.0 }
+    let end=r.x-r.w/2.0+mind_inset(r.shape)
+    let bend=std.f64.max(0.0,std.f64.min(8.0,std.f64.min(end-start,r.y-top)))
+    trunk=r.y-bend
+    "<path class=\"pele-edge\" d=\"M${num(start)},${num(top)}V${num(trunk)}Q${num(start)},${num(r.y)} ${num(start+bend)},${num(r.y)}H${num(end)}\"/>"
+}
+
 pub fn render_mindmap(source: Source) -> str {
     let rows = branches(source,"mindmap")
     if rows.is_empty() || (source.text!="mindmap\n" && rows[0].children.len() != 1) { return "" }
     let opts = chart_options(source.front,"mindmap")
     let wrap = chart_length(opts,"maxNodeWidth",200.0,2000.0)
-    let boxes = mind_layout(mut rows,if wrap > 0.0 { wrap } else { 200.0 })
+    if wrap<=0.0 { wrap=200.0 }
+    if !source.auto_direction || source.max_width<=0.0 { return mind_draw(source,mut rows,wrap,false) }
+    let across=rows.clone()
+    let wide=mind_draw(source,mut across,wrap,false)
+    if flow_width(wide)<=source.max_width { return move wide }
+    let outline=mind_draw(source,mut rows,wrap,true)
+    if flow_width(outline)<flow_width(wide) { move outline } else { move wide }
+}
+
+priv fn mind_draw(source:Source,mut rows:Vec<Branch>,wrap:f64,down:bool) -> str {
+    let pad=source.padding
+    let size=source.font_size
+    let room=source.max_width-2.0*pad
+    let boxes=mind_layout(mut rows,wrap,size,down,room)
+    let trunks=Vec.filled<f64>(rows.len(),0.0)
     let left: f64 = 0.0
     let top: f64 = 0.0
     let right: f64 = 0.0
@@ -79,7 +105,8 @@ pub fn render_mindmap(source: Source) -> str {
         let cls = if i == 1 { " pele-root" } else { "" }
         if !r.classes.is_empty() { cls.push(" ${esc(r.classes)}") }
         let attrs = if i == 1 { " fill=\"var(--_s)\" stroke=\"var(--_b)\"" } else {
-            edges.push(mind_edge(r,rows[r.parent],box.dir))
+            if down { edges.push(mind_outline_edge(r,rows[r.parent],mut trunks[r.parent])) }
+            else { edges.push(mind_edge(r,rows[r.parent],box.dir)) }
             " fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""
         }
         body.push("<g class=\"pele-node pele-shape-${r.shape}$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(${num(r.x)},${num(r.y)})\">")
@@ -88,18 +115,19 @@ pub fn render_mindmap(source: Source) -> str {
         body.push("</g>")
     }
     out.push(body)
-    let title = card_lines(source.title,16.0,true,2000.0)
+    let title_room=if source.max_width>0.0 { std.f64.max(80.0,room) } else { 4000.0 }
+    let title=flow_typed_label(source.title,size,title_room,1,"text")
     let title_h = if title.h > 0.0 { title.h+16.0 } else { 0.0 }
     let width = std.f64.max(right-left,title.width)
-    let total = (width+16.0).ceil()
-    let dx = 8.0-left+(width-right+left)/2.0
-    let content = card_heading(title,total-16.0)
-    content.push("<g transform=\"translate(${num(dx)},${num(8.0+title_h-top)})\">$out</g>")
+    let total = (width+2.0*pad).ceil()
+    let dx = pad-left+(width-right+left)/2.0
+    let content = gantt_title_at(title,total,pad)
+    content.push("<g transform=\"translate(${num(dx)},${num(pad+title_h-top)})\">$out</g>")
     let vars=chart_options(source.front,"themeVariables")
     let palette=""
     for i in 1..9u64 {
         let color=vars.get("cScale$i") ?? ""
         if color.starts_with("#") && chart_hex(color[1..]) {palette.push(";--pele-series-$i:$color")}
     }
-    chart_palette_svg("mindmap",total.to_u64(),(bottom-top+title_h+16.0).ceil().to_u64(),content,palette)
+    chart_palette_sized("mindmap",total.to_u64(),(bottom-top+title_h+2.0*pad).ceil().to_u64(),content,palette,size)
 }
