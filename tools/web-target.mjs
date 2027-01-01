@@ -59,20 +59,23 @@ try {
       const needle='            if size<=out.len() {';
       assert.equal(text.split(needle).length,2);
       text=text.replace(needle,`            if (turn & 32)!=0 && size>out.len() && head.len()<=out.len() {
-                let sent=Canvas.inline_value(std.bytes.of_str(value.drawing).view_of(),0.0,5)
+                let sent=Canvas.inline_value(value.drawing,0.0,5)
                 return transfer(head,mut out)
             }
 ${needle}`);
     }
+    // Canvas consumes the borrowed bytes synchronously. Keep ownership
+    // of the text in Blood until the host returns. Where the original source
+    // is itself a transient loop slice, the caller owns a small clone.
     if(file==='text/inline.blood'){
       const hook='    // Browser inline measurement hook\n    0.0';
       assert.equal(text.split(hook).length,2);
-      text=text.replace(hook,'    Canvas.inline_value(std.bytes.of_str(text).view_of(),size,field)');
+      text=text.replace(hook,'    Canvas.inline_value(text,size,field)');
     }
     if(file==='text/measurer.blood') {
       const needle='    // Browser text measurement hook';
       assert.ok(text.includes(needle));
-      text=text.replace(needle,`    let host = Canvas.width(std.bytes.of_str(text).view_of(),size,style)
+      text=text.replace(needle,`    let host = Canvas.width(text,size,style)
     if host >= 0.0 { return host }
 `+needle);
     }

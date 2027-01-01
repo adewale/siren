@@ -50,8 +50,8 @@ priv fn uc_view(n: FlowNode,styles: BlockStyles,resolved:Map<str,str>,root:f64) 
         for field in n.fields {
             let p = field.find("\n") ?? field.len()
             if p == field.len() { continue }
-            let key = rel_text(field[..p],small,v.ink.bold,false,4000.0)
-            let value = rel_text(field[p+1..],small,v.ink.bold,false,260.0)
+            let key = rel_text(field[..p].clone(),small,v.ink.bold,false,4000.0)
+            let value = rel_text(field[p+1..].clone(),small,v.ink.bold,false,260.0)
             let height = std.f64.max((small*1.5+0.5).floor(),std.f64.max(key.h,value.h))+8.0
             v.keys = std.f64.max(v.keys,key.width)
             values = std.f64.max(values,value.width)

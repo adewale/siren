@@ -23,13 +23,13 @@ priv fn chart_literal(text:str,size:f64,room:f64,style:u32,tight:bool) -> CardLa
         while start<spaces.len() {
             let end=spaces.len()
             let hi=start+1
-            while hi<end && styled_width(raw[offsets[start]..offsets[hi]],size,style)<=room {
+            while hi<end && styled_width(raw[offsets[start]..offsets[hi]].clone(),size,style)<=room {
                 hi=std.num.min(end,hi+(hi-start))
             }
             let lo=start+1
             while lo<hi {
                 let mid=(lo+hi+1)/2
-                if styled_width(raw[offsets[start]..offsets[mid]],size,style)<=room { lo=mid }
+                if styled_width(raw[offsets[start]..offsets[mid]].clone(),size,style)<=room { lo=mid }
                 else { hi=mid-1 }
             }
             if lo<end && !spaces[lo] {

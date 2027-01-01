@@ -64,7 +64,7 @@ priv fn timeline_label(raw:str,size:f64,bold:bool,room:f64,fit:bool) -> CardLabe
         let width:f64=0.0
         while i<line.len() {
             let end=flow_break_end(line,i)
-            let part=line[i..end]
+            let part=line[i..end].clone()
             if width>0.0 && width+measure(part.trim_end(),size,bold)>room {
                 timeline_line(mut label,line[begin..i])
                 begin=i

@@ -37,7 +37,7 @@ priv fn cjk_lines(text:str,size:f64,limit:f64,style:u32) -> Vec<str> {
         let start=pos
         while cjk_opener(text,pos) { pos+=std.text.decode_char(text,pos).len }
         if pos<text.len() { pos=flow_break_end(text,pos) }
-        total+=flow_run_width(text[start..pos],size,style)
+        total+=flow_run_width(text[start..pos].clone(),size,style)
         offsets.push(pos)
         widths.push(total)
     }

@@ -52,7 +52,7 @@ priv fn mind_label(raw: str, wrap: f64) -> (CardLabel,str) {
                 offset += n
                 end += n
             }
-            let run = line[at..end]
+            let run = line[at..end].clone()
             width += measure(run,16.0,(mode & 1) != 0)
             result.push("<tspan$coords")
             coords = ""
