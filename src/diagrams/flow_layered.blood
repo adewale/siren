@@ -296,7 +296,9 @@ priv fn flow_place(mut g: FlowGraph, mut boxes: Vec<FlowBox>, state: bool) -> Op
         let across = spans[r]+span/2.0
         let along_pos = if g.reverse { main-widths[r] } else { widths[r] }
         if g.horizontal && !state {
-            if r > 0 { along_pos += (if g.reverse { 1.0 } else { -1.0 })*(extents[r]-boxes[i].width)/2.0 }
+            // A rank with both arrivals and departures is centred.
+            // Only a terminal rank aligns its incoming faces.
+            if r > 0 && (r+1>=n || extents[r+1]==0.0) { along_pos += (if g.reverse { 1.0 } else { -1.0 })*(extents[r]-boxes[i].width)/2.0 }
         }
         boxes[i].x = if g.horizontal { along_pos } else { across }
         boxes[i].y = if g.horizontal { across } else { along_pos }
@@ -343,7 +345,7 @@ priv fn flow_place(mut g: FlowGraph, mut boxes: Vec<FlowBox>, state: bool) -> Op
                     if k!=n-r || counts[k]<=1 || counts[k]!=counts[k-1] || incoming[e.b]!=1 || outgoing[e.a]!=1 { continue }
                     if boxes[e.b].height>boxes[e.a].height {
                         boxes[e.a].y=boxes[e.b].y
-                        boxes[e.a].x+=(extents[k-1]-boxes[e.a].width)/2.0
+                        if k==1 { boxes[e.a].x+=(extents[k-1]-boxes[e.a].width)/2.0 }
                     }
                 }
             }

@@ -403,3 +403,13 @@ test "flow multiple feedback loops preserve independent return paths" (seed:u64,
     assert out.contains("data-id=\"L_E_B_0\"") && out.contains("data-id=\"L_F_B_0\"")
     assert !out.contains("NaN") && out.contains(">Try $n</text>")
 }
+
+test "flow intermediate ranks center siblings of unequal measured width" (seed:u64,mut t:std.Tape) {
+    let suffix=t.pick(100)
+    let raw="flowchart LR\nA --> B[Small]\nA --> C[A much larger label $suffix]\nB --> D\nC --> D"
+    let out=render_flowchart(raw)
+    let b=out.split("data-id=\"B\" transform=\"translate(")
+    let c=out.split("data-id=\"C\" transform=\"translate(")
+    assert b.len()==2 && c.len()==2
+    assert b[1].split(",")[0]==c[1].split(",")[0]
+}
