@@ -48,7 +48,9 @@ priv fn swim_node(n: SwimItem, id: str, name: str, style: str) -> str {
     let h = n.h / 2.0
     let paint = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
     let body = "<g class=\"pele-node pele-shape-${esc(n.shape)}$extra\" data-id=\"${esc(id)}\" transform=\"translate(${num(n.x)},${num(n.y)})\">"
-    if !ink.is_empty() && n.shape != "rect" { paint.push(" style=\"$ink\"") }
+    // The fallback rectangle already gets a style from card_rect.
+    let own_shape = n.shape == "diam" || n.shape == "circle" || n.shape == "stadium" || n.shape == "rounded"
+    if !ink.is_empty() && own_shape { paint.push(" style=\"$ink\"") }
     if n.shape == "diam" {
         body.push("<polygon points=\"0,${num(-h)} ${num(w)},0 0,${num(h)} ${num(-w)},0\"$paint/>")
     } else if n.shape == "circle" {
@@ -314,4 +316,12 @@ pub fn render_swimlane(source: Source) -> str {
     let w = (if side { length } else { breadth }) + 16.0
     let h = (if side { breadth } else { length }) + 16.0
     svg("swimlane",w.ceil().to_u64(),h.ceil().to_u64(),body)
+}
+
+test "styled swimlane fallback shapes have one style per rectangle" (seed: u64, mut t: std.Tape) {
+    let shape = ["rect","hex","cloud","rounded","stadium"][t.pick(5)].clone()
+    let node = SwimItem { label: card_lines("A",14.0,false,240.0),w:64.0,h:48.0,lane:0,offset:0.0,shape }
+    let body = swim_node(node,"A","blue","fill:#fff,stroke:#000")
+    assert body.split(" style=").len() == 2
+    assert body.contains("fill:#fff;stroke:#000;")
 }
