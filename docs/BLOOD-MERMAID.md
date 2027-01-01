@@ -41,7 +41,7 @@ Siren uses larger labels and curves the return from Revise to Approved. The Bloo
 
 ## What rendered
 
-We built both with Blood 0.0.30 on x86-64 Linux. [The probe](../evaluation/mermaid.py) sent identical, unmodified UTF-8 inputs from [Pele 1.13.0](../upstream.lock) to Siren’s native renderer at [cdfb11e](https://github.com/adewale/siren/tree/cdfb11e) and the tagged package’s `render_svg(src, Style.light())`. An SVG had to parse as XML and have an SVG root, finite positive dimensions and a valid view box. These checks say nothing about missing labels, layout quality, pixel equality or compatible errors.
+We built both with Blood 0.0.30 on x86-64 Linux. [The probe](../evaluation/mermaid.py) sent identical, unmodified UTF-8 inputs from [Pele 1.13.0](../upstream.lock) to Siren’s native renderer at [35b6d48](https://github.com/adewale/siren/tree/35b6d48) and the tagged package’s `render_svg(src, Style.light())`. An SVG had to parse as XML and have an SVG root, finite positive dimensions and a valid view box. These checks say nothing about missing labels, layout quality, pixel equality or compatible errors.
 
 | Pele documentation family | Examples | Siren SVG | pkg/mermaid SVG | Syntax | Unsupported |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -54,20 +54,20 @@ We built both with Blood 0.0.30 on x86-64 Linux. [The probe](../evaluation/merma
 | Other 28 families | 308 | 308 | 0 | 0 | 308 |
 | **All families** | **522** | **522** | **149** | **65** | **308** |
 
-The [individual results](data/performance/seven/blood-peer.json) distinguish unsupported families from syntax coverage. Of 55 rejected flowcharts, 53 contain `@{` attribute blocks. The remaining two use `A e1@--> B`. Every flowchart without either form rendered. For example, the package advertises classic bracket shapes and accepts `A[Design]`. It rejects example 22 with `A@{ shape: rect, label: "This is a process" }`. Counting shapes alone would miss the difference. Class examples include names in backticks and lollipop interfaces. No input here hit a declared resource limit. The sample reflects Pele’s documentation, with many modern flowchart examples.
+The [individual results](data/performance/four/blood-peer.json) distinguish unsupported families from syntax coverage. Of 55 rejected flowcharts, 53 contain `@{` attribute blocks. The remaining two use `A e1@--> B`. Every flowchart without either form rendered. For example, the package advertises classic bracket shapes and accepts `A[Design]`. It rejects example 22 with `A@{ shape: rect, label: "This is a process" }`. Counting shapes alone would miss the difference. Class examples include names in backticks and lollipop interfaces. No input here hit a declared resource limit. The sample reflects Pele’s documentation, with many modern flowchart examples.
 
 ## Matched native measurements
 
 <!-- blood-times -->
 | Native worker | 149 SVGs, ms | Peak MiB | Binary KiB | gzip KiB | SVG bytes |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Siren | 5.69 | 3.53 | 3995.6 | 1947.0 | 417,301 |
-| pkg/mermaid | 3.15 | 1.74 | 967.6 | 492.9 | 853,466 |
+| Siren | 5.24 | 3.48 | 3995.4 | 1946.9 | 417,301 |
+| pkg/mermaid | 3.18 | 1.72 | 967.6 | 492.9 | 853,466 |
 <!-- /blood-times -->
 
 Both native workers consumed the same 149 shared examples. Each worker had to reproduce its own full SVG bytes before timing. The [driver](../evaluation/mermaid-speed.py) uses the same input decoding, clock, three warm-ups and seven timed passes in each of eight fresh processes, alternating engine order within pairs. Time covers rendering to strings and summing byte counts. RSS includes process startup. Size includes a stripped SVG-only worker and excludes the compiler. Different scene contents, text measurement and styling mean the work differs even when the source is identical. These numbers cannot predict performance across the other 373 inputs.
 
-Blood Mermaid ran 1.81 times as fast on the shared batch and used about half the peak memory. It emitted more than twice as many SVG bytes. The [paired samples](data/performance/seven/blood-timing.json) measure different native SVG policies. Neither JavaScript validation nor WebAssembly startup contributes to the difference. The [first comparison](PERFORMANCE-16bd565.md#archived-readme-and-native-peer-tables) used the same paired inputs and 16bd565.
+Blood Mermaid ran 1.65 times as fast on the shared batch and used about half the peak memory. It emitted more than twice as many SVG bytes. The [paired samples](data/performance/four/blood-timing.json) measure different native SVG policies. Neither JavaScript validation nor WebAssembly startup contributes to the difference. The [first comparison](PERFORMANCE-16bd565.md#archived-readme-and-native-peer-tables) used the same paired inputs and 16bd565.
 
 ## What to adopt
 
