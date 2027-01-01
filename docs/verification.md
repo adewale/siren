@@ -38,18 +38,22 @@ The [broader option audit](../evaluation/feature-matrix.mjs) checks nine setting
 | Setting | Match when effective | Match across all 522 |
 | --- | ---: | ---: |
 | `fontFamily: 'Serif'` | 520 / 522 | 520 |
-| `fontSize: 20` | 137 / 522 | 137 |
-| `padding: 32` | 162 / 522 | 162 |
+| `fontSize: 20` | 520 / 522 | 520 |
+| `padding: 32` | 520 / 522 | 520 |
 | `responsive: false` | 519 / 521 | 520 |
 | `idPrefix: 'probe-'` | 16 / 16 | 520 |
-| `maxWidth: 90` with automatic direction | 38 / 342 | 175 |
-| `config.theme: 'dark'` | no change in Pele | 508 |
-| `config.pie.textPosition: 0.25` | 1 / 1 | 519 |
+| `maxWidth: 90` with automatic direction | 331 / 342 | 508 |
+| `config.theme: 'dark'` | no change in Pele | 509 |
+| `config.pie.textPosition: 0.25` | 1 / 1 | 520 |
 | Monospace for files, members, messages and attributes | 81 / 82 | 520 |
 
-All 4,698 comparisons rendered. [1,117 differed](data/feature-matrix.json) in SVG or dimensions. Those include known fixes. This audit has no exclusion list. The development check reproduces the published option counts and a digest of every differing ID, setting, field list and pair of SVG hashes. Inspect any change before updating the report, including improvements. Use `node evaluation/feature-matrix.mjs --strict` to fail on any difference. `dist/option-differences.json` lists the individual cases. The fixed 21-case options suite retains historical no-op cases such as a prefix on a chart without IDs. It cannot establish family-wide support.
+All 4,698 calls rendered. [4,657 matched and 41 differed](data/feature-matrix.json), down from 1,117 differences at [ca8cb60](https://github.com/adewale/siren/tree/ca8cb60). No previously matching combination regressed. The [independent controls](../tests/option-controls.mjs) check each difference on the same source, with the actual and reference hashes from the sweep.
 
-Sizing now follows the host in flowcharts, Gantt, Sankey and pie diagrams, up from 2 exact examples at 20px in the initial sweep. Other families still use fixed metrics in places. Width-dependent retries and [model editing](USAGE.md#interactive-diagrams) remain partial. A public parser match says little about a later mutation. Test edits by rendering the changed model and then restoring it. For example, an edit to a flowchart edge caption can be ignored.
+* Restoring Pele's headless advances reproduces its complete result on 17 emoji observations.
+* Eleven Gantt diagrams use the requested dark palette. Removing only the paint differences restores the same geometry, captions and layers.
+* Nine Gantt charts use the requested viewport and one keeps an explicit `useWidth`. Three Cynefin diagrams shrink unused space before scaling. Rendering the equivalent plot in Pele and changing only the outer dimensions reproduces those three SVGs exactly.
+
+The option check pins every differing ID, setting, field list and pair of SVG hashes. `node evaluation/feature-matrix.mjs --strict` fails on any difference. `dist/option-differences.json` records the individual cases. The nine settings cannot establish correctness for every combination, plugin or [model edit](USAGE.md#interactive-diagrams).
 
 ## Appearance
 
@@ -61,7 +65,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **41,630 distinct states across 37 models**, summing the separate state counts. All 37 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
+Everystate exhausted **41,653 distinct states across 38 models**, summing the separate state counts. All 38 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -74,7 +78,7 @@ Everystate exhausted **41,630 distinct states across 37 models**, summing the se
 | [Compatibility](../verification/Compatibility.md) | 1,776 | Only a fresh, complete strict run can pass, even if another run overwrites the report. |
 | [CynefinScope](../verification/CynefinScope.md) | 25 | A title or transition closes the preceding list of domain items. |
 | [FlowAttributes](../verification/FlowAttributes.md) | 30 | Quoted separators in a flowchart attribute stay in one field. |
-| [FlowFit](../verification/FlowFit.md) | 63 | Each retry retains a successful drawing with the smallest width seen so far. |
+| [FlowFit](../verification/FlowFit.md) | 80 | Only a successful fit can replace the original drawing after wrapping. |
 | [FlowNodes](../verification/FlowNodes.md) | 181 | Updating a node’s label preserves its shape and vice versa. |
 | [FontCache](../verification/FontCache.md) | 9,081 | A font generation or face count change invalidates cached widths. |
 | [FrontMatter](../verification/FrontMatter.md) | 2,264 | Quoted braces and brackets leave the collection stack unchanged. |
@@ -98,7 +102,7 @@ Everystate exhausted **41,630 distinct states across 37 models**, summing the se
 | [StateRegions](../verification/StateRegions.md) | 10 | Explicit separators take region identifiers before implicit final regions. |
 | [TreemapParents](../verification/TreemapParents.md) | 140 | The nearest less-indented section owns the row. Leaves cannot become parents. |
 | [UsecaseSymbols](../verification/UsecaseSymbols.md) | 72 | Relations can infer use cases while notes alone cannot create valid targets. |
-| [VennText](../verification/VennText.md) | 104 | Indented text belongs to the current region. A style statement clears the implicit owner. |
+| [Validation](../verification/Validation.md) | 6 | Provider replacement invalidates successful source validations. |\n| [VennText](../verification/VennText.md) | 104 | Indented text belongs to the current region. A style statement clears the implicit owner. |
 | [WardleyPipeline](../verification/WardleyPipeline.md) | 109 | Repeated child IDs still count toward the dashed pipeline segment. |
 | [XyTokens](../verification/XyTokens.md) | 101 | Closing a category or point list restores the enclosing axis or series mode. |
 | [Zoom](../verification/Zoom.md) | 13 | Focus stays usable and teardown clears stale contacts and viewport listeners. |

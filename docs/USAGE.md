@@ -61,15 +61,20 @@ All 23 option names have a working example in the [API checks](../tests/features
 
 ### Interactive diagrams
 
-`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Blood re-parses the retained source when drawing. Model editing currently covers a subset of pie and info fields, flowchart direction and ordinary node captions. Multiline info titles, whitespace-only captions, some numeric entities and edits to flowchart edge text can differ or be ignored. For other edits change the source and parse again. Plugins receive their own live model and own their output. Register trusted plugins only.
+`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Blood re-parses the retained source when drawing. Edits include pie sections, multiline pie and info titles, flowchart direction, title, node captions and individual edge captions. Edges retain their original positions in the parsed array. Reparse edited source when changing topology, reordering edges, or changing fields outside this set. Plugins receive their own live model and own their output. Register trusted plugins only.
 
 ```js
 import { parse, registered, render } from '@adewale/siren'
 const graph = parse('graph LR\nA-->B')
+graph.edges[0].text = 'Collect feedback'
 if (registered(graph.type)) console.log(render(graph).svg)
 ```
 
 The default ESM API validates source and creates JS objects with a generated syntax binding. The build takes only the public grammar, preprocessing and model constructors from the pinned source, verifies the dependency graph and rejects renderer code. This shares code with the reference in parser comparisons. Built-in SVG generation and layout always run in Blood. Use `@adewale/siren/factory` with `siren-web.wasm` for rendering without this JS model layer. Run `npm run upstream` before a standalone `npm run web` to obtain the pinned source.
+
+String renders with default parsing limits reuse up to 1,024 successful validations, bounded to 262,144 UTF-16 code units. Registration clears this per-module cache. Supplying a custom configuration or non-default parser budget bypasses it. The cache never stores public models or SVGs. Every draw still parses and lays out the source in Blood.
+
+For Node, `import {render} from '@adewale/siren/node'` loads the local WASM file on first draw. Keep `dist/node.js` and `dist/siren-web.wasm` together. The static compiler uses this path. For browsers that use a known set of diagrams, `npm run build:subset -- flowchart pie` builds a standalone `dist/subset/index.js` containing those families. The detector still recognizes other headers. `supports()` and `registered()` report the selected providers.
 
 The ES module embeds compressed WebAssembly and initializes it synchronously on the first built-in draw. Parsing alone avoids compilation and linear memory allocation but still transfers the embedded bytes. The factory supplies `env.siren_text_width` for text measurement and `env.siren_inline` for inline content and typography. A browser normally measures on a canvas. Without a canvas, Blood uses the pinned headless metrics with a 1.29 em estimate per emoji cluster. The native and WASI builds have no canvas dependency. Prefer the factory if the server can stream the separate binary with `Content-Type: application/wasm` and HTTP compression.
 
