@@ -1,4 +1,4 @@
-import {render,detectType,SirenError} from '../js/node.mjs';
+import {render,detectType,SirenError} from '@adewale/siren';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';

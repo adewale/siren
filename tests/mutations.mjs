@@ -4,7 +4,7 @@ import * as fc from 'fast-check';
 import {readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
-import {render,SirenError} from '../js/node.mjs';
+import {render,SirenError} from '@adewale/siren';
 import {checkSvg} from './runner.mjs';
 
 const path=join(process.env.PELE || '.cache/pele','tests/corpus');
