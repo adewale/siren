@@ -56,3 +56,13 @@ test "multiline access blocks do not add tree or version rows" (seed:u64,mut t:s
         assert out.contains(">Name$n</title>") && out.contains(">One\nTwo</desc>")
     }
 }
+
+test "chart directives retain their values without reaching the statement lexer" (seed:u64,mut t:std.Tape) {
+    let size=t.pick(300)+1
+    for kind in ["timeline","xychart-beta"] {
+        let init="%%{init: {'width':$size}}%%"
+        let parsed=preprocess("$init\n$kind\n  title Download")
+        assert parsed.front.contains(init)
+        assert parsed.text=="$kind\n  title Download"
+    }
+}
