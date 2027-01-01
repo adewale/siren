@@ -48,7 +48,7 @@ priv fn block_arrow_svg(a: BlockArrow, x: f64, y: f64, attrs: str) -> str {
         let s = num(y-7.0)
         let l = num(if a.left { d-x } else { -x })
         let r = num(if a.right { x-d } else { x })
-        p = "$l,-$s $r,-$s"
+        p = "$l,${num(7.0-y)} $r,${num(7.0-y)}"
         if a.right { p.push(" $r,${num(-y)} ${num(x)},0 $r,${num(y)}") }
         p.push(" $r,$s $l,$s")
         if a.left { p.push(" $l,${num(y)} ${num(-x)},0 $l,${num(-y)}") }
@@ -59,7 +59,7 @@ priv fn block_arrow_svg(a: BlockArrow, x: f64, y: f64, attrs: str) -> str {
         let b = num(if a.down { y-d } else { y })
         p = "$s,$t $s,$b"
         if a.down { p.push(" ${num(x)},$b 0,${num(y)} ${num(-x)},$b") }
-        p.push(" -$s,$b -$s,$t")
+        p.push(" ${num(7.0-x)},$b ${num(7.0-x)},$t")
         if a.up { p.push(" ${num(-x)},$t 0,${num(-y)} ${num(x)},$t") }
     } else {
         let l = if a.left { 12.0-x } else { -x }
@@ -80,4 +80,13 @@ priv fn block_arrow_svg(a: BlockArrow, x: f64, y: f64, attrs: str) -> str {
         if a.left { p.push(" ${num(l)},${num(cy+ky)} ${num(-x)},${num(cy)} ${num(l)},${num(cy-ky)}") }
     }
     "<polygon points=\"$p\" stroke-linejoin=\"round\"$attrs/>"
+}
+
+test "arrow shafts round signed hundredth ties independently" (seed:u64, mut tape:std.Tape) {
+    let n = 20+tape.pick(36)
+    let axis=n.to_f64()+7.125
+    let v=block_arrow_svg(BlockArrow { down:true },axis,26.0,"")
+    let h=block_arrow_svg(BlockArrow { right:true },26.0,axis,"")
+    assert v.contains("-${n}.12,-26") && v.contains("${n}.13,-26")
+    assert h.contains("-26,-${n}.12") && h.contains("-26,${n}.13")
 }

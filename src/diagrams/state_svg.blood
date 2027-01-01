@@ -17,7 +17,7 @@ priv fn state_box(node: FlowNode, horizontal: bool, degree: u64) -> Option<FlowB
             height = if horizontal { span } else { 8.0 }
         },
         _ => {
-            let label = card_lines(node.label,16.0,node.css.contains("font-weight:bold"),200.0)
+            let label = styled_card_lines(node.label,16.0,node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),200.0)
             width = label.width
             height = std.f64.max(24.0,label.h)+20.0
             if !node.fields.is_empty() {
@@ -68,7 +68,7 @@ priv fn state_box_svg(node: FlowNode, box: FlowBox, mut body: str) {
             if !node.fields.is_empty() {
                 body.push("<path d=\"M-$x,${num(top+40.0)}H$x\" fill=\"none\" stroke=\"var(--_b)\"/>")
             }
-            let text = card_lines(node.label,16.0,node.css.contains("font-weight:bold"),200.0)
+            let text = styled_card_lines(node.label,16.0,node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),200.0)
             if node.css.contains("font-style:italic") { text.bold = true }
             let center = if node.fields.is_empty() { 0.0 } else { top+22.0 }
             body.push(card_text(text,0.0,center," class=\"pele-label\"$attrs"))

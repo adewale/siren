@@ -11,6 +11,11 @@ priv struct CardLabel {
 }
 
 priv fn card_lines(raw: str, size: f64, bold: bool, room: f64) -> CardLabel {
+    styled_card_lines(raw,size,bold,false,room)
+}
+
+priv fn styled_card_lines(raw:str,size:f64,bold:bool,italic:bool,room:f64) -> CardLabel {
+    let style:u32 = if bold { if italic { 3 } else { 1 } } else if italic { 2 } else { 0 }
     let label = CardLabel { lines: [], size, bold }
     if raw.is_empty() { return move label }
     let text = raw.replace("<br>", "\n").replace("<br/>", "\n").replace("<br />", "\n")
@@ -19,16 +24,16 @@ priv fn card_lines(raw: str, size: f64, bold: bool, room: f64) -> CardLabel {
         for word in paragraph.split(" ") {
             if word.is_empty() { continue }
             if !line.is_empty() {
-                if measure("$line $word", size, bold) > room {
+                if styled_width("$line $word", size, style) > room {
                     label.lines.push(line.clone())
                     line = ""
                 } else { line.push(" ") }
             }
-            if measure(word, size, bold) <= room { line.push(word); continue }
+            if styled_width(word, size, style) <= room { line.push(word); continue }
             for ch in word.chars() {
                 let glyph = ""
                 std.text.push_char(mut glyph, ch)
-                if !line.is_empty() && measure("$line$glyph", size, bold) > room {
+                if !line.is_empty() && styled_width("$line$glyph", size, style) > room {
                     label.lines.push(line.clone())
                     line = ""
                 }
@@ -37,7 +42,7 @@ priv fn card_lines(raw: str, size: f64, bold: bool, room: f64) -> CardLabel {
         }
         label.lines.push(move line)
     }
-    for line in label.lines { label.width = std.f64.max(label.width, measure(line, size, bold)) }
+    for line in label.lines { label.width = std.f64.max(label.width, styled_width(line, size, style)) }
     let step = if label.lines.len() > 1 { (size * 1.3).round() } else { (size * 1.5).round() }
     label.h = label.lines.len().to_f64() * step
     move label

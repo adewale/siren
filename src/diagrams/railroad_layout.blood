@@ -47,25 +47,11 @@ priv fn rail_add(mut g: RailGrammar, move item: RailBox) -> u64 {
     i
 }
 
-priv fn rail_mono(text: str, size: f64) -> f64 {
-    let units = 0u64
-    for c in text.chars() {
-        if c < 32 || c == 173 || (c >= 768 && c <= 879) || (c >= 8203 && c <= 8207) ||
-            (c >= 65024 && c <= 65039) || c == 65279 { continue }
-        if (c >= 4352 && c <= 4447) || (c >= 11904 && c <= 42191) ||
-           (c >= 44032 && c <= 55203) || (c >= 63744 && c <= 64255) ||
-           (c >= 65072 && c <= 65103) || (c >= 65280 && c <= 65376) ||
-           (c >= 65504 && c <= 65510) || c >= 65536 { units += 1200 }
-        else { units += 600 }
-    }
-    units.to_f64()*size/1000.0
-}
-
 priv fn rail_leaf(mut g: RailGrammar, kind: str, raw: str) -> u64 {
     let label = decode_entities(raw,false).replace("\n","\\n").replace("\r","\\r").replace("\t","\\t")
     if kind == "terminal" && label.replace(" ","").is_empty() { label = label.replace(" ","␣") }
-    let w = if kind == "terminal" { rail_mono(label,g.m.size) }
-        else if kind == "special" { measure("? $label ?",g.m.size,false) }
+    let w = if kind == "terminal" { styled_width(label,g.m.size,4) }
+        else if kind == "special" { styled_width("? $label ?",g.m.size,2) }
         else { measure(label,g.m.size,false) }
     let width = std.f64.max(rail_even(w+2.0*g.m.padding),g.m.height)
     let half = g.m.height/2.0

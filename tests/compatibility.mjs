@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import * as pele from 'pele';
 import * as siren from '@adewale/siren';
 import {verifyCheckout,lock} from '../tools/checkout.mjs';
+import {browserDocs} from './chromium.mjs';
 import {documents,edits} from './edits.mjs';
 import {probe,readFixtures,record} from './differential.mjs';
 
@@ -50,6 +51,12 @@ for(const [name,inputs] of Object.entries({documentation:docs,trident:readFixtur
     catch(e) { throw Error(name+' '+item.id,{cause:e}) }
   });
   suites[name]=record(name,rows,true,directory);
+}
+// The Node entry point alone never exercises Canvas text measurement.
+suites.chromium=await browserDocs(docs,directory);
+for (const name of ['trident','drawing','mermaid13']) {
+  const key='chromium-'+name;
+  suites[key]=await browserDocs(readFixtures(name),directory,key);
 }
 const runs=Number(process.env.MUTATIONS??6000);
 assert.ok(runs>=6000,'Use tests/mutations.mjs for smaller exploratory runs');

@@ -7,14 +7,22 @@ fn digit36(n: u8) -> u64 {
 // Pele's headless metrics. A non-BMP scalar replaces a wide high surrogate
 // followed by a zero-width low surrogate in the TypeScript implementation.
 pub fn measure(text: str, size: f64, bold: bool) -> f64 {
-    let table = if bold { BOLD } else { REGULAR }
+    styled_width(text,size,if bold { 1 } else { 0 })
+}
+
+// Same style bits as Pele's measurer. Only the browser can ask for a
+// concrete font. Native italic uses the upright advances.
+priv fn styled_width(text:str,size:f64,style:u32) -> f64 {
+    // Browser text measurement hook
+    let table = if style%2 == 1 { BOLD } else { REGULAR }
+    let mono = style >= 4
     let units = 0u64
     for ch in text.chars() {
         let c: u32 = ch
         if c < 32 { continue }
         if c < 127 {
             let i = (c.to_u64() - 32) * 2
-            units += digit36(table.byte(i)) * 36 + digit36(table.byte(i + 1))
+            units += if mono { 600 } else { digit36(table.byte(i)) * 36 + digit36(table.byte(i + 1)) }
         } else if c == 173 || (c >= 768 && c <= 879) || (c >= 8203 && c <= 8207) ||
                   (c >= 65024 && c <= 65039) || c == 65279 {
             continue
@@ -22,8 +30,19 @@ pub fn measure(text: str, size: f64, bold: bool) -> f64 {
                   (c >= 44032 && c <= 55203) || (c >= 63744 && c <= 64255) ||
                   (c >= 65072 && c <= 65103) || (c >= 65280 && c <= 65376) ||
                   (c >= 65504 && c <= 65510) || c >= 65536 {
-            units += 1000
-        } else { units += 580 }
+            units += if mono { 1200 } else { 1000 }
+        } else { units += if mono { 600 } else { 580 } }
     }
     units.to_f64() * size / 1000.0
+}
+
+test "headless italics preserve advances and monospace handles CJK and accents" (seed:u64, mut tape:std.Tape) {
+    let n = 8+tape.pick(64)
+    let size = n.to_f64()
+    let s = "Á字"
+    assert styled_width(s,size,4) == 1800.0*size/1000.0
+    assert styled_width(s,size,2) == measure(s,size,false)
+    assert styled_width(s,size,3) == measure(s,size,true)
+    let label = styled_card_lines(s,size,true,true,1000.0)
+    assert label.width == styled_width(s,size,3)
 }

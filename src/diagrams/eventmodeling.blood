@@ -97,7 +97,7 @@ pub fn render_eventmodeling(source: Source) -> str {
             h += 6.0
             for part in details.lines() {
                 h += 17.0
-                w = std.f64.max(w,utf16_len(part).to_f64()*7.2+24.0)
+                w = std.f64.max(w,styled_width(part,12.0,4)+24.0)
             }
         }
         let index = boxes.len()

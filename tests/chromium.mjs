@@ -86,7 +86,7 @@ async function collect(browser,docs) {
   return rows;
 }
 
-export async function browserDocs(docs,directory) {
+export async function browserDocs(docs,directory,name='chromium') {
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM??'/usr/bin/chromium',timeout:30000});
   let timer;
   try {
@@ -96,7 +96,7 @@ export async function browserDocs(docs,directory) {
     });
     const rows=await Promise.race([collect(browser,docs),deadline]);
     assert.equal(rows.length,docs.length);
-    return record('chromium',rows,true,directory);
+    return record(name,rows,true,directory);
   } finally {
     clearTimeout(timer);
     await browser.close();

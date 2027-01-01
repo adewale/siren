@@ -3,6 +3,7 @@
 // while the element is visible and retains its font settings.
 let naturalDrawings=new WeakMap();
 export function forgetTextWidths() {
+  fontGeneration++;
   naturalDrawings=new WeakMap();
 }
 const mountedEngine={

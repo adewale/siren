@@ -6,7 +6,7 @@ import {unpack} from '../js/unpack.mjs';
 import assert from 'node:assert/strict';
 const bytes=readFileSync('dist/siren-web.wasm');
 const module=new WebAssembly.Module(bytes);
-if(WebAssembly.Module.imports(module).length) throw Error('Unexpected external imports');
+assert.deepEqual(WebAssembly.Module.imports(module),[{module:'env',name:'siren_text_width',kind:'function'}]);
 const js=['siren','browser','dom'].map(name=>readFileSync('js/'+name+'.mjs','utf8')).join('\n');
 const compressed=deflateRawSync(bytes,{level:9});
 assert.ok(bytes.equals(unpack(compressed,bytes.length)),'Embedded bytes changed');

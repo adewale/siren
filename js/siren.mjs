@@ -101,16 +101,66 @@ function collectLinks(svg) {
   return links;
 }
 
+// A negative result selects the same deterministic metrics as native and
+// WASI. The host only measures text. It never receives Mermaid syntax and
+// cannot control parse, layout or SVG generation.
+let fontGeneration=0;
+function canvasHost(decoder,getMemory) {
+  let context=null;
+  try {
+    const surface=typeof OffscreenCanvas==='function'?new OffscreenCanvas(1,1):
+      globalThis.document?.createElement('canvas');
+    context=surface?.getContext('2d');
+  } catch {}
+  if (!context) return {width:()=>-1,select:()=>{}};
+  const fonts=globalThis.document?.fonts??globalThis.fonts;
+  const families=new Map();
+  let current='',generation=fontGeneration,faces=fonts?.size;
+  let family='sans-serif',mono='monospace';
+  const validFont=name=>typeof name==='string' && /^[\p{L}\p{N}_ .,-]+$/u.test(name) && name.trim();
+  function select(name,monoName) {
+    mono=validFont(monoName)?monoName:'monospace';
+    family=validFont(name)?name:'sans-serif';
+    if(generation!==fontGeneration || faces!==fonts?.size){
+      generation=fontGeneration;
+      faces=fonts?.size;
+      families.clear();
+    }
+  }
+  function width(ptr,n,size,style) {
+    const text=decoder.decode(new Uint8Array(getMemory().buffer,ptr>>>0,n>>>0));
+    const font=(style&2?'italic ':'')+(style&1?'bold ':'')+size+'px '+(style&4?mono:family);
+    let values=families.get(font);
+    if(!values){
+      if(families.size>=16)families.clear();
+      families.set(font,values=new Map());
+    }
+    const cached=values.get(text);
+    if(cached!==undefined)return cached;
+    if(font!==current)context.font=current=font;
+    const measured=context.measureText(text).width;
+    let ready=true;
+    try { ready=fonts?.check(font,text)??true } catch {}
+    if(ready && text.length<=256){
+      if(values.size>=1024)values.clear();
+      values.set(text,measured);
+    }
+    return measured;
+  }
+  return {width,select};
+}
+
 export function createSiren(bytes) {
   const module = bytes instanceof WebAssembly.Module ? bytes : new WebAssembly.Module(bytes);
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8',{fatal:true});
   let instance;
+  const host=canvasHost(decoder,()=>instance.memory);
   function call(symbol, text, params=[]) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     if (text.length > 50000) throw new SirenError('limit');
     if (!instance) {
-      const fresh = new WebAssembly.Instance(module).exports;
+      const fresh = new WebAssembly.Instance(module,{env:{siren_text_width:host.width}}).exports;
       fresh.__wasm_call_ctors?.();
       instance = fresh;
     }
@@ -169,6 +219,7 @@ export function createSiren(bytes) {
         Number(call('siren_edge_count',text))>options.maxEdges) {
       throw new SirenError('limit','Edge limit exceeded. The limit is '+options.maxEdges+'.',detect(text));
     }
+    host.select(options.fontFamily,options.fontFamilyMono);
     let svg,kind;
     try {
       const size=options.fontSize??16, pad=options.padding??8, width=options.maxWidth??0;
