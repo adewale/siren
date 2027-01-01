@@ -1,6 +1,6 @@
 # Siren and Blood’s Mermaid package
 
-Both draw Mermaid diagrams in Blood. Choose [Siren](../README.md) for Pele syntax and API compatibility, editable public models, browser integration or broad diagram coverage. Choose [pkg/mermaid at v0.0.30](https://github.com/anomalyco/blood/tree/v0.0.30/pkg/mermaid) for a capability-free Blood library, terminal output, static drawings or a backend that needs geometry. It is an independent implementation bundled in the Blood source tree. Siren does not depend on it.
+[Siren](../README.md) and [Blood Mermaid v0.0.30](https://github.com/anomalyco/blood/tree/v0.0.30/pkg/mermaid) are independent Blood implementations. Siren targets Pele’s 33 families, browser integration and editable public models. Blood Mermaid has a smaller native worker and a multi-family scene interface. Both offer a capability-free Blood dependency. Siren’s new [geometry, schematic and terminal modes](USAGE.md#native-flowchart-tools) start with flowcharts. Neither renderer needs the other at runtime.
 
 ## Same source
 
@@ -21,6 +21,13 @@ The light theme in pkg/mermaid encodes colors on individual elements. Siren emit
 └─────────┘     └─────────┘     └───────┘
 ```
 
+Siren’s native `--text` shows the connections directly. `--ascii` uses ASCII connectors and substitutes non-ASCII clusters. The source is unchanged.
+
+```text
+[Design] ──▶ [Review]
+[Review] ──▶ [Ship]
+```
+
 ### Approval loop and cache exchange
 
 Both engines received the same [approval loop](examples/review.mmd) and [cache exchange](examples/cache.mmd). These are the native renderers’ own SVGs. The illustrations are outside the measured set.
@@ -34,7 +41,7 @@ Siren uses larger labels and curves the return from Revise to Approved. The Bloo
 
 ## What rendered
 
-We built both with Blood 0.0.30 on x86-64 Linux. [The probe](../evaluation/mermaid.py) sent identical, unmodified UTF-8 inputs from [Pele 1.13.0](../upstream.lock) to Siren’s native renderer at [16bd565](https://github.com/adewale/siren/tree/16bd565) and the tagged package’s `render_svg(src, Style.light())`. An SVG had to parse as XML and have an SVG root, finite positive dimensions and a valid view box. These checks say nothing about missing labels, layout quality, pixel equality or compatible errors.
+We built both with Blood 0.0.30 on x86-64 Linux. [The probe](../evaluation/mermaid.py) sent identical, unmodified UTF-8 inputs from [Pele 1.13.0](../upstream.lock) to Siren’s native renderer at [cdfb11e](https://github.com/adewale/siren/tree/cdfb11e) and the tagged package’s `render_svg(src, Style.light())`. An SVG had to parse as XML and have an SVG root, finite positive dimensions and a valid view box. These checks say nothing about missing labels, layout quality, pixel equality or compatible errors.
 
 | Pele documentation family | Examples | Siren SVG | pkg/mermaid SVG | Syntax | Unsupported |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -47,37 +54,34 @@ We built both with Blood 0.0.30 on x86-64 Linux. [The probe](../evaluation/merma
 | Other 28 families | 308 | 308 | 0 | 0 | 308 |
 | **All families** | **522** | **522** | **149** | **65** | **308** |
 
-The [individual results](../evaluation/mermaid/results.json) distinguish unsupported families from syntax coverage. Of 55 rejected flowcharts, 53 contain `@{` attribute blocks. The remaining two use `A e1@--> B`. Every flowchart without either form rendered. For example, the package advertises classic bracket shapes and accepts `A[Design]`. It rejects example 22 with `A@{ shape: rect, label: "This is a process" }`. Counting shapes alone would miss the difference. Class examples include names in backticks and lollipop interfaces. No input here hit a declared resource limit. The sample reflects Pele’s documentation, with many modern flowchart examples.
+The [individual results](data/performance/seven/blood-peer.json) distinguish unsupported families from syntax coverage. Of 55 rejected flowcharts, 53 contain `@{` attribute blocks. The remaining two use `A e1@--> B`. Every flowchart without either form rendered. For example, the package advertises classic bracket shapes and accepts `A[Design]`. It rejects example 22 with `A@{ shape: rect, label: "This is a process" }`. Counting shapes alone would miss the difference. Class examples include names in backticks and lollipop interfaces. No input here hit a declared resource limit. The sample reflects Pele’s documentation, with many modern flowchart examples.
 
 ## Matched native measurements
 
 <!-- blood-times -->
 | Native worker | 149 SVGs, ms | Peak MiB | Binary KiB | gzip KiB | SVG bytes |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Siren | 6.07 | 3.60 | 4018.7 | 1955.8 | 417,301 |
-| pkg/mermaid | 3.35 | 1.74 | 967.6 | 492.9 | 853,466 |
+| Siren | 5.69 | 3.53 | 3995.6 | 1947.0 | 417,301 |
+| pkg/mermaid | 3.15 | 1.74 | 967.6 | 492.9 | 853,466 |
 <!-- /blood-times -->
 
 Both native workers consumed the same 149 shared examples. Each worker had to reproduce its own full SVG bytes before timing. The [driver](../evaluation/mermaid-speed.py) uses the same input decoding, clock, three warm-ups and seven timed passes in each of eight fresh processes, alternating engine order within pairs. Time covers rendering to strings and summing byte counts. RSS includes process startup. Size includes a stripped SVG-only worker and excludes the compiler. Different scene contents, text measurement and styling mean the work differs even when the source is identical. These numbers cannot predict performance across the other 373 inputs.
 
-The [eight paired samples](../evaluation/mermaid/timing.json) put the packages in separate ranges. Blood’s package took 2.95–4.09 ms versus Siren’s 5.29–6.74 ms. It used about half the peak memory and emitted twice the SVG bytes. The amount of markup alone cannot explain the gap. Both workers were native, so JavaScript validation and WebAssembly startup played no role.
-
-The strongest next experiment is in the [SVG writer](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/svg.blood#L1-L35). [Siren](../src/svg/builder.blood) already appends rounded coordinates directly and reserves space for a complete root. The Blood package goes further inside individual elements. It estimates capacity from scene counts, writes short fragments into reserved space, remembers the last encoded color and transfers the output buffer into a string. A good first target is [sequence layer emission](../src/diagrams/sequence_render.blood#L196-L198), where we build interpolated strings containing whole layers. Try appending those fragments to one reserved destination before replacing the underlying writer. Check every spare buffer bound, as an underestimate can trap. Use exact SVG bytes as the guard, including escaping and numeric rounding. Keep Siren’s precision and font metrics. The package uses 32-bit coordinates and [display cells for text](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/measure.blood#L4-L12), which would change many Pele layouts. Only controlled substitutions can assign the speedup to any particular technique.
-
-We also [tested selecting a width before painting](../evaluation/flow-width/README.md). At 304 px, the trial generated 6,922 bytes of complete SVG instead of 9,293. It saved one discarded drawing and returned exactly the same SVG. At 960 px it saved nothing. Native measurement traces agreed at all four widths. The experiment stays separate from the shipped renderer pending browser callback, payload and timing checks.
+Blood Mermaid ran 1.81 times as fast on the shared batch and used about half the peak memory. It emitted more than twice as many SVG bytes. The [paired samples](data/performance/seven/blood-timing.json) measure different native SVG policies. Neither JavaScript validation nor WebAssembly startup contributes to the difference. The [first comparison](PERFORMANCE-16bd565.md#archived-readme-and-native-peer-tables) used the same paired inputs and 16bd565.
 
 ## What to adopt
 
-| Idea | Application in Siren | Constraint |
+| Lesson | What changed | Remaining boundary |
 | --- | --- | --- |
-| [Typed placed graphs](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/layout.blood#L149-L170) | Compare dimensions before painting an unsuccessful width or orientation trial. Reuse measurements that have the same font and wrap. | [Siren’s fit order](../src/diagrams/flow_render.blood) and fallbacks are observable. Preserve custom measurement calls and tie behavior. Default unconstrained renders do not retry. |
-| [One budget for nested layout](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/layout.blood#L318-L357) and [charged obstacle probes](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/route/detour.blood) | Pass one remaining-work counter through nested layouts, charge before allocation, retain the last complete legal route on exhaustion. Add generated tests where every child passes its own bound but their sum is too large. | Siren already bounds [individual expansions](../src/layout/layer_graph.blood). Keep Pele’s public limits. Blood’s default 1,500 edges and hard ceiling of 4,000 would reject cases within Pele’s 5,000 default. |
-| [Structured limit errors](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/types.blood#L285-L326) | Carry the resource, bound, line and column to the host. Separate an incomplete preview, an unsupported family and an exhausted budget. | Some internal Siren sequence limits currently collapse into a generic render failure. Check legacy diagnostics before changing the public code. |
-| [Scene and TextMeasure](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/mermaid.blood) | Share one measured scene across SVG, accessibility inspection and optional terminal output. Use the scene to test edge clearance independently of SVG serialization. | Start with a single family. Forcing a full scene on every render can increase retained memory. Keep an independent observer of the final SVG. |
-| [Bounded text](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/text.blood) | Terminal preview for agents with grapheme-aware clipping, explicit cell bounds and an ASCII mode. The pie renderer uses bars, so the text remains legible. | A separate parser could silently lose features. A preview should identify its limitations and preserve the source. |
-| [Static SVG policy](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/README.md#non-goals) | Offer an explicit output profile for hosts that forbid CSS, links and external assets. Test emitted elements and attributes. | Siren’s `--no-links --no-images` controls cover narrower features. Removing inline CSS, markers or all URL references by default would break Pele styling. |
+| [Select a positioned graph](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/layout.blood#L149-L170) | [Fit before painting](../src/diagrams/flow_fit.blood) for eligible flowcharts. Capture measurements, shape bounds and marker reach together. | Inline callbacks, collapsed groups and legacy fallbacks keep their eager order. [Browser controls](../tests/flow-callbacks.mjs) compare callback arguments, errors and retries. An unconstrained drawing has no width retries to save. |
+| [Reserve writer capacity](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/svg.blood#L1-L35) | [Stream sequence layers and shared groups](../evaluation/output-allocations/README.md) into growable buffers. The three writer patches cut 522-example heap allocations by 7.8% and sequence allocations by 64.9%. | These are cumulative isolated counts. Measure elapsed time and peak RSS independently. |
+| [Shared budgets](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/route/detour.blood) | [Charge cumulative work](../src/limits.blood) across nested groups, obstacles, rank expansion and retries. [Test the model](../verification/RenderWork.md) with deliberately reset counters. | Eight layout families are instrumented. An exhausted checked call fails atomically. Keep Pele’s public defaults. |
+| [Structured errors](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/types.blood#L285-L326) | [Checked rendering](USAGE.md#checked-rendering) reports the operation, resource, bound and source location through Blood and the native CLI. | Some legacy parser guards still look like syntax errors. Layout has a header location, not a token cursor. |
+| [Share measured geometry](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/mermaid.blood) | [Project the SVG layout](../src/scene/scene.blood) into typed nodes, clipped commands, marker vectors and visible captions without reparsing SVG. | Normal SVG requests do not retain a second public scene. The extra projection supports compound flowchart layouts. |
+| [Bounded text](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/text.blood) | [Clip on whole graphemes](../src/scene/text.blood), limit rows and columns, replace controls. | Connectivity view only. No original wrapping, spacing or colors. |
+| [Static output](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/README.md#non-goals) | [Separate allowlist painter](../src/scene/static.blood) with literal colors and escaped text, checked against [all 114 flowcharts](../tests/scene.mjs). | Simplified boxes, no links, CSS or external assets. The ordinary SVG profile remains available. |
 
-The package’s [manifest](https://github.com/anomalyco/blood/blob/v0.0.30/pkg/mermaid/package.blood) depends on Blood’s color and XML packages and declares no capabilities. Its public `may_draw` is a streaming hint. Even empty input can return true. It cannot replace parsing or validation. A useful architectural split for Siren would keep the pure renderer separate from its native and WASM exports. The npm package has zero runtime dependencies and includes the generated Pele model grammar.
+The [generated Blood library](../tools/pure.mjs) isolates the CLI, WASI entry and exported buffers from the rendering sources. Both dependency and [consumer](../tests/pure.blood.in) declare `caps: []`. The new API has no extra runtime dependency.
 
 ## Repeat locally
 
@@ -85,7 +89,7 @@ Use a full Siren checkout, the pinned Pele source, Blood 0.0.30, Clang, Python 3
 
 ```sh
 git clone --depth 1 --branch v0.0.30 https://github.com/anomalyco/blood.git /tmp/blood-30
-python3 evaluation/mermaid.py --blood-src /tmp/blood-30 --out /tmp/rendered
+npm run test:mermaid -- --blood-src /tmp/blood-30
 cc -O2 evaluation/ports/resources/peak.c -o /tmp/peak
-python3 evaluation/mermaid-speed.py --blood-src /tmp/blood-30 --peak /tmp/peak --out /tmp/timing.json
+python3 evaluation/mermaid-speed.py --blood-src /tmp/blood-30 --results dist/blood-peer/results.json --peak /tmp/peak --out /tmp/timing.json
 ```
