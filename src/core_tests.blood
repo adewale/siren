@@ -107,3 +107,10 @@ test "diagram identifiers have separate bare, quoted and icon grammars" (seed:u6
     assert render_treeview(preprocess("treeView-beta\n\"main$n")).is_empty()
     assert render_sankey(preprocess("sankey\nA,\"$n\x00\",1")).is_empty()
 }
+
+test "a final Wardley comment needs content before its first line break" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let base="wardley-beta\nA$n -> B;"
+    assert preprocess("$base\n").text==base
+    assert preprocess("$base \n").text=="$base "
+}

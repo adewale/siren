@@ -46,6 +46,12 @@ priv fn js_trim(text: str) -> str {
 
 // Extract delimited metadata and whole-line comments. Preserve significant indentation.
 pub fn preprocess(raw: str) -> Source {
+    if !raw.contains("\r") && !raw.contains("%%") && !raw.contains("---") {
+        let t=js_trim(raw)
+        if t!="ishikawa" && t!="ishikawa-beta" && !(t.starts_with("wardley-beta") && t.ends_with(";")) {
+            return Source {text:t.clone(),front:"",title:""}
+        }
+    }
     let body = ""
     let front = ""
     let title = ""
@@ -109,6 +115,10 @@ pub fn preprocess(raw: str) -> Source {
         while last>0 && normalized.byte(last-1)!=10 {last-=1}
         if normalized[last..].trim_start()!=cleaned { text.push("\n") }
     }
-    if cleaned.starts_with("wardley-beta") && cleaned.ends_with(";") && !normalized.ends_with(";") { text.push("\n") }
+    if cleaned.starts_with("wardley-beta") && cleaned.ends_with(";") {
+        let end=normalized.len()
+        while end>0 && (normalized.byte(end-1)==32 || normalized.byte(end-1)==9 || normalized.byte(end-1)==10) {end-=1}
+        if end<normalized.len() && normalized.byte(end)!=10 { text.push(" ") }
+    }
     Source { text: move text, front: move front, title: move title }
 }

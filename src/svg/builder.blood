@@ -2,7 +2,13 @@ namespace siren
 
 // src/svg/builder.ts. Values here are plain text, never arbitrary markup.
 pub fn esc(text: str) -> str {
-    let out = ""
+    let plain=true
+    for i in 0..text.len() {
+        let c=text.byte(i)
+        if c<32 || c==34 || c==38 || c==60 || c==62 || c==127 || c==239 { plain=false; break }
+    }
+    if plain { let copy=""; copy.push(text); return move copy }
+    let out=std.text.with_capacity(text.len())
     for c in text.chars() {
         let n: u32 = c
         if n == 38 { out.push("&amp;") }
@@ -25,11 +31,14 @@ pub fn num(x: f64) -> str {
     let n = rounded.abs().to_u64()
     let q = n / 100
     let r = n % 100
-    let sign = if rounded < 0.0 { "-" } else { "" }
-    if r == 0 { return "${sign}${q}" }
-    if r % 10 == 0 { return "${sign}${q}.${r / 10}" }
-    if r < 10 { return "${sign}${q}.0${r}" }
-    "${sign}${q}.${r}"
+    let out=if rounded<0.0 { "-" } else { "" }
+    std.text.push_u64(mut out,q)
+    if r>0 {
+        out.push(".")
+        if r<10 { out.push("0") }
+        std.text.push_u64(mut out,if r%10==0 { r/10 } else { r })
+    }
+    move out
 }
 
 const ROOT_STYLE: str = "--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg)"
