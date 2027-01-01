@@ -117,3 +117,27 @@ const paired=async()=>{
   }),{seed:424242,numRuns:40});
 };
 await paired();
+
+// The reference accepts these at parse time but rejects them on layout.
+for(const source of ['gantt\ndateFormat YYYY-MM-DD\nTask: bad-date, 2d','block-beta\ncolumns 0\nA',
+  'C4Context\nPerson(a,"A")\nRel(a,absent,"B")']){
+  const model=candidate.parse(source);
+  let expected;
+  try {reference.render(source)}catch(e){expected=e}
+  assert.equal(expected?.code,'semantic');
+  for(const input of [source,model])assert.throws(()=>candidate.render(input),{
+    message:expected.message,code:'semantic',type:expected.type,mermaidType:expected.mermaidType
+  });
+}
+
+const Module=WebAssembly.Module;
+let compiled=0;
+try{
+  WebAssembly.Module=class extends Module {constructor(bytes){super(bytes);compiled++}};
+  const lazy=await import('../dist/index.js?parse-only');
+  const input=lazy.parse('pie\n "X":1');
+  assert.equal(compiled,0);
+  lazy.render(input);
+  lazy.render('info');
+  assert.equal(compiled,1);
+} finally { WebAssembly.Module=Module }

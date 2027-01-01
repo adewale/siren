@@ -81,6 +81,7 @@ function createRegistry(native, syntax) {
     if (builtins.has(provider)) {
       // Only Blood produces built-in diagrams. A model retains parse-time
       // limits and configuration even if the registry changes under it.
+      checked(()=>validateForDrawing(record,options.now),family);
       return native.render(drawingSource(record,syntax),{...options,config,responsive,limit:50000,maxEdges:undefined});
     }
     // Only explicitly registered host extensions may provide their own SVG.

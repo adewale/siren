@@ -25,5 +25,13 @@ function initializeSiren() {
   }
   return createSiren(new WebAssembly.Module(unpack(packed,${bytes.length})));
 }
-export const {parse,register,registered,render,detectType,supports}=createRegistry(initializeSiren(),modelSyntax);
+// Parser-only clients pay no WebAssembly compilation or linear memory cost.
+let engine;
+const lazyNative = {
+  render(source,options) {
+    engine ??= initializeSiren();
+    return engine.render(source,options);
+  }
+};
+export const {parse,register,registered,render,detectType,supports}=createRegistry(lazyNative,modelSyntax);
 `);

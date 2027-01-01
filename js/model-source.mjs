@@ -67,3 +67,26 @@ function drawingSource(record,syntax) {
   }
   return text;
 }
+
+// Several provider contracts defer validation until draw time. Reuse the
+// public model for those checks, including references to later declarations.
+function validateForDrawing({model,family}, now) {
+  switch(family.type){
+    case 'gantt':
+      model.getTasks(now);
+      break;
+    case 'block':
+      for(const block of [model.root,...model.blocks]){
+        if (block.children?.length && block.columns!==undefined &&
+            (block.columns===0 || !Number.isInteger(block.columns))) {
+          throw new SirenError('semantic','Columns must be an integer !== 0.',family);
+        }
+      }
+      break;
+    case 'c4':
+      for(const rel of model.rels) {
+        if (rel.fromAttr || rel.toAttr || !model.getC4Shape(rel.from) || !model.getC4Shape(rel.to))
+          throw new SirenError('semantic','C4 rel "'+rel.from+'" -> "'+rel.to+'" references an unknown shape or boundary',family);
+      }
+  }
+}
