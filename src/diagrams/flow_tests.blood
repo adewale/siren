@@ -413,3 +413,41 @@ test "flow intermediate ranks center siblings of unequal measured width" (seed:u
     assert b.len()==2 && c.len()==2
     assert b[1].split(",")[0]==c[1].split(",")[0]
 }
+
+test "flow labelled bypasses keep the lane and destination port across declaration orders" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(99)
+    let root="flowchart TD\nA[注文を受け取る] --> B[支払いを確認する]\nB --> C[在庫を確保する]\nC --> D[配送]\n"
+    let bypass="A -->|支払い済み| D\n"
+    let branch="B -->|😀 alert $n| E[通知する]\nE --> D\n"
+    let early=render_flowchart("$root$bypass$branch")
+    let late=render_flowchart("$root$branch$bypass")
+    let key="data-id=\"L_A_D_0\"><path d=\""
+    let e=early.split(key)
+    let l=late.split(key)
+    assert e.len()==2 && l.len()==2
+    let path=e[1].split("\"")[0]
+    assert path==l[1].split("\"")[0]
+    // The bypass turns out once, clears the branch label in a straight
+    // lane, then turns back to the outermost port on the destination.
+    assert path.split("C").len()==3
+    let end=path.split("L")
+    let branch_end=early.split("data-id=\"L_E_D_0\"><path d=\"")[1].split("\"")[0].split("L")
+    let a=std.num.parse_f64(end[end.len()-1].split(",")[0]) ?? -1.0
+    let b=std.num.parse_f64(branch_end[branch_end.len()-1].split(",")[0]) ?? -1.0
+    assert b>0.0 && a>b
+}
+
+test "flow bend sorting preserves unavoidable crossings without exchanging their endpoints" {
+    let rows=Vec.new<Vec<u64>>()
+    rows.push([0,1])
+    rows.push([4,5])
+    rows.push([2,3])
+    let runs=Vec.new<FlowRun>()
+    runs.push(FlowRun {a:1,b:2,backward:false,pieces:[4]})
+    runs.push(FlowRun {a:0,b:3,backward:false,pieces:[5]})
+    let boxes=Vec.new<FlowBox>()
+    for i in 0..6 { boxes.push(FlowBox {kind:"rect",width:64.0}) }
+    flow_order_bends(mut rows,mut runs,boxes,Vec.filled<u64>(8,1))
+    assert rows[1][0]==4 && rows[1][1]==5
+    assert runs[0].a==1 && runs[0].b==2 && runs[1].a==0 && runs[1].b==3
+}

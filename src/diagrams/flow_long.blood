@@ -8,6 +8,75 @@ priv struct FlowRun {
 }
 priv struct FlowWaypoint { x:f64, y:f64 }
 
+// A labelled DAG has one intermediate row between each pair of ranks.
+// Its bends and tags can follow both neighbouring rows without crossing
+// when their endpoint orders agree. Keep declaration order where an
+// inversion cannot be removed without introducing a different crossing.
+priv fn flow_order_bends(mut layers:Vec<Vec<u64>>,mut runs:Vec<FlowRun>,boxes:Vec<FlowBox>,sides:Vec<u64>) {
+    let count=boxes.len()
+    let order=Vec.filled<u64>(count,0)
+    for row in layers {
+        for j in 0..row.len() { order[row[j]]=j }
+    }
+    let above=Vec.filled<u64>(count,count)
+    let below=Vec.filled<u64>(count,count)
+    let owner=Vec.filled<u64>(count,runs.len())
+    for i in 0..runs.len() {
+        let r=runs[i]
+        for k in 0..r.pieces.len() {
+            if k%2!=0 { continue }
+            let z=r.pieces[k]
+            above[z]=order[if k==0 { r.a } else { r.pieces[k-1] }]
+            below[z]=order[if k+1==r.pieces.len() { r.b } else { r.pieces[k+1] }]
+            owner[z]=i
+        }
+    }
+    for r in 0..layers.len() {
+        let row=layers[r]
+        if row.len()<2 || above[row[0]]==count { continue }
+        let inverted=false
+        for j in 1..row.len() {
+            let a=row[j-1]
+            let b=row[j]
+            if above[a]>above[b] || below[a]>below[b] { inverted=true; break }
+        }
+        if !inverted { continue }
+        let candidate=row.clone()
+        candidate.sort_by { a,b =>
+            if above[a]!=above[b] { above[a].cmp(above[b]) }
+            else if below[a]!=below[b] { below[a].cmp(below[b]) }
+            else { order[a].cmp(order[b]) }
+        }
+        let valid=true
+        for j in 1..candidate.len() {
+            if below[candidate[j-1]]>below[candidate[j]] { valid=false; break }
+        }
+        if valid { layers[r]=move candidate }
+    }
+    // Assign ports in the same order. A merge sorted by declaration
+    // would otherwise cross the final two segments before the arrow.
+    let next=Vec.filled<u64>(sides.len(),0)
+    for row in layers {
+        for z in row {
+            let i=owner[z]
+            if i==runs.len() { continue }
+            let size=runs[i].pieces.len()
+            if runs[i].pieces[0]==z {
+                let a=runs[i].a
+                let side=2*a+1
+                runs[i].start=flow_port(next[side],sides[side],boxes[a].width)
+                next[side]+=1
+            }
+            if runs[i].pieces[size-1]==z {
+                let b=runs[i].b
+                let side=2*b
+                runs[i].end=flow_port(next[side],sides[side],boxes[b].width)
+                next[side]+=1
+            }
+        }
+    }
+}
+
 priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
     let h=g.horizontal
     if g.reverse || input.len()>512 { return .None }
@@ -89,23 +158,29 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
             }
         }
     }
-    let positions=Vec.filled<u64>(sides.len(),0)
-    for j in 0..runs.len() {
-        if left[j] {
-            positions[2*runs[j].a+1]+=1
-            positions[2*runs[j].b]+=1
+    if has_labels && feedback==0 {
+        flow_order_bends(mut layers,mut runs,boxes,sides)
+    } else {
+        let positions=Vec.filled<u64>(sides.len(),0)
+        for j in 0..runs.len() {
+            if left[j] {
+                positions[2*runs[j].a+1]+=1
+                positions[2*runs[j].b]+=1
+            }
+        }
+        let next=0u64
+        for r in mut runs {
+            let first=left[next]
+            next+=1
+            if first { positions[r.a*2+1]=0; positions[r.b*2]=0 }
+            r.start=flow_port(positions[r.a*2+1],sides[r.a*2+1],boxes[r.a].width)
+            r.end=flow_port(positions[r.b*2],sides[r.b*2],boxes[r.b].width)
+            positions[r.a*2+1]+=1
+            positions[r.b*2]+=1
         }
     }
     let links=Vec.new<FlowSegment>()
-    let next=0u64
-    for r in mut runs {
-        let first=left[next]
-        next+=1
-        if first { positions[r.a*2+1]=0; positions[r.b*2]=0 }
-        r.start=flow_port(positions[r.a*2+1],sides[r.a*2+1],boxes[r.a].width)
-        r.end=flow_port(positions[r.b*2],sides[r.b*2],boxes[r.b].width)
-        positions[r.a*2+1]+=1
-        positions[r.b*2]+=1
+    for r in runs {
         let a=r.a
         let u=r.start
         for b in r.pieces { links.push(FlowSegment { a,b,u }); a=b; u=0.0 }
