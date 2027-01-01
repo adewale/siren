@@ -15,7 +15,10 @@ The [43-suite report](data/replay.json) covers 113,532 comparisons across 18,675
 | Raw WASM | 19,915 | 11,278 | 8,425 | 212 |
 | WASI | 19,915 | 11,278 | 8,425 | 212 |
 
-The previous 1,042 differences kept their original hashes. All 24 new observations come from [four flowcharts](../tests/loop-clearance.mjs) on six interfaces. They include three overlapping-loop examples and a missing reverse arrow. The [reviewed fingerprints](../tests/issue-layouts.json) preserve each source and the two SVG hashes. No new acceptance, detection, metadata or public diagnostic mismatch, invalid SVG or WebAssembly trap appeared in the pinned comparison. All [554 native tests](../src/) passed. A separate run exercised all 494 seeded properties at 64 seeds each. The 60 unseeded tests run in the regular suite. `blood lint` still reports 60 warnings, mostly unused locals and exports.
+The previous 1,042 differences kept their original hashes. All 24 new observations come from [four flowcharts](../tests/loop-clearance.mjs) on six interfaces. They include three overlapping-loop examples and a missing reverse arrow. The [reviewed fingerprints](../tests/issue-layouts.json) preserve each source and the two SVG hashes. No new acceptance, detection, metadata or public diagnostic mismatch, invalid SVG or WebAssembly trap appeared in the pinned comparison.
+The optimized build preserved **every recorded observation** from the previous build. The [replay check](data/replay-check.json) pins a digest per suite, including input identities, generated edits, failure details and reviewed differences. Run `node evaluation/compare-replays.mjs` after `npm run verify:fixes`. Build hashes are reported separately. The [option comparison](data/feature-matrix.json) is independent of this check.
+
+All [561 native tests](../src/) passed. A separate run exercised all 500 seeded properties at 64 seeds each. The 61 unseeded tests run in the regular suite. `blood lint` still reports 60 warnings, mostly unused locals and exports.
 
 ### What happened to the 137 disagreements
 

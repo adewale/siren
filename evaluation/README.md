@@ -22,6 +22,25 @@ TZ=UTC node evaluation/isolated.mjs --addon --custom-limit
 TZ=UTC node evaluation/memory.mjs --matched --node --addon
 ```
 
+## Verify a performance change
+
+Keep the complete output directory from the previous verified build. After `npm run verify:fixes`, run `node evaluation/compare-replays.mjs PREVIOUS_RUN_DIRECTORY`. The script compares all 43 sets of observations, including identifiers, source hashes, diagnostics, generated edits, drawing differences and native output hashes. Executable hashes are recorded separately because optimization changes the binary. With no argument it compares the latest traces with [the pinned observations](../docs/data/replay-check.json).
+
+For the [native allocation study](blood-serialization.py), run `python3 evaluation/blood-serialization.py --before 26cbe31 --after 739b489`. The two source commits must be present locally. Its temporary builds read the pinned documents and require identical rendered bytes before reporting time, allocation or copy counts.
+
+## Compare the compiler and browser ports
+
+Follow [the port preparation guide](ports/README.md). Set `P` to the probe directory with the pinned Ondine npm installation. Set `PREPARED` to the path of Trident's community-browser-prepared.json containing Ondine. Set `BEFORE` to the fully built dist/index.js at [26cbe31](https://github.com/adewale/siren/tree/26cbe31). Run the seven-engine comparison and build the local addon first. Stop other builds before collecting times.
+
+```sh
+TZ=UTC node evaluation/isolated.mjs --addon --ondine "$P"
+TZ=UTC node evaluation/ondine.mjs "$PREPARED" "$BEFORE"
+```
+
+The Node comparison checks the fast binary digest and every SVG against the corresponding engine’s 522 saved hashes. Four rotations and their reversals put every engine in each position twice. The first-call timer includes import, excludes process creation and ends before the first hash check. Warm samples always supply a fixed time. This bypasses last-drawing reuse in Siren.
+
+The browser diagnostic uses the size-oriented Ondine compiler from Trident. Seven fresh-page rounds rotate the public modules and controls. After 30 calls it times three passes in the original order, then one over unique sources. Each timed pass includes all failures. It checks the rejection positions and compares output lengths across the public Siren variants. The 43-suite replay and dedicated browser checks cover drawing fidelity. These synchronous batch times exclude Trident's per-call transport and export machinery and cannot substitute for the official campaign. Page load timings include synthetic local delivery by Playwright.
+
 ## Compare Blood optimization levels
 
 Build the regular web and native targets first. `npm run build:speed` stages a second all-family module in `dist/speed/index.js` using `--opt 3`. Run `node tests/speed.mjs` and `node tests/loop-clearance.mjs dist/speed/index.js` from the standard checkout. Both commands leave the standard module in place.
