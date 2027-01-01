@@ -82,3 +82,19 @@ test "pie 162 almost complete arcs survive SVG coordinate rounding" (seed:u64,mu
     let svg=render_pie("%%{init: {\"pie\":{\"drawSmallSlices\":true}}}%%\npie\n'large': $n\n'small': 0.001")
     assert svg.split("class=\"pele-slice\"").len()==3
 }
+
+test "pie layout respects host padding, label size and minimum plot diameter" (seed:u64,mut t:std.Tape) {
+    let pad=t.pick(40)
+    let size=10+t.pick(18)
+    let doc=preprocess("pie\n 'a': 1\n 'b': 1")
+    doc.padding=pad.to_f64()
+    doc.font_size=size.to_f64()
+    doc.max_width=90.0
+    let out=render_pie_source(doc)
+    assert out.contains("width=\"${140+pad*2}\"")
+    assert out.contains(";font:${size}px sans-serif;")
+    assert out.contains("font-size=\"${(size*7+4)/8}\"")
+    assert out.contains("A70,70")
+    doc.max_width=800.0
+    assert render_pie_source(doc).contains("A120,120")
+}

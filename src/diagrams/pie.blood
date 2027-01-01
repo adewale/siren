@@ -13,13 +13,15 @@ priv struct PieModel {
 
 priv struct PieOptions {
     hole: f64,
-    label_radius: f64,
+    position: f64,
+    radius:f64=120.0, font:f64=16.0, small:f64=14.0,
+    pad:f64=8.0, room:f64=4000.0,
     draw_small: bool = false,
     legend: str,
 }
 
 priv fn pie_options(front: str) -> PieOptions {
-    let opts = PieOptions { hole: 0.0, label_radius: 90.0, legend: "right" }
+    let opts = PieOptions { hole: 0.0, position: 0.75, legend: "right" }
     let indent = std.u64.MAX
     for line in front.lines() {
         let field = line.trim()
@@ -34,11 +36,11 @@ priv fn pie_options(front: str) -> PieOptions {
             "drawSmallSlices" => opts.draw_small = value == "true",
             "textPosition" => {
                 let ratio = std.num.parse_f64(value) ?? -1.0
-                if ratio >= 0.0 && ratio <= 1.0 { opts.label_radius = ratio * 120.0 }
+                if ratio >= 0.0 && ratio <= 1.0 { opts.position = ratio }
             }
             "donutHole" => {
                 let ratio = std.num.parse_f64(value) ?? 0.0
-                if ratio > 0.0 && ratio <= 0.9 { opts.hole = ratio * 120.0 }
+                if ratio > 0.0 && ratio <= 0.9 { opts.hole = ratio }
             }
             "legendPosition" => opts.legend = value.replace("\"", "").replace("'", "")
             _ => {}
