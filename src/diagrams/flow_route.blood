@@ -46,21 +46,40 @@ priv fn flow_lead(reach:f64,trim:f64,run:f64) -> f64 {
 }
 
 priv fn flow_route_path(route:Vec<f64>,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64) -> FlowPath {
+    if route.len()<6 || route.len()%3!=0 { return FlowPath {} }
     let path=""
-    let result=flow_append_route(mut path,route,curve,start_trim,end_trim,start_reach,end_reach)
+    let result=flow_append_route(mut path,route,flow_knot(route,0),flow_knot(route,route.len()-3),
+        curve,start_trim,end_trim,start_reach,end_reach)
     result.d=move path
     move result
 }
 
-// Return marker geometry separately so an unpainted edge can write its
-// commands straight into the enclosing path element.
-priv fn flow_append_route(mut path:str,route:Vec<f64>,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64) -> FlowPath {
+priv fn flow_knot(route:Vec<f64>,at:u64) -> FlowKnot {
+    FlowKnot { x:route[at],y:route[at+1],h:route[at+2]!=0.0 }
+}
+
+// Endpoints are clipped in local coordinates before inserting step bends.
+// The remaining route triples stay borrowed from the shared graph layout.
+priv fn flow_append_route(mut path:str,route:Vec<f64>,head:FlowKnot,tail:FlowKnot,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64) -> FlowPath {
     if route.len()<6 || route.len()%3!=0 { return FlowPath {} }
     let stepped=curve=="step" || curve=="stepBefore" || curve=="stepAfter"
     let linear=curve=="linear"
+    // A single straight segment has no turns, bends or lead-ins. Its marker
+    // tangent is the same at both ends even when trimming consumes the line.
+    if route.len()==6 && (linear || head.x==tail.x || head.y==tail.y) {
+        let (ux,uy)=flow_unit(head,tail,linear)
+        let x=head.x+ux*start_trim
+        let y=head.y+uy*start_trim
+        let end_x=tail.x-ux*end_trim
+        let end_y=tail.y-uy*end_trim
+        svg_point(mut path,"M",x,y)
+        if (x-end_x).abs()>=0.01 || (y-end_y).abs()>=0.01 { svg_point(mut path,"L",end_x,end_y) }
+        return FlowPath {sx:head.x,sy:head.y,sdx:-ux,sdy:-uy,ex:tail.x,ey:tail.y,edx:ux,edy:uy}
+    }
     let p=Vec.with_capacity<FlowKnot>(route.len()/3+2)
     for j in 0..route.len()/3 {
-        let b=FlowKnot { x:route[3*j],y:route[3*j+1],h:route[3*j+2]!=0.0 }
+        let b=if j==0 { head.clone() } else if j+1==route.len()/3 { tail.clone() }
+            else { flow_knot(route,3*j) }
         if stepped && !p.is_empty() {
             let a=p[p.len()-1]
             if !flow_straight(a,b) {

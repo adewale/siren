@@ -14,15 +14,17 @@ priv fn flow_side(route:Vec<f64>,i:u64,node:CompoundNode) -> u64 {
     4
 }
 
-priv fn flow_clip(mut route:Vec<f64>,at:u64,node:CompoundNode,box:FlowBox,side:u64) {
-    if node.is_group || side>=4 { return }
+priv fn flow_clip(route:Vec<f64>,at:u64,node:CompoundNode,box:FlowBox,side:u64) -> FlowKnot {
+    let point=flow_knot(route,at)
+    if node.is_group || side>=4 { return move point }
     if side==0 || side==2 {
         let amount=flow_inset(box,false,side==2,route[at]-node.x)+(node.h-box.height)/2.0
-        route[at+1]+=if side==0 { amount } else { -amount }
+        point.y+=if side==0 { amount } else { -amount }
     } else {
         let amount=flow_inset(box,true,side==1,route[at+1]-node.y)+(node.w-box.width)/2.0
-        route[at]+=if side==3 { amount } else { -amount }
+        point.x+=if side==3 { amount } else { -amount }
     }
+    move point
 }
 
 priv fn flow_graph_marker(kind:str,x:f64,y:f64,dx:f64,dy:f64,color:str,stroke:str) -> str {
@@ -158,16 +160,18 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
                 if side { y+=box.height/2.0+offset+edge.label_h/2.0 }
                 else { x+=box.width/2.0+offset+edge.label_w/2.0 }
             } else {
-                let route=edge.route.clone()
+                let route=edge.route
                 let last=route.len()-3
                 let a=flow_side(route,0,s.nodes[src])
                 let b=flow_side(route,last,s.nodes[dst])
-                flow_clip(mut route,0,s.nodes[src],s.boxes[src],a)
-                flow_clip(mut route,last,s.nodes[dst],s.boxes[dst],b)
+                let head=flow_clip(route,0,s.nodes[src],s.boxes[src],a)
+                let tail=flow_clip(route,last,s.nodes[dst],s.boxes[dst],b)
                 if fills.is_empty() {
-                    path=flow_append_route(mut paths,route,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
+                    path=flow_append_route(mut paths,route,head,tail,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
                 } else {
-                    path=flow_route_path(route,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
+                    let commands=""
+                    path=flow_append_route(mut commands,route,head,tail,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
+                    path.d=move commands
                 }
             }
             let color=if style.stroke.is_empty() { "var(--_l)" } else { esc(style.stroke) }

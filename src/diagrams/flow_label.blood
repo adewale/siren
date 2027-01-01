@@ -168,8 +168,7 @@ priv fn flow_finish_line(mut label:FlowLabel,mut line:Vec<FlowSpan>) {
     let width=0.0
     for run in line { width+=inline_width(run,label.size) }
     label.width=std.f64.max(label.width,width)
-    label.lines.push(line.clone())
-    line=[]
+    label.lines.push(std.mem.take(mut line))
 }
 
 priv fn flow_label_markup(text:str) -> bool {
