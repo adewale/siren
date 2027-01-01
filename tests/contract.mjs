@@ -72,6 +72,7 @@ export function verifyMatrix(inputs,suites,readRows) {
         if(!source.isWellFormed())assert.equal(row.utf16,hash(Buffer.from(source,'utf16le')),host+' code units '+i);
       }
       assert.equal(suites[host].incompatible,rows.filter(row=>row.differences.length).length,'Stale '+host);
+      for(const row of rows)verifyOutcome(host,row);
       comparisons+=rows.length;
     }
   }
@@ -113,20 +114,46 @@ export function traceFingerprint(trace) {
   const {suite,clock,rows}=trace;
   assert.ok(rows.length && suite);
   assert.equal(new Set(rows.map(row=>row.id)).size,rows.length,'Duplicate ID in '+suite);
-  if(!/^(wasi|native|factory)-/.test(suite)) {
-    for(const {id,outcomes,expected,actual,dimensions} of rows) {
-      assert.ok(outcomes?.pele && outcomes.siren,id+' lacks a complete observation');
-      for(const [side,digest] of [['pele',expected],['siren',actual]]) {
-        const o=outcomes[side];
-        assert.ok('supports' in o && 'detectType' in o,id+' missing header check');
-        if(digest===null) assert.ok(o.error && !o.svg,id);
-        else {
-          assert.match(digest,/^[0-9a-f]{64}$/,id);
-          assert.equal(o.svg,digest,id);
-          if(expected && actual)assert.deepEqual(dimensions[side],[o.width,o.height],id);
-        }
+  for(const row of rows)verifyOutcome(suite,row);
+  return {...layoutFingerprint(rows),observations:hash(JSON.stringify([suite,clock,rows]))};
+}
+
+// Independently derive the verdict from retained fields. A collector that
+// forgets to list a mismatch must fail before either report can publish.
+function verifyOutcome(suite,row){
+  const {id,outcomes,expected,actual,dimensions,differences}=row;
+  const note=suite+'/'+id;
+  for(const digest of [expected,actual])if(digest!==null)assert.match(digest,/^[0-9a-f]{64}$/,note);
+  const computed=[];
+  if((expected===null)!==(actual===null))computed.push('acceptance');
+  else if(expected!==actual)computed.push('svg');
+  if(!/^(wasi|native|factory)-/.test(suite)){
+    assert.ok(outcomes?.pele && outcomes.siren,note+' lacks a complete observation');
+    const {pele,siren}=outcomes;
+    assert.equal(row.exact,expected!==null && expected===actual,note+' exactness');
+    for(const [side,digest] of [['pele',expected],['siren',actual]]) {
+      const o=outcomes[side];
+      for(const field of ['supports','detectType'])assert.ok(field in o,note+' missing '+field);
+      assert.equal(o.error,row[side+'Error'],note+' rejection');
+      if(digest===null)assert.ok(o.error && !o.svg,note);
+      else {
+        assert.equal(o.svg,digest,note);
+        for(const field of ['type','mermaidType','links','width','height'])assert.ok(field in o,note+' missing '+field);
+        assert.ok(!o.error && o.width>0 && o.height>0,note);
+        if(expected && actual)assert.deepEqual(dimensions[side],[o.width,o.height],note);
       }
     }
+    for(const key of ['supports','detectType'])if(!isDeepStrictEqual(pele[key],siren[key]))computed.push(key);
+    if(expected && actual){
+      for(const field of ['type','mermaidType','links','width','height'])
+        if(!isDeepStrictEqual(pele[field],siren[field]))computed.push(field);
+    }else if(!expected && !actual){
+      if(pele.error!==siren.error)computed.push('errorCode');
+      for(const field of ['type','mermaidType','line','column','snippet','message'])
+        if(!isDeepStrictEqual(pele[field],siren[field]))computed.push('error.'+field);
+    }
   }
-  return {...layoutFingerprint(rows),observations:hash(JSON.stringify([suite,clock,rows]))};
+  if(row.invalid)computed.push('invalidSVG');
+  if(row.trap)computed.push('trap');
+  assert.deepEqual([...differences].sort(),computed.sort(),note+' inconsistent differences');
 }

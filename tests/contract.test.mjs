@@ -119,9 +119,13 @@ test('a green subset, corrupt row or stale mismatch count cannot certify the mat
     if(group!=='documentation') names.push('chromium-'+group);
   }
   const suites=Object.fromEntries(names.map(name=>[name,{total:1,incompatible:0}]));
-  const row={id:'one',sourceHash:hash('info'),differences:[]};
+  const headers=[{supports:true,detectType:'state'},{supports:true,detectType:'state'}];
+  const row={id:'one',sourceHash:hash('info'),differences:[],exact:true,...outcomes(reference,reference,headers)};
   const read=suite=>({suite,rows:[row]});
   assert.equal(verifyMatrix(inputs,suites,read),43);
+  const suppressed={...row,exact:false,...outcomes(reference,{...reference,svg:'substituted'},headers)};
+  assert.throws(()=>verifyMatrix(inputs,suites,suite=>({suite,rows:[suppressed]})),/inconsistent differences/);
+  assert.throws(()=>traceFingerprint({suite:'drawing',rows:[suppressed]}),/inconsistent differences/);
   assert.throws(()=>verifyMatrix(inputs,suites,suite=>({suite,rows:[{...row,sourceHash:hash('pie')}]})),/input 0/);
   assert.throws(()=>verifyMatrix(inputs,suites,suite=>({suite,rows:[{...row,differences:['svg']}]})),/Stale/);
   assert.throws(()=>verifyMatrix(inputs,suites,()=>read('documentation')),/Wrong trace/);
@@ -150,7 +154,7 @@ test('layout snapshots detect edits and cannot bless invalid SVGs or parser chan
 
 test('matched and changed outcomes bind dimensions, detection, links, paint and diagnostics',()=>{
   const headers=[{supports:true,detectType:'state'},{supports:true,detectType:'state'}];
-  const row=(id,a,b,differences=[])=>({id,sourceHash:hash(id),differences,...outcomes(a,b,headers)});
+  const row=(id,a,b,differences=[])=>({id,sourceHash:hash(id),differences,exact:!!a.svg&&a.svg===b.svg,peleError:a.error,sirenError:b.error,...outcomes(a,b,headers)});
   const bad={error:'syntax',type:'state',line:2,column:3,message:'bad',snippet:'A='};
   const other={...reference,width:21,svg:correct.replace('Still','Moving')};
   const trace={suite:'drawing',rows:[
@@ -165,7 +169,12 @@ test('matched and changed outcomes bind dimensions, detection, links, paint and 
   ]){
     const copy=structuredClone(trace);
     change(copy.rows);
-    assert.notDeepEqual(traceFingerprint(copy),baseline);
+    let changed;
+    try{changed=traceFingerprint(copy)}catch(error){
+      assert.match(error.message,/inconsistent differences|exactness/);
+      continue;
+    }
+    assert.notDeepEqual(changed,baseline);
   }
   const stale=structuredClone(trace);
   stale.rows[2].dimensions.siren=[999999,999999];

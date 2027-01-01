@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {brotliCompressSync,gzipSync} from 'node:zlib';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
+import * as pele from 'pele';
 import {readFixtures} from '../tests/differential.mjs';
 import {hash} from '../tests/contract.mjs';
 
@@ -49,7 +50,17 @@ const split=sequence.filter(i=>!(i%2)).concat(sequence.filter(i=>i%2));
 const orders={official:sequence,repeat:sequence,distinct,split,shuffled};
 const profiles=['siren','stream','pele','ondine','previous'];
 const observations=[];
-const expected=new Map();
+// Derive expected decisions from the pinned oracle before launching any
+// candidate. Compare each ordering by input index, never by count alone.
+const rejectedByReference=new Set();
+for(const [index,text] of source.entries()){
+  try{pele.render(text,{now:Date.UTC(2026,0,15,12)})}
+  catch(e){
+    assert.ok(e instanceof pele.PeleError && ['syntax','unsupported-diagram'].includes(e.code));
+    rejectedByReference.add(index);
+  }
+}
+if(!smoke)assert.equal(rejectedByReference.size,36);
 try {
   for(let r=0;r<(smoke?1:profiles.length);r++){
     for(let k=0;k<profiles.length;k++){
@@ -57,7 +68,11 @@ try {
       const page=await browser.newPage({timezoneId:'UTC',serviceWorkers:'block'});
       page.setDefaultTimeout(20000);
       await page.goto(url);
-      const sample=await page.evaluate(async({source,orders,name})=>{
+      let timer;
+      const deadline=new Promise((_,fail)=>{
+        timer=setTimeout(()=>fail(Error('Timed out on '+name+' round '+r)),90000);
+      });
+      const sample=await Promise.race([deadline,page.evaluate(async({source,orders,name})=>{
         Date.now=()=>Date.UTC(2026,0,15,12);
         const t=performance.now();
         const mod=await import('/'+name);
@@ -82,7 +97,7 @@ try {
           for(const index of order){
             let value;
             try{value=api.render(source[index])}catch(err){
-              if(!(err instanceof Error))throw err;
+              if(!(err instanceof Error) || !['syntax','unsupported-diagram'].includes(err.code))throw err;
               failures.push(index);continue
             }
             if(!value.svg?.startsWith('<svg') || !value.svg.endsWith('</svg>'))throw Error('Partial SVG '+index);
@@ -92,24 +107,31 @@ try {
           rows[workload]={ms:performance.now()-t,drawn,units,metadata,failures};
         }
         const edits=[start,'flowchart LR\nA-->',start+'\nB-->C',start];
-        const editor=[];
+        const editor=[];let first;
         for(const input of edits){
           const t=performance.now();
           try{
             const value=api.render(input);
             target.innerHTML=value.svg;
-            editor.push({ms:performance.now()-t,width:target.firstElementChild.getBoundingClientRect().width});
-          }catch(e){editor.push({ms:performance.now()-t,error:e.code??e.name})}
+            first??=value.svg;
+            editor.push({ms:performance.now()-t,width:target.firstElementChild.getBoundingClientRect().width,same:value.svg===first});
+          }catch(e){
+            if(!(e instanceof Error) || e.code!=='syntax')throw e;
+            editor.push({ms:performance.now()-t,error:e.code});
+          }
         }
         return {importMs:loaded-t,firstDrawMs:drawn-t,secondFrameMs:visible-t,network,rows,editor};
-      },{name,source,orders});
+      },{name,source,orders})]).finally(()=>clearTimeout(timer));
+      assert.equal(sample.editor[1].error,'syntax',name+' accepted invalid editor input');
+      assert.equal(sample.editor[2].same,false,name+' dropped edit');
+      assert.equal(sample.editor[3].same,true,name+' failed recovery');
       assert.equal(sample.editor[0].width,sample.editor.at(-1).width);
       assert.ok(sample.editor[0].width && sample.editor[2].width);
       for(const [workload,row] of Object.entries(sample.rows)){
         assert.equal(row.drawn+row.failures.length,orders[workload].length);
         const rejected=row.failures.toSorted((a,b)=>a-b);
-        if(!expected.has(workload))expected.set(workload,rejected);
-        assert.deepEqual(rejected,expected.get(workload),name+' '+workload);
+        const expected=orders[workload].filter(i=>rejectedByReference.has(i)).sort((a,b)=>a-b);
+        assert.deepEqual(rejected,expected,name+' '+workload);
       }
       assert.ok(sample.network.length);
       for(const asset of sample.network)assert.equal(asset.bytes,sizes[asset.file].brotli);
