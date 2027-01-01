@@ -21,6 +21,21 @@ The [comparison](../tests/flow-model.mjs) disables the separate simple-source sh
 
 These counts include repeated examples across suites. Ordinary simple-source renders can already skip construction of a JavaScript graph. The table measures the full grammar path. The other 213 inputs still use the source parser for reasons including clicks, direct styles, nested groups, media, entity handling and ambiguous arrows. For example, the public model can lose the tail of a reverse arrow. The binding chooses the path before drawing. It never retries a rejected packet as source. Native callers and the standalone factory already have one parser.
 
+## What the graph transfer costs
+
+On the 114 documentation flowcharts the [binding test](../tests/flow-model.mjs) counted **9,360 UTF-8 bytes of source plus 11,277 bytes of graph data** for one fresh pass. Removing the second grammar still leaves serialization, copying and decoding. The binding joins the fields into a string, and Blood splits that string into fields to construct its graph. There is no live Blood graph handle across calls.
+
+| Operation, ms per 114 | Previous build | New build with transfer disabled | Shared graph | Faster than disabled, rounds |
+| --- | ---: | ---: | ---: | ---: |
+| Parse into public objects | 5.86 | 4.73 | 5.79 | 3/12 |
+| Validate and draw from source | 12.78 | 12.97 | 15.20 | 4/12 |
+| Draw previously parsed models | 9.29 | 8.97 | 8.51 | 6/12 |
+| Edit titles and draw | 10.06 | 10.46 | 9.63 | 9/12 |
+
+**Fresh source rendering was slower.** Against the same build with transfer disabled, the median rose 17.2%. The median for titled edits fell 8.0%. Redraws split six rounds each way. These are workload-specific observations. The next experiment should measure a compact representation that reads fields by offset and transfers only the header when the original text is unnecessary.
+
+The [driver](../evaluation/flow-transfer.mjs) rotates the three arms through all six orders twice in fresh Node processes. Each round shuffles the same documents for every arm, warms up three passes and measures eight. The table gives the median of 12 process medians. The fresh case uses a non-default source budget to force validation. Parsed and edited cases reuse the caller’s parsed objects. Every render is checked outside the timer against the expected SVG hash or the same edit on the previous release. [Raw samples](data/performance/shared/flow-transfer.json)
+
 ## Memory experiments
 
 We kept two changes with measurable allocation benefits. They were evaluated independently against the previous code. The figures cannot be added together to predict peak process memory or latency.
@@ -36,8 +51,23 @@ Two independent checkouts built [37a6143](https://github.com/adewale/siren/tree/
 
 The embedded browser entry grew from 1,450,295 to 1,456,013 bytes. Node gzip at level 9 went from 942,880 to 946,001 bytes (+0.33%). The standalone WASM grew from 2,385,696 to 2,392,758 bytes.
 
+The [package check](data/performance/shared/access.json) ran both the external and embedded entries in Node 24.19.0 and Bun 1.4.2. Acceptance and output agreed on 7,915 cases. The same invalid use-case JSON produced different message wording between runtimes, also seen in Pele.
+
 ## Trident drawing checks
 
 * [Drawing correctness](data/performance/shared/drawing.json) produced **126 correct labels in 127 cases**. All 126 successful SVGs were byte-identical to 35b6d48. Of those, 122 matched Pele exactly. Both renderers lack ZenUML, the one missing drawing.
 * Among the successful drawings, all 75 assessed topology checks and all 91 assessed layout checks passed. The other 51 and 35 respectively were unassessed or inapplicable. The [extended observer replay](data/performance/shared/observer-replay.json) still timed out after 60 seconds on one large flowchart. That result stays unassessed.
 * All [72 flowchart layout measurements](data/performance/shared/trident-layout.json) had the same aggregate metrics as before. The [visibility observer](data/performance/shared/trident-visibility.json) covered 67 drawings, with 58 unassessed, one missing drawing and one observer error.
+
+## Trident browser timing
+
+[DaveBench](data/performance/shared/trident-ports.json) used the persistent browser API, three timed runs per format and all 1,342 inputs. All four renderers completed the same 1,306 cases in every run. The 36 failures remain in the report. Labels use the separate 127-case drawing corpus.
+
+| Renderer | Correct labels | SVG median, ms | SVG range, ms | PNG median, s | PNG range, s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Siren | 126 | 802.3 | 785.3–883.9 | 10.67 | 10.53–10.75 |
+| Pele | 125 | 881.6 | 835.3–923.7 | 10.29 | 10.17–10.67 |
+| Ondine | 124 | 405.1 | 404.4–420.0 | 10.38 | 9.93–10.87 |
+| Bezel | 125 | 507.9 | 499.7–520.5 | 11.28 | 11.13–11.60 |
+
+Siren and Pele shared third place for SVG under Trident’s overlap rule. Ondine finished the SVG batch in about half Siren’s time. Siren, Pele and Ondine shared the top PNG group. [Paired Siren and Pele times](data/performance/shared/trident-time.json)

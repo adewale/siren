@@ -9,11 +9,15 @@ import {readFixtures} from './differential.mjs';
 const code=readFileSync('dist/index.js','utf8')+'\nflowFields=()=>undefined;';
 const control=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const Encoder=globalThis.TextEncoder;
-let packets=0;
+let packets=0,graphBytes=0,sourceBytes=0;
 globalThis.TextEncoder=class extends Encoder {
   encodeInto(s,out){
-    if(s.startsWith('flow/1\0'))packets++;
-    return super.encodeInto(s,out);
+    const result=super.encodeInto(s,out);
+    if(s.startsWith('flow/1\0')){
+      packets++;
+      graphBytes+=result.written;
+    }else sourceBytes+=result.written;
+    return result;
   }
 };
 const api=await import('../dist/index.js?flow-model');
@@ -33,21 +37,23 @@ try{
   }
   let total=0,projected=0;
   for(const suite of ['docs','drawing','trident','mermaid13','upstream']){
-    let used=0,valid=0;
+    let used=0,valid=0,graph=0,text=0;
     for(const {id,source} of suite==='docs'?documents():readFixtures(suite)){
       try{if(control.detectType(source)!=='flowchart')continue}
       catch(e){if(e instanceof control.PeleError)continue;throw e}
       const expected=outcome(control,source);
-      const count=packets;
+      const count=packets,previousGraph=graphBytes,previousText=sourceBytes;
       assert.deepEqual(outcome(api,source),expected,id+' source');
       if(!expected.svg)continue;
       valid++;
+      graph+=graphBytes-previousGraph;
+      text+=sourceBytes-previousText;
       if(packets>count)used++;
       assert.deepEqual(outcome(api,source,true),expected,id+' parsed');
     }
     total+=valid;
     projected+=used;
-    console.log(suite,used,'direct graph transfers across',valid,'accepted flowcharts');
+    console.log(suite,used,'direct graph transfers across',valid,'accepted flowcharts, bytes sent',{text,graph});
   }
   assert.ok(total>1300 && projected>=0.8*total);
   for(const body of ['A-->end','A:::click','A-->','A[unclosed','classDef x fill:blue,']){
