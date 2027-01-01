@@ -26,7 +26,7 @@ priv struct SeqEvent {
     a: u64
     b: u64
     number: str
-    create: bool = false
+    create: bool = false, grow: f64 = 0.0, room: f64 = 240.0
     index: u64 = 0
     from_dot: bool
     to_dot: bool
@@ -38,8 +38,13 @@ priv struct SeqDiagram {
     title: str
     frames: Vec<str>
     depth: u64
-    next: u64
-    step: u64
+    next: f64
+    step: f64
+    always: bool = false, wrap: bool = false, mirror: bool = true
+    right_angles: bool = false, align: str = ""
+    min_w: f64 = 64.0, min_h: f64 = 44.0, room: f64 = 160.0
+    margin: f64 = 40.0, note_pad: f64 = 10.0, box_pad: f64 = 10.0, msg_gap: f64 = 14.0
+    acc_title: str = "", description: str = ""
     numbered: bool
 }
 
@@ -55,32 +60,85 @@ priv fn seq_actor(mut actors: Vec<SeqActor>, id: str) -> u64 {
     i
 }
 
-priv fn seq_entities(text: str) -> str {
-    if !text.contains("#") { return text.clone() }
-    let out = ""
-    let at: u64 = 0
-    for piece in text.split("#") {
-        if at == 0 { out.push(piece); at += 1; continue }
-        let end = piece.find(";") ?? piece.len()
-        if end < piece.len() {
-            let name = piece[..end].clone()
-            let n = if name == "infin" { 8734 } else { std.num.parse_u64(name) ?? 0 }
-            if n > 0 && n < 1114112 && (n < 55296 || n > 57343) {
-                std.text.push_char(mut out, std.text.Char(n.to_u32()))
-                out.push(piece[end + 1..])
-                continue
+// Split explicit line breaks before decoding entities. In particular,
+// "#lt;br#gt;" denotes the text "<br>", not a line separator.
+priv fn seq_label(raw: str,size: f64,wrap: bool,room: f64) -> CardLabel {
+    let result = CardLabel { lines:[],size,bold:false }
+    let text = seq_icons(raw.trim())
+    let enabled = wrap
+    for prefix in ["wrap:",":wrap:","nowrap:",":nowrap:"] {
+        if text.starts_with(prefix) {
+            enabled = !prefix.contains("nowrap")
+            text = text[prefix.len()..].trim()
+            break
+        }
+    }
+    if text.is_empty() { return move result }
+    let pos = 0u64
+    let start = 0u64
+    let plain = ""
+    while pos < text.len() {
+        if flow_at(text,pos,"<br") {
+            let j = pos+3
+            flow_spaces(text,mut j)
+            if flow_at(text,j,"/") { j += 1 }
+            if flow_at(text,j,">") {
+                plain.push(text[start..pos]); plain.push("\n")
+                pos = j+1; start = pos; continue
             }
         }
-        out.push("#")
-        out.push(piece)
+        pos += 1
     }
-    out
+    plain.push(text[start..])
+    for row in plain.replace("\\n","\n").split("\n") {
+        let label = decode_entities(row.trim(),true)
+        if label.is_empty() { result.lines.push(" "); continue }
+        if !enabled || seq_rich(label) || measure(label,size,false)<=room { result.lines.push(move label); continue }
+        let line = ""
+        for word in label.split(" ") {
+            if !line.is_empty() && measure("$line $word",size,false)>room {
+                result.lines.push(line.clone())
+                line = ""
+            }
+            if !line.is_empty() { line.push(" ") }
+            line.push(word)
+        }
+        result.lines.push(move line)
+    }
+    for line in result.lines {
+        let w = if seq_rich(line) { seq_inline(line,size,0.0,0.0).1 } else { measure(line,size,false) }
+        result.width = std.f64.max(result.width,w)
+    }
+    result.h = result.lines.len().to_f64()*(if result.lines.len()>1 { (size*1.3).round() } else { (size*1.5).round() })
+    move result
+}
+
+priv fn seq_option(opts: Map<str,str>,key: str,fallback: f64) -> f64 {
+    let n = std.num.parse_f64(opts.get(key) ?? "") ?? fallback
+    if n>=0.0 && n<=2000.0 { n } else { fallback }
+}
+
+priv fn seq_options(source: Source) -> SeqDiagram {
+    let opts = chart_options(source.front,"sequence")
+    let conf = chart_options(source.front,"config")
+    SeqDiagram {
+        actors:[],events:[],frames:[],depth:0,title:source.title.clone(),next:1.0,step:1.0,numbered:false,
+        always:(opts.get("showSequenceNumbers") ?? "false")=="true",
+        wrap:(conf.get("wrap") ?? opts.get("wrap") ?? "false")=="true",
+        mirror:(opts.get("mirrorActors") ?? "true")!="false",
+        right_angles:(opts.get("rightAngles") ?? "false")=="true",
+        align:opts.get("messageAlign") ?? "",
+        min_w:seq_option(opts,"width",64.0),min_h:seq_option(opts,"height",44.0),
+        room:seq_option(opts,"width",160.0),margin:seq_option(opts,"actorMargin",40.0),
+        note_pad:seq_option(opts,"noteMargin",10.0),box_pad:seq_option(opts,"boxMargin",10.0),
+        msg_gap:std.f64.max(4.0,seq_option(opts,"messageMargin",35.0)-21.0)
+    }
 }
 
 priv fn seq_event(kind: str, style: str, text: str, a: u64, b: u64) -> SeqEvent {
-    let label = text.replace("<br/>", "\n").replace("<br />", "\n").replace("<br>", "\n")
+    let label = text.clone()
     SeqEvent {
-        kind: kind.clone(), style: style.clone(), text: seq_entities(label),
+        kind: kind.clone(), style: style.clone(), text: label.clone(),
         a: a, b: b, number: "", from_dot: false, to_dot: false
     }
 }
@@ -108,7 +166,8 @@ priv fn seq_participant(mut d: SeqDiagram, kind: str, raw: str, created: bool) -
     let n = d.actors.len()
     let i = seq_actor(mut d.actors, id)
     if created && i < n { return false }
-    d.actors[i].label = label.replace("<br/>", "\n").replace("<br />", "\n").replace("<br>", "\n")
+    if i < n && !raw.contains(" as ") && label == id { return true }
+    d.actors[i].label = label.clone()
     d.actors[i].kind = match shape {
         "actor" | "entity" | "boundary" | "control" | "database" | "collections" | "queue" => shape.clone(),
         _ => "participant"
@@ -142,7 +201,8 @@ priv fn seq_message(mut d: SeqDiagram, line: str) -> bool {
     let colon = line.find(":") ?? line.len()
     if colon == line.len() { return false }
     let pair = line[0..colon].trim()
-    for arrow in ["<<-->>", "<<->>", "-->>", "->>", "-->", "->", "--)", "-)", "--x", "-x"] {
+    for arrow in ["--|\\", "--|/", "--\\\\", "--//", "/|--", "\\|--", "//--", "\\\\--",
+                  "-|\\", "-|/", "-\\\\", "-//", "/|-", "\\|-", "//-", "\\\\-", "<<-->>", "<<->>", "-->>", "->>", "-->", "->", "--)", "-)", "--x", "-x"] {
         let pos = pair.find(arrow) ?? pair.len()
         if pos == pair.len() { continue }
         let left = pair[0..pos].trim()
@@ -151,6 +211,7 @@ priv fn seq_message(mut d: SeqDiagram, line: str) -> bool {
         let to_dot = right.starts_with("()")
         let open = right.starts_with("+")
         let close = right.starts_with("-")
+        if right.starts_with("-x") { return false }
         if from_dot { left = left[0..(left.len() - 2)].trim() }
         if to_dot { right = right[2..right.len()].trim() }
         if open || close { right = right[1..right.len()].trim() }
@@ -158,8 +219,8 @@ priv fn seq_message(mut d: SeqDiagram, line: str) -> bool {
         let a = seq_actor(mut d.actors, left)
         let b = seq_actor(mut d.actors, right)
         let event = seq_event("message", arrow, line[(colon + 1)..line.len()].trim(), a, b)
-        if d.numbered { event.number = "${d.next}" }
-        d.next = d.next.wrapping_add(d.step)
+        if d.numbered || d.always { event.number = num(d.next) }
+        d.next = ((d.next+d.step)*100.0).round()/100.0
         event.from_dot = from_dot
         event.to_dot = to_dot
         d.events.push(move event)
@@ -194,9 +255,9 @@ priv fn seq_statement(mut d: SeqDiagram, line: str) -> bool {
             d.numbered = std.text.ascii_lower_str(rest) != "off"
             if d.numbered && !rest.is_empty() {
                 let parts = rest.split(" ")
-                d.next = std.num.parse_u64(parts[0]) ?? 0
-                d.step = if parts.len() > 1 { std.num.parse_u64(parts[1]) ?? 0 } else { 1 }
-                if d.next == 0 || d.step == 0 || parts.len() > 2 { return false }
+                d.next = std.num.parse_f64(parts[0]) ?? -1.0
+                d.step = if parts.len() > 1 { std.num.parse_f64(parts[1]) ?? -1.0 } else { 1.0 }
+                if !d.next.is_finite() || !d.step.is_finite() || d.next < 0.0 || d.step < 0.0 || parts.len() > 2 { return false }
             }
         },
         "loop" | "alt" | "opt" | "par" | "par_over" | "critical" | "break" | "rect" | "box" => {
@@ -215,7 +276,9 @@ priv fn seq_statement(mut d: SeqDiagram, line: str) -> bool {
             d.events.push(seq_event("end", kind, "", d.actors.len(), 0))
         },
         "title" | "title:" => d.title = rest.clone(),
-        "link" | "links" | "properties" | "details" | "acctitle:" | "accdescr:" => {},
+        "acctitle:" => d.acc_title = rest.clone(),
+        "accdescr:" => d.description = rest.clone(),
+        "link" | "links" | "properties" | "details" => {},
         _ => return seq_message(mut d, line)
     }
     true
@@ -224,11 +287,32 @@ priv fn seq_statement(mut d: SeqDiagram, line: str) -> bool {
 priv fn seq_parse(mut d: SeqDiagram, source: str) -> bool {
     let header = false
     for row in source.lines() {
-        let line = row.replace("\t", " ").trim()
+        let line = row.trim()
         if !header {
             if std.text.ascii_lower_str(line) != "sequencediagram" { return false }
             header = true
         } else if !seq_statement(mut d, line) || d.actors.len() > 512 || d.events.len() > 10000 { return false }
     }
     header && d.frames.is_empty()
+}
+priv fn seq_entities(text: str) -> str {
+    if !text.contains("#") { return text.clone() }
+    let out = ""
+    let at: u64 = 0
+    for piece in text.split("#") {
+        if at == 0 { out.push(piece); at += 1; continue }
+        let end = piece.find(";") ?? piece.len()
+        if end < piece.len() {
+            let name = piece[..end].clone()
+            let n = if name == "infin" { 8734 } else { std.num.parse_u64(name) ?? 0 }
+            if n > 0 && n < 1114112 && (n < 55296 || n > 57343) {
+                std.text.push_char(mut out, std.text.Char(n.to_u32()))
+                out.push(piece[end + 1..])
+                continue
+            }
+        }
+        out.push("#")
+        out.push(piece)
+    }
+    out
 }

@@ -1,0 +1,98 @@
+namespace siren
+
+// Pele src/text/label.ts drops an unavailable Font Awesome icon and
+// its separating space. The headless renderer has no icon resolver.
+priv fn seq_icons(raw: str) -> str {
+    if !raw.contains(":fa-") { return raw.clone() }
+    let pos = 0u64
+    let start = 0u64
+    let out = ""
+    while pos<raw.len() {
+        let prefix = 0u64
+        if raw.byte(pos)=='f' {
+            for token in ["fa:fa-","fab:fa-","fak:fa-","fal:fa-","far:fa-","fas:fa-"] {
+                if flow_at(raw,pos,token) { prefix = token.len(); break }
+            }
+        }
+        if prefix==0 { pos += 1; continue }
+        let i = pos+prefix
+        while i<raw.len() && (entity_word(raw.byte(i)) || raw.byte(i)=='-') { i += 1 }
+        if i==pos+prefix { pos += 1; continue }
+        out.push(raw[start..pos])
+        if i<raw.len() && raw.byte(i)==' ' { i += 1 }
+        start = i
+        pos = i
+    }
+    out.push(raw[start..])
+    out.trim()
+}
+
+// Only recognize the inline tags supported by the label renderer.
+// Attribute values are constant strings and every text span is escaped.
+priv fn seq_inline(line: str,size: f64,x: f64,y: f64) -> (str,f64) {
+    let bold = false
+    let italic = false
+    let underline = false
+    let shift = ""
+    let out = ""
+    let start = 0u64
+    let i = 0u64
+    let width = 0.0
+    while i<=line.len() {
+        let tag = ""
+        if i<line.len() {
+            if line.byte(i)!='<' { i += 1; continue }
+            for name in ["b","/b","strong","/strong","i","/i","em","/em","u","/u","sup","/sup","sub","/sub"] {
+                if flow_at(line,i,"<$name>") { tag = name.clone(); break }
+            }
+            if tag.is_empty() { i += 1; continue }
+        }
+        if i>start {
+            let part = line[start..i].clone()
+            let attr = if out.is_empty() { " x=\"${num(x)}\" y=\"${num(y)}\"" } else { "" }
+            if bold { attr.push(" font-weight=\"var(--_w)\"") }
+            if italic { attr.push(" font-style=\"italic\"") }
+            if underline { attr.push(" text-decoration=\"underline\"") }
+            if !shift.is_empty() { attr.push(" baseline-shift=\"$shift\" font-size=\"smaller\"") }
+            width += measure(part,if shift.is_empty() { size } else { size/1.2 },bold)
+            out.push("<tspan$attr>${esc(part)}</tspan>")
+        }
+        if i==line.len() { break }
+        match tag {
+            "b" | "strong" => bold = true
+            "/b" | "/strong" => bold = false
+            "i" | "em" => italic = true
+            "/i" | "/em" => italic = false
+            "u" => underline = true
+            "/u" => underline = false
+            "sup" => shift = "super"
+            "sub" => shift = "sub"
+            _ => shift = ""
+        }
+        i += tag.len()+2
+        start = i
+    }
+    (move out,width)
+}
+
+priv fn seq_rich(line: str) -> bool {
+    line.contains("<b>") || line.contains("<i>") || line.contains("<u>") || line.contains("<sub>") ||
+        line.contains("<sup>") || line.contains("<em>") || line.contains("<strong>")
+}
+
+priv fn seq_text(label: CardLabel, x: f64, y: f64, attrs: str) -> str {
+    let rich = false
+    for row in label.lines { if seq_rich(row) { rich = true } }
+    if !rich { return card_text(label,x,y,attrs) }
+    let out = "<text$attrs text-anchor=\"middle\" xml:space=\"preserve\">"
+    let step = label.h/label.lines.len().to_f64()
+    let cy = y+label.size*0.35-(label.h-step)/2.0
+    for line in label.lines {
+        let (content,_) = seq_inline(line,label.size,x,cy)
+        out.push(content)
+        cy += step
+    }
+    out.push("</text>")
+    move out
+}
+

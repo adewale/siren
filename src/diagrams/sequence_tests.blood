@@ -60,3 +60,35 @@ test "sequence honors box contrast and keeps invalid rect colors out of styles" 
     assert !unsafe.contains("url(")
     assert unsafe.contains("Hello")
 }
+
+test "sequence half heads preserve endpoints and the side on which they are drawn" (seed:u64,mut t:std.Tape) {
+    let heads: Vec<str> = ["-|\\","-|/","-\\\\","-//","/|-","\\|-","//-","\\\\-"]
+    let head = heads[t.pick(heads.len())]
+    let arrow = if t.pick(2)==0 { head.clone() } else { head.replace("-","--") }
+    let who = if t.pick(2)==0 { "A" } else { "B" }
+    let doc = render_sequence("sequenceDiagram\nparticipant A\nparticipant B\nautonumber\nA()${arrow}()$who: hi")
+    assert doc.split("class=\"pele-marker\"").len()==2
+    assert doc.split("class=\"pele-central\"").len()==3
+    assert doc.contains("pele-sequence-number") && doc.contains("hi")
+    assert doc.contains("stroke-dasharray=\"4 4\"")==arrow.contains("--")
+}
+
+test "sequence decimal badges advance across hidden messages" (seed:u64,mut t:std.Tape) {
+    let n = 1+t.pick(6)
+    let raw = "sequenceDiagram\nautonumber 10.1 .01\nA->>B: begin\nautonumber off\n"
+    for i in 0..n { raw.push("B-->>A: hidden $i\n") }
+    raw.push("autonumber\nA->>B: final")
+    let doc = render_sequence(raw)
+    assert doc.contains(">10.1</text>") && doc.contains(">10.1${n+1}</text>")
+    assert doc.split("class=\"pele-sequence-number\"").len()==3
+}
+
+test "sequence wrapped labels preserve inline emphasis and explicit breaks" (seed:u64,mut t:std.Tape) {
+    let n = t.pick(500)
+    let source = "---\ntitle: Case $n\nconfig:\n  sequence:\n    width: 88\n    mirrorActors: false\n---\nsequenceDiagram\naccTitle: Note $n\nA->>B:wrap: A <b>short</b> line<br/>and #lt;br#gt;\nB->>A: testing<br>"
+    let doc = render_sequence(source)
+    assert doc.contains("Case $n") && doc.contains("Note $n")
+    assert doc.contains("font-weight=\"var(--_w)\"") && doc.contains("&lt;br&gt;")
+    assert doc.contains("> </tspan>") && !doc.contains("pele-actor-footer")
+    assert render_sequence("sequenceDiagram\nA->>+B: start\nB-->>-xA: end").is_empty()
+}

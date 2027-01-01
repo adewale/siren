@@ -9,6 +9,15 @@ priv fn seq_paint(raw: str) -> (str,str) {
     let on_dark = "var(--pele-fg-on-dark,#fff)"
     let on_light = "var(--pele-fg-on-light,#1f1f1f)"
     let name = std.text.ascii_lower_str(raw).replace("grey","gray")
+    if name.starts_with("rgba(") && name.ends_with(")") {
+        let parts = name[5..name.len()-1].trim().split(",")
+        if parts.len()!=4 || !seq_color_chars(name) { return ("","") }
+        let alpha = std.num.parse_f64(parts[3].trim()) ?? -1.0
+        if alpha<0.0 || alpha>1.0 || !alpha.is_finite() { return ("","") }
+        let (rgb,ink) = seq_paint("rgb(${parts[0]},${parts[1]},${parts[2]})")
+        if rgb.is_empty() { return ("","") }
+        return (raw.clone(),if alpha<1.0 { "" } else { ink.clone() })
+    }
     if name.starts_with("rgb(") && name.ends_with(")") {
         let parts = name[4..name.len()-1].trim().split(",")
         if parts.len() != 3 { return ("","") }
@@ -18,7 +27,8 @@ priv fn seq_paint(raw: str) -> (str,str) {
         if r > 255 || g > 255 || b > 255 { return ("","") }
         let lum = 0.2126*timeline_channel(r) + 0.7152*timeline_channel(g) + 0.0722*timeline_channel(b)
         let even = std.f64.sqrt(1.05*(timeline_channel(31)+0.05))-0.05
-        return ("rgb($r, $g, $b)",if lum > even { on_light } else { on_dark })
+        if !seq_color_chars(raw) { return ("","") }
+        return (raw.clone(),if lum > even { on_light } else { on_dark })
     }
     if !name.is_empty() && !name.contains(" ") {
         if dark.contains(" $name ") { return (raw.clone(),on_dark) }
@@ -29,7 +39,7 @@ priv fn seq_paint(raw: str) -> (str,str) {
 
 priv fn seq_box_title(raw: str) -> (str,str,str) {
     let space = raw.find(" ") ?? raw.len()
-    if std.text.ascii_lower_str(raw).starts_with("rgb(") {
+    if std.text.ascii_lower_str(raw).starts_with("rgb(") || std.text.ascii_lower_str(raw).starts_with("rgba(") {
         let end = raw.find(")") ?? raw.len()
         if end < raw.len() { space = end + 1 }
     }
@@ -50,7 +60,7 @@ priv fn seq_box_inks(mut d: SeqDiagram) -> f64 {
             first = e.a
             group += 1
             contrast = ink.clone()
-            top = std.f64.max(top,14.0 + card_lines(name,14.0,false,4000.0).h)
+            top = std.f64.max(top,d.box_pad+(if name.is_empty() { 0.0 } else { 4.0+seq_label(name,14.0,d.wrap,d.room).h }))
         } else {
             for i in first..e.a {
                 d.actors[i].group = group
@@ -59,4 +69,39 @@ priv fn seq_box_inks(mut d: SeqDiagram) -> f64 {
         }
     }
     top
+}
+
+priv fn seq_color_chars(value: str) -> bool {
+    for i in 0..value.len() {
+        let c = value.byte(i)
+        if !(entity_digit(c) || (c>='A' && c<='Z') || (c>='a' && c<='z') || c==' ' ||
+            c=='(' || c==')' || c==',' || c=='.' || c=='%') { return false }
+    }
+    true
+}
+
+// An unknown identifier in a rect remains an inert CSS color value.
+// Keep the allowlist narrow so arbitrary declarations cannot enter SVG.
+priv fn seq_rect_paint(raw: str) -> (str,str) {
+    let (paint,ink) = seq_paint(raw)
+    if !paint.is_empty() || raw.is_empty() { return (paint,ink) }
+    let word = if raw.starts_with("rgb(") && raw.ends_with(")") { raw[4..raw.len()-1].clone() } else { raw.clone() }
+    for i in 0..word.len() {
+        let c = word.byte(i)
+        if !(c>='a' && c<='z') && !(c>='A' && c<='Z') { return ("","") }
+    }
+    (raw.clone(),"")
+}
+
+priv fn seq_box_ink(d: SeqDiagram,left: f64,right: f64) -> str {
+    let first = 0u64
+    for e in d.events {
+        if e.style!="box" { continue }
+        if e.kind=="frame" { first = e.a; continue }
+        if first>=e.a { continue }
+        let a = d.actors[first]
+        let b = d.actors[e.a-1]
+        if left>=a.x-a.w/2.0-d.box_pad-e.grow && right<=b.x+b.w/2.0+d.box_pad+e.grow { return a.ink.clone() }
+    }
+    ""
 }
