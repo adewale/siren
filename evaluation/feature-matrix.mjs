@@ -52,8 +52,20 @@ for(const [name,options] of Object.entries({
   report.probes[name]={options,effective,changedExact,exact,families};
   console.log(name,effective?changedExact+'/'+effective+' on effective cases':'no reference change',exact+'/'+docs.length,'overall');
 }
+// Protect individual cases. Equal counts cannot hide a new regression
+// offset by an improvement elsewhere. Keep the raw verdict separate.
 report.differences=failures.length;
+report.differenceHash=hash(JSON.stringify(failures));
 report.status=failures.length?'different':'matched';
 writeFileSync('dist/feature-matrix.json',JSON.stringify(report,null,2)+'\n');
 writeFileSync('dist/option-differences.json',JSON.stringify(failures,null,2)+'\n');
+if(process.argv.includes('--check-report')){
+  const baseline=JSON.parse(readFileSync('docs/data/feature-matrix.json'));
+  // Compare behavior across different builds. Revisions and executable
+  // digests identify a run, but can change without changing its results.
+  for(const key of ['reference','corpus','documents','probes','differences','differenceHash','status']){
+    assert.deepEqual(report[key],baseline[key],key+' changed. Review dist/option-differences.json');
+  }
+  console.log('Option report reproduced. Strict feature verdict:',report.status,failures.length,'differences');
+}
 if(process.argv.includes('--strict') && failures.length)process.exitCode=1;

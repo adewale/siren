@@ -20,7 +20,7 @@ The [broader option audit](../evaluation/feature-matrix.mjs) checks nine setting
 | `config.pie.textPosition: 0.25` | 1 / 1 | 519 |
 | Monospace for files, members, messages and attributes | 81 / 82 | 520 |
 
-All 4,698 comparisons rendered. [1,117 differed](data/feature-matrix.json) in SVG or dimensions. Those include known fixes. This separate audit has no exclusion list. Use `node evaluation/feature-matrix.mjs --strict` to fail on any difference. `dist/option-differences.json` lists the individual cases. The fixed 21-case options suite retains historical no-op cases such as a prefix on a chart without IDs. It cannot establish family-wide support.
+All 4,698 comparisons rendered. [1,117 differed](data/feature-matrix.json) in SVG or dimensions. Those include known fixes. This audit has no exclusion list. The development check reproduces the published option counts and a digest of every differing ID, setting, field list and pair of SVG hashes. Inspect any change before updating the report, including improvements. Use `node evaluation/feature-matrix.mjs --strict` to fail on any difference. `dist/option-differences.json` lists the individual cases. The fixed 21-case options suite retains historical no-op cases such as a prefix on a chart without IDs. It cannot establish family-wide support.
 
 Sizing now follows the host in flowcharts, Gantt, Sankey and pie diagrams, up from 2 exact examples at 20px in the initial sweep. Other families still use fixed metrics in places. Width-dependent retries and [model editing](USAGE.md#interactive-diagrams) remain partial. A public parser match says little about a later mutation. Test edits by rendering the changed model and then restoring it. For example, an edit to a flowchart edge caption can be ignored.
 
@@ -95,7 +95,7 @@ The strict run uses at least 12,000 generated edits with the fixed seed 424242. 
 | `node tools/models.mjs` | Run only the bounded models and negative controls. |
 | `blood test --engine native --seeds 64` | Repeat native properties with more seeds. |
 | `npm run unit` | Run host and Blood tests, the native build, generated properties and model checks. |
-| `npm run verify:fixes` | Run a fresh regression comparison and require all [reviewed layout fingerprints](../tests/issue-layouts.json) to match. |
+| `npm run verify:fixes` | Run a fresh comparison, check the [reviewed layout fingerprints](../tests/issue-layouts.json), reproduce the headless measurement control and verify the option report. |
 | `npm run regression` | Check native snapshots and produce a diagnostic comparison. This mode can exit successfully with reported differences. |
 | `npm run corpus` | Require exact native output on the documentation corpus after building. |
 

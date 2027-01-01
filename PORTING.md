@@ -74,6 +74,6 @@ TZ=UTC node evaluation/feature-matrix.mjs
 node evaluation/readme.mjs
 ```
 
-Inspect `dist/compatibility.json` and the per-case files under its run directory. Use `npm run verify` for strict identity. Compare [options](docs/verification.md) and real user workflows separately. Recheck the pictures with the target fonts. On an upstream update, [replay both pins](docs/USAGE.md#track-pele) and retire workarounds when their reproductions stop failing.
+Inspect `dist/compatibility.json` and the per-case files under its run directory. The development check also reproduces the option report, including its known differences. Use `node evaluation/feature-matrix.mjs --strict` to reject any feature difference. Use `npm run verify` for strict identity. Compare [options](docs/verification.md) and real user workflows separately. Recheck the pictures with the target fonts. On an upstream update, [replay both pins](docs/USAGE.md#track-pele) and retire workarounds when their reproductions stop failing.
 
 Benchmark equivalent public calls with the same errors, input order, warm-up, output validation and timing boundary. Alternate engine order and isolate processes. Record cold startup, warm batches, compressed bytes, heap and process memory separately. Our [shared-process and isolated Node comparisons](docs/BENCHMARKS.md) reversed the apparent winner. Publish both results, the tested revision, the remaining gaps and the exact commands.
