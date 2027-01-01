@@ -26,6 +26,14 @@ export function load(path){
   return JSON.parse(path.endsWith('.gz')?gunzipSync(file):file);
 }
 
+// The diagnostic collector can evaluate an unpublished build. For a
+// published comparison require the identity from the separate timing run.
+export function published(data,project,archive){
+  assert.deepEqual([data.candidate,data.siren,data.module,data.archive,data.baseline],
+    [true,project.operand.revision,project.operand.sha256,archive,project.timeSha256]);
+  return summarize(data);
+}
+
 export function summarize(data){
   assert.equal(data.diagnostic,true);
   if(data.candidate){

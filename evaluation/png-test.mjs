@@ -1,14 +1,16 @@
 // Small negative controls for the saved stage report. No browser or network.
 import assert from 'node:assert/strict';
-import {load,summarize} from './png-report.mjs';
+import {load,summarize,published} from './png-report.mjs';
 
 const data=load(process.argv[2]??'docs/data/png-profile.json.gz');
-const check=summarize(data);
+const read=name=>load('docs/data/performance/four/'+name+'.json');
+const verify=data.candidate?sample=>published(sample,read('trident-ports').projects['adewale/siren'],read('access').tarball):summarize;
+const check=verify(data);
 assert.deepEqual([check.attempts,check.completed,check.failed],[1342,1306,36]);
 assert.deepEqual([check.pngBytes,check.pixels],[30837653,207435485]);
 assert.deepEqual(Object.values(check.encounters).map(g=>g.count),[627,650,29]);
 assert.equal(check.digest,'511d16d8e781c26e8551880c21206b796a1ae59bbcf9735e18902f6821ae1ff1');
-assert.equal(data.rounds.length,10);
+assert.equal(data.rounds.length,data.candidate?4:10);
 for(const [reason,change] of [
   ['missing call',r=>r.rounds[1].times.pop()],
   ['wrong arm',r=>r.rounds[2].mode='profile'],
@@ -25,6 +27,6 @@ for(const [reason,change] of [
 ]){
   const changed=structuredClone(data);
   change(changed);
-  assert.throws(()=>summarize(changed),assert.AssertionError,reason);
+  assert.throws(()=>verify(changed),assert.AssertionError,reason);
 }
-console.log('10 full PNG deck passes and 12 report controls verified.');
+console.log(data.rounds.length,'full PNG deck passes and 12 report controls verified.');
