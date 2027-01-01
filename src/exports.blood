@@ -4,7 +4,7 @@ namespace siren
 // required byte count without partially writing into the output buffer.
 priv fn transfer(value: str, mut out: [u8]) -> i32 {
     if value.len() <= out.len() {
-        for i in 0..value.len() { out[i] = value.byte(i) }
+        let copied=std.slice.copy_bytes(mut out,value)
     }
     value.len().to_i32()
 }
@@ -32,8 +32,8 @@ pub fn render_at_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_width:f
             let head="${value.detected.kind}\t${value.detected.mermaid_type}\n"
             let size=head.len()+value.drawing.len()
             if size<=out.len() {
-                for i in 0..head.len() {out[i]=head.byte(i)}
-                for i in 0..value.drawing.len() {out[head.len()+i]=value.drawing.byte(i)}
+                let offset=std.slice.copy_bytes(mut out,head)
+                let copied=std.slice.copy_bytes(mut out[offset..],value.drawing)
             }
             size.to_i32()
         }
