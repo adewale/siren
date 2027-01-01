@@ -2,7 +2,7 @@
 
 Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. The DOM and zoom bindings are generated from Pele’s MIT host adapters. The finished module has no package dependency on Pele.
 
-**Development preview.** All 33 families produce SVG on the pinned documentation examples. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, plugin registration, custom fonts or arbitrary link schemes. Do not assume drop-in compatibility.
+**Development preview.** All 522 documentation examples across 33 families match the pinned Pele SVGs byte for byte. Broader suites still find differences. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, plugin registration, custom fonts or arbitrary link schemes. Do not assume drop-in compatibility.
 
 [Measured results and visual review](docs/COMPARISON.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
 

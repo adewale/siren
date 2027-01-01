@@ -20,7 +20,7 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | REPORT | MEASURE,TRIDENT | done | Publish comparison data, a visual review, known differences and a release recommendation. | docs/COMPARISON.md |
 | GATE | REPORT | done | Reproduce the false pass, require independent comparison and enforce a one-way baseline. | tests/contract.test.mjs |
 | EXPAND | GATE | done | Pin the Trident and Mermaid 13 sources. Compare generated edits, options, rejection details and the exports of both packages. | tests/compatibility.mjs |
-| SVG | EXPAND | active | Resolve documented renderer differences and protect each improvement. | COMPATIBILITY.md |
+| SVG | EXPAND | done | Resolve documented renderer differences and protect each improvement. | COMPATIBILITY.md |
 | BEHAVIOR | EXPAND | active | Match external diagrams, generated edits, errors, options and public API behavior. | tests/differential.mjs |
 | PARITY | SVG,BEHAVIOR | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
 

@@ -11,12 +11,12 @@ A successful render can still omit labels, relationships or styling. This corpus
 | agentflow | 12 | 12 | 12 | 12 | 12 |
 | architecture | 6 | 6 | 6 | 6 | 6 |
 | block | 30 | 30 | 30 | 30 | 30 |
-| c4 | 6 | 6 | 6 | 0 | 0 |
-| class | 38 | 38 | 38 | 35 | 35 |
+| c4 | 6 | 6 | 6 | 6 | 6 |
+| class | 38 | 38 | 38 | 38 | 38 |
 | cynefin | 3 | 3 | 3 | 3 | 3 |
-| er | 25 | 25 | 25 | 22 | 22 |
+| er | 25 | 25 | 25 | 25 | 25 |
 | eventmodeling | 12 | 12 | 12 | 12 | 12 |
-| flowchart | 114 | 114 | 114 | 106 | 106 |
+| flowchart | 114 | 114 | 114 | 114 | 114 |
 | gantt | 11 | 11 | 11 | 11 | 11 |
 | gitGraph | 35 | 35 | 35 | 35 | 35 |
 | info | 2 | 2 | 2 | 2 | 2 |
@@ -28,7 +28,7 @@ A successful render can still omit labels, relationships or styling. This corpus
 | pie | 2 | 2 | 2 | 2 | 2 |
 | quadrantChart | 3 | 3 | 3 | 3 | 3 |
 | radar | 3 | 3 | 3 | 3 | 3 |
-| railroad | 14 | 14 | 14 | 0 | 0 |
+| railroad | 14 | 14 | 14 | 14 | 14 |
 | requirement | 9 | 9 | 9 | 9 | 9 |
 | sankey | 8 | 8 | 8 | 8 | 8 |
 | sequence | 38 | 38 | 38 | 38 | 38 |
@@ -37,8 +37,8 @@ A successful render can still omit labels, relationships or styling. This corpus
 | timeline | 14 | 14 | 14 | 14 | 14 |
 | treemap | 8 | 8 | 8 | 8 | 8 |
 | treeView | 13 | 13 | 13 | 13 | 13 |
-| usecase | 24 | 24 | 24 | 19 | 19 |
+| usecase | 24 | 24 | 24 | 24 | 24 |
 | venn | 8 | 8 | 8 | 8 | 8 |
 | wardley | 19 | 19 | 19 | 19 | 19 |
 | xychart | 8 | 8 | 8 | 8 | 8 |
-| **Total** | **522** | **522** | **522** | **483** | **483** |
+| **Total** | **522** | **522** | **522** | **522** | **522** |
