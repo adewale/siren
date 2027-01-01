@@ -30,6 +30,6 @@ Two practices translate well. [Request-local maps](https://github.com/adewale/ag
 
 ## What the follow-up measured
 
-In the [new Trident campaign](TRIDENT.md#davebench) Siren took 799.2 ms against Ondine’s 402.2 ms. The [browser controls](BENCHMARKS.md#why-ondine-still-wins-in-the-browser) found 634 preview hits. Rendering every occurrence took 907.2 ms versus 739.2 ms with reuse. That separate test preserved the entire public result for each input. The improvement did not carry over to a pass over unique sources. Even the lower-level renderer trailed Ondine.
+In the [earlier Trident campaign](https://github.com/adewale/siren/blob/b00c499/docs/TRIDENT.md#davebench) Siren took 799.2 ms against Ondine’s 402.2 ms. The [browser controls](BENCHMARKS.md#why-ondine-still-wins-in-the-browser) found 634 preview hits. Rendering every occurrence took 907.2 ms versus 739.2 ms with reuse. That separate test preserved the entire public result for each input. The improvement did not carry over to a pass over unique sources. Even the lower-level renderer trailed Ondine.
 
 The lesson from Basalt that held up best was to measure which work disappeared. Width requests nearly halved, but both runs did the same 3,716 Canvas measurements. A second cache of measured widths would have little opportunity on that workload. The [native study](BENCHMARKS.md#native-rendering-costs) separately measured a 6.8% paired reduction in CPU per diagram on 522 mixed documents after reducing copies. The 25.6% improvement on synthetic chains alone would have given a misleading estimate.

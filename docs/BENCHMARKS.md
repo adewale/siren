@@ -65,6 +65,16 @@ The wider panel has thirteen builds. Each appears once in each position across t
 | pele-rs (Hexuria) | Rust | 57.3 | 56.8 | 56.9 | 6.0 |
 <!-- /wide -->
 
+## Why Ondine still wins in the browser
+
+Ondine sends source through one compiled Rust path and reuses an arena. Siren also runs a public JavaScript grammar on most new inputs to preserve Pele's model and diagnostic behavior. The [grammar experiment](HOST-TRIALS.md#grammar-authority) found that bypassing it changed 2,853 diagnostics and accepted two invalid diagrams. The [earlier isolated controls](https://github.com/adewale/siren/blob/b00c499/docs/BENCHMARKS.md#why-ondine-still-wins-in-the-browser) also put the raw Blood factory behind Ondine, so dropping JS validation alone would not have closed that measured gap.
+
+In the current HTTP samples Ondine loaded fewer bytes, reached the second frame sooner and completed the first distinct-source batch in 87.7 ms against 191.4 ms for portable Siren. Reusing previews cuts calls to Blood when inputs repeat. That cannot explain performance on unique inputs. These measurements do not isolate language, compiler, allocator or code generation as a single cause.
+
+## Native rendering costs
+
+The [paired layout experiment](data/performance/paired-layout.json) measured byte-equivalent work. On the documentation batch the median ratio was 1.004, with a bootstrap interval of 0.933 to 1.031. Even the comparison with the same executable ranged from 0.923 to 1.097. Count allocations and try workloads that specifically exercise changed algorithms before attributing small timing effects to a patch. [Command storage trials](LAYOUT-TRIALS.md) found lower peak retention with bounded scratch than with a scene-wide arena, while repeated unusually long paths favored the arena on allocation count.
+
 ## First result and memory
 
 [The memory experiment](data/performance/churn.json) generated 6,400 distinct diagrams in four batches and forced collection between samples. The last two heap samples differed by 200 bytes. Intentionally retaining 1,600 drawings added 3,688,464 bytes of heap. The test does not exclude smaller leaks or characterize browser memory.
