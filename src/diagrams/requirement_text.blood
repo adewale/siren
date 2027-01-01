@@ -32,7 +32,13 @@ priv fn rel_runs(line: str,markup: bool,bold: bool) -> Vec<RelRun> {
 
 priv fn rel_text(raw: str,size: f64,bold: bool,markup: bool,room: f64) -> RelText {
     let result = RelText { size }
-    let wrapped = card_lines(raw,size,bold,room)
+    let room_for_text = room
+    if markup && !raw.contains("\n") {
+        let run_width: f64 = 0.0
+        for run in rel_runs(raw,true,bold) { run_width += measure(run.text,size,run.bold) }
+        if run_width <= room { room_for_text = std.f64.max(room,measure(raw,size,bold)) }
+    }
+    let wrapped = card_lines(raw,size,bold,room_for_text)
     for line in wrapped.lines {
         let runs = rel_runs(line,markup,bold)
         let width: f64 = 0.0

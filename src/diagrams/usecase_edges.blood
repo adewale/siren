@@ -1,0 +1,85 @@
+namespace siren
+
+priv fn uc_anchor(l: RelLayout,v: UcView,i: u64,via: u64,d: f64,lead: bool) -> (f64,f64) {
+    let side = l.side
+    let depth = if side { v.w } else { v.h }
+    let span = if side { v.h } else { v.w }
+    let actor = v.kind == "use-actor"
+    let usable = if actor { if side { 30.0 } else { 24.0 } } else if v.kind == "oval" { span*0.6 } else { span-16.0 }
+    let delta = rel_port(l,i,via,lead,14.0,usable)
+    let along = if side { v.x } else { v.y }
+    let cross = if side { v.y } else { v.x }
+    let reach = depth/2.0
+    if actor {
+        if side { reach = 23.0; cross += (60.0-v.h)/2.0 } else { reach += 2.0 }
+    } else if v.kind == "oval" {
+        let ratio = delta/(span/2.0)
+        reach *= std.f64.max(0.0,1.0-ratio*ratio).sqrt()
+    }
+    (along+d*reach,cross+delta)
+}
+
+priv fn uc_triangle(side: bool,x: f64,y: f64,d: f64,color: str) -> str {
+    let off = if side { d*6.0 } else { -d*6.0 }
+    let base = x-d*12.0
+    let path = "M${flow_point(side,x,y)}L${flow_point(side,base,y+off)}L${flow_point(side,base,y-off)}Z"
+    "<path class=\"pele-marker\" d=\"$path\" fill=\"var(--_bg)\" stroke=\"$color\" stroke-linejoin=\"round\"/>"
+}
+
+priv fn uc_edge(l: RelLayout,i: u64,views: Vec<UcView>,groups: Vec<UcBoundary>,link: FlowLink,id: str,ink: RelInk,speed: str,mut labels: str) -> str {
+    let arc = l.arcs[i]
+    let a = views[arc.a]
+    let b = views[arc.b]
+    let side = l.side
+    let d: f64 = if l.v[arc.a].along <= l.v[arc.b].along { 1.0 } else { -1.0 }
+    let lead = l.v[arc.a].rank < l.v[arc.b].rank
+    let first = if arc.via.is_empty() { arc.b } else { arc.via[0] }
+    let last = if arc.via.is_empty() { arc.a } else { arc.via[arc.via.len()-1] }
+    let (sx,sy) = uc_anchor(l,a,arc.a,first,d,lead)
+    let (ex,ey) = uc_anchor(l,b,arc.b,last,-d,!lead)
+    let kind = if link.style == "note" { "note" } else if link.tip == "triangle" { "generalization" } else if link.tip == "open" {
+        if link.label == "«include»" { "include" } else { "extend" }
+    } else { "association" }
+    let tail = if link.reverse { "point" } else { link.tail.clone() }
+    let tip = if link.arrow || link.tip == "open" { "point" } else { link.tip.clone() }
+    let begin_trim = flow_trim(tail)
+    let end_trim = if tip == "triangle" { 12.0 } else { flow_trim(tip) }
+    let start = sx+begin_trim*d
+    let end = ex-end_trim*d
+    let path = "M${flow_point(side,start,sy)}"
+    let finish = end
+    let from = sy
+    if arc.label.width > 0.0 && !arc.via.is_empty() {
+        let mid = l.v[arc.via[arc.via.len()/2]]
+        let label_x = mid.along
+        let label_y = mid.cross
+        let entry = label_x-d*mid.depth/2.0
+        if (from-label_y).abs() >= 0.01 {
+            path.push(rel_curve(side,start,from,entry,label_y))
+            from = label_y
+            start = entry
+        }
+        if (ey-label_y).abs() >= 0.01 {
+            start = label_x+d*mid.depth/2.0
+            path.push("L${flow_point(side,start,label_y)}")
+        }
+        let attrs = if link.tip == "open" { " fill=\"var(--_m)\"" } else { "" }
+        labels.push(rel_label(id,arc.label,if side { label_x } else { label_y },if side { label_y } else { label_x },attrs))
+    }
+    if (from-ey).abs() >= 0.01 {
+        if a.group != b.group && b.group < groups.len() {
+            let g = groups[b.group]
+            finish = if side { if d > 0.0 { g.left } else { g.right } } else if d > 0.0 { g.top } else { g.bottom }
+        } else if end_trim > 0.0 { finish -= d*std.f64.min(6.0,(end-start).abs()/4.0) }
+        path.push(rel_curve(side,start,from,finish,ey))
+    }
+    if (from-ey).abs() < 0.01 || (finish-end).abs() > 0.01 { path.push("L${flow_point(side,end,ey)}") }
+    let dash = if !speed.is_empty() { " stroke-dasharray=\"9 5\"" } else if link.style == "note" { " stroke-dasharray=\"2 3\"" } else if link.style == "dotted" { " stroke-dasharray=\"5 4\"" } else { "" }
+    let animation = if speed.is_empty() { "" } else { " edge-animation-$speed" }
+    let out = "<g class=\"pele-edge pele-$kind${ink.cls}$animation\" data-id=\"$id\"${ink.line}><path d=\"$path\"$dash/>"
+    out.push(flow_arrow(tail,side,sx,sy,-d).replace("var(--_l)",ink.stroke))
+    if tip == "triangle" { out.push(uc_triangle(side,ex,ey,d,ink.stroke)) }
+    else { out.push(flow_arrow(tip,side,ex,ey,d).replace("var(--_l)",ink.stroke)) }
+    out.push("</g>")
+    move out
+}

@@ -33,7 +33,7 @@ priv fn req_declaration(mut g: FlowGraph, line: str) -> Option<u64> {
     if pos >= line.len()-1 { return .None }
     let kind = line[..pos].clone()
     let name = flow_label(line[pos+1..line.len()-1])
-    if name.is_empty() || g.ids.contains(name) { return .None }
+    if name.is_empty() { return .None }
     let title = match std.text.ascii_lower_str(kind) {
         "requirement" => "Requirement", "element" => "Element",
         "functionalrequirement" => "Functional Requirement",
@@ -60,13 +60,15 @@ priv fn req_relation(mut g: FlowGraph, line: str) -> bool {
     let end = line.find_from(if reverse { " - " } else { " -> " },after) ?? line.len()
     if end == line.len() { return false }
     let offset = end + if reverse { 3u64 } else { 4u64 }
-    let .Some(a) = g.ids.lookup(flow_label(line[..start])) else { return false }
-    let .Some(b) = g.ids.lookup(flow_label(line[offset..])) else { return false }
     let kind = std.text.ascii_lower_str(line[after..end].trim())
     match kind {
         "satisfies" | "contains" | "verifies" | "derives" | "refines" | "traces" | "copies" => {},
         _ => return false
     }
+    // Missing endpoints are retained as unresolved relations by Pele;
+    // they have no drawn edge. Validate the relationship type first.
+    let .Some(a) = g.ids.lookup(flow_label(line[..start])) else { return true }
+    let .Some(b) = g.ids.lookup(flow_label(line[offset..])) else { return true }
     let link = if kind == "contains" {
         FlowLink { label: "«$kind»", tail: "circle" }
     } else {
@@ -87,9 +89,20 @@ pub fn render_requirement_source(input: Source) -> str {
     let open = false
     let current = 0u64
     let links = Vec.new<str>()
+    let joined = ""
+    let quoted = false
     for raw in source.lines() {
-        let row = raw.trim()
-        if row.is_empty() || row.starts_with("%%") { continue }
+        let piece = raw.trim()
+        if !quoted && (piece.is_empty() || piece.starts_with("#") || piece.starts_with("%")) { continue }
+        if !joined.is_empty() { joined.push("\n") }
+        joined.push(piece)
+        for c in piece.chars() { if c == 34 { quoted = !quoted } }
+        if quoted { continue }
+        let row = joined.clone()
+        joined = ""
+        if row.contains("{ #") || row.contains("} #") || row.starts_with("risk:") || row.starts_with("verifymethod:") {
+            row = row[..(row.find(" #") ?? row.len())].trim()
+        }
         if !started {
             if std.text.ascii_lower_str(row) != "requirementdiagram" { return "" }
             started = true
@@ -118,15 +131,20 @@ pub fn render_requirement_source(input: Source) -> str {
             }
             current = index
             open = true
+        } else if row.contains(":::") && !row.contains(" -> ") && !row.contains(" <- ") {
+            let at = row.find(":::") ?? row.len()
+            rel_declare(mut styles,"class ${row[..at]} ${row[at+3..]}")
         } else { links.push(move line) }
     }
-    if open || g.nodes.is_empty() { return "" }
+    if quoted || open || g.nodes.is_empty() { return "" }
     // Graph order is requirements first, then elements, irrespective of input order.
     let nodes = Vec.new<FlowNode>()
+    let seen = Set.new<str>()
     for element in [false,true] {
+        let unique = Set.new<str>()
         for node in g.nodes {
-            if (node.annotation == "«Element»") == element {
-                g.ids.insert(node.id.clone(),nodes.len())
+            if (node.annotation == "«Element»") == element && unique.insert(node.id.clone()) {
+                if seen.insert(node.id.clone()) { g.ids.insert(node.id.clone(),nodes.len()) }
                 nodes.push(node.clone())
             }
         }
@@ -143,7 +161,7 @@ test "requirement links resolve forward references and equivalent reverse arrows
     let result = render_requirement("requirementDiagram\n$declarations\ne - satisfies -> r")
     assert result.contains("&lt;safe&gt;")
     assert result == render_requirement("requirementDiagram\nr <- satisfies - e\n$declarations")
-    assert render_requirement("requirementDiagram\n$declarations\nx - satisfies -> r").is_empty()
+    assert render_requirement("requirementDiagram\n$declarations\nx - satisfies -> r") == render_requirement("requirementDiagram\n$declarations")
     assert render_requirement("requirementDiagram\n${declarations.replace("high","never")}").is_empty()
 }
 

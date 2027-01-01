@@ -8,7 +8,8 @@ priv fn uc_vertex(mut g: FlowGraph, text: str) -> Option<u64> {
         let id = flow_identifier(name,mut pos)
         if id.is_empty() || pos != name.len() { return .None }
     }
-    let id = flow_label(name)
+    let label = flow_label(name)
+    let id = label.replace(" ","_")
     if g.ids.lookup(id) is .Some(index) {
         flow_include(mut g,index)
         return .Some(index)
@@ -16,7 +17,7 @@ priv fn uc_vertex(mut g: FlowGraph, text: str) -> Option<u64> {
     let index = g.nodes.len()
     if id.is_empty() || index >= 2048 { return .None }
     g.ids.insert(id.clone(),index)
-    g.nodes.push(FlowNode { id: id.clone(), label: id, shape: "oval" })
+    g.nodes.push(FlowNode { id, label, shape: "oval" })
     flow_include(mut g,index)
     .Some(index)
 }
@@ -36,23 +37,35 @@ priv fn uc_decl(mut g: FlowGraph, line: str) -> bool {
             if !raw.ends_with("]") { return false }
             if !actor { g.nodes[index].shape = "rect" }
         } else if !raw.ends_with(")") { return false }
-        g.nodes[index].label = flow_label(raw[left+1..raw.len()-1]).replace("`","").replace("#40;","(").replace("#41;",")")
+        g.nodes[index].label = flow_label(raw[left+1..raw.len()-1]).replace("#40;","(").replace("#41;",")")
+    }
+    if meta < content.len() && meta+2 < content.len() {
+        let close = content.find_from("}",meta+2) ?? content.len()
+        if close == content.len() { return false }
+        g.nodes[index].methods.push(content[meta+2..close].trim())
     }
     if tag < content.len() {
         if !content.ends_with(">>") || tag + 4 > content.len() { return false }
-        g.nodes[index].label.push("\n«${content[tag+2..content.len()-2]}»")
+        g.nodes[index].annotation = "«${content[tag+2..content.len()-2]}»"
     }
     true
 }
 
 priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
     let sep = line.find(" ") ?? line.len()
+    if line.byte(0) == 34 {
+        let j = 1u64
+        while j < line.len() && line.byte(j) != 34 { j += 1 }
+        if j == line.len() { return false }
+        sep = j+1
+    }
     let dash = schema_dash(line)
     let pos = std.num.min(sep,dash)
     let .Some(a) = uc_vertex(mut g,line[..pos]) else { return false }
     let rest = line[pos..].trim()
     let edge_id = rest.find("@") ?? rest.len()
-    if edge_id < schema_dash(rest) { rest = rest[edge_id+1..].trim() }
+    let name = ""
+    if edge_id < schema_dash(rest) { name = rest[..edge_id].trim(); rest = rest[edge_id+1..].trim() }
     let link = FlowLink {}
     let target = ""
     if rest.starts_with("..>") {
@@ -79,29 +92,55 @@ priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
         target = rest[2..].trim()
     } else {
         let cursor = 0u64
-        let .Some(parsed) = flow_link(rest,mut cursor) else { return false }
+        let flat = rest.replace("\n"," ")
+        let .Some(parsed) = flow_link(flat,mut cursor) else { return false }
         link = move parsed
+        if rest.contains("\n") {
+            let close = rest.find_from("--",2) ?? rest.len()
+            if close < cursor { link.label = flow_label(rest[2..close]) }
+        }
         target = rest[cursor..].trim()
+    }
+    if !target.starts_with("\"") && (target.contains("(") || target.contains("[")) {
+        if !uc_decl(mut g,target) { return false }
+        let j = 0u64
+        target = flow_identifier(target,mut j)
     }
     let .Some(b) = uc_vertex(mut g,target) else { return false }
     if g.edges.len() >= 5000 { return false }
+    link.id = name
+    if rest.contains("--->") { link.to_text = "long" }
     g.edges.push(FlowEdge { a, b, link })
     true
 }
 
-priv fn uc_note(mut g: FlowGraph, line: str) -> bool {
+priv fn uc_note(mut g: FlowGraph, line: str, number: u64) -> bool {
     let start = line.find("\"") ?? line.len()
-    if start <= 9 || start == line.len() || !line.ends_with("\"") { return false }
+    if start == line.len() {
+        let i = 9u64
+        while i < line.len() && line.byte(i) != 96 { i += 1 }
+        if i == line.len() || line.byte(line.len()-1) != 96 { return false }
+        start = i
+    } else if !line.ends_with("\"") { return false }
+    if start <= 9 { return false }
     let .Some(target) = uc_vertex(mut g,line[9..start]) else { return false }
     let n = g.nodes.len()
     if n >= 2048 || g.edges.len() >= 5000 { return false }
-    let label = flow_label(line[start..]).replace("`","")
-    g.nodes.push(FlowNode { id: "@note$n", label, shape: "rect" })
-    g.edges.push(FlowEdge { a: n, b: target, link: FlowLink { style: "dotted" } })
+    let label = flow_label(line[start..])
+    g.nodes.push(FlowNode { id: "note-$number", label, shape: "note" })
+    g.edges.push(FlowEdge { a: n, b: target, link: FlowLink { style: "note", id: "note-$number-edge" } })
     true
 }
 
-pub fn render_usecase(source: str) -> str {
+pub fn render_usecase(text: str) -> str { render_usecase_source(preprocess(text)) }
+
+pub fn render_usecase_source(input: Source) -> str {
+    let source = input.text
+    let styles = BlockStyles {}
+    let groups = Vec.new<UcBoundary>()
+    let notes = 0u64
+    let animation = Map.new<str,str>()
+    let json_key = ""
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: true, reverse: false }
     let started = false
     let description = false
@@ -119,13 +158,18 @@ pub fn render_usecase(source: str) -> str {
         }
         if description { if raw == "}" { description = false }; continue }
         if raw.starts_with("accDescr {") { description = !raw.ends_with("}"); continue }
-        if raw.starts_with("accTitle:") || raw.starts_with("accDescr:") || raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("class ") { continue }
+        if raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
+        if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("class ") {
+            rel_declare(mut styles,raw)
+            continue
+        }
         if !json.is_empty() || raw.starts_with("json ") {
             if json.is_empty() {
                 let pos = raw.find("@{") ?? raw.len()
                 if pos <= 5 || pos == raw.len() { return "" }
                 let .Some(v) = uc_vertex(mut g,raw[5..pos]) else { return "" }
                 data = v
+                json_key = g.nodes[v].id.clone()
                 g.nodes[data].shape = "entity"
                 json = state_strip_classes(raw[pos+1..])
             } else {
@@ -135,7 +179,8 @@ pub fn render_usecase(source: str) -> str {
             if json.ends_with("}") {
                 let result = try std.json.decode<std.json.Value>(json)
                 if result.is_err() { continue }
-                for field in json.lines() { g.nodes[data].fields.push(field.trim()) }
+                if !uc_json(json,mut g.nodes[data]) { return "" }
+                uc_class(mut styles,raw,json_key)
                 json = ""
             }
             continue
@@ -145,6 +190,7 @@ pub fn render_usecase(source: str) -> str {
         for c in raw.chars() { if c == 34 { quoted = !quoted } }
         if quoted { continue }
         let line = state_strip_classes(pending)
+        let decorated = pending.clone()
         pending = ""
         if line == "end" {
             if g.active.is_empty() { return "" }
@@ -160,15 +206,36 @@ pub fn render_usecase(source: str) -> str {
             let title = line[15..meta].trim()
             let bracket = title.find("[") ?? title.len()
             if bracket < title.len() && title.ends_with("]") { title = title[bracket+1..title.len()-1].clone() }
+            let id = flow_label(line[15..meta].trim())
+            if bracket < id.len() && id.is_char_boundary(bracket) { id = id[..bracket].trim() }
+            id = id.replace(" ","_")
+            let package = line.contains("package")
+            uc_class(mut styles,decorated,id)
+            groups.push(UcBoundary { id,package })
             if !flow_begin_group(mut g,flow_label(title)) { return "" }
         } else if line.starts_with("note for ") {
-            if !uc_note(mut g,line) { return "" }
+            if !uc_note(mut g,line,notes) { return "" }
+            notes += 1
         } else if schema_dash(line) < line.len() {
             if !uc_relation(mut g,line) { return "" }
-        } else if !uc_decl(mut g,line) { return "" }
+        } else {
+            let text = if line.starts_with("actor ") { line[6..].trim() } else { line.clone() }
+            let pos = 0u64
+            let key = flow_identifier(text,mut pos)
+            uc_class(mut styles,decorated,key)
+            if flow_at(text,pos,"@{") {
+                for group in mut groups { if group.id == key && text.contains("package") { group.package = true } }
+                if text.contains("animation: fast") { animation.insert(key.clone(),"fast") }
+                if text.contains("animation: slow") { animation.insert(key.clone(),"slow") }
+            }
+            if !uc_decl(mut g,line) { return "" }
+        }
     }
-    if quoted || description || !json.is_empty() || !g.active.is_empty() || g.nodes.is_empty() { return "" }
-    flow_document(mut g,"usecase")
+    if quoted || description || !json.is_empty() || !g.active.is_empty() || !started { return "" }
+    if g.nodes.is_empty() { return svg("usecase",16,16,"<g class=\"pele-nodes\"></g>") }
+    g.title = input.title.clone()
+    let opts = chart_options(input.front,"usecase")
+    uc_draw(mut g,mut groups,styles,animation,opts)
 }
 
 test "use cases preserve actor aliases and include dependencies" (seed: u64, mut tape: std.Tape) {
@@ -181,5 +248,29 @@ test "use cases preserve actor aliases and include dependencies" (seed: u64, mut
     let result = render_usecase("${input}end")
     assert result.contains("A &lt;user&gt;")
     assert result.split("«include»").len() == count+1
-    assert result.split("class=\"edge\"").len() == count*2+1
+    assert result.split("class=\"pele-edge ").len() == count*2+1
+}
+
+test "use cases attach named edges and retain aliases on styled boundaries" (seed: u64, mut tape: std.Tape) {
+    let dirs = ["LR","RL","TB","BT"]
+    let dir = dirs[tape.pick(4)]
+    let suffix = tape.pick(500)
+    let src = "usecase-beta\ndirection $dir\nactor A(\"A & B\")\nsystemBoundary Shop[\"Order system\"]\nOrder(\"Submit order\")\nend\nA r$suffix@-- \"checkout\" --> Order\nstyle r$suffix stroke:#867,stroke-width:3px"
+    let out = render_usecase(src)
+    assert out.contains("A &amp; B")
+    assert out.contains("class=\"pele-actor-figure\"")
+    assert out.contains("data-id=\"Shop\"")
+    assert out.split("data-id=\"r$suffix\"").len() == 3
+    assert out.contains("fill=\"#867\"")
+    assert out.contains(">checkout</text>")
+    assert !out.contains("NaN")
+}
+
+test "use cases flatten nested JSON in source order and escape its keys" {
+    let src = "usecase-beta\njson State@{ \"2\":\"first\", \"1\":\"second\", \"<tag>\":[{\"name\":\"Alpha & Beta\"}] }\n"
+    let out = render_usecase(src)
+    assert out.contains("&lt;tag&gt;[0].name")
+    assert out.contains("Alpha &amp; Beta")
+    assert (out.find("first") ?? out.len()) < (out.find("second") ?? 0)
+    assert render_usecase("usecase-beta\njson State@{ \"key\": }").is_empty()
 }
