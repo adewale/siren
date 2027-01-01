@@ -20,6 +20,7 @@
     "build": "blood build siren.main -o siren",
     "wasm": "mkdir -p dist && blood build siren.wasi.main --target wasm32-wasip1 -o dist/siren.wasm && node tests/wasm.mjs",
     "test": "npm run verify:fixes",
+    "test:access": "node tests/package.mjs --bun",
     "corpus": "TZ=UTC node tests/corpus.mjs",
     "upstream": "bash tools/upstream.sh",
     "build:addon": "node tools/addon.mjs",
@@ -76,6 +77,7 @@
   ],
   "main": "./dist/index.js",
   "bin": {
+    "siren": "js/compile.mjs",
     "siren-compile": "js/compile.mjs"
   }
 }

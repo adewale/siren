@@ -1,0 +1,75 @@
+// Run through the installed bin links. Keep a fresh process per invocation so
+// the tests exercise argument parsing, stream separation and exit codes.
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+
+export function installedCli(cwd,run,bun,version,source,svg) {
+  const command=(args,input='',name='siren')=>{
+    const bin=join(cwd,'node_modules/.bin',name);
+    return bun?run('bun',['--bun',bin,...args],input):run(bin,args,input);
+  };
+  const json=(args,input)=>JSON.parse(command(['--json',...args],input));
+  const reject=(args,input,code,status=1)=>{
+    let diagnostic;
+    assert.throws(()=>json(args,input),error=>{
+      assert.equal(error.status,status);
+      assert.equal(error.stdout,'');
+      const result=JSON.parse(error.stderr);
+      assert.equal(result.ok,false);
+      diagnostic=result.error;
+      assert.equal(diagnostic.code,code);
+      assert.ok(diagnostic.message.length>0);
+      if(code!=='syntax')assert.ok(!diagnostic.line&&!diagnostic.column);
+      return true;
+    });
+    return diagnostic;
+  };
+  assert.match(command(['--help']),/Usage: siren .*file\.mmd/);
+  assert.equal(command(['-v']).trim(),version);
+  assert.equal(command([],source),svg);
+  assert.equal(command(['-'],source,'siren-compile'),svg);
+  assert.equal(command(['--check'],source),'');
+  const {ok,type,mermaidType,width,height,fits}=json(['--max-width','800'],source);
+  assert.ok(ok&&type==='flowchart'&&width>0&&height>0&&typeof fits==='boolean');
+  assert.equal(json([],source).svg,svg);
+  writeFileSync(join(cwd,'example.mmd'),source);
+  assert.equal(command(['example.mmd']),svg);
+  assert.deepEqual(json(['--check','--max-width','800','example.mmd']),
+    {ok,type,mermaidType,width,height,fits});
+  const output=join(cwd,'diagram.svg');
+  const written=json(['example.mmd','-o','diagram.svg']);
+  assert.equal(written.output,'diagram.svg');
+  assert.equal(written.ok,true);
+  assert.ok(!('svg' in written));
+  reject(['-o','diagram.svg'],'info','EEXIST');
+  assert.equal(readFileSync(output,'utf8'),svg);
+  reject(['example.mmd','-o','example.mmd'],'','EEXIST');
+  assert.equal(readFileSync(join(cwd,'example.mmd'),'utf8'),source);
+  const error=reject(['-o','bad.svg'],'graph LR\nA -->','syntax');
+  assert.equal(error.line,2);
+  assert.equal(error.column,6);
+  assert.match(error.snippet,/A -->/);
+  assert.equal(error.type,'flowchart');
+  reject(['--check','-o','bad.svg'],source,'usage',2);
+  assert.ok(!existsSync(join(cwd,'bad.svg')));
+  reject(['--unknown-option'],source,'usage',2);
+  reject(['--now','never'],source,'usage');
+  reject(['missing.mmd'],'','ENOENT');
+  reject([],Buffer.from([255]),'input');
+  reject([], 'info\n%%'+'x'.repeat(49994),'limit');
+  // A multibyte source at the exact UTF-16 boundary spans multiple reads.
+  const limit='info\n%%'+'地'.repeat(49993);
+  assert.equal(json(['--check'],limit).type,'info');
+  writeFileSync(join(cwd,'oversized.mmd'),limit+'地'.repeat(10));
+  reject(['oversized.mmd'],'','limit');
+  const clock=['--now','1768478400000','--no-responsive'];
+  const gantt='gantt\ndateFormat YYYY-MM-DD\nA :2026-01-01, 30d';
+  assert.equal(command(clock,gantt),command(clock,gantt,'siren-compile'));
+  assert.ok(!command(clock,gantt).includes('max-width:100%'));
+  writeFileSync(join(cwd,'--json'),source);
+  // Bun strips the first -- after the script name. Prefixing a path with
+  // ./ is portable. Also test the CLI's own option terminator.
+  assert.equal(command(['./--json']),svg);
+  assert.equal(command(bun?['--','--','--json']:['--','--json']),svg);
+}

@@ -7,6 +7,7 @@ import {mkdtempDisposableSync,readFileSync,writeFileSync,statSync} from 'node:fs
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {chromium} from 'playwright-core';
+import {installedCli} from './package-cli.mjs';
 
 const read=file=>readFileSync(file,'utf8');
 const manifest=JSON.parse(read('package.json'));
@@ -125,8 +126,9 @@ async function browserEntry(root,pkg) {
 const temp=mkdtempDisposableSync(join(tmpdir(),'siren-consumer-'));
 try {
   const cwd=temp.path;
-  const run=(cmd,args,input='')=>execFileSync(cmd,args,{cwd,input,stdio:'pipe',encoding:'utf8',timeout:60000,
-    env:{...process.env,NODE_PATH:'',npm_config_cache:join(cwd,'.npm'),npm_config_offline:'true',npm_config_update_notifier:'false'}});
+  const runner=cwd=>(cmd,args,input='')=>execFileSync(cmd,args,{cwd,input,stdio:'pipe',encoding:'utf8',timeout:60000,
+    env:{...process.env,NODE_PATH:'',BUN_INSTALL_CACHE_DIR:join(cwd,'.bun-cache'),npm_config_cache:join(cwd,'.npm'),npm_config_offline:'true',npm_config_update_notifier:'false'}});
+  const run=runner(cwd);
   writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}');
   const [archive]=JSON.parse(run('npm',['pack',process.cwd(),'--ignore-scripts','--json']));
   run('npm',['install','--offline','--ignore-scripts','--no-audit','--no-fund','./'+archive.filename]);
@@ -144,7 +146,23 @@ try {
   const svg=run(process.execPath,['diagram.mjs']).trimEnd();
   assert.match(svg,/^<svg .+Publish/s);
   const compiler=join(cwd,'node_modules/.bin/siren-compile');
-  assert.equal(run(compiler,[],source),svg);
+  assert.deepEqual(pkg.bin,manifest.bin);
+  assert.deepEqual(pkg.bin,lock[''].bin);
+  installedCli(cwd,run,false,pkg.version,source,svg);
+  if(process.argv.includes('--bun')){
+    const app=mkdtempDisposableSync(join(tmpdir(),'siren-bun-'));
+    try {
+      const bunRun=runner(app.path);
+      writeFileSync(join(app.path,'package.json'),JSON.stringify({
+        private:true,type:'module',dependencies:{[manifest.name]:'file:'+join(cwd,archive.filename)}
+      }));
+      bunRun('bun',['install','--ignore-scripts','--no-progress','--registry','http://127.0.0.1:9']);
+      writeFileSync(join(app.path,'diagram.mjs'),start);
+      assert.equal(bunRun('bun',['diagram.mjs']).trimEnd(),svg);
+      installedCli(app.path,bunRun,true,pkg.version,source,svg);
+      console.log('Installed Bun CLI and README passed on Bun',bunRun('bun',['--version']).trim());
+    } finally {app.remove()}
+  }
   for(const flag of ['--unknown-option','--max-width']){
     assert.throws(()=>run(compiler,[flag],source),error=>{
       assert.equal(error.status,2)

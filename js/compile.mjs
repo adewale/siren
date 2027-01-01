@@ -1,35 +1,116 @@
 #!/usr/bin/env node
-// Precompile static documents without shipping an interactive renderer.
-import {readFileSync,writeFileSync} from 'node:fs';
+// Both package commands use this entry point. Keep stdout suitable for a pipe.
+import {createReadStream,readFileSync,writeFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
-import {render} from '../dist/node.js';
 
-try {
-  const {values,positionals}=parseArgs({allowPositionals:true,options:{
-    output:{type:'string',short:'o'},help:{type:'boolean',short:'h'},
+const help=`Usage: siren [options] [file.mmd | -]
+
+Render one UTF-8 Mermaid diagram. Read stdin when the file is omitted or -.
+Write SVG to stdout unless --output, --check or --json is selected.
+
+  -o, --output FILE          Write a new SVG file. Never overwrite a file.
+      --check                Render and validate without writing SVG.
+      --json                 Return a JSON result, or a JSON error on stderr.
+      --no-responsive        Omit responsive sizing for print.
+      --max-width PX         Try to fit a positive width in pixels.
+      --direction-breakpoint PX
+                             Allow direction changes below this width.
+      --now MS               Set the clock in Unix milliseconds for Gantt.
+      --no-links             Remove links.
+      --no-images            Remove image references.
+  -h, --help                 Show this help.
+  -v, --version              Show the package version.
+
+Examples:
+  printf 'flowchart LR\\nA-->B\\n' | siren > diagram.svg
+  siren diagram.mmd -o diagram.svg
+  siren --check --json diagram.mmd
+
+Exit codes: 0 success, 1 invalid value, input or output failure, 2 usage error.
+siren-compile accepts the same options.`;
+
+const args=process.argv.slice(2);
+// parseArgs can fail before returning values. Still honor --json for errors,
+// but a file named --json after the option terminator is an ordinary path.
+const stop=args.indexOf('--');
+const json=args.slice(0,stop<0?args.length:stop).includes('--json');
+const fail=(code,message,status=1)=>{throw Object.assign(new Error(message),{code,status})};
+const reply=value=>process.stdout.write(JSON.stringify({ok:true,...value})+'\n');
+
+async function readSource(path) {
+  const stream=path && path!=='-' ? createReadStream(path) : process.stdin;
+  const chunks=[];
+  let bytes=0;
+  for await(const chunk of stream) {
+    bytes+=chunk.length;
+    // Any valid UTF-8 string fits in three bytes per UTF-16 code unit.
+    // Stop consuming a large pipe before the renderer's exact length check.
+    if(bytes>3*50000)fail('limit','Diagram source exceeds 50000 UTF-16 code units.');
+    chunks.push(chunk);
+  }
+  try {
+    return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Buffer.concat(chunks,bytes));
+  } catch {
+    fail('input','Expected UTF-8 Mermaid source.');
+  }
+}
+
+async function main() {
+  const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
+    output:{type:'string',short:'o'},help:{type:'boolean',short:'h'},version:{type:'boolean',short:'v'},
+    check:{type:'boolean'},json:{type:'boolean'},now:{type:'string'},
     'no-responsive':{type:'boolean'},'max-width':{type:'string'},'direction-breakpoint':{type:'string'},
     'no-links':{type:'boolean'},'no-images':{type:'boolean'}
   }});
-  if (values.help || positionals.length>1) {
-    console.error('Usage: siren-compile [--no-responsive] [--max-width px] [--direction-breakpoint px] [--no-links] [--no-images] [-o new.svg] [source.mmd]');
-    if(!values.help) process.exitCode=2;
-  } else {
-    const options={links:!values['no-links'],images:!values['no-images']};
-    if(values['no-responsive']) options.responsive=false;
-    for(const [key,field] of [['max-width','maxWidth'],['direction-breakpoint','directionBreakpoint']]){
-      if(values[key]===undefined) continue;
-      const px=Number(values[key]);
-      if(!Number.isFinite(px) || px<=0) throw Error('--'+key+' needs a positive width in pixels');
-      options[field]=px;
-    }
-    const source=readFileSync(positionals[0]??0,'utf8');
-    const {svg}=render(source,options);
-    // Complete rendering before creating any destination, and refuse to
-    // clobber either the original source or an existing output.
-    if(values.output) writeFileSync(values.output,svg,{flag:'wx'});
-    else process.stdout.write(svg);
+  if(values.help || (!args.length && process.stdin.isTTY))return json?reply({help}):console.log(help);
+  if(values.version){
+    const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+    return json?reply({version}):console.log(version);
   }
-} catch(e) {
-  console.error(e.message);
-  process.exitCode=e.code?.startsWith('ERR_PARSE_ARGS_') ? 2 : 1;
+  if(positionals.length>1)fail('usage','Expected at most one input file.',2);
+  if(values.output==='')fail('usage','--output needs a filename.',2);
+  if(values.output && values.check)fail('usage','--check cannot be combined with --output.',2);
+
+  const options={links:!values['no-links'],images:!values['no-images']};
+  if(values['no-responsive'])options.responsive=false;
+  for(const [key,field] of [['max-width','maxWidth'],['direction-breakpoint','directionBreakpoint']]){
+    if(values[key]===undefined)continue;
+    const px=Number(values[key]);
+    if(!Number.isFinite(px)||px<=0)fail('usage','--'+key+' needs a positive width in pixels.');
+    options[field]=px;
+  }
+  if(values.now!==undefined){
+    const instant=Number(values.now);
+    if(!values.now.trim()||!Number.isInteger(instant)||Math.abs(instant)>8640000000000000)
+      fail('usage','--now needs a valid Unix time in integer milliseconds.');
+    options.now=instant;
+  }
+
+  const source=await readSource(positionals[0]);
+  const {render}=await import('../dist/node.js');
+  const result=render(source,options);
+  // No preflight exists() check. If another writer wins, exclusive create
+  // fails before any bytes are written, including when input equals output.
+  if(values.output)writeFileSync(values.output,result.svg,{flag:'wx'});
+  if(json){
+    if(!values.output&&!values.check)return reply(result);
+    const {type,mermaidType,width,height,fits}=result;
+    return reply({type,mermaidType,width,height,fits,output:values.output});
+  }
+  if(!values.output&&!values.check)process.stdout.write(result.svg);
+}
+
+try {
+  await main();
+} catch(error) {
+  const usage=error.code?.startsWith('ERR_PARSE_ARGS_');
+  const status=usage?2:error.status??1;
+  const {message}=error;
+  // Bun attaches stack positions to ordinary Error objects. Only a diagram
+  // error may provide positions in the input document.
+  const {type,mermaidType,line,column,snippet}=error.name==='PeleError'?error:{};
+  const code=usage?'usage':error.code??'error';
+  if(json)console.error(JSON.stringify({ok:false,error:{code,message,type,mermaidType,line,column,snippet}}));
+  else console.error(message);
+  process.exitCode=status;
 }
