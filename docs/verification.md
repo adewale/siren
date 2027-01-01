@@ -32,7 +32,7 @@ The 64-seed native run exercised 524 properties. Unseeded examples run separatel
 
 ### What happened to the 137 disagreements
 
-The previous public replay found 70 missed renders, 37 different drawings and 30 differing failures. We pinned the [2,125 inputs](../tests/corpora/README.md#pele-render-tests). Each of the six interfaces now has 1,510 byte-identical drawings, 613 shared rejections and two differing drawings. [Two rerouted connections](../tests/route-clearance.mjs) avoid five collisions in Pele #138. The other difference is a Sankey correction on `combined-30938d4bf1f7`.
+The previous public replay found 70 missed renders, 37 different drawings and 30 differing failures. We pinned the [2,125 inputs](../tests/corpora/README.md#pele-render-tests). Each of the six interfaces now has 1,510 byte-identical drawings, 613 shared rejections and two differing drawings. [Three rerouted connections](../tests/route-clearance.mjs) avoid six crossings of five different services in Pele #138. The other difference is a Sankey correction on `combined-30938d4bf1f7`.
 
 ### What the second sample caught
 
