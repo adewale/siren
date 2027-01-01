@@ -322,3 +322,15 @@ test "schema config remains scoped under the front matter config key" (seed:u64,
     assert render_class(other)==render_class(source)
     assert !render_class(other.replace("other:","config:")).contains("pele-divider")
 }
+
+test "schema class syntax keeps style values separate from member declarations" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let base="classDiagram\nclass A$n\n"
+    let good="${base}classDef shade$n fill:rgb(20, 70, 90)\nA$n : +read()"
+    assert render_class(good).contains("read()")
+    for row in ["classDef sh{ade fill:red","classDef color fi[ll:#fff","class A$n:: shade",
+        "A$n : read() : write()","class B$n {\n +id$n{\n}","note for A$n \"first\" extra \"second\"",
+        "class B$n <<invalid|>>","namespace Bad|Name {\n class B$n\n}","A+++()--B$n"] {
+        assert render_class("$base$row").is_empty()
+    }
+}
