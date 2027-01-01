@@ -10,6 +10,11 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "flowchart" { render_flowchart(source.text) }
         else if kind == "state" { render_state(source.text) }
         else if kind == "agentflow" { render_agentflow(source.text) }
+        else if kind == "architecture" { render_architecture(source.text) }
+        else if kind == "c4" { render_c4(source.text) }
+        else if kind == "xychart" { render_xychart(source) }
+        else if kind == "mindmap" { render_mindmap(source) }
+        else if kind == "treemap" { render_treemap(source) }
         else if kind == "class" { render_class(source.text) }
         else if kind == "er" { render_er(source.text) }
         else if kind == "sequence" { render_sequence(source.text) }

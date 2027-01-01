@@ -1,0 +1,105 @@
+namespace siren
+
+// Store indices instead of nested values. Every parent precedes all its
+// descendants, so bottom-up aggregation is a single reverse pass.
+priv struct Branch {
+    name: str, indent: u64, parent: u64, children: Vec<u64> = []
+    detail: str = "", value: f64 = 0.0, shape: str = "round"
+    x: f64 = 0.0, y: f64 = 0.0, w: f64 = 0.0, h: f64 = 0.0
+}
+
+priv fn branch_label(raw: str, mut b: Branch) {
+    let tags = [("((","))","circle"),("{{","}}","hex"),("))","((","diamond"),("(",")","round"),(")","(","round"),("[","]","rect")]
+    for (left,right,shape) in tags {
+        let start = raw.find(left) ?? raw.len()
+        if start + left.len() + right.len() <= raw.len() && raw.ends_with(right) {
+            b.name = unquote(raw[start+left.len()..raw.len()-right.len()].trim()).replace("`","").replace("**","")
+            b.shape = shape.clone()
+            return
+        }
+    }
+    b.name = unquote(raw)
+}
+
+priv fn branches(source: Source, kind: str) -> Vec<Branch> {
+    let rows: Vec<Branch> = [Branch { name: "", indent: 0, parent: 0 }]
+    let stack: Vec<u64> = [0]
+    let lines = source.text.lines()
+    let i = 1u64
+    while i < lines.len() {
+        let raw = lines[i].clone()
+        i += 1
+        let s = raw.trim().clone()
+        if s.is_empty() || s.starts_with("classDef ") || s.starts_with("::") { continue }
+        let indent = raw.find(s) ?? 0
+        if s.contains("[\"`") && !s.contains("`\"]") {
+            while i < lines.len() && !s.contains("`\"]") { s.push(" "); s.push(lines[i].trim()); i += 1 }
+            if !s.contains("`\"]") { return [] }
+        }
+        while stack.len() > 1 && rows[stack[stack.len()-1]].indent >= indent { let _ = stack.pop() ?? 0 }
+        let p = stack[stack.len()-1]
+        if stack.len() > 128 || rows.len() > 2048 { return [] }
+        let b = Branch { name: "", indent, parent: p }
+        let colon = s.find(":::") ?? s.len()
+        let text = s[..colon].trim().clone()
+        if kind == "treemap" {
+            let .Some((name, rest)) = chart_string(text) else { return [] }
+            b.name = name.clone()
+            if !rest.trim().is_empty() {
+                if !rest.trim().starts_with(":") { return [] }
+                let val = std.num.parse_f64(rest.trim()[1..].trim()) ?? 0.0
+                if val <= 0.0 || !val.is_finite() { return [] }
+                b.value = val
+                b.detail = rest.trim()[1..].trim().clone()
+            }
+        } else {
+            let tag = text.find("@{") ?? text.len()
+            branch_label(text[..tag].trim(),mut b)
+            if tag < text.len() {
+                if !text.ends_with("}") { return [] }
+                for pair in text[tag+2..text.len()-1].clone().split(",") {
+                    let cut = pair.find(":") ?? pair.len()
+                    if cut == pair.len() { return [] }
+                    if !b.detail.is_empty() { b.detail.push(" · ") }
+                    b.detail.push(unquote(pair[cut+1..].trim()))
+                }
+            }
+        }
+        if b.name.is_empty() { return [] }
+        let id = rows.len()
+        rows[p].children.push(id)
+        rows.push(move b)
+        stack.push(id)
+    }
+    move rows
+}
+
+pub fn render_mindmap(source: Source) -> str {
+    let rows = branches(source,"mindmap")
+    if rows.len() < 2 || rows[0].children.len() != 1 { return "" }
+    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: true, reverse: false }
+    for i in 1..rows.len() {
+        let r = rows[i]
+        g.nodes.push(FlowNode { id: "$i", label: flow_label(r.name), shape: r.shape.clone() })
+        if r.parent > 0 { g.edges.push(FlowEdge { a: r.parent-1, b: i-1, link: FlowLink {} }) }
+    }
+    flow_document(mut g,"mindmap")
+}
+
+test "nested source assigns exactly one parent per entry" (seed: u64, mut t: std.Tape) {
+    let text = "mindmap\nRoot"
+    let n = 1 + t.pick(24)
+    for i in 0..n {
+        text.push("\n ")
+        for j in 0..t.pick(6) { text.push(" ") }
+        text.push("id$i[Name $i]")
+    }
+    let source = preprocess(text)
+    let rows = branches(source,"mindmap")
+    assert rows.len() == n+2
+    for i in 2..rows.len() {
+        assert rows[i].parent > 0 && rows[i].parent < i
+        assert rows[rows[i].parent].children.contains(i)
+    }
+    assert render_mindmap(source).contains("Name 0")
+}

@@ -1,0 +1,73 @@
+namespace siren
+
+// Slice-and-dice layout. Child allocation tracks cumulative fractions so
+// adding a sibling cannot create a rounding gap at the far boundary.
+priv fn treemap_layout(mut rows: Vec<Branch>) -> bool {
+    if rows.len() < 2 { return false }
+    for k in 1..rows.len() {
+        let i = rows.len()-k
+        if rows[i].value <= 0.0 || !rows[i].value.is_finite() { return false }
+        let parent = rows[i].parent
+        let value = rows[i].value
+        if !rows[parent].detail.is_empty() { return false }
+        rows[parent].value += value
+    }
+    if !rows[0].value.is_finite() { return false }
+    rows[0].w = 800.0
+    rows[0].h = 480.0
+    for i in 0..rows.len() {
+        let node = rows[i].clone()
+        let title = if i == 0 { 0.0 } else { std.f64.min(node.h * 0.25,26.0) }
+        let height = node.h-title
+        let horizontal = node.w >= height
+        let start = 0.0
+        for id in node.children {
+            let span = rows[id].value/node.value
+            rows[id].x = node.x + if horizontal { node.w * start } else { 0.0 }
+            rows[id].y = node.y + title + if horizontal { 0.0 } else { height * start }
+            rows[id].w = if horizontal { node.w * span } else { node.w }
+            rows[id].h = if horizontal { height } else { height * span }
+            start += span
+        }
+    }
+    true
+}
+
+pub fn render_treemap(source: Source) -> str {
+    let rows = branches(source,"treemap")
+    if !treemap_layout(mut rows) { return "" }
+    let body = ""
+    let group = 0u64
+    for i in 1..rows.len() {
+        let r = rows[i]
+        if r.parent == 0 { group += 1 }
+        let x = r.x+8.0
+        let y = r.y+8.0
+        let leaf = r.children.is_empty()
+        let opacity = if leaf { "0.24" } else { "0.12" }
+        body.push("<g class=\"pele-node\" data-id=\"${esc(r.name)}\"><title>${esc(r.name)} ${esc(r.detail)}</title>")
+        body.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(r.w)}\" height=\"${num(r.h)}\" fill=\"${chart_series(group-1)}\" fill-opacity=\"$opacity\" stroke=\"var(--_bg)\" stroke-width=\"2\"/>")
+        let size = std.f64.min(16.0, (r.w-10.0) / std.f64.max(0.01,measure(r.name,1.0,!leaf)))
+        if size >= 8.0 && r.h >= 24.0 {
+            let cx = num(x+r.w/2.0)
+            let cy = if leaf { y+r.h/2.0 } else { y+std.f64.min(18.0,r.h*0.2) }
+            let weight = if leaf { "normal" } else { "var(--_hw)" }
+            body.push("<text text-anchor=\"middle\" font-size=\"${num(size)}\" font-weight=\"$weight\" x=\"$cx\" y=\"${num(cy)}\">${esc(r.name)}</text>")
+            if leaf && r.h >= 48.0 && r.w > measure(r.detail,14.0,false) {
+                body.push("<text x=\"$cx\" y=\"${num(cy+20.0)}\" font-size=\"14\" fill=\"var(--_m)\" text-anchor=\"middle\">${esc(r.detail)}</text>")
+            }
+        }
+        body.push("</g>")
+    }
+    svg("treemap",816,496,body)
+}
+
+test "treemap rectangles partition proportionally" (seed: u64, mut t: std.Tape) {
+    let a = 1+t.pick(500)
+    let b = 1+t.pick(500)
+    let rows = branches(preprocess("treemap-beta\n\"one\": $a\n\"two\": $b"),"treemap")
+    assert treemap_layout(mut rows)
+    assert (rows[1].w+rows[2].w-800.0).abs() < 0.001
+    assert rows[2].x == rows[1].w
+    assert (rows[1].w*b.to_f64() - rows[2].w*a.to_f64()).abs() < 0.001
+}
