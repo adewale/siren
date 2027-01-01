@@ -4,6 +4,7 @@ pub struct Source {
     text: str
     front: str
     title: str
+    valid: bool=true
 }
 
 pub fn utf16_len(text: str) -> u64 {
@@ -96,6 +97,7 @@ pub fn preprocess(raw: str) -> Source {
             body.push("\n")
         }
     }
+    let valid=front.is_empty() || yaml_valid(front)
     let cleaned = js_trim(body)
     if cleaned.starts_with("sequenceDiagram") || cleaned.starts_with("gitGraph") ||
             cleaned.starts_with("xychart") || cleaned.starts_with("timeline") || cleaned.starts_with("gantt") ||
@@ -120,5 +122,5 @@ pub fn preprocess(raw: str) -> Source {
         while end>0 && (normalized.byte(end-1)==32 || normalized.byte(end-1)==9 || normalized.byte(end-1)==10) {end-=1}
         if end<normalized.len() && normalized.byte(end)!=10 { text.push(" ") }
     }
-    Source { text: move text, front: move front, title: move title }
+    Source { valid, text: move text, front: move front, title: move title }
 }
