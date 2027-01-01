@@ -78,3 +78,11 @@ test "agentflow forwards leading accessibility records to the SVG" (seed:u64,mut
     let out=render("agentflow-beta TB\naccTitle: Workflow $i\nA --> B")?
     assert out.contains(">Workflow $i</title>")
 }
+
+test "only source delimiters survive empty Ishikawa header cleanup" (seed:u64,mut t:std.Tape) {
+    let suffix=[" ","\r\n","\t","\n%% comment"][t.pick(4)]
+    for kind in ["ishikawa","ishikawa-beta"] {
+        assert preprocess(kind).text==kind
+        assert preprocess("$kind$suffix").text=="$kind\n"
+    }
+}

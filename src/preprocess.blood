@@ -100,5 +100,11 @@ pub fn preprocess(raw: str) -> Source {
             if line.starts_with("%%{init:") { front.push(line); front.push("\n") }
         }
     }
-    Source { text: cleaned.clone(), front: move front, title: move title }
+    // Ishikawa requires whitespace after its header even when no causes
+    // follow. The newline appended by the line loop is synthetic.
+    let text=cleaned.clone()
+    if (cleaned=="ishikawa-beta" || cleaned=="ishikawa") && !normalized.ends_with(cleaned) {
+        text.push("\n")
+    }
+    Source { text: move text, front: move front, title: move title }
 }
