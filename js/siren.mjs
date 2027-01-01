@@ -109,24 +109,23 @@ export function createSiren(bytes) {
   function call(symbol, text, params=[]) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     if (text.length > 50000) throw new SirenError('limit');
-    const src = encoder.encode(text);
     if (!instance) {
       const fresh = new WebAssembly.Instance(module).exports;
       fresh.__wasm_call_ctors?.();
       instance = fresh;
     }
     const api = instance;
-    const size = Math.max(1,src.length);
-    let capacity = symbol === 'siren_detect' ? 128 : 32768;
+    const size = Math.max(1,text.length*3);
+    let capacity = symbol.startsWith('siren_render') ? 16384 : 128;
     let p = 0, q = 0;
     try {
       p = api.blood_alloc(size,16) >>> 0;
       if (!p) throw new RangeError('Cannot allocate input');
-      new Uint8Array(api.memory.buffer,p,src.length).set(src);
+      const {written}=encoder.encodeInto(text,new Uint8Array(api.memory.buffer,p,size));
       for (;;) {
         q = api.blood_alloc(capacity,16) >>> 0;
         if (!q) throw new RangeError('Cannot allocate output');
-        const n = api[symbol](p,src.length,q,capacity,...params);
+        const n = api[symbol](p,written,q,capacity,...params);
         if (n < 0) throw new SirenError(({'-1':'unsupported-diagram','-2':'syntax','-3':'limit'})[n]);
         if (n <= capacity) return decoder.decode(new Uint8Array(api.memory.buffer,q,n));
         api.blood_free(q,capacity);
@@ -170,13 +169,16 @@ export function createSiren(bytes) {
         Number(call('siren_edge_count',text))>options.maxEdges) {
       throw new SirenError('limit','Edge limit exceeded. The limit is '+options.maxEdges+'.',detect(text));
     }
-    let svg;
+    let svg,kind;
     try {
-      if (options.padding!==undefined || options.fontSize!==undefined || options.maxWidth!==undefined) {
-        const size=options.fontSize??16, pad=options.padding??8, width=options.maxWidth??0;
-        const turn=options.autoDirection!==false && width<(options.directionBreakpoint??640);
-        svg=call('siren_render_options',text,[size,pad,width,Number(turn)]);
-      } else svg=call('siren_render',text);
+      const size=options.fontSize??16, pad=options.padding??8, width=options.maxWidth??0;
+      const turn=options.autoDirection!==false && width<(options.directionBreakpoint??640);
+      const result=call('siren_render_options',text,[size,pad,width,2+Number(turn)]);
+      const end=result.indexOf('\n');
+      const tab=result.indexOf('\t');
+      if (tab<1 || end<=tab) throw Error('Incompatible Siren document ABI');
+      kind={type:result.slice(0,tab),mermaidType:result.slice(tab+1,end)};
+      svg=result.slice(end+1);
     }
     catch(e) {
       if(e instanceof SirenError && e.code==='syntax') throw syntaxDiagnostic(text,detect(text));
@@ -190,7 +192,7 @@ export function createSiren(bytes) {
     if (options.responsive === true) svg=svg.replace('style="--_bg:', 'style="max-width:100%;height:auto;--_bg:');
     // Family names are CSS tokens. Restrict punctuation and never copy
     // arbitrary host input to an XML attribute.
-    for (const [value,variable,fallback] of [[options.fontFamily,'font','sans-serif'],[options.fontFamilyMono,'font-mono','monospace']]) {
+    if(options.fontFamily || options.fontFamilyMono) for (const [value,variable,fallback] of [[options.fontFamily,'font','sans-serif'],[options.fontFamilyMono,'font-mono','monospace']]) {
       if(typeof value==='string' && /^[\p{L}\p{N}_ .,-]+$/u.test(value) && value.trim()) {
         svg=svg.replace('var(--pele-'+variable+','+fallback+')','var(--pele-'+variable+','+value+')');
       }
@@ -201,7 +203,6 @@ export function createSiren(bytes) {
     }
     if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');
     const outputLimit=options.outputLimit ?? 4000000;
-    const kind=detect(text);
     if (svg.length > outputLimit) throw new SirenError('limit',`Diagram output is longer than the limit of ${outputLimit} characters.`,kind);
     const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);
     return {...kind,width:Number(width),height:Number(height),links:collectLinks(svg),svg};

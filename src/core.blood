@@ -3,15 +3,19 @@ namespace siren
 pub enum RenderError { Limit, Unsupported, Invalid }
 
 pub fn render(text: str) -> str fails { RenderError } {
-    render_sized(text,16.0,8.0,0.0,false)?
+    let rendered = render_sized(text,16.0,8.0,0.0,false)?
+    rendered.drawing
 }
 
-priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool) -> str fails { RenderError } {
+priv struct RenderedDocument { drawing:str, detected:Detected }
+
+priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool) -> RenderedDocument fails { RenderError } {
     if text.len() > 150000 || utf16_len(text) > 50000 { fail .Limit }
     let source = preprocess(text)
-    let kind = detect_clean(source.text).kind
+    let detected = detect_clean(source.text)
+    let kind = detected.kind
     let access = GraphAccess {}
-    if (kind == "flowchart" || kind == "class" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase") &&
+    if (kind == "flowchart" || kind == "class" || kind == "architecture" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase") &&
        (source.text.contains("accTitle") || source.text.contains("accDescr")) {
         if !graph_access(mut source,mut access) { fail .Invalid }
     }
@@ -19,7 +23,7 @@ priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:
         else if kind == "flowchart" { render_flow_options(source,padding,max_width,auto_direction) }
         else if kind == "state" { render_state_source(source) }
         else if kind == "agentflow" { render_agentflow_source(source) }
-        else if kind == "architecture" { render_architecture(source.text) }
+        else if kind == "architecture" { render_architecture_source(source) }
         else if kind == "kanban" { render_kanban(source) }
         else if kind == "ishikawa" { render_ishikawa(source) }
         else if kind == "requirement" { render_requirement_source(source) }
@@ -58,5 +62,5 @@ priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:
         }
     }
     if result.len() > 4000000 && utf16_len(result) > 4000000 { fail .Limit }
-    move result
+    RenderedDocument { drawing:move result,detected }
 }

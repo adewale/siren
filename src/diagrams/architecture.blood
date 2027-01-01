@@ -66,18 +66,26 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: V
 }
 
 pub fn render_architecture(source: str) -> str {
-    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
+    render_architecture_source(preprocess(source))
+}
+
+priv fn render_architecture_source(source: Source) -> str {
+    let g = FlowGraph { title: source.title.clone(), nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
     let clusters = Map.new<str,u64>()
     let groups = Vec.new<ArchGroup>()
     let rows = Vec.new<Vec<u64>>()
     let columns = Vec.new<Vec<u64>>()
     let started = false
-    for raw in source.lines() {
+    for raw in source.text.lines() {
         let line = raw.trim()
         if line.is_empty() || line.starts_with("%%") { continue }
         if !started {
             if line != "architecture-beta" && line != "architecture" { return "" }
             started = true
+            continue
+        }
+        if line.starts_with("title ") {
+            g.title = line[6..].trim()
             continue
         }
         if line.starts_with("service ") || line.starts_with("junction ") || line.starts_with("group ") {
@@ -157,4 +165,12 @@ test "architecture junctions and nested groups retain separate identities" {
     assert out.split("class=\"pele-cluster\"").len() == 3
     assert out.contains("pele-junction")
     assert out.contains("db-center")
+}
+
+test "architecture preserves visible heading and independent accessible descriptions" (seed:u64, mut tape:std.Tape) {
+    let locale = ["City","中文","مدينة","🌆"][tape.pick(4)]
+    let raw = "architecture-beta\n%% group\ntitle City Cloud\naccTitle: $locale\naccDescr: Read & write\nservice data(database)[Storage]"
+    let .Ok(out) = try render(raw) else { assert false; return }
+    assert out.contains(">$locale</title>") && out.contains(">Read &amp; write</desc>")
+    assert out.contains(">City Cloud</tspan>") && out.contains(">Storage</text>")
 }

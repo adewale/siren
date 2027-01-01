@@ -77,9 +77,13 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
         }
     }
     body.push("</g>")
-    let w = (bounds.right-bounds.left+16.0).ceil().to_u64()
-    let h = (bounds.bottom-bounds.top+16.0).ceil().to_u64()
-    let x = num((8.0-bounds.left).round())
-    let y = num((8.0-bounds.top).round())
-    svg("architecture",w,h,"<g transform=\"translate($x,$y)\">$body</g>")
+    let title = card_lines(g.title,16.0,true,4000.0)
+    let gap = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
+    let span = bounds.right-bounds.left
+    let w = (std.f64.max(span,title.width)+16.0).ceil().to_u64()
+    let h = (bounds.bottom-bounds.top+16.0+gap).ceil().to_u64()
+    let x = num(((w.to_f64()-span)/2.0-bounds.left).round())
+    let y = num((8.0+gap-bounds.top).round())
+    let heading = card_heading(title,w.to_f64()-16.0)
+    svg("architecture",w,h,"$heading<g transform=\"translate($x,$y)\">$body</g>")
 }

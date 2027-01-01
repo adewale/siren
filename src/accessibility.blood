@@ -32,7 +32,7 @@ priv fn graph_access(mut source: Source, mut access: GraphAccess) -> bool {
                 if line.starts_with("accTitle") { access.title = value.clone() }
                 else { access.description = value.clone() }
                 continue
-            } else if !line.is_empty() && !line.starts_with("direction ") && !line.starts_with("%%") { leading = false }
+            } else if !line.is_empty() && !line.starts_with("title ") && !line.starts_with("direction ") && !line.starts_with("%%") { leading = false }
         }
         body.push(row)
         body.push("\n")

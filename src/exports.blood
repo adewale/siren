@@ -19,8 +19,19 @@ pub fn render_options_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_wi
     let text = std.text.from_utf8_slice(input) ?? ""
     if !size.is_finite() || !padding.is_finite() || !max_width.is_finite() ||
         size<=0.0 || size>10000.0 || padding<0.0 || padding>100000.0 {return -3}
-    match try render_sized(text,size,padding,max_width,turn!=0) {
-        .Ok(value) => transfer(value,mut out)
+    match try render_sized(text,size,padding,max_width,turn%2!=0) {
+        .Ok(value) => {
+            if turn<2 { return transfer(value.drawing,mut out) }
+            // The JS binding requests both type names and the SVG in one
+            // call. No second pass over the input or joined SVG allocation.
+            let head="${value.detected.kind}\t${value.detected.mermaid_type}\n"
+            let size=head.len()+value.drawing.len()
+            if size<=out.len() {
+                for i in 0..head.len() {out[i]=head.byte(i)}
+                for i in 0..value.drawing.len() {out[head.len()+i]=value.drawing.byte(i)}
+            }
+            size.to_i32()
+        }
         .Err(.Unsupported) => -1
         .Err(.Invalid) => -2
         .Err(.Limit) => -3
