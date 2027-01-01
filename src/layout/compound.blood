@@ -71,6 +71,41 @@ priv fn compound_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,
     let size=compound_place(mut tree,mut nodes,mut edges,opt)
     if size==.None { return .None }
     compound_join(mut tree,mut nodes,mut edges)
+    if tree.ports.len()<2 || tree.ports.len()>400 || edges.len()>500 { return move size }
+    let crossings=std.u64.MAX
+    if preview is .Some(declared) {
+        crossings=compound_crossings(nodes,edges,opt)
+        if crossings.to_f64()>declared.to_f64()*1.5+4.0 {
+            // The flat preview ignores group dimensions. Compare it to
+            // independent ordering before retaining it on crowded graphs.
+            let own=tree.clone()
+            own.key=Vec.filled<f64>(nodes.len(),-1.0e30)
+            for port in mut own.ports { port.far= -1.0e30 }
+            let items=nodes.clone()
+            let arcs=edges.clone()
+            let result=compound_place(mut own,mut items,mut arcs,opt)
+            if result.is_some() {
+                compound_join(mut own,mut items,mut arcs)
+                if compound_crossings(items,arcs,opt)<crossings {
+                    nodes=move items; edges=move arcs
+                    return move result
+                }
+            }
+        }
+    }
+    if !compound_hints(mut tree,edges) { return move size }
+    if crossings==std.u64.MAX { crossings=compound_crossings(nodes,edges,opt) }
+    if crossings==0 { return move size }
+    let items=nodes.clone()
+    let arcs=edges.clone()
+    let result=compound_place(mut tree,mut items,mut arcs,opt)
+    if result.is_some() {
+        compound_join(mut tree,mut items,mut arcs)
+        if compound_crossings(items,arcs,opt)<crossings {
+            nodes=move items; edges=move arcs
+            return move result
+        }
+    }
     move size
 }
 

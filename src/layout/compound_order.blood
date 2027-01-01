@@ -99,3 +99,58 @@ test "compound preview orders the endpoints of parallel border crossings consist
         else { assert (b.y-a.y)*(d.y-c.y)>0.0 }
     }
 }
+
+// Use the first turn outside each exit port as a hint. Only try a new
+// layout if some hints disagree with the order along the current side.
+priv fn compound_hints(mut tree:CompoundTree,edges:Vec<CompoundEdge>) -> bool {
+    let again=false
+    for q in 1..tree.order.len() {
+        let level=tree.levels[tree.order[q]]
+        let exit=(compound_start(level.dir)+2)%4
+        let axis=if compound_vertical(level.dir) { 0u64 } else { 1u64 }
+        let seen=Vec.new<u64>()
+        let pos=Vec.new<f64>()
+        let hints=Vec.new<f64>()
+        for id in level.ports {
+            let p=tree.ports[id]
+            if p.side!=exit { continue }
+            let route=edges[p.edge].route
+            let at=std.u64.MAX
+            for i in 0..route.len()/3 {
+                let k=i*3
+                if (route[k]-level.x-p.px).abs()<0.01 && (route[k+1]-level.y-p.py).abs()<0.01 {
+                    at=k
+                    if !p.out { break }
+                }
+            }
+            if at==std.u64.MAX { continue }
+            let next=at
+            while (p.out && next+3<route.len()) || (!p.out && next>=3) {
+                if p.out { next+=3 } else { next-=3 }
+                if (route[next+axis]-route[at+axis]).abs()<0.5 { continue }
+                let hint=route[next+axis]-(if axis==0 { level.x } else { level.y })
+                seen.push(pos.len())
+                pos.push(if axis==0 { p.px } else { p.py })
+                hints.push(hint)
+                tree.ports[id].hint=hint
+                break
+            }
+        }
+        let ordered=layer_sort(mut seen,pos,false)
+        for i in 1..seen.len() { if hints[seen[i-1]]>hints[seen[i]] { again=true } }
+    }
+    again
+}
+
+test "compound crossings ignore fans but count disjoint diagonals" (seed:u64,mut t:std.Tape) {
+    let nodes=Vec.filled<CompoundNode>(4,CompoundNode { w:10.0,h:10.0 })
+    let w=80.0+t.pick(90).to_f64()
+    let h=80.0+t.pick(90).to_f64()
+    let edges:Vec<CompoundEdge> = [
+        CompoundEdge { src:0,dst:1,route:[0.0,0.0,0.0,w,h,0.0] },
+        CompoundEdge { src:2,dst:3,route:[w,0.0,0.0,0.0,h,0.0] }]
+    let options=LayerOptions { straight:t.pick(2)==0 }
+    assert compound_crossings(nodes,edges,options)==1
+    edges[1].src=0
+    assert compound_crossings(nodes,edges,options)==0
+}
