@@ -4,6 +4,8 @@ Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/
 
 **Development preview.** All 33 families produce SVG on the pinned documentation examples. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, DOM mounting, zoom, plugin registration, custom fonts, links or image loading. Do not assume drop-in compatibility.
 
+[Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
+
 ## Render a diagram
 
 Use Blood 0.0.29 with Clang and LLD (including `wasm-ld`), Git and Node 24. Install [Blood v0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and put its extracted directory on PATH. The SHA-256 for `blood-0.0.29-linux-x86_64.tar.gz` is `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`. Generated files are checked in, so the native executable can be built with the Blood toolchain alone.
@@ -57,6 +59,12 @@ All checks run locally. The first run fetches the pinned Pele commit into a cach
 - `npm run corpus` checks each example against [the recorded baseline](tests/coverage.json). `STRICT=1 npm run corpus` requires byte equality for every SVG and currently fails. Details are written to `dist/corpus.json`.
 - `MUTATIONS=6000 SEED=424242 node tests/mutations.mjs` mutates real examples and tests recovery after failed renders. The fast-check failure log includes the seed and shrunk example.
 - `npm run examples -- examples.json` compares the built module with Pele on a JSON array of `{id, source}` objects. It checks acceptance and diagram type, reports exact equality separately and writes `dist/examples.json`.
+
+## Compare rendering and speed
+
+After verification, use `npm run bench` for ten paired timing rounds and module sizes. Use `npm run visual` with locally installed Chromium to build `dist/comparison.html`. Open it in a current browser to switch families, step through cases, isolate differences and zoom in. The gallery contains its source examples and both SVGs. The [method and controls](evaluation/README.md) explain how to interpret pixel differences, text retention and timing.
+
+Use `npm run plan` to see dependencies and `npm run plan -- --complete` to check final evidence.
 
 ## Check Trident’s documentation corpus locally
 
