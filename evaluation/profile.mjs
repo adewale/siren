@@ -29,8 +29,17 @@ for(const src of rows){
   const expected=engines.pele.render(src,options);
   for(const mode of modes.slice(1))assert.deepEqual(engines[mode].render(src,options),expected,mode+' output differs');
 }
+// Measure the separate Blood factory as a diagnostic control. It has
+// no JS grammar, provider registry or equivalent malformed-input contract.
+const raw=engines.siren.createSiren(readFileSync('dist/siren-web.wasm'));
 const models=rows.map(src=>engines.pele.parse(src,options));
-for(const [i,model] of models.entries()) assert.deepEqual(engines.pele.render(model,options),engines.pele.render(rows[i],options));
+const candidates=rows.map(src=>engines.siren.parse(src,options));
+for(const [i,model] of models.entries()) {
+  const expected=engines.pele.render(rows[i],options);
+  assert.deepEqual(engines.pele.render(model,options),expected);
+  assert.deepEqual(engines.siren.render(candidates[i],options),expected);
+  assert.deepEqual(raw.render(rows[i],options),expected);
+}
 
 let consumed=0;
 const calls={
@@ -42,10 +51,13 @@ const calls={
     const n=engines.siren.render(rows[i],options).svg.length;
     return n+engines.siren.detectType(rows[i]).length;
   },
+  sirenParse:i=>engines.siren.parse(rows[i],options).type.length,
+  sirenDraw:i=>engines.siren.render(candidates[i],options).svg.length,
+  bloodFactory:i=>raw.render(rows[i],options).svg.length,
   parse:i=>engines.pele.parse(rows[i],options).type.length,
   draw:i=>engines.pele.render(models[i],options).svg.length
 };
-modes.push('parse','draw','redetect');
+modes.push('parse','draw','sirenParse','sirenDraw','bloodFactory','redetect');
 for(let round=-3;round<12;round++){
   const sequence=rows.map((_,i)=>i);
   let seed=424242+round;

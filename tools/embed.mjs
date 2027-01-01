@@ -2,6 +2,7 @@
 // The raw WASM remains available for hosts that can stream WebAssembly.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {deflateRawSync} from 'node:zlib';
+import {transform} from 'esbuild';
 import {unpack} from '../js/unpack.mjs';
 import assert from 'node:assert/strict';
 const bytes=readFileSync('dist/siren-web.wasm');
@@ -12,7 +13,12 @@ const compressed=deflateRawSync(bytes,{level:9});
 assert.ok(bytes.equals(unpack(compressed,bytes.length)),'Embedded bytes changed');
 const decoder=readFileSync('js/unpack.mjs','utf8').replace('export function unpack','function unpack');
 const syntax=readFileSync('dist/model-syntax.js','utf8');
-writeFileSync('dist/index.js',js+decoder+syntax+`
+// Keep public class names, error types and the model grammar stable.
+// Only compact the adapter and decoder. Never parse the binary as JS.
+const {code:binding}=await transform(js+'\n'+decoder,{
+  target:'es2022',charset:'utf8',minifySyntax:true,minifyWhitespace:true,legalComments:'inline'
+});
+writeFileSync('dist/index.js',binding+syntax+`
 function initializeSiren() {
   const data = "${compressed.toString('base64')}";
   let packed;
