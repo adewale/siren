@@ -18,7 +18,7 @@ priv fn uc_vertex(mut g: FlowGraph, text: str) -> Option<u64> {
         let id = flow_identifier(name,mut pos)
         if id.is_empty() || pos != name.len() { return .None }
     }
-    let label = flow_label(name)
+    let (label,label_type)=uc_text_token(name)
     let id = if quoted { uc_key(label) } else { label.clone() }
     if g.ids.lookup(id) is .Some(index) {
         flow_include(mut g,index)
@@ -27,7 +27,7 @@ priv fn uc_vertex(mut g: FlowGraph, text: str) -> Option<u64> {
     let index = g.nodes.len()
     if id.is_empty() || index >= 2048 { return .None }
     g.ids.insert(id.clone(),index)
-    g.nodes.push(FlowNode { id, label, shape: "oval" })
+    g.nodes.push(FlowNode { id, label, label_type, shape: "oval" })
     flow_include(mut g,index)
     .Some(index)
 }
@@ -47,7 +47,9 @@ priv fn uc_decl(mut g: FlowGraph, line: str) -> bool {
             if !raw.ends_with("]") { return false }
             if !actor { g.nodes[index].shape = "rect" }
         } else if !raw.ends_with(")") { return false }
-        g.nodes[index].label = flow_label(raw[left+1..raw.len()-1]).replace("#40;","(").replace("#41;",")")
+        let (label,kind)=uc_text_token(raw[left+1..raw.len()-1])
+        g.nodes[index].label=move label
+        g.nodes[index].label_type=move kind
     }
     if meta < content.len() && meta+2 < content.len() {
         let close = content.find_from("}",meta+2) ?? content.len()
@@ -98,16 +100,20 @@ priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
         else if rest.starts_with("x") { link.tail = "cross" }
         else { link.reverse = true }
         target = rest[4..].trim()
-    } else if rest.starts_with("-- ") && schema_dash(rest[2..]) == rest.len()-2 {
+    } else if rest.starts_with("-- ") && (rest.find_from("--",2) ?? rest.len()) == rest.len() {
         target = rest[2..].trim()
     } else {
         let cursor = 0u64
         let flat = rest.replace("\n"," ")
         let .Some(parsed) = flow_link(flat,mut cursor) else { return false }
         link = move parsed
-        if rest.contains("\n") {
-            let close = rest.find_from("--",2) ?? rest.len()
-            if close < cursor { link.label = flow_label(rest[2..close]) }
+        if !link.label.is_empty() {
+            let close=rest.find_from("--",2) ?? rest.len()
+            if close<cursor {
+                let (label,kind)=uc_text_token(rest[2..close])
+                link.label=move label
+                link.label_type=move kind
+            }
         }
         target = rest[cursor..].trim()
     }
@@ -141,8 +147,8 @@ priv fn uc_note(mut g: FlowGraph, line: str, number: u64) -> bool {
     let .Some(target) = uc_vertex(mut g,line[9..start]) else { return false }
     let n = g.nodes.len()
     if n >= 2048 || g.edges.len() >= 5000 { return false }
-    let label = flow_label(line[start..])
-    g.nodes.push(FlowNode { id: "note-$number", label, shape: "note" })
+    let (label,label_type)=uc_text_token(line[start..])
+    g.nodes.push(FlowNode { id: "note-$number", label,label_type, shape: "note" })
     g.edges.push(FlowEdge { a: n, b: target, link: FlowLink { style: "note", id: "note-$number-edge" } })
     true
 }
@@ -159,26 +165,28 @@ pub fn render_usecase_source(input: Source) -> str {
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: true, reverse: false }
     let started = false
     let description = false
-    let quoted = false
+    let quote = 0u8
     let pending = ""
     let json = ""
     let data = 0u64
     for row in source.lines() {
         let raw = row.trim()
-        if raw.is_empty() || raw.starts_with("%%") { continue }
-        if !started {
-            if raw != "usecase-beta" && raw != "usecaseDiagram" { return "" }
-            started = true
-            continue
+        if quote==0 && json.is_empty() {
+            if raw.is_empty() || raw.starts_with("%%") { continue }
+            if !started {
+                if raw != "usecase-beta" && raw != "usecaseDiagram" { return "" }
+                started = true
+                continue
+            }
+            if description { if raw == "}" { description = false }; continue }
+            if raw.starts_with("accDescr {") { description = !raw.ends_with("}"); continue }
+            if raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
+            if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("class ") {
+                rel_declare(mut styles,raw)
+                continue
+            }
         }
-        if description { if raw == "}" { description = false }; continue }
-        if raw.starts_with("accDescr {") { description = !raw.ends_with("}"); continue }
-        if raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
-        if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("class ") {
-            rel_declare(mut styles,raw)
-            continue
-        }
-        if !json.is_empty() || raw.starts_with("json ") {
+        if !json.is_empty() || (quote==0 && raw.starts_with("json ")) {
             if json.is_empty() {
                 let pos = raw.find("@{") ?? raw.len()
                 if pos <= 5 || pos == raw.len() { return "" }
@@ -186,10 +194,10 @@ pub fn render_usecase_source(input: Source) -> str {
                 data = v
                 json_key = g.nodes[v].id.clone()
                 g.nodes[data].shape = "entity"
-                json = state_strip_classes(raw[pos+1..])
+                json = schema_strip(raw[pos+1..].clone())
             } else {
                 json.push("\n")
-                json.push(state_strip_classes(raw))
+                json.push(schema_strip(raw))
             }
             if json.ends_with("}") {
                 let result = try std.json.decode<std.json.Value>(json)
@@ -202,9 +210,20 @@ pub fn render_usecase_source(input: Source) -> str {
         }
         if !pending.is_empty() { pending.push("\n") }
         pending.push(raw)
-        for c in raw.chars() { if c == 34 { quoted = !quoted } }
-        if quoted { continue }
-        let line = state_strip_classes(pending)
+        // Markdown quotes close as a pair. Double quotes in the body
+        // are text and cannot end the declaration or start a style.
+        let i=0u64
+        while i<raw.len() {
+            if quote==96 {
+                if flow_at(raw,i,"`\"") { quote=0; i+=2; continue }
+            } else if quote==34 {
+                if raw.byte(i)==34 { quote=0 }
+            } else if flow_at(raw,i,"\"`") { quote=96; i+=2; continue }
+            else if raw.byte(i)==34 { quote=34 }
+            i+=1
+        }
+        if quote!=0 { continue }
+        let line = schema_strip(pending)
         let decorated = pending.clone()
         pending = ""
         if line == "end" {
@@ -227,7 +246,9 @@ pub fn render_usecase_source(input: Source) -> str {
             let package = line.contains("package")
             uc_class(mut styles,decorated,id)
             groups.push(UcBoundary { id,package })
-            if !flow_begin_group(mut g,flow_label(title)) { return "" }
+            let (label,kind)=uc_text_token(title)
+            if !flow_begin_group(mut g,label) { return "" }
+            g.groups[g.groups.len()-1].label_type=move kind
         } else if line.starts_with("note for ") {
             if !uc_note(mut g,line,notes) { return "" }
             notes += 1
@@ -250,7 +271,7 @@ pub fn render_usecase_source(input: Source) -> str {
             if !uc_decl(mut g,line) { return "" }
         }
     }
-    if quoted || description || !json.is_empty() || !g.active.is_empty() || !started { return "" }
+    if quote!=0 || description || !json.is_empty() || !g.active.is_empty() || !started { return "" }
     if g.nodes.is_empty() { return svg("usecase",16,16,"<g class=\"pele-nodes\"></g>") }
     g.title = input.title.clone()
     let opts = chart_options(input.front,"usecase")
@@ -305,4 +326,28 @@ test "use cases route both ways across system boundaries without merging paralle
     assert result.split("class=\"pele-marker\"").len() == 3
     assert result.contains("«include»") && !result.contains("NaN")
     assert result == render_usecase(source)
+}
+
+test "use cases keep literal labels apart from Markdown strings and quoted directives" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let src="usecase-beta\nactor A$n\nU(\"**plain** &amp;\")\nA$n -- \"`contains \"quotes\" and **markup**`\" --> U"
+    let image=render_usecase(src)
+    assert image.contains("**plain** &amp;amp;")
+    assert image.contains("contains &quot;quotes&quot; and ")
+    assert image.contains(">markup</tspan>")
+    let note=render_usecase("usecase-beta\nU$n\nnote for U$n \"`title\nstyle U$n fill:red\nend`\"")
+    assert note.contains("style U$n fill:red")
+    assert !note.contains("style=\"fill:red;")
+}
+
+test "use cases route parallel loops and draw casings under boundary crossings" (seed:u64,mut t:std.Tape) {
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let n=t.pick(4)+1
+    let src="usecase-beta\ndirection $dir\nactor A\nsystemBoundary G\nB\nend\nstyle G fill:#fff\nA --> B\n"
+    for i in 0..n { src.push("B -- repeat$i --> B\n") }
+    let image=render_usecase(src)
+    assert image.contains("class=\"pele-casings\"")
+    assert image.split("class=\"pele-edge pele-association\"").len()==n+2
+    assert image.split("class=\"pele-edge-label\"").len()==n+1
+    assert !image.contains("NaN")
 }

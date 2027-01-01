@@ -1,36 +1,29 @@
 namespace siren
 
 priv struct UcBoundary {
-    id: str, package: bool, label: RelText = RelText { size: 16.0 }
+    id: str, package: bool, title_x:f64=0.0, label: RelText = RelText { size: 16.0 }
     left: f64 = 1.0e16, top: f64 = 1.0e16, right: f64 = -1.0e16, bottom: f64 = -1.0e16
 }
 priv struct UcView {
     kind: str, label: RelText, tag: RelText, ink: RelInk
     w: f64 = 0.0, h: f64 = 0.0, actor: str = "normal", icon: str = "", business: bool = false
-    group: u64 = std.u64.MAX, x: f64 = 0.0,y: f64 = 0.0
+    x: f64 = 0.0,y: f64 = 0.0
     rows: Vec<ReqField> = [], keys: f64 = 0.0
 }
 
 priv fn uc_class(mut styles: BlockStyles,raw: str,key: str) {
     let at = raw.find(":::") ?? raw.len()
-    if at == raw.len() { return }
+    if at == raw.len() || schema_strip(raw)==raw { return }
     at += 3
     let cls = flow_identifier(raw,mut at)
     if !cls.is_empty() { rel_declare(mut styles,"class $key $cls") }
 }
 
-priv fn uc_label(text: str,size: f64,bold: bool,room: f64) -> RelText {
-    if text.len() >= 2 && text.byte(0) == 96 && text.byte(text.len()-1) == 96 {
-        return rel_text(text[1..text.len()-1],size,bold,true,room)
-    }
-    rel_text(decode_entities(text,true),size,bold,false,room)
-}
-
 priv fn uc_view(n: FlowNode,styles: BlockStyles) -> UcView {
-    let ink = rel_ink(styles,n.id)
+    let ink = uc_ink(styles,n.id)
     let room = if n.shape == "use-actor" { 140.0 } else if n.shape == "entity" { 4000.0 } else { 180.0 }
     let size = if n.shape == "note" { 14.0 } else { 16.0 }
-    let label = uc_label(n.label,size,ink.bold || n.shape=="entity",room)
+    let label = uc_label(n.label,size,ink.bold || n.shape=="entity",room,n.label_type)
     let tag = rel_text(n.annotation,13.0,ink.bold,false,200.0)
     let tw = std.f64.max(label.width,tag.width)
     let th = label.h+tag.h

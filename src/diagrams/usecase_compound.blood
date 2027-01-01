@@ -1,8 +1,7 @@
 namespace siren
 
-// Compound layout, in flow-relative coordinates. Each level has its own
-// ranks. A crossing becomes an edge to a zero-size port in the inner
-// level, and the outer level connects to that exact offset on the group.
+// Legacy rank and path records shared with requirement diagrams.
+// Use cases now use the public compound layout in src/layout.
 priv struct UcPoint { at: f64, cross: f64 }
 priv struct UcPath {
     tail: Vec<UcPoint> = [], middle: Vec<UcPoint> = [], head: Vec<UcPoint> = []
@@ -17,10 +16,6 @@ priv struct UcLevel {
     keys: Vec<f64> = [], start_ports: bool = false, end_ports: bool = false
     step: u64 = 1, first_port: u64 = 0
     skip: Vec<bool> = [], band_size: Vec<f64> = []
-}
-
-priv fn uc_level(side: bool, reverse: bool, sep: f64, gap: f64) -> UcLevel {
-    UcLevel { l: RelLayout { side,reverse,sep,gap,protect_inner:true } }
 }
 
 priv fn uc_reorder(mut l: RelLayout,keys: Vec<f64>,owner: Vec<u64>) {
@@ -87,27 +82,6 @@ priv fn uc_rank(mut level: UcLevel) {
     level.first_port = level.l.arcs.len()
 }
 
-priv fn uc_port(mut l: UcLevel,edge: u64,node: u64,tail: bool,start: bool,key: f64) {
-    let port = l.l.v.len()
-    if start && !l.start_ports {
-        for v in mut l.l.v { v.rank += l.step }
-        for i in 0..l.step { l.l.bands.push(Vec.new<u64>()) }
-        l.start_ports = true
-    }
-    if !start && !l.end_ports {
-        for i in 0..l.step { l.l.bands.push(Vec.new<u64>()) }
-        l.end_ports = true
-    }
-    let r = if start { 0u64 } else { l.l.bands.len()-1 }
-    l.l.v.push(RelVertex { depth: 0.0,span: 0.0,rank:r,port:true })
-    l.l.real += 1
-    l.keys.push(key)
-    l.edges.push(edge)
-    l.l.arcs.push(RelArc { a: if tail { node } else { port },b: if tail { port } else { node },label: RelText { size:14.0 } })
-}
-
-// Ports whose neighbours are distinct can sit on the same line as them.
-// Keep twins apart, including in an otherwise empty intermediate rank.
 priv fn uc_straighten(mut l: RelLayout,mut skip: Vec<bool>) {
     let empty = Vec.filled<bool>(l.bands.len(),true)
     let first = Vec.filled<f64>(l.v.len(),0.0)
@@ -277,216 +251,4 @@ priv fn uc_path(level: UcLevel, i: u64, mut line: UcPath, offset: UcPoint, bound
     if a.port { line.head = move points }
     else if b.port { line.tail = move points }
     else { line.middle = move points; line.forward = d > 0.0 }
-}
-
-priv fn uc_shift(mut points: Vec<UcPoint>, base: UcPoint) {
-    for p in mut points { p.at += base.at; p.cross += base.cross }
-}
-
-priv fn uc_compound(mut l: RelLayout,mut views: Vec<UcView>,mut groups: Vec<UcBoundary>,g: FlowGraph,mut paths: Vec<UcPath>) {
-    let n = views.len()
-    let root = groups.len()
-    let side = l.side
-    let levels = Vec.new<UcLevel>()
-    for i in 0..=root { levels.push(uc_level(side,l.reverse,l.sep,l.gap)) }
-    let index = Vec.filled<u64>(n,0)
-    let owner = Vec.filled<u64>(n,0)
-    let parent = Vec.filled<u64>(n,0)
-    let reps = Vec.filled<u64>(root,std.u64.MAX)
-    let grouped = Vec.filled<u64>(root,0)
-    // A flat pass supplies a consistent order to otherwise separate levels.
-    let keys = Vec.filled<f64>(n,0.0)
-    if root > 0 {
-        let flat = uc_level(side,l.reverse,l.sep,l.gap)
-        flat.l.arcs = l.arcs.clone()
-        for v in views { flat.l.v.push(rel_vertex(v.w,v.h,side)) }
-        uc_rank(mut flat)
-        rel_split(mut flat.l)
-        let membership = Vec.filled<u64>(flat.l.v.len(),std.u64.MAX)
-        for i in 0..n { membership[i] = views[i].group }
-        for arc in flat.l.arcs {
-            if membership[arc.a] != membership[arc.b] { continue }
-            let id = membership[arc.a]
-            for mid in arc.via { membership[mid] = id }
-        }
-        uc_reorder(mut flat.l,flat.keys,membership)
-        rel_balance(mut flat.l)
-        for i in 0..n { keys[i] = flat.l.v[i].cross }
-    }
-    for kind in ["use-actor","case","note","entity"] {
-        for i in 0..n {
-            let v = views[i]
-            if v.kind != kind && !(kind == "case" && (v.kind == "oval" || v.kind == "rect")) { continue }
-            let group = std.num.min(v.group,root)
-            owner[i] = group
-            if group < root {
-                if reps[group] == std.u64.MAX {
-                    reps[group] = levels[root].ids.len()
-                    levels[root].ids.push(n+group)
-                    levels[root].l.v.push(rel_vertex(0.0,0.0,side))
-                    levels[root].keys.push(0.0)
-                }
-                grouped[group] += 1
-                levels[root].keys[reps[group]] += keys[i]
-            }
-            index[i] = levels[group].ids.len()
-            parent[i] = if group == root { index[i] } else { reps[group] }
-            levels[group].ids.push(i)
-            levels[group].l.v.push(rel_vertex(v.w,v.h,side))
-            levels[group].keys.push(keys[i])
-        }
-    }
-    for i in 0..root {
-        if grouped[i] > 0 { levels[root].keys[reps[i]] /= grouped[i].to_f64() }
-    }
-    for i in 0..l.arcs.len() {
-        let edge = l.arcs[i]
-        paths.push(UcPath {})
-        if edge.a == edge.b { continue }
-        let local = owner[edge.a] == owner[edge.b]
-        let level = if local { owner[edge.a] } else { root }
-        let arc = edge.clone()
-        arc.a = if local { index[edge.a] } else { parent[edge.a] }
-        arc.b = if local { index[edge.b] } else { parent[edge.b] }
-        levels[level].l.arcs.push(move arc)
-        levels[level].edges.push(i)
-    }
-    for level in mut levels { uc_rank(mut level) }
-    for i in 0..l.arcs.len() {
-        let edge = l.arcs[i]
-        let a = edge.a
-        let b = edge.b
-        if owner[a] == owner[b] { continue }
-        let forward = levels[root].l.v[parent[a]].rank < levels[root].l.v[parent[b]].rank
-        if owner[a] < root { uc_port(mut levels[owner[a]],i,index[a],true,!forward,keys[b]) }
-        if owner[b] < root { uc_port(mut levels[owner[b]],i,index[b],false,forward,keys[a]) }
-    }
-    let bases = Vec.new<UcPoint>()
-    for i in 0..root {
-        bases.push(UcPoint { at:0.0,cross:0.0 })
-        if grouped[i] == 0 { continue }
-        uc_measure(mut levels[i])
-        let width = if side { levels[i].l.length } else { levels[i].l.breadth }
-        let height = if side { levels[i].l.breadth } else { levels[i].l.length }
-        let w = std.f64.max(width+40.0,groups[i].label.width+40.0)
-        let top = groups[i].label.h + if groups[i].package { 28.0 } else { 16.0 }
-        let h = height+top+20.0
-        let x = (w-width)/2.0
-        let offset = if side { UcPoint { at:x,cross:top } } else { UcPoint { at:top,cross:x } }
-        let shape = rel_vertex(w,h,side)
-        for k in 0..levels[i].edges.len() {
-            let j = levels[i].edges[k]
-            uc_path(levels[i],k,mut paths[j],offset,shape.depth)
-            if k >= levels[i].first_port {
-                if owner[l.arcs[j].a] == i { paths[j].src_shift -= shape.span/2.0 }
-                else { paths[j].dst_shift -= shape.span/2.0 }
-            }
-        }
-        shape.rank = levels[root].l.v[reps[i]].rank
-        levels[root].l.v[reps[i]] = move shape
-        for k in 0..levels[i].ids.len() {
-            let v = levels[i].l.v[k]
-            let j = levels[i].ids[k]
-            views[j].x = (if side { v.along } else { v.cross })+x
-            views[j].y = (if side { v.cross } else { v.along })+top
-        }
-    }
-    for k in 0..levels[root].edges.len() {
-        let j = levels[root].edges[k]
-        levels[root].l.arcs[k].source_shift = paths[j].src_shift
-        levels[root].l.arcs[k].target_shift = paths[j].dst_shift
-    }
-    uc_measure(mut levels[root])
-    let level = levels[root]
-    let width = if side { level.l.length } else { level.l.breadth }
-    let height = if side { level.l.breadth } else { level.l.length }
-    let title = card_lines(g.title,16.0,true,4000.0)
-    let page = std.f64.max(width,title.width)
-    let x0 = 8.0+(page-width)/2.0
-    let y0 = 8.0+if title.h > 0.0 { title.h+12.0 } else { 0.0 }
-    l.w = (page+16.0).ceil().to_u64()
-    l.h = (height+y0+8.0).ceil().to_u64()
-    let origin = if side { UcPoint { at:x0,cross:y0 } } else { UcPoint { at:y0,cross:x0 } }
-    for k in 0..level.ids.len() {
-        let id = level.ids[k]
-        let v = level.l.v[k]
-        let x = x0+(if side { v.along } else { v.cross })
-        let y = y0+(if side { v.cross } else { v.along })
-        if id < n { views[id].x = x; views[id].y = y }
-        else {
-            let j = id-n
-            let w = if side { v.depth } else { v.span }
-            let h = if side { v.span } else { v.depth }
-            groups[j].left = x-w/2.0
-            groups[j].right = x+w/2.0
-            groups[j].top = y-h/2.0
-            groups[j].bottom = y+h/2.0
-            bases[j] = UcPoint { at: v.along+origin.at-v.depth/2.0, cross:v.cross+origin.cross-v.span/2.0 }
-            for inner in levels[j].ids {
-                views[inner].x += groups[j].left
-                views[inner].y += groups[j].top
-            }
-        }
-    }
-    for k in 0..level.edges.len() {
-        let j = level.edges[k]
-        uc_path(level,k,mut paths[j],origin,0.0)
-    }
-    for i in 0..l.arcs.len() {
-        let a = owner[l.arcs[i].a]
-        let b = owner[l.arcs[i].b]
-        if a == b && a < root {
-            uc_shift(mut paths[i].middle,bases[a])
-            paths[i].label.at += bases[a].at
-            paths[i].label.cross += bases[a].cross
-        } else {
-            if a < root { uc_shift(mut paths[i].tail,bases[a]) }
-            if b < root { uc_shift(mut paths[i].head,bases[b]) }
-        }
-    }
-}
-
-priv struct UcEnd { id: u64,first: bool,key: f64 }
-priv fn uc_ends(l: RelLayout,views: Vec<UcView>,mut paths: Vec<UcPath>) {
-    let ends = Vec.new<Vec<UcEnd>>()
-    for i in 0..views.len()*2 { ends.push(Vec.new<UcEnd>()) }
-    for i in 0..paths.len() {
-        let arc = l.arcs[i]
-        if arc.a == arc.b { continue }
-        let p = paths[i]
-        for first in [true,false] {
-            let v = if first { arc.a } else { arc.b }
-            let peer = views[if first { arc.b } else { arc.a }]
-            let key = if l.side { peer.y } else { peer.x }
-            if first {
-                if !p.tail.is_empty() { key = p.tail[0].cross }
-                else if !p.middle.is_empty() { key = p.middle[0].cross }
-                else if !p.head.is_empty() { key = p.head[0].cross }
-            } else {
-                if !p.head.is_empty() { key = p.head[p.head.len()-1].cross }
-                else if !p.middle.is_empty() { key = p.middle[p.middle.len()-1].cross }
-                else if !p.tail.is_empty() { key = p.tail[p.tail.len()-1].cross }
-            }
-            let slot = v*2+if first == p.forward { 1u64 } else { 0u64 }
-            let k = ends[slot].len()
-            ends[slot].push(UcEnd { id:i,first,key })
-            while k > 0 && ends[slot][k-1].key > key {
-                ends[slot].swap(k-1,k)
-                k -= 1
-            }
-        }
-    }
-    for slot in 0..ends.len() {
-        let group = ends[slot]
-        if group.len() < 2 { continue }
-        let v = views[slot/2]
-        let span = if l.side { v.h } else { v.w }
-        let usable = if v.kind == "use-actor" { if l.side { 30.0 } else { 24.0 } } else if v.kind == "oval" { span*0.6 } else { span-16.0 }
-        let step = std.f64.min(14.0,usable/(group.len()-1).to_f64())
-        for j in 0..group.len() {
-            let delta = (j.to_f64()-(group.len()-1).to_f64()/2.0)*step
-            if group[j].first { paths[group[j].id].from = delta }
-            else { paths[group[j].id].to = delta }
-        }
-    }
 }

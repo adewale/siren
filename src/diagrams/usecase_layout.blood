@@ -1,63 +1,147 @@
 namespace siren
 
-priv fn uc_draw(mut g: FlowGraph,mut groups: Vec<UcBoundary>,styles: BlockStyles,animation: Map<str,str>,opts: Map<str,str>) -> str {
-    let sep = chart_length(opts,"nodeSpacing",32.0,2000.0)
-    let gap = chart_length(opts,"rankSpacing",72.0,2000.0)
-    let l = RelLayout { side: g.horizontal,reverse: g.reverse,sep,gap }
-    let views = Vec.new<UcView>()
-    for n in g.nodes { views.push(uc_view(n,styles)) }
-    let notes = Vec.new<FlowEdge>()
-    let edges = Vec.new<FlowEdge>()
-    for e in g.edges {
-        if e.link.style == "note" { notes.push(e.clone()) }
-        else { edges.push(e.clone()) }
+// Pele diagrams/usecase/graph.ts assigns sequence numbers by node type.
+// Keep those numbers independent of parser order and group membership.
+priv fn uc_index(mut g:FlowGraph) {
+    let index=Vec.filled<u64>(g.nodes.len(),0)
+    let nodes=Vec.new<FlowNode>()
+    for kind in ["use-actor","case","note","entity"] {
+        for i in 0..g.nodes.len() {
+            let v=g.nodes[i]
+            if v.shape!=kind && !(kind=="case" && (v.shape=="oval" || v.shape=="rect")) { continue }
+            index[i]=nodes.len()
+            nodes.push(v.clone())
+        }
     }
-    for e in notes { edges.push(e.clone()) }
-    g.edges = move edges
+    g.nodes=move nodes
+    for group in mut g.groups {
+        for v in mut group.members { v=index[v] }
+    }
+    let edges=Vec.new<FlowEdge>()
+    let unnamed=0u64
+    for notes in [false,true] {
+        for e in g.edges {
+            if (e.link.style=="note")!=notes { continue }
+            let link=e.link.clone()
+            if link.id.is_empty() { link.id="edge-$unnamed"; unnamed+=1 }
+            edges.push(FlowEdge { a:index[e.a], b:index[e.b], link })
+        }
+    }
+    g.edges=move edges
+}
+
+// On the top border choose the nearest gap that has room for the title,
+// or the widest free interval when every interval is too narrow.
+priv fn uc_title(c:CompoundNode,width:f64,edges:Vec<CompoundEdge>) -> f64 {
+    let cuts=Vec.new<f64>()
+    let top=(c.y-c.h/2.0).round()
+    let left=c.x-c.w/2.0+6.0; let right=c.x+c.w/2.0-6.0
+    for e in edges {
+        for i in 0..e.route.len()/3 {
+            let x=e.route[i*3]
+            if e.route[i*3+1].round()==top && x>left && x<right { cuts.push(x) }
+        }
+    }
+    if cuts.is_empty() || width==0.0 { return c.x }
+    cuts.sort()
+    cuts.push(right)
+    let need=width/2.0+6.0
+    let best=c.x; let away:f64=1.0e30; let widest:f64=0.0
+    let from=left
+    for cut in cuts {
+        if cut-from>=2.0*need {
+            let x=std.f64.min(std.f64.max(c.x,from+need),cut-need)
+            if (x-c.x).abs()<away { best=x; away=(x-c.x).abs() }
+        } else if away==1.0e30 && cut-from>widest { best=(from+cut)/2.0; widest=cut-from }
+        from=cut
+    }
+    best
+}
+
+priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,animation:Map<str,str>,opts:Map<str,str>) -> str {
+    uc_index(mut g)
+    let opt=LayerOptions { node_sep:chart_length(opts,"nodeSpacing",32.0,2000.0),
+        rank_sep:chart_length(opts,"rankSpacing",72.0,2000.0), edge_sep:16.0,port_sep:20.0,head_room:0.0 }
+    let dir=if g.horizontal { if g.reverse {"RL"} else {"LR"} } else if g.reverse {"BT"} else {"TB"}
+    let views=Vec.new<UcView>()
+    let nodes=Vec.new<CompoundNode>()
+    let edges=Vec.new<CompoundEdge>()
+    let labels=Vec.new<RelText>()
+    let n=g.nodes.len()
+    for v in g.nodes {
+        let view=uc_view(v,styles)
+        nodes.push(CompoundNode { w:view.w,h:view.h,seq:views.len() })
+        views.push(move view)
+    }
     for i in 0..groups.len() {
-        groups[i].label = uc_label(g.groups[i].title,16.0,false,4000.0)
-        for node in g.groups[i].members { views[node].group = i }
+        let b=g.groups[i]
+        let ink=uc_ink(styles,groups[i].id)
+        let size=if ink.font_size>0.0 {ink.font_size} else {16.0}
+        let label=uc_label(b.title,size,ink.bold,4000.0,b.label_type)
+        let pad=if groups[i].package {label.h+28.0} else if label.h>0.0 {label.h+16.0} else {20.0}
+        nodes.push(CompoundNode { w:0.0,h:0.0,seq:n+i,is_group:true,pad_x:20.0,pad_bottom:20.0,pad_top:pad,min_w:label.width+40.0 })
+        groups[i].label=move label
+        for j in b.members { nodes[j].parent=n+i }
     }
-    for edge in g.edges {
-        let label = uc_label(edge.link.label,14.0,false,200.0)
-        let minlen = std.num.parse_u64(edge.link.to_text) ?? 1
-        l.arcs.push(RelArc { a: edge.a,b: edge.b,label,minlen })
+    for e in g.edges {
+        let label=uc_label(e.link.label,14.0,false,200.0,e.link.label_type)
+        let minlen=std.num.parse_u64(e.link.to_text) ?? 1
+        let w=if label.width>0.0 {label.width+12.0} else {0.0}
+        let h=if label.h>0.0 {label.h+4.0} else {0.0}
+        if e.a==e.b {
+            if g.horizontal { nodes[e.a].h+=2.0*(26.0+if h>0.0 {h+4.0} else {0.0}) }
+            else { nodes[e.a].w+=2.0*(26.0+w) }
+        }
+        edges.push(CompoundEdge { src:e.a,dst:e.b,minlen,label_w:w,label_h:h })
+        labels.push(move label)
     }
-    let paths = Vec.new<UcPath>()
-    uc_compound(mut l,mut views,mut groups,g,mut paths)
-    uc_ends(l,views,mut paths)
-    let body = flow_heading(g.title,l.w)
+    let .Some(extent)=compound_layout(mut nodes,mut edges,dir,opt) else { return "" }
+    let (w,h)=extent
+    let title=card_lines(g.title,16.0,true,4000.0)
+    let inner=std.f64.max(w,title.width)
+    let ox=8.0+(inner-w)/2.0; let oy=if title.h>0.0 {20.0+title.h} else {8.0}
+    let width=(inner+16.0).ceil(); let height=(h+oy+8.0).ceil()
+    for c in mut nodes { c.x+=ox; c.y+=oy }
+    for v in 0..n { views[v].x=nodes[v].x; views[v].y=nodes[v].y }
+    for e in mut edges {
+        e.label_x+=ox; e.label_y+=oy
+        for j in 0..e.route.len()/3 { e.route[3*j]+=ox; e.route[3*j+1]+=oy }
+    }
+    let body=card_text(title,width/2.0,8.0+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
+    let fills=Vec.new<FlowFill>()
     if !groups.is_empty() {
         body.push("<g class=\"pele-clusters\">")
-        for group in groups { if group.right > group.left { body.push(uc_group(group,styles)) } }
-        body.push("</g>")
-    }
-    let labels = ""
-    if !g.edges.is_empty() {
-        body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
-        let unnamed = 0u64
-        for i in 0..g.edges.len() {
-            let link = g.edges[i].link
-            let id = if link.id.is_empty() { "edge-$unnamed" } else { link.id.clone() }
-            if link.id.is_empty() { unnamed += 1 }
-            let ink = rel_ink(styles,id)
-            let speed = animation.get(id) ?? ""
-            body.push(uc_edge(l,i,views,paths[i],link,esc(id),ink,speed,mut labels))
+        for i in 0..groups.len() {
+            let c=nodes[n+i]
+            let b=groups[i].clone()
+            b.left=c.x-c.w/2.0; b.right=b.left+c.w
+            b.top=c.y-c.h/2.0; b.bottom=b.top+c.h
+            b.title_x=uc_title(c,b.label.width,edges)
+            let ink=uc_ink(styles,b.id)
+            let paint=flow_paint(ink.shape.replace(";",","))
+            if paint.paints { fills.push(FlowFill { left:b.left,top:b.top,right:b.right,bottom:b.bottom,ink:paint.edge_ink.clone() }) }
+            body.push(uc_group(b,styles))
         }
         body.push("</g>")
     }
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    uc_attach(mut edges,nodes,views)
+    let layers=SchemaLayers {}
+    let loops=Vec.filled<u64>(n,0)
+    for i in 0..g.edges.len() {
+        let link=g.edges[i].link
+        let ink=rel_ink(styles,link.id)
+        let speed=animation.get(link.id) ?? ""
+        let a=edges[i].src
+        uc_edge(g.horizontal,edges[i],views[a],loops[a],link,ink,speed,labels[i],fills,mut layers)
+        if a==edges[i].dst { loops[a]+=1 }
+    }
+    if !layers.casings.is_empty() { body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">${layers.casings}</g>") }
+    if !layers.edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
+    if !layers.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${layers.labels}</g>") }
     body.push("<g class=\"pele-nodes\">")
-    for kind in ["use-actor","case","note","entity"] {
-        for i in 0..views.len() {
-            let v = views[i]
-            if v.kind == kind || (kind == "case" && (v.kind == "oval" || v.kind == "rect")) {
-                body.push(uc_node(v,g.nodes[i].id))
-            }
-        }
-    }
+    for i in 0..n { body.push(uc_node(views[i],g.nodes[i].id)) }
     body.push("</g>")
-    let result = svg("usecase",l.w,l.h,body)
-    if (opts.get("useMaxWidth") ?? "") == "false" { return result.replace("max-width:100%;height:auto;","") }
+    let result=svg("usecase",width.to_u64(),height.to_u64(),body)
+    if (opts.get("useMaxWidth") ?? "")=="false" { return result.replace("max-width:100%;height:auto;","") }
     move result
 }

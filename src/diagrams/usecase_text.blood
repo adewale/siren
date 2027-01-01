@@ -1,0 +1,68 @@
+namespace siren
+
+// A use-case label becomes markdown only inside double-quoted backticks.
+// Bare backticks, HTML tags, ampersands and backslashes remain literal.
+priv fn uc_text_token(raw:str) -> (str,str) {
+    let text=raw.trim()
+    if text.len()>1 && text.starts_with("\"") && text.ends_with("\"") {
+        text=text[1..text.len()-1].clone()
+        if flow_markdown(text) { return (text[1..text.len()-1].clone(),"markdown") }
+    }
+    (decode_entities(text,false),"text")
+}
+
+priv fn uc_plain(raw:str,size:f64,base:u32,room:f64) -> FlowLabel {
+    let shape=FlowLabel { size }
+    if raw.is_empty() { return move shape }
+    for row in raw.split("\n") {
+        let line=Vec.new<FlowSpan>()
+        let start=0u64
+        let width:f64=0.0
+        while start<row.len() {
+            let end=flow_break_end(row,start)
+            let token=row[start..end]
+            let next=flow_run_width(token.trim_end(),size,base)
+            if width>0.0 && width+next>room {
+                flow_finish_line(mut shape,mut line)
+                width=0.0
+            }
+            let piece=if width==0.0 {token.trim_start()} else {token.clone()}
+            flow_push_text(mut line,piece,base)
+            width+=flow_run_width(piece,size,base)
+            start=end
+        }
+        flow_finish_line(mut shape,mut line)
+    }
+    shape.step=(size*(if shape.lines.len()>1 {1.3} else {1.5})+0.5).floor()
+    shape.h=shape.step*shape.lines.len().to_f64()
+    move shape
+}
+
+priv fn uc_label(text:str,size:f64,bold:bool,room:f64,kind:str) -> RelText {
+    let base=if bold {1u32} else {0u32}
+    let shape=if kind=="markdown" {schema_label(text,size,room,base,true)}
+        else {uc_plain(text,size,base,room)}
+    let result=RelText { size,width:shape.width,h:shape.h }
+    for line in shape.lines {
+        let runs=Vec.new<RelRun>()
+        for span in line {
+            let strong=(span.style&1)!=0
+            let italic=(span.style&2)!=0
+            if !strong { result.bold=false }
+            if !italic { result.italic=false }
+            runs.push(RelRun { text:span.text.clone(),bold:strong,italic,extra:span.style&60 })
+        }
+        if line.is_empty() { runs.push(RelRun { text:" ",bold,italic:false }); result.italic=false; result.bold=bold }
+        result.lines.push(move runs)
+    }
+    move result
+}
+
+priv fn uc_ink(styles:BlockStyles,id:str) -> RelInk {
+    let ink=rel_ink(styles,id)
+    if ink.color.is_empty() && !ink.text.contains("fill:") {
+        let paint=flow_paint(ink.shape.replace(";",","))
+        if !paint.ink.is_empty() { ink.color=paint.ink.clone(); ink.muted=paint.ink.clone() }
+    }
+    move ink
+}

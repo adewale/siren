@@ -1,57 +1,121 @@
 namespace siren
 
-priv fn uc_anchor(l: RelLayout,v: UcView,delta: f64,d: f64) -> (f64,f64) {
-    let side = l.side
-    let depth = if side { v.w } else { v.h }
-    let span = if side { v.h } else { v.w }
-    let actor = v.kind == "use-actor"
-    let along = if side { v.x } else { v.y }
-    let cross = if side { v.y } else { v.x }
-    let reach = depth/2.0
-    if actor {
-        if side { reach = 23.0; cross += (60.0-v.h)/2.0 } else { reach += 2.0 }
-    } else if v.kind == "oval" {
-        let ratio = delta/(span/2.0)
-        reach *= std.f64.max(0.0,1.0-ratio*ratio).sqrt()
-    }
-    (along+d*reach,cross+delta)
+// Edges on one side of an actor meet its figure. On an ellipse project a
+// sorted set of equally spaced offsets onto its painted outline.
+priv fn uc_side_span(v:UcView,side:u64) -> f64 {
+    if v.kind=="use-actor" { return if side%2==1 {30.0} else {24.0} }
+    let span=if side%2==1 {v.h} else {v.w}
+    if v.kind=="oval" {span*0.6} else {span-16.0}
 }
 
-priv fn uc_triangle(side: bool,x: f64,y: f64,d: f64,color: str) -> str {
-    let off = if side { d*6.0 } else { -d*6.0 }
-    let base = x-d*12.0
-    let path = "M${flow_point(side,x,y)}L${flow_point(side,base,y+off)}L${flow_point(side,base,y-off)}Z"
-    "<path class=\"pele-marker\" d=\"$path\" fill=\"var(--_bg)\" stroke=\"$color\" stroke-linejoin=\"round\"/>"
+priv fn uc_anchor(v:UcView,side:u64,offset:f64) -> (f64,f64) {
+    let sign:f64=if side==1 || side==2 {1.0} else {-1.0}
+    let upright=side%2==1
+    let reach=(if upright {v.w} else {v.h})/2.0
+    let mid=0.0
+    if v.kind=="use-actor" {
+        if upright { reach=23.0; mid=(60.0-v.h)/2.0 } else { reach+=2.0 }
+    } else if v.kind=="oval" {
+        let delta=offset/((if upright {v.h} else {v.w})/2.0)
+        reach*=std.f64.max(0.0,1.0-delta*delta).sqrt()
+    }
+    if upright { (v.x+sign*reach,v.y+mid+offset) } else { (v.x+offset,v.y+sign*reach) }
 }
 
-priv fn uc_edge(l: RelLayout,i: u64,views: Vec<UcView>,line: UcPath,link: FlowLink,id: str,ink: RelInk,speed: str,mut labels: str) -> str {
-    let arc = l.arcs[i]
-    let a = views[arc.a]
-    let b = views[arc.b]
-    let side = l.side
-    let d: f64 = if line.forward { 1.0 } else { -1.0 }
-    let (sx,sy) = uc_anchor(l,a,line.from,d)
-    let (ex,ey) = uc_anchor(l,b,line.to,-d)
-    let kind = if link.style == "note" { "note" } else if link.tip == "triangle" { "generalization" } else if link.tip == "open" {
-        if link.label == "«include»" { "include" } else { "extend" }
-    } else { "association" }
-    let tail = if link.reverse { "point" } else { link.tail.clone() }
-    let tip = if link.arrow || link.tip == "open" { "point" } else { link.tip.clone() }
-    let begin_trim = flow_trim(tail)
-    let end_trim = if tip == "triangle" { 12.0 } else { flow_trim(tip) }
-    let path = uc_route(side,line,sx,sy,ex,ey,begin_trim,end_trim)
-    if arc.label.width > 0.0 {
-        let label_x = line.label.at
-        let label_y = line.label.cross
-        let attrs = if link.tip == "open" { " fill=\"var(--_m)\"" } else { "" }
-        labels.push(rel_label(id,arc.label,if side { label_x } else { label_y },if side { label_y } else { label_x },attrs))
+priv fn uc_attach(mut edges:Vec<CompoundEdge>,nodes:Vec<CompoundNode>,views:Vec<UcView>) {
+    let ends=layer_lists(nodes.len()*4)
+    let target=Vec.filled<f64>(edges.len()*2,0.0)
+    for i in 0..edges.len() {
+        let e=edges[i]
+        if e.src==e.dst || e.route.len()<6 { continue }
+        for j in 0..2 {
+            let v=if j==0 {e.src} else {e.dst}
+            if nodes[v].is_group { continue }
+            let at=if j==0 {0u64} else {e.route.len()-3}
+            let next=if j==0 {3u64} else {at-3}
+            let side=state_side(e.route,at,nodes[v])
+            if side==4 { continue }
+            target[2*i+j]=e.route[next+side%2]
+            ends[v*4+side].push(2*i+j)
+        }
     }
-    let dash = if !speed.is_empty() { " stroke-dasharray=\"9 5\"" } else if link.style == "note" { " stroke-dasharray=\"2 3\"" } else if link.style == "dotted" { " stroke-dasharray=\"5 4\"" } else { "" }
-    let animation = if speed.is_empty() { "" } else { " edge-animation-$speed" }
-    let out = "<g class=\"pele-edge pele-$kind${ink.cls}$animation\" data-id=\"$id\"${ink.line}><path d=\"$path\"$dash/>"
-    out.push(flow_arrow(tail,side,sx,sy,-d).replace("var(--_l)",ink.stroke))
-    if tip == "triangle" { out.push(uc_triangle(side,ex,ey,d,ink.stroke)) }
-    else { out.push(flow_arrow(tip,side,ex,ey,d).replace("var(--_l)",ink.stroke)) }
-    out.push("</g>")
-    move out
+    for key in 0..ends.len() {
+        let row=ends[key].clone()
+        if row.is_empty() { continue }
+        let side=key%4; let view=views[key/4]
+        let count=(row.len()-1).to_f64()
+        let gap=if count>0.0 {std.f64.min(14.0,uc_side_span(view,side)/count)} else {0.0}
+        for j in 1..row.len() {
+            let k=j
+            let item=row[j]
+            while k>0 && target[row[k-1]]>target[item] { row[k]=row[k-1]; k-=1 }
+            row[k]=item
+        }
+        for j in 0..row.len() {
+            let i=row[j]/2
+            let at=if row[j]%2==0 {0u64} else {edges[i].route.len()-3}
+            let (x,y)=uc_anchor(view,side,(j.to_f64()-count/2.0)*gap)
+            edges[i].route[at]=x; edges[i].route[at+1]=y
+        }
+    }
+}
+
+priv fn uc_self(sideways:bool,v:UcView,k:u64,start:f64,end:f64,label:RelText) -> (FlowPath,f64,f64) {
+    let side=if sideways {2u64} else {1u64}
+    let spread=std.f64.min(uc_side_span(v,side)/2.0,8.0+k.to_f64()*6.0)
+    let reach=26.0+k.to_f64()*8.0
+    let (ax,ay)=uc_anchor(v,side,-spread)
+    let (bx,by)=uc_anchor(v,side,spread)
+    let len=(reach*reach+spread*spread).sqrt()
+    let ux=(if sideways {spread} else {reach})/len
+    let uy=(if sideways {reach} else {spread})/len
+    let sdx=if sideways {ux} else {-ux}
+    let sdy=if sideways {-uy} else {uy}
+    let (cx,cy,dx,dy)=if sideways {(ax-spread,ay+reach,bx+spread,by+reach)} else {(ax+reach,ay-spread,bx+reach,by+spread)}
+    let d="M${num(ax-sdx*start)},${num(ay-sdy*start)}C${num(cx)},${num(cy)} ${num(dx)},${num(dy)} ${num(bx+ux*end)},${num(by+uy*end)}"
+    let path=FlowPath { d,sx:ax,sy:ay,sdx,sdy,ex:bx,ey:by,edx: -ux,edy: -uy }
+    let x=if sideways {v.x} else {std.f64.max(ax,bx)+reach*0.75+8.0+label.width/2.0}
+    let y=if sideways {std.f64.max(ay,by)+reach*0.75+6.0+label.h/2.0} else {v.y}
+    (move path,x,y)
+}
+
+priv fn uc_marker(kind:str,x:f64,y:f64,dx:f64,dy:f64,color:str) -> str {
+    if kind!="triangle" { return flow_graph_marker(kind,x,y,dx,dy,color,"none") }
+    let bx=x-dx*12.0; let by=y-dy*12.0
+    let d="M${num(x)},${num(y)}L${num(bx-dy*6.0)},${num(by+dx*6.0)}L${num(bx+dy*6.0)},${num(by-dx*6.0)}Z"
+    "<path class=\"pele-marker\" d=\"$d\" fill=\"var(--_bg)\" stroke=\"$color\" stroke-linejoin=\"round\"/>"
+}
+
+priv fn uc_edge(sideways:bool,e:CompoundEdge,v:UcView,k:u64,link:FlowLink,ink:RelInk,speed:str,label:RelText,fills:Vec<FlowFill>,mut layers:SchemaLayers) {
+    let kind=if link.style=="note" {"note"} else if link.tip=="triangle" {"generalization"}
+        else if link.tip=="open" { if link.label=="«include»" {"include"} else {"extend"} } else {"association"}
+    let tail=if link.reverse {"point"} else {link.tail.clone()}
+    let tip=if link.arrow || link.tip=="open" {"point"} else {link.tip.clone()}
+    let start=flow_trim(tail)
+    let end=if tip=="triangle" {12.0} else {flow_trim(tip)}
+    let (path,x,y)=if e.src==e.dst {uc_self(sideways,v,k,start,end,label)}
+        else {(flow_route_path(e.route,"",start,end,-1.0,-1.0),e.label_x,e.label_y)}
+    if path.d.is_empty() { return }
+    let id=esc(link.id)
+    let stroke=""
+    let color=ink.stroke.clone()
+    if flow_under(path,fills,!ink.line.is_empty()) is .Some(over) {
+        if over.is_empty() {
+            let css=flow_paint(ink.shape.replace(";",","))
+            layers.casings.push(flow_casing(path,tail,tip,css,false))
+        } else {
+            color=over.clone()
+            stroke=" stroke=\"$over\""
+        }
+    }
+    let dash=if link.style=="note" {" stroke-dasharray=\"2 3\""} else if link.style=="dotted" {" stroke-dasharray=\"5 4\""} else if !speed.is_empty() {" stroke-dasharray=\"9 5\""} else {""}
+    let animation=if speed.is_empty() {""} else {" edge-animation-$speed"}
+    layers.edges.push("<g class=\"pele-edge pele-$kind${ink.cls}$animation\" data-id=\"$id\"$stroke${ink.line}><path d=\"${path.d}\"$dash/>")
+    layers.edges.push(uc_marker(tail,path.sx,path.sy,path.sdx,path.sdy,color))
+    layers.edges.push(uc_marker(tip,path.ex,path.ey,path.edx,path.edy,color))
+    layers.edges.push("</g>")
+    if label.width>0.0 {
+        let attrs=if link.tip=="open" {" fill=\"var(--_m)\""} else {""}
+        layers.labels.push(rel_label(id,label,x,y,"$attrs${ink.text}"))
+    }
 }

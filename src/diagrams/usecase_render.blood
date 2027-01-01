@@ -80,7 +80,7 @@ priv fn uc_node(v: UcView,id: str) -> str {
 }
 
 priv fn uc_group(g: UcBoundary,styles: BlockStyles) -> str {
-    let ink = rel_ink(styles,g.id)
+    let ink = uc_ink(styles,g.id)
     let kind = if g.package { "package" } else { "rect" }
     let out = "<g class=\"pele-cluster pele-boundary system-boundary system-boundary-$kind${ink.cls}\" data-id=\"${esc(g.id)}\">"
     let opacity = if ink.shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
@@ -99,7 +99,7 @@ priv fn uc_group(g: UcBoundary,styles: BlockStyles) -> str {
         let rect = card_rect(g.left,g.top,w,h,paint)
         if !ink.shape.is_empty() { rect = rect.replace("rx:var(--_r)","rx:var(--_r);${ink.shape}") }
         out.push(rect)
-        out.push(rel_svg(g.label,g.left+w/2.0,g.top+8.0+g.label.h/2.0,title,false))
+        out.push(rel_svg(g.label,g.title_x,g.top+8.0+g.label.h/2.0,title,false))
     }
     out.push("</g>")
     move out
