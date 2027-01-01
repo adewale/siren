@@ -1,0 +1,10 @@
+sequenceDiagram
+  participant Reader
+  participant Edge
+  participant Origin
+  Reader->>Edge: GET /story
+  Edge->>Origin: Fetch story
+  Origin-->>Edge: Article
+  Edge-->>Reader: 200 OK
+  Reader->>Edge: GET /story
+  Edge-->>Reader: 200 OK (cached)

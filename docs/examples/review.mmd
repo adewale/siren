@@ -1,0 +1,9 @@
+flowchart LR
+  A([Draft]) --> B{Approved?}
+  B -->|Yes| C([Publish])
+  B -->|No| D[Revise]
+  D --> B
+  style A fill:#dbeafe,stroke:#6089c2
+  style B fill:#fff2ce,stroke:#cb922c
+  style C fill:#c9f3e3,stroke:#32896e
+  style D fill:#ffe4d8,stroke:#ca7156

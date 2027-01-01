@@ -121,3 +121,27 @@ for(const letter of ['x','y'])assert.ok(rendered.svg.includes('<text>'+letter+'<
 const damaged='treeView-beta\n  \ud83d地';
 assert.ok(!siren.render(damaged).svg.includes('\ufffd'));
 assert.ok(siren.render(damaged.toWellFormed()).svg.includes('\ufffd'));
+
+// Prefixes control more than accessible names. Alternate explicit and
+// omitted prefixes on the same model, including an output-buffer retry.
+const repeated='sankey\n'+'A,B,1\n'.repeat(120);
+for(const source of [
+  repeated,
+  '---\nconfig:\n  sankey:\n    nodeColors:\n      A: "#abc"\n---\nsankey\nA,B,3',
+  'cynefin-beta\ncomplex\n  "Example"',
+  '---\nconfig:\n  cynefin:\n    seed: 19\n---\ncynefin-beta\nclear',
+  'flowchart LR\naccTitle: Heading\naccDescr: Description\nA-->B'
+]){
+  const model=siren.parse(source);
+  for(const idPrefix of ['docs-','', 'A🦕B', 'unsafe )"&', 'other_2',undefined]) {
+    const options={idPrefix};
+    const expected=pele.render(source,options);
+    assert.deepEqual(siren.render(source,options),expected);
+    assert.deepEqual(siren.render(model,options),expected);
+    if(source===repeated && idPrefix==='docs-'){
+      assert.ok(expected.svg.length>16384);
+      assert.equal(expected.svg.match(/<linearGradient /g).length,1);
+      assert.equal(expected.svg.match(/url\(#docs--sankey-/g).length,120);
+    }
+  }
+}
