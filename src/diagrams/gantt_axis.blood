@@ -1,7 +1,14 @@
 namespace siren
 
-// Common UTC date and time scales from Pele src/diagrams/gantt/axis.ts.
-priv fn gantt_tick_label(fmt: str, t: f64) -> str {
+// Calendar scales from Pele src/diagrams/gantt/axis.ts. Plot coordinates
+// always use elapsed seconds. Local fields determine day boundaries, tick
+// labels and exclusions. Native and WASI have zero offset (UTC).
+priv fn gantt_wall(t:f64) -> f64 { t + host_inline("",t,6) }
+
+priv fn gantt_instant(wall:f64) -> f64 { wall + host_inline("",wall,7) }
+
+priv fn gantt_tick_label(fmt: str, instant: f64) -> str {
+    let t=gantt_wall(instant)
     let iso = gantt_iso(t)
     let millis=((t-t.floor())*1000.0).round().to_u64()
     let ms=if millis<10 { "00$millis" } else if millis<100 { "0$millis" } else { "$millis" }
@@ -16,7 +23,15 @@ priv fn gantt_tick_label(fmt: str, t: f64) -> str {
     let ss = if s < 10 { "0$s" } else { "$s" }
     let label = fmt.replace("%Y",iso[..4]).replace("%y",iso[2..4]).replace("%m",iso[5..7]).replace("%d",iso[8..])
     label=label.replace("%L",ms).replace("%b",months[month-1])
-    label.replace("%H",hh).replace("%M",mm).replace("%S",ss).replace("%s","${t.floor().to_i64()}")
+    if label.contains("%Z") {
+        let offset=t-instant
+        let sign=if offset<0.0 { "-" } else { "+" }
+        let hours=offset.abs().to_u64()/3600
+        let minutes=offset.abs().to_u64()/60%60
+        let zone="${sign}${hours/10}${hours%10}${minutes/10}${minutes%10}"
+        label=label.replace("%Z",zone)
+    }
+    label.replace("%H",hh).replace("%M",mm).replace("%S",ss).replace("%s","${instant.floor().to_i64()}")
 }
 
 priv fn gantt_plot_width(d: GanttDiagram) -> f64 {
@@ -73,16 +88,37 @@ priv fn gantt_ticks(d: GanttDiagram, sample: f64) -> Vec<f64> {
         let last=(d.stop*1000.0).round()
         let t=(first/delta).ceil()*delta
         while t<=last && out.len()<256 { out.push(t/1000.0); t+=delta }
-    } else if step >= 31536000.0 {
-        let first = gantt_iso(d.start)
+        return move out
+    }
+    if step<86400.0 {
+        // Walk the actual timeline. A local hour can be skipped or
+        // repeated, so stepping through local labels loses valid ticks.
+        let unit=if step>=3600.0 { 3600.0 } else if step>=60.0 { 60.0 } else { 1.0 }
+        let cycle=if unit==3600.0 { 86400u64 } else { (unit*60.0).to_u64() }
+        let local=gantt_wall(d.start)
+        let tick=d.start+((local/unit).ceil()*unit-local)
+        let budget=16384u64
+        while tick<=d.stop && out.len()<256 && budget>0 {
+            let clock=gantt_wall(tick)
+            let day=clock-(clock/86400.0).floor()*86400.0
+            if day.round().to_u64()%cycle%step.to_u64()==0 { out.push(tick) }
+            tick+=unit
+            budget-=1
+        }
+        return move out
+    }
+    let start=gantt_wall(d.start)
+    let stop=gantt_wall(d.stop)
+    if step >= 31536000.0 {
+        let first = gantt_iso(start)
         let year = std.num.parse_u64(first[..4]) ?? 1970
         let stride = (step / 31536000.0).to_u64()
         year = year - year % stride
         while year <= 9999 && out.len() < 256 {
             let yyyy=if year<10 { "000$year" } else if year<100 { "00$year" } else if year<1000 { "0$year" } else { "$year" }
             let .Some(t) = gantt_time(yyyy,"YYYY",true) else { break }
-            if t > d.stop { break }
-            if t >= d.start { out.push(t) }
+            if t > stop { break }
+            if t >= start { out.push(gantt_instant(t)) }
             year += stride
         }
     } else {
@@ -93,20 +129,20 @@ priv fn gantt_ticks(d: GanttDiagram, sample: f64) -> Vec<f64> {
             origin=259200.0
             for k in 0..days.len() { if weekday==days[k] { origin+=k.to_f64()*86400.0; break } }
         }
-        let t = ((d.start - origin) / step).ceil() * step + origin
+        let t = ((start - origin) / step).ceil() * step + origin
         if step == 172800.0 || step == 2592000.0 || step == 7776000.0 {
-            t = (d.start / 86400.0).ceil() * 86400.0
-            while t <= d.stop && out.len() < 256 {
+            t = (start / 86400.0).ceil() * 86400.0
+            while t <= stop && out.len() < 256 {
                 let iso = gantt_iso(t)
                 let day = std.num.parse_u64(iso[8..]) ?? 1
                 let month = std.num.parse_u64(iso[5..7]) ?? 1
                 if step == 172800.0 {
-                    if day % 2 == 1 { out.push(t) }
-                } else if day == 1 && (step == 2592000.0 || month % 3 == 1) { out.push(t) }
+                    if day % 2 == 1 { out.push(gantt_instant(t)) }
+                } else if day == 1 && (step == 2592000.0 || month % 3 == 1) { out.push(gantt_instant(t)) }
                 t += 86400.0
             }
         } else {
-            while t <= d.stop && out.len() < 256 { out.push(t); t += step }
+            while t <= stop && out.len() < 256 { out.push(gantt_instant(t)); t += step }
         }
     }
     move out
@@ -114,16 +150,17 @@ priv fn gantt_ticks(d: GanttDiagram, sample: f64) -> Vec<f64> {
 
 priv fn gantt_exclusions(d: GanttDiagram) -> str {
     if d.excludes.is_empty() || d.stop - d.start > 189216000.0 { return "" }
-    let day = d.start
+    let day = gantt_wall(d.start)
+    let stop=gantt_wall(d.stop)
     let out = ""
-    while day <= d.stop {
+    while day <= stop {
         if !gantt_excluded(d, day) { day += 86400.0; continue }
         let start = (day / 86400.0).floor() * 86400.0
         day += 86400.0
-        while day <= d.stop && gantt_excluded(d, day) { day += 86400.0 }
+        while day <= stop && gantt_excluded(d, day) { day += 86400.0 }
         let end = (day / 86400.0).floor() * 86400.0 - 0.001
-        let x0 = std.f64.max(d.left, gantt_x(d, start))
-        let x1 = std.f64.min(d.right, gantt_x(d, end))
+        let x0 = std.f64.max(d.left, gantt_x(d,gantt_instant(start)))
+        let x1 = std.f64.min(d.right, gantt_x(d,gantt_instant(end)))
         if x1 > x0 { out.push("<rect x=\"${num(x0)}\" y=\"${num(d.top)}\" width=\"${num(x1-x0)}\" height=\"${num(d.bottom-d.top)}\"/>") }
     }
     if out.is_empty() { "" } else { "<g class=\"pele-excluded\" fill=\"var(--_a)\">$out</g>" }

@@ -173,14 +173,14 @@ function createRegistry(native, syntax) {
       // limits and configuration even if the registry changes under it.
       if(options.math && !provider.math)options={...options,math:undefined};
       if (family.type==='gantt' && options.now==null) options={...options,now:Date.now()};
-      if(model)checked(()=>validateForDrawing(record,options.now),family);
+      const dates=model && checked(()=>validateForDrawing(record,options.now),family);
       try {
         const drawing=drawingSource(record,syntax);
         // Source and edge limits are parse-time contracts. Count only the
         // authored source, never generated option headers or typed fields.
         const drawingOptions={...options,config,responsive,limit:drawing.length,maxEdges:undefined};
         if(record.maxEdges>5000)drawingOptions[expandedEdges]=record.maxEdges;
-        return native.render(drawing,drawingOptions,modelEdits(record,syntax),
+        return native.render(drawing,drawingOptions,dates??modelEdits(record,syntax),
           typeof source==='string' && arguments[1]===undefined && family.type!=='gantt');
       } catch(error) {
         if(family.type==='sankey' && error instanceof SirenError && error.code==='syntax')

@@ -318,6 +318,34 @@ priv fn gantt_schedule(mut d: GanttDiagram) -> bool {
         for task in d.tasks { if !task.scheduled { complete=false; break } }
         if complete { break }
     }
+    gantt_domain(mut d)
+}
+
+// The public host supplies the instants of the already validated tasks.
+// Each triple is an ordered (start, end, visible end) in Unix milliseconds.
+// Preserve the gap for unresolved references, without shifting later rows.
+priv fn gantt_instants(mut d:GanttDiagram,fields:str) -> bool {
+    let times=fields.split("\0")
+    if times.len()!=1+d.tasks.len()*3 || times[0]!="gantt" { return false }
+    for i in 0..d.tasks.len() {
+        let k=1+i*3
+        if times[k].is_empty() && times[k+1].is_empty() && times[k+2].is_empty() { continue }
+        let a=std.num.parse_f64(times[k]) ?? std.f64.NAN
+        let b=std.num.parse_f64(times[k+1]) ?? std.f64.NAN
+        let c=std.num.parse_f64(times[k+2]) ?? std.f64.NAN
+        for value in [a,b,c] {
+            if !value.is_finite() || value < -6.21e13 || value > 2.54e14 { return false }
+        }
+        d.tasks[i].start=a/1000.0
+        d.tasks[i].end=b/1000.0
+        d.tasks[i].bar_end=c/1000.0
+        d.tasks[i].started=true
+        d.tasks[i].scheduled=true
+    }
+    gantt_domain(mut d)
+}
+
+priv fn gantt_domain(mut d:GanttDiagram) -> bool {
     // Only final dates determine the visible domain, never provisional bars.
     d.start=1.0e15
     d.stop= -1.0e15
@@ -346,4 +374,17 @@ test "only config.gantt sets schedule width" (seed:u64,mut t:std.Tape) {
 test "Gantt includes the rounded end tick in its final width" {
     let text="---\nconfig:\n  theme: forest\n  gantt:\n    useWidth: 468\n---\ngantt\nsection Foods\nSample : 1982, 3y"
     assert render_gantt(preprocess(text)).contains("width=\"469\"")
+}
+
+test "Gantt schedule transfer keeps elapsed days independent of wall time" (seed:u64,mut t:std.Tape) {
+    let source=preprocess("gantt\nTask:1d")
+    let hours=23+t.pick(3)
+    let duration=hours*3600000
+    source.model_edits="gantt\00\0$duration\0$duration"
+    let drawing=render_gantt(source)
+    assert !drawing.is_empty()
+    source.model_edits.push("\0trailing")
+    assert render_gantt(source).is_empty()
+    assert gantt_instant(gantt_wall(duration.to_f64()))==duration.to_f64()
+    assert gantt_tick_label("%Z",0.0)=="+0000"
 }

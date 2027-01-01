@@ -109,9 +109,18 @@ function validateForDrawing({model,family}, now) {
     case 'xychart':
       if (!model.plots.length) throw new SirenError('semantic','No Plot to render, please provide a plot with some data',family);
       break;
-    case 'gantt':
-      model.getTasks(now);
-      break;
+    case 'gantt': {
+      // Public validation has already resolved dependencies, exclusions
+      // and local calendar durations. Preserve the actual instants,
+      // including both occurrences of a repeated autumn clock hour.
+      const fields=['gantt'];
+      for(const task of model.getTasks(now)) {
+        const start=+task.startTime, end=+task.endTime;
+        if(!Number.isFinite(start) || !Number.isFinite(end))fields.push('','','');
+        else fields.push(start,end,+(task.renderEndTime??task.endTime));
+      }
+      return fields.join('\0');
+    }
     case 'block':
       for(const block of [model.root,...model.blocks]){
         if (block.children?.length && block.columns!==undefined &&
