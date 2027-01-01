@@ -4,7 +4,7 @@ namespace siren
 // Every segment runs to the following rank. The two offsets specify where
 // on each face the edge meets the box. Bends have no width of their own.
 priv struct FlowSegment { a:u64, b:u64, u:f64=0.0, v:f64=0.0 }
-priv struct FlowNeighbor { node:u64, delta:f64, blocked:bool=false }
+priv struct FlowNeighbor { node:u64, delta:f64, own:f64=0.0, blocked:bool=false }
 
 priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64>,gap:Vec<f64>,conflict:Vec<bool>) -> Option<Vec<f64>> {
     let n=widths.len()
@@ -35,7 +35,8 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
             let e=links[id]
             let v = if up { e.b } else { e.a }
             let node = if up { e.a } else { e.b }
-            let delta = if up { e.u-e.v } else { e.v-e.u }
+            let delta=if up { e.u } else { e.v }
+            let own=if up { e.v } else { e.u }
             let j = adj[v].len()
             adj[v].push(FlowNeighbor { node, delta })
             while j>0 && pos[adj[v][j-1].node]>pos[node] {
@@ -43,7 +44,7 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
                 adj[v][j]=move old
                 j-=1
             }
-            adj[v][j]=FlowNeighbor { node,delta,blocked:conflict[id] }
+            adj[v][j]=FlowNeighbor { node,delta,own,blocked:conflict[id] }
         }
         for step in 0..layers.len() {
             let rank = if up { step } else { layers.len()-step-1 }
@@ -60,7 +61,7 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
                     if near.blocked || at<next { continue }
                     next=at+1
                     root[v]=root[near.node]
-                    shift[v]=shift[near.node]+near.delta
+                    shift[v]=shift[near.node]+near.delta-near.own
                     break
                 }
             }
@@ -69,7 +70,7 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
             for i in 1..row.len() {
                 let a = if right { row[i] } else { row[i-1] }
                 let b = if right { row[i-1] } else { row[i] }
-                let delta = gap[a]+gap[b]+sign*(shift[a]-shift[b])
+                let delta = gap[a]+gap[b]+sign*shift[a]-sign*shift[b]
                 blocks[root[a]].push(FlowNeighbor { node:root[b], delta })
                 pending[root[b]] += 1
             }
@@ -114,10 +115,10 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
     // two coordinates, independently for each node.
     let result=Vec.new<f64>()
     for i in 0..n {
-        let a = layouts[0][i]+low[best]-low[0]
-        let b = layouts[1][i]+high[best]-high[1]
-        let c = layouts[2][i]+low[best]-low[2]
-        let d = layouts[3][i]+high[best]-high[3]
+        let a = layouts[0][i]+(low[best]-low[0])
+        let b = layouts[1][i]+(high[best]-high[1])
+        let c = layouts[2][i]+(low[best]-low[2])
+        let d = layouts[3][i]+(high[best]-high[3])
         let left = std.f64.max(std.f64.min(a,b),std.f64.min(c,d))
         let right = std.f64.min(std.f64.max(a,b),std.f64.max(c,d))
         result.push((left+right)/2.0)
