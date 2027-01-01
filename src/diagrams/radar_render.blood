@@ -1,0 +1,150 @@
+namespace siren
+
+// Pele src/diagrams/radar/render.ts.
+@derive(Copy)
+priv struct RadarPoint { x: f64, y: f64 }
+
+priv fn radar_xy(x: f64, y: f64) -> str { "${num(x)},${num(y)}" }
+
+priv fn radar_polygon(points: Vec<RadarPoint>, r:f64) -> str {
+    let out = ""
+    for p in points {
+        if !out.is_empty() { out.push(" ") }
+        out.push(radar_xy(p.x*r,p.y*r))
+    }
+    move out
+}
+
+// Closed Catmull-Rom spline expressed as cubic Bézier segments.
+priv fn radar_spline(points: Vec<RadarPoint>, t: f64) -> str {
+    let n = points.len()
+    let d = "M${radar_xy(points[0].x,points[0].y)}"
+    for i in 0..n {
+        let a = points[(i+n-1)%n]
+        let b = points[i]
+        let c = points[(i+1)%n]
+        let e = points[(i+2)%n]
+        let first = radar_xy(b.x+(c.x-a.x)*t,b.y+(c.y-a.y)*t)
+        let last = radar_xy(c.x-(e.x-b.x)*t,c.y-(e.y-b.y)*t)
+        d.push(" C$first $last ${radar_xy(c.x,c.y)}")
+    }
+    d.push(" Z")
+    move d
+}
+
+priv fn radar_shapes(c: RadarChart, unit: Vec<RadarPoint>, radius: f64) -> str {
+    let t = chart_length(c.opts,"curveTension",0.17,1.0)
+    let out = ""
+    for i in 0..c.curves.len() {
+        let curve = c.curves[i]
+        if unit.is_empty() || curve.data.len() != unit.len() { continue }
+        let points: Vec<RadarPoint> = []
+        for j in 0..unit.len() {
+            let value = std.f64.min(std.f64.max(curve.data[j],c.low),c.high)
+            let r: f64 = 0.0
+            if c.high != c.low {
+                r = radius * (value - c.low) / (c.high - c.low)
+                if !r.is_finite() { r = radius * ((value-c.low)/(c.high-c.low)) }
+            }
+            points.push(RadarPoint { x: unit[j].x*r, y: unit[j].y*r })
+        }
+        let color = chart_series(i)
+        let attrs = "class=\"pele-curve\" data-id=\"${esc(curve.name.id)}\" fill=\"$color\" stroke=\"$color\""
+        if c.polygon { out.push("<polygon $attrs points=\"${radar_polygon(points,1.0)}\"/>") }
+        else { out.push("<path $attrs d=\"${radar_spline(points,t)}\"/>") }
+    }
+    move out
+}
+
+priv fn radar_offset(unit: f64, size: f64) -> f64 {
+    if unit > 0.01 { size/2.0 } else if unit < -0.01 { -size/2.0 } else { 0.0 }
+}
+
+priv fn radar_palette(front: str) -> str {
+    let theme = chart_options(front,"themeVariables")
+    let palette = ""
+    for i in 0..8u64 {
+        let color = theme.get("cScale$i") ?? ""
+        if color.starts_with("#") && chart_hex(color[1..]) {
+            palette.push(";--pele-series-${i+1}:$color")
+        }
+    }
+    move palette
+}
+
+pub fn render_radar(source: Source) -> str {
+    let .Some(c) = radar_parse(source) else { return "" }
+    let width = chart_length(c.opts,"width",320.0,4000.0)
+    let height = chart_length(c.opts,"height",320.0,4000.0)
+    if width < 1.0 { width = 320.0 }
+    if height < 1.0 { height = 320.0 }
+    let radius = std.f64.min(width,height)/2.0
+    let reach = radius * chart_length(c.opts,"axisScaleFactor",1.0,10.0)
+    let distance = radius * chart_length(c.opts,"axisLabelFactor",1.05,10.0) + 6.0
+    let x0 = -width/2.0-chart_length(c.opts,"marginLeft",16.0,2000.0)
+    let x1 = width/2.0+chart_length(c.opts,"marginRight",16.0,2000.0)
+    let y0 = -height/2.0-chart_length(c.opts,"marginTop",16.0,2000.0)
+    let y1 = height/2.0+chart_length(c.opts,"marginBottom",16.0,2000.0)
+    let spokes = ""
+    let labels = ""
+    let unit: Vec<RadarPoint> = []
+    for i in 0..c.axes.len() {
+        let angle = std.f64.TAU * i.to_f64()/c.axes.len().to_f64()-std.f64.HALF_PI
+        let x = std.f64.cos(angle)
+        let y = std.f64.sin(angle)
+        unit.push(RadarPoint { x,y })
+        spokes.push("M0,0L${radar_xy(x*reach,y*reach)}")
+        let axis = c.axes[i]
+        let w = measure(axis.label,14.0,false)
+        let h: f64 = if axis.label.is_empty() { 0.0 } else { 21.0 }
+        let cx = x*distance + radar_offset(x,w)
+        let cy = y*distance + radar_offset(y,h)
+        labels.push("<g class=\"pele-axis-label\" data-id=\"${esc(axis.id)}\">")
+        labels.push(chart_label(axis.label,cx,cy,14.0,""))
+        labels.push("</g>")
+        x0 = std.f64.min(x0,cx-w/2.0)
+        x1 = std.f64.max(x1,cx+w/2.0)
+        y0 = std.f64.min(y0,cy-h/2.0)
+        y1 = std.f64.max(y1,cy+h/2.0)
+    }
+    let grid = ""
+    for i in 0..c.ticks.ceil().to_u64() {
+        let r = std.f64.min(radius,radius*(i+1).to_f64()/c.ticks)
+        if c.polygon { grid.push("<polygon points=\"${radar_polygon(unit,r)}\"/>") }
+        else { grid.push("<circle r=\"${num(r)}\"/>") }
+    }
+    let shapes = radar_shapes(c,unit,radius)
+    let legend = ""
+    if c.legend && !c.curves.is_empty() {
+        let lx = x1 + 24.0
+        let half = c.curves.len().to_f64()*13.0
+        y0 = std.f64.min(y0,-half)
+        y1 = std.f64.max(y1,half)
+        for i in 0..c.curves.len() {
+            let y = -half+i.to_f64()*26.0+13.0
+            let color = chart_series(i)
+            let name = c.curves[i].name
+            let w = measure(name.label,14.0,false)
+            x1 = std.f64.max(x1,lx+20.0+w)
+            legend.push("<g class=\"pele-legend-item\" data-id=\"${esc(name.id)}\">")
+            legend.push("<rect x=\"${num(lx)}\" y=\"${num(y-6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"$color\" fill-opacity=\"0.4\" stroke=\"$color\"/>")
+            legend.push(chart_label(name.label,lx+20.0+w/2.0,y,14.0,""))
+            legend.push("</g>")
+        }
+    }
+    let title_h: f64 = if c.title.is_empty() { 0.0 } else { 32.0 }
+    let extent = std.f64.max(x1-x0,measure(c.title,16.0,true))
+    let total_w = (extent+16.0).ceil().to_u64()
+    let total_h = (y1-y0+title_h+16.0).ceil().to_u64()
+    let origin = radar_xy(8.0+(extent-(x1-x0))/2.0-x0,8.0+title_h-y0)
+    let body = c.metadata.clone()
+    body.push(chart_title(c.title,total_w.to_f64()/2.0,20.0,16.0))
+    body.push("<g transform=\"translate($origin)\">")
+    if !grid.is_empty() { body.push("<g class=\"pele-graticule\" fill=\"none\" stroke=\"var(--_a)\">$grid</g>") }
+    if !spokes.is_empty() { body.push("<path class=\"pele-axes\" d=\"$spokes\" fill=\"none\" stroke=\"var(--_b)\"/>") }
+    if !shapes.is_empty() { body.push("<g class=\"pele-curves\" fill-opacity=\"0.2\" stroke-width=\"1.5\" stroke-linejoin=\"round\">$shapes</g>") }
+    if !labels.is_empty() { body.push("<g class=\"pele-axis-labels\" font-size=\"14\">$labels</g>") }
+    if !legend.is_empty() { body.push("<g class=\"pele-legend\" font-size=\"14\">$legend</g>") }
+    body.push("</g>")
+    chart_palette_svg("radar",total_w,total_h,body,radar_palette(source.front))
+}

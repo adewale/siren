@@ -32,3 +32,19 @@ priv fn chart_title(text: str, x: f64, y: f64, size: f64) -> str {
     let tag = "<text class=\"pele-title\"$attr font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\">"
     "${tag}<tspan x=\"${num(x)}\" y=\"${num(y+size*0.35)}\">${esc(text)}</tspan></text>"
 }
+
+priv fn chart_hex(text: str) -> bool {
+    if text.len() != 3 && text.len() != 4 && text.len() != 6 && text.len() != 8 { return false }
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) { return false }
+    }
+    true
+}
+
+priv fn chart_palette_svg(kind: str, w: u64, h: u64, body: str, palette: str) -> str {
+    let result = svg(kind,w,h,body)
+    if palette.is_empty() { return move result }
+    let marker = "\" fill=\"var(--_fg)\" role="
+    result.replace(marker, "${palette}$marker")
+}

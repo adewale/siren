@@ -1,0 +1,30 @@
+namespace siren
+
+test "radar resolves named entries in axis order" (seed: u64, mut t: std.Tape) {
+    let a = t.pick(100)
+    let b = t.pick(100)
+    let d = t.pick(100)
+    let base = "radar-beta\n axis foo,bar,baz\n curve k"
+    let named = render_radar(preprocess("$base{baz: $d, foo: $a, bar: $b}"))
+    let plain = render_radar(preprocess("$base{$a, $b, $d}"))
+    assert !plain.is_empty()
+    assert named == plain
+}
+
+test "radar tick count is bounded independently of the curve" (seed: u64, mut t: std.Tape) {
+    let ticks = t.pick(100)
+    let src = "radar-beta\naxis A, B, C\ncurve c{0,0,0}\nticks $ticks\nshowLegend false"
+    let out = render_radar(preprocess(src))
+    assert out.split("<circle ").len() == std.num.min(ticks,32u64)+1
+    assert out.contains("M0,0 C0,0")
+    assert !out.contains("pele-legend") && !out.contains("NaN")
+}
+
+test "radar rejects incomplete references and omits short positional curves" {
+    let base = "radar-beta:\n axis A, B, C\n curve c"
+    assert render_radar(preprocess("$base{A: 1, C: 4}")).is_empty()
+    let out = render_radar(preprocess("$base{1,2}"))
+    assert out.contains("pele-legend") && !out.contains("pele-curve")
+    let multi = render_radar(preprocess("$base{\n1,\n2,\n3\n}\ngraticule polygon"))
+    assert multi.contains("<polygon class=\"pele-curve\"")
+}
