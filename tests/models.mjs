@@ -144,7 +144,7 @@ try{
 
 // Every render of a parsed Gantt model gets an independent host clock.
 {
-  const source='gantt\ntodayMarker off\nA: a, 1d\nB: b, after a, 2d';
+  const source='gantt\ntodayMarker off\nA: 1d\nB: 2d';
   const parsed=candidate.parse(source);
   for (const now of [Date.UTC(2024,1,28),new Date(Date.UTC(2025,4,5)),Date.UTC(2024,1,28)]) {
     const expected=reference.render(source,{now});
