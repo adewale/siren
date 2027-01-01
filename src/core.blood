@@ -6,6 +6,11 @@ pub fn render(text: str) -> str fails { RenderError } {
     if text.len() > 150000 || utf16_len(text) > 50000 { fail .Limit }
     let source = preprocess(text)
     let kind = detect_clean(source.text).kind
+    let access = GraphAccess {}
+    if (kind == "flowchart" || kind == "class" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase" || kind == "railroad") &&
+       (source.text.contains("accTitle") || source.text.contains("accDescr")) {
+        if !graph_access(mut source,mut access) { fail .Invalid }
+    }
     let result = if kind == "info" { render_info(source) }
         else if kind == "flowchart" { render_flow_source(source) }
         else if kind == "state" { render_state(source.text) }
@@ -41,6 +46,7 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "treeView" { render_treeview(source) }
         else { fail .Unsupported }
     if result.is_empty() { fail .Invalid }
+    if !access.title.is_empty() || !access.description.is_empty() { result = graph_aria(result,access) }
     if result.len() > 4000000 && utf16_len(result) > 4000000 { fail .Limit }
     move result
 }

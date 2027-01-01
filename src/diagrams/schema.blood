@@ -150,8 +150,16 @@ priv fn schema_render(source: str, er: bool) -> str {
     let open = false
     let current = 0u64
     let header = false
+    let note_lines = ""
     for row in source.lines() {
         let raw = row.trim()
+        if !note_lines.is_empty() {
+            note_lines.push(" ")
+            note_lines.push(raw)
+            if !raw.ends_with("\"") { continue }
+            raw = note_lines.clone()
+            note_lines = ""
+        }
         if raw.is_empty() || raw.starts_with("%%") { continue }
         if !header {
             if er && raw != "erDiagram" { return "" }
@@ -188,7 +196,11 @@ priv fn schema_render(source: str, er: bool) -> str {
         }
         if !er && raw.starts_with("note ") {
             let start = raw.find("\"") ?? raw.len()
-            if start == raw.len() || !raw.ends_with("\"") { return "" }
+            if start == raw.len() { return "" }
+            if start + 1 == raw.len() || !raw.ends_with("\"") {
+                note_lines = raw.clone()
+                continue
+            }
             let label = flow_label(raw[start..])
             let id = "@note${g.nodes.len()}"
             let .Some(note) = schema_vertex(mut g,id,false) else { return "" }
@@ -234,6 +246,6 @@ priv fn schema_render(source: str, er: bool) -> str {
         if !annotation.is_empty() { g.nodes[v].annotation = move annotation }
         if !label.is_empty() { schema_member(mut g.nodes[v],label) }
     }
-    if open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
+    if !note_lines.is_empty() || open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
     flow_document(mut g,if er { "er" } else { "class" })
 }
