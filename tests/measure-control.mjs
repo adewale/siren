@@ -32,7 +32,12 @@ export async function checkAdvances(directory) {
     // actual browser SVG. A new row or changed outcome still fails the pin.
     if(edits)for(const row of browser.filter(r=>r.differences.length)){
       assert.equal(row.type,'sankey',group+'/'+row.id);
-      assert.deepEqual(row.differences,['svg'],row.id);
+      if(row.id==='sankey-0-c6739c6a8302-10661'){
+        // This edit changes the showValues key on the dense energy chart.
+        // Pin the larger viewport separately from the ribbon checks.
+        assert.deepEqual(row.differences,['height','svg'],row.id);
+        assert.deepEqual([row.outcomes.pele.height,row.outcomes.siren.height],[433,455]);
+      }else assert.deepEqual(row.differences,['svg'],row.id);
     }
     const hosts=['','native-','wasi-','factory-'];
     if(group!=='mutations')hosts.push('parsed-');

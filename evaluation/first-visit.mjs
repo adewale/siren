@@ -48,6 +48,11 @@ for(let i=shuffled.length-1;i>0;i--){
 const distinct=Array.from(new Set(source),text=>source.indexOf(text));
 const split=sequence.filter(i=>!(i%2)).concat(sequence.filter(i=>i%2));
 const orders={official:sequence,repeat:sequence,distinct,split,shuffled};
+if(!smoke){
+  assert.equal(distinct.length,662);
+  for(const order of [split,shuffled])assert.deepEqual(order.toSorted((a,b)=>a-b),sequence);
+  assert.ok(split.every((id,i)=>i===0||source[id]!==source[split[i-1]]));
+}
 const profiles=['siren','stream','pele','ondine','previous'];
 const observations=[];
 // Derive expected decisions from the pinned oracle before launching any
@@ -133,7 +138,15 @@ try {
         const expected=orders[workload].filter(i=>rejectedByReference.has(i)).sort((a,b)=>a-b);
         assert.deepEqual(rejected,expected,name+' '+workload);
       }
-      assert.ok(sample.network.length);
+      for(const name of ['repeat','split','shuffled']){
+        const row=sample.rows[name],ref=sample.rows.official;
+        for(const field of ['units','drawn','metadata'])assert.equal(row[field],ref[field],name+' '+field);
+      }
+      // New page, no service worker and no HTTP cache. Require every
+      // payload, including each external binary, to cross the wire.
+      const files=name==='stream'?[name,'siren-web.wasm']:name==='ondine'?[name,'all.wasm']:[name];
+      assert.deepEqual(sample.network.map(v=>v.file).sort(),files.sort());
+      assert.ok(sample.network.every(v=>v.transfer>=v.bytes && v.bytes>0));
       for(const asset of sample.network)assert.equal(asset.bytes,sizes[asset.file].brotli);
       observations.push({round:r,position:k,name,...sample});
       console.log(r,name,sample.firstDrawMs,sample.rows.official.ms);

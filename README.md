@@ -122,12 +122,15 @@ The [Agentic Mermaid review](https://github.com/adewale/siren/blob/main/docs/AGE
 
 Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links through unrelated services in [three examples](https://github.com/adewale/siren/blob/main/docs/ENGINEERING.md#three-bugs-in-pele-1130). Siren assigns crowded self-loops on the same node to separate bands before routing. That prevents those captions from sharing a slot by construction. [Geometry tests](https://github.com/adewale/siren/blob/main/tests/loop-clearance.mjs) check the result.
 
-[Next experiments](https://github.com/adewale/siren/blob/main/docs/ENGINEERING.md#what-to-try-next) include merging wide ranks as Limu does, indexing label candidates like imuxin and borrowing [Mermaid 13’s flat adjacency arrays and geometry checks](https://github.com/adewale/siren/blob/main/docs/ENGINEERING.md#what-to-borrow-from-mermaid-13). The browser priorities are reducing duplicate parsing and loading less code on first draw.
+[Layout trials](https://github.com/adewale/siren/blob/main/docs/LAYOUT-TRIALS.md) include negative results and the memory cost of faster searches.
 
 ## Ideas we borrowed
 
 | From | What changed in Siren |
 | --- | --- |
+| Mermaid 13 | Count neighbors before allocating a flat adjacency array. |
+| Limu | Merge wide ranks while preserving tie order. |
+| imuxin’s pele-go | Search nearby caption candidates before scanning the whole diagram. |
 | Ondine | Ship only the diagram families a page needs. Return large SVGs without running layout twice. |
 | Bezel | Skip markup processing for plain labels. |
 | Pelers | Write coordinates directly into the SVG buffer. Offer a native Node binding. |

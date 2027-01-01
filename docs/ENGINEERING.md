@@ -22,11 +22,22 @@ Yes, where the representation or order of operations enforces a local rule.
 
 * **Give a loop its space before routing.** [Loop bands](../src/diagrams/flow_loop_bands.blood#L38-L72) alternate faces and remember the outer end of the last caption on each face. The next reach starts at least 22 units beyond that end. The layout reserves the resulting footprint. Two successive captions on that face cannot reuse the same band. Other edges can still cross a caption.
 * **Keep tied endpoints out of the crossing count.** [The crossing sweep](../src/layout/layer_order.blood#L3-L41) queries a whole group sharing one source position before adding any of its targets to the index. Two edges leaving that position cannot be counted against each other. This does not guarantee a globally minimal layout.
-* **Separate evidence from guarantees.** [Everystate](verification.md) explored 41,720 distinct states across 40 bounded models and found a counterexample in each broken control. The [preview model](../verification/Preview.md) rules out reuse across font generations under its assumptions. [Runtime tests](../tests/repeat.mjs) still have to show that the browser actually advances the generation. There is no proof of the entire renderer or measured percentage speedup attributable to these safeguards.
+* **Separate evidence from guarantees.** [Everystate](verification.md) initially explored 41,720 distinct states across 40 bounded models and found a counterexample in each broken control. The [preview model](../verification/Preview.md) rules out reuse across font generations under its assumptions. [Runtime tests](../tests/repeat.mjs) still have to show that the browser actually advances the generation. There is no proof of the entire renderer or measured percentage speedup attributable to these safeguards.
 
 Two opportunities remain. Replace [positional edge edits](../js/model-source.mjs#L45-L76) with stable identities assigned after expanding an edge product. Reject unsupported structural changes before replay so a reordered edge cannot inherit a sibling's caption. Have [port fitting](../src/layout/layer_ports.blood#L140-L154) return either a feasible arrangement or the extra span required. The midpoint fallback can distribute an impossible fit without telling the caller. Check the requested span against the layout budget before growing a node.
 
 ## What to try next
+
+### Outcomes of the proposed trials
+
+- The [adjacency trial](data/performance/adjacency.json) used degree counts, a prefix sum and a flat neighbor array with stable insertion order. The 522-document batch required 166,682 allocations, down from 168,851. The [15 paired measurements](data/performance/paired-layout.json) on documentation, flowcharts and wide ranks include a second run of the same binary as a control. All three 95% intervals for elapsed-time ratios include 1. Keep the reduced allocation count. A general speed gain is unproven.
+- [Typed paths and spatial indices](LAYOUT-TRIALS.md) now cover label searches, frame boundaries and obstacle routing. Testing large inputs separately mattered. An index that paid off with hundreds of boxes added allocations on small cases.
+- [Parser and host trials](HOST-TRIALS.md) ruled out discarding the public grammar. Passing the lazy renderer at draw time did remove it from parser-only clients.
+- The next open problem is full renderer delivery and first-use cost. Optimize those against independent workloads with one unique diagram per page. Repeat-heavy batches answer a different question.
+
+### Original proposals and sources
+
+The following notes describe the starting implementation. Use the trial results above when deciding what remains useful.
 
 These are proposals. Only the baseline numbers are measured. Start with the bottleneck for the intended host.
 
