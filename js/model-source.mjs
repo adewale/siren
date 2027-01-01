@@ -24,22 +24,30 @@ function configuredText(pre, config, keepComments=false) {
   return (header?'---\n'+header+'---\n':'')+(keepComments?pre.withComments:pre.text);
 }
 
-function editableSource({model:m,family,config}, syntax) {
-  if(family.type!=='pie' && family.type!=='info') return;
-  const rows=[family.type+(m.showData?' showData':'')];
-  const line=value=>syntax.writtenCodes(String(value)).replace(/[\r\n]/g,' ');
-  if(m.title) rows.push('title '+syntax.writtenCodes(String(m.title)).replace(/\r\n?|\n/g,'<br/>'));
-  if(m.accTitle) rows.push('accTitle: '+line(m.accTitle));
-  if(m.accDescr) rows.push('accDescr {\n'+syntax.writtenCodes(m.accDescr)+'\n}');
+// A numeric Map entry is already a number, and captions are already model
+// text. Reconstructing Mermaid here would re-interpret literal braces, entity
+// codes, quotes and comments, and its number lexer rejects exponent notation.
+// Send typed fields to Blood using the same separate slice as graph edits.
+// Decode the pinned parser's private placeholders exactly once.
+function chartFields({model:m,family},syntax) {
+  const label=value=>{
+    if(value==null)return '';
+    if(typeof value!=='string' || value.includes('\0'))throw new TypeError('A model caption must be text without NUL.');
+    return syntax.decodeEntities(value);
+  };
+  const fields=[family.type,label(m.title),label(m.accTitle),label(m.accDescr)];
   if(family.type==='pie'){
-    for(const [label,value] of m.sections) {
-      rows.push(JSON.stringify(syntax.writtenCodes(label))+' : '+Number(value));
+    if(!(m.sections instanceof Map)) throw new TypeError('Pie sections must be a Map.');
+    fields.push(m.showData?'1':'0');
+    for(const [name,value] of m.sections){
+      if(!Number.isFinite(value) || value<0)
+        throw new SirenError('semantic','Pie values must be finite and nonnegative.',family);
+      fields.push(label(name),String(value));
     }
   }
-  return configuredText({text:rows.join('\n')},config);
+  return fields.join('\0');
 }
 function snapshot(record,syntax) {
-  record.initial = editableSource(record,syntax);
   // Swimlane delegates parsing to flowchart and uses the same node and
   // expanded edge identities. Keep each family's own header on replay.
   if(record.family.type==='flowchart' || record.family.type==='swimlane') {
@@ -54,6 +62,7 @@ function snapshot(record,syntax) {
 // one edge of a Cartesian product must not rename all its siblings. A NUL
 // cannot occur in XML. Strip it before using it as the field delimiter.
 function modelEdits(record,syntax){
+  if(record.model && (record.family.type==='info' || record.family.type==='pie'))return chartFields(record,syntax);
   if(!record.labels)return;
   const {model}=record;
   const fields=[];
@@ -75,10 +84,6 @@ function modelEdits(record,syntax){
 
 function drawingSource(record,syntax) {
   const {model,text}=record;
-  if(record.initial!==undefined) {
-    const current=editableSource(record,syntax);
-    if(current!==record.initial) return current;
-  }
   if(record.labels) {
     let source=text;
     if(model.direction!==record.direction && /^(LR|RL|TD|TB|BT)$/.test(model.direction)) {
