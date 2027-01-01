@@ -125,3 +125,41 @@ test "flow command buffer reuse cannot leak an earlier edge" (seed:u64,mut t:std
         scratch=std.mem.take(mut p.commands)
     }
 }
+
+test "streamed SVG layers match the assembled body and preserve paint order" (seed:u64,mut t:std.Tape) {
+    let w=100+t.pick(2000)
+    let h=100+t.pick(2000)
+    let size=(10+t.pick(20)).to_f64()
+    let body=if t.pick(2)==0 { "" } else { "<title id=\"pele-title\">Portfolio</title>" }
+    let clusters=if t.pick(2)==0 { "" } else { "<rect style=\"rx:var(--_r)\"/>" }
+    let titles=if t.pick(2)==0 { "" } else { "<text font-weight=\"var(--_hw)\">Group</text>" }
+    let nodes=if t.pick(2)==0 { "" } else { "<text font-weight=\"var(--_w)\">東京 &amp; ⚓</text>" }
+    let casings=if t.pick(2)==0 { "" } else { "<path d=\"M0,0L3,4\"/>" }
+    let edges=if t.pick(2)==0 { "" } else { "<g><desc id=\"pele-desc\">Links</desc></g>" }
+    let labels=if t.pick(2)==0 { "" } else { "<text font-weight=\"var(--_tw)\">Label</text>" }
+    let joined=body.clone()
+    if !clusters.is_empty() { joined.push("<g class=\"pele-clusters\">$clusters</g>") }
+    if !casings.is_empty() {
+        joined.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>")
+    }
+    joined.push(edges)
+    if !titles.is_empty() { joined.push("<g class=\"pele-cluster-titles\">$titles</g>") }
+    if !labels.is_empty() { joined.push("<g class=\"pele-edge-labels\" font-size=\"14.5\">$labels</g>") }
+    joined.push("<g class=\"pele-nodes\">$nodes</g>")
+    let parts=FlowParts {body:move body,clusters:move clusters,titles:move titles,nodes:move nodes}
+    let paths=FlowPaths {edges:move edges,casings:move casings,labels:move labels,size:14.5}
+    let kind=["flowchart","agentflow","swimlane"][t.pick(3)]
+    assert flow_write_document(kind,w,h,size,parts,paths)==svg_sized(kind,w,h,joined,size)
+}
+
+test "streamed SVG flow output quota is inclusive after Unicode escaping" (seed:u64,mut t:std.Tape) {
+    let label="東京🧭"
+    for i in 0..t.pick(12) { label.push(" A &amp; B") }
+    let src="flowchart LR\nsubgraph G\nA[\"$label\"] -->|🧭| B\nend"
+    let drawing=render(src)?
+    let output=utf16_len(drawing)
+    assert output<drawing.len()
+    let .Err(err)=try render_checked(src,RenderLimits {output:output-1}) else { assert false;return }
+    assert err.resource=="output" && err.limit==output-1
+    assert render_checked(src,RenderLimits {output})?==drawing
+}

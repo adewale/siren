@@ -285,7 +285,7 @@ priv fn flow_scene_parts(g:FlowGraph,s:FlowScene,frame:FlowFrame,labels:FlowCapt
     let title=frame.title
     let width=frame.width
     let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
-    let nodes=std.text.with_capacity((s.nodes.len()-g.groups.len())*230)
+    let nodes=std.text.with_capacity((s.nodes.len()-g.groups.len())*288)
     let titles=""
     let clusters=std.text.with_capacity(g.groups.len()*220)
     let index=flow_index_crossings(s,g.groups.len())
@@ -318,17 +318,42 @@ priv fn flow_scene_parts(g:FlowGraph,s:FlowScene,frame:FlowFrame,labels:FlowCapt
 }
 
 priv fn flow_join_scene(g:FlowGraph,s:FlowScene,frame:FlowFrame,reach:Vec<f64>,move parts:FlowParts) -> str {
-    let FlowParts {body,nodes,titles,clusters}=move parts
-    let paths=flow_ready_paths(g,s,titles,reach)
-    if body.is_empty() && clusters.is_empty() { body=move paths }
-    else {
-        std.text.reserve(mut body,clusters.len()+paths.len()+nodes.len()+64)
-        if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">"); body.push(clusters); body.push("</g>") }
-        body.push(paths)
+    let paths=flow_ready_paths(g,s,reach)
+    let kind=if g.swim { "swimlane" } else { "flowchart" }
+    flow_write_document(kind,frame.width,frame.height,g.font_size,parts,paths)
+}
+
+// The opening tags below contain no optional root dependencies. All
+// variable fragments are complete elements, including the diagram title.
+priv fn flow_write_document(kind:str,w:u64,h:u64,size:f64,parts:FlowParts,paths:FlowPaths) -> str {
+    let uses=SvgUses {}
+    svg_include(mut uses,parts.body)
+    svg_include(mut uses,parts.clusters)
+    svg_include(mut uses,paths.casings)
+    svg_include(mut uses,paths.edges)
+    svg_include(mut uses,parts.titles)
+    svg_include(mut uses,paths.labels)
+    svg_include(mut uses,parts.nodes)
+    // The fragments have known lengths. Only fixed group wrappers and
+    // one font size remain, regardless of how many elements they contain.
+    let bytes=parts.body.len()+parts.clusters.len()+parts.nodes.len()+parts.titles.len()+64
+    bytes+=paths.edges.len()+paths.casings.len()+paths.labels.len()
+    if !paths.casings.is_empty() { bytes+=144 }
+    if !parts.titles.is_empty() { bytes+=36 }
+    if !paths.labels.is_empty() { bytes+=64 }
+    let out=svg_open_document(kind,w,h,w,h,size,"",uses,bytes)
+    out.push(parts.body)
+    svg_layer(mut out,"clusters","",parts.clusters)
+    svg_layer(mut out,"casings"," fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"",paths.casings)
+    out.push(paths.edges)
+    svg_layer(mut out,"cluster-titles","",parts.titles)
+    if !paths.labels.is_empty() {
+        out.push("<g class=\"pele-edge-labels\" font-size=\""); svg_num(mut out,paths.size)
+        out.push("\">"); out.push(paths.labels); out.push("</g>")
     }
-    std.text.reserve(mut body,nodes.len()+32)
-    body.push("<g class=\"pele-nodes\">"); body.push(nodes); body.push("</g>")
-    svg_sized(if g.swim { "swimlane" } else { "flowchart" },frame.width,frame.height,body,g.font_size)
+    svg_layer(mut out,"nodes","",parts.nodes,true)
+    out.push("</svg>")
+    move out
 }
 
 // Collapse an entire subtree into its outermost folded card. Keep the

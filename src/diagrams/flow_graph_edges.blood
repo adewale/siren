@@ -189,23 +189,23 @@ priv fn flow_emit_edge(mut paths:str,mut casings:str,path:FlowPath,link:FlowLink
     paths.push("</g>")
 }
 
-priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
-    let .Some(reach)=flow_marker_reach(g,s) else { return .None }
-    .Some(flow_ready_paths(g,s,titles,reach))
-}
-
 priv fn flow_markers(link:FlowLink) -> (str,str) {
     (if link.reverse { "point" } else { link.tail.clone() },
      if link.arrow { "point" } else { link.tip.clone() })
 }
 
-priv fn flow_ready_paths(g:FlowGraph,s:FlowScene,titles:str,reach:Vec<f64>) -> str {
+priv struct FlowPaths { edges:str, casings:str, labels:str, size:f64 }
+
+priv fn flow_ready_paths(g:FlowGraph,s:FlowScene,reach:Vec<f64>) -> FlowPaths {
     let fills=flow_cluster_fills(g,s)
     let seen=Vec.filled<u64>(s.nodes.len(),0)
     let scratch=Vec.new<FlowCommand>()
     let casings=""
-    let labels=""
-    let paths=std.text.with_capacity(s.edges.len()*192)
+    // Typical arrow + group markup. Custom styles and long routes may grow.
+    let count=0u64
+    for label in s.labels { if label.width>0.0 { count+=1 } }
+    let labels=std.text.with_capacity(count*240)
+    let paths=std.text.with_capacity(s.edges.len()*248)
     for i in 0..s.edges.len() {
         let edge=s.edges[i]
         let link=g.edges[i].link
@@ -234,19 +234,5 @@ priv fn flow_ready_paths(g:FlowGraph,s:FlowScene,titles:str,reach:Vec<f64>) -> s
         }
     }
     if !paths.is_empty() { paths.push("</g>") }
-    // Casings paint below every edge. Most scenes have none and can
-    // continue writing into the paths buffer without another copy.
-    let out=move paths
-    if !casings.is_empty() {
-        let edges=std.mem.take(mut out)
-        std.text.reserve(mut out,casings.len()+edges.len()+titles.len()+labels.len()+350)
-        out.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">")
-        out.push(casings); out.push("</g>"); out.push(edges)
-    }
-    if !titles.is_empty() { out.push("<g class=\"pele-cluster-titles\">"); out.push(titles); out.push("</g>") }
-    if !labels.is_empty() {
-        out.push("<g class=\"pele-edge-labels\" font-size=\""); svg_num(mut out,flow_edge_size(g))
-        out.push("\">"); out.push(labels); out.push("</g>")
-    }
-    move out
+    FlowPaths { edges:move paths,casings:move casings,labels:move labels,size:flow_edge_size(g) }
 }

@@ -94,10 +94,50 @@ priv fn svg_viewport(kind:str, w:u64, h:u64, width:u64, height:u64, body:str) ->
 }
 
 priv fn svg_viewport_sized(kind:str,w:u64,h:u64,width:u64,height:u64,body:str,size:f64,palette:str="") -> str {
+    let uses=SvgUses {}
+    svg_include(mut uses,body)
+    let out=svg_open_document(kind,w,h,width,height,size,palette,uses,body.len())
+    out.push(body)
+    out.push("</svg>")
+    move out
+}
+
+// Each input is a complete markup fragment. Detect root dependencies
+// before joining paint layers, so the final writer needs no body copy.
+@derive(Copy)
+priv struct SvgUses {
+    radius:bool=false, title_weight:bool=false, heading_weight:bool=false, bold:bool=false
+    title:bool=false, description:bool=false
+}
+
+priv fn svg_include(mut uses:SvgUses,body:str) {
+    if body.is_empty() { return }
+    if !uses.radius && body.contains("var(--_r)") { uses.radius=true }
+    // Necessary substrings avoid a second full scan on plain geometry.
+    if body.contains("w)") {
+        if !uses.title_weight && body.contains("var(--_tw)") { uses.title_weight=true }
+        if !uses.heading_weight && body.contains("var(--_hw)") { uses.heading_weight=true }
+        if !uses.bold && body.contains("var(--_w)") { uses.bold=true }
+    }
+    if body.contains(" id=\"pele-") {
+        if !uses.title && body.contains("<title id=\"pele-title\">") { uses.title=true }
+        if !uses.description && body.contains("<desc id=\"pele-desc\">") { uses.description=true }
+    }
+}
+
+priv fn svg_open_document(kind:str,w:u64,h:u64,width:u64,height:u64,size:f64,palette:str,uses:SvgUses,bytes:u64) -> str {
     let name = esc(kind)
-    // Reserve once for the fixed attributes plus the body. Do not copy the
-    // (potentially large) body through an interpolated temporary string.
-    let out=std.text.with_capacity(body.len()+palette.len()+840+2*name.len())
+    // Base header and closing tag, with room for ordinary viewport digits.
+    // These are capacity hints only. Larger coordinates grow safely.
+    let radius=if uses.radius { ";--_r:var(--pele-radius,4px)" } else { "" }
+    let title_weight=if uses.title_weight { ";--_tw:var(--pele-title-weight,bold)" } else { "" }
+    let heading_weight=if uses.heading_weight { ";--_hw:var(--pele-heading-weight,bold)" } else { "" }
+    let bold=if uses.bold { ";--_w:var(--pele-bold-weight,bold)" } else { "" }
+    let title=if uses.title { " aria-labelledby=\"pele-title\"" } else { "" }
+    let description=if uses.description { " aria-describedby=\"pele-desc\"" } else { "" }
+    let capacity=bytes+palette.len()+688+2*name.len()+radius.len()+title_weight.len()+
+        heading_weight.len()+bold.len()+title.len()+description.len()
+    let out=std.text.with_capacity(capacity)
     out.push("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"pele pele-")
     out.push(name)
     out.push("\" viewBox=\"0 0 "); std.text.push_u64(mut out,w)
@@ -106,26 +146,18 @@ priv fn svg_viewport_sized(kind:str,w:u64,h:u64,width:u64,height:u64,body:str,si
     out.push("\" height=\""); std.text.push_u64(mut out,height)
     out.push("\" style=\"max-width:100%;height:auto;")
     out.push(ROOT_STYLE)
-    if body.contains("var(--_r)") { out.push(";--_r:var(--pele-radius,4px)") }
-    // Cheap necessary substrings skip repeated full scans. Exact checks
-    // still control emission, even for metadata away from the start.
-    if body.contains("w)") {
-        if body.contains("var(--_tw)") { out.push(";--_tw:var(--pele-title-weight,bold)") }
-        if body.contains("var(--_hw)") { out.push(";--_hw:var(--pele-heading-weight,bold)") }
-        if body.contains("var(--_w)") { out.push(";--_w:var(--pele-bold-weight,bold)") }
-    }
+    out.push(radius)
+    out.push(title_weight)
+    out.push(heading_weight)
+    out.push(bold)
     if size==16.0 { out.push(FONT_STYLE) }
     else { out.push(FONT_STYLE.replace(";font:16px ",";font:${num(size)}px ")) }
     // Insert validated chart colors before closing the root style.
     if !palette.is_empty() { out.push(palette) }
     out.push("\" fill=\"var(--_fg)\" role=\"graphics-document document\" aria-roledescription=\"")
     out.push(name); out.push("\"")
-    if body.contains(" id=\"pele-") {
-        if body.contains("<title id=\"pele-title\">") { out.push(" aria-labelledby=\"pele-title\"") }
-        if body.contains("<desc id=\"pele-desc\">") { out.push(" aria-describedby=\"pele-desc\"") }
-    }
+    out.push(title)
+    out.push(description)
     out.push(">")
-    out.push(body)
-    out.push("</svg>")
     move out
 }
