@@ -1,0 +1,99 @@
+namespace siren
+
+// Optional browser label services. Native and WASI do not run callbacks.
+// 0-2 request the opaque slot, width and height for typeset math.
+// 3 tests for an inline icon. 4 tests the selected monospace parts.
+priv fn host_inline(text:str,size:f64,field:u32) -> f64 {
+    // Browser inline measurement hook
+    0.0
+}
+
+priv fn inline_width(span:FlowSpan,size:f64) -> f64 {
+    if span.slot!=0 { return span.advance }
+    flow_run_width(span.text,size,span.style)
+}
+
+priv fn inline_placed(line:Vec<FlowSpan>) -> bool {
+    for span in line { if span.slot!=0 { return true } }
+    false
+}
+
+priv fn inline_height(line:Vec<FlowSpan>,step:f64,size:f64) -> f64 {
+    let h=step
+    for span in line {
+        if span.height>0.0 { h=std.f64.max(h,(span.height+size/4.0).ceil()) }
+    }
+    h
+}
+
+priv fn inline_objects(spans:Vec<FlowSpan>,size:f64) -> Vec<FlowSpan> {
+    let result=Vec.new<FlowSpan>()
+    for span in spans {
+        let s=span.text
+        let i=0u64
+        let start=0u64
+        while i<s.len() {
+            if flow_at(s,i,"$$$$") {
+                let end=s.find_from("$$$$",i+2) ?? s.len()
+                if end==s.len() { break }
+                if end==i+2 { i+=1; continue }
+                let tex=s[i+2..end].clone()
+                let slot=host_inline(tex,size,0).to_u64()
+                if slot>0 {
+                    flow_push_text(mut result,s[start..i].clone(),span.style)
+                    result.push(FlowSpan { text:"",style:span.style,slot,
+                        advance:host_inline(tex,size,1),height:host_inline(tex,size,2) })
+                    start=end+2
+                }
+                i=end+2
+                continue
+            }
+            if flow_at(s,i,"fa") {
+                let k=i+2
+                if k<s.len() && (s.byte(k)==98 || s.byte(k)==107 || s.byte(k)==108 || s.byte(k)==114 || s.byte(k)==115) { k+=1 }
+                if flow_at(s,k,":fa-") {
+                    let end=k+4
+                    while end<s.len() && (flow_word(s.byte(end)) || s.byte(end)==45) { end+=1 }
+                    let name=s[i..end].clone()
+                    if end>k+4 && host_inline(name,size,3)>0.0 {
+                        flow_push_text(mut result,s[start..i].clone(),span.style)
+                        result.push(FlowSpan {text:name.clone(),style:span.style,slot:1,advance:size*1.25})
+                        start=end
+                    }
+                    i=end
+                    continue
+                }
+            }
+            i+=1
+        }
+        flow_push_text(mut result,s[start..].clone(),span.style)
+    }
+    move result
+}
+
+priv fn inline_draw(line:Vec<FlowSpan>,size:f64,cx:f64,mid:f64,shared:u32,mut body:str,mut extra:str) {
+    let width=0.0
+    for span in line { width+=inline_width(span,size) }
+    let x=cx-width/2.0
+    for span in line {
+        if span.slot==0 {
+            let style=flow_span_style(span.style & (FLOW_STYLE_BITS^shared))
+            body.push("<tspan x=\"${num(x)}\" y=\"${num(mid+size*0.35)}\" text-anchor=\"start\"$style>${esc(span.text)}</tspan>")
+        } else if span.height>0.0 {
+            extra.push("<g data-siren-formula=\"${span.slot}\" x=\"${num(x)}\" y=\"${num(mid-span.height/2.0)}\" width=\"${num(span.advance)}\" height=\"${num(span.height)}\" overflow=\"visible\"/>")
+        } else {
+            let side=size*1.1
+            extra.push("<svg class=\"pele-icon\" data-icon=\"${esc(span.text)}\" x=\"${num(x)}\" y=\"${num(mid-side/2.0)}\" width=\"${num(side)}\" height=\"${num(side)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
+        }
+        x+=inline_width(span,size)
+    }
+}
+
+test "measured objects contribute a whole advance and determine line height" (seed:u64, mut t:std.Tape) {
+    let h=(24+t.pick(90)).to_f64()
+    let w=(1+t.pick(90)).to_f64()
+    let line:Vec<FlowSpan>=[FlowSpan {text:"",style:0,slot:1,advance:w,height:h}]
+    assert inline_height(line,24.0,16.0)==h+4.0
+    assert inline_width(line[0],16.0)==w
+    assert inline_placed(line)
+}

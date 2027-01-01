@@ -12,7 +12,7 @@ const target=mkdtempDisposableSync(join(tmpdir(),'siren-canvas-'));
 try {
   const cwd=target.path;
   const pkg=readFileSync('package.blood','utf8')
-    .replace('symbols: [','common: Link { ld_flags: ["--allow-undefined"] }, symbols: ["siren_text_width", ')
+    .replace('symbols: [','common: Link { ld_flags: ["--allow-undefined"] }, symbols: ["siren_text_width", "siren_inline", ')
     .replace('    entry: "siren.main"','');
   writeFileSync(join(cwd,'package.blood'),pkg);
   const files=readdirSync('src',{recursive:true}).filter(f=>f.endsWith('.blood') && f!=='wasi.blood');
@@ -23,6 +23,11 @@ try {
     // Insert the effect before any failure row, leaving all bodies intact.
     let text=src.replace(/^((?:priv |pub )?fn [a-zA-Z0-9_]+\s*\([^{}]*?\)(?:\s*->\s*[^{}]*?)?)(?=\s+(?:fails\s*)?\{)/gm,
       '$1 needs { Canvas }');
+    if(file==='text/inline.blood'){
+      const hook='    // Browser inline measurement hook\n    0.0';
+      assert.equal(text.split(hook).length,2);
+      text=text.replace(hook,'    Canvas.inline_value(std.bytes.of_str(text).view_of(),size,field)');
+    }
     if(file==='text/measurer.blood') {
       const needle='    // Browser text measurement hook';
       assert.ok(text.includes(needle));
@@ -34,6 +39,7 @@ try {
   }
   writeFileSync(join(cwd,'canvas.blood'),`namespace siren
 extern service Canvas {
+    fn inline_value(text:[u8],size:f64,field:u32) -> f64 = "siren_inline"
     fn width(text:[u8],size:f64,style:u32) -> f64 = "siren_text_width"
 }
 `);

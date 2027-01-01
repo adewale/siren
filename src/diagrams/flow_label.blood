@@ -4,7 +4,9 @@ namespace siren
 // An HTML style may span explicit line breaks. Markdown closes at the
 // end of its own line. Store only text and style bits, never raw tags.
 const FLOW_STYLE_BITS: u32 = 127
-priv struct FlowSpan { text:str, style:u32 }
+priv struct FlowSpan {
+    text:str, style:u32, slot:u64=0, advance:f64=0.0, height:f64=0.0
+}
 priv struct FlowLabel {
     lines:Vec<Vec<FlowSpan>>=[], width:f64=0.0, h:f64=0.0, step:f64=0.0, size:f64
 }
@@ -13,7 +15,7 @@ priv struct FlowFormatting { style:u32=0, shifts:Vec<u32>=[], strikes:u64=0 }
 priv fn flow_push_text(mut line:Vec<FlowSpan>,text:str,style:u32) {
     if text.is_empty() { return }
     let n=line.len()
-    if n>0 && line[n-1].style==style { line[n-1].text.push(text) }
+    if n>0 && line[n-1].slot==0 && line[n-1].style==style { line[n-1].text.push(text) }
     else { line.push(FlowSpan { text:text.clone(), style }) }
 }
 
@@ -164,14 +166,14 @@ priv fn flow_finish_line(mut label:FlowLabel,mut line:Vec<FlowSpan>) {
         line[last].text=move tail
     }
     let width=0.0
-    for run in line { width+=flow_run_width(run.text,label.size,run.style) }
+    for run in line { width+=inline_width(run,label.size) }
     label.width=std.f64.max(label.width,width)
     label.lines.push(line.clone())
     line=[]
 }
 
 priv fn flow_label_markup(text:str) -> bool {
-    text.contains("<") || text.contains("\n") || text.contains("\\n") || text.contains("\\N") || flow_markdown(text) || text.starts_with(" ") || text.ends_with(" ")
+    text.contains("$$$$") || text.contains(":fa-") || text.contains("<") || text.contains("\n") || text.contains("\\n") || text.contains("\\N") || flow_markdown(text) || text.starts_with(" ") || text.ends_with(" ")
 }
 
 priv fn flow_layout_label(raw:str,size:f64,max_width:f64,base:u32) -> FlowLabel {
@@ -198,14 +200,15 @@ priv fn flow_label_runs(raw:str,size:f64,max_width:f64,base:u32,kind:str,entitie
         if entities {
             for span in mut spans { span.text=decode_entities(span.text,true) }
         }
+        if part.contains("$$$$") || part.contains(":fa-") { spans=inline_objects(spans,size) }
         let width=0.0
-        for span in spans { width+=flow_run_width(span.text,size,span.style) }
+        for span in spans { width+=inline_width(span,size) }
         if width<=max_width {
             label.width=std.f64.max(label.width,width)
             label.lines.push(move spans)
             continue
         }
-        if spans.len()==1 && cjk_uniform(spans[0].text) {
+        if spans.len()==1 && spans[0].slot==0 && cjk_uniform(spans[0].text) {
             let style=spans[0].style
             for row in cjk_lines(spans[0].text,size,max_width,style) {
                 label.width=std.f64.max(label.width,flow_run_width(row,size,style))
@@ -216,6 +219,15 @@ priv fn flow_label_runs(raw:str,size:f64,max_width:f64,base:u32,kind:str,entitie
         let line=Vec.new<FlowSpan>()
         width=0.0
         for span in spans {
+            if span.slot!=0 {
+                if width>0.0 && width+span.advance>max_width {
+                    flow_finish_line(mut label,mut line)
+                    width=0.0
+                }
+                line.push(span.clone())
+                width+=span.advance
+                continue
+            }
             let start=0u64
             while start<span.text.len() {
                 let end=flow_break_end(span.text,start)
@@ -239,7 +251,7 @@ priv fn flow_label_runs(raw:str,size:f64,max_width:f64,base:u32,kind:str,entitie
         flow_finish_line(mut label,mut line)
     }
     label.step=(size*(if label.lines.len()>1 { 1.3 } else { 1.5 })+0.5).floor()
-    label.h=label.step*label.lines.len().to_f64()
+    for line in label.lines { label.h+=inline_height(line,label.step,size) }
     move label
 }
 
@@ -260,7 +272,7 @@ priv fn flow_label_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
     if label.lines.is_empty() { return "" }
     let top=y-label.h/2.0
     let shift=label.size*0.35
-    if label.lines.len()==1 && label.lines[0].len()==1 && label.lines[0][0].style==0 {
+    if label.lines.len()==1 && label.lines[0].len()==1 && label.lines[0][0].style==0 && label.lines[0][0].slot==0 {
         return "<text$attrs x=\"${num(x)}\" y=\"${num(top+label.step/2.0+shift)}\" text-anchor=\"middle\">${esc(label.lines[0][0].text)}</text>"
     }
     let shared=7u32
@@ -268,7 +280,14 @@ priv fn flow_label_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
     for line in label.lines { for span in line { shared=shared & span.style; any=true } }
     if !any { shared=0 }
     let body="<text$attrs${flow_span_style(shared)} text-anchor=\"middle\" xml:space=\"preserve\">"
+    let extra=""
     for line in label.lines {
+        if inline_placed(line) {
+            let h=inline_height(line,label.step,label.size)
+            inline_draw(line,label.size,x,top+h/2.0,shared,mut body,mut extra)
+            top+=h
+            continue
+        }
         let pos=" x=\"${num(x)}\" y=\"${num(top+label.step/2.0+shift)}\""
         if line.is_empty() { body.push("<tspan$pos> </tspan>") }
         for span in line {
@@ -278,5 +297,6 @@ priv fn flow_label_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
         top+=label.step
     }
     body.push("</text>")
+    body.push(extra)
     move body
 }

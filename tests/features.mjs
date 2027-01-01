@@ -28,13 +28,14 @@ const cases={
   links:[link,false], linkSchemes:[link,['http']], linkRel:[link,'noopener noreferrer'],
   images:[image,false],imageSchemes:[image,[]],
   icons:['architecture-beta\nservice api(server)[API]',()=>'<circle r="6"/>'],
+  math:['flowchart LR\nA["Speed $$v$$"]',()=>({width:26,height:30,svg:'<g/>'})],
   measurer:[flow,{width:text=>text.length*18}],
   config:['pie\n"A":2\n"B":1',{pie:{textPosition:0.3}}],
   now:['gantt\nA: 2d\nB: 1d',Date.UTC(2024,6,1)]
 };
 const typed=readFileSync(join(checkout,'src/types.ts'),'utf8').split('interface RenderOptions {')[1].split('}')[0];
 const options=Array.from(typed.matchAll(/^  (\w+)\?:/gm),m=>m[1]);
-const remaining=['math','monospace'];
+const remaining=['monospace'];
 assert.deepEqual([...Object.keys(cases),...remaining].sort(),options.sort(),'Review new RenderOptions');
 function observe(api,source,options,parsed=false){
   try {return api.render(parsed?api.parse(source,options):source,options)}
@@ -71,3 +72,24 @@ const failure=new Error('interrupted measurement');
 assert.throws(()=>siren.render(flow,{measurer:{width(){throw failure}}}),e=>e===failure);
 assert.deepEqual(siren.render(flow),pele.render(flow));
 console.log(Object.keys(pele).length,'public exports,',Object.keys(cases).length,'option probes across source and model');
+
+fc.assert(fc.property(fc.integer({min:4,max:60}),fc.integer({min:4,max:60}),fc.boolean(),(width,height,html)=>{
+  const source='flowchart LR\nA["Area $$x$$"] --> B["$$x$$"]';
+  let count=0;
+  const mark=html?{html:'<b>x</b>'}:{svg:'<text>x</text>'};
+  const math=(tex,size)=>{
+    assert.equal(tex,'x');
+    assert.equal(size,16);
+    count++;
+    return {...mark,width,height};
+  };
+  const actual=siren.render(source,{math});
+  assert.equal(count,1,'Repeated TeX should be resolved once per size and render');
+  assert.deepEqual(actual,pele.render(source,{math}));
+  assert.deepEqual(siren.render(source),pele.render(source));
+}),{seed:424242,numRuns:32});
+for(const source of ['flowchart LR\nA["fa:fa-book Read"]','flowchart LR\nA@{icon:"fa:book",label:"Read"}']){
+  for(const icons of [()=>null,()=>'<path d="M1 1L2 2"/>']){
+    assert.deepEqual(siren.render(source,{icons}),pele.render(source,{icons}));
+  }
+}

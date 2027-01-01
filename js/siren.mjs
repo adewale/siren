@@ -160,17 +160,61 @@ function canvasHost(decoder,getMemory) {
   return {width,select,measureWith(value){measurer=value}};
 }
 
+// Keep trusted markup in the host. Only slot numbers and dimensions cross
+// the boundary. A retry with a larger output buffer reuses the same slots.
+function inlineHost({math,icons,monospace}) {
+  const slots=[],formulas=new Map(),glyphs=new Map();
+  function get(text,size,field){
+    if(field===4)return Number(Array.isArray(monospace) && monospace.includes(text));
+    if(field===3){
+      if(!icons)return 0;
+      if(!glyphs.has(text))glyphs.set(text,icons(text));
+      return glyphs.get(text)?1:0;
+    }
+    if(!math)return 0;
+    const key=size+'\n'+text;
+    if(!formulas.has(key)){
+      const value=math(text,size);
+      const valid=value && Number.isFinite(value.width) && value.width>0 &&
+        Number.isFinite(value.height) && value.height>0 &&
+        typeof ('svg' in value?value.svg:value.html)==='string';
+      formulas.set(key,valid?slots.push({value,size}):0);
+    }
+    const slot=formulas.get(key);
+    return field===0 || !slot?slot:slots[slot-1].value[field===1?'width':'height'];
+  }
+  function fill(svg) {
+    return svg.replace(/<g data-siren-formula="(\d+)" ([^>]*)\/>|(<svg class="pele-icon" data-icon="([^"]*)"[^>]*>)([\s\S]*?)<\/svg>/g,
+      (match,index,box,open,name,fallback)=>{
+        if(open){
+          const key=attribute(name);
+          const content=glyphs.has(key)?glyphs.get(key):icons?.(key);
+          return open+(content??fallback)+'</svg>';
+        }
+        const {value,size}=slots[index-1];
+        if('svg' in value)return '<svg class="pele-math" '+box+'>'+value.svg+'</svg>';
+        return '<foreignObject class="pele-math" '+box+'><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:'+size+'px;line-height:normal;white-space:nowrap">'+value.html+'</div></foreignObject>';
+      });
+  }
+  return {get,fill};
+}
+
 export function createSiren(bytes) {
   const module = bytes instanceof WebAssembly.Module ? bytes : new WebAssembly.Module(bytes);
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8',{fatal:true});
-  let instance,measuring=false;
+  let instance,measuring=false,inline;
+  function inlineValue(ptr,n,size,field){
+    if(!inline)return 0;
+    const text=decoder.decode(new Uint8Array(instance.memory.buffer,ptr>>>0,n>>>0));
+    return inline.get(text,size,field);
+  }
   const host=canvasHost(decoder,()=>instance.memory);
   function call(symbol, text, params=[]) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     if (text.length > 50000) throw new SirenError('limit');
     if (!instance) {
-      const fresh = new WebAssembly.Instance(module,{env:{siren_text_width:host.width}}).exports;
+      const fresh = new WebAssembly.Instance(module,{env:{siren_text_width:host.width,siren_inline:inlineValue}}).exports;
       fresh.__wasm_call_ctors?.();
       instance = fresh;
     }
@@ -239,6 +283,8 @@ export function createSiren(bytes) {
       throw new SirenError('limit','Edge limit exceeded. The limit is '+options.maxEdges+'.',detect(text));
     }
     const family=options.fontFamily,mono=options.fontFamilyMono;
+    const {icons,math,monospace}=options;
+    const labels=icons || math || monospace?inlineHost({icons,math,monospace}):undefined;
     let svg,kind,available;
     try {
       const size=Number(options.fontSize??16), pad=Number(options.padding??8), width=Number(options.maxWidth??0);
@@ -253,9 +299,10 @@ export function createSiren(bytes) {
       host.select(family,mono);
       host.measureWith(measurer);
       let result;
+      inline=labels;
       measuring=true;
       try {result=call('siren_render_at',text,[size,pad,width,2+Number(turn),now])}
-      finally {measuring=false;host.measureWith(undefined)}
+      finally {measuring=false;inline=undefined;host.measureWith(undefined)}
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');
       if (tab<1 || end<=tab) throw Error('Incompatible Siren document ABI');
@@ -297,11 +344,7 @@ export function createSiren(bytes) {
     }
     if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');
     const links=collectLinks(svg);
-    const icons=options.icons;
-    // Resolver markup belongs to the trusted host. Keep its contents out
-    // of the diagram's own link table and all SVG rewriting passes.
-    if(icons)svg=svg.replace(/(<svg class="pele-icon" data-icon="([^"]*)"[^>]*>)([\s\S]*?)<\/svg>/g,
-      (_,slot,name,fallback)=>slot+(icons(attribute(name))??fallback)+'</svg>');
+    if(labels)svg=labels.fill(svg);
     const outputLimit=options.outputLimit ?? 4000000;
     if (svg.length > outputLimit) throw new SirenError('limit',`Diagram output is longer than the limit of ${outputLimit} characters.`,kind);
     const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);

@@ -15,7 +15,13 @@ export interface TextMeasurer { width(text: string, size: number, style: number)
 export type IconResolver = (name: string) => string | null | undefined
 export interface LinkInfo { id: string, href: string, internal: boolean }
 export type PeleErrorCode = SirenErrorCode
+export type MonospacePart = 'members' | 'attributes' | 'files' | 'messages'
+export type MathMarkup = {svg:string, width:number, height:number} | {html:string, width:number, height:number}
+export type MathResolver = (tex: string, size: number) => MathMarkup | null | undefined
 export interface RenderOptions {
+  monospace?: readonly MonospacePart[]
+  /** Trusted typesetter for inline formulas in rich labels. */
+  math?: MathResolver
   measurer?: TextMeasurer
   /** Trusted SVG contents for an existing named icon slot. */
   icons?: IconResolver
