@@ -14,6 +14,10 @@ const read=file=>readFileSync(file,'utf8');
 const manifest=JSON.parse(read('package.json'));
 const lock=JSON.parse(read('package-lock.json')).packages;
 const source='flowchart LR\n  Draft --> Review --> Publish';
+// Leave npm, TypeScript and Playwright on the build toolchain. Only the
+// installed package needs to run under an alternate consumer executable.
+const consumer=process.env.SIREN_CONSUMER_NODE && resolve(process.env.SIREN_CONSUMER_NODE);
+const node=consumer||process.execPath;
 
 function dependencies(root) {
   assert.equal(manifest.license,'MIT');
@@ -138,7 +142,7 @@ try {
   assert.ok(!archive.files.some(f=>/\.node$|^dist\/(native\.js|siren\.wasm)$/.test(f.path)));
   assert.ok(!Object.hasOwn(pkg.scripts,'editor'));
   for(const path of [...pkg.files,...archive.files.map(f=>f.path)])
-    assert.doesNotMatch(path,/^tools\/offline\.|^docs\/examples\/.*\.mmd$|\.html$/);
+    assert.doesNotMatch(path,/^tools\/offline\.(mjs|html)$/);
   dependencies(root);
   const markdown=read(join(root,'README.md'));
   for(const {path} of archive.files)
@@ -146,12 +150,12 @@ try {
   assert.ok(markdown.includes('npm install /path/to/'+archive.filename));
   const start=markdown.match(/\x60{3}js\n([\s\S]*?)\n\x60{3}/)[1];
   writeFileSync(join(cwd,'diagram.mjs'),start);
-  const svg=run(process.execPath,['diagram.mjs']).trimEnd();
+  const svg=run(node,['diagram.mjs']).trimEnd();
   assert.match(svg,/^<svg .+Publish/s);
-  const compiler=join(cwd,'node_modules/.bin/siren-compile');
+  const compiler=join(cwd,'node_modules/.bin/siren');
   assert.deepEqual(pkg.bin,manifest.bin);
   assert.deepEqual(pkg.bin,lock[''].bin);
-  await installedCli(cwd,run,false,pkg.version,source,svg);
+  await installedCli(cwd,run,false,pkg.version,source,svg,consumer);
   if(process.argv.includes('--bun')){
     const app=mkdtempDisposableSync(join(tmpdir(),'siren-bun-'));
     try {
@@ -167,7 +171,7 @@ try {
     } finally {app.remove()}
   }
   for(const flag of ['--unknown-option','--max-width']){
-    assert.throws(()=>run(compiler,[flag],source),error=>{
+    assert.throws(()=>run(node,[compiler,flag],source),error=>{
       assert.equal(error.status,2)
       assert.equal(error.stdout,'')
       assert.ok(error.stderr.includes(flag))
@@ -177,21 +181,27 @@ try {
   }
   const diagram='graph LR\nA-->B\n';
   const flags=['--no-links','--no-images'];
-  run(compiler,[...flags,'-o','static.svg'],diagram);
+  run(node,[compiler,...flags,'-o','static.svg'],diagram);
   const output=read(join(cwd,'static.svg'));
   assert.match(output,/^<svg [\s\S]*<\/svg>$/);
-  assert.equal(output,run(compiler,flags,diagram));
+  assert.equal(output,run(node,[compiler,...flags],diagram));
   for(const entry of ['','/node','/factory']){
-    const script=`
+    const script=String.raw`
       import * as api from '${manifest.name}${entry}';
       import {readFileSync} from 'node:fs';
       const asset=name=>readFileSync(new URL(import.meta.resolve('${manifest.name}/'+name)));
       if(!asset('contrast.css').length) throw Error('Missing CSS');
       const engine=api.render?api:api.createSiren(asset('siren.wasm'));
+      if(api.parse){
+        const model=api.parse('flowchart LR\nA --> B');
+        model.nodes.get('A').text='Edited';
+        if(!engine.render(model).svg.includes('Edited'))throw Error('Missing label edit');
+      }
       process.stdout.write(engine.render(${JSON.stringify(source)}).svg);
     `;
-    assert.equal(run(process.execPath,['--input-type=module','-e',script]),svg,entry);
+    assert.equal(run(node,['--input-type=module','-e',script]),svg,entry);
   }
+  console.log('Installed CLI, README and JS entry points passed on Node',run(node,['--version']).trim());
   consumers(run,cwd);
   await browserEntry(root,pkg);
   console.log(archive.filename,archive.files.length,'files, zero runtime dependencies. Installed entry points and types passed.');

@@ -1,15 +1,38 @@
 // Run through the installed bin links. Keep a fresh process per invocation so
 // the tests exercise argument parsing, stream separation and exit codes.
 import assert from 'node:assert/strict';
-import {existsSync,readFileSync,writeFileSync} from 'node:fs';
+import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 
-export async function installedCli(cwd,run,bun,version,source,svg) {
+// Observe calls at the public API boundary. A private copy of the installed
+// script resolves its relative import to this counter and the real renderer.
+function singleRender(cwd,run,node,source,svg) {
+  mkdirSync(join(cwd,'js'));
+  mkdirSync(join(cwd,'dist'));
+  copyFileSync(join(cwd,'node_modules/@adewale/siren/js/compile.mjs'),join(cwd,'js/compile.mjs'));
+  writeFileSync(join(cwd,'dist/node.js'),`
+    import {render as draw} from '@adewale/siren/node';
+    let calls=0;
+    export function render(...args) { calls++; return draw(...args) }
+    process.on('exit',()=>{ if(calls!==1)throw Error('Expected one render, got '+calls) });
+  `);
+  assert.equal(run(node,['js/compile.mjs'],source),svg);
+  const check=JSON.parse(run(node,['js/compile.mjs','--check','--json'],source));
+  const saved=JSON.parse(run(node,['js/compile.mjs','--json','-o','single.svg'],source));
+  assert.deepEqual(saved,{...check,output:'single.svg'});
+  assert.equal(readFileSync(join(cwd,'single.svg'),'utf8'),svg);
+}
+
+export async function installedCli(cwd,run,bun,version,source,svg,node) {
+  // Normally exercise the installed shebang. A consumer-runtime probe
+  // runs that same bin link under the requested executable.
+  const prefix=bun?['bun','--bun']:node?[node]:[];
+  const cli=(name='siren')=>[...prefix,join(cwd,'node_modules/.bin',name)];
   const command=(args,input='',name='siren')=>{
-    const bin=join(cwd,'node_modules/.bin',name);
-    return bun?run('bun',['--bun',bin,...args],input):run(bin,args,input);
+    const [exe,...argv]=cli(name);
+    return run(exe,[...argv,...args],input);
   };
   const json=(args,input)=>JSON.parse(command(['--json',...args],input));
   const reject=(args,input,code,status=1)=>{
@@ -29,7 +52,8 @@ export async function installedCli(cwd,run,bun,version,source,svg) {
   };
   const help=command(['--help']).trimEnd();
   assert.match(help,/Usage: siren .*file\.mmd/);
-  assert.doesNotMatch(help,/--editor/);
+  assert.doesNotMatch(help,/--editor|siren-compile/);
+  assert.equal(command(['--help'],'','siren-compile').trimEnd(),help);
   assert.equal(json(['--help']).help,help);
   assert.equal(command(['-v']).trim(),version);
   assert.deepEqual(json(['--version']),{ok:true,version});
@@ -39,7 +63,13 @@ export async function installedCli(cwd,run,bun,version,source,svg) {
   for(const file of ['siren.html','review.html'])assert.ok(!existsSync(join(cwd,file)));
   const guide=readFileSync(join(cwd,'node_modules/@adewale/siren/docs/AGENTS.md'),'utf8');
   const sample=guide.match(/\x60{3}json\n(.+)\n\x60{3}/)[1];
-  assert.deepEqual(json(['--check','--no-links','--no-images','-'],'flowchart LR\n  A --> B\n'),JSON.parse(sample));
+  const input='flowchart LR\n  A --> B\n';
+  const flags=['--no-links','--no-images','-'];
+  const {output:file,...metadata}=JSON.parse(sample);
+  assert.equal(file,'chart.svg');
+  assert.deepEqual(json([...flags,'-o',file],input),{...metadata,output:file});
+  assert.equal(readFileSync(join(cwd,file),'utf8'),command(flags,input));
+  assert.deepEqual(json(['--check',...flags],input),metadata);
   const capabilities=JSON.parse(readFileSync('docs/data/model-capabilities.json','utf8'));
   assert.deepEqual(json(['--capabilities']),{ok:true,...capabilities});
   assert.equal(command(['--capabilities']).trim().split('\n').length,capabilities.families.length);
@@ -67,9 +97,9 @@ export async function installedCli(cwd,run,bun,version,source,svg) {
   assert.equal(readFileSync(join(cwd,'example.mmd'),'utf8'),source);
   // Either writer may win. The loser must not truncate the winner's SVG.
   writeFileSync(join(cwd,'info.mmd'),'info');
-  const bin=join(cwd,'node_modules/.bin/siren');
+  const [exe,...argv]=cli();
   const attempts=await Promise.allSettled(['example.mmd','info.mmd'].map(file=>
-    promisify(execFile)(bun?'bun':bin,[...(bun?['--bun',bin]:[]),file,'--json','-o','race.svg'],
+    promisify(execFile)(exe,[...argv,file,'--json','-o','race.svg'],
       {cwd,encoding:'utf8',timeout:30000})));
   const winners=attempts.filter(row=>row.status==='fulfilled');
   assert.equal(winners.length,1);
@@ -84,6 +114,8 @@ export async function installedCli(cwd,run,bun,version,source,svg) {
   assert.equal(error.column,6);
   assert.match(error.snippet,/A -->/);
   assert.equal(error.type,'flowchart');
+  assert.deepEqual(reject(['--check'],'graph LR\nA -->','syntax'),error);
+  assert.deepEqual(reject([],'graph LR\nA -->','syntax'),error);
   reject(['--check','-o','bad.svg'],source,'usage',2);
   assert.ok(!existsSync(join(cwd,'bad.svg')));
   reject(['--unknown-option'],source,'usage',2);
@@ -105,4 +137,5 @@ export async function installedCli(cwd,run,bun,version,source,svg) {
   // ./ is portable. Also test the CLI's own option terminator.
   assert.equal(command(['./--json']),svg);
   assert.equal(command(bun?['--','--','--json']:['--','--json']),svg);
+  if(!bun)singleRender(cwd,run,node||process.execPath,source,svg);
 }

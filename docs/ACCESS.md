@@ -8,7 +8,7 @@ Use [Blood By Example’s Mermaid workbench](https://blood-by-example.annualcloc
 
 ## Start with a local archive
 
-`@adewale/siren` is private and unpublished. There is no GitHub release download yet. If you already have a trusted tarball, skip the build. Otherwise follow the [build prerequisites](USAGE.md) in a Siren checkout and run the following commands.
+`@adewale/siren` is private and unpublished. There is no GitHub release download yet. If you already have a trusted tarball, skip the build. Building the archive from source requires Node 24.4 or newer in the 24 series and the [other build tools](USAGE.md). Run these commands in a Siren checkout.
 
 ```sh
 npm ci --ignore-scripts
@@ -17,39 +17,39 @@ npm run build:web
 npm pack --ignore-scripts
 ```
 
-Copy `adewale-siren-0.1.0-dev.0.tgz` into your application directory. Pick **one** installation method there. The examples use a POSIX shell and a project with a `package.json`. The installed package needs neither Blood nor a Pele installation.
+Copy `adewale-siren-0.0.1.tgz` into your application directory. Pick **one** installation method there. The examples use a POSIX shell and a project with a `package.json`. The installed package needs neither Blood nor a Pele installation.
+
+We tested the installed CLI and JavaScript entry points on Linux with Node 22.23.4 and 24.19.0. The CLI and README example also ran with Bun 1.4.2. The Node 24.4 requirement applies to building and testing from source.
 
 **Node and npm**
 
 ```sh
-npm install --ignore-scripts ./adewale-siren-0.1.0-dev.0.tgz
+npm install --ignore-scripts ./adewale-siren-0.0.1.tgz
 printf 'flowchart LR\n  A --> B\n' > chart.mmd
-./node_modules/.bin/siren chart.mmd -o chart.svg
-./node_modules/.bin/siren --check --json chart.mmd
+./node_modules/.bin/siren --json chart.mmd -o chart.svg
 ```
 
 **Bun**
 
 ```sh
-bun add --ignore-scripts ./adewale-siren-0.1.0-dev.0.tgz
+bun add --ignore-scripts ./adewale-siren-0.0.1.tgz
 printf 'flowchart LR\n  A --> B\n' > chart.mmd
-bun --bun ./node_modules/.bin/siren chart.mmd -o chart.svg
-bun --bun ./node_modules/.bin/siren --check --json chart.mmd
+bun --bun ./node_modules/.bin/siren --json chart.mmd -o chart.svg
 ```
 
 `--bun` forces the Bun runtime even though the executable has a Node shebang. The Bun installation, file render, check and JS import also ran with only Bun on PATH. In npm scripts the local executable is available as `siren`. Avoid `npx siren` and `bunx siren` on a fresh machine. They can fetch an unrelated unscoped package. Use `./-name.mmd` for filenames beginning with a dash.
 
-Use `./node_modules/.bin/siren --version --json` to check the installed version and `--capabilities --json` to discover commands. Development archives may share a version. Compare their SHA-256 digests to identify the exact file.
+Use `./node_modules/.bin/siren --version --json` to check the installed version and `--help` to list options. Development archives may share a version. Compare their SHA-256 digests to identify the exact file.
 
-Both checks print the following record on the tested build.
+Both rendering examples validate the input and save the drawing in one render. On success they print this record.
 
 ```json
-{"ok":true,"type":"flowchart","mermaidType":"flowchart-v2","width":160,"height":64}
+{"ok":true,"type":"flowchart","mermaidType":"flowchart-v2","width":160,"height":64,"output":"chart.svg"}
 ```
 
 ## Script the command
 
-For rendering and validation, omit the input path or pass `-` to read one UTF-8 document from stdin. Run `./node_modules/.bin/siren --help` for all flags. The older `siren-compile` name invokes the [same implementation](../js/compile.mjs).
+For rendering and validation, omit the input path or pass `-` to read one UTF-8 document from stdin. Run `./node_modules/.bin/siren --help` for all flags.
 
 | Options | Successful stdout | File created |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ For rendering and validation, omit the input path or pass `-` to read one UTF-8 
 | `-o image.svg` | Empty | `image.svg` |
 | `-o image.svg --json` | Metadata plus `output` | `image.svg` |
 
-`--check` performs a full render. A positive `--max-width` adds `fits` to JSON results. A successful render can report `fits: false`. Use `--no-responsive` for print. Gantt uses the host's local calendar and current time. Pin both for repeatable builds.
+Use `--check` only when you want validation without SVG. It performs a full render and discards the drawing. A separate check before saving would render twice. A positive `--max-width` adds `fits` to JSON results. A successful render can report `fits: false`. Use `--no-responsive` for print. Gantt uses the host's local calendar and current time. Pin both for repeatable builds.
 
 ```sh
 printf 'pie\n"Read": 3\n"Write": 1\n' |
@@ -71,7 +71,7 @@ Use `-o` to protect existing files. It validates before exclusive creation. A di
 
 For discovery, use `./node_modules/.bin/siren --capabilities --json` or `bun --bun ./node_modules/.bin/siren --capabilities --json`. The executable prints all 33 families with their public model fields, comment handling and unsupported-edit error code. The fields describe JavaScript model edits. An empty list means the caller should edit the source. Discovery reads the [checked descriptor](data/model-capabilities.json) without starting WebAssembly or consuming stdin.
 
-For agents, follow the [CLI contract](AGENTS.md), also installed as `node_modules/@adewale/siren/docs/AGENTS.md`. Keep the Mermaid source and run `--check --json` after each edit. Read stdout on exit 0 and stderr on a failure. Exit 1 covers bad numeric values, input, render and I/O failures. Exit 2 covers command usage errors such as `--check` with `-o`. With `--json`, failures emit one `{ok:false,error:{code,message,...}}` record. Branch on `code` and use `line`, `column` and `snippet` when present. Human wording can vary across runtimes. File errors include codes such as `ENOENT` and `EEXIST`.
+For agents, follow the [CLI contract](AGENTS.md), also installed as `node_modules/@adewale/siren/docs/AGENTS.md`. Keep the Mermaid source and use `--json` for structured results. Read stdout on exit 0 and stderr on a failure. Exit 1 covers bad numeric values, input, render and I/O failures. Exit 2 covers command usage errors such as `--check` with `-o`. With `--json`, failures emit one `{ok:false,error:{code,message,...}}` record. Branch on `code` and use `line`, `column` and `snippet` when present. Human wording can vary across runtimes. File errors include codes such as `ENOENT` and `EEXIST`.
 
 The CLI accepts at most 50,000 UTF-16 code units and limits SVG output to 4,000,000. For untrusted diagrams, disable external references, bound the process resources and sanitize the SVG before display. Diagnostic text can include the input.
 
@@ -117,6 +117,12 @@ node evaluation/access.mjs --check
 ```
 
 From a built checkout with Bun on PATH and [Chromium configured](USAGE.md#browser-and-node), run `npm run test:access`. This tests isolated npm and Bun installs, command output, failure channels, size limits and competing file writers. The [bounded writer model](../verification/CliOutput.md) covers exclusive creation.
+
+To test the installed CLI, README example, JS imports and model edits under a different Node executable, keep the harness on Node 24 and pass the path to the consumer runtime. The TypeScript and Chromium checks continue to use the build tools.
+
+```sh
+SIREN_CONSUMER_NODE=/path/to/node22/bin/node node tests/package.mjs
+```
 
 The [runtime probe](../evaluation/access.mjs) installs the packed build in a fresh consumer. Run `node evaluation/access.mjs --check` for compatibility only or `node evaluation/access.mjs` on an idle machine to include timings. The latter writes `dist/access.json` with input and artifact hashes, versions and individual samples.
 

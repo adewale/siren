@@ -9,7 +9,7 @@ Render one UTF-8 Mermaid diagram. Omit the file or use - for stdin.
 Write SVG to stdout unless --output, --check or --json is selected.
 
   -o, --output FILE          Write a new file. Never overwrite an existing file.
-      --check                Render and validate without writing SVG.
+      --check                Validate only. Render once and discard the SVG.
       --capabilities         List diagram families and editable model fields.
       --json                 Return a JSON result, or a JSON error on stderr.
       --no-responsive        Omit responsive sizing for print.
@@ -23,12 +23,11 @@ Write SVG to stdout unless --output, --check or --json is selected.
   -v, --version              Show the package version.
 
 Examples:
-  printf 'flowchart LR\\nA-->B\\n' | siren --check --json
-  siren diagram.mmd -o diagram.svg
+  printf 'flowchart LR\\nA-->B\\n' | siren
+  siren diagram.mmd -o diagram.svg --json
   siren --check --json diagram.mmd
 
-Exit codes: 0 success, 1 invalid value, input or output failure, 2 usage error.
-siren-compile accepts the same options.`;
+Exit codes: 0 success, 1 invalid value, input or output failure, 2 usage error.`;
 
 const args=process.argv.slice(2);
 // parseArgs can fail before returning values. Still honor --json for errors,
@@ -101,16 +100,20 @@ async function main() {
 
   const source=await readSource(positionals[0]);
   const {render}=await import('../dist/node.js');
+  // Rendering validates the input. --check only changes what we return.
   const result=render(source,options);
+  if(!values.check && !values.output){
+    if(json)return reply(result);
+    process.stdout.write(result.svg);
+    return;
+  }
   // No preflight exists() check. If another writer wins, exclusive create
   // fails before any bytes are written, including when input equals output.
   if(values.output)writeFileSync(values.output,result.svg,{flag:'wx'});
   if(json){
-    if(!values.output&&!values.check)return reply(result);
     const {type,mermaidType,width,height,fits}=result;
     return reply({type,mermaidType,width,height,fits,output:values.output});
   }
-  if(!values.output&&!values.check)process.stdout.write(result.svg);
 }
 
 try {

@@ -15,19 +15,23 @@ Check the flags in this build before using them. Development archives can share 
 
 The capability record has a `commit` identifying the Pele source, an `unsupportedEdit` error code and a `families` array. Each family's `editable` fields refer to models returned by the JavaScript API. If the array is empty or a change affects topology, edit the Mermaid source and render it again.
 
-## Check, then save
+## Render once
+
+Every render validates its input. To save a diagram and get its dimensions, use one command.
 
 ```sh
 export TZ=UTC
 printf 'flowchart LR\n  A --> B\n' |
-  "$siren" --check --json --no-links --no-images -
+  "$siren" --json --no-links --no-images - -o chart.svg
 ```
 
 ```json
-{"ok":true,"type":"flowchart","mermaidType":"flowchart-v2","width":160,"height":64}
+{"ok":true,"type":"flowchart","mermaidType":"flowchart-v2","width":160,"height":64,"output":"chart.svg"}
 ```
 
-For a real file use `"$siren" --json --no-links --no-images diagram.mmd -o diagram.svg`. This renders once, creates the SVG exclusively and returns metadata with `output`. Skip a separate check when the only goal is to create the drawing. Omit `-o` to get the SVG and links in the JSON. Shell redirection to a file can truncate it before Siren starts.
+Replace `-` with a file path to read from disk. The `-o` flag creates a new file and refuses to overwrite it. Shell redirection can truncate an existing file before Siren starts. Omit `-o` to get the SVG and links in the JSON.
+
+Use `"$siren" --check --json diagram.mmd` when you only need validation. It performs the same render, discards the SVG and returns metadata without `output`. It cannot be combined with `-o`.
 
 - On exit **0**, read one JSON object from stdout. With `--max-width PX`, inspect `fits` too. A successful render can exceed the requested width.
 - On exit **1**, read the JSON record on stderr with `ok: false` and an `error` object. Branch on `error.code`. For `syntax`, use the optional one-based `line` and `column` to correct the source. For `EEXIST`, keep the existing file and choose another output. Diagnostic snippets may disclose source text.
