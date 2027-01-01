@@ -1,0 +1,110 @@
+namespace siren
+
+// Pele src/diagrams/venn/render.ts. Reserve room for all labels before
+// transforming the geometry into SVG coordinates.
+priv fn venn_prepare(mut chart: VennChart) -> f64 {
+    let widest = venn_layout(mut chart)
+    let scale = 100.0/widest
+    let growth: f64 = 1.0
+    for part in mut chart.regions {
+        let small = part.members[0]
+        for i in part.members {
+            if chart.circles[i].r < chart.circles[small].r { small = i }
+        }
+        let a = chart.circles[small]
+        let other: Vec<u64> = []
+        for i in 0..chart.circles.len() {
+            let b = chart.circles[i]
+            if std.f64.hypot(a.x-b.x,a.y-b.y) < a.r+b.r && !part.members.contains(i) { other.push(i) }
+        }
+        part.spot = venn_spot(chart.circles,part.members,other)
+        if !other.is_empty() && part.spot.margin < a.r*0.2 {
+            part.spot = venn_spot(chart.circles,part.members,[])
+        }
+        if !part.label.is_empty() {
+            let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
+            part.width = measure(part.label,size,false)
+            part.height = size*1.5
+        }
+        let widest_line = part.width
+        for i in 0..part.texts.len() { widest_line = std.f64.max(widest_line,measure(part.texts[i].text,13.0,false)) }
+        part.width = widest_line
+        part.height += part.texts.len().to_f64()*20.0
+        if part.spot.margin > 0.0 {
+            let need = std.f64.hypot(part.width,part.height)/2.0 + 4.0
+            growth = std.f64.max(growth,std.f64.min(need/(part.spot.margin*scale),1.6))
+        }
+    }
+    scale*growth
+}
+
+priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64) -> str {
+    let out = ""
+    for part in c.regions {
+        if part.height == 0.0 { continue }
+        let x = part.spot.x*scale+ox
+        let y = part.spot.y*scale+oy-part.height/2.0
+        out.push("<g class=\"pele-venn-region\" data-id=\"${esc(part.key)}\">")
+        if !part.label.is_empty() {
+            let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
+            let attr = if size == 16.0 { "" } else { " font-size=\"14\"" }
+            let color = c.colors.get(part.key) ?? ""
+            out.push(chart_label(part.label,x,y+size*0.75,size," class=\"pele-label\"$attr$color"))
+            y += size*1.5
+        }
+        for line in part.texts {
+            let style = c.colors.get(line.id) ?? ""
+            let attr = " class=\"pele-venn-text\" data-id=\"${esc(line.id)}\" font-size=\"13\" fill=\"var(--_m)\"$style"
+            out.push(chart_label(line.text,x,y+10.0,13.0,attr))
+            y += 20.0
+        }
+        out.push("</g>")
+    }
+    move out
+}
+
+pub fn render_venn(source: Source) -> str {
+    let .Some(c) = venn_parse(source) else { return "" }
+    let scale = venn_prepare(mut c)
+    if !scale.is_finite() { return "" }
+    let x0 = std.f64.INFINITY
+    let y0 = std.f64.INFINITY
+    let x1 = std.f64.NEG_INFINITY
+    let y1 = std.f64.NEG_INFINITY
+    for circle in c.circles {
+        x0 = std.f64.min(x0,(circle.x-circle.r)*scale)
+        x1 = std.f64.max(x1,(circle.x+circle.r)*scale)
+        y0 = std.f64.min(y0,(circle.y-circle.r)*scale)
+        y1 = std.f64.max(y1,(circle.y+circle.r)*scale)
+    }
+    for part in c.regions {
+        x0 = std.f64.min(x0,part.spot.x*scale-part.width/2.0)
+        x1 = std.f64.max(x1,part.spot.x*scale+part.width/2.0)
+        y0 = std.f64.min(y0,part.spot.y*scale-part.height/2.0)
+        y1 = std.f64.max(y1,part.spot.y*scale+part.height/2.0)
+    }
+    if c.circles.is_empty() { x0 = 0.0; x1 = 0.0; y0 = 0.0; y1 = 0.0 }
+    let title_h: f64 = if c.title.is_empty() { 0.0 } else { 36.0 }
+    let inner = std.f64.max(x1-x0,measure(c.title,16.0,true))
+    let ox = 8.0+(inner-(x1-x0))/2.0-x0
+    let oy = 8.0+title_h-y0
+    let width = (inner+16.0).ceil().to_u64()
+    let height = (y1-y0+title_h+16.0).ceil().to_u64()
+    let body = chart_title(c.title,width.to_f64()/2.0,20.0,16.0)
+    body.push("<g class=\"pele-venn-sets\">")
+    for i in 0..c.circles.len() {
+        let circle = c.circles[i]
+        let id = c.index.keys_view()[i]
+        let color = chart_series(i)
+        let style = c.fills.get(id) ?? ""
+        let x = num(circle.x*scale+ox)
+        let y = num(circle.y*scale+oy)
+        let r = num(circle.r*scale)
+        body.push("<circle class=\"pele-venn-set\" data-id=\"${esc(id)}\" cx=\"$x\" cy=\"$y\" r=\"$r\"")
+        body.push(" fill=\"$color\" fill-opacity=\"0.2\" stroke=\"$color\"$style/>")
+    }
+    body.push("</g>")
+    let labels = venn_labels(c,scale,ox,oy)
+    if !labels.is_empty() { body.push("<g class=\"pele-venn-labels\">$labels</g>") }
+    svg("venn",width,height,body)
+}

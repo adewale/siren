@@ -1,0 +1,30 @@
+namespace siren
+
+test "venn overlap distance recovers the requested lens area" (seed: u64, mut t: std.Tape) {
+    let a = (t.pick(100)+1).to_f64()
+    let b = (t.pick(100)+1).to_f64()
+    let r = std.f64.min(a,b)
+    let target = std.f64.PI*r*r*t.pick(101).to_f64()/100.0
+    let d = venn_distance(a,b,target)
+    assert d >= (a-b).abs() && d <= a+b
+    assert (venn_lens(a,b,d)-target).abs() < 1.0e-6
+}
+
+test "venn unions are invariant to identifier order" (seed: u64, mut t: std.Tape) {
+    let a = t.pick(30)+1
+    let b = t.pick(30)+1
+    let area = t.pick(10)
+    let src = "venn-beta\n set A:$a\n set B:$b\n union "
+    let left = render_venn(preprocess("${src}A,B[\"Both\"]:$area"))
+    let right = render_venn(preprocess("${src}B,A[\"Both\"]:$area"))
+    assert left == right && left.contains("data-id=\"A|B\"")
+    assert !left.contains("NaN") && !left.contains("Infinity")
+}
+
+test "venn rejects unknown members and replaces repeated region labels" {
+    assert render_venn(preprocess("venn-beta\nset a\nunion a,b")).is_empty()
+    assert render_venn(preprocess("venn-beta\nset a\nunion a")).is_empty()
+    let out = render_venn(preprocess("venn-beta\nset a\nset b\nunion a,b[old]\nunion b,a[new]\n  text t[<safe>]"))
+    assert !out.contains(">old<") && out.contains(">new<") && out.contains("&lt;safe&gt;")
+    assert out.split("class=\"pele-venn-region\"").len() == 4
+}
