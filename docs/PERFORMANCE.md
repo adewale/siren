@@ -112,6 +112,10 @@ Siren’s 754.1 ms median beat Pele’s 878.8 ms, behind Bezel’s 585.1 and Ond
 
 The separate label observer inspects 127 drawings. Siren earned 126 correct verdicts. The remaining case used the excluded ZenUML family. All 126 retained SVGs matched the prior quiet capture byte for byte. We recaptured Siren and reused the pinned peer captures for labels. An unknown observation cannot establish a drawing defect. Label credit alone cannot show that a return arrow or a connector is present. See [the observer review](TRIDENT.md).
 
+The [paired drawing check](data/performance/current/drawing.json) found 122 byte matches between Siren and Pele on 126 common SVGs. [All 13 layout metrics](data/performance/current/trident-layout.json) agreed on jointly assessed cases. The number assessed varies by metric. The [visible-ink observer](data/performance/current/trident-visibility.json) fully observed 67 Siren cases and 63 Pele cases, with 63 jointly observed. It classified another 58 Siren drawings as unassessed and encountered one observation error. No drawing was available for ZenUML. None of these partial checks proves visual equivalence.
+
+One [structure observation](data/performance/current/observer-replay.json) for drawing dbc553f665d05c10 expired after eight seconds and again at 60 seconds. Pele and Siren returned identical SVGs. The retained Pele observation also exceeded both deadlines. Both topology and layout stay unassessed. A useful Trident change would record the time spent in individual observation stages and avoid repeating identical analysis when the source, output, observer, profile and environment digests all match. Timing runs must still execute every export.
+
 ## Compiler and allocation trials
 
 A controlled [native allocation experiment](../evaluation/blood-allocations.py) applied four patches to ca30294 under 0.0.29. The 522 drawings were byte-identical. Allocations fell from 166,855 to 142,496 (14.6%) and allocated bytes from 30,421,196 to 27,055,124 (11.1%). On 16 labelled chains, allocations fell from 41,366 to 22,718. These are cumulative Blood heap counters. They exclude host allocations.

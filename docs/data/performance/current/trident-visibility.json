@@ -1,0 +1,247 @@
+{
+  "profile": "trident-visible-ink-v1",
+  "ranked": false,
+  "qualification": [
+    {
+      "name": "intact",
+      "expected": "observed",
+      "observed": "observed"
+    },
+    {
+      "name": "obscured",
+      "expected": "missing-content",
+      "observed": "missing-content"
+    },
+    {
+      "name": "clipped",
+      "expected": "missing-content",
+      "observed": "missing-content"
+    },
+    {
+      "name": "reversed",
+      "expected": "topology-conflict",
+      "observed": "topology-conflict"
+    }
+  ],
+  "chromium": "154.0.8037.57",
+  "svgTimeoutMs": 8000,
+  "observerSources": {
+    "ci-policy.ts": "a93d7ab3110bbc78a7c7e8330790da0735de05b7b527f9c37b702ea93022d2cf",
+    "corpus/docs-source-registry.json": "1ad65b8973e827046660cd155ba685afca8bf94780433f6c570af0e2a7906fe1",
+    "fidelity/configuration-expectation.ts": "070d2244760f1bcb5f35953188f9f672df8c570e0978aaf138abc797dbb79a4b",
+    "fidelity/drawing/corpus.ts": "df88c0147964238533b7217b5a820964873e256350f6bce8eecf1a6268e43b5a",
+    "fidelity/drawing/deadline.ts": "0eb442b4ded1d229fd68941195378cf068f77b2338f927692f7a6a08ff808a99",
+    "fidelity/drawing/quadrant-layout.ts": "40def510ba41e327c51ae77c8fb18ff59db6381f0af3804866e90ee36ecc315c",
+    "fidelity/drawing/retained-output.ts": "f10ed12cacdd76aebdc6f4ddd541ff12af741995ba62c1c533b783d7ab7a156a",
+    "fidelity/drawing/source-review.ts": "6983dea95676bcb4e6fb30c2cef998319392c99d01dbaf5625bbf090fb4f4b1c",
+    "fidelity/drawing/structure-controls.ts": "f45f14438d96ed3e10630c248245ec5c56abc424f000673f631f83833c18431d",
+    "fidelity/drawing/structure.ts": "e45b9d3050638282d5ffa39d13737c846345086a9dd3599f9e5eec5eb853948a",
+    "fidelity/drawing/visibility.ts": "af53e954980acfc06452be714430be4f330f1622e4ffea31582996e501fa06e6",
+    "fidelity/drawing/visible-ink.ts": "1536c5847b09bc68d8cb1b24d0b872794872ea806caa869a3fe868188d7d0bc2",
+    "fidelity/edge-pattern-expectation.ts": "35014fa5d2773889147c31b2d2349e7e025d6826ebc8913743d4af3aa63e84d5",
+    "fidelity/event-data-expectation.ts": "12f3e061abc851b4033587a8a3a7b4f433f374400b79a488b8ca4299d5cf50dd",
+    "fidelity/inspect-svg.ts": "459f264df53f4a23a3363f5c8b8b2108c7a7101fc04ba9c78ad5cfa511e5ede4",
+    "fidelity/ledger.ts": "5686128ac8dc0c7e3d482b057a33e7b5a91832059d98edab01cc7191934bfe1e",
+    "fidelity/meaning.ts": "4a152668119c5211a6a7ec76163c88ab99716b62e34e3f45afa6dc8782b2f9b2",
+    "fidelity/paint-chart-facts.ts": "43b091aed4eb9b80a7a10623f315460c881a1be7db68a6ec6f00138c9dc1e0d7",
+    "fidelity/paint-domain-facts.ts": "2830ec9bbe157b5e1d7877de1f4079c134b5ccdb0eb49b06f5cc43bcc3e771e1",
+    "fidelity/paint-facts.ts": "229b837d7072cdfc4946dca5edc797cc823a4e9d4b960fc75933727ef0766229",
+    "fidelity/paint-graph-families.ts": "b3798d4fb6779b61ccbb024fdcb7241ce32ed8eb76ae59e2fbb8294e809ce375",
+    "fidelity/paint-values.ts": "e76da59b8eaf30764514513788fd478901cbc531b3a97901dd9a1bccb0959ba7",
+    "fidelity/paint.ts": "45194b17d9a830aea1c86938a16e3a57769fb7f7739a76f837a8c7cd7e75ff9e",
+    "fidelity/source-contract.ts": "7a451602c77dca3d6341ac668ca936969402688bcc85423c3324794a7a30f7e2",
+    "fidelity/source-metadata-expectation.ts": "eec0593a9254c2b39e8c10c0086b77ffab49a057a2a35b33e6ef88c5d20bcfbb",
+    "fidelity/style-expectation.ts": "2da07628969167907edcdc079ac9686da659ccb6fc7071289d74ad82945bd019",
+    "fidelity/svg-assessment.ts": "56cce5e3fcb4126480663af0bf36267057332886b8c3a12aedff6eeb2a9c3269",
+    "fidelity/terminal-class.ts": "a8a0c99ec98423a9a47a26ee631291a37091bc13368132e6079acbc2b5d07b40",
+    "fidelity/terminal-corpus.ts": "3c6747bc6bde6e0029ee705efbe3f6fc1efd18ee70f6e5bb69bf77ca4c8a7d94",
+    "fidelity/terminal-display.ts": "894581041926234be746d0ad0c3a4ac07b49e5c26c8b54c84a2b80f76a059875",
+    "fidelity/terminal-encoded-journey.ts": "bb60f6bc2777dc16ebe8900f642aed0d82345c0574e2f51c39d0927dd73cfb2c",
+    "fidelity/terminal-encoding-runtime.ts": "440d3bf1d5fe845314de9145a2f91936bfad80d98899f0ec7c12f042d8b5f458",
+    "fidelity/terminal-encoding.ts": "f02f8047afb2e6f2085916890d0633259d32e1a7d341c47c73f1d3c3cdb8702d",
+    "fidelity/terminal-er-routes.ts": "fb66e19cffa5873aa4ddd4a462f62ad30e7e32c6c34e610e62c576aac94db9a8",
+    "fidelity/terminal-er-values.ts": "8c31671ffa8d3f4044de15dfc16d4637767f236d8fbfffdf690c1b3192ea7666",
+    "fidelity/terminal-er.ts": "e101c06bbcd53e0e82e2e331bd8e502e2435d74717ca544c949bc9e52981f0f9",
+    "fidelity/terminal-facts.ts": "f185aead72b6e30d497c11f9fb67de6da6e27a26468e4b16baee97ef795bbfda",
+    "fidelity/terminal-family-canvas.ts": "b8161b410002773a4047f044f22fd6f453dcf9935edc963c91785e35f90bc39b",
+    "fidelity/terminal-family-elements.ts": "e8a32a6589fa8b8b31d3e30ff744921329501291619f5472892499e5f4ee921e",
+    "fidelity/terminal-family-facts.ts": "f63229bc31c2ce1be6168670ed007896bd3ac6e46fb34229ba58831e910a63b7",
+    "fidelity/terminal-family-git.ts": "0953862ac66e43f1a195c2d0e8ef7c8a222901b05635ae93b8cf1da4aed2a5ec",
+    "fidelity/terminal-family-hierarchy.ts": "1e36b138d083e25c9622bcb3d8d582e9140fadaabcfad12c60fdbb10dc64e581",
+    "fidelity/terminal-family-layout.ts": "8c43ad4636ab2464899866850896d2e4d32f9b609ced844384d4190a98785f8a",
+    "fidelity/terminal-family-routes.ts": "f12bfe31ff460b7db741997e19713e953ffd521bb3f28fb641a7332a7cc0b1d9",
+    "fidelity/terminal-family-schedule.ts": "c4d6b9ed2c35c7f9c09dbc10f2a584c2d3045c960c36c63b76fa8c5d76c1d142",
+    "fidelity/terminal-family-xy.ts": "e92ee0a5fdefea3fb9b91286c7c687ddce43463bb61a33ee6c37bf9aaf9275e4",
+    "fidelity/terminal-gantt-axis.ts": "124f0c674e70b60268ef927ad1ca6d9071ee8b4f25a086bad9d4dfc2b0574950",
+    "fidelity/terminal-git-lanes.ts": "5633895cecc40746f04776e45dd88ae52d34921b993d1a0684510c1fee3f1dce",
+    "fidelity/terminal-graph-facts.ts": "3d358c0e6e100f890cd5333f776f76f5855e20add7431aa077aadaaaf4be78b2",
+    "fidelity/terminal-groups.ts": "06243c949bb60f41e301af7b2f51310630e27d32161d10a8e1290ef9795bf4f7",
+    "fidelity/terminal-kanban.ts": "f9b5a142cccfdb920bd02c5dba3ce380c6637a4a468eef78026dcc1553020c41",
+    "fidelity/terminal-observation.ts": "9c081f28380452c7626f372e520d31664d62ae22b5e518c446b1bb2bd70e1b60",
+    "fidelity/terminal-pie.ts": "ab0dac755287822305351ac188820ee5cb368a3c0c47a48853277dfd9eacaa67",
+    "fidelity/terminal-rectangles.ts": "6452ef058f5463411e8188a7631b85631d8d371e16dccc9dc29353b77b8789f2",
+    "fidelity/terminal-sequence.ts": "9994aadb805ccb2a8fdedd6a20abc118f5eb8c2959007484ae50a665b85c09b1",
+    "fidelity/terminal-source.ts": "1ce7856357d094e79f7fc9486727b4753c9beb8aa42135056c32e59ef9784186",
+    "fidelity/terminal-state-markers.ts": "2b7663e5d03afd3b3904b97fb1cae1de6ef3812f738545a9e72da9a5140a7d09",
+    "fidelity/terminal-state.ts": "7808b3a6fda9f422dcce15a8e2d821de961296dbcbb81d81fb78adb2f4b9b9f8",
+    "fidelity/terminal-text.ts": "9d15da2703c5c1be9756c077c01ad157e9caee5c3663deec59a0fbe0ba3ce983",
+    "fidelity/terminal.ts": "4fbc980f43ea2ed285a218f4ee95ef666a7bca72a616530070021a5e457f98e2",
+    "fidelity/theme-source-policy.ts": "6a3a01c41829ee707d072501e3025f23693954a9cf62970621042dd576738dd4",
+    "fidelity/visual-expectation.ts": "afac71303b445fff590eed96eeb600650fd718474508b0f53061fcc8183e66c7",
+    "portable/artifact-dependencies.ts": "db074379625250d0876e933bee6ddce00eb0931919765d7d73e3afee1b8c92b5",
+    "portable/artifacts.ts": "9414ff54837f9274eed647da21a9eedd05daf2dd68934fa4729d3abbc87a40de",
+    "portable/ci-policy.ts": "7d5158a13cc2b0ec581608dee70e783d2843341fa4086c7eb5d71390e57558b5",
+    "portable/environment.ts": "1cebe61414214c4bdb49bce3bd5fec2d2e062a72ab8dc98d669920de4dfe45ee",
+    "portable/evidence-contract.ts": "da14d00cb22d155d734006a2c07d3a402c72a7ab392abe12dd223c020c1bae26",
+    "portable/mermaid-oracle.ts": "cf9215cd17dbb203d42440b64a26d6369094ad078def676de3fc7fb6b9f823c9",
+    "portable/observation.ts": "a42a14ebb210e59f9e6280ac9d19318843fe86c213963076854afca8bef5d449",
+    "portable/project-records.ts": "43a53074897adf6e85f26dae0884cdd56e08634597a1ea4633275775fb9d5359",
+    "tool-versions.json": "08d8163ebbc2cfadb2e83903d3a674419460dd1433d15ac292b65a9306f82be0",
+    "tool-versions.ts": "6a744555b728644f74928facb332eb30d08f8dac84971cd675ac7f0c899c2c22",
+    "unified/benchmark-context.ts": "10f9ce0e68e784a27414bb3f827abd5caef413c2cf28a1ddcd8492be0d5112d5",
+    "unified/campaign-plan.ts": "4ec9241f60d8ff4ebdec3ee033f7375d31fc24265139eaa04dc3d4e3b0d6ae51",
+    "unified/candidate-packages.ts": "aa0edfe4b693116c9fe1df6f080b1a4c7100ecc74424aa559bf88dedac14c145",
+    "unified/docs-drawings.ts": "3c96aea1e622bdaafec6bbd0e246539b2d8ad671557d057434f7ee0fab7b48d9",
+    "unified/docs-source-admission.ts": "3c0a69725434ea71b1b4f119940261843b09290edcc0da535e61e1ac5890c484",
+    "unified/docs-source-review.ts": "6b94eaa859c6ccb9561884dbbda687e396dafb1f4893b8d9099663f06e3d867f",
+    "unified/drawing-visibility.ts": "fa76f0565827b99b7d5788a4af21dbd6496d987abfe35b3822a1d884bf53f1a8",
+    "unified/fidelity-control.ts": "ca6373f483500a7575fba7bf61ae5d91298ab1e98f2fefec0e942db6180b3683",
+    "unified/harness-paths.ts": "0b6f5139dd1da10df07d889635b279e25dc3fc0d004be499ab75b0967f82bd2f",
+    "unified/mermaid-fidelity/bridges.ts": "1eaf67fae4b23c07f6862aebe16fb5c47a8ef7a11aa562860c1057c8f23f44ba",
+    "unified/protocol-identity.ts": "0a5cea29341a5b1b7fd4849b79516a199fd0c14feed23bd903e81f440b28eca1",
+    "unified/result-storage.ts": "f7801b29292665958575f33b675b6307a394e56205e561d309cf90bdb9a1a144",
+    "unified/trident-paths.ts": "9a864dc382e70163b81b5a15170d0abddd103d564783656016f25251bf232821",
+    "unified/types.ts": "6012fb76c7c1e7e7d046c0d581b818e16a7cd7df27f67fe49c3176250287fd71"
+  },
+  "paired": 127,
+  "jointlyObserved": 63,
+  "pele": {
+    "drawingSha256": "55c42c7480845483dba446289e11f6aa59c2f9da52e606446516b85b6332eb58",
+    "visibilitySha256": "95b5101525951c876fbf488be87455f7fc3cb3f332b65b4cf610bb6306a45b07",
+    "counts": {
+      "unassessed": 59,
+      "observed": 63,
+      "observation-error": 3,
+      "no-drawing": 1,
+      "missing-content": 1
+    },
+    "checks": {
+      "stroke": {
+        "visible": 203,
+        "unassessed": 3
+      },
+      "marker": {
+        "visible": 202,
+        "unassessed": 23
+      }
+    },
+    "exceptions": [
+      {
+        "id": "drawing:3042977d4e6d813b",
+        "status": "observation-error",
+        "detail": "Error: Visibility owners deadline exceeded after 8001 ms (budget 8000 ms)",
+        "timeout": {
+          "stage": "Visibility owners",
+          "budgetMs": 8000,
+          "elapsedMs": 8001
+        }
+      },
+      {
+        "id": "drawing:cd771fca2659a460",
+        "status": "observation-error",
+        "detail": "Error: Visibility owners deadline exceeded after 8028 ms (budget 8000 ms)",
+        "timeout": {
+          "stage": "Visibility owners",
+          "budgetMs": 8000,
+          "elapsedMs": 8028
+        }
+      },
+      {
+        "id": "drawing:d7362afef7c26051",
+        "status": "no-drawing",
+        "detail": "renderer-failure"
+      },
+      {
+        "id": "drawing:dbc553f665d05c10",
+        "status": "observation-error",
+        "detail": "Error: Visibility owners deadline exceeded after 8003 ms (budget 8000 ms)",
+        "timeout": {
+          "stage": "Visibility owners",
+          "budgetMs": 8000,
+          "elapsedMs": 8003
+        }
+      },
+      {
+        "id": "drawing:e54c4b6195e240be",
+        "status": "missing-content",
+        "failed": [
+          "painted-relationships",
+          "painted-relationship-markers"
+        ],
+        "missing": []
+      }
+    ],
+    "overlap": [],
+    "unclipped": []
+  },
+  "siren": {
+    "drawingSha256": "b90c81c90e01e73043eb35ab27923a00a850b13ffed0556faf7a43d94e2fc771",
+    "visibilitySha256": "3e73cc014e9bf88a1aed128756b38a715da1064adf062a10b63ad8ea80754849",
+    "counts": {
+      "unassessed": 58,
+      "observed": 67,
+      "no-drawing": 1,
+      "observation-error": 1
+    },
+    "checks": {
+      "stroke": {
+        "visible": 225
+      },
+      "marker": {
+        "visible": 225,
+        "unassessed": 23
+      }
+    },
+    "exceptions": [
+      {
+        "id": "drawing:d7362afef7c26051",
+        "status": "no-drawing",
+        "detail": "renderer-failure"
+      },
+      {
+        "id": "drawing:dbc553f665d05c10",
+        "status": "observation-error",
+        "detail": "Error: Visibility owners deadline exceeded after 8005 ms (budget 8000 ms)",
+        "timeout": {
+          "stage": "Visibility owners",
+          "budgetMs": 8000,
+          "elapsedMs": 8005
+        }
+      }
+    ],
+    "overlap": [],
+    "unclipped": []
+  },
+  "differences": [
+    {
+      "id": "drawing:3042977d4e6d813b",
+      "pele": "observation-error",
+      "siren": "observed"
+    },
+    {
+      "id": "drawing:90e78c1ed707e7e4",
+      "pele": "unassessed",
+      "siren": "observed"
+    },
+    {
+      "id": "drawing:cd771fca2659a460",
+      "pele": "observation-error",
+      "siren": "observed"
+    },
+    {
+      "id": "drawing:e54c4b6195e240be",
+      "pele": "missing-content",
+      "siren": "observed"
+    }
+  ]
+}

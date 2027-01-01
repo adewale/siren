@@ -168,6 +168,26 @@ update(docs,'flags',table(['Release flags','247 ms','Peak MiB','Binary KiB'],
     return [label,x.medianMs.toFixed(2),(x.peakKiB/1024).toFixed(2),(x.bytes/1024).toFixed(1)];
   })));
 
+const drawing=campaign('drawing'),visibility=campaign('trident-visibility');
+assert.equal(drawing.siren.artifactSha256,replay.moduleHash);
+assert.equal(drawing.siren.drawingSha256,t.drawingSha256);
+assert.equal(drawing.previousSiren.identical,126);
+assert.deepEqual(drawing.previousSiren.different,[]);
+assert.equal(visibility.siren.drawingSha256,t.drawingSha256);
+assert.equal(visibility.siren.counts.observed,67);
+const measures=Object.values(campaign('trident-layout').metrics);
+assert.equal(measures.length,13);
+for(const metric of measures)assert.deepEqual(metric.differences,[]);
+
+const retry=campaign('observer-replay');
+assert.equal(retry.siren,drawing.siren.structureSha256);
+const stuck=retry.cases['drawing:dbc553f665d05c10'];
+for(const side of [stuck.siren,stuck.pele]){
+  assert.equal(side.original.timeouts[0].budgetMs,8000);
+  assert.equal(side.replay.timeouts[0].budgetMs,60000);
+  assert.equal(side.replay.topology,'unassessed');
+}
+
 const wins=(a,b)=>node.rounds.filter(r=>r[a].median<r[b].median).length;
 assert.deepEqual([wins('native','ondine'),wins('siren','ondine'),wins('siren','previous'),wins('siren','pele')],[11,0,11,12]);
 const sharedWins=k=>panel.rounds.filter(r=>median(r.samples.Siren.timesMs)<median(r.samples[k].timesMs)).length;
