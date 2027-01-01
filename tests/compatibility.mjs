@@ -1,6 +1,8 @@
 // One fresh run of every independent suite. No stored pass flags, partial
 // credit or environment switches can turn differences into a release.
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,renameSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {hash} from './contract.mjs';
 import assert from 'node:assert/strict';
 import * as pele from 'pele';
 import * as siren from '@adewale/siren';
@@ -8,7 +10,21 @@ import {verifyCheckout,lock} from '../tools/checkout.mjs';
 import {documents,edits} from './edits.mjs';
 import {probe,readFixtures,record} from './differential.mjs';
 
+mkdirSync('dist/runs',{recursive:true});
+const directory=mkdtempSync('dist/runs/compatibility-');
+const current='dist/compatibility.json';
+function publish(data) {
+  const text=JSON.stringify({...data,directory},null,2)+'\n';
+  writeFileSync(directory+'/summary.json',text);
+  const tmp=directory+'/publish.tmp';
+  writeFileSync(tmp,text);
+  renameSync(tmp,current);
+}
+publish({status:'running'});
+console.log('Differential observations:',directory);
 verifyCheckout();
+const revision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const moduleHash=hash(readFileSync('dist/index.js'));
 assert.equal(JSON.parse(readFileSync('node_modules/pele/package.json')).version,lock.tag);
 const docs=documents();
 assert.deepEqual(docs.map(r=>r.id),Object.keys(JSON.parse(readFileSync('tests/coverage.json'))));
@@ -33,16 +49,18 @@ for(const [name,inputs] of Object.entries({documentation:docs,trident:readFixtur
     try { return probe(item) }
     catch(e) { throw Error(name+' '+item.id,{cause:e}) }
   });
-  suites[name]=record(name,rows,true);
+  suites[name]=record(name,rows,true,directory);
 }
 const runs=Number(process.env.MUTATIONS??6000);
 assert.ok(runs>=6000,'Use tests/mutations.mjs for smaller exploratory runs');
 const seed=424242;
-suites.mutations=record('mutations',await edits(docs,runs,seed),true);
-const result={reference:lock.commit,missing,seed,suites};
-writeFileSync('dist/compatibility.json',JSON.stringify(result,null,2)+'\n');
+suites.mutations=record('mutations',await edits(docs,runs,seed),true,directory);
+assert.equal(hash(readFileSync('dist/index.js')),moduleHash,'Module changed during verification');
+const result={reference:lock.commit,revision,moduleHash,missing,seed,suites};
+
 const gaps=Object.entries(suites).filter(([,s])=>s.incompatible).map(([name,s])=>name+' '+s.incompatible+'/'+s.total);
 if(missing.length) gaps.push('missing exports '+missing.join(', '));
+publish({status:gaps.length?'incompatible':'matched',...result});
 if(gaps.length) {
   console.error('INCOMPATIBLE — '+gaps.join(' | '));
   if(process.argv[2]!=='--report' || Object.values(suites).some(s=>s.byField.invalidSVG)) process.exitCode=1;

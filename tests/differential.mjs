@@ -58,7 +58,7 @@ export function probe({id,source,options={}}) {
   return row;
 }
 
-export function record(name,rows,reportOnly) {
+export function record(name,rows,reportOnly,directory="dist") {
   assert.ok(rows.length);
   assert.equal(new Set(rows.map(r=>r.id)).size,rows.length,'Duplicate identifiers');
   const count=f=>rows.filter(f).length;
@@ -73,7 +73,7 @@ export function record(name,rows,reportOnly) {
     incompatible:count(r=>r.differences.length),byField
   };
   console.log(name,summary);
-  writeFileSync('dist/'+name+'.json',JSON.stringify({summary,rows},null,2)+'\n');
+  writeFileSync(directory+'/'+name+'.json',JSON.stringify({summary,rows},null,2)+'\n');
   if (!reportOnly) enforce(name,rows,r=>r.differences.length===0);
   return summary;
 }
