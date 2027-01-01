@@ -287,13 +287,7 @@ priv fn schema_render(input:Source,er:bool) -> str {
         if raw.starts_with("direction ") {
             let dir = raw[10..].trim()
             if dir != "LR" && dir != "RL" && dir != "TB" && dir != "TD" && dir != "BT" { return "" }
-            if g.active.is_empty() {
-                g.horizontal = dir == "LR" || dir == "RL"
-                g.reverse = dir == "RL" || dir == "BT"
-            } else {
-                let active = g.active[g.active.len()-1]
-                g.groups[active].dir = dir.clone()
-            }
+            flow_scope_direction(mut g,dir)
             continue
         }
         if (er && raw == "end") || (!er && raw == "}") {

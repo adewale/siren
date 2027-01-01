@@ -211,12 +211,5 @@ priv fn uc_reduce(mut l: RelLayout,owner: Vec<u64>) {
         }
         uc_settle(mut l)
     }
-    for i in 0..l.v.len() {
-        let prev = l.v[i].prev.clone()
-        let next = l.v[i].next.clone()
-        rel_sort(mut prev,l.v,true)
-        rel_sort(mut next,l.v,true)
-        l.v[i].prev = move prev
-        l.v[i].next = move next
-    }
+    rel_sort_neighbors(mut l)
 }

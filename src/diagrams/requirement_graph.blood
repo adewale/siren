@@ -147,6 +147,23 @@ priv fn rel_sort(mut ids: Vec<u64>,v: Vec<RelVertex>,by_order: bool) {
     }
 }
 
+// The order comparison only reads vertex order. Move the adjacency
+// lists out while sorting so neither pass needs to copy an edge.
+priv fn rel_sort_neighbors(mut l: RelLayout) {
+    for i in 0..l.v.len() {
+        if l.v[i].prev.len()>1 {
+            let prev = std.mem.take(mut l.v[i].prev)
+            rel_sort(mut prev,l.v,true)
+            l.v[i].prev = move prev
+        }
+        if l.v[i].next.len()>1 {
+            let next = std.mem.take(mut l.v[i].next)
+            rel_sort(mut next,l.v,true)
+            l.v[i].next = move next
+        }
+    }
+}
+
 priv fn rel_order(mut l: RelLayout) {
     // Stable sweeps preserve declaration order on ties.
     for pass in 0..4u64 {
@@ -174,20 +191,13 @@ priv fn rel_order(mut l: RelLayout) {
                 }
                 l.v[i].cross = order
             }
-            let ids = l.bands[r].clone()
+            let ids = std.mem.take(mut l.bands[r])
             rel_sort(mut ids,l.v,false)
             for j in 0..ids.len() { l.v[ids[j]].order = j }
             l.bands[r] = move ids
         }
     }
-    for i in 0..l.v.len() {
-        let prev = l.v[i].prev.clone()
-        let next = l.v[i].next.clone()
-        rel_sort(mut prev,l.v,true)
-        rel_sort(mut next,l.v,true)
-        l.v[i].prev = move prev
-        l.v[i].next = move next
-    }
+    rel_sort_neighbors(mut l)
 }
 
 priv struct RelBlock {
@@ -397,5 +407,25 @@ priv fn rel_layout(mut l: RelLayout,mut g: FlowGraph) {
         if l.reverse { v.along = along-v.along }
         v.along += if l.side { ox } else { oy }
         v.cross += (if l.side { oy } else { ox })-low
+    }
+}
+
+test "neighbor lists keep each edge and break equal ranks in declaration order" (seed:u64,mut t:std.Tape) {
+    let l=RelLayout {side:false,reverse:false,sep:0.0,gap:0.0}
+    let n=t.pick(26)+1
+    for i in 0..n { l.v.push(RelVertex { depth:0.0,span:0.0,order:t.pick(5) }) }
+    for i in 0..n { l.v[0].next.push(i); l.v[0].prev.push(n-1-i) }
+    rel_sort_neighbors(mut l)
+    for ids in [l.v[0].next.clone(),l.v[0].prev.clone()] {
+        assert ids.len()==n
+        for j in 1..n { assert l.v[ids[j-1]].order<=l.v[ids[j]].order }
+    }
+    for i in 1..n {
+        let a=l.v[0].next[i-1]
+        let b=l.v[0].next[i]
+        if l.v[a].order==l.v[b].order { assert a<b }
+        let c=l.v[0].prev[i-1]
+        let d=l.v[0].prev[i]
+        if l.v[c].order==l.v[d].order { assert c>d }
     }
 }

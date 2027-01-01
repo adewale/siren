@@ -25,6 +25,17 @@ priv struct FlowGraph {
     horizontal: bool, reverse: bool
 }
 
+// The calling grammar decides which direction tokens are legal.
+priv fn flow_scope_direction(mut g: FlowGraph,dir: str) {
+    if g.active.is_empty() {
+        g.horizontal = dir == "LR" || dir == "RL"
+        g.reverse = dir == "RL" || dir == "BT"
+    } else {
+        let active = g.active[g.active.len()-1]
+        g.groups[active].dir = dir.clone()
+    }
+}
+
 priv fn flow_at(s: str, i: u64, token: str) -> bool {
     if i + token.len() > s.len() { return false }
     for j in 0..token.len() {
@@ -663,4 +674,20 @@ priv fn flow_group_owners(mut g:FlowGraph) {
     }
     g.groups=move groups
     g.closed=move closed
+}
+
+test "directions apply only to the innermost active graph" (seed:u64,mut t:std.Tape) {
+    let g=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),horizontal:false,reverse:false }
+    let dirs=["LR","RL","TD","BT","TB"]
+    let outer=dirs[t.pick(dirs.len())]
+    flow_scope_direction(mut g,outer)
+    for i in 0..t.pick(8)+1 {
+        g.groups.push(FlowGroup { title:"", members:[],depth:i })
+        g.active.push(i)
+        let local=dirs[t.pick(dirs.len())]
+        flow_scope_direction(mut g,local)
+        assert g.groups[i].dir==local
+        assert g.horizontal==(outer=="RL" || outer=="LR")
+        assert g.reverse==(outer=="BT" || outer=="RL")
+    }
 }

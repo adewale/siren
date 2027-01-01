@@ -250,13 +250,7 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
         }
         if line=="direction LR" || line=="direction RL" || line=="direction TB" || line=="direction BT" {
             let dir = line[10..].trim()
-            if g.active.is_empty() {
-                g.horizontal = dir == "LR" || dir == "RL"
-                g.reverse = dir == "RL" || dir == "BT"
-            } else {
-                let active = g.active[g.active.len()-1]
-                g.groups[active].dir = dir.clone()
-            }
+            flow_scope_direction(mut g,dir)
             continue
         }
         if line.starts_with("state ") {
