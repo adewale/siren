@@ -1,0 +1,117 @@
+{
+  "blood": "blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)",
+  "base": "29dea3617a1afea5fe308972922b89e948941c34",
+  "pele": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "now_ms": 1768478400000,
+  "batches": {
+    "docs": {
+      "count": 522,
+      "framed_input_sha256": "3aad2044002b8b25892800b80fd127da601d263c1389d1c11e916498c70a9bda",
+      "framed_output_sha256": "e9407e6702c2e8820cc726b11bf4655f046f9961fd1eac72829eb3be1430ab28"
+    },
+    "shared": {
+      "count": 149,
+      "framed_input_sha256": "65e9ad56c0bc7945f7fbca4b28df9bce06162ce5acadc9fbbccb543fe9628c49",
+      "framed_output_sha256": "60b1c4d1c2e4f6bb3d8d6886a1de9a5edbfb7ac3281cafd28dc563fef7671191"
+    },
+    "sequence": {
+      "count": 38,
+      "framed_input_sha256": "2e6aa9c8b20852b0edc15a48faf71dfe76012289b5134c1e26b34fbb132af984",
+      "framed_output_sha256": "e51469455c1e21b21091686aef49c39badc997f6a9e697702994625d58e53c88"
+    }
+  },
+  "stages": {
+    "base": {
+      "patch": null,
+      "sources_sha256": "07e39a8507c4a8743ccd8b44cbcc3bb5df8e153bbdd65d7518f64c65e4c35a14",
+      "binary_sha256": "5f090ddecbbab93e93bddfafa1f94fa3a28537c329207643e7eca82ed9c45a8d",
+      "docs": {
+        "svg_bytes": 1764620,
+        "heap_allocs": 141930,
+        "heap_bytes": 26911100,
+        "buffer_copies": 6309
+      },
+      "shared": {
+        "svg_bytes": 417301,
+        "heap_allocs": 42383,
+        "heap_bytes": 6806084,
+        "buffer_copies": 2452
+      },
+      "sequence": {
+        "svg_bytes": 141785,
+        "heap_allocs": 7315,
+        "heap_bytes": 1650216,
+        "buffer_copies": 0
+      }
+    },
+    "sequence": {
+      "patch": "628d76c63965559a2a9ac0a63a524b700f75c2e6",
+      "sources_sha256": "6600474421aa62c71b58fbf63fdff5996475b2f724e66ae9a7bacda14248a4f2",
+      "binary_sha256": "03e18a8a9f945a53ed13d3dfe05b7282ab168c0bb2139738569a18d5bf54ac26",
+      "docs": {
+        "svg_bytes": 1764620,
+        "heap_allocs": 135309,
+        "heap_bytes": 26013212,
+        "buffer_copies": 6309
+      },
+      "shared": {
+        "svg_bytes": 417301,
+        "heap_allocs": 38628,
+        "heap_bytes": 6102588,
+        "buffer_copies": 2452
+      },
+      "sequence": {
+        "svg_bytes": 141785,
+        "heap_allocs": 3317,
+        "heap_bytes": 901264,
+        "buffer_copies": 0
+      }
+    },
+    "groups": {
+      "patch": "0178511b6a48b4600f15ba392ee8449f8d9d4184",
+      "sources_sha256": "4166a7fb22fb1e3bb1c6d24a840a1a8e8cdbf472e3a0a51766dc3fb5a65a60fc",
+      "binary_sha256": "adc7968ca1e06c009bc6e42dc9df53e2b5777fbdab95ac93e9b9abe9a5c229b9",
+      "docs": {
+        "svg_bytes": 1764620,
+        "heap_allocs": 132014,
+        "heap_bytes": 25254436,
+        "buffer_copies": 6309
+      },
+      "shared": {
+        "svg_bytes": 417301,
+        "heap_allocs": 36241,
+        "heap_bytes": 5596604,
+        "buffer_copies": 2452
+      },
+      "sequence": {
+        "svg_bytes": 141785,
+        "heap_allocs": 3317,
+        "heap_bytes": 901264,
+        "buffer_copies": 0
+      }
+    },
+    "captions": {
+      "patch": "3150358cfee5aa8c1f82184644dccee6a75d4b1d",
+      "sources_sha256": "9e5411d1f54a3b69d921397db9244250ff0837b96c53bebd20cc6d3e847abc54",
+      "binary_sha256": "ff190c31cdd14892e2cff12ebb19d257b9739fc10d08fd40c02e7a4df623885a",
+      "docs": {
+        "svg_bytes": 1764620,
+        "heap_allocs": 130875,
+        "heap_bytes": 25197220,
+        "buffer_copies": 6309
+      },
+      "shared": {
+        "svg_bytes": 417301,
+        "heap_allocs": 35513,
+        "heap_bytes": 5566556,
+        "buffer_copies": 2452
+      },
+      "sequence": {
+        "svg_bytes": 141785,
+        "heap_allocs": 2566,
+        "heap_bytes": 870896,
+        "buffer_copies": 0
+      }
+    }
+  }
+}
