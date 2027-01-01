@@ -153,6 +153,11 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
         if state {
             start = state_port(boxes[a],boxes[b],g.horizontal,start)
             end = state_port(boxes[b],boxes[a],g.horizontal,end)
+            if !g.horizontal && entering[b]==2 && boxes[b].kind=="rounded" {
+                let lean = std.f64.max(8.0,(boxes[b].width-24.0)/2.0-40.0)
+                if boxes[a].x < boxes[b].x-lean { end = -lean }
+                else if boxes[a].x > boxes[b].x+lean { end = lean }
+            }
         }
         let branch_label = leaving[a] > 1 && entering[b] == 1 && !edge.link.label.is_empty()
         flow_adjacent(g,edge,boxes[a],boxes[b],start,end,state,branch_label,mut paths,mut labels)

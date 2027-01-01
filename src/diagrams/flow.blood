@@ -16,6 +16,7 @@ priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
 priv struct FlowGroup { key: str = "", dir: str = "", title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
 priv struct FlowGraph {
     title: str = ""
+    notes: Vec<StateNote> = []
     groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
     nodes: Vec<FlowNode>, edges: Vec<FlowEdge>, ids: Map<str, u64>
     horizontal: bool, reverse: bool

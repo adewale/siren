@@ -79,8 +79,8 @@ test "state long transitions bypass intermediate ranks in all directions and ret
 test "state cyclic feedback and long forward transitions use separate sides" {
     let src = "stateDiagram-v2\n[*] --> Still\nStill --> [*]\nStill --> Moving\nMoving --> Still\nMoving --> Crash\nCrash --> [*]"
     let out = render_state(src)
-    assert out.contains("data-route=\"outer\"")
-    assert out.contains("H-12 V")
+    assert out.split("class=\"pele-edge pele-transition\"").len() == 7
+    assert out.contains(" 8,154L8,286C")
 }
 
 test "state nested regions retain endpoints with local identities" (seed:u64, mut t:std.Tape) {
@@ -92,4 +92,30 @@ test "state nested regions retain endpoints with local identities" (seed:u64, mu
     assert out.split("pele-state-composite").len() == depth+1
     assert out.split("pele-state-start").len() == depth+2
     for i in 0..depth { assert out.contains("data-id=\"Root${i}_start\"") }
+}
+
+test "state class metadata follows both inline and declared classes" (seed: u64, mut t: std.Tape) {
+    let n = 1+t.pick(10)
+    let source = "stateDiagram-v2\nclassDef emphasis fill:white,font-weight:bold\n"
+    for i in 0..n {
+        if t.pick(2)==1 { source.push("S$i:::emphasis\n") }
+        else { source.push("S$i\nclass S$i emphasis\n") }
+    }
+    let result = render_state(source)
+    assert result.split("pele-state emphasis").len() == n+1
+    assert result.split("font-weight:bold;").len() == n+1
+}
+
+test "state keeps both notes and transitions in declaration order" (seed: u64, mut t: std.Tape) {
+    let n = 1+t.pick(10)
+    let source = "stateDiagram-v2\n"
+    for i in 0..n {
+        let side = if t.pick(2)==1 { "left" } else { "right" }
+        source.push("note $side of S$i: detail $i\nS$i --> S${i+1}\n")
+    }
+    let result = render_state(source)
+    for i in 0..n {
+        assert result.contains(">detail $i</text>")
+        assert result.contains("data-id=\"edge${2*i+1}\"")
+    }
 }

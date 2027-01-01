@@ -1,0 +1,119 @@
+namespace siren
+
+// One-state-per-rank systems can contain reciprocal transitions. Layout
+// the pair together: the return arrow arrives beside the outgoing line.
+// A shortcut spanning several ranks gets a line of zero-width bend nodes.
+priv fn state_routes(mut g: FlowGraph) -> Option<str> {
+    if g.horizontal || g.reverse || !g.groups.is_empty() || g.edges.is_empty() { return .None }
+    let n = g.nodes.len()
+    flow_ranks(mut g)
+    let order = Vec.filled<u64>(n,n)
+    let boxes = Vec.new<FlowBox>()
+    for i in 0..n {
+        let r = g.nodes[i].rank
+        if order[r] != n { return .None }
+        order[r] = i
+        let .Some(box) = state_box(g.nodes[i],false,1) else { return .None }
+        boxes.push(move box)
+    }
+    let back = Vec.filled<bool>(n,false)
+    let ahead = Vec.filled<bool>(n,false)
+    let start = n
+    let end = n
+    for e in g.edges {
+        let a = g.nodes[e.a].rank
+        let b = g.nodes[e.b].rank
+        if !e.link.label.is_empty() { return .None }
+        if b == a+1 {
+            if ahead[a] { return .None }
+            ahead[a] = true
+        } else if a == b+1 {
+            if back[b] { return .None }
+            back[b] = true
+        } else if b>a+1 && start == n {
+            start = a
+            end = b
+        } else { return .None }
+    }
+    let deepest: f64 = 0.0
+    let widest: f64 = 0.0
+    for r in 0..n {
+        if r+1<n && !ahead[r] { return .None }
+        let w = boxes[order[r]].width
+        widest = std.f64.max(widest,w)
+        if r>start && r<end { deepest = std.f64.max(deepest,w) }
+    }
+    let axis = 8.0+widest/2.0
+    let first = axis
+    let last = axis
+    let inlet = axis
+    let width = widest+16.0
+    if start < n {
+        if !back[start] || g.nodes[order[end]].shape != "final" { return .None }
+        // Half the real-state gap (40) and half the bend gap (16)
+        // separate the two lines. Balance the outside and inside alignments.
+        let branch = boxes[order[start]].width
+        let span = (branch-24.0)/2.0
+        if span < 16.0 || span > 32.0 || deepest < branch { return .None }
+        axis = 8.0+28.0+deepest/2.0
+        last = (8.0+axis+span-13.0)/2.0
+        first = last+4.0
+        let reach = (boxes[order[start+1]].width-24.0)/2.0
+        let closest = axis-reach
+        if closest>first+span-16.0 && closest-first-span+16.0 <= 24.0 {
+            first = closest-span+16.0
+        }
+        inlet = first+span-16.0
+        width = axis+deepest/2.0+8.0
+    }
+    let bottom: f64 = 8.0
+    for r in 0..n {
+        let i = order[r]
+        let x = if r<=start { first } else if r>=end { last } else { axis }
+        if x<boxes[i].width/2.0+8.0 || x+boxes[i].width/2.0+8.0>width+0.001 { return .None }
+        boxes[i].x = x
+        boxes[i].y = bottom+boxes[i].height/2.0
+        bottom += boxes[i].height+44.0
+    }
+    let paths = ""
+    for e in g.edges {
+        let a = boxes[e.a]
+        let b = boxes[e.b]
+        let ra = g.nodes[e.a].rank
+        let rb = g.nodes[e.b].rank
+        let rank = std.num.min(ra,rb)
+        let d = if rb>ra { 1.0 } else { -1.0 }
+        let ya = a.y+d*a.height/2.0
+        let yb = b.y-d*b.height/2.0
+        let u = a.x
+        let v = b.x
+        let path = ""
+        if ra == start && rb == end {
+            u = inlet-16.0
+            let top = ya+13.0
+            let bend = (top+ya+44.0)/2.0
+            let mid = yb-28.5
+            path = "M${num(u)},${num(ya)}L${num(u)},${num(top)}C${num(u)},${num(bend)} 8,${num(bend)} 8,${num(ya+44.0)}L8,${num(yb-44.0)}C8,${num(mid)} ${num(v)},${num(mid)} ${num(v)},${num(yb-13.0)}"
+        } else {
+            if back[rank] {
+                if rank == start {
+                    let lower = axis-(boxes[order[rank+1]].width-24.0)/2.0
+                    if lower>inlet+0.01 { return .None }
+                    u = if rb>ra { inlet } else { inlet+16.0 }
+                } else { u += if rb>ra { -8.0 } else { 8.0 } }
+                v = u
+            }
+            path = "M${num(u)},${num(ya)}"
+            if (u-v).abs()>0.01 {
+                let mid = (ya+yb-d*13.0)/2.0
+                path.push("C${num(u)},${num(mid)} ${num(v)},${num(mid)} ${num(v)},${num(yb-d*13.0)}")
+            }
+        }
+        path.push("L${num(v)},${num(yb-7.0*d)}")
+        paths.push("<g class=\"pele-edge pele-transition\" data-id=\"${esc(e.link.id)}\"><path d=\"$path\"/>${flow_arrow("point",false,yb,v,d)}</g>")
+    }
+    let body = "<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g><g class=\"pele-nodes\">"
+    for i in 0..n { state_box_svg(g.nodes[i],boxes[i],mut body) }
+    body.push("</g>")
+    .Some(flow_titled_svg("state",g.title,width,bottom-36.0,body))
+}

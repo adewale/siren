@@ -17,9 +17,9 @@ priv fn state_box(node: FlowNode, horizontal: bool, degree: u64) -> Option<FlowB
             height = if horizontal { span } else { 8.0 }
         },
         _ => {
-            width = measure(node.label,16.0,false)
-            if node.label.contains("\n") || width > 200.0 { return .None }
-            height = 44.0
+            let label = card_lines(node.label,16.0,node.css.contains("font-weight:bold"),200.0)
+            width = label.width
+            height = std.f64.max(24.0,label.h)+20.0
             if !node.fields.is_empty() {
                 height += 14.0
                 for field in node.fields {
@@ -51,19 +51,24 @@ priv fn state_box_svg(node: FlowNode, box: FlowBox, mut body: str) {
     let h = num(box.height)
     let x = num(box.width/2.0)
     let y = num(box.height/2.0)
-    body.push("<g class=\"pele-node pele-state$suffix\" data-id=\"$id\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    let extra = if node.classes.is_empty() { "" } else { " ${esc(node.classes)}" }
+    body.push("<g class=\"pele-node pele-state$suffix$extra\" data-id=\"$id\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
     match node.shape {
         "initial" => body.push("<circle r=\"7\" fill=\"var(--_l)\"/>"),
         "final" => body.push("<circle r=\"8.5\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/><circle r=\"5\" fill=\"var(--_l)\"/>"),
         "fork" | "join" => body.push("<rect x=\"-$x\" y=\"-$y\" width=\"$w\" height=\"$h\" rx=\"2\" fill=\"var(--_l)\"/>"),
         "diamond" => body.push("<polygon points=\"0,-15 15,0 0,15 -15,0\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>"),
         _ => {
-            body.push("<rect x=\"-$x\" y=\"-$y\" width=\"$w\" height=\"$h\" rx=\"10\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>")
+            let (shape,attrs) = state_paint(node.css)
+            body.push("<rect x=\"-$x\" y=\"-$y\" width=\"$w\" height=\"$h\" rx=\"10\" fill=\"var(--_s)\" stroke=\"var(--_b)\"$shape/>")
             let top = -box.height/2.0
             if !node.fields.is_empty() {
                 body.push("<path d=\"M-$x,${num(top+40.0)}H$x\" fill=\"none\" stroke=\"var(--_b)\"/>")
             }
-            body.push("<text class=\"pele-label\" x=\"0\" y=\"${num(top+27.6)}\" text-anchor=\"middle\">${esc(node.label)}</text>")
+            let text = card_lines(node.label,16.0,node.css.contains("font-weight:bold"),200.0)
+            if node.css.contains("font-style:italic") { text.bold = true }
+            let center = if node.fields.is_empty() { 0.0 } else { top+22.0 }
+            body.push(card_text(text,0.0,center," class=\"pele-label\"$attrs"))
             let baseline = top + 63.4
             for field in node.fields {
                 body.push("<text class=\"pele-state-description\" font-size=\"14\" x=\"0\" y=\"${num(baseline)}\" text-anchor=\"middle\">${esc(field)}</text>")
@@ -88,6 +93,9 @@ priv fn state_center_branches(g: FlowGraph, mut boxes: Vec<FlowBox>, cross: f64)
         right[r] = std.f64.max(right[r],boxes[i].x)
     }
     let center = cross/2.0
+    for r in 0..n {
+        if counts[r] > 1 { center = (left[r]+right[r])/2.0 }
+    }
     for i in 0..n {
         let r = n-i-1
         if counts[r] > 1 { center = (left[r]+right[r])/2.0 }

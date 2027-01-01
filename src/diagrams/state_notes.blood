@@ -1,0 +1,86 @@
+namespace siren
+
+// Notes are ordered alongside the transitions in the source, but occupy
+// space beside their owner, independently of the transition rank.
+priv struct StateNote { index: u64, at: u64, left: bool, text: str }
+
+priv fn state_noted(mut g: FlowGraph) -> Option<str> {
+    if g.horizontal || !g.groups.is_empty() { return .None }
+    let boxes = Vec.new<FlowBox>()
+    let slots = Vec.new<FlowBox>()
+    let n = g.nodes.len()
+    for node in g.nodes {
+        let .Some(box) = state_box(node,false,1) else { return .None }
+        boxes.push(box.clone())
+        slots.push(move box)
+    }
+    for note in g.notes {
+        let label = card_lines(note.text,14.0,false,320.0)
+        let i = note.index
+        slots[i].height = std.f64.max(slots[i].height,label.h+16.0)
+    }
+    let .Some(extent) = flow_place(mut g,mut slots,true) else { return .None }
+    let (width,height) = extent
+    let occupied = Set.new<u64>()
+    let low: f64 = 8.0
+    let high: f64 = width-8.0
+    for i in 0..n {
+        if !occupied.insert(g.nodes[i].rank) { return .None }
+        boxes[i].x = slots[i].x
+        boxes[i].y = slots[i].y
+    }
+    let offset = Vec.filled<f64>(n*2,44.0)
+    let notes = Vec.new<FlowBox>()
+    for note in g.notes {
+        let i = note.index
+        let slot = i*2 + if note.left { 0u64 } else { 1u64 }
+        let label = card_lines(note.text,14.0,false,320.0)
+        let w = label.width+24.0
+        let delta = boxes[i].width/2.0+offset[slot]+w/2.0
+        let x = boxes[i].x+if note.left { -delta } else { delta }
+        notes.push(FlowBox { kind: "note", width: w, height: label.h+16.0, x, y: boxes[i].y })
+        low = std.f64.min(low,x-w/2.0)
+        high = std.f64.max(high,x+w/2.0)
+        offset[slot] += w+44.0
+    }
+    let nodes = ""
+    for i in 0..n {
+        boxes[i].x += 8.0-low
+        state_box_svg(g.nodes[i],boxes[i],mut nodes)
+    }
+    let paths = ""
+    let labels = ""
+    let j = 0u64
+    for k in 0..=g.edges.len() {
+        while j < notes.len() && g.notes[j].at == k {
+            let note = g.notes[j]
+            let item = boxes[note.index]
+            let id = g.nodes[note.index].id
+            let key = "${id}----note-${j+k}"
+            let card = notes[j].clone()
+            card.x += 8.0-low
+            let start = if note.left { card.x+card.width/2.0 } else { item.x+item.width/2.0 }
+            let end = if note.left { item.x-item.width/2.0 } else { card.x-card.width/2.0 }
+            let edge = if note.left { "$key-$id" } else { "$id-$key" }
+            let y = num(item.y)
+            paths.push("<g class=\"pele-edge pele-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4\" data-id=\"${esc(edge)}\"><path d=\"M${num(start)},${y}L${num(end)},$y\"/></g>")
+            let w = num(card.width/2.0)
+            let h = num(card.height/2.0)
+            let fold = num(card.width/2.0-8.0)
+            let turn = num(8.0-card.height/2.0)
+            nodes.push("<g class=\"pele-note\" data-id=\"${esc(key)}\" transform=\"translate(${num(card.x)},$y)\">")
+            nodes.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\"/>")
+            nodes.push(card_text(card_lines(note.text,14.0,false,320.0),0.0,0.0," class=\"pele-label\" font-size=\"14\" fill=\"var(--_m)\""))
+            nodes.push("</g>")
+            j += 1
+        }
+        if k < g.edges.len() {
+            let edge = g.edges[k]
+            flow_adjacent(g,edge,boxes[edge.a],boxes[edge.b],0.0,0.0,true,false,mut paths,mut labels)
+        }
+    }
+    let body = "<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>"
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    body.push("<g class=\"pele-nodes\">$nodes</g>")
+    .Some(flow_titled_svg("state",g.title,high-low+16.0,height,body))
+}

@@ -93,6 +93,7 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
     let note = ""
     let note_target = 0u64
     let multiline = false
+    let left = false
     for row in source.lines() {
         let comment = row.find("%%") ?? row.len()
         let raw = row[..comment].trim()
@@ -105,7 +106,7 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
         if multiline {
             if raw == "end note" {
                 multiline = false
-                g.nodes[note_target].label.push("\n$note")
+                g.notes.push(StateNote { index: note_target, left, text: note.clone(), at: g.edges.len() })
                 note = ""
             } else {
                 if !note.is_empty() { note.push("\n") }
@@ -152,8 +153,9 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
         if subject.starts_with("note right of ") || subject.starts_with("note left of ") {
             let pos: u64 = if subject.starts_with("note right of ") { 14 } else { 13 }
             let .Some(vertex) = state_vertex(mut g,subject[pos..],false,section) else { return .None }
+            left = pos==13
             if colon == line.len() { multiline = true; note_target = vertex }
-            else { g.nodes[vertex].label.push("\n$label") }
+            else { g.notes.push(StateNote { index: vertex, left, text: label.clone(), at: g.edges.len() }) }
             continue
         }
         let arrow = subject.find("-->") ?? subject.len()
@@ -161,7 +163,7 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             let .Some(a) = state_vertex(mut g,subject[..arrow],false,section) else { return .None }
             let .Some(b) = state_vertex(mut g,subject[arrow+3..],true,section) else { return .None }
             if g.edges.len() >= 5000 { return .None }
-            g.edges.push(FlowEdge { a, b, link: FlowLink { id: "edge${g.edges.len()}", label, arrow: true } })
+            g.edges.push(FlowEdge { a, b, link: FlowLink { id: "edge${g.edges.len()+g.notes.len()}", label, arrow: true } })
         } else {
             let .Some(vertex) = state_vertex(mut g,subject,false,section) else { return .None }
             if colon < line.len() { state_description(mut g.nodes[vertex],label) }
@@ -178,7 +180,14 @@ pub fn render_state(source: str) -> str {
 pub fn render_state_source(source: Source) -> str {
     let .Some(g) = state_parse(source.text) else { return "" }
     g.title = source.title.clone()
-    if flow_layers(mut g,true) is .Some(result) { return move result }
+    state_styles(mut g,source.text)
+    if g.notes.is_empty() {
+        if flow_layers(mut g,true) is .Some(result) { return move result }
+        if state_routes(mut g) is .Some(result) { return move result }
+    } else {
+        if state_noted(mut g) is .Some(result) { return move result }
+        for note in g.notes { g.nodes[note.index].label.push("\n${note.text}") }
+    }
     for i in 0..g.nodes.len() {
         let suffix = ""
         for field in g.nodes[i].fields { suffix.push("\n$field") }

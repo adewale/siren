@@ -1,0 +1,54 @@
+namespace siren
+
+priv fn state_styles(mut g: FlowGraph, source: str) {
+    if !source.contains("class ") && !source.contains(":::") && !source.contains("classDef ") { return }
+    let defs = Map.new<str,str>()
+    let classes = Map.new<str,str>()
+    for row in source.lines() {
+        let text = row.trim()
+        if text.starts_with("classDef ") {
+            let rest = text[9..].trim()
+            let end = rest.find(" ") ?? rest.len()
+            if end < rest.len() { defs.insert(rest[..end].clone(),rest[end+1..].trim().replace(";","")) }
+        } else if text.starts_with("class ") {
+            let parts = text[6..].trim().replace(", ",",").split(" ")
+            if parts.len() < 2 { continue }
+            for id in parts[0].split(",") {
+                let previous = classes.lookup(id) ?? ""
+                classes.insert(id.clone(),"$previous ${parts[1]}".trim())
+            }
+        } else if text.contains(":::") {
+            for token in text.split(" ") {
+                let start = token.find(":::") ?? token.len()
+                if start == token.len() { continue }
+                let id = token[..start].clone()
+                let end = start+3
+                let name = flow_identifier(token,mut end)
+                let previous = classes.lookup(id) ?? ""
+                if !previous.split(" ").contains(name) { classes.insert(id,"$previous $name".trim()) }
+            }
+        }
+    }
+    for node in mut g.nodes {
+        node.classes = classes.lookup(node.id) ?? ""
+        node.css = flow_spec(node.classes,defs)
+    }
+}
+
+priv fn state_paint(css: str) -> (str,str) {
+    if css.is_empty() { return ("","") }
+    let style = schema_paint(css,false)
+    let shape = if style.shape.is_empty() { "" } else { " style=\"${style.shape[1..]}\"" }
+    let text = ""
+    let outer = ""
+    for prop in css.split(",") {
+        let raw = prop.trim()
+        if raw == "font-style:italic" || raw == "font-weight:bold" { text.push("$raw;") }
+        else if raw.starts_with("color:") && !style.text.is_empty() { text.push(style.text[8..style.text.len()-1]) }
+    }
+    if css.contains("fill:white") && style.text.is_empty() { style.ink = " fill=\"var(--pele-fg-on-light,#1f1f1f)\"" }
+    if !text.is_empty() { outer = " style=\"$text\"" }
+    if css.contains("font-weight:bold") { outer.push(" font-weight=\"var(--_w)\"") }
+    if css.contains("font-style:italic") { outer.push(" font-style=\"italic\"") }
+    (move shape,"${style.ink}$outer")
+}
