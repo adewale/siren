@@ -33,8 +33,15 @@ export function checkSvg(svg,kind) {
       assert.doesNotMatch(attr.name,/^on/i);
       if (attr.localName === 'href' && !attr.value.startsWith('#')) {
         assert.ok(['a','image'].includes(element.localName));
-        assert.match(attr.value,/^https?:\x2f\x2f/);
-        const url=new URL(attr.value);
+        const absolute=/^https?:\x2f\x2f/.test(attr.value);
+        const base='https://siren.invalid/';
+        const url=new URL(attr.value,base);
+        if (!absolute) {
+          assert.equal(element.localName,'a','Relative images are disallowed');
+          assert.match(attr.value,/^(?:mailto:|tel:)?[A-Za-z0-9_./@+~#?=-]+$/);
+          assert.ok(!attr.value.startsWith('//'));
+          assert.ok(url.origin===new URL(base).origin || ['mailto:','tel:'].includes(url.protocol));
+        }
         assert.ok(!url.username && !url.password);
         if(element.localName==='a') assert.ok(element.getAttribute('rel')?.split(' ').includes('noopener'));
       }

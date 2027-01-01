@@ -53,3 +53,29 @@ test "web references preserve queries and refuse ambiguous origins" (seed:u64, m
         assert !safe_web_url(bad)
     }
 }
+
+// Anchors can address a document-relative path, a fragment, an email
+// address or a phone number. Reject ambiguous separators, encoded schemes
+// and network paths. This deliberately leaves image origins unchanged.
+priv fn anchor_href(url:str) -> str {
+    if url.starts_with("https://") || url.starts_with("http://") { return web_href(url) }
+    if url.is_empty() || url.len()>8192 || url.starts_with("//") { return "" }
+    let start = if url.starts_with("mailto:") { 7u64 } else if url.starts_with("tel:") { 4u64 } else { 0u64 }
+    if start>=url.len() { return "" }
+    for i in start..url.len() {
+        let c=url.byte(i)
+        if entity_word(c) || c=='.' || c=='-' || c=='/' || c=='@' || c=='+' || c=='~' || c=='#' || c=='?' || c=='=' { continue }
+        return ""
+    }
+    url.clone()
+}
+
+test "anchors retain bounded document paths without changing image policy" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(999)
+    for link in ["index.html#target$n","#target$n","notes/$n","mailto:user$n@example.com","tel:+123$n"] {
+        assert anchor_href(link)==link && web_href(link).is_empty()
+    }
+    for link in ["//host/$n","\\host","app:abc","data:abc","https://a@b","file:///x","bad%3Athing","bad&colon;x"] {
+        assert anchor_href(link).is_empty()
+    }
+}

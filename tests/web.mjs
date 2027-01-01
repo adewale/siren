@@ -87,3 +87,11 @@ for(const [source,options] of [
   });
   assert.deepEqual(render(example),first);
 }
+
+for(const href of ['index.html#link-clicked','#link-clicked','mailto:user@user.user','tel:+123','notes/a']){
+  const source='flowchart LR\nA-->B\nclick B "'+href+'"';
+  const result=render(source);
+  assert.deepEqual(result,oracle(source));
+  checkSvg(result.svg,result.type);
+  assert.deepEqual(render(source,{links:false}),oracle(source,{links:false}));
+}

@@ -10,7 +10,7 @@ priv fn flow_click(raw: str) -> (str,str) {
     let a = ""
     let tooltip = ""
     if target.is_empty() || target == "href" {
-        let url = web_href(parts[1])
+        let url = anchor_href(parts[1])
         if !url.is_empty() {
             let attr = ""
             let dest = parts[parts.len()-1].trim()
