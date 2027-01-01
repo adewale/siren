@@ -151,6 +151,7 @@ priv fn schema_render(source: str, er: bool) -> str {
     let current = 0u64
     let header = false
     let note_lines = ""
+    let group_id = ""
     for row in source.lines() {
         let raw = row.trim()
         if !note_lines.is_empty() {
@@ -190,6 +191,7 @@ priv fn schema_render(source: str, er: bool) -> str {
         if (er && raw.starts_with("subgraph ")) || (!er && raw.starts_with("namespace ") && raw.ends_with("{")) {
             let title = if er { raw[9..].trim() } else { raw[10..raw.len()-1].trim() }
             let bracket = title.find("[") ?? title.len()
+            group_id = flow_label(title[..bracket])
             if bracket < title.len() && title.ends_with("]") { title = title[bracket+1..title.len()-1].clone() }
             if !flow_begin_group(mut g,flow_label(title)) { return "" }
             continue
@@ -247,5 +249,7 @@ priv fn schema_render(source: str, er: bool) -> str {
         if !label.is_empty() { schema_member(mut g.nodes[v],label) }
     }
     if !note_lines.is_empty() || open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
+    for node in mut g.nodes { node.annotation = node.annotation.replace("<<","«").replace(">>","»") }
+    if schema_layers(mut g,er,group_id) is .Some(result) { return move result }
     flow_document(mut g,if er { "er" } else { "class" })
 }

@@ -1,0 +1,115 @@
+namespace siren
+
+// A marker's local origin is where the relationship meets the box. Positive
+// 'back' runs toward the other endpoint and 'side' runs across the stroke.
+priv struct SchemaEnd { horizontal: bool, along: f64, cross: f64, d: f64 }
+priv struct SchemaLayers { edges: str = "", labels: str = "", cards: str = "" }
+
+priv fn schema_point(p: SchemaEnd, back: f64, side: f64) -> str {
+    flow_point(p.horizontal,p.along-p.d*back,p.cross+side*(if p.horizontal { p.d } else { -p.d }))
+}
+
+priv fn schema_bar(p: SchemaEnd, back: f64) -> str {
+    "M${schema_point(p,back,-5.0)}L${schema_point(p,back,5.0)}"
+}
+
+priv fn schema_trim(kind: str) -> f64 {
+    match kind {
+        "triangle" => 12.0, "compose" | "aggregate" => 16.0, "circle" => 10.0,
+        "open" => 7.0, _ => 0.0
+    }
+}
+
+priv fn schema_tip(p: SchemaEnd, kind: str) -> str {
+    if kind.is_empty() { return "" }
+    if kind == "open" { return flow_arrow("point",p.horizontal,p.along,p.cross,p.d) }
+    let path = ""
+    let attrs = ""
+    let ring: f64 = 0.0
+    if kind == "triangle" {
+        path = "M${schema_point(p,0.0,0.0)}L${schema_point(p,12.0,6.0)}L${schema_point(p,12.0,-6.0)}Z"
+        attrs = " stroke-linejoin=\"round\""
+    } else if kind == "aggregate" || kind == "compose" {
+        path = "M${schema_point(p,0.0,0.0)}L${schema_point(p,8.0,5.0)}L${schema_point(p,16.0,0.0)}L${schema_point(p,8.0,-5.0)}Z"
+        attrs = " stroke-linejoin=\"round\""
+        if kind == "compose" { attrs.push(" fill=\"var(--_l)\"") }
+    } else if kind == "circle" { ring = 5.0 }
+    else if kind == "one" || kind == "zero-one" {
+        path = schema_bar(p,6.0)
+        if kind == "one" { path.push(schema_bar(p,10.0)) } else { ring = 13.5 }
+    } else {
+        path = "M${schema_point(p,0.0,-6.0)}L${schema_point(p,10.0,0.0)}L${schema_point(p,0.0,6.0)}"
+        if kind == "many" { path.push(schema_bar(p,13.5)) } else { ring = 14.0 }
+    }
+    let out = ""
+    if !path.is_empty() { out.push("<path class=\"pele-marker\" d=\"$path\"$attrs/>") }
+    if ring > 0.0 {
+        let x = if p.horizontal { p.along-p.d*ring } else { p.cross }
+        let y = if p.horizontal { p.cross } else { p.along-p.d*ring }
+        let art = if kind == "circle" { "r=\"5\"" } else { "r=\"3.5\" fill=\"var(--_bg)\"" }
+        out.push("<circle class=\"pele-marker\" cx=\"${num(x)}\" cy=\"${num(y)}\" $art/>")
+    }
+    move out
+}
+
+priv fn schema_card(p: SchemaEnd, raw: str, toward: f64, mut out: str) {
+    if raw.is_empty() { return }
+    let half = measure(raw,13.0,false)/2.0
+    let x = if p.horizontal { p.along-p.d*(half+5.0) } else { p.cross+(if toward < p.cross { -1.0 } else { 1.0 })*(9.0+half) }
+    let y = if p.horizontal { p.cross+(if toward > p.cross { 16.0 } else { -16.0 }) } else { p.along-p.d*12.0 }
+    out.push("<text class=\"pele-cardinality\" x=\"${num(x)}\" y=\"${num(y+4.55)}\" text-anchor=\"middle\">${esc(raw)}</text>")
+}
+
+priv fn schema_link(p: SchemaEnd, q: SchemaEnd, link: FlowLink, id: str, er: bool, fork: bool, merge: bool, mut layers: SchemaLayers) {
+    let dashed = link.style == "dotted"
+    let cls = if !er { "pele-relation" } else if dashed { "pele-er-non-identifying" } else { "pele-er-identifying" }
+    let attrs = if !dashed { "" } else if er { " stroke-dasharray=\"4 3\"" } else { " stroke-dasharray=\"6 4\"" }
+    let h = p.horizontal
+    let d = q.d
+    let u = p.cross
+    let v = q.cross
+    let a = p.along + d*schema_trim(link.tail)
+    let b = q.along - d*schema_trim(link.tip)
+    let path = "M${flow_point(h,a,u)}"
+    let center = (p.along+q.along)/2.0
+    let label_at = (u+v)/2.0
+    if (u-v).abs() > 0.001 {
+        let start = a
+        let end = b
+        if er {
+            start += d*18.0
+            end -= d*18.0
+            path.push("L${flow_point(h,start,u)}")
+        }
+        if !link.label.is_empty() && (fork || merge) {
+            let side = if er { 32.0 } else { 28.0 }
+            if fork {
+                end = p.along + d*side
+                label_at = v
+                if er { start += d*3.5; path.push("L${flow_point(h,start,u)}") }
+            } else {
+                start = q.along - d*side
+                label_at = u
+                path.push("L${flow_point(h,start,u)}")
+                if er { end -= d*3.5 }
+            }
+        }
+        let mid = (start+end)/2.0
+        path.push("C${flow_point(h,mid,u)} ${flow_point(h,mid,v)} ${flow_point(h,end,v)}")
+        if er { path.push("L${flow_point(h,b-d*18.0,v)}") }
+    }
+    path.push("L${flow_point(h,b,v)}")
+    layers.edges.push("<g class=\"pele-edge $cls\" data-id=\"$id\"><path d=\"$path\"$attrs/>")
+    layers.edges.push(schema_tip(p,link.tail))
+    layers.edges.push(schema_tip(q,link.tip))
+    layers.edges.push("</g>")
+    if !link.label.is_empty() {
+        let x = if h { center } else { label_at }
+        let y = if h { label_at } else { center }
+        let w = measure(link.label,14.0,false)+8.0
+        layers.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/>")
+        layers.labels.push("<text x=\"${num(x)}\" y=\"${num(y+4.9)}\" text-anchor=\"middle\">${esc(link.label)}</text></g>")
+    }
+    schema_card(p,link.from_text,v,mut layers.cards)
+    schema_card(q,link.to_text,u,mut layers.cards)
+}

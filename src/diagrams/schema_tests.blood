@@ -5,9 +5,9 @@ test "class relations preserve multiplicities, compartments and actor count" (se
     let input = "classDiagram\nclass Base {\n+int id\n+go()\n}\n"
     for i in 0..n { input.push("Base \"1\" <|-- \"1..*\" Sub$i : extends\n") }
     let result = render_class(input)
-    assert result.split("class=\"edge\"").len() == n+1
+    assert result.split("class=\"pele-edge pele-relation\"").len() == n+1
     assert result.split("1..*").len() == n+1
-    assert result.split("class=\"node\"").len() == n+2
+    assert result.split("class=\"pele-node pele-class\"").len() == n+2
     assert result.contains("+int id") && result.contains("+go()")
 }
 
@@ -17,9 +17,9 @@ test "ER cardinalities remain stable across identifying and nonidentifying links
     let token = "${a[tape.pick(4)]}--${b[tape.pick(4)]}"
     let source = "erDiagram\n A $token B : \"<action>\"\n A {\n int id PK\n }"
     let solid = render_er(source)
-    assert solid.contains("int id PK")
+    assert solid.contains(">int</text>") && solid.contains(">id</text>") && solid.contains(">PK</text>")
     assert solid.contains("&lt;action&gt;")
-    assert solid == render_er(source.replace("--","..")).replace(" stroke-dasharray=\"4 4\"", " stroke-width=\"1.5\"")
+    assert solid == render_er(source.replace("--","..")).replace(" stroke-dasharray=\"4 3\"", "").replace("pele-er-non-identifying","pele-er-identifying")
 }
 
 test "class and ER diagrams reject dangling members and relations" {
