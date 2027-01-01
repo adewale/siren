@@ -1,80 +1,173 @@
 namespace siren
 
+// Pele src/diagrams/cynefin/{parser,model,render}.ts. Quadrant order is
+// row-major. The center domain is drawn last, even if no items are given.
+priv struct CyFrame { w: f64, h: f64, cx: f64, cy: f64, rx: f64, ry: f64 }
+priv struct CyBadge { label: CardLabel, name: str, overflow: bool, w: f64, h: f64 }
+priv struct CyBlock {
+    title: CardLabel, subs: Vec<CardLabel>, badges: Vec<CyBadge>
+    w: f64, h: f64, x: f64 = 0.0, y: f64 = 0.0, center: bool
+}
+
+priv fn cy_name(i: u64) -> str {
+    ["complex","complicated","chaotic","clear","confusion"][i].clone()
+}
+
 priv fn cy_domain(name: str) -> u64 {
-    match std.text.ascii_lower_str(name) {
-        "complex" => 0, "complicated" => 1, "clear" => 2, "chaotic" => 3, "confusion" => 4, _ => 5
+    for i in 0..5 { if cy_name(i) == name { return i } }
+    5
+}
+
+priv fn cy_option(opts: Map<str,str>, key: str, fallback: f64, lo: f64, hi: f64) -> f64 {
+    let n = std.num.parse_f64(opts.get(key) ?? "") ?? fallback
+    if n >= lo && n <= hi { n } else { fallback }
+}
+
+priv fn cy_block(i: u64, items: Vec<str>, descriptions: bool) -> CyBlock {
+    let names = ["Complex","Complicated","Chaotic","Clear","Confusion"]
+    let policies = ["Probe → Sense → Respond","Sense → Analyse → Respond","Act → Sense → Respond","Sense → Categorise → Respond",""]
+    let practice = ["Emergent Practices","Good Practices","Novel Practices","Best Practices","Disorder"]
+    let title = card_lines(names[i],16.0,true,4000.0)
+    let group = CyBlock { w:title.width, h:title.h, title:move title, subs:[], badges:[], center:i==4 }
+    if descriptions {
+        for text in [policies[i].clone(),practice[i].clone()] {
+            if text.is_empty() { continue }
+            let label = card_lines(text,13.0,false,4000.0)
+            // Italic subtitles use regular metrics but serialize as styled spans.
+            label.bold = true
+            group.w = std.f64.max(group.w,label.width)
+            group.h += label.h
+            group.subs.push(move label)
+        }
     }
+    if !items.is_empty() { group.h += 4.0 }
+    for j in 0..items.len() {
+        let overflow = i == 4 && j >= 3
+        let name = if overflow { "+${items.len()-3} more" } else { items[j].clone() }
+        let label = card_lines(name,14.0,false,200.0)
+        let w = label.width+20.0
+        let h = std.f64.max(label.h,21.0)+8.0
+        group.w = std.f64.max(group.w,w)
+        group.h += h+6.0
+        group.badges.push(CyBadge { label:move label, name:move name, overflow,w,h })
+        if overflow { break }
+    }
+    move group
+}
+
+priv fn cy_layout(mut blocks: Vec<CyBlock>,opts: Map<str,str>, top: f64) -> CyFrame {
+    let rx = std.f64.max(88.0,blocks[4].w*0.71+8.0)
+    let ry = std.f64.max(64.0,blocks[4].h*0.71+6.0)
+    let w = cy_option(opts,"width",640.0,100.0,10000.0)/2.0
+    let h = cy_option(opts,"height",440.0,100.0,10000.0)/2.0
+    for i in 0..4 {
+        w = std.f64.max(w,blocks[i].w+40.0)
+        h = std.f64.max(h,blocks[i].h+40.0)
+    }
+    for i in 0..4 {
+        let b = blocks[i]
+        let dx = (w-b.w)/2.0/(rx+10.0)
+        let dy = (h-b.h)/2.0/(ry+10.0)
+        if dx*dx+dy*dy >= 1.0 { continue }
+        let wide = b.w+2.0*(rx+10.0)
+        let tall = b.h+2.0*(ry+10.0)
+        if wide*h <= w*tall { w = std.f64.max(w,wide) }
+        else { h = std.f64.max(h,tall) }
+    }
+    for i in 0..4 {
+        blocks[i].x = 8.0+w*((i%2).to_f64()+0.5)
+        blocks[i].y = top+h*((i/2).to_f64()+0.5)
+    }
+    blocks[4].x = 8.0+w
+    blocks[4].y = top+h
+    CyFrame { w,h,rx,ry,cx:8.0+w,cy:top+h }
+}
+
+priv fn cy_body(i: u64,b: CyBlock) -> str {
+    let out = "<g class=\"pele-cynefin-domain\" data-id=\"${cy_name(i)}\">"
+    let y = b.y-b.h/2.0
+    out.push(card_text(b.title,b.x,y+b.title.h/2.0," class=\"pele-label\" font-weight=\"var(--_hw)\""))
+    y += b.title.h
+    for s in b.subs {
+        out.push(card_text(s,b.x,y+s.h/2.0," class=\"pele-cynefin-subtitle\" font-size=\"13\" font-style=\"italic\" fill=\"var(--_m)\""))
+        y += s.h
+    }
+    y += 4.0
+    for badge in b.badges {
+        y += 6.0
+        let cls = if badge.overflow { " pele-cynefin-overflow\"" } else { "\" data-id=\"${esc(badge.name)}\"" }
+        let dash = if badge.overflow { " stroke-dasharray=\"3 2\"" } else { "" }
+        let muted = if badge.overflow { " fill=\"var(--_m)\"" } else { "" }
+        out.push("<g class=\"pele-node$cls>")
+        out.push(card_rect(b.x-badge.w/2.0,y,badge.w,badge.h," fill=\"var(--_bg)\" stroke=\"var(--_b)\"$dash"))
+        out.push(card_text(badge.label,b.x,y+badge.h/2.0," class=\"pele-label\" font-size=\"14\"$muted"))
+        out.push("</g>")
+        y += badge.h
+    }
+    out.push("</g>")
+    move out
 }
 
 pub fn render_cynefin(source: Source) -> str {
-    let .Some(chart) = chart_rows(source.text,"cynefin-beta") else { return "" }
-    let domains = ["Complex","Complicated","Clear","Chaotic","Confusion"]
-    let policies = ["Probe → Sense → Respond","Sense → Analyse → Respond","Sense → Categorise → Respond","Act → Sense → Respond","Disorder"]
-    let items = Vec.new<Vec<CardLabel>>()
-    for i in 0..5u64 { items.push([]) }
-    let heights = Vec.filled<f64>(5,84.0)
+    let header = if source.text.starts_with("cynefin-beta:") { "cynefin-beta:" } else { "cynefin-beta" }
+    let .Some(chart) = chart_rows(source.text,header) else { return "" }
+    let opts = chart_options(source.front,"cynefin")
+    let desc = (opts.get("showDomainDescriptions") ?? "true") != "false"
+    let amp = cy_option(opts,"boundaryAmplitude",8.0,0.0,50.0)
+    let seed = cy_seed(cy_option(opts,"seed",0.0,-1.0e15,1.0e15))
+    let items = Vec.new<Vec<str>>()
+    for i in 0..5 { items.push([]) }
     let current = 5u64
     let links = Vec.new<(u64,u64,str)>()
-    for line in chart.fields {
-        let sep = line.find("-->") ?? line.len()
-        if sep < line.len() {
-            let a = cy_domain(line[..sep].trim())
-            let tail = line[sep+3..].trim().clone()
-            let colon = tail.find(":") ?? tail.len()
-            let b = cy_domain(tail[..colon].trim())
-            if a == 5 || b == 5 || a == b { return "" }
-            let message = if colon < tail.len() { unquote(tail[colon+1..].trim()) } else { "" }
-            links.push((a,b,message.clone()))
-        } else if line.starts_with("\"") && line.ends_with("\"") {
+    for raw in chart.fields {
+        let line = raw.clone()
+        if !line.starts_with("\"") && !line.starts_with("'") {
+            let sep = line.find("-->") ?? line.len()
+            if sep < line.len() {
+                let a = cy_domain(line[..sep].trim())
+                let tail = line[sep+3..].trim().clone()
+                let colon = tail.find(":") ?? tail.len()
+                let z = cy_domain(tail[..colon].trim())
+                if a == 5 || z == 5 { return "" }
+                let text = ""
+                if colon < tail.len() {
+                    let .Some((msg,rest)) = chart_string(tail[colon+1..].trim()) else { return "" }
+                    if !rest.is_empty() { return "" }
+                    text = msg.clone()
+                }
+                if a != z { links.push((a,z,move text)) }
+                current = 5
+                continue
+            }
+            let end = line.find(" ") ?? line.len()
+            current = cy_domain(line[..end])
             if current == 5 { return "" }
-            let t = card_lines(unquote(line),14.0,false,202.0)
-            heights[current] += t.h+12.0
-            items[current].push(move t)
-        } else {
-            current = cy_domain(line)
+            items[current] = []
+            line = line[end..].trim().clone()
+        }
+        while !line.is_empty() {
             if current == 5 { return "" }
+            let .Some((msg,rest)) = chart_string(line) else { return "" }
+            items[current].push(msg.clone())
+            line = rest.clone()
         }
     }
-    let half = std.f64.max(200.0,heights[4]/2.0+46.0)
-    for h in heights { half = std.f64.max(half,h+20.0) }
-    let title = card_lines(if chart.title.is_empty() {source.title} else {chart.title},16.0,true,800.0)
-    let mid = 20.0+title.h+half
-    let xs = [174.0f64,678.0,678.0,174.0,426.0]
-    let ys = [mid-half/2.0,mid-half/2.0,mid+half/2.0,mid+half/2.0,mid]
-    let body = card_heading(title,836.0)
-    for i in 0..5u64 {
-        let cx = xs[i]
-        let cy = ys[i]
-        let x = if i==4 { 302.0 } else if cx < 426.0 { 8.0 } else { 426.0 }
-        let h = if i==4 { heights[4] } else { half }
-        let w = if i==4 { 248.0 } else { 418.0 }
-        let color = chart_series(i)
-        body.push("<g class=\"pele-domain\" data-id=\"${domains[i]}\">")
-        if i==4 { body.push(card_rect(x,cy-h/2.0,w,h," fill=\"var(--_bg)\"")) }
-        body.push(card_rect(x,cy-h/2.0,w,h," fill=\"$color\" fill-opacity=\"0.12\" stroke=\"var(--_b)\""))
-        let y = cy-heights[i]/2.0+28.0
-        body.push("<text x=\"${num(cx)}\" y=\"${num(y)}\" text-anchor=\"middle\" font-weight=\"var(--_hw)\">${domains[i]}</text>")
-        body.push("<text x=\"${num(cx)}\" y=\"${num(y+23.0)}\" text-anchor=\"middle\" font-size=\"13\" fill=\"var(--_m)\">${policies[i]}</text>")
-        y += 38.0
-        for badge in items[i] {
-            body.push(card_rect(cx-badge.width/2.0-10.0,y,badge.width+20.0,badge.h+6.0," fill=\"var(--_bg)\""))
-            body.push(card_text(badge,cx,y+badge.h/2.0+3.0," font-size=\"14\""))
-            y += badge.h+12.0
-        }
-        body.push("</g>")
+    let title = card_lines(if chart.title.is_empty() { source.title } else { chart.title },16.0,true,4000.0)
+    let top = if title.h > 0.0 { title.h+20.0 } else { 8.0 }
+    let blocks = Vec.new<CyBlock>()
+    for i in 0..5 { blocks.push(cy_block(i,items[i],desc)) }
+    let frame = cy_layout(mut blocks,opts,top)
+    let body = chart_accessible(chart.acc_title,chart.description)
+    body.push(card_heading(title,frame.w*2.0))
+    body.push(cy_regions(frame,seed,amp))
+    for i in 0..5 { body.push(cy_body(i,blocks[i])) }
+    let edges = ""
+    let seen = Vec.filled<u64>(25,0)
+    for (a,z,text) in links {
+        let key = std.num.min(a,z)*5+std.num.max(a,z)
+        edges.push(cy_edge(a,z,blocks[a],blocks[z],frame,seen[key],text))
+        seen[key] += 1
     }
-    for (a,b,msg) in links {
-        let x = (xs[a]+xs[b])/2.0
-        let y = (ys[a]+ys[b])/2.0
-        let direction = if xs[a] < xs[b] { "→" } else if xs[a] > xs[b] { "←" } else if ys[a] > ys[b] { "↑" } else { "↓" }
-        body.push(card_text(card_lines("$direction $msg",13.0,false,178.0),x,y," font-size=\"13\" stroke=\"var(--_bg)\" stroke-width=\"4\" paint-order=\"stroke\""))
-    }
-    svg("cynefin",852,(mid+half+8.0).ceil().to_u64(),body)
-}
-
-test "Cynefin badges stay inside the selected domain" (seed: u64, mut t: std.Tape) {
-    let domains = ["complex","complicated","clear","chaotic","confusion"]
-    let i = t.pick(5)
-    let s = render_cynefin(preprocess("cynefin-beta\n${domains[i]}\n  \"item$i\""))
-    assert s.split("class=\"pele-domain\"")[i+1].contains("item$i")
+    if !edges.is_empty() { body.push("<g class=\"pele-edges\">$edges</g>") }
+    svg("cynefin",(std.f64.max(frame.w*2.0,title.width)+16.0).ceil().to_u64(),(frame.h*2.0+top+8.0).ceil().to_u64(),body)
 }

@@ -1,0 +1,36 @@
+namespace siren
+
+test "Cynefin repeated domain blocks replace earlier badges" (seed: u64, mut t: std.Tape) {
+    let i = t.pick(5)
+    let name = cy_name(i)
+    let text = "cynefin-beta\n$name\n  \"old\"\n$name\n  \"item$i\"\n$name --> $name"
+    let s = render_cynefin(preprocess(text))
+    assert !s.contains("old<") && !s.contains("pele-edge")
+    assert s.split("class=\"pele-cynefin-domain\"")[i+1].contains("item$i")
+}
+
+test "Cynefin quadrants avoid confusion badges" (seed: u64, mut t: std.Tape) {
+    let blocks = Vec.new<CyBlock>()
+    for i in 0..5 {
+        let items = Vec.new<str>()
+        for k in 0..t.pick(9) { items.push("Long label to wrap for item $k in a domain") }
+        blocks.push(cy_block(i,items,true))
+        if i==4 && items.len()>3 { assert blocks[4].badges.len()==4 && blocks[4].badges[3].overflow }
+    }
+    let f = cy_layout(mut blocks,Map.new<str,str>(),8.0)
+    for i in 0..4 {
+        let dx = (f.w-blocks[i].w)/2.0/(f.rx+10.0)
+        let dy = (f.h-blocks[i].h)/2.0/(f.ry+10.0)
+        assert dx*dx+dy*dy >= 0.999999
+    }
+}
+
+test "Cynefin wave boundaries meet at their pinned endpoints" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(4294967296)
+    let amp = t.pick(51).to_f64()
+    let left = cy_wave(0.0,320.0,200.0,n,amp,false,false)
+    let right = cy_wave(320.0,640.0,200.0,n+100,amp,false,true)
+    assert left.end == right.start && right.start == "320,200"
+    assert left.forward.split("C").len() == left.backward.split("C").len()
+    assert cy_random(n) >= 0.0 && cy_random(n) < 1.0
+}

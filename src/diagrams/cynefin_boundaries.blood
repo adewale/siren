@@ -1,0 +1,94 @@
+namespace siren
+
+// Pele src/diagrams/cynefin/boundaries.ts. Keep the low 32 bits of each
+// Mulberry32 product, as in JavaScript's Math.imul.
+priv fn cy_random(seed: u64) -> f64 {
+    let mask = 0xffffffffu64
+    let t = (seed+0x6d2b79f5) & mask
+    t = ((t ^ (t >> 15)) * (t | 1)) & mask
+    t = t ^ ((t+(((t ^ (t >> 7)) * (t | 61)) & mask)) & mask)
+    (t ^ (t >> 14)).to_f64()/4294967296.0
+}
+
+priv fn cy_seed(n: f64) -> u64 {
+    if n == 0.0 {
+        let hash = 0u64
+        for c in "pele".chars() { hash = (hash*31+c.to_u64()) & 0xffffffff }
+        return hash
+    }
+    let value = n.abs().to_u64()%4294967296
+    if n > 0.0 { value } else { 4294967296-value }
+}
+
+// Construct a shared boundary in both directions. Reverse control points
+// together with endpoints to close adjacent paths without a gap.
+priv struct CyPath { start: str, end: str, forward: str = "", backward: str = "" }
+
+priv fn cy_point(x: f64,y: f64,vertical: bool) -> str {
+    if vertical { "${num(y)},${num(x)}" } else { "${num(x)},${num(y)}" }
+}
+
+priv fn cy_segment(mut path: CyPath, c1: str, c2: str, end: str) {
+    path.forward.push("C$c1 $c2 $end")
+    path.backward = "C$c2 $c1 ${path.end}${path.backward}"
+    path.end = end.clone()
+}
+
+priv fn cy_wave(start: f64, end: f64, center: f64, seed: u64, amplitude: f64, vertical: bool, pin_start: bool) -> CyPath {
+    let step = (end-start)/4.0
+    let shift = if vertical { 7u64 } else { 11u64 }
+    let point_step = if vertical { 17u64 } else { 23u64 }
+    let control_step = if vertical { 31u64 } else { 37u64 }
+    let across = if pin_start { center } else { center+cy_random(seed)*amplitude*2.0-amplitude }
+    let first = cy_point(start,across,vertical)
+    let path = CyPath { start: first.clone(),end: move first }
+    for i in 0..4 {
+        let next = if i == 3 && !pin_start { center } else { center+cy_random(seed+(i+1)*point_step)*amplitude*2.0-amplitude }
+        let along = start+(i+1).to_f64()*step
+        let mid = (start+i.to_f64()*step+along)/2.0
+        let sign = if i%2 == 0 { 1.0 } else { -1.0 }
+        let offset = amplitude*1.5*sign*cy_random(seed+i*control_step+shift)
+        cy_segment(mut path,cy_point(mid,across+offset,vertical),cy_point(mid,next-offset,vertical),cy_point(along,next,vertical))
+        across = next
+    }
+    move path
+}
+
+priv fn cy_cliff(cx: f64,y: f64,h: f64,a: f64) -> CyPath {
+    let start = cy_point(cx,y,false)
+    let path = CyPath { start:start.clone(),end: move start }
+    cy_segment(mut path,cy_point(cx+a,y+h*0.2,false),cy_point(cx-a*1.5,y+h*0.55,false),cy_point(cx+a*0.5,y+h*0.75,false))
+    cy_segment(mut path,cy_point(cx-a,y+h*0.85,false),cy_point(cx+a*0.3,y+h*0.95,false),cy_point(cx,y+h,false))
+    move path
+}
+
+priv fn cy_regions(frame: CyFrame,seed: u64,amp: f64) -> str {
+    let x = frame.cx
+    let y = frame.cy
+    let top = y-frame.h
+    let right = x+frame.w
+    let bottom = y+frame.h
+    let f = cy_wave(top,y,x,seed,amp,true,false)
+    let w = cy_wave(8.0,x,y,seed+100,amp,false,false)
+    let e = cy_wave(x,right,y,seed+200,amp,false,true)
+    let d = cy_cliff(x,y,bottom-y,frame.w*2.0*0.03)
+    let areas = [
+        "M8,${num(top)}L${f.start}${f.forward}${w.backward}Z",
+        "M${f.start}L${num(right)},${num(top)}L${e.end}${e.backward}${f.backward}Z",
+        "M${w.start}${w.forward}${d.forward}L8,${num(bottom)}Z",
+        "M${e.start}${e.forward}L${num(right)},${num(bottom)}L${d.end}${d.backward}Z",
+    ]
+    let fills = "<g class=\"pele-cynefin-regions\">"
+    let colors = [0u64,1,3,2]
+    for i in 0..4 {
+        fills.push("<path class=\"pele-cynefin-region\" data-id=\"${cy_name(i)}\" d=\"${areas[i]}\" fill=\"${chart_series(colors[i])}\" fill-opacity=\"0.14\"/>")
+    }
+    fills.push("</g><g class=\"pele-cynefin-boundaries\" fill=\"none\" stroke=\"var(--_b)\" stroke-dasharray=\"6 3\">")
+    for curve in [f,w,e] { fills.push("<path d=\"M${curve.start}${curve.forward}\"/>") }
+    fills.push("<path class=\"pele-cynefin-cliff\" d=\"M${d.start}${d.forward}\" stroke=\"var(--_l)\" stroke-width=\"2\" stroke-dasharray=\"none\" stroke-linecap=\"round\"/></g>")
+    let r = cy_point(frame.rx,frame.ry,false)
+    let left = cy_point(x-frame.rx,y,false)
+    let oval = "M${left}A$r 0 1,1 ${cy_point(x+frame.rx,y,false)}A$r 0 1,1 ${left}Z"
+    fills.push("<path d=\"$oval\" fill=\"var(--_bg)\"/><path class=\"pele-cynefin-region\" data-id=\"confusion\" d=\"$oval\" fill=\"${chart_series(4)}\" fill-opacity=\"0.18\" stroke=\"var(--_b)\" stroke-dasharray=\"4 2\"/>")
+    move fills
+}

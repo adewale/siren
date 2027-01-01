@@ -1,0 +1,81 @@
+namespace siren
+
+// Quadratic transitions bow away from the center. Clip both ends where
+// they cross their source and target blocks, then trim the marker.
+priv struct CyCurve { x: f64, y: f64, px: f64, py: f64, tx: f64, ty: f64 }
+
+priv fn cy_at(c: CyCurve,t: f64) -> (f64,f64) {
+    let u = 1.0-t
+    (u*u*c.x+2.0*u*t*c.px+t*t*c.tx,u*u*c.y+2.0*u*t*c.py+t*t*c.ty)
+}
+
+priv fn cy_inside(c: CyCurve,t: f64,b: CyBlock,frame: CyFrame) -> bool {
+    let (x,y) = cy_at(c,t)
+    if b.center {
+        let dx = (x-b.x)/(frame.rx+4.0)
+        let dy = (y-b.y)/(frame.ry+4.0)
+        return dx*dx+dy*dy <= 1.0
+    }
+    (x-b.x).abs() <= b.w/2.0+8.0 && (y-b.y).abs() <= b.h/2.0+8.0
+}
+
+priv fn cy_cross(c: CyCurve,mut step: u64,b: CyBlock,f: CyFrame,leaving: bool) -> f64 {
+    while step <= 48 && cy_inside(c,step.to_f64()/48.0,b,f) == leaving { step += 1 }
+    if step > 48 { return 1.0 }
+    let lo = (step-1).to_f64()/48.0
+    let hi = step.to_f64()/48.0
+    for k in 0..16 {
+        let mid = (lo+hi)/2.0
+        if cy_inside(c,mid,b,f) == leaving { lo = mid } else { hi = mid }
+    }
+    (lo+hi)/2.0
+}
+
+priv fn cy_blossom(a: f64,b: f64,c: f64,t: f64,u: f64) -> f64 {
+    (1.0-t)*(1.0-u)*a+((1.0-t)*u+t*(1.0-u))*b+t*u*c
+}
+
+priv fn cy_edge(a: u64,z: u64,src: CyBlock,dst: CyBlock,f: CyFrame,repeat: u64,text: str) -> str {
+    let dx = dst.x-src.x
+    let dy = dst.y-src.y
+    let length = (dx*dx+dy*dy).sqrt()
+    if length == 0.0 { return "" }
+    let mx = (src.x+dst.x)/2.0
+    let my = (src.y+dst.y)/2.0
+    let outward: f64 = if -dy*(mx-f.cx)+dx*(my-f.cy) >= 0.0 { 1.0 } else { -1.0 }
+    let nx = -dy/length*outward
+    let ny = dx/length*outward
+    let bow = length*0.15
+    if !src.center && !dst.center && dx.abs()>1.0 && dy.abs()>1.0 {
+        let x = f.rx*nx
+        let y = f.ry*ny
+        bow = 2.0*((x*x+y*y).sqrt()+16.0)
+    }
+    bow += repeat.to_f64()*56.0
+    let c = CyCurve { x:src.x,y:src.y,px:mx+nx*bow,py:my+ny*bow,tx:dst.x,ty:dst.y }
+    let step = 1u64
+    let t = cy_cross(c,mut step,src,f,true)
+    if step > 48 { return "" }
+    let u = cy_cross(c,mut step,dst,f,false)
+    let (sx,sy) = cy_at(c,t)
+    let (ex,ey) = cy_at(c,u)
+    let qx = cy_blossom(c.x,c.px,c.tx,t,u)
+    let qy = cy_blossom(c.y,c.py,c.ty,t,u)
+    let el = ((ex-qx)*(ex-qx)+(ey-qy)*(ey-qy)).sqrt()
+    if el == 0.0 { el = 1.0 }
+    let ux = (ex-qx)/el
+    let uy = (ey-qy)/el
+    let d = "M${num(sx)},${num(sy)}Q${num(qx)},${num(qy)} ${num(ex-7.0*ux)},${num(ey-7.0*uy)}"
+    let edge = "<g class=\"pele-edge\" data-id=\"${cy_name(a)}-${cy_name(z)}\"><path d=\"$d\" fill=\"none\" stroke=\"var(--_l)\"/>"
+    edge.push(block_marker(ex,ey,ux,uy))
+    if !text.is_empty() {
+        let l = card_lines(text,13.0,false,200.0)
+        let (lx,ly) = cy_at(c,(t+u)/2.0)
+        let away = nx.abs()*l.width/2.0+ny.abs()*l.h/2.0+6.0
+        let half = l.width/2.0+4.0
+        let tx = std.f64.clamp(lx+nx*away,8.0+half,std.f64.max(8.0+half,f.cx+f.w-half))
+        edge.push(card_text(l,tx,ly+ny*away," class=\"pele-edge-label\" font-size=\"13\""))
+    }
+    edge.push("</g>")
+    move edge
+}
