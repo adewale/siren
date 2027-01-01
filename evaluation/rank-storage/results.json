@@ -1,0 +1,52 @@
+{
+  "blood": "blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)",
+  "pele": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "now_ms": 1768478400000,
+  "seed": 424242,
+  "batches": {
+    "docs": {
+      "count": 522,
+      "framed_input_sha256": "3aad2044002b8b25892800b80fd127da601d263c1389d1c11e916498c70a9bda",
+      "framed_output_sha256": "e9407e6702c2e8820cc726b11bf4655f046f9961fd1eac72829eb3be1430ab28"
+    },
+    "shared": {
+      "count": 247,
+      "framed_input_sha256": "3a5d78b5b6480882774e2d7f8f615b95c0734bb69033eaf7613d7c5210d9af10",
+      "framed_output_sha256": "4df7c489b2b5581abad4f87c8c99bdc45ececb9e7627843748fe5ef3eaa1ada1"
+    }
+  },
+  "stages": {
+    "base": {
+      "commit": "f05265968e3b30c4fc766b4b7f81b41e34c55658",
+      "binary_sha256": "6752c3cc7b542eda28572c7d2b938bd00c618430b32529755a8ec1a5e68e438f",
+      "docs": {
+        "svg_bytes": 1764620,
+        "heap_allocs": 130900,
+        "heap_bytes": 25208684,
+        "buffer_copies": 6309
+      },
+      "shared": {
+        "svg_bytes": 635712,
+        "heap_allocs": 56581,
+        "heap_bytes": 8727362,
+        "buffer_copies": 3248
+      }
+    },
+    "reuse": {
+      "commit": "25fd8c8aebad40f5cc4e609b9934e2c4c1faed8a",
+      "binary_sha256": "363f7449562b8c6bd2ac6423db1190c4e40bbd4c8ba54c45a01aa15697cb8f78",
+      "docs": {
+        "svg_bytes": 1764620,
+        "heap_allocs": 128495,
+        "heap_bytes": 25067564,
+        "buffer_copies": 5400
+      },
+      "shared": {
+        "svg_bytes": 635712,
+        "heap_allocs": 54728,
+        "heap_bytes": 8621658,
+        "buffer_copies": 2467
+      }
+    }
+  }
+}
