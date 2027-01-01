@@ -1,6 +1,6 @@
 # What Siren can learn from Basalt and Ondine
 
-In the [four-engine Chromium run](TRIDENT.md#davebench), Ondine 0.0.3 took a median **424 ms** per SVG pass and Siren 00594e2 took **985 ms**. Both completed the same 1,306 of 1,342 inputs. The measurements establish the gap. They do not isolate the cost of each design choice.
+In the [previous four-engine Chromium run](https://github.com/adewale/siren/blob/26cbe31/docs/TRIDENT.md#davebench), Ondine 0.0.3 took a median **424 ms** per SVG pass and Siren 00594e2 took **985 ms**. Both completed the same 1,306 of 1,342 inputs. The measurements establish the gap. They do not isolate the cost of each design choice.
 
 ## What Trident actually ran
 
@@ -15,8 +15,15 @@ In the [four-engine Chromium run](TRIDENT.md#davebench), Ondine 0.0.3 took a med
 
 Two practices translate well. [Request-local maps](https://github.com/adewale/agentic-mermaid/blob/b7ae54c8ffa4b9181f1b5806011d07361726cc3a/src/shared/request-local.ts#L1-L25) clear on outermost return, including exceptions. [Code Mode](https://github.com/adewale/agentic-mermaid/blob/b7ae54c8ffa4b9181f1b5806011d07361726cc3a/docs/project/basalt-progress.md#L56-L63) reuses an earlier layout only when its proof meets the next request. On 1,924 steps the team reported 3,849 placement and paint checks falling to 1,926 with five outputs unchanged.
 
-## Experiments for Siren
+## Experiments considered for Siren
 
 1. Count width requests, distinct text/style pairs, output retries and validation hits per family. Test request-local width reuse for stable browser fonts. Keep custom measurers and recursive calls isolated.
 2. Compare a larger initial buffer with a single owned result. Check peak memory, large outputs, callback counts, trap recovery and nested renders before changing the ABI.
 3. Try handing a validated graph to Blood for one narrowly defined grammar subset. Compare first render, repeated render, cache eviction and direct parsing on identical input. Require matching SVG, links, error positions and resource limits. Retain the existing parser for unsupported shapes and options.
+
+## What we kept
+
+* A [single preview](../verification/Preview.md) can be reused under stable default fonts. Siren keeps the encoded result private and constructs a fresh public object on every call. Custom fonts, options, parsed models and Gantt charts bypass this path. The [test](../tests/repeat.mjs) compares default, repeated and forced draws on 7,915 inputs.
+* An [overflow callback](../verification/WebOutput.md) borrows the completed SVG until the JS host decodes it. The 120-message example now takes 242 width calls in one pass. The largest result among the 1,306 successful headless DaveBench draws was 31,834 bytes including the header, within the old 32 KiB limit. This fixes large-output behavior without explaining the cold timing gap.
+* We discarded the graph transfer prototype. It introduced a second model representation, and generated edge IDs could collide with node references. After repairing the collision it still cost more on first visits in the real sample. The [smaller shortcut](../tests/public-source.mjs) skips JS model creation for a restricted set of valid statements. The original provider still handles uncertain input, errors, custom budgets and public parse calls.
+* The shared lexer now visits the possible starting characters of each token once. [A direct comparison](../tests/lexer-tables.mjs) checks priority against Pele for all 128 ASCII codes in each of 15 exercised tables. The local setup improvement was visible in isolation. It was too small to separate from noise in full first-pass tests.

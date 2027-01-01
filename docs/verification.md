@@ -73,7 +73,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **41,653 distinct states across 38 models**, summing the separate state counts. All 38 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
+Everystate exhausted **41,720 distinct states across 40 models**, summing the separate state counts. All 40 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -97,6 +97,7 @@ Everystate exhausted **41,653 distinct states across 38 models**, summing the se
 | [OutlineMarker](../verification/OutlineMarker.md) | 81 | Only a marker outside a quoted Kanban label starts metadata. |
 | [Packet](../verification/Packet.md) | 256 | Each bit field begins immediately after its predecessor. |
 | [Pie](../verification/Pie.md) | 81 | The first quantity for a repeated label wins, including zero. |
+| [Preview](../verification/Preview.md) | 27 | An eligible repeat uses the current font generation and source. |
 | [Registry](../verification/Registry.md) | 156 | A parsed model keeps its original provider across later registrations. |
 | [RenderScope](../verification/RenderScope.md) | 6 | Reentrant callbacks own separate slots and clean up after failures. |
 | [RequirementStyle](../verification/RequirementStyle.md) | 1,421 | A requirement and an element sharing one name have independent style histories. |
@@ -110,8 +111,10 @@ Everystate exhausted **41,653 distinct states across 38 models**, summing the se
 | [StateRegions](../verification/StateRegions.md) | 10 | Explicit separators take region identifiers before implicit final regions. |
 | [TreemapParents](../verification/TreemapParents.md) | 140 | The nearest less-indented section owns the row. Leaves cannot become parents. |
 | [UsecaseSymbols](../verification/UsecaseSymbols.md) | 72 | Relations can infer use cases while notes alone cannot create valid targets. |
-| [Validation](../verification/Validation.md) | 6 | Provider replacement invalidates successful source validations. |\n| [VennText](../verification/VennText.md) | 104 | Indented text belongs to the current region. A style statement clears the implicit owner. |
+| [Validation](../verification/Validation.md) | 6 | Provider replacement invalidates successful source validations. |
+| [VennText](../verification/VennText.md) | 104 | Indented text belongs to the current region. A style statement clears the implicit owner. |
 | [WardleyPipeline](../verification/WardleyPipeline.md) | 109 | Repeated child IDs still count toward the dashed pipeline segment. |
+| [WebOutput](../verification/WebOutput.md) | 40 | Success and failure clear a borrowed overflow result before the next draw. |
 | [XyTokens](../verification/XyTokens.md) | 101 | Closing a category or point list restores the enclosing axis or series mode. |
 | [Zoom](../verification/Zoom.md) | 13 | Focus stays usable and teardown clears stale contacts and viewport listeners. |
 
