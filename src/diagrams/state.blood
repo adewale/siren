@@ -1,0 +1,166 @@
+namespace siren
+
+// src/diagrams/state/{parser,db,render}.ts. Keep start/end symbols separate
+// even though Mermaid uses the same spelling for both.
+priv fn state_vertex(mut g: FlowGraph, raw: str, final: bool, section: u64) -> Option<u64> {
+    let key = raw.trim()
+    if key.is_empty() { return .None }
+    let id = key.clone()
+    let label = key.clone()
+    let shape = "rounded"
+    if key == "[*]" {
+        shape = if final { "final" } else { "initial" }
+        id = "@$section-$shape"
+        label = ""
+    } else {
+        let pos = 0u64
+        let valid = flow_identifier(key, mut pos)
+        if valid.len() != key.len() { return .None }
+    }
+    let index = g.nodes.len()
+    if g.ids.lookup(id) is .Some(known) {
+        flow_include(mut g, known)
+        return .Some(known)
+    }
+    if index >= 2048 { return .None }
+    g.ids.insert(id.clone(),index)
+    g.nodes.push(FlowNode { id, label, shape })
+    flow_include(mut g,index)
+    .Some(index)
+}
+
+priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
+    let block = raw.ends_with("{")
+    let decl = if block { raw[..raw.len()-1].trim() } else { raw.trim() }
+    let id = decl.clone()
+    let label = ""
+    let shape = ""
+    if decl.starts_with("\"") {
+        let split = decl.find("\" as ") ?? decl.len()
+        if split == decl.len() || split == 0 { return false }
+        label = decl[1..split].clone()
+        id = decl[split+5..].trim()
+    } else {
+        let marker = decl.find("<<") ?? decl.len()
+        if marker < decl.len() {
+            if !decl.ends_with(">>") || marker+4 >= decl.len() { return false }
+            shape = decl[marker+2..decl.len()-2].trim()
+            if shape == "choice" { shape = "diamond" }
+            else if shape != "fork" && shape != "join" { return false }
+            id = decl[..marker].trim()
+        }
+    }
+    let .Some(vertex) = state_vertex(mut g,id,false,0) else { return false }
+    if !label.is_empty() { g.nodes[vertex].label = move label }
+    if !shape.is_empty() {
+        g.nodes[vertex].shape = move shape
+        g.nodes[vertex].label = ""
+    }
+    if block {
+        let title = g.nodes[vertex].label.clone()
+        return flow_begin_group(mut g,title)
+    }
+    true
+}
+
+priv fn state_strip_classes(line: str) -> str {
+    let result = ""
+    let at = 0u64
+    while at < line.len() {
+        let start = line.find_from(":::",at) ?? line.len()
+        result.push(line[at..start])
+        if start == line.len() { break }
+        at = start + 3
+        if flow_identifier(line,mut at).is_empty() { return "" }
+    }
+    move result
+}
+
+priv fn state_parse(source: str) -> Option<FlowGraph> {
+    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
+    let header = false
+    let regions = Vec.new<u64>()
+    regions.push(0)
+    let next_region = 0u64
+    let note = ""
+    let note_target = 0u64
+    let multiline = false
+    for row in source.lines() {
+        let comment = row.find("%%") ?? row.len()
+        let raw = row[..comment].trim()
+        if raw.is_empty() { continue }
+        if !header {
+            if raw != "stateDiagram-v2" && raw != "stateDiagram" { return .None }
+            header = true
+            continue
+        }
+        if multiline {
+            if raw == "end note" {
+                multiline = false
+                g.nodes[note_target].label.push("\n$note")
+                note = ""
+            } else {
+                if !note.is_empty() { note.push("\n") }
+                note.push(raw)
+            }
+            continue
+        }
+        if raw.starts_with("classDef ") || raw.starts_with("class ") || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
+        let line = state_strip_classes(raw)
+        if line.is_empty() { return .None }
+        if line.starts_with("direction ") {
+            let dir = line[10..].trim()
+            if dir != "LR" && dir != "RL" && dir != "TB" && dir != "TD" && dir != "BT" { return .None }
+            if g.active.is_empty() {
+                g.horizontal = dir == "LR" || dir == "RL"
+                g.reverse = dir == "RL" || dir == "BT"
+            }
+            continue
+        }
+        if line.starts_with("state ") {
+            if !state_declare(mut g,line[6..]) { return .None }
+            if line.ends_with("{") { next_region += 1; regions.push(next_region) }
+            continue
+        }
+        if line == "}" {
+            if g.active.is_empty() { return .None }
+            let done = g.active.pop() ?? 0
+            let closed = regions.pop() ?? 0
+            continue
+        }
+        if line == "--" {
+            next_region += 1
+            let last = regions.len() - 1
+            regions[last] = next_region
+            continue
+        }
+        let colon = line.find(":") ?? line.len()
+        let subject = line[..colon].trim()
+        let label = if colon < line.len() { flow_label(line[colon+1..]) } else { "" }
+        let section = regions[regions.len()-1]
+        if subject.starts_with("note right of ") || subject.starts_with("note left of ") {
+            let pos: u64 = if subject.starts_with("note right of ") { 14 } else { 13 }
+            let .Some(vertex) = state_vertex(mut g,subject[pos..],false,section) else { return .None }
+            if colon == line.len() { multiline = true; note_target = vertex }
+            else { g.nodes[vertex].label.push("\n$label") }
+            continue
+        }
+        let arrow = subject.find("-->") ?? subject.len()
+        if arrow < subject.len() {
+            let .Some(a) = state_vertex(mut g,subject[..arrow],false,section) else { return .None }
+            let .Some(b) = state_vertex(mut g,subject[arrow+3..],true,section) else { return .None }
+            if g.edges.len() >= 5000 { return .None }
+            g.edges.push(FlowEdge { a, b, link: FlowLink { label, arrow: true } })
+        } else {
+            let .Some(vertex) = state_vertex(mut g,subject,false,section) else { return .None }
+            if colon < line.len() { g.nodes[vertex].label = move label }
+        }
+    }
+    if multiline || !g.active.is_empty() || g.nodes.is_empty() { return .None }
+    .Some(move g)
+}
+
+pub fn render_state(source: str) -> str {
+    let .Some(g) = state_parse(source) else { return "" }
+    flow_document(mut g,"state")
+}

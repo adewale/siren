@@ -1,0 +1,28 @@
+namespace siren
+
+test "state composite scopes give each pair of pseudostates distinct IDs" (seed: u64, mut tape: std.Tape) {
+    let depth = tape.pick(7)
+    let input = "stateDiagram-v2\n[*] --> Done\nDone --> [*]\n"
+    for k in 0..depth { input.push("state S$k {\n[*] --> S$k\nS$k --> [*]\n") }
+    if depth > 0 { assert state_parse(input).is_none() }
+    for k in 0..depth { input.push("}\n") }
+    let graph = state_parse(input)
+    assert graph.is_some()
+    if graph is .Some(g) {
+        assert g.nodes.len() == 3*(depth+1)
+        assert g.edges.len() == 2*(depth+1)
+    }
+    let output = render_state(input)
+    assert output.split("class=\"edge\"").len() == 2*(depth+1)+1
+    assert output == render_state(input)
+}
+
+test "state descriptions and notes are inert text" {
+    let src = "stateDiagram\nstate \"<open>\" as A\nA --> B: <go>\nnote right of B\n<text>\nend note"
+    let result = render_state(src)
+    assert result.contains("&lt;open&gt;")
+    assert result.contains("&lt;go&gt;")
+    assert result.contains("&lt;text&gt;")
+    assert render_state("stateDiagram\nA -->").is_empty()
+    assert render_state("stateDiagram\nnote left of B").is_empty()
+}
