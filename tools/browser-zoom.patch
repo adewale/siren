@@ -254,7 +254,15 @@
    let model: DiagramModel | undefined;
    // The model of what is shown, drawn again for a change of width or fonts while the text last
    // given cannot be drawn.
-@@ -162,9 +171,17 @@
+@@ -146,6 +155,7 @@
+   let stale = false;
+   let waiting = false;
+   let destroyed = false;
++  let revision = 0;
+
+   const fit = (style: CSSStyleDeclaration, fresh: boolean): RenderResult => {
+     const { onRender, onError, sanitize, ...rest } = settings;
+@@ -162,17 +172,32 @@
      }
      const available = settings.maxWidth ?? room(element, style);
      drawnFor = available;
@@ -273,7 +281,56 @@
        if (adapts) return engine.render(model!, { ...base, maxWidth: available });
      }
      return natural;
-@@ -277,6 +294,7 @@
+   };
+
+-  const put = (svg: string): void => {
+-    if (settings.sanitize) element.replaceChildren(settings.sanitize(svg));
+-    else element.innerHTML = svg;
++  // The sanitizer can synchronously update or destroy this mount. Never
++  // insert the older fragment or announce it after the callback returns.
++  const put = (svg: string, started: number): boolean => {
++    if (destroyed || revision !== started) return false;
++    if (settings.sanitize) {
++      const fragment = settings.sanitize(svg);
++      if (destroyed || revision !== started) return false;
++      element.replaceChildren(fragment);
++    } else element.innerHTML = svg;
++    return !destroyed && revision === started;
+   };
+
+   // Shows the error, if there is one, over the drawing or in its place. The drawing is dimmed.
+@@ -223,6 +248,7 @@
+
+   // A quiet draw leaves the element alone when it would show the same thing.
+   const draw = (fresh: boolean, quiet = !fresh): void => {
++    const started = revision;
+     const style = windowOf(element).getComputedStyle(element);
+     const drawing = (element.firstElementChild as HTMLElement | null) ?? null;
+     const before = { fonts, natural, adapts, drawnFor, stale };
+@@ -241,8 +267,9 @@
+         }
+         return;
+       }
+-      put(next.svg);
++      if (!put(next.svg, started)) return;
+     } catch (failure) {
++      if (destroyed || revision !== started) return;
+       // The element is as it was, and so is what it was drawn for.
+       ({ fonts, natural, adapts, drawnFor, stale } = before);
+       throw failure;
+@@ -255,9 +282,10 @@
+         fonts = seen;
+         try {
+           const second = fit(style, true);
+-          put(second.svg);
++          if (!put(second.svg, started)) return;
+           next = second;
+         } catch {
++          if (destroyed || revision !== started) return;
+           // What was drawn for the element's own font is in the element, and stays, whether the
+           // drawing or the host's sanitizer failed.
+           ({ fonts, natural, adapts, drawnFor } = first);
+@@ -277,6 +305,7 @@
    let zoomer: ReturnType<typeof zoomWith> | undefined;
    let zooming: MountOptions['zoom'] = false;
    const zoom = (): void => {
@@ -281,13 +338,14 @@
      const wanted = settings.zoom ?? 'auto';
      if (wanted === zooming) return;
      zoomer?.destroy();
-@@ -362,22 +380,28 @@
+@@ -362,22 +391,29 @@
        return zoomer;
      },
      update(next, nextOptions = settings) {
 +      // A replacement mount owns the element. A late update through the
 +      // old handle must not overwrite it or resurrect its controls.
 +      if (destroyed) return;
++      revision++;
        const reparse =
          !current ||
          next !== source ||
@@ -316,7 +374,7 @@
            current = false;
            fail(failure);
            zoom();
-@@ -421,7 +445,7 @@
+@@ -421,7 +457,7 @@
    };
    onFontsLoaded.set(handle, fontsLoaded);
    try {

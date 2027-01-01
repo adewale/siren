@@ -691,6 +691,7 @@ function mountWith(engine, element, text, options = {}) {
     let stale = false;
     let waiting = false;
     let destroyed = false;
+    let revision = 0;
     const fit = (style, fresh)=>{
         const { onRender, onError, sanitize, ...rest } = settings;
         const base = {
@@ -725,9 +726,14 @@ function mountWith(engine, element, text, options = {}) {
         }
         return natural;
     };
-    const put = (svg)=>{
-        if (settings.sanitize) element.replaceChildren(settings.sanitize(svg));
-        else element.innerHTML = svg;
+    const put = (svg, started)=>{
+        if (destroyed || revision !== started) return false;
+        if (settings.sanitize) {
+            const fragment = settings.sanitize(svg);
+            if (destroyed || revision !== started) return false;
+            element.replaceChildren(fragment);
+        } else element.innerHTML = svg;
+        return !destroyed && revision === started;
     };
     let errorElement;
     const mark = ()=>{
@@ -773,6 +779,7 @@ function mountWith(engine, element, text, options = {}) {
         refresh();
     };
     const draw = (fresh, quiet = !fresh)=>{
+        const started = revision;
         const style = windowOf(element).getComputedStyle(element);
         const drawing = element.firstElementChild ?? null;
         const before = {
@@ -797,8 +804,9 @@ function mountWith(engine, element, text, options = {}) {
                 }
                 return;
             }
-            put(next.svg);
+            if (!put(next.svg, started)) return;
         } catch (failure) {
+            if (destroyed || revision !== started) return;
             ({ fonts, natural, adapts, drawnFor, stale } = before);
             throw failure;
         }
@@ -815,9 +823,10 @@ function mountWith(engine, element, text, options = {}) {
                 fonts = seen;
                 try {
                     const second = fit(style, true);
-                    put(second.svg);
+                    if (!put(second.svg, started)) return;
                     next = second;
                 } catch  {
+                    if (destroyed || revision !== started) return;
                     ({ fonts, natural, adapts, drawnFor } = first);
                 }
             }
@@ -907,6 +916,7 @@ function mountWith(engine, element, text, options = {}) {
         },
         update (next, nextOptions = settings) {
             if (destroyed) return;
+            revision++;
             const reparse = !current || next !== source || nextOptions.limit !== parsed.limit || nextOptions.maxEdges !== parsed.maxEdges || nextOptions.config !== undefined || parsed.config !== undefined;
             source = next;
             settings = nextOptions;
