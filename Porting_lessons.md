@@ -1,6 +1,10 @@
-# Porting with AI agents
+# Lessons from porting Pele to Blood with AI agents
 
-Before assigning a module, write down one claim you want a stranger to be able to check. For Siren that might be “Every connection still reaches its intended service when the renderer avoids an obstacle.” A green build alone cannot establish that claim.
+Our original verification command accepted a **blank diagram**. We removed the contents of one SVG, kept its dimensions and ran the real checker. It reported 522 renders and zero failures. For 145 examples, any nonempty output hash could satisfy the check. Adding more examples under that rule would have given us more false confidence. [How we reproduced it](docs/ROOT-CAUSE.md)
+
+Before assigning a module, write down one claim a stranger can check. For example, “Every connection still reaches its intended service when the renderer avoids an obstacle.” Then break the connection and make sure the release command fails for the right reason.
+
+[Divide the work](#3-give-agents-a-failing-trace-and-disjoint-ownership) · [Check compatibility](#5-make-the-verdict-hard-to-fool) · [Measure performance](#6-find-out-what-got-faster) · [Track upstream](#8-hand-off-a-port-someone-can-update)
 
 ## 1. Send a scout first
 
@@ -19,7 +23,9 @@ Use the inventory to write a small contract table. Assign an observer to each ro
 | The next request has a clean state | Success → callback failure → nested call → success | Leak a width cache or retain an exception |
 | A setting works | Change only that setting and verify the original responds | Ignore the option in one family |
 
-Adapted from [RoteFabrik’s workflow](https://github.com/adewale/RoteFabrik/blob/main/PORTING.md). Retain the denominator at every stage. Our 522 documentation examples missed 2,125 additional sources in upstream tests. The first replay after our issue fixes found 70 missed renders, 37 different drawings and 30 different public failures. The [extractor](tools/check-upstream-inputs.mjs) records its boundaries. A source literal does not carry the test’s original options or assertions.
+We adapted [RoteFabrik’s workflow](https://github.com/adewale/RoteFabrik/blob/main/PORTING.md). Beyond the 522 documentation examples, we found 2,125 more sources in upstream tests. Replaying them exposed 70 missed renders, 37 different drawings and 30 different public failures. We [resolved 136 of the 137 disagreements](docs/verification.md#what-happened-to-the-137-disagreements) and kept one routing correction.
+
+Keep both the [extracted inputs](tools/check-upstream-inputs.mjs) and the original tests. A source literal loses the options, setup, edits and assertions around it. Record what the extractor skipped and assign someone else to check its counts against the upstream files.
 
 ## 2. Separate the answer key from the implementation
 
@@ -30,6 +36,8 @@ Build a small driver for the original before translating it. Save the ordered in
 Test the comparison program on itself. Following [Nimaki](docs/PORT-NOTES.md), our [test](tests/contract.test.mjs) puts the original on both sides of the actual report writer. Three cases must match. Change one byte in the middle drawing's label. Require a single mismatch at that ID, both in the saved trace and in the failing strict run. This catches swapped case order and report writers that silently drop failures.
 
 Capture exact inputs at each boundary. A lone UTF-16 surrogate and a literal replacement character have the same UTF-8 encoding in Node. Our [seeded replay](tests/compatibility.mjs) hashes escaped JavaScript strings and records the exceptional code units. Native and WASI streams get the representable bytes. Run the original against those same bytes. Draw with both a fixed clock and a real browser where the host matters.
+
+**Trace dependencies through the delivered artifact.** Siren has no runtime npm dependencies. Its JavaScript package still contains generated Pele grammar and browser helpers, and the full embedded build includes a decoder. List what you translated, generated, bundled or delegated to the host. Keep the licenses and pins with that list. Mark every comparison where both sides use the same code. [Siren’s dependency inventory](docs/PORTS.md#dependencies-and-provenance)
 
 ## 3. Give agents a failing trace and disjoint ownership
 
@@ -42,51 +50,87 @@ Work backwards from the earliest observable difference. [limu](https://github.co
 
 A useful assignment is “Reproduce this edge mismatch on both engines. Minimize it. Locate the first unequal model field or coordinate. Fix the rule in your files. Generate neighboring cases. Show all changes in the old and new suites, including unexpected improvements.”
 
+For property-based tests, generate a valid example, change one feature and run the same operation on both engines. Shrink the failing input while preserving the original kind of disagreement. Save the minimized example, generator version, seed and case index. Keep checking the next valid operation after a failure. A renderer that recovers cleanly can still have rejected the wrong input. [Siren’s edit generator](tests/edits.mjs)
+
 For mutable code, give another agent the [audit prompt](AGENTS.md).
 
 > Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates.
 
 Write a small bounded model, exhaust its queue and break one transition deliberately. Require the intended counterexample. Reproduce it against the real implementation. Our [callback model](verification/RenderScope.md) checks isolation. The [host tests](tests/features.mjs) actually throw, re-enter and render again.
 
-## 4. Audit the comparison before declaring victory
+## 4. Test the paths users take
 
-1. Delete a result, reorder two IDs and serve a stale report. Each must fail. Validate the digest of the binary that ran. Count outcomes from rows, including timeouts, crashes, refusals and empty outputs.
-2. Test the public API and bypass its adapters. Siren’s public parser shares upstream grammar. The CLI, raw WASM and WASI expose independent Blood parsing. Comparing only public models missed failures.
-3. Freeze a second range of generated cases before looking. Trial 6,046 exposed a class diagram failure just beyond the original 6,000. After fixing it, keep that range in regression and choose a new holdout for the next claim.
-4. Require a positive control for each option. Then cross options with real inputs. All 23 of our targeted probes passed while only two of 522 documents initially matched at `fontSize: 20`. An unchanged reference result cannot demonstrate support.
-5. Compare every old case again, even where totals stayed flat. Two unrelated regressions can cancel two improvements. See the [contract tests](tests/contract.test.mjs).
+| What appeared to work | What exposed the gap | Test to keep |
+| --- | --- | --- |
+| All 522 Node drawings matched in an early run | Calling the packages in a real browser produced 333 different SVGs. The browser used Canvas for text widths. | [Render inside the browser](tests/chromium.mjs) as well as rasterizing saved files. |
+| The public parser rejected bad input | Shared JavaScript validation could stop a case before the Blood parser ran. | [Call the CLI, raw WASM and WASI directly](tests/standalone.mjs) on the same valid and malformed inputs. |
+| All 13 unmodified swimlane models matched | Siren ignored 51 changes to nodes, edges, titles and directions. | [Edit one field](tests/models.mjs), require the original to react, compare the drawings and undo the edit. |
+| All 23 targeted option probes passed | With `fontSize: 20`, only two of 522 documents initially matched. | [Sweep settings across real inputs](evaluation/feature-matrix.mjs). Count cases where the reference visibly changes separately. |
+| Nimaki lost links in six drawings | Our sandbox had omitted the standard `URL` constructor. Restoring it resolved all six differences. | [Check host capabilities](evaluation/ports/portable.mjs) before filing a port bug. |
 
-## 5. Preserve deliberate fixes without forgiving regressions
+Keep a second set of cases unseen during development. Trial 6,046 exposed a class diagram failure just beyond our first 6,000 generated edits. After fixing it, keep that range in regression and choose a fresh holdout for the next claim.
+
+## 5. Make the verdict hard to fool
+
+Keep progress reporting, regression checks and strict comparison separate. A progress report can count how many diagrams rendered. A regression check can accept an explicitly reviewed correction. A strict comparison must fail on every unexplained or intentional difference. Test each command’s exit status from a clean checkout.
+
+1. Delete a result, reorder two IDs and serve a stale report. Each must fail. Validate the binary digest. Count timeouts, crashes, refusals and empty outputs separately.
+2. Publish the denominator for each claim. Our [43 suites](docs/verification.md#pinned-replay) contained 113,532 comparisons across 18,675 distinct input hashes. Acceptance agreed everywhere. Of 66,804 drawings, 65,738 matched byte for byte (98.40%). The 46,728 shared rejections belong in a separate count.
+3. [Compare every old observation](evaluation/compare-replays.mjs) after each optimization. Equal totals can hide one regression and one improvement. Keep build identity separate so a new binary can reproduce the previous observations.
+
+When [comparing other ports](docs/PORTS.md), record each port’s upstream revision and export mode. Bezel drew the same 5,634 inputs as Pele, yet its own CSS prefix gave it zero byte matches. Pelago drew 5,258 inputs in each of two modes, with zero exact matches in static mode and 5,255 in themeable mode. Keep raw equality, then check labels, geometry and appearance independently.
+
+### Preserve deliberate fixes
 
 Keep the raw byte verdict. For every exception, identify the upstream issue, prove the desired property separately and freeze the input, both output hashes and allowed fields. Make a new difference, a changed fix **and a disappearing difference** require review.
 
 - For [a crossed service](tests/route-clearance.mjs), verify that changing only two paths preserves all 12 services, nine connections, markers and endpoints and clears five collisions.
 - For [headless emoji advances](tests/measure-control.mjs), replace only the measurer in a separate control run. Require the entire affected SVG to return to the original bytes. The presence of an emoji alone proves nothing.
+- For [eight overlapping retry captions](docs/PORTS.md#visual-review), check label ownership, intersections and arrowheads. Six renderers shared this defect. Counting labels or taking a majority vote would have missed it.
 
 Our [strict comparator](tests/compatibility.mjs) still reports those changes. The [regression check](tests/issue-regression.mjs) asks whether exactly the reviewed differences remain. Never call a passing regression check identical output.
 
-## 6. Rebuild, measure and hand off
+## 6. Find out what got faster
 
-From a clean Siren checkout with the [prerequisites](docs/USAGE.md), run locally.
+Start with one claim about one build on one workload. “Siren beat Ondine” hides the most useful result. Our optional Linux Node binding won all eight pairs on 522 repeated inputs. Ondine won all seven first traversals in the browser diagnostic. The [measurements](docs/BENCHMARKS.md) support both conclusions.
+
+Run timing jobs serially, away from the swarm’s builds. Give each engine the same inputs, options, failures, clock and warm-up. Rotate the order across fresh processes or pages. Check each engine’s outputs against its own saved results before timing. Report medians, ranges and the number of paired wins. Keep failed calls in the timed workload.
+
+| Question | Experiment | What we learned |
+| --- | --- | --- |
+| Did drawing get faster? | Run the original order, force redraws, then run unique inputs. State which passes were warm. | The 1,342 occurrences contained 662 unique sources. Preview reuse saved 634 draws. The gain disappeared on the warm unique pass. |
+| Did the expensive work disappear? | Count requests on both sides of the host boundary. | [Width requests](docs/data/performance/draw-work.json) fell from 28,753 to 14,740. Canvas still measured 3,716 strings in both runs. |
+| How much does validation cost? | Give both engines the same non-default parser budget and verify unchanged output. | This disabled Siren’s validation reuse and simple-source shortcut. Standard Siren went from ahead of Pele to behind it in Node. |
+| Will users notice a smaller download? | Measure compressed bytes, import through first result, retained heap, resident memory and peak memory separately. | The embedded module shrank 12.2% and started sooner, yet retained 2.13 MiB more process memory. |
+| Does a microbenchmark predict the mix? | Repeat the experiment on ordinary documents as well as synthetic stress cases. | Reducing copies saved 25.6% of CPU time on labelled chains and 6.8% on the mixed corpus. |
+
+**Write down when reuse is safe.** Siren keeps one private encoded preview and returns fresh public objects. Change the font between identical inputs, mutate the returned links, replace a provider and try a time-dependent diagram. Compare each result with a fresh instance. The [bounded model](verification/Preview.md) spells out the assumptions. The [runtime tests](tests/repeat.mjs) challenge them.
+
+**Make a large output cross the buffer boundary.** Count callbacks as well as bytes. Growing a buffer by rerunning layout doubled the width calls on a 120-message sequence from 242 to 484. [Returning the completed drawing once](verification/WebOutput.md) fixed that. No successful headless DaveBench drawing crossed the threshold, so this fix could not explain the benchmark gain.
+
+**Keep the failed experiments.** [Agentic Mermaid’s Basalt branch](docs/BASALT.md) records changes its authors declined after measuring them. Our graph-transfer prototype saved work on synthetic chains, introduced an ID collision and still lost time on real first visits after the collision was fixed. Record the workload, the reason for dropping the change and what evidence would justify another attempt.
+
+## 7. Audit the benchmark itself
+
+When two engines get different scores, compare their saved outputs before editing either port. Keep the original verdict and attach any diagnostic replay separately.
+
+- **Identical bytes, different verdicts.** The same SVG passed for Siren and timed out for Pele. Replaying those exact files with a longer observer budget passed for both. Another identical pair still timed out at 60 seconds. Report those as [observer limits](docs/TRIDENT.md#structure-and-geometry).
+- **A new build with an old version number.** Trident’s model reader recognized only an earlier Siren archive. We checked the packaged module and compared model fields across all 33 families before adding a local review for the exact revision and archive digest. [Rescore a copy](evaluation/trident-archive.mjs) and require the control, peer outcomes, operations and scoring rules to stay unchanged.
+- **Same evidence, different checkout.** Moving Trident changed a missing adapter field into a renderer failure for both engines. The scorer used its current directory to interpret absolute stack frames from the original run. Record the original source root and [check that replay preserves the peer’s score](docs/TRIDENT.md#mermaid-fidelity).
+
+## 8. Hand off a port someone can update
+
+On an upstream release, keep the old pin and fixtures. Compare the old and new originals on the union of their inputs before changing the port. Then run the port against each original. This separates upstream changes from regressions and shows which workarounds can retire. Review added, deleted and reordered IDs. Reordering source documents can change generated edits even with the same seed. [Siren’s update procedure](docs/USAGE.md#track-pele)
+
+For a port you can hand to another team, leave the source and artifact hashes, the commands to reproduce the results, a minimal failing example for each open issue and a list of deliberate differences with their tests. Have an agent who did not implement the change reproduce one success and one failure from a clean checkout.
+
+For Siren, install the [prerequisites](docs/USAGE.md) and run locally from the repository root.
 
 ```sh
 npm ci --ignore-scripts
 npm run verify:fixes
-TZ=UTC node evaluation/feature-matrix.mjs
-node evaluation/readme.mjs
+node evaluation/compare-replays.mjs
+node evaluation/check-readme.mjs
 ```
 
-Inspect `dist/compatibility.json` and the per-case files under its run directory. The development check also reproduces the option report, including its known differences. Use `node evaluation/feature-matrix.mjs --strict` to reject any feature difference. Use `npm run verify` for strict identity. Compare [options](docs/verification.md) and real user workflows separately. Recheck the pictures with the target fonts. On an upstream update, [replay both pins](docs/USAGE.md#track-pele) and retire workarounds when their reproductions stop failing.
-
-Benchmark equivalent public calls with the same errors, input order, warm-up, output validation and timing boundary. Alternate engine order and isolate processes. Record cold startup, warm batches, compressed bytes, heap and process memory separately. Our [shared-process and isolated Node comparisons](docs/BENCHMARKS.md) reversed the apparent winner. Publish both results, the tested revision, the remaining gaps and the exact commands.
-
-### Controls worth keeping
-
-* **Test the host before blaming the port.** A bare JS sandbox omitted `URL`. Nimaki dropped links from six diagrams. Supplying the standard constructor made all six agree with Pele. Pin the clock, font backend, URL handling and text codecs alongside the binary. [Host setup](evaluation/ports/portable.mjs)
-* **Mutate the parsed object.** Unmodified swimlane models matched all 13 examples even though Siren silently discarded 51 node, edge, title and direction changes. Edit one field, require the reference to react, compare the drawing, then undo the edit. [Keep this test separate from the source corpus.](tests/models.mjs)
-* **Check the thing a reader sees.** Six renderers overprinted eight retry captions in [one diagram](docs/PORTS.md#visual-review). Count the rectangles, measure their intersections, verify each label's edge and check the arrowheads. A majority of ports can inherit the same defect.
-* **Count repeated inputs.** A 1,342-item benchmark contained 662 unique sources. Measure the original order, then a forced redraw and a pass over unique sources. Keep all three results. A faster editor preview says little about the first visit to an unfamiliar document.
-* **Make a large drawing cross the buffer boundary.** Double the number of labels and count font callbacks. A resize that invokes the renderer again can duplicate side effects even when both SVGs look perfect. Exercise nested callbacks and recovery after an error. [Example](tests/web.mjs)
-* **Measure rejected optimizations too.** A parsed graph transfer saved work on synthetic chains but lost time on first visits to real inputs. It introduced another wire format and an ID collision. We kept the original parser for difficult inputs. [Basalt and Ondine notes](docs/BASALT.md)
-* **Separate reuse from throughput.** If any engine caches validation, publish a second run bypassing it for both engines with the same non-default budget. Verify each output before the timer. Compare warm passes with a first traversal and report the transferred bytes, retained heap and process memory separately.
-* **Separate an unreviewed adapter from a failed test.** A schema reader tied to a specific package digest can reject a new build before looking at a single result. Keep that outcome. Compare model fields against the reference, verify the archive bytes and record any new binding by revision and digest. Rescore a copy of the same observations, then verify that no inputs, operations or scoring rules changed. [Siren’s archive check](evaluation/trident-archive.mjs)
+Inspect `dist/compatibility.json` and the per-case files in its run directory. The replay check compares observations with the pinned baseline. The README check uses the committed benchmark reports. For strict identity, run `npm run verify` and `TZ=UTC node evaluation/feature-matrix.mjs --strict` separately. Both currently flag [documented differences](docs/verification.md). Report those verdicts alongside the regression results.
