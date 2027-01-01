@@ -139,14 +139,20 @@ This imports Trident’s input extractor and checks each example against the two
 
 ## Track Pele
 
-1. Start by saving the current regression and compatibility reports. For a trial comparison, run `npm run upstream -- 1.12.0` or substitute a newer stable release number. This builds the candidate in a separate checkout and compares the union of the two documentation corpora. Run `npm run upstream -- latest` locally to check for a newer npm release and compare it if the version differs. Nothing runs on a schedule or on push.
-2. Review `dist/upstream.diff`, `dist/impact.json` and `dist/candidate.json`. They list changed files, likely Blood modules to inspect and per-example output hashes. The impact map is a starting point. Review shared code, changed tests and new syntax manually.
+1. From a clean Siren checkout run `npm ci --ignore-scripts`, then `npm run upstream -- 1.12.0` for a rollback rehearsal, or use a newer stable version. `npm run upstream -- latest` checks the npm release and compares it only when it differs from the pin. The command fetches both Git objects into a disposable checkout, builds the requested release and compiles a fresh Siren CLI. Choose trusted releases because the candidate build and renderer execute locally. Nothing runs on push.
+2. Read `dist/candidate.json`. Its `directory` contains the matching `upstream.diff` and `impact.json`. The map lists existing review files and marks unknown paths. Run `node tests/upstream.mjs` to check coverage after porting. The `upgrade` section compares Pele against Pele, including exports, package entry points, drawings, rejection details, limits and selected options. The `records` section compares native Siren against the candidate documentation. Review every changed test manually. Static extraction cannot reproduce every dynamic test or browser interaction. A successful comparison records differences without approving them.
 3. To adopt a release, update the tag and commit in `upstream.lock` and use `npm install --save-dev --save-exact --ignore-scripts pele@VERSION`. Regenerate with `npm run upstream`. Port behavior changes in small commits with properties and minimized regressions.
 4. Compare old and new documentation IDs, including order, in `tests/coverage.json`. Reconcile changed inputs explicitly. `node tools/report.mjs --promote` can promote newly exact cases after `node tests/corpus.mjs --report` passes. It cannot reconcile deleted or reordered cases.
 5. Retain old fixtures for replay. Review the [extractor](../tools/check-upstream-inputs.mjs), update the upstream JSONL and [corpus manifest](../tests/corpora/lock.json) together and cross-check the new extraction. Changes in document order can change both generated ranges. Diff both ordered inputs before updating the two digests in `tests/compatibility.mjs`.
 6. Run `npm run regression`. Compare the fresh traces to the stored reports and reproduce each issue against the new reference. Review the commit and hashes in `tests/issue-layouts.json` individually. Update the feature matrix, then run `npm run verify:fixes` and `npm run verify`. Publish both verdicts and the reviewed pin changes.
 
 For changes to stateful code, follow [the independent audit procedure](../AGENTS.md). The bounded models cover specific transitions and invariants. They cannot prove that all possible inputs are handled correctly.
+
+### Upgrade rehearsal
+
+We ran the comparison in both directions between [1.12.0](https://github.com/obsidianmd/pele/tree/8aff183be57021b533f319a29341a529be934b08) and [1.13.0](https://github.com/obsidianmd/pele/tree/3a2f075ee0c3d914f0fad3545fc0f193693975ac). To reproduce the forward direction, prepare a separate Siren checkout with the older Git commit and version in `upstream.lock`, install `pele@1.12.0` as the exact development dependency, then run `npm run upstream -- 1.13.0`. Leave the production pin and recorded inputs alone.
+
+Both directions found six changes across 522 documentation inputs, 13 across 2,178 additional distinct regression inputs and two across 23 option and diagnostic probes. Neither direction changed public export names or kinds. The regression set combines frozen inputs with static render calls and selected corpus sources from both releases, excluding documentation already compared. The clock was fixed at 1768478400000 milliseconds except for explicit clock probes.
 
 Ported code, diagram styling and text metrics retain the [Pele license and notices](../LICENSE.pele).
 

@@ -46,3 +46,25 @@ const blood=readdirSync('src',{recursive:true}).filter(f=>f.endsWith('.blood'));
 assert.deepEqual(blood.filter(f=>!mapped.has('src/'+f)),[],'Orphaned Blood modules');
 assert.deepEqual(owners.filter(r=>r.unmapped),[],'Unmapped Pele sources');
 console.log('Tracked',families.length,'diagram families,',sourceFiles.length,'upstream sources and',blood.length,'Blood files');
+
+// Force independent API, geometry, error detail and acceptance changes to
+// verify the discovery report cannot silently swallow them.
+const {surface,changes}=await import('../tools/release.mjs');
+class Rejection extends Error {code='syntax';line=2;column=1}
+const fake=next=>({PeleError:Rejection,render(source,options){
+  if(source==='error'||(next&&source==='accepted')) {
+    const e=new Rejection('invalid');
+    if(next)e.column++;
+    throw e;
+  }
+  return {width:next&&options.toggle?2:1,svg:'<svg/>'};
+}});
+const inputs=['same','error','accepted','option'].map(id=>({id,source:id,options:{toggle:id==='option'}}));
+const probe=changes(fake(false),fake(true),inputs,1);
+assert.equal(probe.total,4);
+assert.equal(probe.changed,3);
+assert.deepEqual(probe.fields,{column:1,acceptance:1,width:1});
+assert.deepEqual(changes(fake(false),fake(false),inputs,1).differences,[]);
+assert.deepEqual(surface({a:1,b:2},{b:true,c:3}).map(r=>r.name),['a','b','c']);
+const broken={PeleError:Rejection,render(){throw Object.assign(Error('failure'),{code:'EIO'})}};
+assert.throws(()=>changes(fake(false),broken,inputs,1),/failure/);
