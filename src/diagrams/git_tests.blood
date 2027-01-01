@@ -53,3 +53,11 @@ test "git quoted branch retains source indentation" (seed:u64,mut t:std.Tape) {
     let out=render_git(preprocess("gitGraph LR:\n commit\n branch \"Topic\n  $n\"\n commit"))
     assert out.contains("data-id=\"Topic\n  $n\"") && out.contains(">$n</tspan>")
 }
+
+test "git graph multiline labels reserve their measured height and keep the written id" (seed:u64,mut t:std.Tape) {
+    let k=t.pick(100)
+    let text="gitGraph\ncommit id: \"first\nsecond$k\""
+    let out=render_git(preprocess(text))
+    assert out.contains("data-id=\"first\nsecond$k\"")
+    assert out.contains(">first</tspan>") && out.contains(">second$k</tspan>")
+}

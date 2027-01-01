@@ -27,7 +27,7 @@ priv fn git_layout(mut d: GitDiagram) {
         let along: f64 = 0.0
         for tag in c.tags {
             if tag.is_empty() { continue }
-            let w = measure(tag, 12.0, false) + 17.0
+            let w = card_lines(tag.trim(),12.0,false,4000.0).width + 17.0
             side += if vertical { w + 4.0 } else { 21.0 }
             along = std.f64.max(along, if vertical { 18.0 } else { w })
         }
@@ -35,11 +35,12 @@ priv fn git_layout(mut d: GitDiagram) {
         let tag_side = if side > 0.0 { side + 13.0 } else { 7.0 }
         let label_side: f64 = 7.0
         if c.label {
-            let w = measure(c.id, 12.0, false)
-            if d.rotate { label_side += 3.0 + 0.7071067811865476 * (w + 18.0) }
+            let label=card_lines(c.id.trim(),12.0,false,4000.0)
+            let w=label.width
+            if d.rotate { label_side += 3.0 + 0.7071067811865476 * (w + label.h) }
             else {
-                label_side += 6.0 + (if vertical { w } else { 18.0 })
-                along = std.f64.max(along, if vertical { 18.0 } else { w })
+                label_side += 6.0 + (if vertical { w } else { label.h })
+                along = std.f64.max(along, if vertical { label.h } else { w })
             }
         }
         d.lanes[lane].lo = std.f64.max(d.lanes[lane].lo, if vertical { label_side } else { tag_side })
@@ -197,7 +198,7 @@ priv fn git_commit_svg(d: GitDiagram, c: GitCommit, mut bounds: GitBounds, mut o
     if !c.message.is_empty() { out.push("<title>${esc(c.message)}</title>") }
     out.push(git_symbol(c.mode, x, y, chart_series(c.lane)))
     if c.label {
-        let label = card_lines(c.id, 12.0, false, 4000.0)
+        let label = card_lines(c.id.trim(), 12.0, false, 4000.0)
         let w = label.width
         let h = label.h
         let cx = if d.vertical { x - 13.0 - w / 2.0 } else { x }
@@ -224,7 +225,7 @@ priv fn git_commit_svg(d: GitDiagram, c: GitCommit, mut bounds: GitBounds, mut o
     for i in 0..c.tags.len() {
         let k = if d.vertical { i } else { c.tags.len() - 1 - i }
         if c.tags[k].is_empty() { continue }
-        let tag = card_lines(c.tags[k], 12.0, false, 4000.0)
+        let tag = card_lines(c.tags[k].trim(), 12.0, false, 4000.0)
         let w = tag.width + 17.0
         let h = tag.h
         let left = if d.vertical { x + offset } else { x - w / 2.0 }

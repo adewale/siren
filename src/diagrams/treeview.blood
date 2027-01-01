@@ -71,8 +71,76 @@ priv fn tree_branch(line:str) -> u64 {
     start
 }
 
+// Only direct children of config.treeView affect layout. Indented fields
+// from another section or a similarly named theme object are independent.
+priv fn tree_config(front:str) -> str {
+    let result=""
+    let config=false
+    let section=0u64
+    let active=false
+    for row in front.lines() {
+        let s=row.trim()
+        if s.is_empty() { continue }
+        let at=row.find(s) ?? 0
+        if at==0 { config=s=="config:"; section=0; active=false; continue }
+        if !config { continue }
+        if section==0 || at<=section { section=at; active=s=="treeView:" }
+        if active { result.push("$row\n") }
+    }
+    move result
+}
+
+// After a quoted name or annotation the lexer can start another name
+// without an intervening newline. Preserve its own indentation.
+priv fn tree_entries(line:str,mut entries:Vec<str>) {
+    let start=0u64
+    let i=tree_branch(line)
+    if i==line.len() { i=0 }
+    else {
+        i+=3
+        while flow_at(line,i,"─") || flow_at(line,i,"━") { i+=3 }
+    }
+    while i<line.len() {
+        flow_spaces(line,mut i)
+        if i==line.len() { break }
+        if line.byte(i)==34 || line.byte(i)==39 {
+            let quote=line.byte(i)
+            i+=1
+            while i<line.len() && line.byte(i)!=quote { i+=1 }
+            if i<line.len() { i+=1 }
+        } else {
+            while i<line.len() {
+                if line.byte(i)==' ' || line.byte(i)=='\t' {
+                    let k=i
+                    flow_spaces(line,mut k)
+                    if flow_at(line,k,":::") || flow_at(line,k,"icon(") || flow_at(line,k,"##") { break }
+                    i=k
+                } else { i+=1 }
+            }
+        }
+        while i<line.len() {
+            let k=i
+            flow_spaces(line,mut k)
+            if k==i { break }
+            if flow_at(line,k,"##") { i=line.len(); break }
+            if flow_at(line,k,":::") {
+                k+=3
+                flow_spaces(line,mut k)
+                while k<line.len() && (entity_word(line.byte(k)) || line.byte(k)=='-') { k+=1 }
+                i=k
+            } else if flow_at(line,k,"icon(") {
+                i=line.find_from(")",k+5) ?? line.len()
+                if i<line.len() { i+=1 }
+            } else { break }
+        }
+        if i<=start { break }
+        entries.push(line[start..i].clone())
+        start=i
+    }
+}
+
 priv fn tree_parse(source: Source) -> Vec<TreeRow> {
-    let icons = tree_icons(source.front)
+    let icons = tree_icons(tree_config(source.front))
     let rows: Vec<TreeRow> = [TreeRow {}]
     let stack: Vec<u64> = [0u64]
     let lines = source.text.lines()
@@ -86,8 +154,16 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
             break
         }
     }
+    let entries=Vec.new<str>()
+    let indent_only=""
     for i in 1..lines.len() {
-        let line = lines[i].replace("\t","    ")
+        if !lines[i].is_empty() && lines[i].trim().is_empty() { indent_only=lines[i].clone(); continue }
+        let line = if !indent_only.is_empty() && lines[i].trim()==lines[i] { "$indent_only${lines[i]}" } else { lines[i].clone() }
+        indent_only=""
+        tree_entries(line,mut entries)
+    }
+    for raw in entries {
+        let line = raw.replace("\t","    ")
         let s = line.trim()
         if chart_keyword(s,"title") { continue }
         if s.is_empty() || s.replace("┃","").replace("│","").trim().is_empty() { continue }
@@ -153,7 +229,8 @@ pub fn render_treeview(source: Source) -> str {
     let px = 5u64
     let py = 2u64
     let thickness = 1u64
-    for line in source.front.lines() {
+    let config=tree_config(source.front)
+    for line in config.lines() {
         let s = line.trim()
         if s.starts_with("rowIndent:") { let n = std.num.parse_u64(s[10..].trim()) ?? 15; if n<=400 { indent=n } }
         if s.starts_with("paddingX:") { let n = std.num.parse_u64(s[9..].trim()) ?? 5; if n<=100 { px=n } }
@@ -214,4 +291,12 @@ pub fn render_treeview(source: Source) -> str {
     if !guides.is_empty() { content.push("<g class=\"pele-tree-guides\" fill=\"none\" stroke=\"var(--_b)\" stroke-width=\"$thickness\">$guides</g>") }
     content.push(body)
     svg("treeView",w,h,content)
+}
+
+test "tree names after a quoted name or annotation open a separate entry" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(999)
+    let named=render_treeview(preprocess("treeView-beta\n  \"first$n\"next$n"))
+    assert named.contains(">first$n</text>") && named.contains(">next$n</text>")
+    let mark=render_treeview(preprocess("treeView-beta\n  A :::highlight| B$n"))
+    assert mark.contains(">| B$n</text>")
 }

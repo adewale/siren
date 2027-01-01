@@ -185,7 +185,21 @@ priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
     let .Some(rows) = chart_rows(git_lines(source.text), header) else { return .None }
     let name = "main"
     let order = 0u64
+    // An invalid mapping discards the entire configuration in Pele.
+    let config=false
+    let mapping=false
+    let valid=true
     for raw in source.front.lines() {
+        let value=raw.trim()
+        if value.starts_with("%%{") { config=true; break }
+        if value.is_empty() || value.starts_with("#") { continue }
+        if value==raw { mapping=value=="config:"; continue }
+        if !mapping { continue }
+        if value=="gitGraph:" { config=true }
+        if !value.contains(":") && !value.starts_with("-") { valid=false }
+    }
+    for raw in source.front.lines() {
+        if !config || !valid { break }
         let s = raw.trim().replace("\"","").replace("'","").replace(",","")
         let colon = s.find(":") ?? s.len()
         if colon == s.len() { continue }
