@@ -4,7 +4,7 @@ namespace siren
 // spine from right to left, giving each side enough room for its causes.
 priv struct FishBounds { left: f64, right: f64, top: f64, bottom: f64 }
 
-priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, mut bounds: FishBounds) -> str {
+priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, mut bounds: FishBounds,small:f64) -> str {
     let end_x = x-group.rise/2.0
     let end_y = sign*group.rise
     let length = std.f64.sqrt(1.25)
@@ -36,14 +36,16 @@ priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, 
     body.push(block_marker(x,0.0,0.5/length,-sign/length))
     body.push(card_rect(end_x-group.w/2.0,center-group.h/2.0,group.w,group.h," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
     body.push(flow_label_svg(node.label,end_x,center," class=\"pele-label\""))
-    if !texts.is_empty() { body.push("<g class=\"pele-ishikawa-causes\" font-size=\"14\">$texts</g>") }
+    if !texts.is_empty() { body.push("<g class=\"pele-ishikawa-causes\" font-size=\"${num(small)}\">$texts</g>") }
     body.push("</g>")
     move body
 }
 
 pub fn render_ishikawa(source: Source) -> str {
-    let nodes = fish_parse(source.text)
-    let title = xy_rich(source.title,16.0,4000.0,1)
+    let size=source.font_size
+    let pad=source.padding
+    let nodes = fish_parse(source.text,size)
+    let title = xy_rich(source.title,size,4000.0,1)
     let title_h = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
     if nodes.is_empty() {
         let s=std.text.ascii_lower_str(source.text)
@@ -52,8 +54,8 @@ pub fn render_ishikawa(source: Source) -> str {
         for line in s[start..].lines() {
             if !line.trim().is_empty() && !line.trim().starts_with("%%") { return "" }
         }
-        let w=(title.width+16.0).ceil()
-        return svg("ishikawa",w.to_u64(),(title_h+16.0).ceil().to_u64(),gantt_title(title,w))
+        let w=(title.width+2.0*pad).ceil()
+        return svg_sized("ishikawa",w.to_u64(),(title_h+2.0*pad).ceil().to_u64(),gantt_title_at(title,w,pad),size)
     }
     let head = nodes[0].label.clone()
     let radius = std.f64.max(head.h+24.0,48.0)/2.0
@@ -73,16 +75,20 @@ pub fn render_ishikawa(source: Source) -> str {
             x -= std.f64.max(above,below)+26.0
         }
         let sign = if i%2 == 0 { -1.0 } else { 1.0 }
-        content.push(fish_draw(nodes,groups[i],x,sign,mut bounds))
+        content.push(fish_draw(nodes,groups[i],x,sign,mut bounds,(size*0.875).round()))
     }
     let tail = if groups.is_empty() { x } else { x-28.0 }
     bounds.left = std.f64.min(bounds.left,tail)
     let inner = std.f64.max(bounds.right-bounds.left,title.width)
-    let w = (inner+16.0).ceil()
-    let h = (bounds.bottom-bounds.top+title_h+16.0).ceil()
-    let ox = 8.0+(inner-(bounds.right-bounds.left))/2.0-bounds.left
-    let oy = 8.0+title_h-bounds.top
-    let body = gantt_title(title,w)
+    let w = (inner+2.0*pad).ceil()
+    if source.auto_direction && source.max_width>0.0 && w>source.max_width {
+        let down=fish_down(nodes,source)
+        if flow_width(down)<w { return move down }
+    }
+    let h = (bounds.bottom-bounds.top+title_h+2.0*pad).ceil()
+    let ox = pad+(inner-(bounds.right-bounds.left))/2.0-bounds.left
+    let oy = pad+title_h-bounds.top
+    let body = gantt_title_at(title,w,pad)
     body.push("<g transform=\"translate(${num(ox)},${num(oy)})\">")
     body.push("<path class=\"pele-ishikawa-spine\" d=\"M${num(tail)},0H-7\" fill=\"none\" stroke=\"var(--_l)\"/>")
     body.push(block_marker(0.0,0.0,1.0,0.0))
@@ -93,7 +99,7 @@ pub fn render_ishikawa(source: Source) -> str {
     let heading=flow_label_svg(head,12.0+head.width/2.0,0.0," class=\"pele-label\"")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_hw)\""))
     body.push("</g></g>")
-    svg("ishikawa",w.to_u64(),h.to_u64(),body)
+    svg_sized("ishikawa",w.to_u64(),h.to_u64(),body,size)
 }
 
 test "fishbone keeps each numbered cause" (seed: u64, mut t: std.Tape) {
@@ -111,7 +117,7 @@ test "fishbone assigns a distinct row to each cause and twig" (seed: u64, mut t:
         for k in 0..t.pick(8) { text.push(" ") }
         text.push("Cause $i")
     }
-    let nodes = fish_parse(text)
+    let nodes = fish_parse(text,16.0)
     let group = fish_arrange(mut nodes,1,t.pick(2) == 1,38.0)
     assert group.bones.len() == n
     for i in 2..nodes.len() {
@@ -138,4 +144,17 @@ test "fishbone wraps explicit breaks in the effect and causes" (seed:u64,mut t:s
     let svg=render_ishikawa(preprocess(text))
     assert svg.contains(">Unclear</tspan>") && svg.contains(">photo &amp; $count</tspan>")
     assert svg.contains(">Dust</tspan>") && svg.contains(">on lens</tspan>")
+}
+
+test "narrow fishbone keeps all input causes connected" (seed:u64,mut t:std.Tape) {
+    let s=preprocess("ishikawa-beta\nEffect\nProcess\n  Delay\n  Rate\nStaff\n  Skill")
+    s.max_width=90.0+t.pick(81).to_f64()
+    s.padding=t.pick(15).to_f64()
+    s.font_size=11.0+t.pick(11).to_f64()
+    let down=render_ishikawa(s)
+    s.auto_direction=false
+    let wide=render_ishikawa(s)
+    assert flow_width(down)<flow_width(wide)
+    assert down.split("pele-node pele-ishikawa-").len()==7
+    assert down.split("pele-edge").len()==6
 }

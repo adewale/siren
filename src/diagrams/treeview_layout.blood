@@ -1,0 +1,108 @@
+namespace siren
+
+// Pele treeview/render.ts and common/literal.ts. Keep subtree guide
+// coordinates independent of the source-order indentation stack.
+priv struct TreeMetrics { px:f64, py:f64, indent:f64, thickness:u64, mono:bool }
+priv struct TreeLine {
+    x:f64, label_x:f64, y:f64, cy:f64, h:f64, name:CardLabel, note:CardLabel
+}
+
+priv fn tree_left(label:CardLabel,x:f64,top:f64,attrs:str) -> str {
+    let out=""
+    let pitch=(label.size*1.5).round()
+    for i in 0..label.lines.len() {
+        let cy=top+(i.to_f64()+0.5)*pitch
+        if !label.lines[i].is_empty() {
+            out.push("<text$attrs x=\"${num(x)}\" y=\"${num(cy+label.size*0.35)}\" text-anchor=\"start\" xml:space=\"preserve\">${esc(label.lines[i])}</text>")
+        }
+    }
+    move out
+}
+
+priv fn tree_draw(source:Source,rows:Vec<TreeRow>,m:TreeMetrics,heading:str,tight:bool) -> str {
+    let size=source.font_size
+    let pad=source.padding
+    let space=source.max_width-2.0*pad
+    let room=if tight { std.f64.max(80.0,space) } else { 4000.0 }
+    let title=flow_layout_label(flow_label(heading),size,room,1)
+    let top=pad+if title.h>0.0 { title.h+12.0 } else { 0.0 }
+    let step=m.px+m.indent
+    if tight {
+        let depth=1u64
+        for r in rows { depth=std.num.max(depth,r.depth) }
+        step=std.f64.min(step,std.f64.max(2.0,(source.max_width-120.0)/depth.to_f64()))
+    }
+    let pitch=(size*1.5).round()+2.0*m.py
+    let inset=pad
+    let right=0.0
+    let height=0.0
+    let lines=Vec.new<TreeLine>()
+    for i in 1..rows.len() {
+        let r=rows[i]
+        if r.highlight { inset=pad+4.0 }
+        let x=r.depth.to_f64()*step
+        let label_x=x+if rows[r.parent].slot { size+6.0 } else { 0.0 }
+        let style:u32=if r.directory { 1 } else { 0 }
+        if m.mono { style=style | 4 }
+        let available=std.f64.max(40.0,space-8.0-label_x)
+        let name=chart_literal(r.name,size,available,style,tight)
+        let note=chart_literal(r.note,size,available,2,tight)
+        right=std.f64.max(right,label_x+name.width)
+        let h=if tight { std.f64.max(pitch,name.h+note.h+2.0*m.py) } else { pitch }
+        let cy=height+if tight { m.py+std.f64.max(size,name.h)/2.0 } else { h/2.0 }
+        lines.push(TreeLine {x,label_x,y:height,cy,h,name,note})
+        height+=h
+    }
+    let width=std.f64.max(right,title.width)
+    for l in lines {
+        if l.note.width>0.0 { width=std.f64.max(width,(if tight { l.label_x } else { right+16.0 })+l.note.width) }
+    }
+    let w=(width+2.0*inset).ceil()
+    let h=(top+height+pad).ceil()
+    let guides=""
+    let body=""
+    let family=if m.mono { " font-family=\"var(--_fm)\"" } else { "" }
+    for i in 1..rows.len() {
+        let r=rows[i]
+        let l=lines[i-1]
+        let x=inset+l.x
+        let y=top+l.y
+        let cy=top+l.cy
+        if !r.children.is_empty() {
+            let gx=x+7.0
+            let tick=std.f64.max(gx,x+step-m.px)
+            let last=top+lines[r.children[r.children.len()-1]-1].cy
+            let radius=std.f64.min(4.0,tick-gx)
+            guides.push("<path d=\"M${num(gx)},${num(y+l.h-2.0)}V${num(last-radius)}")
+            if radius>0.0 {
+                guides.push("Q${num(gx)},${num(last)} ${num(gx+radius)},${num(last)}H${num(tick)}")
+                for j in 0..r.children.len()-1 { guides.push("M${num(gx)},${num(top+lines[r.children[j]-1].cy)}H${num(tick)}") }
+            }
+            guides.push("\"/>")
+        }
+        let class_name=if r.directory { "dir" } else { "file" }
+        let highlight=if r.classes.is_empty() { "" } else { " ${r.classes}" }
+        body.push("<g class=\"pele-node pele-tree-${class_name}${highlight}\" data-id=\"${esc(r.name)}\">")
+        if r.highlight {
+            body.push("<rect class=\"pele-tree-highlight\" x=\"${num(x-4.0)}\" y=\"${num(y+1.0)}\" width=\"${num(w+8.0-inset-x)}\" height=\"${num(l.h-2.0)}\" fill=\"var(--_c)\" fill-opacity=\"0.14\" style=\"rx:var(--_r)\"/>")
+        }
+        if !r.icon.is_empty() { body.push(tree_glyph(r,x,cy-size/2.0,size)) }
+        let label_x=inset+l.label_x
+        let weight=if r.directory { " font-weight=\"var(--_hw)\"" } else { "" }
+        if tight {
+            body.push(tree_left(l.name,label_x,y+m.py," class=\"pele-label\"$weight$family"))
+            body.push(tree_left(l.note,label_x,y+m.py+l.name.h," class=\"pele-tree-description\" font-style=\"italic\" fill=\"var(--_m)\""))
+        } else {
+            let baseline=num(cy+size*0.35)
+            if !r.name.is_empty() { body.push("<text class=\"pele-label\" x=\"${num(label_x)}\" y=\"$baseline\"${weight}${family} xml:space=\"preserve\">${esc(r.name)}</text>") }
+            if !r.note.is_empty() {
+                body.push("<text class=\"pele-tree-description\" x=\"${num(inset+right+16.0)}\" y=\"$baseline\" font-style=\"italic\" fill=\"var(--_m)\" xml:space=\"preserve\">${esc(r.note)}</text>")
+            }
+        }
+        body.push("</g>")
+    }
+    let content=gantt_title_at(title,w,pad)
+    if !guides.is_empty() { content.push("<g class=\"pele-tree-guides\" fill=\"none\" stroke=\"var(--_b)\" stroke-width=\"${m.thickness}\">$guides</g>") }
+    content.push(body)
+    svg_sized("treeView",w.to_u64(),h.to_u64(),content,size)
+}

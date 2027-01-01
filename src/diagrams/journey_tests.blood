@@ -52,3 +52,17 @@ test "journey empty score tokens and infinite scores use the clamped face" (seed
         assert render_journey(preprocess("${prefix}-Infinity$tail"))==render_journey(preprocess("${prefix}1$tail"))
     }
 }
+
+test "journey narrow cards retain people and scores" (seed:u64,mut t:std.Tape) {
+    let s=preprocess("journey\nsection Start\nA: 3: Reader\nB: 5: Author")
+    s.font_size=11.0+t.pick(10).to_f64()
+    s.padding=t.pick(21).to_f64()
+    s.max_width=85.0+t.pick(140).to_f64()
+    let down=render_journey(s)
+    s.auto_direction=false
+    let wide=render_journey(s)
+    assert flow_width(down)<flow_width(wide)
+    assert down.split("pele-journey-score").len()==3
+    assert down.contains("Reader") && down.contains("Author")
+    assert wide.contains("pele-grid")
+}

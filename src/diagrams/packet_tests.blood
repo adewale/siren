@@ -59,3 +59,20 @@ test "packet decodes a field before fitting width" (seed:u64,mut t:std.Tape) {
     let header="packet\n+$bits: "
     assert render_packet(preprocess("$header'X #amp; Y'")) == render_packet(preprocess("$header'X & Y'"))
 }
+
+test "packet folds into bytes without skipping continuous bits" (seed:u64,mut t:std.Tape) {
+    let n=9+t.pick(50)
+    let s=preprocess("packet\n+$n: 'Header'")
+    s.max_width=100.0+t.pick(40).to_f64()
+    s.font_size=10.0+t.pick(14).to_f64()
+    s.padding=t.pick(17).to_f64()
+    let out=render_packet(s)
+    assert flow_width(out)==139.0+2.0*s.padding
+    let start=0u64
+    while start<n {
+        let last=std.num.min(start+7,n-1)
+        assert out.contains("data-id=\"$start-$last\"")
+        start=last+1
+    }
+    assert out.contains("font-size=\"${num((s.font_size*0.875).round())}\"")
+}

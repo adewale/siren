@@ -101,3 +101,26 @@ test "tree annotations stay inactive in quoted names and incomplete quotes fail"
     assert rows.len()==2 && rows[1].name==name && rows[1].note=="note"
     assert tree_parse(preprocess("treeView-beta\nA :::cls\"$name\nB")).is_empty()
 }
+
+test "tree filenames wrap on complete code points without losing characters" (seed:u64,mut t:std.Tape) {
+    let size=(10+t.pick(18)).to_f64()
+    let name="Alpha庭🦕.yml"
+    let result=chart_literal(name,size,40.0,1,true)
+    assert result.lines.len()>1
+    let restored=""
+    for line in result.lines { restored.push(line) }
+    assert restored==name && result.h==result.lines.len().to_f64()*(size*1.5).round()
+}
+
+test "tree guides and icons adapt to a narrow viewport and restore" (seed:u64,mut t:std.Tape) {
+    let doc=preprocess("treeView-beta\n  directory/\n    long_filename_123456.txt\n    other.txt")
+    doc.font_size=(12+t.pick(12)).to_f64()
+    doc.padding=t.pick(14).to_f64()
+    let wide=render_treeview(doc)
+    doc.max_width=100.0
+    let tight=render_treeview(doc)
+    assert !tight.is_empty() && flow_width(tight)<flow_width(wide)
+    assert tight.contains("pele-tree-guides") && tight.contains("text-anchor=\"start\"")
+    doc.max_width=0.0
+    assert render_treeview(doc)==wide
+}

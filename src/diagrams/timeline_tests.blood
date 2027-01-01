@@ -84,3 +84,16 @@ test "timeline colon eats exactly one separator before its event" (seed:u64,mut 
     let titled=render_timeline(preprocess("timeline\ntitle History:\nA : $text"))
     assert titled.contains("History:") && titled.contains("data-id=\"A\"")
 }
+
+test "timeline remeasures both columns when turning" (seed:u64,mut t:std.Tape) {
+    let s=preprocess("timeline\nMonday : A\nTuesday : B\nWednesday : C")
+    s.max_width=100.0+t.pick(300).to_f64()
+    s.padding=t.pick(31).to_f64()
+    s.font_size=10.0+t.pick(14).to_f64()
+    let down=render_timeline(s)
+    s.auto_direction=false
+    let wide=render_timeline(s)
+    assert flow_width(down)<flow_width(wide)
+    assert down.split("pele-node pele-event").len()==4
+    assert down.contains("font-size=\"${num((s.font_size*0.875).round())}\"")
+}

@@ -80,17 +80,19 @@ priv fn timeline_label(raw:str,size:f64,bold:bool,room:f64,fit:bool) -> CardLabe
     move label
 }
 
-priv fn timeline_measure(mut d:Timeline) -> f64 {
-    let widest=152.0
+priv fn timeline_measure(mut d:Timeline,size:f64,period:f64,constrained:bool) -> f64 {
+    let widest=period
+    let small=(size*0.875).round()
+    d.chip_h=(size*1.5).round()+16.0
     for p in d.periods {
-        widest=std.f64.max(widest,timeline_label(p.text,16.0,false,152.0,false).width)
+        widest=std.f64.max(widest,timeline_label(p.text,size,false,period,false).width)
         if !d.down {
-            for e in p.events { widest=std.f64.max(widest,timeline_label(e,14.0,false,152.0,false).width) }
+            for e in p.events { widest=std.f64.max(widest,timeline_label(e,small,false,period,false).width) }
         }
     }
-    let room=std.f64.min(216.0,widest.ceil())
+    let room=if constrained { period } else { std.f64.min(216.0,widest.ceil()) }
     for p in mut d.periods {
-        p.label=timeline_label(p.text,16.0,false,room,true)
+        p.label=timeline_label(p.text,size,false,room,true)
         d.chip_h=std.f64.max(d.chip_h,p.label.h+16.0)
     }
     room+24.0

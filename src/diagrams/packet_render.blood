@@ -4,31 +4,20 @@ namespace siren
 // then shorten at Unicode scalar boundaries and reserve the ellipsis.
 priv struct PacketLabel { text: str = "", size: f64 = 14.0 }
 
-priv fn packet_fit(text: str, room: f64) -> PacketLabel {
-    if text.is_empty() || room <= 0.0 { return PacketLabel {} }
-    let size: f64 = 14.0
-    while size >= 8.0 {
-        if measure(text, size, false) <= room { return PacketLabel { text: text.clone(), size } }
-        size -= 1.0
-    }
-    let width = measure("…", 1000.0, false)
-    let prefix = ""
-    for ch in text.chars() {
-        let c = ""
-        std.text.push_char(mut c, ch)
-        width += measure(c, 1000.0, false)
-        if width * 8.0 / 1000.0 > room { break }
-        prefix.push(c)
-    }
-    if prefix.is_empty() { return PacketLabel {} }
-    PacketLabel { text: "${prefix.trim()}…", size: 8.0 }
+priv fn packet_fit(text:str,room:f64,size:f64,least:f64) -> PacketLabel {
+    if text.is_empty() { return PacketLabel {} }
+    let (label,fitted)=tm_fit(text,room,size,least,0)
+    PacketLabel { text:move label,size:fitted }
 }
 
-priv fn packet_box(mut out: str, start: u64, end: u64, x: f64, y: f64, w: f64, h: f64, label: PacketLabel) {
+priv fn packet_box(mut out: str, start: u64, end: u64, x: f64, y: f64, w: f64, h: f64, label: PacketLabel,size:f64,down:bool) {
     out.push("<g class=\"pele-node\" data-id=\"$start-$end\">")
     out.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(w)}\" height=\"${num(h)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
-    if !label.text.is_empty() && label.size <= h {
-        let extra = if label.size == 14.0 { "" } else { " font-size=\"${num(label.size)}\"" }
+    if down {
+        let literal=chart_literal(label.text,size,std.f64.max(1.0,w-6.0),0,true)
+        out.push(card_text(literal,x+w/2.0,y+h/2.0,""))
+    } else if !label.text.is_empty() && label.size <= h {
+        let extra = if label.size == size { "" } else { " font-size=\"${num(label.size)}\"" }
         let tx = num(x + w / 2.0)
         let ty = num(y + h / 2.0 + label.size * 0.35)
         out.push("<text x=\"$tx\" y=\"$ty\"$extra>${esc(label.text)}</text>")
@@ -55,48 +44,107 @@ pub fn render_packet(source: Source) -> str {
     let opts = packet_options(source.front)
     let .Some(fields) = packet_fields(rows.fields, opts.bits) else { return "" }
     let title = if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() }
-    let heading=flow_typed_label(state_label_value(title),16.0,4000.0,1,"plain")
-    let title_width=heading.width
-    let width = if fields.is_empty() { 0.0 } else { opts.bits.to_f64() * opts.width - opts.pad_x }
-    let left = 8.0 + std.f64.max(0.0, (title_width - width) / 2.0)
-    let numbers: f64 = if opts.numbers { 14.0 } else { 0.0 }
-    let stride = numbers + opts.height + opts.pad_y
-    let count = 0u64
-    let boxes = ""
-    let bits = ""
-    for field in fields {
-        let start = field.start
-        let full = PacketLabel {}
-        let cached = false
-        while start <= field.end {
-            count = start / opts.bits + 1
-            let end = std.num.min(count * opts.bits - 1, field.end)
-            let n = end - start + 1
-            let offset = start % opts.bits
-            let column = if opts.reverse { opts.bits - offset - n } else { offset }
-            let x = left + column.to_f64() * opts.width
-            let y = 8.0 + (count - 1).to_f64() * stride + numbers
-            let w = n.to_f64() * opts.width - opts.pad_x
-            if n == opts.bits {
-                if !cached { full = packet_fit(field.label, w - 6.0); cached = true }
-                packet_box(mut boxes, start, end, x, y, w, opts.height, full)
-            } else {
-                packet_box(mut boxes, start, end, x, y, w, opts.height, packet_fit(field.label, w - 6.0))
-            }
-            if opts.numbers { packet_bits(mut bits, start, end, x, y, w, opts.reverse) }
-            if boxes.len() + bits.len() > 12000000 { return "" }
-            start = end + 1
+    let size=source.font_size
+    let pad=source.padding
+    let preferred=(size*0.875).round()
+    let bit=(size*0.625).round()
+    let heading=flow_typed_label(state_label_value(title),size,4000.0,1,"plain")
+    let natural=if fields.is_empty() { 0.0 } else { opts.bits.to_f64()*opts.width-opts.pad_x }
+    let full=(std.f64.max(natural,heading.width)+2.0*pad).ceil()
+    let down=false
+    if source.auto_direction && source.max_width>0.0 && full>source.max_width {
+        // Preserve the parsed field spans and split them only at their
+        // final row boundaries. A short row has at least one byte.
+        let room=source.max_width-2.0*pad
+        let count=(room/std.f64.min(18.0,opts.width)).floor()
+        let bits=8u64
+        while bits<opts.bits && (bits*2).to_f64()<=count { bits*=2 }
+        bits=std.num.min(bits,opts.bits)
+        if !fields.is_empty() && fields[fields.len()-1].end>=bits*10000 { bits=opts.bits }
+        let bw=std.f64.min(opts.width,std.f64.max(18.0,room/bits.to_f64()))
+        let gap=std.f64.min(opts.pad_x,bw-1.0)
+        let narrow=flow_typed_label(state_label_value(title),size,std.f64.max(80.0,room),1,"plain")
+        let span=if fields.is_empty() { 0.0 } else { bw*bits.to_f64()-gap }
+        if (std.f64.max(narrow.width,span)+2.0*pad).ceil()<full {
+            opts.bits=bits
+            opts.width=bw
+            opts.pad_x=gap
+            heading=move narrow
+            down=true
         }
     }
-    let h = if count == 0 { 0.0 } else { stride * count.to_f64() - opts.pad_y }
-    if heading.h>0.0 { h += heading.h + if count == 0 { 0.0 } else { 12.0 } }
-    let total_w = std.f64.ceil(std.f64.max(width, title_width) + 16.0).to_u64()
-    let total_h = std.f64.ceil(h + 16.0).to_u64()
-    let body = chart_accessible(rows.acc_title, rows.description)
-    if !boxes.is_empty() { body.push("<g class=\"pele-packet-fields\" font-size=\"14\" text-anchor=\"middle\">$boxes</g>") }
-    if !bits.is_empty() { body.push("<g class=\"pele-packet-bits\" font-size=\"10\" fill=\"var(--_m)\">$bits</g>") }
-    let ty=total_h.to_f64()-8.0-heading.h/2.0
+    let width=if fields.is_empty() { 0.0 } else { opts.bits.to_f64()*opts.width-opts.pad_x }
+    let left=pad+std.f64.max(0.0,(heading.width-width)/2.0)
+    let numbers=if opts.numbers { bit+4.0 } else { 0.0 }
+    let rows_n=if fields.is_empty() { 0u64 } else { fields[fields.len()-1].end/opts.bits+1 }
+    let heights=Vec.filled<f64>(rows_n,opts.height)
+    if down {
+        for field in fields {
+            let start=field.start
+            let full_h:f64=0.0
+            while start<=field.end {
+                let index=start/opts.bits
+                let end=std.num.min((index+1)*opts.bits-1,field.end)
+                let n=end-start+1
+                let h=full_h
+                if n!=opts.bits || full_h==0.0 {
+                    let room=std.f64.max(1.0,n.to_f64()*opts.width-opts.pad_x-6.0)
+                    h=chart_literal(field.label,preferred,room,0,true).h+10.0
+                    if n==opts.bits { full_h=h }
+                }
+                heights[index]=std.f64.max(heights[index],h)
+                start=end+1
+            }
+        }
+    }
+    let h=0.0
+    let tops=Vec.new<f64>()
+    for height in heights {
+        tops.push(pad+h+numbers)
+        h+=numbers+height+opts.pad_y
+    }
+    if rows_n>0 { h-=opts.pad_y }
+    let boxes=""
+    let bits=""
+    for field in fields {
+        let start=field.start
+        let full=PacketLabel {}
+        let cached=false
+        while start<=field.end {
+            let row=start/opts.bits
+            let end=std.num.min((row+1)*opts.bits-1,field.end)
+            let n=end-start+1
+            let offset=start%opts.bits
+            let column=if opts.reverse { opts.bits-offset-n } else { offset }
+            let x=left+column.to_f64()*opts.width
+            let y=tops[row]
+            let w=n.to_f64()*opts.width-opts.pad_x
+            if down {
+                if field.label.len()>12000000-boxes.len() { return "" }
+                packet_box(mut boxes,start,end,x,y,w,heights[row],PacketLabel {text:field.label.clone()},preferred,true)
+            } else {
+                let least=(size*0.5).round()
+                if n==opts.bits {
+                    if !cached { full=packet_fit(field.label,w-6.0,preferred,least); cached=true }
+                    packet_box(mut boxes,start,end,x,y,w,heights[row],full,preferred,false)
+                } else {
+                    let label=packet_fit(field.label,w-6.0,preferred,least)
+                    packet_box(mut boxes,start,end,x,y,w,heights[row],label,preferred,false)
+                }
+            }
+            if opts.numbers { packet_bits(mut bits,start,end,x,y,w,opts.reverse) }
+            if boxes.len()+bits.len()>12000000 { return "" }
+            start=end+1
+        }
+    }
+    if heading.h>0.0 { h+=heading.h+if rows_n==0 { 0.0 } else { 12.0 } }
+    let total_w=(std.f64.max(width,heading.width)+2.0*pad).ceil().to_u64()
+    let total_h=(h+2.0*pad).ceil().to_u64()
+    let body=chart_accessible(rows.acc_title,rows.description)
+    if !boxes.is_empty() { body.push("<g class=\"pele-packet-fields\" font-size=\"${num(preferred)}\" text-anchor=\"middle\">$boxes</g>") }
+    if !bits.is_empty() { body.push("<g class=\"pele-packet-bits\" font-size=\"${num(bit)}\" fill=\"var(--_m)\">$bits</g>") }
+    let ty=total_h.to_f64()-pad-heading.h/2.0
     let title_svg=flow_label_svg(heading,total_w.to_f64()/2.0,ty," class=\"pele-title\"")
     body.push(title_svg.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
-    svg("packet", total_w, total_h, body)
+    svg_sized("packet",total_w,total_h,body,size)
 }
