@@ -518,7 +518,9 @@ priv fn flow_settle_boundary(mut p:FlowPlane,mut xs:Vec<f64>,targets:Vec<u64>) {
 }
 
 priv fn flow_boundary_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,mut titles:str) -> str {
-    flow_sized_cluster(group,box,crossings,16.0,14.0,mut titles)
+    let xs=crossings.clone()
+    xs.sort()
+    flow_sized_cluster(group,box,xs,16.0,14.0,mut titles)
 }
 
 priv fn flow_sized_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,size:f64,inset:f64,mut titles:str) -> str {
@@ -531,10 +533,7 @@ priv fn flow_sized_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,size:f
     let x=left+inset+half
     let gap= -1.0
     for candidate in [left+inset+half,box.x,left+box.width-inset-half] {
-        let room=1000000.0
-        for cross in crossings {
-            if cross>left && cross<left+box.width { room=std.f64.min(room,(cross-candidate).abs()-half) }
-        }
+        let room=flow_title_gap(crossings,left,left+box.width,candidate,half)
         if room>=6.0 || room>gap+0.5 { x=candidate; gap=room }
         if room>=6.0 { break }
     }
