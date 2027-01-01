@@ -1,0 +1,154 @@
+namespace siren
+
+// Trim each edge at the shape perimeter. A label should avoid a quadrant
+// already occupied by a diagonal link at either end.
+priv fn ward_reach(p: WardPoint, ux: f64, uy: f64) -> f64 {
+    if p.kind == "anchor" {
+        let x = ux/(measure(p.name,13.0,true)/2.0+5.0)
+        let y = uy/10.4
+        return 1.0/(x*x+y*y).sqrt()
+    }
+    if p.kind == "pipeline-parent" { return 10.0/std.f64.sqrt(2.0) }
+    if p.strategy.is_empty() { 6.0 } else { 12.0 }
+}
+
+priv fn ward_occupied(dx: f64,dy: f64) -> u64 {
+    if dx.abs() < 0.25 || dy.abs() < 0.25 { return 0 }
+    if dx > 0.0 { if dy < 0.0 { 1 } else { 2 } }
+    else if dy < 0.0 { 4 } else { 8 }
+}
+
+priv fn ward_link(mut m: WardMap,mut b: WardBounds,line: str) -> Option<str> {
+    let semicolon = line.find(";") ?? line.len()
+    let caption = if semicolon < line.len() { line[semicolon+1..].trim().clone() } else { "" }
+    let edge = line[..semicolon].trim()
+    let start = edge.len()
+    let quote = false
+    for i in 0..edge.len() {
+        let c = edge.byte(i)
+        if c == '"' { quote = !quote }
+        if quote { continue }
+        if c == '+' || c == '>' || (c == '-' && i+1 < edge.len() && (edge.byte(i+1) == '>' || edge.byte(i+1) == '-' || edge.byte(i+1) == '.')) {
+            start = i
+            break
+        }
+    }
+    if start == edge.len() || start == 0 { return .None }
+    let end = start
+    while end < edge.len() {
+        let c = edge.byte(end)
+        if c == '\'' { quote = !quote }
+        if !quote && c != '+' && c != '-' && c != '.' && c != '>' && c != '<' && c != '\'' { break }
+        end += 1
+    }
+    if end == edge.len() || quote { return .None }
+    let arrow = edge[start..end].clone()
+    let target = edge[end..].trim().clone()
+    for port in ["+<>","+<","+>"] {
+        if target.ends_with(port) {
+            if !arrow.starts_with("+") { arrow.push(port) }
+            target = target[..target.len()-port.len()].trim().clone()
+            break
+        }
+    }
+    let .Some(a) = m.ids.lookup(unquote(edge[..start].trim())) else { return .Some("") }
+    let .Some(z) = m.ids.lookup(unquote(target)) else { return .Some("") }
+    let p = m.nodes[a].clone()
+    let q = m.nodes[z].clone()
+    if a == z || p.pipeline == q.id { return .Some("") }
+    let dx = q.x-p.x
+    let dy = q.y-p.y
+    let length = (dx*dx+dy*dy).sqrt()
+    if length < 0.01 { return .Some("") }
+    let ux = dx/length
+    let uy = dy/length
+    let r1 = ward_reach(p,ux,uy)
+    let r2 = ward_reach(q,ux,uy)
+    if r1+r2 >= length { return .Some("") }
+    m.nodes[a].busy = p.busy | ward_occupied(ux,uy)
+    m.nodes[z].busy = q.busy | ward_occupied(-ux,-uy)
+    let x1 = p.x+ux*r1
+    let y1 = p.y+uy*r1
+    let x2 = q.x-ux*r2
+    let y2 = q.y-uy*r2
+    let heads = ""
+    let flow = arrow.contains("+")
+    if flow && arrow.ends_with(">") {
+        heads.push(block_marker(x2,y2,ux,uy))
+        x2 -= ux*7.0
+        y2 -= uy*7.0
+    }
+    if flow && (arrow.ends_with("<") || arrow.ends_with("<>")) {
+        heads.push(block_marker(x1,y1,-ux,-uy))
+        x1 += ux*7.0
+        y1 += uy*7.0
+    }
+    if arrow.starts_with("+'") {
+        let mark = arrow.find_from("'",2) ?? arrow.len()
+        if mark == arrow.len() { return .None }
+        caption = arrow[2..mark].clone()
+    }
+    if !caption.is_empty() {
+        let label = card_lines(caption,12.0,false,200.0)
+        let px = if ux >= 0.0 { uy } else { -uy }
+        let py = -ux.abs()
+        let away = 5.0+px.abs()*label.width/2.0+py.abs()*label.h/2.0
+        heads.push(ward_center(mut b,label,(p.x+q.x)/2.0+px*away,(p.y+q.y)/2.0+py*away," class=\"pele-edge-label\" font-size=\"12\" fill=\"var(--_m)\""))
+    }
+    let dashed = arrow.contains("-.->")
+    let cls = if dashed { " pele-wardley-dashed" } else { "" }
+    let attr = if dashed { " stroke-dasharray=\"6 6\"" } else { "" }
+    let d = "M${num(x1)},${num(y1)}L${num(x2)},${num(y2)}"
+    .Some("<g class=\"pele-edge$cls\" data-id=\"${esc(p.id)}-${esc(q.id)}\"><path d=\"$d\" stroke=\"var(--_l)\"$attr/>$heads</g>")
+}
+
+priv fn ward_links(mut m: WardMap,mut b: WardBounds) -> Option<str> {
+    let links = ""
+    let order = Vec.new<u64>()
+    let trends = Map.new<u64,f64>()
+    let edges = m.edges.clone()
+    for line in edges {
+        if !line.starts_with("evolve ") {
+            let .Some(edge) = ward_link(mut m,mut b,line) else { return .None }
+            links.push(edge)
+            continue
+        }
+        let cut = line.len()
+        while cut > 0 && line.byte(cut-1) != ' ' { cut -= 1 }
+        if cut <= 7 { return .None }
+        let .Some(i) = m.ids.lookup(unquote(line[7..cut].trim())) else { continue }
+        let x = ward_percent(line[cut..])
+        if x < 0.0 { return .None }
+        if !trends.contains(i) { order.push(i) }
+        trends.insert(i,x*m.w)
+    }
+    let out = ""
+    if !links.is_empty() { out.push("<g class=\"pele-edges\" fill=\"none\">$links</g>") }
+    if order.is_empty() { return .Some(move out) }
+    out.push("<g class=\"pele-wardley-trends\" fill=\"none\">")
+    for i in order {
+        let p = m.nodes[i]
+        let x = trends.get(i) ?? 0.0
+        let y = p.y+if p.kind == "pipeline-parent" { 12.0+10.0/6.0 } else { 0.0 }
+        let dx = x-p.x
+        let dy = y-p.y
+        let length = (dx*dx+dy*dy).sqrt()
+        out.push("<g class=\"pele-wardley-trend\" data-id=\"${esc(p.id)}\">")
+        if length > 0.0 {
+            let ux = dx/length
+            let uy = dy/length
+            let reach = ward_reach(p,ux,uy)
+            if length > reach+10.0 {
+                let ex = x-ux*8.0
+                let ey = y-uy*8.0
+                let d = "M${num(p.x+ux*reach)},${num(p.y+uy*reach)}L${num(ex-ux*7.0)},${num(ey-uy*7.0)}"
+                out.push("<path d=\"$d\" stroke=\"var(--_c)\" stroke-dasharray=\"4 4\"/>")
+                out.push(block_marker(ex,ey,ux,uy).replace("var(--_l)","var(--_c)"))
+            }
+        }
+        ward_grow(mut b,x-6.0,y-6.0,12.0,12.0)
+        out.push("<circle cx=\"${num(x)}\" cy=\"${num(y)}\" r=\"6\" fill=\"var(--_bg)\" stroke=\"var(--_c)\"/></g>")
+    }
+    out.push("</g>")
+    .Some(move out)
+}

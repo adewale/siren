@@ -1,0 +1,24 @@
+namespace siren
+
+test "Wardley forward references and evolution use final positions" (seed: u64, mut t: std.Tape) {
+    let n = 10+t.pick(75)
+    let nodes = "component Web [0.8, 0.$n]\ncomponent Data [0.2, 0.9]\n"
+    let edges = "Web +<> Data\nevolve Web 0.23\n"
+    let map = "wardley-beta\n"
+    let a = render_wardley(preprocess("$map$nodes$edges"))
+    let b = render_wardley(preprocess("${map}evolve Web 0.47\n$edges$nodes"))
+    assert a == b && a.contains("Web-Data")
+    assert a.split("class=\"pele-wardley-trend\"").len() == 2
+}
+
+test "Wardley pipelines span their members regardless of order" (seed: u64, mut t: std.Tape) {
+    let pos = 10+t.pick(80)
+    let text = "wardley-beta\ncomponent Store [0.2,0.5]\npipeline Store {\n component A [0.9]\n component B [0.$pos]\n}\n"
+    let .Some(map) = ward_parse(preprocess(text)) else { assert false; return }
+    let bounds = WardBounds { right:map.w,bottom:map.h }
+    let path = ward_pipelines(mut map,mut bounds)
+    assert path.contains("pele-wardley-pipeline")
+    assert map.nodes[0].x == (map.nodes[1].x+map.nodes[2].x)/2.0
+    assert map.nodes[1].y == map.nodes[2].y && map.nodes[0].y < map.nodes[1].y
+    assert map.nodes[2].id == "Store_B"
+}

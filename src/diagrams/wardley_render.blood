@@ -1,0 +1,113 @@
+namespace siren
+
+priv fn ward_pipelines(mut m: WardMap,mut b: WardBounds) -> str {
+    let out = ""
+    for id in m.pipeline_ids {
+        let parent = m.ids.get(id) ?? 0
+        let y = m.nodes[parent].y
+        let lo = m.w
+        let hi: f64 = 0.0
+        let count = 0u64
+        for part in m.nodes {
+            if part.pipeline == id {
+                count += 1
+                lo = std.f64.min(lo,part.x)
+                hi = std.f64.max(hi,part.x)
+            }
+        }
+        if count == 0 { continue }
+        m.nodes[parent].x = (lo+hi)/2.0
+        m.nodes[parent].y = y-12.0-10.0/6.0
+        ward_grow(mut b,lo-15.0,y-12.0,hi-lo+30.0,24.0)
+        out.push("<g class=\"pele-wardley-pipeline\" data-id=\"${esc(id)}\">")
+        out.push(card_rect(lo-15.0,y-12.0,hi-lo+30.0,24.0," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
+        if count > 1 { out.push("<path d=\"M${num(lo)},${num(y)}H${num(hi)}\" stroke=\"var(--_l)\" stroke-dasharray=\"4 4\"/>") }
+        out.push("</g>")
+    }
+    move out
+}
+
+priv fn ward_symbol(p: WardPoint) -> str {
+    let x = num(p.x)
+    let y = num(p.y)
+    let body = ""
+    if !p.strategy.is_empty() {
+        let fill = match p.strategy {
+            "build" => "var(--_s)"
+            "buy" => "var(--_a)"
+            "outsource" => "var(--_m)"
+            _ => "var(--_bg)"
+        }
+        body.push("<circle class=\"pele-wardley-${p.strategy}\" cx=\"$x\" cy=\"$y\" r=\"12\" fill=\"$fill\" stroke=\"var(--_l)\"/>")
+    }
+    if p.strategy == "market" {
+        let bx = 3.6*std.f64.sqrt(3.0)
+        let by = p.y+3.6
+        let top = p.y-7.2
+        body.push("<path d=\"M$x,${num(top)}L${num(p.x-bx)},${num(by)}H${num(p.x+bx)}Z\" fill=\"none\" stroke=\"var(--_l)\"/>")
+        for (cx,cy) in [(p.x,top),(p.x-bx,by),(p.x+bx,by)] {
+            body.push("<circle cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"4.2\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
+        }
+    } else if p.kind == "pipeline-parent" {
+        body.push("<rect x=\"${num(p.x-5.0)}\" y=\"${num(p.y-5.0)}\" width=\"10\" height=\"10\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
+    } else if p.kind != "anchor" {
+        body.push("<circle cx=\"$x\" cy=\"$y\" r=\"6\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
+    }
+    if p.inertia {
+        let dx: f64 = if p.kind == "pipeline-parent" { 15.0 } else { 16.0 }
+        if !p.strategy.is_empty() { dx += 10.0 }
+        body.push("<rect class=\"pele-wardley-inertia\" x=\"${num(p.x+dx)}\" y=\"${num(p.y-6.0)}\" width=\"4\" height=\"12\" fill=\"var(--_l)\"/>")
+    }
+    move body
+}
+
+priv fn ward_label(p: WardPoint,mut b: WardBounds) -> str {
+    let attrs = " class=\"pele-label\" font-size=\"13\""
+    let l = card_lines(p.name,13.0,p.kind == "anchor",4000.0)
+    if p.kind == "anchor" {
+        return ward_center(mut b,l,p.x,p.y-3.0,"$attrs font-weight=\"var(--_hw)\"")
+    }
+    if !p.offset && p.kind == "pipeline-component" {
+        return ward_center(mut b,l,p.x,p.y+16.0+l.h/2.0,attrs)
+    }
+    let x = p.x+p.dx
+    let y = p.y+p.dy
+    if !p.offset {
+        let lift = if p.strategy.is_empty() { 8.0 } else { 18.0 }
+        let bit = 1u64
+        while bit < 16 && (p.busy & bit) != 0 { bit *= 2 }
+        if bit == 16 { bit = 1 }
+        x += if bit <= 2 { lift } else { -lift-l.width }
+        y += if bit == 1 || bit == 4 { -lift } else { lift+9.75 }
+    }
+    ward_grow(mut b,x,y-13.0,l.width,l.h+4.0)
+    ward_start(l,x,y,attrs)
+}
+
+pub fn render_wardley(source: Source) -> str {
+    let .Some(m) = ward_parse(source) else { return "" }
+    let b = WardBounds { right:m.w, bottom:m.h }
+    let body = ward_frame(m,mut b)
+    if body.is_empty() { return "" }
+    body.push(ward_pipelines(mut m,mut b))
+    let .Some(links) = ward_links(mut m,mut b) else { return "" }
+    body.push(links)
+    for p in m.nodes {
+        body.push("<g class=\"pele-node pele-wardley-${p.kind}\" data-id=\"${esc(p.id)}\">")
+        body.push(ward_symbol(p))
+        body.push(ward_label(p,mut b))
+        body.push("</g>")
+        ward_grow(mut b,p.x-12.0,p.y-12.0,44.0,24.0)
+    }
+    body.push(ward_extras(m,mut b))
+    let title = card_lines(m.title,16.0,true,4000.0)
+    let th = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
+    let left = std.f64.min(b.left,m.w/2.0-title.width/2.0)
+    let right = std.f64.max(b.right,m.w/2.0+title.width/2.0)
+    let tx = 8.0-left
+    let ty = 8.0+th-b.top
+    let out = m.metadata.clone()
+    out.push(card_text(title,tx+m.w/2.0,8.0+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    out.push("<g transform=\"translate(${num(tx)},${num(ty)})\">$body</g>")
+    svg("wardley",(right-left+16.0).ceil().to_u64(),(b.bottom-b.top+th+16.0).ceil().to_u64(),out)
+}

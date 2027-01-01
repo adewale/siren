@@ -1,0 +1,154 @@
+namespace siren
+
+// Expand the viewport to keep labels, notes, and annotation keys visible
+// even when the component they describe is at the edge of the map.
+priv struct WardBounds {
+    left: f64 = 0.0, top: f64 = 0.0, right: f64, bottom: f64, legend: f64 = 0.0
+}
+
+priv fn ward_grow(mut b: WardBounds, x: f64, y: f64, w: f64, h: f64) {
+    b.left = std.f64.min(b.left,x)
+    b.right = std.f64.max(b.right,x+w)
+    b.top = std.f64.min(b.top,y)
+    b.bottom = std.f64.max(b.bottom,y+h)
+}
+
+priv fn ward_center(mut b: WardBounds, l: CardLabel, x: f64, y: f64, attrs: str) -> str {
+    ward_grow(mut b,x-l.width/2.0,y-l.h/2.0,l.width,l.h)
+    card_text(l,x,y,attrs)
+}
+
+priv fn ward_start(l: CardLabel, x: f64, y: f64, attrs: str) -> str {
+    if l.lines.is_empty() { return "" }
+    let body = "<text$attrs xml:space=\"preserve\">"
+    let cy = y
+    for line in l.lines {
+        body.push("<tspan x=\"${num(x)}\" y=\"${num(cy)}\">${esc(line)}</tspan>")
+        cy += l.h/l.lines.len().to_f64()
+    }
+    body.push("</text>")
+    move body
+}
+
+priv fn ward_frame(m: WardMap, mut b: WardBounds) -> str {
+    let w = m.w
+    let h = m.h
+    let paths = "<g class=\"pele-wardley-frame\" fill=\"none\">"
+    let labels = ""
+    let start: f64 = 0.0
+    let bottom = h
+    let custom = true
+    for stage in m.stages { if !stage.contains("@") { custom = false } }
+    for i in 0..m.stages.len() {
+        let stage = m.stages[i].split("/")
+        let parts = stage[0].split("@")
+        let end = (i+1).to_f64()/m.stages.len().to_f64()
+        if custom && parts.len() == 2 {
+            let fraction = std.num.parse_f64(parts[1].trim()) ?? -1.0
+            if fraction < 0.0 || !fraction.is_finite() { return "" }
+            end = std.f64.min(1.0,fraction)
+        }
+        if i > 0 {
+            paths.push("<path class=\"pele-wardley-stage\" d=\"M${num(start*w)},0V${num(h)}\" stroke=\"var(--_b)\" stroke-dasharray=\"4 4\"/>")
+        }
+        let name = unquote(parts[0].trim())
+        if stage.len() > 1 { name.push(" / ${unquote(stage[1].trim())}") }
+        if name.is_empty() { return "" }
+        let label = card_lines(name,13.0,false,std.f64.max(48.0,(end-start).abs()*w-12.0))
+        labels.push(ward_center(mut b,label,(start+end)/2.0*w,h+8.0+label.h/2.0," class=\"pele-wardley-stage-label\" font-size=\"13\" fill=\"var(--_m)\""))
+        bottom = std.f64.max(bottom,h+8.0+label.h)
+        start = end
+    }
+    if m.grid {
+        for i in 1..4 {
+            paths.push("<path class=\"pele-wardley-grid\" d=\"M${num(w*i.to_f64()/4.0)},0V${num(h)}M0,${num(h*i.to_f64()/4.0)}H${num(w)}\" stroke=\"var(--_b)\" stroke-dasharray=\"2 6\"/>")
+        }
+    }
+    paths.push("<path class=\"pele-wardley-axis\" d=\"M0,0V${num(h)}H${num(w)}\" stroke=\"var(--_l)\"/></g>")
+    let attrs = " class=\"pele-wardley-axis-label\" font-size=\"13\" font-weight=\"var(--_hw)\""
+    let x_title = card_lines("Evolution",13.0,false,4000.0)
+    let y_title = card_lines("Visibility",13.0,false,4000.0)
+    labels.push(ward_center(mut b,x_title,w/2.0,bottom+6.0+x_title.h/2.0,attrs))
+    labels.push(card_text(y_title,-16.0,h/2.0,"$attrs transform=\"rotate(-90 -16 ${num(h/2.0)})\""))
+    b.left = std.f64.min(b.left,-16.0-y_title.h/2.0)
+    b.legend = bottom+16.0+x_title.h
+    paths.push(labels)
+    move paths
+}
+
+priv fn ward_annotations(m: WardMap,mut b: WardBounds) -> str {
+    let body = ""
+    let x: f64 = 0.0
+    let y = b.legend
+    let positioned = false
+    let order = Vec.new<u64>()
+    for i in 0..m.extras.len() {
+        let p = m.extras[i]
+        if p.kind == "annotations" && !positioned { positioned = true; x = p.x; y = p.y }
+        if p.kind != "annotation" { continue }
+        let label = card_lines("${p.number}",11.0,true,4000.0)
+        let radius = std.f64.max(10.0,label.width/2.0+4.0)
+        ward_grow(mut b,p.x-radius,p.y-radius,2.0*radius,2.0*radius)
+        body.push("<g class=\"pele-wardley-annotation\" data-id=\"${p.number}\"><circle cx=\"${num(p.x)}\" cy=\"${num(p.y)}\" r=\"${num(radius)}\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
+        body.push(card_text(label,p.x,p.y," font-size=\"11\" font-weight=\"var(--_hw)\""))
+        body.push("</g>")
+        if p.name.is_empty() { continue }
+        let j = order.len()
+        order.push(i)
+        while j > 0 && m.extras[order[j-1]].number > p.number {
+            order[j] = order[j-1]
+            j -= 1
+        }
+        order[j] = i
+    }
+    if order.is_empty() { return move body }
+    let lines = Vec.new<CardLabel>()
+    let w: f64 = 0.0
+    let h: f64 = 14.0
+    for i in order {
+        let p = m.extras[i]
+        let line = card_lines("${p.number}. ${p.name}",13.0,false,320.0)
+        w = std.f64.max(w,line.width+20.0)
+        h += line.h
+        lines.push(move line)
+    }
+    if positioned {
+        x = std.f64.clamp(x,0.0,std.f64.max(0.0,m.w-w))
+        y = std.f64.clamp(y,0.0,std.f64.max(0.0,m.h-h))
+    }
+    ward_grow(mut b,x,y,w,h)
+    body.push("<g class=\"pele-wardley-annotations\">")
+    body.push(card_rect(x,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
+    y += 7.0
+    for line in lines {
+        body.push(ward_start(line,x+10.0,y+line.h/line.lines.len().to_f64()/2.0+4.55," font-size=\"13\""))
+        y += line.h
+    }
+    body.push("</g>")
+    move body
+}
+
+priv fn ward_extras(m: WardMap,mut b: WardBounds) -> str {
+    let body = ward_annotations(m,mut b)
+    for kind in ["note","accelerator","deaccelerator"] {
+        for p in m.extras {
+            if p.kind != kind { continue }
+            if kind == "note" {
+                let note = card_lines(p.name,13.0,true,std.f64.min(360.0,m.w*0.6))
+                ward_grow(mut b,p.x,p.y-13.0,note.width,note.h+4.0)
+                body.push(ward_start(note,p.x,p.y," class=\"pele-wardley-note\" font-size=\"13\" font-weight=\"var(--_hw)\""))
+                continue
+            }
+            let forward = kind == "accelerator"
+            let tip = num(if forward { p.x+60.0 } else { p.x })
+            let tail = num(if forward { p.x } else { p.x+60.0 })
+            let neck = num(p.x+if forward { 40.0 } else { 20.0 })
+            let d = "M$tail,${num(p.y-15.0)}H${neck}V${num(p.y-23.0)}L$tip,${num(p.y)}L$neck,${num(p.y+23.0)}V${num(p.y+15.0)}H${tail}Z"
+            ward_grow(mut b,p.x,p.y-23.0,60.0,46.0)
+            body.push("<g class=\"pele-wardley-$kind\" data-id=\"${esc(p.name)}\"><path d=\"$d\" fill=\"var(--_s)\" stroke=\"var(--_l)\"/>")
+            body.push(ward_center(mut b,card_lines(p.name,12.0,true,160.0),p.x+30.0,p.y+35.0," font-size=\"12\" font-weight=\"var(--_hw)\""))
+            body.push("</g>")
+        }
+    }
+    move body
+}
