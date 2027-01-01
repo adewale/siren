@@ -1,4 +1,6 @@
-# What Trident found
+# What Trident found on 0711abf
+
+See [the new local campaign](PERFORMANCE.md#trident) for the Blood 0.0.30 rerun.
 
 We ran [Siren 0711abf](https://github.com/adewale/siren/tree/0711abfa2145df35a96c5cb02c936ec080789085) locally in Chromium 154. [Trident PR 109](https://github.com/adewale/trident/pull/109) supplied the adapters and observers. The [drawing and timing commands](../evaluation/README.md#independent-trident-observations) used the same packed Siren module. Its SHA-256 is `3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8`. We used the [reviewed archive binding](https://github.com/adewale/trident/blob/2e0df3ef766f06a89a5445261f6981f31126c92a/unified/mermaid-fidelity/views/reviewed-versions.mjs#L24-L39) for Mermaid Fidelity.
 

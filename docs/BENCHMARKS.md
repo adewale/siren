@@ -1,8 +1,10 @@
-# Benchmarks
+# Benchmarks on 0711abf
+
+See [the Blood 0.0.30 rerun](PERFORMANCE.md) for the current paired results. This page preserves the historical measurements.
 
 The [README](../README.md#headless-rendering) compares 25 renderers on 247 shared drawings. The sample includes 112 flowcharts, compared with 114 in the full set of 522. The two portable implementations of Pele and Siren generated the same SVG bytes on this smaller sample. Other renderers produce different amounts of output and use different styling. A time on shared inputs cannot establish that the engines did equal work. [Trident](TRIDENT.md) measures a separate browser workload. The [earlier measurements](https://github.com/adewale/siren/blob/b00c499/docs/BENCHMARKS.md) include the custom-budget and unbundled factory experiments.
 
-Two balanced experiments used the same 247 diagram IDs. In the [27-build comparison](data/performance/resources-all.json), portable Siren and Pele took 39.89 and 51.26 ms. In the [14-build comparison](data/performance/resources.json), the pair took 40.18 and 55.69 ms. The README uses the former throughout. Variation in the gap matters when comparing small patches.
+Two balanced experiments used the same 247 diagram IDs. In the [27-build comparison](data/performance/resources-all.json), portable Siren and Pele took 39.89 and 51.26 ms. In the [14-build comparison](data/performance/resources.json), the pair took 40.18 and 55.69 ms. The historical README table uses the former. Variation in the gap matters when comparing small patches.
 
 See [timing provenance](data/performance/timing-provenance.json) for the measured revision, runner versions and harness hashes. Recheck the files with `python3 evaluation/timing-provenance.py` in a full checkout.
 

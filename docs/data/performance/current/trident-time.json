@@ -1,0 +1,67 @@
+{
+  "inputs": [
+    "bd996dbd952b8e2de1f1cb031a50cb74fe579722d1a1d7c18ec4467e38f97b8d",
+    "15da0c793f4886ea5379c83b0341f3b8413eab8b33407a733ea664c6b9fdf9e5"
+  ],
+  "inputsSha256": "f210a27c8d81a651a67e13717fb0050f64cb637cd343ea375068999d38c06a4f",
+  "commit": "370c4af57f43cb0bda05f4a9fe2d99c912ba16dd",
+  "examples": 1342,
+  "warmups": 30,
+  "rule": {
+    "primary": "More completed examples is better; use the minimum completion count across three complete runs.",
+    "secondary": "For equal completion counts, when every tied row uses the same boundary kind (fresh process or persistent API), lower median total render/export time ranks first, but only when the three-run time ranges [min, max] do not overlap: differences inside run-to-run spread are not evidence.",
+    "ties": "Identical completion counts share a rank when their boundary kinds differ, when a time is missing, or when their three-run time ranges overlap. Sorted by median, a row whose range overlaps the row above it takes that row's rank, so overlapping ranges chain into one shared rank.",
+    "scope": "Rank SVG, PNG and terminal text separately through the declared public execution paths. Native CLI time includes per-example process startup.",
+    "incomplete": "Fewer than three complete runs, or mixed versions/boundaries, remain unranked."
+  },
+  "svg": {
+    "pele": {
+      "version": "1.13.0",
+      "completed": 1306,
+      "failed": 36,
+      "medianMs": 878.8000000491738,
+      "times": [
+        878.8000000491738,
+        874.8999999463558,
+        906.1000000312924
+      ]
+    },
+    "siren": {
+      "version": "0.1.0-dev.0",
+      "completed": 1306,
+      "failed": 36,
+      "medianMs": 754.0999999940395,
+      "times": [
+        797.4000000804663,
+        754.0999999940395,
+        709.7000001147389
+      ]
+    },
+    "overlap": false
+  },
+  "png": {
+    "pele": {
+      "version": "1.13.0",
+      "completed": 1306,
+      "failed": 36,
+      "medianMs": 10396.69999999553,
+      "times": [
+        10396.69999999553,
+        10368.799999959767,
+        11926.799999848008
+      ]
+    },
+    "siren": {
+      "version": "0.1.0-dev.0",
+      "completed": 1306,
+      "failed": 36,
+      "medianMs": 10778.600000195205,
+      "times": [
+        10778.600000195205,
+        10668.000000029802,
+        10799.900000073016
+      ]
+    },
+    "overlap": true
+  }
+}

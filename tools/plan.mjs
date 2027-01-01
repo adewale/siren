@@ -22,9 +22,33 @@ for(const state of ['done','active','pending','excluded']){
   const ids=[...tasks.keys()].filter(id=>tasks.get(id).state===state);
   console.log(state,ids.length,...(process.argv.includes('--list')?ids:[]));
 }
+// Follow-up deliverables have their own dependencies. A completed trial
+// means the evidence exists, even if the measured target was missed.
+const follow=new Map();
+for(const line of readFileSync('PLAN.md','utf8').split('\n').filter(s=>/^\| F\d+ /.test(s))){
+  const [id,deps,state,evidence]=line.slice(2,-2).split(' | ');
+  assert.equal(id,'F'+(follow.size+1));
+  assert.ok(['Complete','In progress'].includes(state),line);
+  for(const dep of deps.split(', ')){
+    const previous=dep==='180'?tasks.get(180).state==='done':follow.get(dep);
+    assert.notEqual(previous,undefined,id+' has unknown prerequisite '+dep);
+    if(state==='Complete')assert.ok(previous,id+' requires '+dep);
+  }
+  const links=[...evidence.matchAll(/\]\(([^)]+)\)/g)];
+  if(state==='Complete')assert.ok(links.length,id+' needs linked evidence');
+  for(const [,path] of links)assert.ok(statSync(path.split('#')[0]).isFile(),path);
+  follow.set(id,state==='Complete');
+}
+assert.equal(follow.size,7);
+const remaining=[...follow.keys()].filter(k=>!follow.get(k));
+console.log('Follow-up tasks complete',follow.size-remaining.length,'of',follow.size,...remaining);
 if(process.argv.includes('--complete')){
+  assert.deepEqual(remaining,[],'Unfinished follow-up tasks');
   assert.equal(tasks.get(180).state,'done','Unfinished work');
   execFileSync('npm',['test'],{stdio:'inherit'});
-  for(const file of ['compare-replays','check-readme','network-report'])
+  execFileSync('npm',['run','test:access'],{stdio:'inherit'});
+  execFileSync(process.execPath,['evaluation/access.mjs','--check'],{stdio:'inherit'});
+  execFileSync(process.execPath,['evaluation/network-report.mjs','--current'],{stdio:'inherit'});
+  for(const file of ['compare-replays','check-readme','network-report','scorecard','status'])
     execFileSync(process.execPath,['evaluation/'+file+'.mjs'],{stdio:'inherit'});
 }

@@ -6,7 +6,7 @@ Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Sire
 
 ## Use the local npm package
 
-Siren is private and unpublished. With Node 24.4 or newer in the 24 series, install a [locally built archive](#build-from-source) in your application.
+The npm package is private and unpublished. With Node 24.4 or newer in the 24 series, install a [locally built archive](#build-from-source) in your application.
 
 ```sh
 npm install /path/to/adewale-siren-0.1.0-dev.0.tgz
@@ -49,7 +49,7 @@ npm run build:web
 npm pack --ignore-scripts
 ```
 
-[Verification and targets](https://github.com/adewale/siren/blob/main/docs/RELEASE.md) · [Usage and options](https://github.com/adewale/siren/blob/main/docs/USAGE.md) · [Browser controls](https://github.com/adewale/siren/blob/main/docs/USAGE.md#interactive-diagrams) · [Static sites](https://github.com/adewale/siren/blob/main/docs/USAGE.md#static-pages-and-streaming)
+[Verification](https://github.com/adewale/siren/blob/main/docs/verification.md) · [Release checklist](https://github.com/adewale/siren/blob/main/docs/PREVIEW.md) · [Usage and options](https://github.com/adewale/siren/blob/main/docs/USAGE.md) · [Browser controls](https://github.com/adewale/siren/blob/main/docs/USAGE.md#interactive-diagrams) · [Static sites](https://github.com/adewale/siren/blob/main/docs/USAGE.md#static-pages-and-streaming)
 
 ![Power from wind, solar and hydro flows through the grid and a battery to homes, industry and transit.](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/power.svg)
 
@@ -59,17 +59,39 @@ npm pack --ignore-scripts
 
 Siren renders all [522 examples](https://github.com/adewale/siren/blob/main/COMPATIBILITY.md) from [Pele 1.13.0](https://github.com/adewale/siren/blob/main/upstream.lock). In Node, 519 SVGs match byte for byte. Two reserve more room for emoji and one keeps Sankey ribbons inside their bars. Across [2,125 additional inputs](https://github.com/adewale/siren/blob/main/tests/corpora/README.md#pele-render-tests), both renderers accept 1,512 and reject 613. Two drawings differ. Siren routes around services and fits the Sankey bands.
 
+Across [43 suites](https://github.com/adewale/siren/blob/main/docs/verification.md#what-makes-strict-comparison-fail), all 113,532 accept or reject decisions agree. Of 66,804 successful renders, 98.12% match Pele byte for byte.
+
 [Bug fixes](https://github.com/adewale/siren/blob/main/docs/PORTS.md#visual-review) change some drawings. ZenUML is unsupported. See [verification and model editing limits](https://github.com/adewale/siren/blob/main/docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
 
 ## How Siren compares
 
-The tables below compare [Siren 0711abf](https://github.com/adewale/siren/tree/0711abf) with pinned builds on Linux. Browser timings for the other engines come from earlier runs on this host.
-
-On [522 repeated diagrams](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#the-522-documentation-examples), the Linux binding took 44.1 ms, Ondine 61.7 ms, standard Siren 79.9 ms and Pele 118.0 ms. On the final timed pass Ondine led the binding, 40.2 to 42.5 ms. Pele had the quicker first Node draw (52.9 vs 76.6 ms) and smaller bundle.
+On 522 diagrams across 33 families, Siren’s Linux addon took **43.21 ms**, Ondine 49.79 ms, portable Siren 82.04 ms and Pele 130.27 ms. The addon won 11 of 12 paired rounds against Ondine. Pele still has the smallest download.
 
 ![Four Siren charts comparing Node render time, peak memory, gzip size and browser SVG export time for Siren, Pele, Ondine and Bezel](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/performance.svg)
 
 Lower is better in each panel. Siren rendered the [four charts](https://github.com/adewale/siren/blob/main/evaluation/scorecard.mjs) from the saved measurements.
+
+<!-- current -->
+| Renderer | Node ms | Peak MiB | gzip KiB | SVG ms | PNG s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Siren | 37.95 | 83.6 | 932 | 754.1 | 10.78 |
+| Pele | 49.27 | 103.5 | 267 | 878.8 | 10.40 |
+| Ondine | 39.18 | 124.9 | 1239 | 413.0 | 9.91 |
+| Bezel | 39.29 | 390.8 | 2001 | 585.1 | 10.51 |
+<!-- /current -->
+
+The Linux addon is optional. Siren missed all eight [performance targets](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md).
+
+[Bun and CLI](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md#bun-and-node) · [Blood’s Mermaid package](https://github.com/adewale/siren/blob/main/docs/BLOOD-MERMAID.md)
+
+Node times and process peaks cover 247 shared drawings. Siren and Ondine each won four rounds. Size counts the Node payload. The Chromium columns cover 1,342 Trident attempts including 1,306 successes per renderer. Lower is better. Ondine uses a smaller module in the browser.
+
+<details>
+<summary>Earlier study of 25 renderers, including native ports, correctness and size</summary>
+
+The tables below compare [Siren 0711abf](https://github.com/adewale/siren/tree/0711abf) with pinned builds on Linux. Browser timings for the other engines come from earlier runs on this host.
+
+On [522 repeated diagrams](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#the-522-documentation-examples), the Linux binding took 44.1 ms, Ondine 61.7 ms, standard Siren 79.9 ms and Pele 118.0 ms. On the final timed pass Ondine led the binding, 40.2 to 42.5 ms. Pele had the quicker first Node draw (52.9 vs 76.6 ms) and smaller bundle.
 
 ### Browser exports
 
@@ -127,6 +149,8 @@ The [study](https://github.com/adewale/siren/blob/main/docs/PORTS.md) covers 25 
 <!-- /resources -->
 
 [Swift and Business Central](https://github.com/adewale/siren/blob/main/docs/PORTS.md#platform-specific-ports) require other hosts. [Raw samples](https://github.com/adewale/siren/blob/main/docs/data/performance/resources-all.json) · [Versions and reproduction](https://github.com/adewale/siren/blob/main/evaluation/ports/resources/README.md) · [Gallery](https://github.com/adewale/siren/blob/main/docs/PORTS.md#visual-review)
+
+</details>
 
 ### What the numbers miss
 

@@ -1,0 +1,31 @@
+# What a 0.0.1 preview would require
+
+Siren is a working development build. **It is not ready to publish as 0.0.1.** A preview can explicitly support the reviewed subset and list known differences. A claim of complete Pele parity would be inaccurate. Neither a release nor a public npm install currently follows from running the tests.
+
+## Where it would go
+
+* The proposed JS library and the `siren` and `siren-compile` commands would ship together as `@adewale/siren@0.0.1` on the public npm registry, initially with the `next` tag. The proposed name returned no public listing during this review. Verify scope ownership, previous private versions, access and publishing rights.
+* A signed or annotated `v0.0.1` tag and [GitHub Release](https://github.com/adewale/siren/releases) would identify the same source. Offer a prebuilt command for each tested target, starting with Linux x86-64, the npm archive, web and WASI assets, checksums, licenses and a brief compatibility statement. An npm user should not need a compiler. Keep untested platforms and the optional Node-API binding outside the initial promise.
+* [Trident PR 109](https://github.com/adewale/trident/pull/109) concerns the evaluation adapter. Its reviewed versions identify specific revisions and artifacts. A new archive requires independent review even if only the package metadata changed. Benchmark results do not publish software.
+
+## Before publishing
+
+1. Decide what the preview promises. State which APIs, versions of Node and Bun, operating systems and browsers have been tested. Document the [strict SVG differences](verification.md#what-makes-strict-comparison-fail), option differences, edit limits and the excluded ZenUML family. Keep [missed performance goals](PERFORMANCE.md) visible.
+2. Align `package.blood` (currently 0.1.0), `package.json` and the lockfile (0.1.0-dev.0) with the proposed version. **0.0.1 sorts below both.** Check any existing consumer pins. Update the changelog, sample archive names, CLI version, README and [consumer instructions](ACCESS.md) together. The npm package is deliberately marked private today.
+3. Retain the [MIT license](../LICENSE) on original work and all [third-party notices](USAGE.md#choose-a-build) for the bundled grammar, toolchain and Unicode data. Check the contents and scope of the exact release archive. Confirm rights for each redistributed asset before publishing.
+4. In two clean checkouts use the pinned tools, fixed clock and locked dependencies. Run `npm run plan -- --complete` and the separate unfiltered `npm run verify`. Verify the expected failure fingerprints, the model controls and per-runtime output. Independently run the portable, WASI, browser and native samples. Use the actual packed release candidate in Trident.
+5. Once a release is authorized, make the intended package publishable. Pack once from the reviewed source. Install those exact bytes in empty npm and Bun projects, test types, imports, stdin, file output, error codes and discovery, then verify the registry dry run. Record hashes for every public file. Use local commands. No GitHub Actions are required.
+6. Publish **the reviewed tarball** with public access and the chosen dist-tag, attach the reviewed binaries and checksums to the release, and verify installation by version from a clean project. Keep the tarball and a withdrawal or deprecation plan. Do not rely on republishing a used npm version.
+
+## What earlier work missed
+
+| Gap | Current disposition |
+| --- | --- |
+| Completion was attached to experiments and silently omitted follow-up dependencies | [Plan checks](../tools/plan.mjs) include follow-ups. [Outcomes](PERFORMANCE.md) keep the original eight thresholds. |
+| The first and last warm passes changed the winner | Keep both, plus a paired old renderer and a distinct-input browser pass. Compare delivered bytes on the actual entry point. |
+| The feature count concealed syntax coverage | Replay the [upstream suite](verification.md) and [compare the same examples to Blood’s Mermaid](BLOOD-MERMAID.md). Matching decisions alone misses wrong paint and geometry. |
+| An npm archive was mistaken for a normal installation path | An offline tarball, CLI alias and structured [agent interface](ACCESS.md) work. Registry installation, prebuilt downloads, model serialization and MCP are still absent. |
+| The quick build could package a stale capabilities file | [Build-time check](../tools/model-capabilities.mjs) regenerates descriptors in memory. A negative test rejects a stale file. Empty input paths and incompatible discovery flags are usage errors. |
+| Duplicated state transitions and CLI logic | We shared directional assignment, neighbor sorting, semantic error assertions and the installed command implementation. The [scan](../tools/duplicates.mjs) found three exact blocks totalling 27 repeated lines before the cleanup and zero afterwards. It ignores blank lines, indentation and whole-line comments and requires eight lines and more than 155 characters. It cannot detect every semantic duplicate. |
+| Pinned research had aged | The older 27-build study remains a historical comparison. We repeated the active peers, kept both compiler controls and removed delivery claims drawn from an older module. Run [the upstream sync checks](USAGE.md#track-pele) when changing the Pele pin. |
+| Evidence of a label is weaker than evidence of a correct drawing | Keep topology, visible connector and geometry observations alongside label credit. A timeout is unknown. Do not silently promote it to a pass. |

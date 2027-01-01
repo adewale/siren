@@ -1,6 +1,6 @@
 # Siren development candidate at 0711abf
 
-See the [Blood 0.0.30 replay](verification.md#pinned-replay) for current compatibility. The measurements below describe the earlier build.
+See the [Blood 0.0.30 replay](verification.md#pinned-replay), [new measurements](PERFORMANCE.md) and [0.0.1 release checklist](PREVIEW.md). The measurements below describe the earlier build.
 
 [Plan and dependencies](../PLAN.md) · [Rendering specification](../SPEC.md) · [Measured source](https://github.com/adewale/siren/tree/0711abfa2145df35a96c5cb02c936ec080789085) · [Changelog](../CHANGELOG.md)
 

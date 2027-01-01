@@ -6,15 +6,15 @@ import {render} from '@adewale/siren';
 import {checkSvg,now} from '../tests/runner.mjs';
 
 const read=name=>JSON.parse(readFileSync('docs/data/performance/'+name+'.json'));
-const {engines,cases}=read('resources-all');
-const {projects}=read('trident-ports');
+const {engines,cases}=read('current/current');
+const {projects}=read('current/trident-ports');
 const names=['Siren','Pele','Ondine','Bezel'];
 const ids=['adewale/siren','obsidianmd/pele','wevm/ondine','crabtalk/bezel'];
 assert.equal(cases,247);
 const panels=[
   ['Node rendering','ms per 247 diagrams', k=>engines[k].medianMs],
   ['Node peak memory','MiB per process', k=>engines[k].peakKiB/1024],
-  ['Download size','KiB with gzip', k=>engines[k].gzip9/1024],
+  ['Node payload','KiB with gzip', k=>engines[k].gzip9/1024],
   ['Browser SVG export','ms per 1,342 attempts', (_,i)=>projects[ids[i]].svg.medianMs],
 ];
 const output=['<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="618" viewBox="0 0 1040 618" role="img" aria-labelledby="chart-title" font-family="system-ui, sans-serif">',
