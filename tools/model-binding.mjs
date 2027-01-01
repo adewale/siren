@@ -1,0 +1,78 @@
+// The ESM API exposes JS Maps, classes and plugin hooks. Generate their
+// grammar and value constructors from the same MIT source as the DOM host.
+// No renderer or layout imports are permitted across this boundary.
+import {build} from 'esbuild';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {join,dirname,resolve,relative} from 'node:path';
+import assert from 'node:assert/strict';
+import {checkout,lock,verifyCheckout} from './checkout.mjs';
+
+verifyCheckout();
+const src=resolve(checkout,'src');
+const imports=`
+export {all} from './diagrams/registry.js';
+export {cleanupComments,encodeEntities,preprocess,normalizeLineBreaks} from './preprocess.js';
+export {inputOffset,locatingIn,PeleError} from './errors.js';
+export {writtenCodes,decodeEntities} from './text/entities.js';
+export {detectDiagram} from './detect.js';`;
+const result=await build({
+  stdin:{contents:imports,resolveDir:src},write:false,platform:'browser',target:'es2022',
+  format:'iife',globalName:'modelSyntax',bundle:true,minify:true,metafile:true,
+  plugins:[{name:'public-models',setup(builder){
+    builder.onLoad({filter:/\/diagrams\/\w+\/index\.ts$/},({path})=>{
+      const original=readFileSync(path,'utf8');
+      const body=original.slice(original.indexOf('export const ' + (path.endsWith('/swimlane/index.ts')?'swimlane':'')));
+      assert.match(body,/^  render: /m,path);
+      // Drop the entire variant and layout prelude for swimlanes.
+      const imports=original.match(/^import .*;$/gm)
+        .filter(line=>!line.includes('/render.js') || line.includes('agentGraph'))
+        .filter(line=>!path.endsWith('/swimlane/index.ts') || line.includes('/flowchart/index.js'))
+        .map(line=>line.replace('agentGraph, renderAgentflow','agentGraph')).join('\n');
+      return {contents:imports+'\n'+body.replace(/^  render: .*$/m,''),loader:'ts'};
+    });
+    // Extract just XML validation and escaping for the URL utilities.
+    builder.onLoad({filter:/\/svg\/builder\.ts$/},({path})=>{
+      const text=readFileSync(path,'utf8');
+      return {loader:'ts',contents:text.match(/^const RE_NEEDS_ESC[\s\S]*?^}/m)[0]};
+    });
+    // This graph construction computes containment and diagnostics during
+    // parsing. Extract just that function and the palette cardinality.
+    builder.onLoad({filter:/\/agentflow\/render\.ts$/},({path})=>{
+      const text=readFileSync(path,'utf8');
+      return {loader:'ts',contents:[
+        text.match(/^import .* from '.\/graph.js';$/m)[0],
+        text.match(/^export const PALETTE = \d+;$/m)[0],
+        text.match(/^const graphs =[\s\S]*?^}/m)[0]
+      ].join('\n')};
+    });
+  }}]
+});
+const output=Object.values(result.metafile.outputs)[0];
+assert.equal(output.imports.length,0);
+const sources=Object.keys(output.inputs).filter(s=>s!=='<stdin>').map(s=>relative(src,resolve(s))).sort();
+console.log('Model dependencies',sources.filter(s=>/render|layout|svg|builder|core|mount/.test(s)));
+for(const name of sources){
+  if(name==='diagrams/agentflow/render.ts'||name==='svg/builder.ts') continue;
+  assert.doesNotMatch(name,/^(\.\.|layout\/|svg\/|core\.|index\.|mount\.)|\/render\w*\.ts$/,name);
+}
+const script=result.outputFiles[0].text;
+assert.doesNotMatch(script,/<svg[ >]|<path |<rect |<text |<polyline /);
+mkdirSync('dist',{recursive:true});
+writeFileSync('dist/model-syntax.js','// Public model syntax from '+lock.commit+' under LICENSE.pele\n'+script);
+writeFileSync('dist/model-inputs.json',JSON.stringify(sources,null,2)+'\n');
+// Include only declarations reachable from the public model and plugin types.
+assert.equal(JSON.parse(readFileSync('node_modules/pele/package.json')).version,lock.tag);
+const seen=new Set();
+function declarations(name){
+  if(seen.has(name))return;
+  seen.add(name);
+  const original=readFileSync(join('node_modules/pele/dist',name),'utf8');
+  const path=join('dist/model-types',name);
+  mkdirSync(dirname(path),{recursive:true});
+  writeFileSync(path,original);
+  for(const [,dep] of original.matchAll(/(?:from |import\()['"](\.[^'"]+)\.js['"]/g))
+    declarations(join(dirname(name),dep+'.d.ts'));
+}
+declarations('models.d.ts');
+declarations('types.d.ts');
+console.log('Public models',sources.length,'sources,',script.length,'JS characters,',seen.size,'type files');

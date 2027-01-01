@@ -24,8 +24,11 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | BROWSER | SVG | done | Compare all documentation and external inputs inside Chromium with host font measurement and model cache invalidation. | verification/FontCache.md |
 | DRAWING | BROWSER,TRIDENT | done | Run Trident label, topology and layout observers on retained browser SVGs. Keep observer gaps explicit. | docs/data/audit/drawing.json |
 | FOOTPRINT | BROWSER,MEASURE | done | Profile equivalent draws, browser end-to-end times, module size and fresh-process memory. | docs/data/audit/memory.json |
-| BEHAVIOR | EXPAND | active | Match external diagrams, generated edits, errors, options and public API behavior. | tests/differential.mjs |
-| PARITY | SVG,BEHAVIOR,DRAWING,FOOTPRINT | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
+| MODELS | EXPAND | done | Implement public models and provider registration. Compare model data across all pinned corpora and exercise reentrant overrides. | tests/models.mjs |
+| PORTS | MEASURE | active | Compare other ports on equivalent inputs and assess build-time and module delivery options. | evaluation/ports.mjs |
+| OBSERVERS | DRAWING | active | Submit the Trident integration and observer improvements for review with local regression tests. | evaluation/README.md |
+| BEHAVIOR | EXPAND,MODELS | active | Match external diagrams, generated edits, errors, options and public API behavior. | tests/differential.mjs |
+| PARITY | SVG,BEHAVIOR,DRAWING,FOOTPRINT,PORTS,OBSERVERS | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
 
 Commit and push the plan, tooling, independent implementation milestones, regression baseline and final evidence separately. Keep benchmarks local. Advance only after prerequisites are met. A completed development plan is distinct from the compatibility release criteria in the specification.
 

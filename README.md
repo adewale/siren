@@ -1,8 +1,8 @@
 # Siren
 
-Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. The DOM and zoom bindings are generated from Pele’s MIT host adapters. The finished module has no package dependency on Pele.
+Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. The default JS module also includes the public model grammar, model constructors, DOM and zoom adapters generated from pinned MIT sources. The raw WASM factory, native command and WASI have independent Blood parsers. The finished module has no package dependency on Pele.
 
-**Development preview.** All 522 documentation examples across 33 families match the pinned Pele SVGs byte for byte. All 1,342 DaveBench outcomes match in both Node and Chromium, including 36 shared rejections. Broader suites still find differences. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, plugin registration, custom measurers or arbitrary link schemes. Do not assume drop-in compatibility.
+**Development preview.** All 522 documentation examples across 33 families match the pinned Pele SVGs byte for byte. All 1,342 DaveBench outcomes match in both Node and Chromium, including 36 shared rejections. Broader suites still find differences. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. Custom measurers and arbitrary link schemes remain unsupported. Do not assume drop-in compatibility.
 
 [Current results and visual review](docs/COMPATIBILITY-AUDIT.md) · [Why the old gate passed](docs/ROOT-CAUSE.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
 
@@ -43,7 +43,15 @@ if (supports(source)) {
 
 `supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, including validated HTTP(S) links in supported diagrams. Use `links: false` and `images: false` to suppress external references. Embedded images can cause requests when a host displays the SVG. `SirenError.code` is `unsupported-diagram`, `syntax`, `semantic` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. The binding also supports `responsive: false` and a lower `maxEdges` limit on flowcharts. Hostile input still warrants host-side resource limits and an SVG sanitizer.
 
-`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The internal source handle is private. Public parsed models, extension registration and some render options are still missing.
+`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Treat built-in models as read-only. Blood re-parses the retained source when drawing, so in-place edits to model fields do not yet change a built-in drawing. Plugins receive their own live model and own their output. Register trusted plugins only.
+
+```js
+import { parse, registered, render } from '@adewale/siren'
+const graph = parse('graph LR\nA-->B')
+if (registered(graph.type)) console.log(render(graph).svg)
+```
+
+The default ESM API validates source and creates JS objects with a generated syntax binding. The build takes only the public grammar, preprocessing and model constructors from the pinned source, verifies the dependency graph and rejects renderer code. This shares code with the reference in parser comparisons. Built-in SVG generation and layout always run in Blood. Use `@adewale/siren/factory` with `siren-web.wasm` for rendering without this JS model layer. Run `npm run upstream` before a standalone `npm run web` to obtain the pinned source.
 
 The ES module embeds compressed WebAssembly and loads synchronously. It supplies one host function, `env.siren_text_width`, to measure browser text on a canvas. Without a canvas, Blood uses the pinned headless metrics. The native and WASI builds have no canvas dependency. Prefer the factory if the server can stream the separate binary with `Content-Type: application/wasm` and HTTP compression.
 

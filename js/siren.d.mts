@@ -12,6 +12,8 @@ export class SirenError extends PeleError {
   constructor(code: SirenErrorCode)
 }
 export interface RenderOptions {
+  config?: Record<string, unknown>
+  now?: number | Date
   maxEdges?: number
   idPrefix?: string
   fontFamily?: string

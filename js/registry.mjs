@@ -1,0 +1,92 @@
+// Public models carry identity. Capture the actual provider at parse time so
+// replacing a plugin can never reinterpret one of its outstanding models.
+function createRegistry(native, syntax) {
+  const builtins = new Set(syntax.all);
+  const providers = new Map();
+  const records = new WeakMap();
+  function register(...list) {
+    for (const provider of list) providers.set(provider.type, provider);
+  }
+  register(...builtins);
+  function registered(type) { return providers.has(type) }
+
+  function checked(run, family) {
+    try { return run() }
+    catch (error) {
+      if (error instanceof RangeError) throw new SirenError('limit','Diagram is nested too deeply.',family);
+      if (error instanceof syntax.PeleError || error instanceof PeleError) {
+        const tagged = error instanceof PeleError ? error : new SirenError(error.code,error.message,error);
+        if (family) {
+          tagged.type ??= family.type;
+          tagged.mermaidType ??= family.mermaidType;
+          tagged.message = syntax.writtenCodes(tagged.message);
+          tagged.snippet = syntax.writtenCodes(tagged.snippet);
+        }
+        throw tagged;
+      }
+      throw error;
+    }
+  }
+  function detectType(text) {
+    return checked(()=>syntax.detectDiagram(syntax.preprocess(text).text)?.type ?? null);
+  }
+  function supports(text) {
+    try { return registered(detectType(text)) } catch { return false }
+  }
+  // Error offsets refer to UTF-16 positions before comment removal, entity
+  // substitution and front matter. Only construct the edit log on failure.
+  function origin(text, keepComments) {
+    let edits;
+    return offset => {
+      if (!edits) {
+        edits = [];
+        const pre = syntax.preprocess(text, edits);
+        syntax.encodeEntities(keepComments ? pre.withComments : syntax.cleanupComments(pre.withComments, edits), edits);
+      }
+      return [syntax.normalizeLineBreaks(text)+'\n', syntax.inputOffset(edits,offset)];
+    };
+  }
+  function prepare(text, {limit=50000, maxEdges=5000, config:extra}) {
+    if (text.length > limit) throw new SirenError('limit','Diagram source is longer than the limit of '+limit+' characters.');
+    const pre = syntax.preprocess(text);
+    const family = syntax.detectDiagram(pre.text);
+    if (!family) throw new SirenError('unsupported-diagram');
+    const provider = providers.get(family.type);
+    if (!provider) throw new SirenError('unsupported-diagram','Diagram type "'+family.type+'" is not supported yet.',family);
+    const config = extra ? {...extra,...pre.config} : pre.config;
+    const keep = provider.keepComments===true;
+    const parsed = syntax.encodeEntities(keep ? pre.withComments : pre.text)+'\n';
+    const model = checked(()=>syntax.locatingIn({parsed,find:origin(text,keep)},
+      ()=>provider.parse(parsed,config,pre.title,pre.lineOffset,{maxEdges})),family);
+    return {provider, model, family, config, text};
+  }
+  function parse(text, options={}) {
+    return checked(()=>{
+      const record = prepare(text,options);
+      Object.defineProperty(record.model,'mermaidType',{value:record.family.mermaidType,enumerable:true});
+      records.set(record.model,record);
+      return record.model;
+    });
+  }
+  function render(source, options={}) {
+    const record = typeof source==='string' ? checked(()=>prepare(source,options)) : records.get(source);
+    if (!record) throw new TypeError('render() takes diagram text or a model that parse() returned.');
+    const {family, provider, model, config, text} = record;
+    const section = config[provider.section ?? family.type];
+    const responsive = options.responsive ?? (Array.isArray(section) || section?.useMaxWidth !== false);
+    if (builtins.has(provider)) {
+      // Only Blood produces built-in diagrams. A model retains parse-time
+      // limits and configuration even if the registry changes under it.
+      return native.render(text,{...options,config,responsive,limit:50000,maxEdges:undefined});
+    }
+    // Only explicitly registered host extensions may provide their own SVG.
+    const resolve = options.icons;
+    const icons = resolve && (name=>resolve(syntax.decodeEntities(name)));
+    const result = checked(()=>provider.render(model,config,{...options,responsive,icons}),family);
+    const limit = options.outputLimit ?? 4000000;
+    if (result.svg.length > limit) throw new SirenError('limit','Diagram output is longer than the limit of '+limit+' characters.',family);
+    for (const link of result.links) link.id = syntax.decodeEntities(link.id);
+    return {...family,...result};
+  }
+  return {render,parse,register,registered,detectType,supports};
+}
