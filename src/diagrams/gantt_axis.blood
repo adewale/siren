@@ -14,9 +14,17 @@ priv fn gantt_tick_label(fmt: str, t: f64) -> str {
     label.replace("%H",hh).replace("%M",mm).replace("%S",ss).replace("%s","${t.floor().to_i64()}")
 }
 
+priv fn gantt_plot_width(d: GanttDiagram) -> f64 {
+    std.f64.max(240.0,d.width - d.left - d.pad - 8.0)
+}
+
 priv fn gantt_x(d: GanttDiagram, t: f64) -> f64 {
-    if d.stop <= d.start { return (d.left + d.right) / 2.0 }
-    d.left + (t - d.start) * ((d.right - d.left) / (d.stop - d.start))
+    let span = gantt_plot_width(d)
+    if d.stop*1000.0 <= d.start*1000.0 { return d.left + span / 2.0 }
+    // Pele's Date scale is in milliseconds. Keep the same evaluation
+    // order so that rounding up the rightmost tick gives the same width.
+    let scale = span / (d.stop*1000.0 - d.start*1000.0)
+    d.left + (t*1000.0 - d.start*1000.0) * scale
 }
 
 priv fn gantt_step(target: f64, interval: str) -> f64 {

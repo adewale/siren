@@ -106,7 +106,7 @@ pub fn render_gantt(source: Source) -> str {
     let sample = std.f64.max(measure(gantt_tick_label(d.axis,d.start),12.0,false),measure(gantt_tick_label(d.axis,d.stop),12.0,false))
     d.left = 8.0 + std.f64.max(sample / 2.0, if d.section_w > 0.0 { d.section_w + 24.0 } else { 0.0 })
     if d.pad < 0.0 { d.pad = std.f64.max(16.0,sample/2.0) }
-    d.right = d.left + std.f64.max(240.0,d.width - d.left - d.pad - 8.0)
+    d.right = d.left + gantt_plot_width(d)
     d.top = 8.0 + (if title.h > 0.0 { title.h + 16.0 } else { 0.0 })
     if d.upper { d.top += 21.0 }
     d.bottom = d.top + std.f64.max(1.0,d.rows.len().to_f64()) * 30.0
