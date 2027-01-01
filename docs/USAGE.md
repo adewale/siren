@@ -76,6 +76,8 @@ String renders with default parsing limits reuse up to 1,024 successful validati
 
 For Node, `import {render} from '@adewale/siren/node'` loads the local WASM file on first draw. Keep `dist/node.js` and `dist/siren-web.wasm` together. The static compiler uses this path. For browsers that use a known set of diagrams, `npm run build:subset -- flowchart pie` builds a standalone `dist/subset/index.js` containing those families. The detector still recognizes other headers. `supports()` and `registered()` report the selected providers.
 
+For an all-family browser module optimized for repeated rendering, `npm run build:speed` writes `dist/speed/index.js`. Import it directly from your checkout. It uses Blood `--opt 3` in place of `--opt z`. The [larger module](BENCHMARKS.md) is built in isolation and excluded from the npm archive. Run `node tests/speed.mjs` after building both variants to compare outputs.
+
 For a **local Linux** Node build, install a C compiler and Node-API headers. After `npm run build:web`, run the commands below. If `node_api.h` is outside the Node installation, set `NODE_INCLUDE` to its directory first.
 
 ```sh

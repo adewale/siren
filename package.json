@@ -17,6 +17,7 @@
     "corpus": "node tests/corpus.mjs",
     "upstream": "bash tools/upstream.sh",
     "build:addon": "node tools/addon.mjs",
+    "build:speed": "node tools/subset.mjs --speed",
     "build:subset": "node tools/subset.mjs",
     "build:web": "mkdir -p dist && node tools/web-target.mjs && node tools/model-binding.mjs && node tools/embed.mjs",
     "web": "npm run build:web && node tests/web.mjs && node tests/fonts.mjs && node tests/features.mjs && node tests/route-clearance.mjs && node evaluation/readme.mjs && node tests/models.mjs && node tests/delivery.mjs && node tests/text-labels.mjs && node tests/contrast.mjs",

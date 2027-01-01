@@ -13,6 +13,14 @@ export function buildSubset(families,output='dist/subset') {
   for(const type of types) {
     if(!available.has(type)) throw Error('Unknown diagram type '+JSON.stringify(type)+'. Choose from '+[...available].sort().join(', '));
   }
+  return buildStandalone(output,['--subset',...types],types.join(', '));
+}
+
+export function buildSpeed(output='dist/speed'){
+  return buildStandalone(output,['--speed'],'all families, optimized for speed');
+}
+
+function buildStandalone(output,flags,description){
   mkdirSync(output,{recursive:true});
   // A failed compile leaves the last good selection intact. Stage on the
   // output filesystem so even concurrent builds publish complete modules.
@@ -22,15 +30,18 @@ export function buildSubset(families,output='dist/subset') {
     for(const name of ['package.blood','upstream.lock','src','js']) cpSync(name,join(cwd,name),{recursive:true});
     const env={...process.env,PELE:resolve(checkout)};
     for(const tool of ['model-binding','web-target','embed']) {
-      execFileSync(process.execPath,[resolve('tools',tool+'.mjs'),'--subset',...types],{cwd,env,stdio:'inherit'});
+      execFileSync(process.execPath,[resolve('tools',tool+'.mjs'),...flags],{cwd,env,stdio:'inherit'});
     }
     const path=join(output,'index.js');
     renameSync(join(cwd,'dist/index.js'),path);
-    console.log('Built '+path+' ('+types.join(', ')+')');
+    console.log('Built '+path+' ('+description+')');
     return path;
   } finally {
     stage.remove();
   }
 }
 
-if(import.meta.main) buildSubset(process.argv.slice(2));
+if(import.meta.main){
+  if(process.argv[2]==='--speed' && process.argv.length===3)buildSpeed();
+  else buildSubset(process.argv.slice(2));
+}

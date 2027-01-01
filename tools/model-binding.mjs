@@ -90,7 +90,7 @@ mkdirSync('dist',{recursive:true});
 writeFileSync('dist/model-syntax.js','// Public model syntax from '+lock.commit+' under LICENSE.pele\n'+script);
 writeFileSync('dist/model-inputs.json',JSON.stringify(sources,null,2)+'\n');
 // Include only declarations reachable from the public model and plugin types.
-if(selected) {
+if(selected || process.argv[2]==='--speed') {
   console.log('Selected models',sources.length,'sources,',script.length,'JS characters');
 } else {
   assert.equal(JSON.parse(readFileSync('node_modules/pele/package.json')).version,lock.tag);
