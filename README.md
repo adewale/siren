@@ -2,9 +2,9 @@
 
 Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. The default JS module also includes the public model grammar, model constructors, DOM and zoom adapters generated from pinned MIT sources. The raw WASM factory, native command and WASI have independent Blood parsers. The finished module has no package dependency on Pele.
 
-**Development preview.** All 522 documentation examples across 33 families match the pinned Pele SVGs byte for byte. All 1,342 DaveBench outcomes match in both Node and Chromium, including 36 shared rejections. Broader suites still find differences. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. Custom measurers and arbitrary link schemes remain unsupported. Do not assume drop-in compatibility.
+**Development build.** The [first matched public build](https://github.com/adewale/siren/tree/ef112364275b861a05efe071b7796ba96843bd1c) matched Pele on all 29,412 checks across 16 suites. This covers 522 examples, 1,342 DaveBench inputs, 127 Trident drawings, 3,799 Mermaid 13 fixtures, 6,000 generated edits and 21 option probes. We exercised Node and Chromium as well as rendering parsed models. A match includes a shared rejection with matching diagnostics. Some sources repeat across suites. This measures parity with the pinned Pele release, including its limitations. Custom measurers, arbitrary link schemes and unrestricted mutation of built-in models remain outside the supported contract.
 
-[Current results and visual review](docs/COMPATIBILITY-AUDIT.md) · [Why the old gate passed](docs/ROOT-CAUSE.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
+[Verification and scope](docs/verification.md) · [Port comparison and dependencies](docs/PORTS.md) · [Why the old gate passed](docs/ROOT-CAUSE.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
 
 ## Render a diagram
 
@@ -16,7 +16,7 @@ printf 'flowchart LR\n A[Source] --> B[SVG]\n' | ./siren > diagram.svg
 printf 'graph LR\n A --> B\n' | ./siren --detect
 ```
 
-The CLI reads one UTF-8 diagram on stdin. A failed render exits nonzero and emits diagnostics on stderr. Detection prints the family and Mermaid type separated by a tab. In Blood, `siren.render(text)` returns SVG or fails with `RenderError`. Use `siren.detect(text)` for the two type names.
+The CLI reads one UTF-8 diagram on stdin. For Gantt charts, pass `--now 1768478400000` to reproduce the test clock in epoch milliseconds. The CLI without that flag, the Blood convenience method and the stream-only WASI program use the Unix epoch. The lower-level Blood method `siren.render_at(text, seconds)` takes seconds. The JS package defaults to the current instant and accepts `now` in milliseconds or as a Date. A failed render exits nonzero and emits diagnostics on stderr. Detection prints the family and Mermaid type separated by a tab. In Blood, `siren.render(text)` returns SVG or fails with `RenderError`. Use `siren.detect(text)` for the two type names.
 
 ## Browser and Node
 
@@ -42,7 +42,7 @@ if (supports(source)) {
 }
 ```
 
-`supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, including validated HTTP(S) links and a conservative subset of relative, email and phone links in supported diagrams. Use `links: false` and `images: false` to suppress external references. Embedded images can cause requests when a host displays the SVG. `SirenError.code` is `unsupported-diagram`, `syntax`, `semantic` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. The binding also supports `responsive: false` and a lower `maxEdges` limit on flowcharts. Hostile input still warrants host-side resource limits and an SVG sanitizer.
+`supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, including HTTP(S) links and a subset of relative, email and phone links. As in Pele, a nonnumeric port can remain in an inert anchor and a brace in a scheme name can produce a relative path. Validate destinations before using them for navigation. Use `links: false` and `images: false` to suppress external references. Embedded images can cause requests when a host displays the SVG. `SirenError.code` is `unsupported-diagram`, `syntax`, `semantic` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. The binding also supports `responsive: false` and a lower `maxEdges` limit on flowcharts. Hostile input still warrants host-side resource limits and an SVG sanitizer.
 
 `mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Blood re-parses the retained source when drawing. Model editing currently covers pie and info fields, flowchart direction and ordinary node captions. For other edits change the source and parse again. Plugins receive their own live model and own their output. Register trusted plugins only.
 
@@ -54,7 +54,7 @@ if (registered(graph.type)) console.log(render(graph).svg)
 
 The default ESM API validates source and creates JS objects with a generated syntax binding. The build takes only the public grammar, preprocessing and model constructors from the pinned source, verifies the dependency graph and rejects renderer code. This shares code with the reference in parser comparisons. Built-in SVG generation and layout always run in Blood. Use `@adewale/siren/factory` with `siren-web.wasm` for rendering without this JS model layer. Run `npm run upstream` before a standalone `npm run web` to obtain the pinned source.
 
-The ES module embeds compressed WebAssembly and loads synchronously. It supplies one host function, `env.siren_text_width`, to measure browser text on a canvas. Without a canvas, Blood uses the pinned headless metrics. The native and WASI builds have no canvas dependency. Prefer the factory if the server can stream the separate binary with `Content-Type: application/wasm` and HTTP compression.
+The ES module embeds compressed WebAssembly and initializes it synchronously on the first built-in draw. Parsing alone avoids compilation and linear memory allocation but still transfers the embedded bytes. It supplies one host function, `env.siren_text_width`, to measure browser text on a canvas. Without a canvas, Blood uses the pinned headless metrics. The native and WASI builds have no canvas dependency. Prefer the factory if the server can stream the separate binary with `Content-Type: application/wasm` and HTTP compression.
 
 ```js
 import { createSiren } from '@adewale/siren/factory'
@@ -73,7 +73,7 @@ npm run verify
 
 All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM` to its executable for browser checks. The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
 
-- `npm test` and `npm run verify` require parity. **Both currently fail.** See the [investigation](docs/ROOT-CAUSE.md) for the cause, the controlled reproduction and the outstanding work.
+- `npm test` and `npm run verify` require public parity and separately compare every accepted SVG and rejection decision through the native CLI and raw WASM factory. They write fresh results in `dist/compatibility.json`. The [investigation](docs/ROOT-CAUSE.md) explains the old false pass and how to reproduce it.
 - `npm run regression` checks the native snapshots and reports the remaining differences in `dist/compatibility.json`. `npm run unit` runs Blood properties, the negative controls, generated comparisons and the [Everystate models](verification/).
 - `blood test --engine native --seeds 64` runs the seeded properties with a larger sample. Run the plain test suite too, since this flag skips unseeded cases.
 - `npm run corpus` requires every native SVG to match Pele byte for byte. `node tests/corpus.mjs --report` checks the [reviewed regression baseline](tests/coverage.json). Details are written to `dist/corpus.json`.
@@ -94,7 +94,7 @@ With [Trident](https://github.com/adewale/trident) and Mermaid checked out, inst
 npm run trident -- ../trident ../mermaid
 ```
 
-This imports Trident’s input extractor and checks each example against the two renderers, including examples rejected by both. The command leaves Trident unchanged. It measures compatibility only. Browser completion and timing are separate DaveBench measurements. See `dist/examples.json` for exact matches and individual error codes.
+This imports Trident’s input extractor and checks each example against the two renderers, including examples rejected by both. The command leaves Trident unchanged. [PR 109](https://github.com/adewale/trident/pull/109) adds a separate opt-in Trident candidate and observer controls. It measures compatibility only. Browser completion and timing are separate DaveBench measurements. See `dist/examples.json` for exact matches and individual error codes.
 
 ## Track Pele
 
