@@ -107,13 +107,20 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
                 anchors.insert(id.clone(),anchor)
             }
         }
-        if !raw.contains(":::") || schema_strip(raw)==raw { continue }
-        for token in raw.split(" ") {
-            let i = token.find(":::") ?? token.len()
-            if i == token.len() { continue }
-            let end = i+3
-            let name = flow_identifier(token,mut end)
-            if !name.is_empty() { schema_class_add(mut classes,token[..i].clone().split("[")[0].clone(),name) }
+        if !raw.contains(":::") { continue }
+        // An alias can contain spaces or literal class punctuation.
+        // Tokenize outside quotes and brackets just as schema_strip does.
+        let rest=raw.clone()
+        while !rest.is_empty() {
+            let boundary=schema_find(rest,' ')
+            let token=rest[..boundary].clone()
+            let i=schema_find(token,':')
+            if i<token.len() && flow_at(token,i,":::") {
+                let end=i+3
+                let name=flow_identifier(token,mut end)
+                if !name.is_empty() { schema_class_add(mut classes,token[..i].clone().split("[")[0].clone(),name) }
+            }
+            rest=rest[boundary..].trim()
         }
     }
     let styles = Vec.new<SchemaStyle>()

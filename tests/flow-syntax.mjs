@@ -14,15 +14,22 @@ import {checkout} from '../tools/checkout.mjs';
 const metrics=await build({entryPoints:[join(checkout,'src/text/measurer.ts')],
   format:'esm',platform:'node',bundle:true,write:false});
 const {metricsMeasurer}=await import('data:text/javascript;base64,'+Buffer.from(metrics.outputFiles[0].contents).toString('base64'));
+const emoji=/\p{Emoji_Presentation}/u;
+const graphemes=new Intl.Segmenter('en',{granularity:'grapheme'});
 const measurer={width(text,size,style){
-  return text==='🦕' ? size*1.29 : metricsMeasurer.width(text,size,style);
+  if(!emoji.test(text)) return metricsMeasurer.width(text,size,style);
+  let width=0;
+  for(const {segment} of graphemes.segment(text)) {
+    width+=emoji.test(segment) ? size*1.29 : metricsMeasurer.width(segment,size,style);
+  }
+  return width;
 }};
 
 let accepted = 0, rejected = 0;
 function compare(input) {
   let expected;
   try {
-    expected = (input.includes('🦕') ? render(input,{measurer}) : reference(input)).svg;
+    expected = (emoji.test(input) ? render(input,{measurer}) : reference(input)).svg;
     accepted++;
   } catch (error) {
     if (error.name !== 'PeleError') throw error;

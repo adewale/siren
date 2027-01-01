@@ -170,3 +170,8 @@ for (const maxWidth of [240,360,511,1024]) {
   assert.match(themed.svg,/fill="#123abc"/);
   assert.deepEqual(render(schedule,{maxWidth,now}),plain);
 }
+
+// Alias text can contain whitespace. A class follows the whole entity.
+const notes='erDiagram\n Note:::internal-link { string body }\n p["My page"]:::internal-link';
+assert.deepEqual(render(notes),oracle(notes));
+assert.deepEqual(render(notes,{links:false}),oracle(notes,{links:false}));

@@ -365,3 +365,10 @@ test "schema inline class members and multiline members retain colon tokens" (se
     assert a==render_class("classDiagram\nclass A {\n$row\n}")
     assert a.contains("+get$n() : : String")
 }
+
+test "ER note anchors preserve spaces in display aliases" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let svg=render_er("erDiagram\n Note:::internal-link { string body }\n p[\"My page $n\"]:::internal-link")
+    assert svg.split("<a ").len()==3
+    assert svg.contains("data-href=\"My page $n\"")
+}
