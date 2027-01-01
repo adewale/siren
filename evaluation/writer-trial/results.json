@@ -1,0 +1,67 @@
+{
+  "blood": "blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)",
+  "base": "42fc132bd07e0b8e615e43a883df088e4a91b6b3",
+  "patch": "58166faad437ac264058bd88f97cb48f0197f04e",
+  "pele": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "now_ms": 1768478400000,
+  "seed": 424242,
+  "batches": {
+    "docs": {
+      "count": 522,
+      "framed_input_sha256": "3aad2044002b8b25892800b80fd127da601d263c1389d1c11e916498c70a9bda",
+      "framed_output_sha256": "e9407e6702c2e8820cc726b11bf4655f046f9961fd1eac72829eb3be1430ab28"
+    },
+    "shared": {
+      "count": 247,
+      "framed_input_sha256": "3a5d78b5b6480882774e2d7f8f615b95c0734bb69033eaf7613d7c5210d9af10",
+      "framed_output_sha256": "4df7c489b2b5581abad4f87c8c99bdc45ececb9e7627843748fe5ef3eaa1ada1"
+    },
+    "graphs": {
+      "count": 139,
+      "framed_input_sha256": "0a15f35c58cd815af23e2cb25fa98e6bd49fe7fa8e34c09f3a3a9338814c0cdd",
+      "framed_output_sha256": "0287ce8d922730697788f83784902cc1e8303ac9a430ebd82c0a069b45c9c4f3"
+    }
+  },
+  "before": {
+    "sources_sha256": "d42886e8b3fcdf17418c92ef3caa3a58ae475c3ecfd125a28f5d96323e35dd9e",
+    "docs": {
+      "svg_bytes": 1764620,
+      "heap_allocs": 128495,
+      "heap_bytes": 25067564,
+      "buffer_copies": 5400
+    },
+    "shared": {
+      "svg_bytes": 635712,
+      "heap_allocs": 54728,
+      "heap_bytes": 8621658,
+      "buffer_copies": 2467
+    },
+    "graphs": {
+      "svg_bytes": 274157,
+      "heap_allocs": 30913,
+      "heap_bytes": 4472314,
+      "buffer_copies": 1934
+    }
+  },
+  "after": {
+    "sources_sha256": "4b39890869eeecf27bdbd03e5526b03309441e455f4048a127c9b8e3c1826ef0",
+    "docs": {
+      "svg_bytes": 1764620,
+      "heap_allocs": 128046,
+      "heap_bytes": 24623532,
+      "buffer_copies": 5400
+    },
+    "shared": {
+      "svg_bytes": 635712,
+      "heap_allocs": 54424,
+      "heap_bytes": 8401098,
+      "buffer_copies": 2467
+    },
+    "graphs": {
+      "svg_bytes": 274157,
+      "heap_allocs": 30464,
+      "heap_bytes": 4083834,
+      "buffer_copies": 1934
+    }
+  }
+}
