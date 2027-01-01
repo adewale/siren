@@ -224,3 +224,11 @@ An invisible link in a flowchart can still have a visible caption. When adding a
 ## 19. Freeze the package before testing installation
 
 A source checkout can hide missing generated files and broken links. Rebuild the shipping entries, pack once and record a digest. Install the same archive into independent projects under each supported package manager. Require a match before installation and try a deliberately wrong archive. In Siren, [the installed checks](tests/installed.mjs) also caught a relative documentation link to a file outside the archive. The source code and the rendered SVGs were fine. A reader following the link after installation still got a broken experience.
+
+Reusing a build directory can also ship too much. Our generator refreshed every reachable public type but left files that had become unreachable. The package included the whole directory. [Check the generated file set in both directions](tools/model-capabilities.mjs) and [introduce a stale file deliberately](tests/model-capabilities.mjs). Review differences between measured and distributed archives even when the renderer hash is unchanged.
+
+## 20. Separate finishing the experiment from meeting the target
+
+Give the plan checker and the acceptance test different jobs. The first should require evidence for every trial, even a failed one. The second should recompute results from individual samples and fail when a goal is missed. Keep the original units, thresholds, build and workload in the test. A faster optional native module tells you little about the portable entry.
+
+On [our rerun](docs/PERFORMANCE.md#eight-original-budgets), the Node memory median cleared the threshold by about 21 KiB. Half the processes exceeded it. Rounding both the median and the limit to one decimal place made them look identical. Keep enough precision to check the decision and report how often individual runs fail. A borderline median gives little assurance about the next machine.

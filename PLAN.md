@@ -2,7 +2,7 @@
 
 The [specification](SPEC.md) governs this work. This plan supersedes the [earlier milestones](https://github.com/adewale/siren/blob/b00c499/PLAN.md). All 179 in-scope tasks are complete. Step 150 is excluded by request. The [final report](docs/RELEASE.md) records the strict SVG differences and eight missed performance targets. The [follow-up measurements](docs/PERFORMANCE.md) report the results on Blood 0.0.30. Historical results apply to their recorded builds only.
 
-Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test, checks Node and Bun consumers and verifies the published measurements. It also checks the dependencies and evidence for F1–F7 below. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
+Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test, checks Node and Bun consumers and verifies the published measurements. It also checks the dependencies and evidence for F1–F13 below. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
 
 Run `node evaluation/status.mjs --require-targets` to check the performance outcome separately. This command currently fails.
 
@@ -250,7 +250,7 @@ The original checklist records the experiments. The eight numerical goals are se
 | F3 | 180 | Complete | [Duplicate scan](tools/duplicates.mjs), shared adjacency sort, direction handling and semantic failure checks |
 | F4 | F3 | Complete | [Allocation counts](evaluation/blood-allocations.json), [width trial](evaluation/flow-width/README.md), [compiler controls](docs/data/performance/current/flags.json), [native peers](docs/BLOOD-MERMAID.md) |
 | F5 | F2, F4 | Complete | [Reviewed and strict replays](docs/verification.md), [observation hashes](docs/data/replay-check.json), [Node and Bun](tests/package-cli.mjs) |
-| F6 | F5 | Complete | [Paired results](docs/PERFORMANCE.md) and [four-engine Trident measurements](docs/data/performance/current/trident-ports.json). All eight original thresholds still missed. |
+| F6 | F5 | Complete | [Paired results](docs/PERFORMANCE-16bd565.md) and [four-engine Trident measurements](docs/data/performance/current/trident-ports.json). All eight original thresholds were missed at 16bd565. |
 | F7 | F6 | Complete | [README chart](docs/examples/performance.svg), [porting lessons](Porting_lessons.md) and [0.0.1 release decision](docs/PREVIEW.md) |
 
 ## Blood Mermaid follow-up to 29dea36
@@ -264,4 +264,4 @@ Keep step 150 excluded. Use the original eight budgets, including the portable a
 | F10 | F9 | Complete | [Cumulative work limits and structured failures](src/limits.blood), [bounded model](verification/RenderWork.md) |
 | F11 | F8, F9 | Complete | [Positioned flowchart scene](src/scene/scene.blood), [terminal and static SVG tests](tests/scene.mjs) |
 | F12 | F10, F11 | Complete | [Peer tests](docs/data/performance/seven/blood-peer.json), [generated properties](src/scene/scene_tests.blood) and [complete replay](docs/data/performance/seven/replay-check.json) |
-| F13 | F12 | In progress | Compare native Blood engines, portable renderers and Trident, then review release gates |
+| F13 | F12 | Complete | [Native and portable measurements](docs/PERFORMANCE.md), [Trident](docs/data/performance/seven/trident-ports.json) and [release decision](docs/PREVIEW.md). Two numerical goals passed and six remain unmet. |

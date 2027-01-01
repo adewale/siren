@@ -5,9 +5,11 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {hash} from '../tests/contract.mjs';
 const readFileJson=path=>JSON.parse(readFileSync(path));
 const read=x=>readFileJson('docs/data/'+x+'.json');
-const campaign=x=>read('performance/current/'+x);
+const previous=process.argv.includes('--historical');
+const series=previous?'current':'seven';
+const campaign=x=>read('performance/'+series+'/'+x);
 const baseline=read('performance/resources-all');
-const replay=campaign('replay'),check=read('replay-check');
+const replay=campaign('replay'),check=previous?read('replay-check'):campaign('replay-check');
 const panel=campaign('current'),node=campaign('node-current');
 const access=campaign('access'),http=campaign('first-visit'),trident=campaign('trident-ports');
 const median=s=>{
@@ -29,7 +31,8 @@ function update(file,section,block) {
   if(process.argv.includes('--write'))writeFileSync(file,fresh);
   else assert.ok(text===fresh,'Stale '+section+' in '+file);
 }
-const docs='docs/PERFORMANCE.md';
+const docs=previous?'docs/PERFORMANCE-16bd565.md':'docs/PERFORMANCE.md';
+const overview=previous?docs:'README.md';
 const t=trident.projects['adewale/siren'];
 assert.equal(replay.status,'incompatible');
 assert.deepEqual(replay.missing,[]);
@@ -96,7 +99,17 @@ update(docs,'runtime',table(['Runtime','CLI launch + SVG','External WASM','Embed
 const ids={Siren:'adewale/siren',Pele:'obsidianmd/pele',Ondine:'wevm/ondine',Bezel:'crabtalk/bezel'};
 assert.equal(trident.attempted,1342);
 assert.equal(trident.davebench,read('performance/trident-ports').davebench);
+const pairedTime=campaign('trident-time');
+assert.deepEqual(pairedTime.inputs,[trident.projects[ids.Pele].timeSha256,t.timeSha256]);
 for(const format of ['svg','png']){
+  for(const key of ['Pele','Siren'])
+    assert.deepEqual(pairedTime[format][key.toLowerCase()].times,trident.projects[ids[key]][format].times);
+  // Same completion count and API boundary. Trident chains ties between adjacent ranges.
+  const runs=Object.values(ids).map(id=>trident.projects[id][format]).sort((a,b)=>a.medianMs-b.medianMs);
+  for(const [i,r] of runs.entries()){
+    assert.deepEqual(r.rangeMs,[Math.min(...r.times),Math.max(...r.times)]);
+    assert.equal(r.rank,i && runs[i-1].rangeMs[1]>=r.rangeMs[0]?runs[i-1].rank:i+1);
+  }
   assert.deepEqual(trident.failureDifferences[format],[]);
   assert.deepEqual(trident.failed[format],read('performance/trident-ports').failed[format]);
 }
@@ -109,7 +122,7 @@ const rows=Object.entries(ids).map(([k,id])=>{
   return [k,x.medianMs.toFixed(2),(x.peakKiB/1024).toFixed(1),(x.gzip9/1024).toFixed(0),
     r.svg.medianMs.toFixed(1),(r.png.medianMs/1000).toFixed(2)];
 });
-update('README.md','current',table(['Renderer','Node ms','Peak MiB','gzip KiB','SVG ms','PNG s'],rows));
+update(overview,'current',table(['Renderer','Node ms','Peak MiB','gzip KiB','SVG ms','PNG s'],rows));
 update(docs,'ranks',table(['Trident','Labels / 127','SVG rank','SVG range, ms','PNG rank','PNG range, s'],
  Object.entries(ids).map(([k,id])=>{
    const {svg,png,labels}=trident.projects[id];
@@ -135,9 +148,9 @@ update(docs,'paired',table(['Build','247 ms','Peak MiB','Raw KiB','gzip KiB'],
      (x.peakKiB/1024).toFixed(2),(x.bytes/1024).toFixed(2),(x.gzip9/1024).toFixed(2)];
  })));
 
-const control=readFileSync('evaluation/mermaid/results.json');
+const control=readFileSync(previous?'evaluation/mermaid/results.json':'docs/data/performance/seven/blood-peer.json');
 const pkg=JSON.parse(control);
-const blood=readFileJson('evaluation/mermaid/timing.json');
+const blood=previous?readFileJson('evaluation/mermaid/timing.json'):campaign('blood-timing');
 assert.equal(blood.control,hash(control));
 assert.equal(pkg.siren.revision,replay.revision);
 assert.equal(pkg.corpus.pele,replay.reference);
@@ -155,9 +168,9 @@ const bloodRows=Object.entries(blood.engines).map(([name,x])=>{
   return [name==='siren'?'Siren':'pkg/mermaid',x.medianMs.toFixed(2),(x.peakKiB/1024).toFixed(2),
     (x.bytes/1024).toFixed(1),(x.gzip9/1024).toFixed(1),x.svgBytes.toLocaleString('en-US')];
 });
-update('docs/BLOOD-MERMAID.md','blood-times',table(
+update(previous?docs:'docs/BLOOD-MERMAID.md','blood-times',table(
  ['Native worker','149 SVGs, ms','Peak MiB','Binary KiB','gzip KiB','SVG bytes'],bloodRows));
-const flags=campaign('flags');
+const flags=read('performance/current/flags');
 assert.equal(flags.siren.sha256,flags['s-3'].sha256);
 assert.equal(flags.siren.sha256,baseline.engines.Blood.files[0].sha256);
 update(docs,'flags',table(['Release flags','247 ms','Peak MiB','Binary KiB'],
@@ -175,9 +188,16 @@ assert.equal(drawing.previousSiren.identical,126);
 assert.deepEqual(drawing.previousSiren.different,[]);
 assert.equal(visibility.siren.drawingSha256,t.drawingSha256);
 assert.equal(visibility.siren.counts.observed,67);
-const measures=Object.values(campaign('trident-layout').metrics);
+const layout=campaign('trident-layout'),measures=Object.values(layout.metrics);
+assert.equal(layout.selected,72);
 assert.equal(measures.length,13);
-for(const metric of measures)assert.deepEqual(metric.differences,[]);
+for(const metric of measures){
+  assert.ok(metric.assessed>0);
+  assert.equal(metric.assessed+new Set(metric.excluded).size,layout.selected);
+  assert.deepEqual(metric.differences,[]);
+}
+const coverage=measures.map(metric=>metric.assessed);
+assert.deepEqual([Math.min(...coverage),Math.max(...coverage)],[5,67]);
 
 const retry=campaign('observer-replay');
 assert.equal(retry.siren,drawing.siren.structureSha256);
@@ -188,9 +208,17 @@ for(const side of [stuck.siren,stuck.pele]){
   assert.equal(side.replay.topology,'unassessed');
 }
 
+if(!previous) {
+  assert.deepEqual(check.before,read('replay-check').candidate);
+  assert.deepEqual(check.traces,read('replay-check').traces);
+  const historical=readFileJson('evaluation/mermaid/results.json');
+  assert.deepEqual(pkg,{...historical,siren:{...historical.siren,revision:replay.revision}});
+  for(const k of ['siren','mermaid'])
+    assert.equal(blood.engines[k].outputHashes,readFileJson('evaluation/mermaid/timing.json').engines[k].outputHashes);
+}
 const installed=campaign('access-compatibility');
 for(const key of ['diagnostics','checks','versions','corpus','groups'])assert.deepEqual(installed[key],access[key]);
-assert.deepEqual(Object.keys(installed.files).filter(k=>installed.files[k]!==access.files[k]),['js/compile.mjs']);
+assert.deepEqual(Object.keys(installed.files).filter(k=>installed.files[k]!==access.files[k]),previous?['js/compile.mjs']:[]);
 assert.ok(readFileSync('docs/PREVIEW.md','utf8').includes(installed.tarball));
 const fidelity=campaign('fidelity-raw');
 assert.equal(fidelity.candidate.archiveSha256,access.tarball);
@@ -203,10 +231,10 @@ assert.equal(fidelity.files.length,352);
 assert.equal(fidelity.fullTraceChangedFiles.length,3);
 
 const wins=(a,b)=>node.rounds.filter(r=>r[a].median<r[b].median).length;
-assert.deepEqual([wins('native','ondine'),wins('siren','ondine'),wins('siren','previous'),wins('siren','pele')],[11,0,11,12]);
+assert.deepEqual([wins('native','ondine'),wins('siren','ondine'),wins('siren','previous'),wins('siren','pele')],previous?[11,0,11,12]:[12,0,11,12]);
 const sharedWins=k=>panel.rounds.filter(r=>median(r.samples.Siren.timesMs)<median(r.samples[k].timesMs)).length;
-assert.deepEqual(['Ondine','Previous','Pele'].map(sharedWins),[4,4,7]);
-const readme=readFileSync('README.md','utf8');
+assert.deepEqual(['Ondine','Previous','Pele'].map(sharedWins),previous?[4,4,7]:[5,7,8]);
+const readme=readFileSync(overview,'utf8');
 for(const key of ['siren','pele','native','ondine'])assert.ok(readme.includes(node.medianMs[key].toFixed(2)+' ms'));
 const met=outcome.filter(r=>r.at(-1)==='Met').length;
 console.log('Verified sample medians and artifact links. Performance targets met',met,'of',goals.length);

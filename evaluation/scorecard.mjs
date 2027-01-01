@@ -6,8 +6,8 @@ import {render} from '@adewale/siren';
 import {checkSvg,now} from '../tests/runner.mjs';
 
 const read=name=>JSON.parse(readFileSync('docs/data/performance/'+name+'.json'));
-const {engines,cases}=read('current/current');
-const {projects}=read('current/trident-ports');
+const {engines,cases}=read('seven/current');
+const {projects}=read('seven/trident-ports');
 const names=['Siren','Pele','Ondine','Bezel'];
 const ids=['adewale/siren','obsidianmd/pele','wevm/ondine','crabtalk/bezel'];
 assert.equal(cases,247);

@@ -2,7 +2,7 @@
 
 **Keep the package private for now.** A user with a local archive can render and check diagrams offline. A user arriving from npm cannot install Siren by name. The biggest remaining usability improvement is a tested distribution that requires no compiler. For an agent, the biggest gap is saving an edit back to Mermaid source.
 
-This review compares the [specification](../SPEC.md) and [work plan](../PLAN.md) with what a consumer can use. Counts below refer to the [Blood 0.0.30 replay at 16bd565](https://github.com/adewale/siren/blob/29dea36/docs/data/performance/current/replay.json) and [installed archive reviewed before the scene changes](https://github.com/adewale/siren/blob/29dea36/docs/PREVIEW.md). Rerun the checks on the exact candidate before carrying any result forward.
+This review compares the [specification](../SPEC.md) and [work plan](../PLAN.md) with what a consumer can use. Counts below refer to the [Blood 0.0.30 replay at cdfb11e](data/performance/seven/replay.json) and [installed development archive](PREVIEW.md#what-we-tested). The [observation digests](data/performance/seven/replay-check.json) are unchanged from 16bd565. Rerun the checks on the exact candidate before carrying any result forward.
 
 ## Why strict compatibility is below 100%
 
@@ -37,9 +37,16 @@ Check the exit status and read errors from stderr. A check renders the diagram. 
 | --- | --- |
 | Upstream sync | [Compare a release on demand](USAGE.md#track-pele), review the changed paths and run both gates before moving the pin. The public grammar is generated from Pele. Keep native, raw factory and WASI comparisons independent. Review new dynamic tests and browser behavior by hand. |
 | Properties and state | [Generated edits and bounded models](verification.md) cover selected transitions. Keep deliberate broken controls and add a reproducer for every newly found failure. A finite search cannot certify arbitrary inputs. |
-| Trident | [PR 109](https://github.com/adewale/trident/pull/109) supplies the adapter. Keep label, structure and visible-ink verdicts separate. Leave observer timeouts unknown. The [unreviewed archive](https://github.com/adewale/siren/blob/29dea36/docs/PERFORMANCE.md#mermaid-fidelity) was blocked for official Fidelity scoring. Request review for the actual candidate. A raw replay cannot grant that approval. |
+| Trident | [PR 109](https://github.com/adewale/trident/pull/109) supplies the adapter. Keep label, structure and visible-ink verdicts separate. Leave observer timeouts unknown. The [unreviewed archive](PERFORMANCE.md#mermaid-fidelity) was blocked for official Fidelity scoring. Request review for the actual candidate. A raw replay cannot grant that approval. |
 | Comparisons | [Bezel, Ondine and the firede ports](PORTS.md), [Basalt](BASALT.md) and the [issue survey](UPSTREAM-ISSUES.md) cover pinned versions and selected defects. Recheck active peers and unresolved cases when updating. Keep ZenUML and unavailable platforms visible. |
-| Speed | The original plan marks 179 steps complete and excludes 150 by request. The [16bd565 campaign](https://github.com/adewale/siren/blob/29dea36/docs/PERFORMANCE.md) missed all eight numerical goals. Keep the optional Linux addon separate from portable results. Recompute the [charts](../evaluation/scorecard.mjs) and run `node evaluation/status.mjs --require-targets` on each campaign. |
+| Speed | The original plan marks 179 steps complete and excludes 150 by request. The [16bd565 campaign](https://github.com/adewale/siren/blob/29dea36/docs/PERFORMANCE.md) missed all eight numerical goals. The [new campaign](PERFORMANCE.md#eight-original-budgets) met two. Native throughput passed and Node peak memory was just 21 KiB below the threshold. Four of eight individual peaks exceeded it. Keep the optional Linux addon separate from portable results. Recompute the [charts](../evaluation/scorecard.mjs) and run `node evaluation/status.mjs --require-targets` on each campaign. |
+
+## Performance work to test next
+
+1. Measure import, decoding, validation and the first layout separately. The Node entry can load the external module directly. Check browser bundlers and Node imports before changing the package default. Billing only the loader would hide the largest file.
+2. Measure the model grammar and Blood parser separately on distinct diagrams. A [previous bypass](HOST-TRIALS.md#grammar-authority) accepted invalid inputs and changed diagnostics. Reusing a validated parse requires a shared representation and full error comparisons. A cache alone cannot speed a new input.
+3. Compare reusable per-render scratch storage with the current allocation pattern. Measure retained bytes after one large document, a rejected input and many small draws. Include callbacks that start another render. Check that one call cannot overwrite the other’s state.
+4. Profile PNG conversion separately while preserving the complete Trident timer. Report JS payload, WASM, live heap and peak process memory individually. The [allocation reductions](../evaluation/output-allocations/README.md) do not predict resident memory.
 
 ## What the seven Blood lessons cover
 

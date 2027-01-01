@@ -49,6 +49,8 @@ if(process.argv.includes('--complete')){
   execFileSync('npm',['run','test:access'],{stdio:'inherit'});
   execFileSync(process.execPath,['evaluation/access.mjs','--check'],{stdio:'inherit'});
   execFileSync(process.execPath,['evaluation/network-report.mjs','--current'],{stdio:'inherit'});
+  for(const name of ['network-report','status'])
+    execFileSync(process.execPath,['evaluation/'+name+'.mjs','--historical'],{stdio:'inherit'});
   for(const file of ['compare-replays','check-readme','network-report','scorecard','status'])
     execFileSync(process.execPath,['evaluation/'+file+'.mjs'],{stdio:'inherit'});
 }

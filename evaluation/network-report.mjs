@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {hash} from '../tests/contract.mjs';
 const read=file=>JSON.parse(readFileSync('docs/data/'+file+'.json'));
-const current=process.argv.includes('--current');
-const {observations,sizes,input,order,browser}=read('performance/'+(current?'current/':'')+'first-visit');
+const historical=process.argv.includes('--historical');
+const current=historical||process.argv.includes('--current');
+const series=historical?'current/':'seven/';
+const {observations,sizes,input,order,browser}=read('performance/'+(current?series:'')+'first-visit');
 const preview=read('performance/draw-order');
 const prior=read(current?'replay':'baseline').builds;
-const release=read(current?'performance/current/replay':'replay').builds;
+const release=read(current?'performance/'+series+'replay':'replay').builds;
 const ports=read('performance/ports').sizes;
 const median=samples=>samples.toSorted((a,b)=>a-b)[Math.floor(samples.length/2)];
 const data=name=>observations.filter(row=>row.name===name);
@@ -73,7 +75,7 @@ for(const [key,label] of Object.entries({siren:'Siren',stream:'Siren streaming',
   table.push('| '+[label,kb,...times].map(x=>typeof x==='number'?x.toFixed(1):x).join(' | ')+' |');
 }
 assert.deepEqual(data('siren').map(r=>r.rows.official.units),data('stream').map(r=>r.rows.official.units));
-const path=current?'docs/PERFORMANCE.md':'docs/BENCHMARKS.md';
+const path=historical?'docs/PERFORMANCE-16bd565.md':current?'docs/PERFORMANCE.md':'docs/BENCHMARKS.md';
 const old=readFileSync(path,'utf8'),marker=/<!-- browser-network -->[\s\S]*?<!-- \/browser-network -->/g;
 assert.equal(old.match(marker)?.length,1);
 const text=old.replace(marker,['<!-- browser-network -->',...table,'<!-- /browser-network -->'].join('\n'));

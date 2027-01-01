@@ -68,7 +68,7 @@ Across [43 suites](https://github.com/adewale/siren/blob/main/docs/verification.
 
 ## How Siren compares
 
-On 522 diagrams across 33 families, Siren’s Linux addon took **43.21 ms**, Ondine 49.79 ms, portable Siren 82.04 ms and Pele 130.27 ms. The addon won 11 of 12 paired rounds against Ondine. Pele still has the smallest download.
+On 522 diagrams across 33 families, portable Siren took **75.11 ms**, Pele 118.61 ms and Ondine 45.91 ms. Siren’s optional Linux addon took **38.11 ms** and beat Ondine in all 12 paired rounds. Pele had the smallest download.
 
 ![Four Siren charts comparing Node render time, peak memory, gzip size and browser SVG export time for Siren, Pele, Ondine and Bezel](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/performance.svg)
 
@@ -77,17 +77,17 @@ Lower is better in each panel. Siren rendered the [four charts](https://github.c
 <!-- current -->
 | Renderer | Node ms | Peak MiB | gzip KiB | SVG ms | PNG s |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Siren | 37.95 | 83.6 | 932 | 754.1 | 10.78 |
-| Pele | 49.27 | 103.5 | 267 | 878.8 | 10.40 |
-| Ondine | 39.18 | 124.9 | 1239 | 413.0 | 9.91 |
-| Bezel | 39.29 | 390.8 | 2001 | 585.1 | 10.51 |
+| Siren | 34.18 | 82.2 | 931 | 706.8 | 10.68 |
+| Pele | 51.94 | 99.8 | 267 | 864.2 | 10.29 |
+| Ondine | 43.75 | 127.0 | 1239 | 453.8 | 10.57 |
+| Bezel | 32.65 | 314.9 | 2001 | 559.7 | 11.15 |
 <!-- /current -->
 
-The Linux addon is optional. Siren missed all eight [performance targets](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md).
+Node times and process peaks cover 247 shared drawings. Siren beat Ondine in five of eight rounds. Size counts the Node payload. The Chromium columns cover 1,342 Trident attempts including 1,306 successes per renderer. All four PNG ranges overlap and share first place. Ondine uses a smaller module in the browser.
 
-[Bun and CLI](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md#bun-and-node) · [Blood’s Mermaid package](https://github.com/adewale/siren/blob/main/docs/BLOOD-MERMAID.md)
+**[Blood Mermaid](https://github.com/adewale/siren/blob/main/docs/BLOOD-MERMAID.md)** drew 149 of the 522 examples. Siren drew all 522. On those 149 in native Blood, Siren took 5.69 ms and peaked at 3.53 MiB. Blood Mermaid took 3.15 ms and peaked at 1.74 MiB.
 
-Node times and process peaks cover 247 shared drawings. Siren and Ondine each won four rounds. Size counts the Node payload. The Chromium columns cover 1,342 Trident attempts including 1,306 successes per renderer. Lower is better. Ondine uses a smaller module in the browser.
+Siren met two of eight [performance targets](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md), native throughput and Node peak memory. The median peak was 82.18 MiB against an 82.2 MiB limit. Four of eight runs exceeded it. See the [remaining work](https://github.com/adewale/siren/blob/main/docs/SESSION-REVIEW.md).
 
 <details>
 <summary>Earlier study of 25 renderers, including native ports, correctness and size</summary>
