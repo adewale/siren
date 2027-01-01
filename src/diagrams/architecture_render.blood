@@ -46,13 +46,14 @@ priv fn arch_group_svg(a: ArchGroup, runs: Vec<ArchRun>,badge:f64) -> str {
 priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,width: f64,height: f64,opts:ArchOptions) -> str {
     let bounds = ArchExtent { small:opts.small,right: width,bottom: height }
     let edges = ""
+    let obstacles=arch_obstacles(sites,groups)
     for edge in g.edges {
         let a = arch_port(g.nodes[edge.a],sites[edge.a],edge.link.tail)
         let b = arch_port(g.nodes[edge.b],sites[edge.b],edge.link.tip)
         let id = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
         if edge.link.from_text.ends_with("{group}") { arch_frame(mut a,edge.a,g,groups) }
         if edge.link.to_text.ends_with("{group}") { arch_frame(mut b,edge.b,g,groups) }
-        edges.push(arch_route(a,b,edge,id,sites,groups,mut bounds))
+        edges.push(arch_route(a,b,edge,id,sites,groups,obstacles,mut bounds))
     }
     let body = ""
     if !groups.is_empty() {

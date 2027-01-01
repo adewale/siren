@@ -104,3 +104,46 @@ test "architecture fitting isolates group labels and preserves service membershi
     src.padding+=10.0
     assert flow_width(render_architecture_source(src))==flow_width(before)+20.0
 }
+
+test "architecture obstructed elbow and offset routes clear services in both directions" (seed:u64,mut t:std.Tape) {
+    let a=FlowNode {id:"a",shape:"service",label:"A"}
+    let b=FlowNode {id:"b",shape:"service",label:"B"}
+    let span=320.0+t.pick(200).to_f64()
+    let offset=200.0+t.pick(100).to_f64()
+    let elbow=t.pick(2)==0
+    let sites=Vec.new<ArchSite>()
+    for i in 0..3 {
+        let x=if i==0 { 0.0 } else if i==1 { span } else { span/2.0 }
+        let y=if i==0 || (i==2 && elbow) { 0.0 } else if i==1 { offset } else { offset/2.0 }
+        sites.push(ArchSite {x,y,w:72.0,h:76.0,icon:48.0,label:FlowLabel {size:16.0}})
+    }
+    let s=arch_port(a,sites[0],"R")
+    let e=arch_port(b,sites[1],if elbow { "T" } else { "L" })
+    let boxes=arch_obstacles(sites,[])
+    let edge=FlowEdge {a:0,b:1,link:FlowLink {arrow:true,reverse:true}}
+    let points=Vec.new<ArchPoint>()
+    arch_add(mut points,s.x,s.y)
+    arch_turns(s,e,mut points)
+    arch_add(mut points,e.x,e.y)
+    assert arch_avoid(s,e,edge,boxes,mut points)
+    assert arch_stem(s,points[1]) && arch_stem(e,points[points.len()-2])
+    let reverse=FlowEdge {a:1,b:0,link:FlowLink {arrow:true,reverse:true}}
+    let other=Vec.new<ArchPoint>()
+    arch_add(mut other,e.x,e.y)
+    arch_turns(e,s,mut other)
+    arch_add(mut other,s.x,s.y)
+    assert arch_avoid(e,s,reverse,boxes,mut other)
+    assert points.len()==other.len()
+    for i in 0..points.len() {
+        let p=points[i]
+        let q=other[other.len()-1-i]
+        assert p.x==q.x && p.y==q.y
+        if i==0 { continue }
+        let last=points[i-1]
+        assert last.x==p.x || last.y==p.y
+        let cell=sites[2]
+        assert std.f64.max(last.x,p.x)<cell.x-cell.w/2.0 ||
+            std.f64.min(last.x,p.x)>cell.x+cell.w/2.0 ||
+            std.f64.max(last.y,p.y)<cell.y || std.f64.min(last.y,p.y)>cell.y+cell.h
+    }
+}
