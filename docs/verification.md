@@ -1,10 +1,10 @@
 # Verification record
 
-The target is [Pele 1.13.0](../upstream.lock). `npm run verify:fixes` checks reviewed corrections. `npm run verify` compares against the original bytes and exits nonzero on deliberate repairs. Both use the [same local runner](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [31-suite comparison](RESULTS.md), [historical audit](COMPATIBILITY-AUDIT.md) and [first issue review](UPSTREAM-ISSUES.md#verification) describe earlier revisions.
+The target is [Pele 1.13.0](../upstream.lock). `npm test` checks reviewed corrections and compares every replay digest. The same run records the unfiltered verdict in `dist/compatibility.json`. `npm run verify` compares against the original bytes and exits nonzero on deliberate repairs. Both use the [same local runner](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [31-suite comparison](RESULTS.md), [historical audit](COMPATIBILITY-AUDIT.md) and [first issue review](UPSTREAM-ISSUES.md#verification) describe earlier revisions.
 
 The [Agentic Mermaid review](AGENTIC-MERMAID.md) now guards small numeric model edits, accessibility descriptions, alpha colors and identical SVGs with incorrect geometry. The pinned results below describe only the inputs and assertions that were run.
 
-The [compact graph comparison](COMPACT.md#final-comparison) covers the latest package, graph ownership, direct layout and Trident rerun. The [shared flowchart model study](SHARED-MODEL.md) covers the subsequent parser, SVG writer and alignment changes. It compares the new path directly with a control using the source grammar.
+The [compact graph comparison](COMPACT.md#final-comparison) covers the measured build at `c6e16ac`, graph ownership, direct layout and Trident rerun. The [shared flowchart model study](SHARED-MODEL.md) covers the earlier parser, SVG writer and alignment changes. It compares the new path directly with a control using the source grammar.
 
 ## Pinned replay
 
@@ -118,7 +118,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **42,989 distinct states across 48 models**, summing the separate state counts. Each of the 48 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
+Everystate exhausted **43,022 distinct states across 49 models**, summing the separate state counts. Each of the 49 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -144,6 +144,7 @@ Everystate exhausted **42,989 distinct states across 48 models**, summing the se
 | [OutlineMarker](../verification/OutlineMarker.md) | 81 | Only a marker outside a quoted Kanban label starts metadata. |
 | [Packet](../verification/Packet.md) | 256 | Each bit field begins immediately after its predecessor. |
 | [Pie](../verification/Pie.md) | 81 | The first quantity for a repeated label wins, including zero. |
+| [MountLimits](../verification/MountLimits.md) | 33 | A hidden update followed by rejection cannot publish the pending model. |
 | [Preview](../verification/Preview.md) | 27 | An eligible repeat uses the current font generation and source. |
 | [Registry](../verification/Registry.md) | 156 | A parsed model keeps its original provider across later registrations. |
 | [RenderScope](../verification/RenderScope.md) | 6 | Reentrant callbacks own separate slots and clean up after failures. |

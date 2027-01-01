@@ -1,5 +1,5 @@
 {
-  "distinct": 42989,
+  "distinct": 43022,
   "rows": [
     {
       "name": "AgentEdge",
@@ -1426,6 +1426,76 @@
               "cache": "0",
               "intended": "<<1, 0>>",
               "drawnBy": "1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MountLimits",
+      "inputs": [
+        "05d387cc38c65b8a7c569c662d7ee40ffd9f0bdc872e6976ec55db97eb35b669",
+        "30193a6b1d8328df38329dfa0236705d02210fc1e88ec0a82e5ba8e4f44fb6ac",
+        "f8cded3bd00a98e31b9d8346c7fc5e0987af9ca323a60b9e2a09a56afe6d14af"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 232,
+        "distinct": 33,
+        "queue": 0,
+        "depth": 6
+      },
+      "mutant": {
+        "name": "NoRejectedPending",
+        "distinct": 23,
+        "depth": 4,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "hidden": "FALSE",
+              "request": "1",
+              "shown": "1",
+              "parsed": "2",
+              "budget": "2",
+              "current": "TRUE",
+              "model": "1"
+            }
+          },
+          {
+            "action": "Hide",
+            "state": {
+              "hidden": "TRUE",
+              "request": "1",
+              "shown": "1",
+              "parsed": "2",
+              "budget": "2",
+              "current": "TRUE",
+              "model": "1"
+            }
+          },
+          {
+            "action": "Update",
+            "state": {
+              "hidden": "TRUE",
+              "request": "2",
+              "shown": "1",
+              "parsed": "2",
+              "budget": "2",
+              "current": "TRUE",
+              "model": "2"
+            }
+          },
+          {
+            "action": "Update",
+            "state": {
+              "hidden": "TRUE",
+              "request": "1",
+              "shown": "1",
+              "parsed": "2",
+              "budget": "0",
+              "current": "FALSE",
+              "model": "2"
             }
           }
         ]
