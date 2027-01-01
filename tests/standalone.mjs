@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import {createSiren,SirenError} from '@adewale/siren/factory';
 import {PeleError,render} from 'pele';
 import {streamHost} from './wasi-host.mjs';
-import {siren,now} from './runner.mjs';
+import {now} from './runner.mjs';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {hash} from './contract.mjs';
 
 function expectedSVG(source,clock) {
@@ -25,6 +27,24 @@ export function standalone(groups,directory){
   return report;
 }
 
+// Cap each worker's memory and verify the exact input and output order
+// before pairing with the independent in-process reference.
+function* nativeResults(inputs,binary){
+  for(let i=0;i<inputs.length;i+=256){
+    const items=inputs.slice(i,i+256).map(({id,source})=>({id,source:source.toWellFormed()}));
+    const part=JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('./cli-probe.mjs',import.meta.url))],{
+      input:JSON.stringify({binary,clock:now,items}),encoding:'utf8',maxBuffer:128*1024**2
+    }));
+    assert.equal(part.length,items.length);
+    for(const [j,row] of part.entries()){
+      assert.equal(row.id,items[j].id);
+      assert.equal(row.input,hash(items[j].source));
+      assert.ok(row.actual===null||typeof row.actual==='string');
+      yield row.actual;
+    }
+  }
+}
+
 function compare(groups,directory,wasi,wasiDigest){
   const bytes=readFileSync('dist/siren-web.wasm');
   const api=createSiren(bytes),results={};
@@ -32,7 +52,6 @@ function compare(groups,directory,wasi,wasiDigest){
   const artifacts={native:binary,factory:hash(bytes),wasi:wasiDigest};
   const targets={
     wasi,
-    native:source=>siren(source,'--now',String(now)),
     factory:source=>{
       try {return api.render(source,{now}).svg}
       catch(e){
@@ -43,6 +62,7 @@ function compare(groups,directory,wasi,wasiDigest){
   };
   for(const [name,inputs] of Object.entries(groups)) {
     const rows={native:[],factory:[],wasi:[]};
+    const cli=nativeResults(inputs,binary);
     for(const {id,source} of inputs){
       // The stream has no clock argument. Use Pele at its fixed epoch,
       // including fresh oracle calls for documents with implicit dates.
@@ -52,12 +72,12 @@ function compare(groups,directory,wasi,wasiDigest){
       const wire=source.toWellFormed();
       const scheduled=expectedSVG(source,now),epoch=expectedSVG(wire,0);
       const native=wire===source?scheduled:expectedSVG(wire,now);
-      for(const [target,draw] of Object.entries(targets)){
+      for(const target of Object.keys(rows)){
         const expected=target==='wasi'?epoch:target==='native'?native:scheduled;
         const diff=[];
         let actual;
         const input=target==='factory'?source:wire;
-        try {actual=draw(input)}
+        try {actual=target==='native'?cli.next().value:targets[target](input)}
         catch(e) {throw Error(target+' failed on '+name+'/'+id,{cause:e})}
         if(actual!==expected)diff.push(actual===null || expected===null?'acceptance':'svg');
         rows[target].push({id,sourceHash:hash(source),
@@ -66,6 +86,7 @@ function compare(groups,directory,wasi,wasiDigest){
           actual:actual===null?null:hash(actual),differences:diff});
       }
     }
+    assert.equal(cli.next().done,true);
     for(const [target,observations] of Object.entries(rows)){
       const key=target+'-'+name;
       const count=f=>observations.filter(f).length;
