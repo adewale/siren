@@ -45,9 +45,11 @@ priv fn req_declaration(mut g: FlowGraph, line: str) -> Option<u64> {
     }
     let index = g.nodes.len()
     if index >= 2048 { return .None }
-    g.ids.insert(name.clone(),index)
+    // Styles resolve the requirement first, then the element. Keep a
+    // stable key for each object even when their displayed ids coincide.
+    if title!="Element" || !g.ids.contains(name) { g.ids.insert(name.clone(),index) }
     let annotation = "«$title»"
-    g.nodes.push(FlowNode { id: name.clone(), label: name, annotation, shape: "entity" })
+    g.nodes.push(FlowNode { id: name.clone(), asset:"$index", label: name, annotation, shape: "entity" })
     .Some(index)
 }
 
@@ -121,18 +123,19 @@ pub fn render_requirement_source(input: Source) -> str {
             g.reverse = dir == "BT" || dir == "RL"
             continue
         }
-        let line = state_strip_classes(row)
+        let marker=req_class_at(row)
+        let line=if marker<row.len() && row.ends_with("{") { "${row[..marker]} {" } else { row.clone() }
         if line.ends_with("{") {
             let .Some(index) = req_declaration(mut g,line) else { return "" }
-            if row.contains(":::") {
-                let start = (row.find(":::") ?? row.len())+3
+            if marker<row.len() {
+                let start = marker+3
                 let class_id = row[start..row.len()-1].trim()
-                req_style(mut styles,g,"class ${g.nodes[index].id} $class_id")
+                req_apply_class(mut styles,g.nodes[index].asset,class_id)
             }
             current = index
             open = true
-        } else if row.contains(":::") && !row.contains(" -> ") && !row.contains(" <- ") {
-            let at = row.find(":::") ?? row.len()
+        } else if marker<row.len() && !row.contains(" -> ") && !row.contains(" <- ") {
+            let at=marker
             req_style(mut styles,g,"class ${row[..at]} ${row[at+3..]}")
         } else { links.push(move line) }
     }
@@ -213,35 +216,57 @@ test "requirement loops retain distinct labels in all four directions" (seed: u6
 // unknown class target is simply skipped.
 priv fn req_style(mut styles:BlockStyles,g:FlowGraph,line:str) {
     let fields=line[(line.find(" ") ?? 0)+1..].trim()
-    let k=fields.find(" ") ?? fields.len()
+    let k=0u64
+    let quoted=false
+    while k<fields.len() {
+        if fields.byte(k)==34 { quoted=!quoted }
+        if !quoted && fields.byte(k)==' ' {
+            if k==0 || fields.byte(k-1)!=',' { break }
+        }
+        k+=1
+    }
     if k==fields.len() { return }
     let value=fields[k+1..].trim()
-    for key in fields[..k].clone().split(",") {
+    for target in fields[..k].clone().split(",") {
+        let key=unquote(target.trim())
         if line.starts_with("classDef ") {
             let prior=styles.defs.get(key) ?? ""
             styles.defs.insert(key.clone(),"$prior;$value")
             for n in g.nodes {
-                let classes=styles.classes.get(n.id) ?? ""
+                let classes=styles.classes.get(n.asset) ?? ""
                 if key=="default" || classes.split(" ").contains(key) {
-                    let old=styles.inline.get(n.id) ?? ""
-                    styles.inline.insert(n.id.clone(),"$old;$value")
+                    let old=styles.inline.get(n.asset) ?? ""
+                    styles.inline.insert(n.asset.clone(),"$old;$value")
                 }
             }
         } else if line.starts_with("class ") {
-            if g.ids.lookup(key).is_none() { continue }
-            for name in value.replace(","," ").replace(";","").split(" ") {
-                if name.is_empty() { continue }
-                let prior=styles.classes.get(key) ?? ""
-                styles.classes.insert(key.clone(),"$prior $name")
-                let old=styles.inline.get(key) ?? ""
-                let applied=styles.defs.get(name) ?? ""
-                styles.inline.insert(key.clone(),"$old;$applied")
-            }
+            if g.ids.lookup(key) is .Some(index) { req_apply_class(mut styles,g.nodes[index].asset,value) }
         } else {
-            if g.ids.lookup(key).is_none() { return }
-            let old=styles.inline.get(key) ?? ""
-            styles.inline.insert(key.clone(),"$old;$value")
+            let .Some(index)=g.ids.lookup(key) else { return }
+            let ref_key=g.nodes[index].asset
+            let old=styles.inline.get(ref_key) ?? ""
+            styles.inline.insert(ref_key.clone(),"$old;$value")
         }
+    }
+}
+
+priv fn req_class_at(row:str) -> u64 {
+    let quoted=false
+    for i in 0..row.len() {
+        if row.byte(i)==34 { quoted=!quoted }
+        if !quoted && flow_at(row,i,":::") { return i }
+    }
+    row.len()
+}
+
+priv fn req_apply_class(mut styles:BlockStyles,key:str,value:str) {
+    for name in value.replace(","," ").replace(";","").split(" ") {
+        if name.is_empty() { continue }
+        let prior=styles.classes.get(key) ?? ""
+        styles.classes.insert(key.clone(),"$prior $name")
+        let old=styles.inline.get(key) ?? ""
+        let applied=styles.defs.get(name) ?? ""
+        styles.inline.insert(key.clone(),"$old;$applied")
     }
 }
 
@@ -259,4 +284,16 @@ test "requirement names retain raw markup in ids and wrap their rendered labels"
     let output=render_requirement("requirementDiagram\nrequirement \"a$n<br>b<sub>2</sub>\" {\nid: $n\n}")
     assert output.contains("data-id=\"a$n&lt;br&gt;b&lt;sub&gt;2&lt;/sub&gt;\"")
     assert output.contains("baseline-shift=\"sub\"")
+}
+
+test "requirement style identity survives collisions with elements" (seed:u64,mut t:std.Tape) {
+    let i=t.pick(100)
+    let e="element A$i {\ntype: unit\n}"
+    let r="requirement A$i {\nid: $i\n}"
+    let result=render_requirement("requirementDiagram\n$e\nstyle A$i fill:red\n$r\nstyle A$i stroke:blue")
+    assert result.split("fill:red;").len()==2
+    assert result.split("stroke:blue;").len()==3
+    assert !result.contains("fill:red;stroke:blue")
+    let pair=render_requirement("requirementDiagram\n$r\n$e\nstyle A$i fill:red")
+    assert pair.split("fill:red;").len()==2
 }

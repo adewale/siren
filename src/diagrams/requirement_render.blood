@@ -8,7 +8,9 @@ priv struct ReqCard {
 }
 
 priv fn req_card(node: FlowNode,styles: BlockStyles) -> ReqCard {
-    let ink = rel_ink(styles,node.id)
+    let ink = rel_ink(styles,node.asset)
+    let names=styles.classes.get(node.asset) ?? ""
+    if !names.is_empty() { ink.cls=esc(names) }
     let small=if ink.font_size>0.0 { ink.font_size } else { 14.0 }
     let large=if ink.font_size>0.0 { ink.font_size } else { 16.0 }
     let heading = req_text(node.annotation,small,ink.bold,false,4000.0)
