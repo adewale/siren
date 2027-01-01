@@ -32,7 +32,7 @@ priv fn quad_text(raw:str) -> (str,str) {
 
 priv fn quad_label(raw:str,size:f64,room:f64) -> FlowLabel {
     let (text,kind)=quad_text(raw)
-    let content=text.replace("<br>","\n").replace("<br/>","\n").replace("<br />","\n")
+    let content=caption_breaks(text.clone())
     flow_typed_label(decode_entities(content,true),size,std.f64.max(40.0,room),0,kind)
 }
 

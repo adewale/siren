@@ -2,22 +2,7 @@ namespace siren
 
 // Pele src/diagrams/gantt/render.ts, bar and font metrics.
 priv fn gantt_rich(raw:str,size:f64,room:f64,base:u32) -> FlowLabel {
-    let text=seq_icons(raw).replace("<br\t/>","\n").replace("<br>","\n").replace("<br/>","\n").replace("<br />","\n")
-    let label=flow_typed_label(text,size,room,base,"text")
-    if text.contains("#") || text.contains("&") {
-        // Entity references become characters after the markup scan.
-        // A literal encoded tag must not change the style of later text.
-        label.width=0.0
-        for line in mut label.lines {
-            let width:f64=0.0
-            for run in mut line {
-                run.text=decode_entities(run.text,true)
-                width+=flow_run_width(run.text,size,run.style)
-            }
-            label.width=std.f64.max(label.width,width)
-        }
-    }
-    move label
+    caption_rich(raw,size,room,base,"text",true)
 }
 
 priv fn gantt_one_line(raw:str,size:f64) -> FlowLabel {

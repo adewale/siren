@@ -423,7 +423,7 @@ priv fn state_regions(source: str) -> str {
 }
 
 priv fn state_label_value(text:str) -> str {
-    decode_entities(seq_icons(text).replace("\\n","\n").replace("<br\t/>","\n").replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n"),true)
+    decode_entities(caption_lines(text),true)
 }
 
 // Other diagram parsers share the narrower flowchart class grammar.

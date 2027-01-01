@@ -59,21 +59,7 @@ priv fn schema_section(count: u64,member:f64) -> f64 {
 }
 
 priv fn schema_label(raw:str,size:f64,wrap:f64,base:u32,markdown:bool) -> FlowLabel {
-    let text=seq_icons(raw).replace("<br>","\n").replace("<br/>","\n").replace("<br />","\n")
-    let kind=if markdown {"markdown"} else {"text"}
-    let label=flow_typed_label(text,size,wrap,base,kind)
-    if text.contains("&") || text.contains("#") {
-        label.width=0.0
-        for line in mut label.lines {
-            let width=0.0
-            for span in mut line {
-                span.text=decode_entities(span.text,true)
-                width+=flow_run_width(span.text,size,span.style)
-            }
-            label.width=std.f64.max(label.width,width)
-        }
-    }
-    move label
+    caption_rich(raw,size,wrap,base,if markdown { "markdown" } else { "text" },false)
 }
 priv fn schema_class_size(n: FlowNode,style:SchemaStyle) -> FlowBox {
     let mono=style.mono

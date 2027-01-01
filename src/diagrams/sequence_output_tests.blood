@@ -56,3 +56,14 @@ test "sequence output keeps bidirectional arrow color and marker orientation" (s
     let prefix="<g>$marker$body$end"
     assert out=="${prefix}Z\" fill=\"$color\" stroke=\"none\"/>"
 }
+
+test "sequence output measures one row the same as the first of two rows" (seed:u64,mut t:std.Tape) {
+    let parts=["单","⏱️","&amp;","&",";","<b>Hi</b>","#35;","<i>ok</i>"," 📝 "]
+    let source="start"
+    for i in 0..t.pick(8) { source.push(parts[t.pick(parts.len())]) }
+    let single=seq_text_label(source,14.0,false,4000.0,0,false)
+    let pair=seq_text_label("$source<br>$source",14.0,false,4000.0,0,false)
+    assert single.lines.len()==1 && pair.lines.len()==2
+    assert single.lines[0]==pair.lines[0] && pair.lines[0]==pair.lines[1]
+    assert single.width==pair.width
+}

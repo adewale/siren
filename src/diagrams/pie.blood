@@ -128,7 +128,7 @@ priv fn pie_fields(data:str) -> Option<PieModel> {
 
 priv fn chart_caption(text:str,transferred:bool) -> str {
     if !transferred { return state_label_value(text) }
-    seq_icons(text).replace("\\n","\n").replace("<br\t/>","\n").replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n")
+    caption_lines(text)
 }
 
 priv fn pie_id(text:str,transferred:bool) -> str {

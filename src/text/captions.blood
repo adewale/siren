@@ -1,0 +1,89 @@
+namespace siren
+
+// Pele src/text/label.ts drops an unavailable Font Awesome icon and
+// its separating space. The headless renderer has no icon resolver.
+priv fn caption_icons(move raw: str) -> str {
+    if !raw.contains(":fa-") { return move raw }
+    let pos = 0u64
+    let start = 0u64
+    let out = ""
+    while pos<raw.len() {
+        let prefix = 0u64
+        if raw.byte(pos)=='f' {
+            for token in ["fa:fa-","fab:fa-","fak:fa-","fal:fa-","far:fa-","fas:fa-"] {
+                if flow_at(raw,pos,token) { prefix = token.len(); break }
+            }
+        }
+        if prefix==0 { pos += 1; continue }
+        let i = pos+prefix
+        while i<raw.len() && (entity_word(raw.byte(i)) || raw.byte(i)=='-') { i += 1 }
+        if i==pos+prefix { pos += 1; continue }
+        out.push(raw[start..pos])
+        if i<raw.len() && raw.byte(i)==' ' { i += 1 }
+        start = i
+        pos = i
+    }
+    out.push(raw[start..])
+    out.trim()
+}
+
+// Keep each family's spelling rules. A label without a break passes
+// through without running three full replacements on the same content.
+priv fn caption_breaks(move text:str,tabs:bool=false) -> str {
+    if !text.contains("<br") { return move text }
+    if tabs { text=text.replace("<br\t/>","\n") }
+    text.replace("<br>","\n").replace("<br/>","\n").replace("<br />","\n")
+}
+
+priv fn caption_lines(raw:str) -> str {
+    let text=caption_icons(raw.clone())
+    if text.contains("\\n") { text=text.replace("\\n","\n") }
+    caption_breaks(move text,true)
+}
+
+// Class and Gantt decode entities after the style scan. Encoded tags
+// must remain visible text. Keep run measurement in its original order.
+priv fn caption_rich(raw:str,size:f64,room:f64,base:u32,kind:str,tabs:bool) -> FlowLabel {
+    let text=caption_breaks(caption_icons(raw.clone()),tabs)
+    let label=flow_typed_label(text,size,room,base,kind)
+    if text.contains("#") || text.contains("&") {
+        label.width=0.0
+        for line in mut label.lines {
+            let width:f64=0.0
+            for span in mut line {
+                span.text=decode_entities(span.text,true)
+                width+=flow_run_width(span.text,size,span.style)
+            }
+            label.width=std.f64.max(label.width,width)
+        }
+    }
+    move label
+}
+
+test "caption breaks keep family-specific tabs, escaped newlines and entities" (seed:u64,mut t:std.Tape) {
+    let marks=["<br>","<br/>","<br />","<br\t/>","\\n","<BR>","<br  >","&lt;br&gt;",""]
+    let raw=""
+    let plain=""
+    let expanded=""
+    for i in 0..t.pick(19) {
+        let k=t.pick(marks.len())
+        raw.push("⚓"); raw.push(marks[k])
+        plain.push("⚓"); plain.push(if k<3 { "\n" } else { marks[k] })
+        expanded.push("⚓"); expanded.push(if k<5 { "\n" } else { marks[k] })
+    }
+    assert caption_breaks(raw.clone())==plain
+    assert caption_lines(raw)==expanded
+    assert chart_caption(raw,true)==expanded
+    assert chart_caption(raw,false)==decode_entities(expanded,true)
+}
+
+test "caption entity references remain literal after the style pass" (seed:u64,mut t:std.Tape) {
+    let width=(140+t.pick(200)).to_f64()
+    let text="&lt;b&gt;&amp;&lt;/b&gt;"
+    let a=gantt_rich(text,14.0,width,0)
+    let b=schema_label(text,14.0,width,0,false)
+    let one=flow_label_svg(a,0.0,0.0,"")
+    assert one==flow_label_svg(b,0.0,0.0,"")
+    assert one.contains(text)
+    assert a.width==measure("<b>&</b>",14.0,false)
+}
