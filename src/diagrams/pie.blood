@@ -2,12 +2,15 @@ namespace siren
 
 // Port of obsidianmd/pele src/diagrams/pie/{parser,model,render}.ts (MIT).
 // Preserve insertion order, including zero-valued sections in the legend.
+priv struct PieSection { label:str, value:f64, decimal:str="" }
+
 priv struct PieModel {
     title: str,
     acc_title: str,
     description: str,
     show_data: bool,
-    sections: Map<str, f64>,
+    sections: Vec<PieSection>,
+    transferred:bool=false,
     sum: f64,
 }
 
@@ -77,13 +80,14 @@ priv fn pie_number(text: str) -> f64 {
     std.num.parse_f64(text) ?? -1.0
 }
 
-priv fn pie_section(mut model: PieModel, line: str) -> bool {
+priv fn pie_section(mut model: PieModel, mut seen:Map<str,bool>, line: str) -> bool {
     let .Some((label, tail)) = chart_string(line) else { return false }
     if !tail.starts_with(":") { return false }
     let value = pie_number(tail[1..].trim())
     if value < 0.0 || !std.f64.is_finite(value) { return false }
-    if !model.sections.contains(label) {
-        model.sections.insert(move label, value)
+    if !seen.contains(label) {
+        seen.insert(label.clone(),true)
+        model.sections.push(PieSection {label:move label,value})
         model.sum += value
     }
     std.f64.is_finite(model.sum)
@@ -93,10 +97,41 @@ priv fn pie_parse(source: str) -> Option<PieModel> {
     let .Some(rows) = chart_rows(source, "pie") else { return .None }
     let model = PieModel {
         title: rows.title.clone(), acc_title: rows.acc_title.clone(), description: rows.description.clone(),
-        show_data: rows.show_data, sections: Map.new(), sum: 0.0,
+        show_data: rows.show_data, sections: [], sum: 0.0,
     }
+    let seen:Map<str,bool>=Map.new()
     for line in rows.fields {
-        if !pie_section(mut model, line) { return .None }
+        if !pie_section(mut model,mut seen,line) { return .None }
     }
     .Some(move model)
+}
+
+
+// Public models are already built. Preserve every Map entry in order, even
+// when two different keys decode to the same display text. The final pair
+// member carries both the numeric value and its JS shortest decimal spelling.
+priv fn pie_fields(data:str) -> Option<PieModel> {
+    let fields=data.split("\0")
+    if fields.len()<5 || fields.len()%2==0 || fields[0]!="pie" || (fields[4]!="1" && fields[4]!="0") { return .None }
+    let model=PieModel { title:fields[1].clone(),acc_title:fields[2].clone(),description:fields[3].clone(),
+        show_data:fields[4]=="1",sections:[],sum:0.0,transferred:true }
+    let i=5u64
+    while i<fields.len() {
+        let value=std.num.parse_f64(fields[i+1]) ?? -1.0
+        if value<0.0 || !value.is_finite() { return .None }
+        model.sum+=value
+        model.sections.push(PieSection { label:fields[i].clone(),value,decimal:fields[i+1].clone() })
+        i+=2
+    }
+    .Some(move model)
+}
+
+priv fn chart_caption(text:str,transferred:bool) -> str {
+    if !transferred { return state_label_value(text) }
+    seq_icons(text).replace("\\n","\n").replace("<br\t/>","\n").replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n")
+}
+
+priv fn pie_id(text:str,transferred:bool) -> str {
+    if transferred { return esc(text) }
+    esc(decode_entities(text,true))
 }

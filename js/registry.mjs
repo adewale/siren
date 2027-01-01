@@ -56,7 +56,7 @@ function createRegistry(native, syntax) {
   // Use FIFO so a stream of new inputs has a bounded cost per eviction.
   const validated = new Map();
   let units = 0;
-  const deferred = new Set(['gantt','block','c4','xychart','sankey']);
+  const deferred = new Set(['gantt','block','c4','xychart','sankey','pie','info']);
   function register(...list) {
     for (const provider of list) {
       const type=provider.type;

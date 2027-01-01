@@ -59,18 +59,45 @@ priv fn pie_decimal(value: f64) -> str {
     if value == 0.0 { return "0" }
     let text = "$value"
     if text.ends_with(".0") { return text[..text.len()-2].clone() }
-    move text
+    // Blood and ECMAScript use different thresholds for scientific
+    // notation. Move only the decimal point, retaining the shortest
+    // round-tripping digits, even at 1e-6 and 1e20.
+    let at=text.find("e") ?? text.len()
+    if at==text.len() { return move text }
+    let power=std.num.parse_f64(text[at+1..]) ?? 0.0
+    if power < -6.0 { return move text }
+    if power >= 21.0 { return "${text[..at+1]}+${text[at+1..]}" }
+    let digits=text[..at].clone().replace(".","")
+    let result=""
+    if power<0.0 {
+        result.push("0.")
+        for i in 1..(-power).to_u64() { result.push("0") }
+        result.push(digits)
+    } else {
+        let count=power.to_u64()+1
+        if count>=digits.len() {
+            result.push(digits)
+            for i in digits.len()..count { result.push("0") }
+        } else {
+            result.push(digits[..count])
+            result.push(".")
+            result.push(digits[count..])
+        }
+    }
+    move result
 }
 
 priv fn pie_draw(model: PieModel, opts: PieOptions,theme:Map<str,str>) -> PieDrawing {
     let drawing = PieDrawing { paths: "", inside: "", outside: "", legend: [], legend_width: 0.0 }
     let placed: Vec<PieOutside> = []
     let angle: f64 = 0.0
-    for label in model.sections.keys_view() {
+    for section in model.sections {
+        let label=section.label
         let i = drawing.legend.len()
-        let value = model.sections.get(label) ?? 0.0
-        let entry = if model.show_data { "$label [${pie_decimal(value)}]".trim() } else { label.trim() }
-        let line=flow_typed_label(state_label_value(entry),opts.small,4000.0,0,"plain")
+        let value = section.value
+        let number=if model.show_data && !model.transferred { pie_decimal(value) } else { section.decimal }
+        let entry = if model.show_data { "$label [$number]".trim() } else { label.trim() }
+        let line=flow_typed_label(chart_caption(entry,model.transferred),opts.small,4000.0,0,"plain")
         drawing.legend_width = std.f64.max(drawing.legend_width,line.width+20.0)
         drawing.legend.push(move line)
         // Pele suppresses slices below 1% without renormalizing the others.
@@ -80,7 +107,7 @@ priv fn pie_draw(model: PieModel, opts: PieOptions,theme:Map<str,str>) -> PieDra
         if share <= 0.0 || (small && !opts.draw_small) { continue }
         let end = angle + share * std.f64.TAU
         let path = pie_path(angle, end, opts.radius, opts.hole*opts.radius)
-        drawing.paths.push("<path class=\"pele-slice\" data-id=\"${esc(decode_entities(label,true))}\" d=\"$path\" fill=\"${chart_series(i)}\"/>")
+        drawing.paths.push("<path class=\"pele-slice\" data-id=\"${pie_id(label,model.transferred)}\" d=\"$path\" fill=\"${chart_series(i)}\"/>")
         let mid = (angle + end) / 2.0
         angle = end
         // Drawing a small sector advances the next one without adding a label.
@@ -119,7 +146,7 @@ priv fn pie_legend(model: PieModel, drawing: PieDrawing, x: f64, top: f64, small
     let out = "<g class=\"pele-legend\" font-size=\"${num(small)}\">"
     for i in 0..drawing.legend.len() {
         let entry = drawing.legend[i]
-        let id = esc(decode_entities(model.sections.keys_view()[i],true))
+        let id = pie_id(model.sections[i].label,model.transferred)
         let y = top + i.to_f64() * 26.0 + 13.0
         let tx = x + 20.0 + entry.width / 2.0
         out.push("<g class=\"pele-legend-item\" data-id=\"$id\">")
@@ -146,7 +173,7 @@ priv fn pie_layout(model: PieModel, opts: PieOptions, drawing: PieDrawing) -> (s
         width = std.f64.max(width, lw)
         if lh > 0.0 { height += 20.0 + lh }
     }
-    let title=flow_typed_label(state_label_value(model.title),opts.font,opts.room,1,"plain")
+    let title=flow_typed_label(chart_caption(model.title,model.transferred),opts.font,opts.room,1,"plain")
     width = std.f64.max(width,title.width)
     let top: f64 = if title.h==0.0 { opts.pad } else { opts.pad+title.h+16.0 }
     let cx = opts.pad + width / 2.0
@@ -181,8 +208,9 @@ priv fn pie_layout(model: PieModel, opts: PieOptions, drawing: PieDrawing) -> (s
 }
 
 pub fn render_pie_source(source: Source) -> str {
-    let .Some(model) = pie_parse(source.text) else { return "" }
-    if model.title.is_empty() { model.title = source.title.clone() }
+    let parsed=if source.model_edits.is_empty() { pie_parse(source.text) } else { pie_fields(source.model_edits) }
+    let .Some(model) = parsed else { return "" }
+    if !model.transferred && model.title.is_empty() { model.title = source.title.clone() }
     let opts = pie_options(source.front)
     let theme=chart_options(source.front,"themeVariables")
     opts.font=source.font_size

@@ -40,7 +40,7 @@ priv fn render_document_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_
     // The original low bits select auto-direction and the document result.
     // Bit 2 permits the wide-print graph correction only. Bit 3 distinguishes
     // explicit padding from a family-specific default in front matter.
-    // Bit 4 tags the optional slice as flow label edits, never source text.
+    // Bit 4 tags the optional slice as typed model fields, never source text.
     match try render_sized_prefixed(text,size,padding,max_width,turn%2!=0,now,id_prefix,(turn & 4)!=0,(turn & 8)!=0,(turn & 16)!=0) {
         .Ok(value) => {
             if turn<2 { return transfer(value.drawing,mut out) }

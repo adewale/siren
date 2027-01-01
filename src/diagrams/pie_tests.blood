@@ -98,3 +98,21 @@ test "pie layout respects host padding, label size and minimum plot diameter" (s
     doc.max_width=800.0
     assert render_pie_source(doc).contains("A120,120")
 }
+
+test "pie numeric notation follows ECMAScript decimal thresholds" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(9)+1
+    assert pie_decimal(std.num.parse_f64("0.00000$n") ?? 0.0)=="0.00000$n"
+    assert pie_decimal(std.num.parse_f64("${n}00000000000000000000") ?? 0.0)=="${n}00000000000000000000"
+    assert pie_decimal(std.num.parse_f64("${n}e21") ?? 0.0)=="${n}e+21"
+    assert pie_decimal(std.num.parse_f64("${n}e-7") ?? 0.0)=="${n}e-7"
+}
+
+test "pie model fields preserve literal text and ordered sections" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let data="pie\0title\0A\0{state}\01\0Item #124; $n\01e-7\0Item #124; $n\01e+21"
+    let .Some(model)=pie_fields(data) else { assert false; return }
+    assert model.sections.len()==2 && model.description=="{state}"
+    assert model.sections[0].label=="Item #124; $n"
+    assert model.sections[0].value<0.000001 && model.sections[1].value>1.0e20
+    assert pie_fields("${data}\0dangling").is_none()
+}
