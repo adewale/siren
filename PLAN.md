@@ -252,3 +252,16 @@ The original checklist records the experiments. The eight numerical goals are se
 | F5 | F2, F4 | Complete | [Reviewed and strict replays](docs/verification.md), [observation hashes](docs/data/replay-check.json), [Node and Bun](tests/package-cli.mjs) |
 | F6 | F5 | Complete | [Paired results](docs/PERFORMANCE.md) and [four-engine Trident measurements](docs/data/performance/current/trident-ports.json). All eight original thresholds still missed. |
 | F7 | F6 | Complete | [README chart](docs/examples/performance.svg), [porting lessons](Porting_lessons.md) and [0.0.1 release decision](docs/PREVIEW.md) |
+
+## Blood Mermaid follow-up to 29dea36
+
+Keep step 150 excluded. Use the original eight budgets, including the portable all-family payload. Track measurements separately from implementation.
+
+| ID | Requires | Status | Evidence |
+| --- | --- | --- | --- |
+| F8 | F7 | Complete | Capability-free [Blood library](tools/pure.mjs) and [consumer](tests/pure.blood.in) |
+| F9 | F7 | In progress | Select layouts before SVG and reserve writer space |
+| F10 | F9 | In progress | Cumulative work limits and structured failures |
+| F11 | F8, F9 | In progress | Share positioned scene with bounded terminal and static SVG exporters |
+| F12 | F10, F11 | In progress | Peer tests, generated properties and complete compatibility replay |
+| F13 | F12 | In progress | Compare native Blood engines, portable renderers and Trident, then review release gates |

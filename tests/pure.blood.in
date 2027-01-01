@@ -1,0 +1,6 @@
+namespace consumer
+
+test "use Siren with empty capabilities" {
+    let .Ok(svg)=try siren.render("flowchart LR\nA-->B") else { assert false; return }
+    assert svg.contains("<svg")
+}

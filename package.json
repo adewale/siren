@@ -18,6 +18,7 @@
   },
   "scripts": {
     "build": "blood build siren.main -o siren",
+    "build:pure": "node tools/pure.mjs",
     "wasm": "mkdir -p dist && blood build siren.wasi.main --target wasm32-wasip1 -o dist/siren.wasm && node tests/wasm.mjs",
     "test": "npm run verify:fixes",
     "test:access": "node tests/package.mjs --bun",
@@ -34,7 +35,7 @@
     "plan": "node tools/plan.mjs",
     "bench": "TZ=UTC node evaluation/bench.mjs",
     "visual": "TZ=UTC node evaluation/visual.mjs && TZ=UTC node evaluation/gallery.mjs",
-    "unit": "node tests/contract.test.mjs && node tests/unpack.mjs && blood check && blood test --engine native && npm run build && node tests/properties.mjs && node tools/models.mjs",
+    "unit": "node tests/contract.test.mjs && node tests/unpack.mjs && blood check && blood test --engine native && npm run build:pure && npm run build && node tests/properties.mjs && node tools/models.mjs",
     "regression": "bash tools/check.sh --regression",
     "verify:fixes": "export TZ=UTC && npm run regression && node tests/issue-regression.mjs && node evaluation/feature-matrix.mjs --check-report && node tests/option-controls.mjs && node tests/loop-clearance.mjs && node evaluation/agentic-review.mjs --browser --check > dist/agentic-review.json && node tests/agentic-assertions.mjs dist/agentic-review.json dist/index.js"
   },

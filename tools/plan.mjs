@@ -39,7 +39,7 @@ for(const line of readFileSync('PLAN.md','utf8').split('\n').filter(s=>/^\| F\d+
   for(const [,path] of links)assert.ok(statSync(path.split('#')[0]).isFile(),path);
   follow.set(id,state==='Complete');
 }
-assert.equal(follow.size,7);
+assert.equal(follow.size,13);
 const remaining=[...follow.keys()].filter(k=>!follow.get(k));
 console.log('Follow-up tasks complete',follow.size-remaining.length,'of',follow.size,...remaining);
 if(process.argv.includes('--complete')){
