@@ -21,6 +21,6 @@ git diff -- tests/corpora
 
 Run a full comparison first, then use Node 24 and TypeScript 5.9.3 to check the extraction. This checks the original input order and bytes independently of the outcome of any render.
 
-    TS_PATH=/path/to/typescript/lib/typescript.js node tools/check-upstream-inputs.mjs
+    node tools/check-upstream-inputs.mjs
 
 Run the public source comparison alone with `npm run examples -- upstream`. The full matrix adds parsed models, Chromium, native, WASI and the raw WASM factory.

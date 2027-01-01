@@ -4,7 +4,8 @@ import {execFileSync} from 'node:child_process';
 import {checkRegression,enforce,exactDocument,hash} from './contract.mjs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-import {siren,checkSvg,reference,now} from './runner.mjs';
+import * as pele from 'pele';
+import {siren,checkSvg,now} from './runner.mjs';
 import {checkout,lock,verifyCheckout} from '../tools/checkout.mjs';
 const read = file => JSON.parse(readFileSync(file));
 const rev = root => execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
@@ -25,14 +26,14 @@ for(const root of candidate ? [checkout,candidate] : [checkout]) {
     }
   }
 }
-function run(fn,src){
-  try {return fn(src,{now: Date.UTC(2026,0,15,12)})}
-  catch(error) { if(!error.code) throw error; return {code:error.code} }
+function run(api,src){
+  try {return api.render(src,{now})}
+  catch(error) { if(!(error instanceof api.PeleError) || !error.code) throw error; return {code:error.code} }
 }
 let failures=0;
 for(const [id,src] of inputs) {
-  const old=run(reference,src);
-  const ref=next ? run(next.render,src) : old;
+  const old=run(pele,src);
+  const ref=next ? run(next,src) : old;
   const row={id, type:ref.type, old:old.svg?hash(old.svg):old.code, target:ref.svg?hash(ref.svg):ref.code};
   records.push(row);
   try {
@@ -58,7 +59,12 @@ for(const r of records){
 console.table(summary);
 mkdirSync('dist',{recursive:true});
 const report={ref:lock.commit,candidate:candidate?rev(candidate):lock.commit,summary,records};
-writeFileSync(candidate ? 'dist/candidate.json' : 'dist/corpus.json',JSON.stringify(report,null,2)+'\n');
+if(candidate){
+  report.directory=process.argv[3]??'dist';
+  const {upgrade}=await import('../tools/release.mjs');
+  report.upgrade=await upgrade({base:checkout,candidate,before:pele,after:next,inputs,now});
+}
+writeFileSync(candidate ? join(process.argv[3]??'dist','candidate.json') : 'dist/corpus.json',JSON.stringify(report,null,2)+'\n');
 const total=records.length;
 console.log({total,detected:records.filter(r=>r.detected).length,rendered:records.filter(r=>r.actual).length,exact:records.filter(r=>r.exact).length,failures});
 assert.equal(failures,0,'Invalid output, inspect the per-case report');

@@ -150,6 +150,6 @@ The strict run uses at least 12,000 generated edits with the fixed seed 424242. 
 
 The [documentation baseline](../tests/coverage.json) keys each example by family, position and a source hash. The [regression check](../tests/contract.mjs) rejects changed IDs or order, failed renders, detection failures and the loss of an exact match. A recorded non-exact output must retain its hash or reach parity. The strict comparison always uses fresh observations.
 
-After building, run `npm run upstream -- latest` to check for a newer release or pass a specific version. A different release builds in a separate checkout. Review `dist/upstream.diff`, `dist/impact.json` and `dist/candidate.json` before [changing the pin](USAGE.md#track-pele). The candidate report compares the union of both documentation corpora and leaves the pinned baseline intact.
+Run `npm run upstream -- latest` to check the npm release or pass a specific version. Review `dist/candidate.json` and the associated diff and impact map in its `directory` before [changing the pin](USAGE.md#track-pele). The [rehearsal](USAGE.md#upgrade-rehearsal) covers both upgrade and rollback using the union of documentation and regression inputs.
 
 For timing, visual comparisons and independent Trident measurements, follow the [measurement guide](../evaluation/README.md) after verification.
