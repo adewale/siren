@@ -2,7 +2,7 @@ namespace siren
 
 // A marker's local origin is where the relationship meets the box. Positive
 // 'back' runs toward the other endpoint and 'side' runs across the stroke.
-priv struct SchemaEnd { horizontal: bool, along: f64, cross: f64, d: f64 }
+priv struct SchemaEnd { horizontal: bool, along: f64, cross: f64, d: f64, boundary:f64=0.0, route:str="", caption:f64=0.0 }
 priv struct SchemaLayers { notes: str = "", edges: str = "", labels: str = "", cards: str = "" }
 
 priv fn schema_point(p: SchemaEnd, back: f64, side: f64) -> str {
@@ -97,6 +97,11 @@ priv fn schema_link(p: SchemaEnd, q: SchemaEnd, label_center: f64, link: FlowLin
             let label_half = (rank_gap-gap)/2.0
             if fork {
                 end = p.along + d*side
+                if p.boundary>0.0 {
+                    start=p.boundary
+                    end=label_center-d*label_half
+                    path.push("L${flow_point(h,start,u)}")
+                }
                 label_at = v
                 center = end+d*label_half
                 if left_card { start = p.along+d*turn }
@@ -116,6 +121,11 @@ priv fn schema_link(p: SchemaEnd, q: SchemaEnd, label_center: f64, link: FlowLin
     }
     if right_card && schema_trim(link.tip)>turn { path.push("L${flow_point(h,q.along-d*turn,v)}") }
     if er || marked || (u-v).abs() <= 0.001 { path.push("L${flow_point(h,b,v)}") }
+    if !p.route.is_empty() {
+        path=p.route.clone()
+        center=label_center
+        label_at=p.caption
+    }
     if link.style == "note" {
         layers.notes.push("<g class=\"pele-edge $cls\" data-id=\"$id\"><path d=\"$path\"$attrs/></g>")
         return

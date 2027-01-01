@@ -1,0 +1,367 @@
+namespace siren
+
+// Nested class namespaces and ER subgraphs. Each scope has independent
+// direction and spacing. Place children from the inside out, then compose
+// their offsets and draw the original relationships in source order.
+priv struct SchemaFrame {
+    key: str, title: str, parent: u64, side: bool, reverse: bool
+    channel:f64=0.0
+    box: FlowBox, kids: Vec<u64> = [], incoming: bool = false, outgoing: bool = false
+}
+priv struct SchemaRoute {
+    a:u64, b:u64, left:u64, right:u64, frame:u64, center:f64=0.0, gap:f64=0.0
+}
+priv struct SchemaTree {
+    frames: Vec<SchemaFrame> = [], refs: Vec<u64> = [], routes: Vec<SchemaRoute> = []
+    root: u64, er: bool, sep: f64, gap:f64
+}
+
+priv fn schema_frame(parent:u64, key:str, title:str, side:bool, reverse:bool) -> SchemaFrame {
+    SchemaFrame { key:key.clone(), title:title.clone(), parent, side, reverse, box:FlowBox {kind:"group",width:0.0,height:0.0} }
+}
+
+priv fn schema_collect(g:FlowGraph, mut t:SchemaTree, hierarchy:bool) -> bool {
+    let n = t.root
+    for i in 0..n {
+        let node = g.nodes[i]
+        let frame = schema_frame(n,node.id,node.label,false,false)
+        if node.shape=="class" { frame.box = schema_class_size(node) }
+        else if node.shape=="entity" {
+            let (box,cols) = schema_table(node)
+            frame.box = move box
+        } else { return false }
+        t.frames.push(move frame)
+        t.refs.push(i)
+    }
+    t.frames.push(schema_frame(n,"","",g.horizontal,g.reverse))
+    let groups = Map.new<str,u64>()
+    let aliases = Vec.new<u64>()
+    for group in g.groups {
+        let parent = if group.parent==0 { n } else { aliases[group.parent-1] }
+        let prefix = if parent==n || t.er { "" } else { "${t.frames[parent].key}." }
+        let parts = Vec.new<str>()
+        if t.er || !hierarchy { parts.push(group.key.clone()) } else { parts = group.key.split(".") }
+        for part in parts {
+            if part.is_empty() || t.frames.len()>=n+513 { return false }
+            let key = "$prefix$part"
+            if groups.lookup(key) is .Some(found) { parent=found }
+            else {
+                let side = t.frames[parent].side
+                let rev = t.frames[parent].reverse
+                let id = t.frames.len()
+                let title = if t.er || !group.title.contains(".") { group.title.clone() } else { part.clone() }
+                t.frames.push(schema_frame(parent,key,title,side,rev))
+                groups.insert(key.clone(),id)
+                parent=id
+            }
+            prefix = "$key."
+        }
+        if !group.dir.is_empty() {
+            t.frames[parent].side = group.dir=="LR" || group.dir=="RL"
+            t.frames[parent].reverse = group.dir=="RL" || group.dir=="BT"
+        }
+        aliases.push(parent)
+        for v in group.members { t.frames[v].parent=parent }
+    }
+    for i in 0..n {
+        if t.er && groups.lookup(g.nodes[i].id) is .Some(id) { t.refs[i]=id; continue }
+        let parent=t.frames[i].parent
+        t.frames[parent].kids.push(i)
+    }
+    for i in n+1..t.frames.len() {
+        let parent=t.frames[i].parent
+        if parent>=i { return false }
+        t.frames[parent].kids.push(i)
+    }
+    for edge in g.edges {
+        let a=t.refs[edge.a]
+        let b=t.refs[edge.b]
+        let left=a
+        let right=b
+        // Parent identifiers increase with depth along each ancestry.
+        while t.frames[left].parent!=t.frames[right].parent {
+            if t.frames[left].parent>t.frames[right].parent {
+                left=t.frames[left].parent
+                t.frames[left].outgoing=true
+            } else {
+                right=t.frames[right].parent
+                t.frames[right].incoming=true
+            }
+        }
+        if left==right { return false }
+        let frame=t.frames[left].parent
+        t.routes.push(SchemaRoute {a,b,left,right,frame})
+    }
+    true
+}
+
+priv fn schema_place(g:FlowGraph,mut t:SchemaTree,f:u64) -> bool {
+    let ids=t.frames[f].kids.clone()
+    if ids.is_empty() {return false}
+    let h=t.frames[f].side
+    let reverse=t.frames[f].reverse
+    let layout=RelLayout {side:h,reverse,sep:t.sep,gap:t.gap}
+    let part=FlowGraph {nodes:[],edges:[],ids:Map.new<str,u64>(),horizontal:h,reverse}
+    let index=Map.new<u64,u64>()
+    let arcs=Vec.new<u64>()
+    for id in ids {
+        let box=t.frames[id].box
+        index.insert(id,part.nodes.len())
+        part.nodes.push(FlowNode {id:"$id",label:"",shape:"rect"})
+        layout.v.push(rel_vertex(box.width,box.height,h))
+    }
+    for k in 0..t.routes.len() {
+        let route=t.routes[k]
+        if route.frame!=f { continue }
+        let a=index.get(route.left) ?? 0
+        let b=index.get(route.right) ?? 0
+        let label=rel_text(g.edges[k].link.label,14.0,false,false,4000.0)
+        part.edges.push(FlowEdge {a,b,link:FlowLink {}})
+        layout.arcs.push(RelArc {a,b,label})
+        arcs.push(k)
+    }
+    rel_layout(mut layout,mut part)
+    // A long fan needs enough depth for the permitted curve slope.
+    let shifts=Vec.filled<f64>(layout.bands.len(),0.0)
+    for i in 0..arcs.len() {
+        let arc=layout.arcs[i]
+        if arc.via.is_empty() {continue}
+        let from=layout.v[arc.a]
+        let mid=layout.v[arc.via[0]]
+        let offset=if from.next.len()>1 {8.0} else {0.0}
+        let reach=(from.cross-mid.cross).abs()-offset
+        let extra=std.f64.min(t.gap,reach/8.0-t.gap/2.0)
+        if extra>shifts[mid.rank] {shifts[mid.rank]=extra}
+    }
+    for r in 1..shifts.len() {shifts[r]+=shifts[r-1]}
+    let grow=shifts[shifts.len()-1]
+    for item in mut layout.v {
+        item.along+=if reverse {grow-shifts[item.rank]} else {shifts[item.rank]}
+    }
+    layout.length+=grow
+    let top: f64 = if f==t.root { 8.0 } else { 40.0 }
+    let bottom: f64 = if f==t.root { 8.0 } else { 20.0 }
+    let pad = if f==t.root { 8.0 } else { 20.0 }
+    let port: f64 = if t.er {24.0} else {20.0}
+    if t.frames[f].incoming {top+=port}
+    if t.frames[f].outgoing {bottom+=port}
+    // A connection to a lower rank enters alongside the upper table.
+    // Reserve a virtual, zero-width lane with half table and edge spacing
+    // on each side. Balance the merge over the two incoming positions.
+    let lane=0.0
+    if t.er && !h && !reverse && t.frames[f].incoming && ids.len()==2 && arcs.len()==1 {
+        let link=layout.arcs[0]
+        let lower=ids[link.b]
+        for route in t.routes {
+            if route.right==f && route.b==lower {
+                let upper=layout.v[link.a].span
+                lane=(upper+t.sep+20.0)/2.0
+                layout.v[link.a].cross+=lane/2.0
+                t.frames[f].channel=lane*0.75
+                layout.breadth+=lane/2.0
+            }
+        }
+    }
+    let w=if h {layout.length} else {layout.breadth}
+    let height=if h {layout.breadth} else {layout.length}
+    let width=w+2.0*pad
+    if f!=t.root {
+        let tw=measure(t.frames[f].title,16.0,false)
+        let extra=if t.frames[f].incoming || t.frames[f].outgoing {std.f64.min(tw+24.0,240.0)} else {0.0}
+        width=std.f64.max(width,tw+28.0+extra)
+    }
+    let x=(width-w)/2.0-8.0
+    // Balance the group's own attachment and its off-center entry port.
+    let recenter=false
+    for i in 0..ids.len() {
+        let frame=t.frames[ids[i]]
+        if h || frame.channel==0.0 {continue}
+        let delta=frame.channel/2.0
+        layout.v[i].cross+=delta
+        recenter=true
+        width=std.f64.max(width,layout.v[i].cross+x+frame.box.width/2.0+pad)
+    }
+    if recenter {
+        let left=width
+        for i in 0..ids.len() {left=std.f64.min(left,layout.v[i].cross-layout.v[i].span/2.0)}
+        let inset=left-8.0
+        x-=inset
+        width-=inset
+    }
+    let y=top-8.0
+    t.frames[f].box.width=width
+    t.frames[f].box.height=height+top+bottom
+    for i in 0..ids.len() {
+        let v=layout.v[i]
+        t.frames[ids[i]].box.x=x+if h {v.along} else {v.cross}
+        t.frames[ids[i]].box.y=y+if h {v.cross} else {v.along}
+    }
+    for i in 0..arcs.len() {
+        let arc=layout.arcs[i]
+        let k=arcs[i]
+        if arc.via.is_empty() {return false}
+        let mid=layout.v[arc.via[arc.via.len()/2]]
+        t.routes[k].center=mid.along+if h {x} else {y}
+        t.routes[k].gap=t.gap+mid.depth
+    }
+    true
+}
+
+priv fn schema_compound(g:FlowGraph,er:bool,source:str,front:str) -> Option<str> {
+    if !g.title.is_empty() {return .None}
+    let n=g.nodes.len()
+    let config=chart_options(front,if er {"er"} else {"class"})
+    let hierarchy=(config.get("hierarchicalNamespaces") ?? "")!="false"
+    let sep=if er {48.0} else {40.0}
+    let gap=if er {64.0} else {56.0}
+    let t=SchemaTree {root:n,er,sep,gap}
+    if !schema_collect(g,mut t,hierarchy) {return .None}
+    let count=t.frames.len()
+    for offset in 0..count-n {
+        if !schema_place(g,mut t,count-1-offset) {return .None}
+    }
+    let width=t.frames[n].box.width
+    let height=t.frames[n].box.height
+    t.frames[n].box.x=width/2.0
+    t.frames[n].box.y=height/2.0
+    for f in n..count {
+        let box=t.frames[f].box
+        let dx=box.x-box.width/2.0
+        let dy=box.y-box.height/2.0
+        let kids=t.frames[f].kids.clone()
+        for child in kids {t.frames[child].box.x+=dx;t.frames[child].box.y+=dy}
+        for r in mut t.routes {
+            if r.frame==f {r.center+=if t.frames[f].side {dx} else {dy}}
+        }
+    }
+    let body="<g class=\"pele-clusters\">"
+    let kind=if er {""} else {" pele-namespace"}
+    let pending=Vec.new<u64>()
+    for i in n+1..count {if t.frames[i].parent==n {pending.push(i)}}
+    if !er {
+        if !hierarchy {
+            // Implicit ancestors were discovered when their first dotted
+            // descendants were read. Restore that order for explicit ones.
+            for i in 1..pending.len() {
+                let key=pending[i]
+                let prefix="${t.frames[key].key}."
+                let place=i
+                for j in 0..i {
+                    if t.frames[pending[j]].key.starts_with(prefix) {place=j;break}
+                }
+                let j=i
+                while j>place {pending[j]=pending[j-1];j-=1}
+                pending[place]=key
+            }
+        }
+        pending.reverse()
+    }
+    while !pending.is_empty() {
+        let i=pending.pop() ?? n
+        let frame=t.frames[i]
+        let box=frame.box
+        let x=box.x-box.width/2.0
+        let y=box.y-box.height/2.0
+        let tx=x+14.0+measure(frame.title,16.0,false)/2.0
+        if frame.channel>0.0 {tx=x+box.width-14.0-measure(frame.title,16.0,false)/2.0}
+        body.push("<g class=\"pele-cluster$kind\" data-id=\"${esc(frame.key)}\"><rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
+        body.push("<text class=\"pele-cluster-label\" fill=\"var(--_m)\" x=\"${num(tx)}\" y=\"${num(y+25.6)}\" text-anchor=\"middle\">${esc(frame.title)}</text></g>")
+        for k in 0..frame.kids.len() {
+            let child=frame.kids[if er {k} else {frame.kids.len()-1-k}]
+            if child>n {pending.push(child)}
+        }
+    }
+    body.push("</g>")
+    let incoming=Vec.filled<u64>(count,0)
+    let outgoing=Vec.filled<u64>(count,0)
+    let starts=Vec.filled<u64>(count,0)
+    let ends=Vec.filled<u64>(count,0)
+    for route in t.routes {incoming[route.b]+=1;outgoing[route.a]+=1}
+    let layers=SchemaLayers {}
+    for k in 0..g.edges.len() {
+        let route=t.routes[k]
+        let edge=g.edges[k]
+        let a=route.a
+        let b=route.b
+        let s=t.frames[a].box
+        let dest=t.frames[b].box
+        let parent=t.frames[route.frame]
+        let h=parent.side
+        let d=if parent.reverse {-1.0} else {1.0}
+        let u=schema_offset(starts[a],outgoing[a],if h {s.height} else {s.width},er,h)+if h {s.y} else {s.x}
+        let v=schema_offset(ends[b],incoming[b],if h {dest.height} else {dest.width},er,h)+if h {dest.y} else {dest.x}
+        let channel=t.frames[route.right].channel
+        let entered=t.frames[t.frames[b].parent].channel
+        if channel>0.0 && outgoing[a]>1 {
+            u=s.x+if route.right==b {9.0} else {-9.0}
+        }
+        if entered>0.0 && incoming[b]>1 {
+            v=dest.x+if route.right==b {9.0} else {-9.0}
+        }
+        starts[a]+=1
+        ends[b]+=1
+        let start=if h {s.x+d*s.width/2.0} else {s.y+d*s.height/2.0}
+        let end=if h {dest.x-d*dest.width/2.0} else {dest.y-d*dest.height/2.0}
+        let p=SchemaEnd {horizontal:h,along:start,cross:u,d:-d}
+        if route.left!=a {
+            let frame=t.frames[route.left].box
+            p.boundary=if h {frame.x+d*frame.width/2.0} else {frame.y+d*frame.height/2.0}
+        }
+        let q=SchemaEnd {horizontal:h,along:end,cross:v,d}
+        if channel>0.0 && outgoing[a]>1 && !h && !parent.reverse && !edge.link.label.is_empty() {
+            let group=t.frames[route.right].box
+            let internal=route.right!=b
+            let half=(measure(edge.link.label,14.0,false)+12.0+20.0)/2.0
+            let caption=s.x+if internal {-half} else {half}
+            let port=if internal {group.x-channel} else {group.x}
+            let border=group.y-group.height/2.0
+            let bottom=route.center+12.5
+            let top=route.center-12.5
+            let path="M${num(u)},${num(start)}L${num(u)},${num(start+18.0)}L${num(u)},${num(start+21.5)}"
+            path.push(schema_port_curve(u,start+21.5,caption,top))
+            path.push("L${num(caption)},${num(bottom)}")
+            if internal {
+                path.push(schema_port_curve(caption,bottom,port,border))
+                let leave=border+40.0+24.0
+                for child in t.frames[route.right].kids {
+                    let c=t.frames[child].box
+                    if c.y<dest.y {leave=std.f64.max(leave,c.y+c.height/2.0)}
+                }
+                path.push("L${num(port)},${num(leave)}")
+                path.push(schema_port_curve(port,leave,v,end-24.0))
+            } else {
+                path.push(schema_port_curve(caption,bottom,port,border-21.5))
+            }
+            path.push("L${num(v)},${num(end-18.0)}L${num(v)},${num(end)}")
+            p.route=move path
+            p.caption=caption
+        }
+        let from=t.frames[a].key
+        let to=t.frames[b].key
+        let first=if er && a<n {"entity-$from-${edge.a}"} else {from.clone()}
+        let second=if er && b<n {"entity-$to-${edge.b}"} else {to.clone()}
+        let order=if er {k} else {k+1}
+        let id=esc("id_${first}_${second}_$order")
+        schema_link(p,q,route.center,edge.link,id,er,outgoing[a]>1,incoming[b]>1,gap,route.gap,mut layers)
+    }
+    if !layers.edges.is_empty() {body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>")}
+    if !layers.labels.is_empty() {body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${layers.labels}</g>")}
+    if !layers.cards.is_empty() {body.push("<g class=\"pele-cardinalities\" font-size=\"13\" fill=\"var(--_m)\">${layers.cards}</g>")}
+    let styles=schema_styles(g,source,er)
+    body.push("<g class=\"pele-nodes\">")
+    for i in 0..n {
+        if t.refs[i]!=i {continue}
+        if er {schema_er_svg(g.nodes[i],t.frames[i].box,styles[i],mut body)}
+        else {schema_class_svg(g.nodes[i],t.frames[i].box,styles[i],mut body)}
+        if body.len()>8000000 {return .Some("")}
+    }
+    body.push("</g>")
+    .Some(svg(if er {"er"} else {"class"},width.ceil().to_u64(),height.ceil().to_u64(),body))
+}
+
+priv fn schema_port_curve(x:f64,y:f64,tx:f64,ty:f64) -> str {
+    let span=(tx-x).abs()
+    let ease=if span<0.001 {0.5} else {std.f64.max(0.25,std.f64.min(0.5,4.0*(ty-y).abs()/span))}
+    let handle=ease*(ty-y)
+    "C${num(x)},${num(y+handle)} ${num(tx)},${num(ty-handle)} ${num(tx)},${num(ty)}"
+}

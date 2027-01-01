@@ -117,3 +117,37 @@ test "class hideEmptyMembersBox preserves populated sections" (seed:u64, mut t:s
     assert !render_class(text).contains("pele-divider")
     assert render_class("$text\nEmpty$n : int count").contains("pele-divider")
 }
+
+test "dotted namespaces merge implicit ancestors without losing members" (seed:u64, mut t:std.Tape) {
+    let n=t.pick(6)+1
+    let source="classDiagram\n"
+    for i in 0..n {
+        source.push("namespace Root.Group$i {\nclass C$i\n}\n")
+    }
+    let svg=render_class(source)
+    assert svg.split("data-id=\"Root\"").len()==2
+    assert svg.split("pele-namespace").len()==n+2
+    for i in 0..n {
+        assert svg.split("data-id=\"Root.Group$i\"").len()==2
+        assert svg.split("data-id=\"C$i\"").len()==2
+    }
+}
+
+test "ER groups referenced by name are not re-emitted as tables" (seed:u64, mut t:std.Tape) {
+    let id=t.pick(200)
+    let source="erDiagram\ndirection LR\nsubgraph G$id\ndirection BT\nA ||--|| B : links\nend\nX ||--|| G$id : owns"
+    let svg=render_er(source)
+    assert svg.split("data-id=\"G$id\"").len()==2
+    assert svg.split("pele-node pele-entity").len()==4
+    assert svg.contains("id_entity-X-2_G${id}_1")
+}
+
+test "crossing an ER boundary retains the group link and the inner target" (seed:u64, mut t:std.Tape) {
+    let id=t.pick(100)
+    let src="erDiagram\nsubgraph Box$id\nSource ||--|| Sink : links\nend\nParent ||--|| Box$id : groups\nParent ||--|| Sink : reaches"
+    let svg=render_er(src)
+    assert svg.split("class=\"pele-edge pele-er-identifying\"").len()==4
+    assert svg.split("class=\"pele-edge-label\"").len()==4
+    assert svg.split("class=\"pele-node pele-entity\"").len()==4
+    assert svg.contains("id_entity-Parent-2_entity-Sink-1_2")
+}
