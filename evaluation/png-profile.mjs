@@ -1,6 +1,7 @@
 // Local diagnostic only. Import the real browserHost, admission rules and
 // browser call. No edits to DaveBench, its timer or the packaged renderer.
 import {readFileSync, writeFileSync} from 'node:fs';
+import {load,summarize} from './png-report.mjs';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -9,9 +10,13 @@ import assert from 'node:assert/strict';
 
 const hash=data=>createHash('sha256').update(data).digest('hex');
 const read=file=>JSON.parse(readFileSync(file,'utf8'));
-const [root,selection,output,cycles='1']=process.argv.slice(2);
-assert.ok(output && /^[1-9]$/.test(cycles),
-  'bun evaluation/png-profile.mjs TRIDENT_CHECKOUT SIREN_RUN NEW_REPORT.json [cycles]');
+const args=process.argv.slice(2);
+const preflight=args.at(-1)==='--check';
+if(preflight)args.pop();
+const [root,selection,output,cycles='1',option,...extra]=args;
+const candidate=option==='--candidate';
+assert.ok(extra.length===0 && (option===undefined || candidate) && output && /^[1-9]$/.test(cycles),
+  'bun evaluation/png-profile.mjs TRIDENT_CHECKOUT SIREN_RUN NEW_REPORT.json [cycles] [--candidate] [--check]');
 const project=resolve(root);
 const trident=(...args)=>execFileSync('git',['-C',project,...args],{encoding:'utf8'}).trim();
 const revision=trident('rev-parse','HEAD');
@@ -29,13 +34,28 @@ assert.equal(bundle,peer.browser.artifactSha256);
 const panel=read('docs/data/performance/seven/trident-ports.json');
 const control=panel.projects[peer.node.id];
 assert.equal(recorded.plan.inputsSha256,panel.davebench);
-assert.equal(control.timeSha256,hash(readFileSync(selection+'/time/results.json')));
+assert.equal(recorded.state,'complete');
+assert.deepEqual(recorded.blocked,[]);
+const baseline=hash(readFileSync(selection+'/time/results.json'));
 const artifact=peer.artifact;
-assert.equal(artifact.revision,control.operand.revision);
+const tarball=readFileSync(artifact.candidate.tarball);
+const versions=read(selection+'/time/versions.json');
+assert.equal(versions.complete,true);
+const chosen=versions.rows.find(r=>r.project===peer.node.id && r.component==='primary');
+assert.equal(chosen.revision,artifact.revision);
+assert.equal(chosen.integrity,'sha256-'+Buffer.from(hash(tarball),'hex').toString('base64'));
 assert.equal(peer.browser.revision,artifact.revision);
-assert.equal(hash(readFileSync(artifact.module)),control.operand.sha256);
-assert.equal(artifact.integrity,control.operand.integrity);
-assert.equal('sha512-'+createHash('sha512').update(readFileSync(artifact.candidate.tarball)).digest('base64'),artifact.integrity);
+assert.equal(hash(readFileSync(artifact.module)),artifact.sha256);
+assert.equal('sha512-'+createHash('sha512').update(tarball).digest('base64'),artifact.integrity);
+assert.equal(peer.browser.integrity,artifact.integrity);
+const original=load('docs/data/png-profile.json.gz');
+summarize(original);
+if(!candidate){
+  assert.equal(control.timeSha256,baseline);
+  assert.equal(artifact.revision,control.operand.revision);
+  assert.equal(artifact.sha256,control.operand.sha256);
+  assert.equal(artifact.integrity,control.operand.integrity);
+}
 const corpus=readFileSync('tests/corpora/trident.jsonl','utf8');
 const lock=read('tests/corpora/lock.json').trident;
 assert.equal(hash(corpus),lock.sha256);
@@ -47,6 +67,7 @@ assert.deepEqual(ids,recorded.plan.cases);
 const png=recorded.runs.filter(r=>r.format==='png' && r.project===peer.node.id);
 assert.equal(png.length,3);
 const failed=davebenchFailedInputs(png[0],ids);
+assert.deepEqual(failed,original.failures);
 for(const run of png) {
   assert.equal(run.pngPath,'trident-conversion');
   assert.equal(run.completed,1306);
@@ -112,16 +133,25 @@ function observe({mode,deck}){
 }
 
 const fixed=1768478400000;
-const report={diagnostic:true,revision,baseline:control.timeSha256,inputs:panel.davebench,
-  module:control.operand.sha256,collector:hash(readFileSync(import.meta.path)),siren:peer.browser.revision,bundle,corpus:lock.sha256,clock:fixed,
+const report={diagnostic:true,candidate,archive:hash(tarball),revision,baseline,inputs:panel.davebench,
+  module:artifact.sha256,collector:hash(readFileSync(import.meta.path)),siren:peer.browser.revision,bundle,corpus:lock.sha256,clock:fixed,
   environment:{bun:Bun.version,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone},
   occurrences:ids.length,warmup:30,failures:failed,rounds:[]};
+if(preflight){
+  console.log(JSON.stringify({revision,siren:report.siren,archive:report.archive,bundle,occurrences:inputs.length,failed:Object.keys(failed).length}));
+  process.exit(0);
+}
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
-report.environment.chromium=browser.version();
-assert.equal(report.environment.chromium,recorded.environment.chromium);
-assert.equal(report.environment.bun,recorded.environment.version);
-assert.equal(report.environment.timezone,'UTC');
-const host=await browserHost(browser,peer,'png');
+let host;
+async function timedCall(page,params){
+  let timer;
+  try {
+    return await Promise.race([
+      page.evaluate(davebenchBrowserCall,params),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('DaveBench call exceeded 15 s')),15000)})
+    ]);
+  }finally{clearTimeout(timer)}
+}
 const deck={},match=[];
 async function collect(mode){
   const {context,page}=await host.open();
@@ -134,7 +164,7 @@ async function collect(mode){
     for(let k=-30;k<inputs.length;k++){
       const index=k<0?30+k:k;
       const id='dave_1_'+(k<0?-index-1:index);
-      const result=await page.evaluate(davebenchBrowserCall,{...inputs[index],id});
+      const result=await timedCall(page,{...inputs[index],id});
       const data=await page.evaluate(()=>globalThis.finishObservation());
       const failure=failed[ids[index]];
       const label=mode+' '+ids[index];
@@ -150,6 +180,7 @@ async function collect(mode){
         token=[hash(result.output),data.png,data.size,data.width,data.height];
       }
       if(mode==='control'){
+        assert.deepEqual(token,original.proofs[k],label+' differs from recorded Siren');
         deck[id]=result.output;
         match.push(token);
       }else assert.deepEqual(token,match[k],label+' SVG / PNG mismatch');
@@ -173,10 +204,16 @@ async function collect(mode){
   } finally {await context.close()}
 }
 try{
+  report.environment.chromium=browser.version();
+  assert.equal(report.environment.chromium,recorded.environment.chromium);
+  assert.equal(report.environment.bun,recorded.environment.version);
+  assert.equal(report.environment.timezone,'UTC');
+  host=await browserHost(browser,peer,'png');
   await collect('control');
   for(let round=0;round<Number(cycles);round++){
     const order=['profile','replay','readback'];
     for(let k=0;k<3;k++)await collect(order[(round+k)%3]);
   }
+  summarize(report);
   writeFileSync(output,JSON.stringify(report)+'\n',{flag:'wx'});
-}finally{await host.close();await browser.close()}
+}finally{try{await host?.close()}finally{await browser.close()}}
