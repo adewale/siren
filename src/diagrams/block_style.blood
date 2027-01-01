@@ -34,6 +34,7 @@ priv fn block_style_command(s:str,mut i:u64,mut styles:BlockStyles) -> u64 {
     }
     i=s.find_from("\n",p) ?? s.len()
     let body=s[p..i].trim().clone()
+    if name!="class" && body.contains("#") && body.contains(";") { body=block_color_line(body) }
     if name=="classDef" {
         let before=styles.defs.get(ids) ?? ""
         styles.defs.insert(ids,"$before;$body")
@@ -125,4 +126,29 @@ test "block inert paint tokens stay inside a single XML attribute" (seed:u64,mut
     styles.inline.insert("a","stroke:#33\"-width:${n}px")
     let css=block_paint("a",styles).shape
     assert !css.contains("\"") && css.contains("&quot;-width:${n}px")
+}
+
+// preprocess.ts dropColorSemicolons removes only the final delimiter
+// after a color-like token, including one followed by more text.
+priv fn block_color_line(body:str) -> str {
+    let colon=false
+    let color=false
+    let end=body.len()
+    let i=0u64
+    while i<body.len() {
+        let c=std.text.decode_char(body,i)
+        if c.c==58 { colon=true }
+        else if c.c==35 && colon { color=true }
+        else if c.c==59 && color { end=i }
+        else if js_space(c.c) { colon=false }
+        i+=c.len
+    }
+    if end==body.len() { return body.clone() }
+    "${body[..end]}${body[end+1..]}"
+}
+
+test "block style skips the last color delimiter without discarding following text" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(9)
+    assert block_color_line("fill:#00$n;stroke:#333;🦕")=="fill:#00$n;stroke:#333🦕"
+    assert block_color_line("fill: #00$n;")=="fill: #00$n;"
 }

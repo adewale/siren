@@ -32,3 +32,5 @@ for(const [suite,summary] of Object.entries(report.suites)) {
 }
 assert.equal(total,report.comparisons);
 console.log('Reviewed layout differences reproduced', {changed,total,strictParity:report.status});
+const {checkAdvances}=await import('./measure-control.mjs');
+await checkAdvances(report.directory);
