@@ -1,18 +1,72 @@
 namespace siren
 
-// Brandes–Köpf coordinate assignment for ordered, layers.
+// Brandes–Köpf coordinate assignment for ordered layers.
 // Every segment runs to the following rank. The two offsets specify where
 // on each face the edge meets the box. Bends have no width of their own.
 priv struct FlowSegment { a:u64, b:u64, u:f64=0.0, v:f64=0.0 }
-priv struct FlowNeighbor { node:u64, delta:f64, own:f64=0.0, blocked:bool=false }
+// The alignment step only consumes the two median incident segments.
+// Bucket by the opposite endpoint's position, visiting each bucket in
+// declaration order. Each rank can reuse the same buckets because all
+// neighbors on one side of a vertex belong to the same adjacent rank.
+@derive(Copy)
+priv struct LayerMedians { count:u64=0, seen:u64=0, lo:u64=0, hi:u64=0 }
+priv fn layer_medians(pos:Vec<u64>,links:Vec<FlowSegment>,up:bool,mut middle:Vec<LayerMedians>) {
+    let first=Vec.filled<u64>(pos.len(),links.len())
+    let next=Vec.filled<u64>(links.len(),0)
+    for m in mut middle { m.count=0; m.seen=0 }
+    let i=links.len()
+    while i>0 {
+        i-=1
+        let v=if up { links[i].b } else { links[i].a }
+        let at=pos[if up { links[i].a } else { links[i].b }]
+        middle[v].count+=1
+        next[i]=first[at]
+        first[at]=i
+    }
+    for id in first {
+        let j=id
+        while j<links.len() {
+            let v=if up { links[j].b } else { links[j].a }
+            let rank=middle[v].seen
+            if rank==(middle[v].count-1)/2 { middle[v].lo=j }
+            if rank==middle[v].count/2 { middle[v].hi=j }
+            middle[v].seen+=1
+            j=next[j]
+        }
+    }
+}
+
+// At most n-1 adjacent pairs constrain the relative positions of blocks.
+// Append each constraint to its root's list in the original row order.
+@derive(Copy)
+priv struct LayerConstraint { node:u64, delta:f64, next:u64 }
 
 priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64>,gap:Vec<f64>,conflict:Vec<bool>) -> Option<Vec<f64>> {
     let n=widths.len()
+    // With at most one centre per rank and all ports centred there are
+    // neither separation constraints nor relative offsets. Each variant
+    // places every centre at zero, including isolated nodes and labels.
+    let column=true
+    for row in layers { if row.len()>1 { column=false; break } }
+    if column {
+        for edge in links { if edge.u!=0.0 || edge.v!=0.0 { column=false; break } }
+        if column { return .Some(Vec.filled<f64>(n,0.0)) }
+    }
     let pos=Vec.filled<u64>(n,0)
     for row in layers {
         for i in 0..row.len() { pos[row[i]]=i }
     }
-    let layouts = Vec.new<Vec<f64>>()
+    let layouts=Vec.with_capacity<f64>(4*n)
+    let middle=Vec.filled<LayerMedians>(n,LayerMedians {})
+    let root=Vec.filled<u64>(n,0)
+    let shift=Vec.filled<f64>(n,0.0)
+    let head=Vec.filled<u64>(n,n)
+    // A tail is read only after its current head was installed.
+    let tail=Vec.filled<u64>(n,n)
+    let blocks=Vec.with_capacity<LayerConstraint>(n)
+    let pending=Vec.filled<u64>(n,0)
+    let x=Vec.filled<f64>(n,0.0)
+    let queue=Vec.with_capacity<u64>(n)
     let low = Vec.new<f64>()
     let high = Vec.new<f64>()
     let best = 0u64
@@ -20,31 +74,14 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
         let up = variant<2
         let right = variant%2==1
         let sign = if right { -1.0 } else { 1.0 }
-        let root = Vec.new<u64>()
-        let shift = Vec.filled<f64>(n,0.0)
-        let adj = Vec.new<Vec<FlowNeighbor>>()
-        let blocks = Vec.new<Vec<FlowNeighbor>>()
-        let pending = Vec.filled<u64>(n,0)
-        let x = Vec.filled<f64>(n,0.0)
+        if !right { layer_medians(pos,links,up,mut middle) }
+        blocks.clear()
+        queue.clear()
         for i in 0..n {
-            root.push(i)
-            adj.push([])
-            blocks.push([])
-        }
-        for id in 0..links.len() {
-            let e=links[id]
-            let v = if up { e.b } else { e.a }
-            let node = if up { e.a } else { e.b }
-            let delta=if up { e.u } else { e.v }
-            let own=if up { e.v } else { e.u }
-            let j = adj[v].len()
-            adj[v].push(FlowNeighbor { node, delta })
-            while j>0 && pos[adj[v][j-1].node]>pos[node] {
-                let old = adj[v][j-1].clone()
-                adj[v][j]=move old
-                j-=1
-            }
-            adj[v][j]=FlowNeighbor { node,delta,own,blocked:conflict[id] }
+            root[i]=i
+            shift[i]=0.0
+            head[i]=n
+            x[i]=0.0
         }
         for step in 0..layers.len() {
             let rank = if up { step } else { layers.len()-step-1 }
@@ -52,16 +89,17 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
             let next = 0u64
             for j in 0..row.len() {
                 let v = row[if right { row.len()-j-1 } else { j }]
-                let count = adj[v].len()
-                if count==0 { continue }
+                if middle[v].count==0 { continue }
                 for k in 0..2 {
-                    let p = if (k==0)==right { count/2 } else { (count-1)/2 }
-                    let near = adj[v][p]
-                    let at = if right { n-pos[near.node] } else { pos[near.node] }
-                    if near.blocked || at<next { continue }
+                    let id=if (k==0)==right { middle[v].hi } else { middle[v].lo }
+                    if conflict[id] { continue }
+                    let e=links[id]
+                    let node=if up { e.a } else { e.b }
+                    let at=if right { n-pos[node] } else { pos[node] }
+                    if at<next { continue }
                     next=at+1
-                    root[v]=root[near.node]
-                    shift[v]=shift[near.node]+near.delta-near.own
+                    root[v]=root[node]
+                    shift[v]=if up { shift[node]+e.u-e.v } else { shift[node]+e.v-e.u }
                     break
                 }
             }
@@ -71,16 +109,22 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
                 let a = if right { row[i] } else { row[i-1] }
                 let b = if right { row[i-1] } else { row[i] }
                 let delta = gap[a]+gap[b]+sign*shift[a]-sign*shift[b]
-                blocks[root[a]].push(FlowNeighbor { node:root[b], delta })
+                let r=root[a]
+                if head[r]==n { head[r]=blocks.len() }
+                else { blocks[tail[r]].next=blocks.len() }
+                tail[r]=blocks.len()
+                blocks.push(LayerConstraint { node:root[b], delta, next:n })
                 pending[root[b]] += 1
             }
         }
-        let queue = Vec.new<u64>()
         for i in 0..n { if root[i]==i && pending[i]==0 { queue.push(i) } }
         let j = 0u64
         while j<queue.len() {
             let v=queue[j]
-            for edge in blocks[v] {
+            let i=head[v]
+            while i<n {
+                let edge=blocks[i]
+                i=edge.next
                 let w = edge.node
                 x[w]=std.f64.max(x[w],x[v]+edge.delta)
                 pending[w]-=1
@@ -91,34 +135,39 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
         while j>0 {
             j-=1
             let v = queue[j]
-            if blocks[v].is_empty() { continue }
+            if head[v]==n { continue }
             let bound = 1000000000.0
-            for edge in blocks[v] { bound=std.f64.min(bound,x[edge.node]-edge.delta) }
+            let i=head[v]
+            while i<n {
+                let edge=blocks[i]
+                bound=std.f64.min(bound,x[edge.node]-edge.delta)
+                i=edge.next
+            }
             x[v]=std.f64.max(x[v],bound)
         }
-        let xs=Vec.new<f64>()
         let lo=1000000000.0
         let hi= -1000000000.0
         for i in 0..n {
+            // Every pending count must be drained before its workspace
+            // can be reused. A constraint cycle has no valid placement.
             if pending[i]>0 { return .None }
             let center=sign*x[root[i]]+shift[i]
-            xs.push(center)
+            layouts.push(center)
             lo=std.f64.min(lo,center-widths[i]/2.0)
             hi=std.f64.max(hi,center+widths[i]/2.0)
         }
         low.push(lo)
         high.push(hi)
         if hi-lo<high[best]-low[best] { best=variant }
-        layouts.push(move xs)
     }
     // Align each solution with the narrowest one, then average the middle
     // two coordinates, independently for each node.
-    let result=Vec.new<f64>()
+    let result=Vec.with_capacity<f64>(n)
     for i in 0..n {
-        let a = layouts[0][i]+(low[best]-low[0])
-        let b = layouts[1][i]+(high[best]-high[1])
-        let c = layouts[2][i]+(low[best]-low[2])
-        let d = layouts[3][i]+(high[best]-high[3])
+        let a = layouts[i]+(low[best]-low[0])
+        let b = layouts[n+i]+(high[best]-high[1])
+        let c = layouts[2*n+i]+(low[best]-low[2])
+        let d = layouts[3*n+i]+(high[best]-high[3])
         let left = std.f64.max(std.f64.min(a,b),std.f64.min(c,d))
         let right = std.f64.min(std.f64.max(a,b),std.f64.max(c,d))
         result.push((left+right)/2.0)
@@ -159,8 +208,8 @@ priv fn layer_position(g:LayerGraph) -> Option<Vec<f64>> {
             lo=hi
         }
     }
-    let widths=Vec.new<f64>()
-    let gap=Vec.new<f64>()
+    let widths=Vec.with_capacity<f64>(g.nodes.len())
+    let gap=Vec.with_capacity<f64>(g.nodes.len())
     for i in 0..g.nodes.len() {
         widths.push(g.nodes[i].w); gap.push(layer_room(g,i))
     }

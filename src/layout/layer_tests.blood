@@ -115,3 +115,57 @@ test "wide merge agrees with insertion in both tie directions" (seed:u64,mut t:s
         for i in 0..n { assert sorted[i]==expected[i] }
     }
 }
+
+test "layer medians preserve position order and declaration ties in both directions" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(32)+2
+    let pos=Vec.new<u64>()
+    for i in 0..n { pos.push(t.pick(n)) }
+    let edges=Vec.new<FlowSegment>()
+    for i in 0..t.pick(128) { edges.push(FlowSegment { a:t.pick(n),b:t.pick(n) }) }
+    let middle=Vec.filled<LayerMedians>(n,LayerMedians {})
+    for up in [false,true] {
+        layer_medians(pos,edges,up,mut middle)
+        for v in 0..n {
+            let expected=Vec.new<u64>()
+            for i in 0..edges.len() {
+                let own=if up { edges[i].b } else { edges[i].a }
+                if v!=own { continue }
+                let key=pos[if up { edges[i].a } else { edges[i].b }]
+                let j=expected.len()
+                expected.push(i)
+                while j>0 {
+                    let old=expected[j-1]
+                    if pos[if up { edges[old].a } else { edges[old].b }]<=key { break }
+                    expected[j]=old
+                    j-=1
+                }
+                expected[j]=i
+            }
+            let size=expected.len()
+            assert middle[v].count==size
+            if size>0 {
+                assert middle[v].lo==expected[(size-1)/2]
+                assert middle[v].hi==expected[size/2]
+            }
+        }
+    }
+}
+
+test "one centred column stays aligned but explicit port shifts survive" (seed:u64,mut t:std.Tape) {
+    let n=2+t.pick(48)
+    let rows=Vec.new<Vec<u64>>()
+    let widths=Vec.new<f64>()
+    let edges=Vec.new<FlowSegment>()
+    for i in 0..n {
+        rows.push([i])
+        widths.push(t.pick(100).to_f64())
+        if i>0 { edges.push(FlowSegment { a:i-1,b:i }) }
+    }
+    let conflict=Vec.filled<bool>(edges.len(),false)
+    let .Some(flat)=layer_balance(rows,edges,widths,widths,conflict) else { assert false; return }
+    for coordinate in flat { assert coordinate==0.0 }
+    let shift=t.pick(24).to_f64()+1.0
+    edges[0].u=shift
+    let .Some(offset)=layer_balance(rows,edges,widths,widths,conflict) else { assert false; return }
+    assert offset[1]-offset[0]==shift
+}
