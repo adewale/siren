@@ -134,10 +134,21 @@ function canvasHost(decoder,getMemory) {
   let current='',generation=fontGeneration,faces=fonts?.size,status=fonts?.status,entries=0;
   let family='sans-serif',mono='monospace';
   const validFont=name=>typeof name==='string' && /^[\p{L}\p{N}_ .,-]+$/u.test(name) && name.trim();
+  let epoch=0,stable=false,knownFaces=[];
   function select(name,monoName) {
+    // An already loaded face can be replaced without any loading event
+    // or size change. Compare identities in resolution order as well.
+    const enumerable=fonts?.[Symbol.iterator];
+    const next=fonts?.size && enumerable ? Array.from(fonts) : [];
+    const replaced=knownFaces.length!==next.length || next.some((face,i)=>face!==knownFaces[i]);
+    knownFaces=next;
+    // Custom faces can also change descriptors in place. Only reuse a
+    // complete document with stable default fonts or a headless host.
+    stable=!context || (fonts?.size===0 && fonts.status==='loaded');
     mono=validFont(monoName)?monoName:'monospace';
     family=validFont(name)?name:'sans-serif';
-    if(generation!==fontGeneration || faces!==fonts?.size || status!==fonts?.status){
+    if(replaced || generation!==fontGeneration || faces!==fonts?.size || status!==fonts?.status){
+      epoch++;
       generation=fontGeneration;
       faces=fonts?.size;
       status=fonts?.status;
@@ -165,7 +176,8 @@ function canvasHost(decoder,getMemory) {
     if(font!==current)context.font=current=font;
     const measured=context.measureText(text).width;
     let ready=true;
-    if(faces!==0)try { ready=fonts?.check(font,text)??true } catch {}
+    if(faces!==0)try { ready=fonts?.check(font,text)??true } catch { ready=false }
+    if(!ready || text.length>256)stable=false;
     if(ready && text.length<=256){
       if(entries>=16384){
         families.clear();
@@ -177,7 +189,10 @@ function canvasHost(decoder,getMemory) {
     }
     return measured;
   }
-  return {width,select,headless(){return !measurer && !context},measureWith(value){measurer=value}};
+  function currentEpoch(){
+    return stable && generation===fontGeneration && status===fonts?.status && faces===fonts?.size ? epoch : -1;
+  }
+  return {width,select,currentEpoch,headless(){return !measurer && !context},measureWith(value){measurer=value}};
 }
 
 // Keep trusted markup in the host. Only slot numbers and dimensions cross
@@ -327,7 +342,8 @@ function bindSiren(module,accelerator) {
       throw error;
     }
   }
-  function render(text, options = {}, edits) {
+  let previous;
+  function render(text, options = {}, edits, repeatable=false) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     // A callback can render while the outer WASM stack is live.
     if(measuring)return createSiren(module).render(text,options,edits);
@@ -363,8 +379,22 @@ function bindSiren(module,accelerator) {
       measuring=true;
       // Flowcharts only use the prefix on the JS side for accessibility IDs.
       const extra=edits??idPrefix;
-      try {result=call(extra===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,flags,now],extra)}
-      finally {measuring=false;inline=undefined;host.measureWith(undefined)}
+      try {
+        // Editors can request the same preview twice. Keep one bounded
+        // immutable ABI string, never the mutable public result or links.
+        // Only the registry can authorize default, time-independent draws.
+        const canReuse=repeatable && extra===undefined && !labels && !measurer &&
+          size===16 && pad===8 && width===0 && flags===3 && family===undefined && mono===undefined;
+        const epoch=canReuse?host.currentEpoch():-1;
+        if(epoch>=0 && previous?.epoch===epoch && previous.text===text){
+          result=previous.result;
+        }else{
+          previous=undefined;
+          result=call(extra===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,flags,now],extra);
+          if(epoch>=0 && epoch===host.currentEpoch() && text.length+result.length<=65536)
+            previous={text,result,epoch};
+        }
+      } finally {measuring=false;inline=undefined;host.measureWith(undefined)}
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');
       if (tab<1 || end<=tab) throw Error('Incompatible Siren document ABI');
