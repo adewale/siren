@@ -71,7 +71,7 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
         }
     }
 
-    let bounds=BlockBounds {right:grids[0].width+8.0,bottom:grids[0].height+8.0}
+    let bounds=BlockBounds {right:grids[0].width,bottom:grids[0].height}
     for route in routes {
         let edge=g.edges[route.index]
         if edge.a==edge.b {
@@ -159,7 +159,7 @@ priv fn block_arrange(g:FlowGraph,mut grids:Vec<BlockGrid>,styles:BlockStyles,vi
 }
 
 priv struct BlockBounds {
-    left:f64=8.0,top:f64=8.0,right:f64,bottom:f64
+    left:f64=0.0,top:f64=0.0,right:f64,bottom:f64
 }
 
 priv fn block_extend(mut b:BlockBounds,x:f64,y:f64,hw:f64,hh:f64) {

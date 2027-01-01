@@ -94,14 +94,14 @@ priv fn block_paint(id: str, styles: BlockStyles) -> BlockPaint {
         let allowed=true
         for i in 0..value.len() {
             let c=value.byte(i)
-            if c<128 && !entity_word(c) && c!=' ' && c!='#' && c!='.' && c!='-' && c!='%' && c!='|' {
+            if c<128 && !entity_word(c) && c!=' ' && c!='#' && c!='.' && c!='-' && c!='%' && c!='|' && c!=':' && c!='"' {
                 allowed=false
                 break
             }
         }
         if !allowed { continue }
         if !values.contains(key) { order.push(key.clone()) }
-        values.insert(key,value.clone())
+        values.insert(key,esc(value))
     }
     let shape=""
     let line=""
@@ -117,4 +117,12 @@ priv fn block_paint(id: str, styles: BlockStyles) -> BlockPaint {
 
 priv fn block_style(css: str) -> str {
     if css.is_empty() { "" } else { " style=\"$css\"" }
+}
+
+test "block inert paint tokens stay inside a single XML attribute" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(20)
+    let styles=BlockStyles {}
+    styles.inline.insert("a","stroke:#33\"-width:${n}px")
+    let css=block_paint("a",styles).shape
+    assert !css.contains("\"") && css.contains("&quot;-width:${n}px")
 }

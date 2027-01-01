@@ -75,3 +75,41 @@ priv fn packet_fields(lines: Vec<str>, bits: u64) -> Option<Vec<PacketField>> {
     }
     .Some(move fields)
 }
+
+// Quoted packet labels may cross line boundaries. Preserve embedded line
+// feeds for the common string reader without joining separate statements.
+priv fn packet_lines(text:str) -> str {
+    let out=""
+    let quote=0u8
+    for raw in text.lines() {
+        if !out.is_empty() { out.push(if quote==0 { "\n" } else { "\\n" }) }
+        out.push(raw)
+        let i=0u64
+        if quote==0 {
+            let colon=raw.find(":") ?? raw.len()
+            if colon==raw.len() { continue }
+            let key=raw[..colon].trim()
+            if key.is_empty() || (!entity_digit(key.byte(0)) && key.byte(0)!='+') { continue }
+            i=colon+1
+            flow_spaces(raw,mut i)
+            if i==raw.len() || (raw.byte(i)!=34 && raw.byte(i)!=39) { continue }
+            quote=raw.byte(i)
+            i+=1
+        }
+        while i<raw.len() {
+            if raw.byte(i)==quote { quote=0; break }
+            if raw.byte(i)==92 { i+=1 }
+            i+=1
+        }
+    }
+    move out
+}
+
+test "packet labels span newlines without swallowing the next range" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(300)
+    let doc="packet\n0-7: \"A\n$n\"\n8: \"B\""
+    let escaped="packet\n0-7: \"A\\n$n\"\n8: \"B\""
+    let svg=render_packet(preprocess(doc))
+    assert !svg.is_empty() && svg==render_packet(preprocess(escaped))
+    assert svg.contains(">A\n$n<") && svg.contains(">B<")
+}

@@ -76,6 +76,8 @@ priv fn rail_tokens(mut g: RailGrammar, s: str, mut tokens: Vec<RailToken>) -> b
                 p += 1
             }
             let name = s[start..p]
+            // The title token includes payload only following a space or tab.
+            if name=="title" && p<s.len() && s.byte(p)>32 && !flow_at(s,p,"%%") { return false }
             if name == "title" || name == "accTitle" || name == "accDescr" {
                 let rest = p
                 flow_spaces(s,mut rest)
@@ -157,4 +159,12 @@ priv fn rail_tokens(mut g: RailGrammar, s: str, mut tokens: Vec<RailToken>) -> b
     }
     tokens.push(RailToken { kind: "end" })
     true
+}
+
+test "railroad titles require a separator before non-ASCII text" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(30)
+    let header="railroad-ebnf-beta\ntitle"
+    let body="地$n\nsign = \"+\" ;"
+    assert render_railroad_source(preprocess("$header$body")).is_empty()
+    assert !render_railroad_source(preprocess("$header $body")).is_empty()
 }

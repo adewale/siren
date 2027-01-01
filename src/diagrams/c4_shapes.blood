@@ -11,7 +11,7 @@ priv fn c4_color(fields: Map<str,str>, key: str) -> str {
     if lower.contains("url") || lower.contains("expression") { return "" }
     for c in color.chars() {
         if !(c>='a' && c<='z') && !(c>='A' && c<='Z') && !(c>='0' && c<='9')
-            && c!='#' && c!='"' && c!='(' && c!=')' && c!=' ' && c!='\n' { return "" }
+            && c!='#' && c!='-' && c!='"' && c!='(' && c!=')' && c!=' ' && c!='\n' { return "" }
     }
     esc(color)
 }
@@ -134,4 +134,11 @@ priv fn c4_node(e: C4Element) -> str {
     }
     let at = "${num(b.x+b.w/2.0)},${num(b.y+b.h/2.0)}"
     "<g class=\"pele-node pele-shape-${b.form} pele-c4-${e.kind}$cls\" data-id=\"${esc(e.id)}\" transform=\"translate($at)\">${c4_link(e.fields,contents)}</g>"
+}
+
+test "C4 malformed negative paint fields are escaped within their attribute" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(50)
+    let fields=Map.new<str,str>()
+    fields.insert("lineColor","-$n\"")
+    assert c4_color(fields,"lineColor")=="-$n&quot;"
 }

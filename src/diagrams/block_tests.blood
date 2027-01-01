@@ -164,3 +164,15 @@ test "block shifted parallel paths touch curved outlines and preserve explicit b
     assert out.contains(">first</tspan>") && out.contains(">$label</tspan>")
     assert out.contains("height=\"36\"")
 }
+
+test "block group padding translates edge coordinates only after layout" (seed:u64,mut t:std.Tape) {
+    let n=2+t.pick(5)
+    let src="block\nblock:g[\"Title\"]\ncolumns 1\na{\"a\"} space b{\"a\"}\nend"
+    for i in 0..n {
+        src.push(if i%2==0 { "\na -- \"long label $i\" --> b" } else { "\nb -- \"long label $i\" --> a" })
+    }
+    let out=render_block(src)
+    assert out.split("class=\"pele-edge\"").len()==n+1
+    assert !out.contains("NaN")
+    if n==5 { assert out.contains("M56.85,247.5L56.85,88.19") }
+}

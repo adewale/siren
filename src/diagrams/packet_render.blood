@@ -51,7 +51,7 @@ priv fn packet_bits(mut out: str, start: u64, end: u64, x: f64, y: f64, w: f64, 
 // Pele src/diagrams/packet/render.ts. Split only while drawing. A long field
 // has at most two partial rows, so only the full-row fit needs caching.
 pub fn render_packet(source: Source) -> str {
-    let .Some(rows) = chart_rows(source.text, "packet") else { return "" }
+    let .Some(rows) = chart_rows(packet_lines(source.text), "packet") else { return "" }
     let opts = packet_options(source.front)
     let .Some(fields) = packet_fields(rows.fields, opts.bits) else { return "" }
     let title = if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() }

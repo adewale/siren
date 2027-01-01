@@ -93,8 +93,10 @@ priv fn block_measure(mut grid: BlockGrid, mut views: Vec<BlockView>) -> bool {
 }
 
 priv fn block_place(grid: BlockGrid, mut views: Vec<BlockView>) {
-    let left = 8.0
-    let top = 8.0
+    // Match Pele's local coordinates through the whole settling pass.
+    // Adding the document padding earlier can change half-cent rounding.
+    let left = 0.0
+    let top = 0.0
     let width = grid.width
     let room = grid.height
     if grid.cells.is_empty() { return }
