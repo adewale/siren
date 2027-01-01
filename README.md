@@ -4,7 +4,7 @@ Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/
 
 **Development preview.** All 33 families produce SVG on the pinned documentation examples. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, DOM mounting, zoom, plugin registration, custom fonts, links or image loading. Do not assume drop-in compatibility.
 
-[Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
+[Measured results and visual review](docs/COMPARISON.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
 
 ## Render a diagram
 
@@ -62,7 +62,7 @@ All checks run locally. The first run fetches the pinned Pele commit into a cach
 
 ## Compare rendering and speed
 
-After verification, use `npm run bench` for ten paired timing rounds and module sizes. Use `npm run visual` with locally installed Chromium to build `dist/comparison.html`. Open it in a current browser to switch families, step through cases, isolate differences and zoom in. The gallery contains its source examples and both SVGs. The [method and controls](evaluation/README.md) explain how to interpret pixel differences, text retention and timing.
+After verification, use `npm run bench` for ten paired timing rounds and module sizes. Use `npm run visual` with locally installed Chromium to build `dist/comparison.html`. Open it in a current browser to switch families, step through cases, isolate differences and zoom in. The gallery contains its source examples and both SVGs. A [prebuilt gallery](docs/comparison.html) accompanies the measured release. Download the HTML file and open it in a current browser. The [method and controls](evaluation/README.md) explain how to interpret pixel differences, text retention and timing.
 
 Use `npm run plan` to see dependencies and `npm run plan -- --complete` to check final evidence.
 

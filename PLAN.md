@@ -17,6 +17,10 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | WP-C | MEASURE | done | Recover C4 group metadata and reduce crowding in nested deployments identified by the visual review. | verification/C4.md |
 | VERIFY | WP-G,WP-H,WP-B,WP-C,AUDIT,SYNC,MEASURE | done | Check the integrated port, protect exact cases and validate the public clone and packaged API. | docs/verification.md |
 | TRIDENT | VERIFY | done | Compare the full external documentation corpus and run the opt-in candidate in Chromium. | docs/data/browser.json |
-| REPORT | MEASURE,TRIDENT | active | Publish comparison data, a visual review, known differences and a release recommendation. | - |
+| REPORT | MEASURE,TRIDENT | done | Publish comparison data, a visual review, known differences and a release recommendation. | docs/COMPARISON.md |
 
 Commit and push the plan, tooling, independent implementation milestones, regression baseline and final evidence separately. Keep benchmarks local. Advance only after prerequisites are met. A completed development plan is distinct from the compatibility release criteria in the specification.
+
+## Outcome
+
+All tracked development tasks are complete. The [comparison report](docs/COMPARISON.md) describes the measured build at [45e5527](https://github.com/adewale/siren/commit/45e5527eacb23b91d01f0da7181608640b9d73a9). Subsequent commits record evidence and documentation. The compatibility release gate remains open because 145 of 522 reference SVGs still differ at the byte level. The Trident integration was tested as a local candidate patch. Trident’s existing push workflow was left untouched.
