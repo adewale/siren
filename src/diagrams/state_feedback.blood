@@ -1,0 +1,133 @@
+namespace siren
+
+// A labelled reciprocal pair uses two label slots between its ranks.
+// For a return across one node, reserve a third column beside that node.
+// Route coordinates are relative to the source, so frame translation
+// preserves the positions even inside concurrent regions.
+priv struct StateBend {
+    mode: str = "", slot: f64 = 0.0, y: f64 = 0.0, h: f64 = 0.0
+    src: f64 = 0.0, dst: f64 = 0.0
+}
+
+priv fn state_lean(box: FlowBox) -> f64 {
+    if box.kind != "rounded" { return 0.0 }
+    std.f64.max(8.0,box.width/2.0-52.0)
+}
+
+priv fn state_feedback(mut part: FlowGraph, mut boxes: Vec<FlowBox>, indices: Vec<u64>, mut routes: Vec<StateBend>) -> Option<(f64,f64)> {
+    if part.horizontal || part.reverse { return .None }
+    let n = part.nodes.len()
+    let by_rank = Vec.filled<u64>(n,n)
+    for i in 0..n {
+        let r = part.nodes[i].rank
+        if by_rank[r]!=n { return .None }
+        by_rank[r] = i
+    }
+    let down = Vec.filled<u64>(n,indices.len())
+    let back = indices.len()
+    let copy = part.clone()
+    copy.edges = []
+    for j in 0..indices.len() {
+        let link = part.edges[j]
+        let a = part.nodes[link.a].rank
+        let b = part.nodes[link.b].rank
+        if b==a+1 {
+            if down[a]!=indices.len() { return .None }
+            down[a] = j
+            copy.edges.push(link.clone())
+        } else if back==indices.len() && a>b && a<=b+2 && !link.link.label.is_empty() { back=j }
+        else { return .None }
+    }
+    if back==indices.len() || indices.len()!=n { return .None }
+    let .Some(extent) = flow_place(mut copy,mut boxes,true) else { return .None }
+    let (w,h) = extent
+    let ret = part.edges[back]
+    let r = part.nodes[ret.b].rank
+    let j = down[r]
+    let forward = part.edges[j]
+    let width = flow_edge_width(ret.link.label)+12.0
+    let axis = 0.0
+    let side = 0.0
+    let total = 0.0
+    if ret.a==forward.b {
+        if forward.link.label.is_empty() { return .None }
+        let left = flow_edge_width(forward.link.label)+12.0
+        total = left+width+16.0
+        axis = 12.0+left/2.0+total/4.0
+        let offset = 8.0+(left+width)/4.0
+        let u = state_lean(boxes[ret.b])
+        let v = state_lean(boxes[ret.a])
+        routes[indices[j]] = StateBend { mode:"pair", src:-u, dst:-v, slot:-offset }
+        routes[indices[back]] = StateBend { mode:"pair", src:v, dst:u, slot:offset }
+    } else {
+        let mid = boxes[forward.b].clone()
+        side = 8.0+mid.width/2.0
+        total = mid.width+28.0+width
+        let slot = 8.0+total-width/2.0
+        axis = (side+slot)/2.0
+        let u = state_lean(boxes[ret.b])
+        let v = state_lean(boxes[ret.a])
+        routes[indices[j]] = StateBend { mode:"depart", src:-u }
+        routes[indices[down[r+1]]] = StateBend { mode:"arrive", dst:-v }
+        routes[indices[back]] = StateBend { mode:"return", src:v, dst:u, slot:slot-axis, y:mid.y-boxes[ret.a].y, h:mid.height }
+    }
+    let low = 8.0
+    let high = total+8.0
+    for i in 0..n {
+        boxes[i].x = if side>0.0 && i==forward.b { side } else { axis }
+        low = std.f64.min(low,boxes[i].x-boxes[i].width/2.0)
+        high = std.f64.max(high,boxes[i].x+boxes[i].width/2.0)
+    }
+    for box in mut boxes { box.x += 8.0-low }
+    .Some((high-low+16.0,h))
+}
+
+priv fn state_curve(x: f64, y: f64, u: f64, v: f64) -> str {
+    let mid = num((y+v)/2.0)
+    "C${num(x)},$mid ${num(u)},$mid ${num(u)},${num(v)}"
+}
+
+priv fn state_bend_path(edge: FlowEdge, a: FlowBox, b: FlowBox, bend: StateBend, mut paths: str, mut labels: str) {
+    let id = esc(edge.link.id)
+    let d = if a.y<b.y { 1.0 } else { -1.0 }
+    let x = a.x+bend.src
+    let y = a.y+d*a.height/2.0
+    let u = b.x+bend.dst
+    let v = b.y-d*b.height/2.0
+    let label = edge.link.label
+    let cx = a.x+bend.slot
+    let cy = (y+v)/2.0
+    let path = "M${num(x)},${num(y)}"
+    if bend.mode=="pair" || bend.mode=="return" {
+        let length = if bend.mode=="pair" { 25.0 } else { bend.h }
+        if bend.mode=="return" { cy = a.y+bend.y }
+        let near = cy-d*length/2.0
+        let far = cy+d*length/2.0
+        let run = (near-y).abs()
+        let room = std.f64.min(7.0,run/4.0)
+        let lead = room+std.f64.min(13.0-room,(run-room)/4.0)
+        let end = v-d*(7.0+std.f64.min(6.0,((v-far).abs()-7.0)/4.0))
+        path.push("L${num(x)},${num(y+d*lead)}")
+        path.push(state_curve(x,y+d*lead,cx,near))
+        path.push("L${num(cx)},${num(far)}")
+        path.push(state_curve(cx,far,u,end))
+    } else {
+        let start = y
+        let stop = v-13.0
+        if bend.mode=="depart" {
+            if !label.is_empty() { stop=y+18.5 }
+            let room = std.f64.min(7.0,(stop-y)/4.0)
+            start += room+std.f64.min(13.0-room,(stop-y-room)/4.0)
+            path.push("L${num(x)},${num(start)}")
+        }
+        path.push(state_curve(x,start,u,stop))
+        cx = u
+        cy -= 3.5
+    }
+    path.push("L${num(u)},${num(v-7.0*d)}")
+    paths.push("<g class=\"pele-edge pele-transition\" data-id=\"$id\"><path d=\"$path\"/>${flow_arrow("point",false,v,u,d)}</g>")
+    if !label.is_empty() {
+        let w = flow_edge_width(label)+8.0
+        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(cx-w/2.0)}\" y=\"${num(cy-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"${num(cx)}\" y=\"${num(cy+4.9)}\" text-anchor=\"middle\">${esc(label)}</text></g>")
+    }
+}

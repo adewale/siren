@@ -119,3 +119,29 @@ test "state keeps both notes and transitions in declaration order" (seed: u64, m
         assert result.contains("data-id=\"edge${2*i+1}\"")
     }
 }
+
+test "state parallel regions keep each labelled return path and its own initial state" (seed:u64, mut t:std.Tape) {
+    let count = t.pick(6)+2
+    let source = "stateDiagram-v2\nstate Composite {\n"
+    for i in 0..count {
+        if i>0 { source.push("--\n") }
+        source.push("[*] --> A$i\nA$i --> B$i: press $i\nB$i --> A$i: reset $i\n")
+    }
+    assert render_state(source).is_empty()
+    source.push("}")
+    let result = render_state(source)
+    assert result.split("class=\"pele-divider\"").len()==count
+    assert result.split("class=\"pele-marker\"").len()==3*count+1
+    for i in 0..count {
+        assert result.contains("data-id=\"divider-id-${i+1}_start\"")
+        assert result.contains(">reset $i</text>")
+    }
+}
+
+test "state short cycles keep labels on opposite sides" (seed:u64, mut t:std.Tape) {
+    let n = t.pick(1000)
+    let result = render_state("stateDiagram-v2\nA --> B: open $n\nB --> C\nC --> A: cancel $n")
+    assert result.split("class=\"pele-edge pele-transition\"").len()==4
+    assert result.contains(">open $n</text>")
+    assert result.contains(">cancel $n</text>")
+}

@@ -178,12 +178,14 @@ pub fn render_state(source: str) -> str {
 }
 
 pub fn render_state_source(source: Source) -> str {
-    let .Some(g) = state_parse(source.text) else { return "" }
+    let text = if source.text.contains("--\n") || source.text.contains("-- ") { state_regions(source.text) } else { source.text.clone() }
+    let .Some(g) = state_parse(text) else { return "" }
     g.title = source.title.clone()
     state_styles(mut g,source.text)
     if g.notes.is_empty() {
         if flow_layers(mut g,true) is .Some(result) { return move result }
         if state_routes(mut g) is .Some(result) { return move result }
+        if g.groups.is_empty() && flow_compound(g,true) is .Some(result) { return move result }
     } else {
         if state_noted(mut g) is .Some(result) { return move result }
         for note in g.notes { g.nodes[note.index].label.push("\n${note.text}") }
@@ -194,4 +196,41 @@ pub fn render_state_source(source: Source) -> str {
         g.nodes[i].label.push(suffix)
     }
     flow_document(mut g,"state")
+}
+
+// Parallel regions behave as invisible, independently ranked children
+// of the composite. Record ownership in a first pass so the first child
+// has a scope even though its separator comes after the declarations.
+priv fn state_regions(source: str) -> str {
+    let owners = Set.new<u64>()
+    let stack = Vec.new<u64>()
+    let i = 0u64
+    for line in source.lines() {
+        i += 1
+        let row = line[..line.find("%%") ?? line.len()].trim()
+        if row.starts_with("state ") && row.ends_with("{") { stack.push(i) }
+        if row=="--" && !stack.is_empty() { owners.insert(stack[stack.len()-1]) }
+        if row=="}" { let done = stack.pop() ?? 0 }
+    }
+    if !stack.is_empty() { return "" }
+    let result = ""
+    let count = 0u64
+    i = 0
+    for line in source.lines() {
+        i += 1
+        let row = line[..line.find("%%") ?? line.len()].trim()
+        let nested = !stack.is_empty() && owners.contains(stack[stack.len()-1])
+        if row=="}" {
+            let done = stack.pop() ?? 0
+            if nested { result.push("}\n") }
+        }
+        if row.starts_with("state ") && row.ends_with("{") { stack.push(i) }
+        if row=="--" && nested { result.push("}\n") }
+        else { result.push("$line\n") }
+        if (row=="--" && nested) || owners.contains(i) {
+            count += 1
+            result.push("state divider-id-$count {\n")
+        }
+    }
+    move result
 }
