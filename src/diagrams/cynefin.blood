@@ -109,6 +109,10 @@ priv fn cy_body(i: u64,b: CyBlock) -> str {
 }
 
 pub fn render_cynefin(source: Source) -> str {
+    render_cynefin_sized(source,0.0)
+}
+
+priv fn render_cynefin_sized(source: Source,max_width:f64) -> str {
     let header = if source.text.starts_with("cynefin-beta:") { "cynefin-beta:" } else { "cynefin-beta" }
     let logical=cy_logical_rows(source.text)
     if !logical.starts_with(header) { return "" }
@@ -170,6 +174,12 @@ pub fn render_cynefin(source: Source) -> str {
     let top = if title.h > 0.0 { title.h+20.0 } else { 8.0 }
     let blocks = Vec.new<CyBlock>()
     for i in 0..5 { blocks.push(cy_block(i,items[i],desc)) }
+    // Reduce free space first. cy_layout still reserves the minimum
+    // geometry for the center badge and all four surrounding domains.
+    if max_width>0.0 && max_width<cy_option(opts,"width",640.0,100.0,10000.0)+16.0 {
+        let room=std.f64.max(100.0,max_width.floor()-16.0).to_u64()
+        opts.insert("width","$room")
+    }
     let frame = cy_layout(mut blocks,opts,top)
     let body = chart_accessible(chart.acc_title,chart.description)
     body.push(gantt_title(title,frame.w*2.0+16.0))
@@ -183,7 +193,14 @@ pub fn render_cynefin(source: Source) -> str {
         seen[key] += 1
     }
     if !edges.is_empty() { body.push("<g class=\"pele-edges\">$edges</g>") }
-    svg("cynefin",(std.f64.max(frame.w*2.0,title.width)+16.0).ceil().to_u64(),(frame.h*2.0+top+8.0).ceil().to_u64(),body)
+    let w=(std.f64.max(frame.w*2.0,title.width)+16.0).ceil().to_u64()
+    let h=(frame.h*2.0+top+8.0).ceil().to_u64()
+    if max_width>0.0 && max_width<w.to_f64() {
+        let width=std.f64.max(1.0,max_width.floor()).to_u64()
+        let height=std.num.max(1u64,(width.to_f64()*h.to_f64()/w.to_f64()).round().to_u64())
+        return svg_viewport("cynefin",w,h,width,height,body)
+    }
+    svg("cynefin",w,h,body)
 }
 
 // Common STRING tokens may cross physical lines. Escape only those

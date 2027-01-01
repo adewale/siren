@@ -102,3 +102,19 @@ for(const href of ['https://example.org:misspelled.port','https{://example.org',
   checkSvg(result.svg,result.type);
   assert.deepEqual(render(source,{links:false}),oracle(source,{links:false}));
 }
+
+// Pele #167, Ondine #17. Use the physical SVG width even in print mode.
+const phone='cynefin-beta\n  complex\n    "A"\n  complicated\n  clear\n  chaotic';
+const printChain='flowchart LR\n  A[aaaaaaaaaa] --> B[bbbbbbbbbb] --> C[cccccccccc] --> D[dddddddddd] --> E[eeeeeeeeee] --> F[ffffffffff]';
+for(const maxWidth of [1,200,360,640,1000]) {
+  const r=render(phone,{maxWidth,responsive:false});
+  assert.equal(r.width,Math.min(maxWidth,656));
+  assert.equal(r.fits,true);
+  assert.equal(+checkSvg(r.svg,r.type).documentElement.getAttribute('width'),r.width);
+}
+assert.equal(render(printChain,{maxWidth:800,responsive:false}).fits,true);
+for(const options of [{autoDirection:false},{directionBreakpoint:640}]) {
+  const r=render(printChain,{maxWidth:800,...options});
+  assert.ok(r.width>800 && r.fits===false);
+}
+assert.equal(render(printChain).fits,undefined);

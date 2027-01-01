@@ -211,13 +211,49 @@ priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction
     }
     if max_width<=0.0 { return flow_draw(mut g) }
     let out=flow_fit(g,max_width)
-    if g.horizontal && auto_direction && max_width>0.0 && max_width<640.0 && flow_width(out)>max_width {
-        g.horizontal=false
-        g.reverse=false
-        let down=flow_fit(g,max_width)
-        if !down.is_empty() && flow_width(down)<flow_width(out) { return move down }
+    if g.horizontal && auto_direction && flow_width(out)>max_width {
+        let down=g.clone()
+        down.horizontal=false
+        down.reverse=false
+        let other=flow_fit(down,max_width)
+        if !other.is_empty() && flow_width(other)<flow_width(out) { g=move down; out=move other }
+    }
+    if !swim && flow_width(out)>max_width {
+        return flow_wrap_fit(g,out,max_width)
     }
     move out
+}
+
+// Keep the natural layout when possible. Only after trying compact
+// spacing and the permitted orientation change, spend width on wrapping.
+// Re-measure rather than scaling glyphs. A narrower wrap can still
+// enlarge diamond and circle shapes, so retain the best complete draw.
+priv fn flow_wrap_fit(g:FlowGraph,original:str,available:f64) -> str {
+    let best=original.clone()
+    let width=flow_width(original)
+    let wrap=g.wrap
+    let title=std.f64.max(72.0,available-2.0*g.pad-24.0)
+    for attempt in 0..4 {
+        if width<=available { break }
+        let candidate=g.clone()
+        candidate.tight=true
+        candidate.rank_gap*=0.75
+        candidate.node_gap=std.f64.min(8.0,g.node_gap*0.5)
+        let ratio=std.f64.min(0.85,available/width)
+        wrap=std.f64.min(g.wrap,std.f64.max(72.0,(wrap*ratio).floor()))
+        candidate.wrap=wrap
+        for node in mut candidate.nodes { node.wrap=wrap }
+        for group in mut candidate.groups {
+            let depth=std.f64.max(1.0,group.depth.to_f64())
+            group.wrap=std.f64.min(group.wrap,std.f64.max(72.0,title-24.0*(depth-1.0)))
+        }
+        let narrow=flow_draw(mut candidate)
+        let w=flow_width(narrow)
+        if w>0.0 && w<width { width=w; best=move narrow }
+        if wrap<=72.0 && (g.groups.is_empty() || title<=72.0) { break }
+        title=std.f64.max(72.0,(title*ratio).floor())
+    }
+    move best
 }
 
 priv fn flow_width(output:str) -> f64 {

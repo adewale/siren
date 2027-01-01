@@ -48,3 +48,26 @@ try {
     assert.equal(allocations,before+2,'Ordinary syntax error discarded instance');
   }
 } finally { WebAssembly.Instance=Native }
+
+// Pele #164. A document and a worker can resolve system-ui differently.
+// A missing or unavailable document context should still permit measurement.
+const wasm=readFileSync('dist/siren-web.wasm');
+const calls=[];
+const fake=kind=>({getContext(){return {measureText(text){
+  calls.push(kind);
+  return {width:text.length*(kind==='document'?16:10)};
+}}}});
+globalThis.OffscreenCanvas=class {constructor(){return fake('worker')}};
+for(const [createElement,expected] of [
+  [()=>fake('document'),'document'],
+  [()=>({getContext:()=>null}),'worker'],
+  [()=>{throw Error('No canvas')},'worker'],
+  [undefined,'worker']
+]){
+  if(createElement)globalThis.document={createElement};
+  else delete globalThis.document;
+  calls.length=0;
+  const result=createSiren(wasm).render(source,{fontFamily:'system-ui'});
+  assert.deepEqual([...new Set(calls)],[expected]);
+  assert.equal(result.width,base+(expected==='document'?36:0));
+}

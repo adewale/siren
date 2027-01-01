@@ -327,7 +327,7 @@ pub fn render_agentflow_options(source:Source,padding:f64,max_width:f64,auto_dir
     let .Some(g)=agent_parse(source) else { return "" }
     g.pad=padding
     let title=flow_typed_label(source.title,16.0,4000.0,1,"text")
-    if auto_direction && max_width>0.0 && max_width<640.0 && g.horizontal {
+    if auto_direction && max_width>0.0 && g.horizontal {
         let across=g.clone()
         let (width,height)=agent_layout(mut across,title)
         if width.to_f64()<=max_width { return across.drawing.clone() }

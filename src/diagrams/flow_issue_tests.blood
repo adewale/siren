@@ -1,0 +1,128 @@
+namespace siren
+
+test "flow 142 fits side-by-side nodes and wraps long subgraph titles" {
+    let source="flowchart TD\nA[Agent writes the page] --> B[Browser draws the widgets and the page]\nA --> C[Agent fixes the markup and tries again]"
+    let out=render_flow_options(preprocess(source),8.0,342.0,true)
+    assert flow_width(out)>0.0 && flow_width(out)<=342.0
+    assert out.contains("widgets") && out.contains("markup")
+    let title="The operations that prepare and validate every incoming request"
+    let group=preprocess("flowchart LR\nsubgraph S[$title]\nA --> B\nend")
+    let narrow=render_flow_options(group,8.0,320.0,true)
+    assert flow_width(narrow)>0.0 && flow_width(narrow)<=320.0
+    assert narrow.contains("incoming") && narrow.contains("pele-cluster-label")
+    assert render_flow_options(group,8.0,1200.0,true)==render_flow_source(group)
+}
+
+test "flow Ondine 17 honors the caller's direction choice beyond phone widths" (seed:u64,mut t:std.Tape) {
+    let chain=preprocess("flowchart LR\nA[aaaaaaaaaa] --> B[bbbbbbbbbb] --> C[cccccccccc] --> D[dddddddddd] --> E[eeeeeeeeee] --> F[ffffffffff]")
+    let width=700.0+t.pick(150).to_f64()
+    let fit=render_flow_options(chain,8.0,width,true)
+    assert fit.contains("aaaaaaaaaa") && flow_width(fit)<=width
+    assert flow_width(render_flow_options(chain,8.0,width,false))>width
+    assert flow_width(render_flow_options(chain,8.0,800.0,true))<=800.0
+}
+
+test "flow 142 narrowing never trades an existing fit for a wider trial" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let source=preprocess("flowchart LR\nA[Receive the incoming request from the client $n] --> B[Check the request against the stored rules]\nA --> C[Write the request to the log for later review]\nB --> D[Send the response back to the client]\nC --> D")
+    let available=320.0+t.pick(32).to_f64()
+    let result=render_flow_options(source,8.0,available,true)
+    assert flow_width(result)>0.0 && flow_width(result)<=available
+    assert result.contains("stored") && result.contains("review") && result.contains("$n")
+    assert result.split("class=\"pele-edge\"").len()==5
+    assert flow_width(render_flow_options(source,8.0,50.0,true))<=flow_width(render_flow_source(source))
+}
+
+test "flow 128 connects the visible node to its enclosing border" {
+    let chart="flowchart TD\nsubgraph Subgraph\nNode\nNode --> Subgraph\nend"
+    let out=render_flowchart(chart)
+    assert out.contains("d=\"M65.12,96L65.12,109\"")
+    assert out.contains("class=\"pele-marker\" d=\"M65.12,116L")
+    let reverse=render_flowchart(chart.replace("Node --> Subgraph","Subgraph --> Node"))
+    assert reverse.contains("class=\"pele-marker\" d=\"M65.12,96L")
+    let both=render_flowchart("flowchart TB\nsubgraph G\nA\nend\nA --> G\nG --> A")
+    assert both.contains("d=\"M52,96L52,109\"")
+    assert both.contains("d=\"M96,72L83,72\"")
+}
+
+test "flow 128 ancestor links keep their target across nesting and reversal" (seed:u64,mut t:std.Tape) {
+    let depth=t.pick(4)+1
+    let reverse=t.pick(2)==0
+    let chart="flowchart TD\n"
+    for j in 0..depth { chart.push("subgraph G$j\n") }
+    chart.push("A\n")
+    for j in 0..t.pick(4) { chart.push("B$j\n") }
+    chart.push(if reverse { "G0 --> A\n" } else { "A --> G0\n" })
+    for j in 0..depth { chart.push("end\n") }
+    let .Some(g)=flow_parse(chart) else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    let size=compound_layout(mut s.nodes,mut s.edges,"TB",LayerOptions {})
+    assert size.is_some()
+    flow_ancestor_links(mut s)
+    let e=s.edges[0]
+    let dst=if reverse { e.src } else { e.dst }
+    let k=if reverse { 0u64 } else { 3u64 }
+    let frame=s.nodes[dst]
+    assert s.nodes[dst].is_group && g.groups[s.order[dst]].key=="G0"
+    assert (e.route[k+1]-frame.y-frame.h/2.0).abs()<0.01
+    assert (e.route[1]-e.route[4]).abs()>=19.99
+}
+
+test "flow 119 tall loop captions do not create a mirrored margin" (seed:u64,mut t:std.Tape) {
+    let label="retry"
+    for j in 0..1+t.pick(9) { label.push("<br/>try $j") }
+    let dir=if t.pick(2)==0 { "LR" } else { "RL" }
+    let out=render_flowchart("flowchart $dir\nA --> B --> C\nB -->|$label| B")
+    assert out.contains(">retry</tspan>") && out.contains(">try 0</tspan>")
+    assert out.split(",32)\"").len()==4
+    assert out.contains("y=\"88\"") || out.contains("y=\"87\"")
+}
+
+test "flow 170 nested port ranks count toward the outer border gaps" (seed:u64,mut t:std.Tape) {
+    let depth=2+t.pick(5)
+    let chart="flowchart TB\n"
+    for j in 0..depth { chart.push("subgraph Group$j\n") }
+    chart.push("X\n")
+    for j in 0..depth { chart.push("end\n") }
+    chart.push("T --> X\nX --> B")
+    let .Some(g)=flow_parse(chart) else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    flow_port_padding(mut s,g,"TB",20.0)
+    let .Some((w,h))=compound_layout(mut s.nodes,mut s.edges,"TB",LayerOptions {rank_sep:48.0}) else { assert false; return }
+    assert h==260.0+60.0*depth.to_f64()
+    for j in 1..depth {
+        let inner=s.nodes[j]
+        let outer=s.nodes[j-1]
+        assert (inner.y-inner.h/2.0)-(outer.y-outer.h/2.0)==40.0
+        assert (outer.y+outer.h/2.0)-(inner.y+inner.h/2.0)==20.0
+    }
+}
+
+test "flow 110 long bypass and two adjacent siblings have a crossing-free order" (seed:u64,mut t:std.Tape) {
+    let branch=if t.pick(2)==0 { "B --> C\nB --> D" } else { "B --> D\nB --> C" }
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let source="flowchart $dir\nA --> B\nA --> C\nA --> E\n$branch\nC -->|x| E\nD -->|y| E"
+    let .Some(g)=flow_parse(source) else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    let opt=LayerOptions {rank_sep:48.0}
+    assert compound_layout(mut s.nodes,mut s.edges,dir,opt).is_some()
+    let initial=s.edges.clone()
+    let result=flow_unwind_fans(mut s,dir,opt)
+    assert compound_crossings(s.nodes,s.edges,opt)==0
+    for k in 0..initial.len() {
+        assert initial[k].src==s.edges[k].src && initial[k].dst==s.edges[k].dst
+    }
+    let svg=render_flowchart(source)
+    assert svg.split("class=\"pele-edge\"").len()==8
+    assert svg.contains(">x</text>") && svg.contains(">y</text>")
+}
+
+test "flow 119 and 128 late label placement expands the drawing bounds" (seed:u64,mut t:std.Tape) {
+    let label="AnExtremelyLongUnbrokenIdentifierWithoutSpaces"
+    for i in 0..t.pick(15) { label.push("X") }
+    let edge=["A -->|$label| A","A -->|$label| G","G -->|$label| A"][t.pick(3)]
+    let dir=if t.pick(2)==0 { "LR" } else { "RL" }
+    let out=render_flowchart("flowchart $dir\nsubgraph G\nA\nend\n$edge")
+    assert out.contains(label) && flow_width(out)>=measure(label,14.0,false)+24.0
+    assert out.contains("><rect x=\"8\" y=\"")
+}

@@ -45,6 +45,12 @@ const ROOT_STYLE: str = "--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);
 const FONT_STYLE: str = ";--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)"
 
 pub fn svg(kind: str, w: u64, h: u64, body: str) -> str {
+    svg_viewport(kind,w,h,w,h,body)
+}
+
+// A bounded viewport can scale the complete drawing uniformly without
+// discarding labels or distorting paths when the layout has a minimum size.
+priv fn svg_viewport(kind:str, w:u64, h:u64, width:u64, height:u64, body:str) -> str {
     let extra = ""
     if body.contains("var(--_r)") { extra.push(";--_r:var(--pele-radius,4px)") }
     if body.contains("var(--_tw)") { extra.push(";--_tw:var(--pele-title-weight,bold)") }
@@ -54,5 +60,5 @@ pub fn svg(kind: str, w: u64, h: u64, body: str) -> str {
     if body.contains("<title id=\"pele-title\">") { aria.push(" aria-labelledby=\"pele-title\"") }
     if body.contains("<desc id=\"pele-desc\">") { aria.push(" aria-describedby=\"pele-desc\"") }
     let name = esc(kind)
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"pele pele-${name}\" viewBox=\"0 0 ${w} ${h}\" width=\"${w}\" height=\"${h}\" style=\"max-width:100%;height:auto;${ROOT_STYLE}${extra}${FONT_STYLE}\" fill=\"var(--_fg)\" role=\"graphics-document document\" aria-roledescription=\"${name}\"${aria}>${body}</svg>"
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"pele pele-${name}\" viewBox=\"0 0 ${w} ${h}\" width=\"${width}\" height=\"${height}\" style=\"max-width:100%;height:auto;${ROOT_STYLE}${extra}${FONT_STYLE}\" fill=\"var(--_fg)\" role=\"graphics-document document\" aria-roledescription=\"${name}\"${aria}>${body}</svg>"
 }

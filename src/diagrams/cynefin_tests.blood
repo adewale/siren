@@ -60,3 +60,12 @@ test "Cynefin metadata after a badge and split description" (seed:u64,mut t:std.
     let svg=render_cynefin(preprocess(text))
     assert svg.contains(">O'Brien</tspan>") && svg.contains(">line</desc>") && svg.contains("data-id=\"example\"")
 }
+
+test "Cynefin respects the available width without removing domains or labels" (seed:u64,mut t:std.Tape) {
+    let doc=preprocess("cynefin-beta\ncomplex\n  \"A\"\ncomplicated\nclear\nchaotic")
+    let width=1+t.pick(655)
+    let small=render_cynefin_sized(doc,width.to_f64())
+    assert small.contains(" width=\"$width\" height=")
+    assert small.contains(">A</text>") && small.split("class=\"pele-cynefin-domain\"").len()==6
+    assert render_cynefin_sized(doc,1000.0)==render_cynefin(doc)
+}

@@ -107,11 +107,12 @@ function collectLinks(svg) {
 let fontGeneration=0;
 function canvasHost(decoder,getMemory) {
   let context=null;
-  try {
-    const surface=typeof OffscreenCanvas==='function'?new OffscreenCanvas(1,1):
-      globalThis.document?.createElement('canvas');
-    context=surface?.getContext('2d');
-  } catch {}
+  // A document canvas resolves system fonts against the page. Firefox on
+  // macOS can select a different face on an OffscreenCanvas (Pele #164).
+  try { context=globalThis.document?.createElement('canvas')?.getContext('2d') } catch {}
+  if (!context && typeof OffscreenCanvas==='function') {
+    try { context=new OffscreenCanvas(1,1).getContext('2d') } catch {}
+  }
   if (!context) return {width:()=>-1,select:()=>{}};
   const fonts=globalThis.document?.fonts??globalThis.fonts;
   const families=new Map();
@@ -227,11 +228,14 @@ export function createSiren(bytes) {
       throw new SirenError('limit','Edge limit exceeded. The limit is '+options.maxEdges+'.',detect(text));
     }
     const family=options.fontFamily,mono=options.fontFamilyMono;
-    let svg,kind;
+    let svg,kind,available;
     try {
       const size=Number(options.fontSize??16), pad=Number(options.padding??8), width=Number(options.maxWidth??0);
       const now=Number(options.now??Date.now())/1000;
-      const turn=options.autoDirection!==false && width<(options.directionBreakpoint??640);
+      // A wide print column can still overflow. Restrict automatic turning
+      // to a breakpoint only if the caller actually supplied one.
+      available=width;
+      const turn=options.autoDirection!==false && width<(options.directionBreakpoint??Infinity);
       // Resolve host getters and coercions before selecting the font. A
       // nested render in a getter must not change this call's metrics.
       host.select(family,mono);
@@ -267,7 +271,9 @@ export function createSiren(bytes) {
     const outputLimit=options.outputLimit ?? 4000000;
     if (svg.length > outputLimit) throw new SirenError('limit',`Diagram output is longer than the limit of ${outputLimit} characters.`,kind);
     const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);
-    return {...kind,width:Number(width),height:Number(height),links:collectLinks(svg),svg};
+    const result={...kind,width:Number(width),height:Number(height),links:collectLinks(svg),svg};
+    if (available>0) result.fits=result.width<=available;
+    return result;
   }
   return {render,detectType,supports,forgetTextWidths(){fontGeneration++}};
 }

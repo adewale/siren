@@ -136,8 +136,15 @@ pub fn render_gantt(source:Source) -> str {
 }
 
 pub fn render_gantt_at(source: Source, now:f64) -> str {
+    render_gantt_sized(source,now,0.0)
+}
+
+priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
     let .Some(rows) = chart_rows(source.text,"gantt") else { return "" }
     let d = GanttDiagram { now,tasks: [], by_id: Map.new(), rows: [], categories: Map.new(), excludes: [], includes: [] }
+    // Fit the schedule to the host before choosing ticks and placing bars.
+    // Explicit gantt.useWidth in the document takes precedence.
+    if max_width>0.0 { d.width=max_width.floor().clamp(100.0,20000.0) }
     if !gantt_parse(mut d,rows,source.front) || !gantt_schedule(mut d) { return "" }
     let title=gantt_rich(if rows.title.is_empty() { source.title } else { rows.title },16.0,4000.0,1)
     let body = chart_accessible(rows.acc_title,rows.description)

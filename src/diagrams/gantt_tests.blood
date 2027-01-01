@@ -136,3 +136,13 @@ test "gantt until dependencies choose the earliest resolved start" {
     assert gantt_parse(mut d,rows,"") && gantt_schedule(mut d)
     assert gantt_iso(d.tasks[0].end)=="2024-01-03"
 }
+
+test "Gantt resizes the timeline to the host but honors explicit useWidth" (seed:u64,mut t:std.Tape) {
+    let width=900+t.pick(850)
+    let doc="gantt\ntodayMarker off\nWork :a, 2026-01-01, 4d"
+    let fixed=preprocess("---\nconfig:\n  gantt:\n    useWidth: $width\n---\n$doc")
+    let expanded=render_gantt_sized(preprocess(doc),0.0,width.to_f64())
+    assert flow_width(expanded)>=width.to_f64()-1.0
+    assert expanded==render_gantt_sized(fixed,0.0,320.0)
+    assert expanded!=render_gantt(preprocess(doc))
+}

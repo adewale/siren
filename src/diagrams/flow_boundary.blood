@@ -519,7 +519,7 @@ priv fn flow_settle_boundary(mut p:FlowPlane,mut xs:Vec<f64>,targets:Vec<u64>) {
 
 priv fn flow_boundary_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,mut titles:str) -> str {
     let style=flow_paint(group.css)
-    let label=flow_typed_label(group.title,style.size,4000.0,style.base,group.label_type)
+    let label=flow_typed_label(group.title,style.size,group.wrap,style.base,group.label_type)
     let half=label.width/2.0
     let left=box.x-box.width/2.0
     let top=box.y-box.height/2.0

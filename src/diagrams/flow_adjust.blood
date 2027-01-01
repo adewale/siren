@@ -1,0 +1,170 @@
+namespace siren
+
+// A crossed compound frame already pays for an entry or exit port rank.
+// When an edge goes through successive nested frames, count this rank
+// toward each border's ordinary padding. Keep the extra room at a node
+// receiving an arrow. One shared side must satisfy every port using it.
+priv fn flow_port_padding(mut s:FlowScene,g:FlowGraph,dir:str,gap:f64) {
+    if g.horizontal || g.depth<2 { return }
+    let tree=compound_tree(mut s.nodes,dir)
+    let edges=s.edges.clone()
+    if !compound_connect(mut tree,s.nodes,mut edges) || !compound_sides(mut tree,s.nodes,edges) { return }
+    let chained=Vec.filled<bool>(tree.ports.len(),false)
+    for i in 0..tree.ports.len() {
+        let p=tree.ports[i]
+        if p.child<tree.ports.len() { chained[i]=true; chained[p.child]=true }
+    }
+    let reduce=Vec.filled<bool>(2*g.groups.len(),false)
+    let keep=Vec.filled<bool>(2*g.groups.len(),false)
+    for i in 0..tree.ports.len() {
+        let p=tree.ports[i]
+        if p.side%2!=0 || !compound_vertical(tree.levels[p.level].dir) { continue }
+        let k=2*p.level+p.side/2
+        let link=g.edges[p.edge].link
+        let head=if p.out { link.reverse || !link.tail.is_empty() } else { link.arrow || !link.tip.is_empty() }
+        if p.child==std.u64.MAX && head { keep[k]=true }
+        if chained[i] { reduce[k]=true }
+    }
+    for k in 0..g.groups.len() {
+        if reduce[2*k] && !keep[2*k] {
+            s.nodes[k].pad_top=std.f64.max(0.0,s.nodes[k].pad_top-gap)
+        }
+        if reduce[2*k+1] && !keep[2*k+1] {
+            s.nodes[k].pad_bottom=std.f64.max(0.0,s.nodes[k].pad_bottom-gap)
+        }
+    }
+}
+
+priv fn flow_contains_node(nodes:Vec<CompoundNode>,group:u64,child:u64) -> bool {
+    if !nodes[group].is_group { return false }
+    let at=nodes[child].parent
+    while at<nodes.len() {
+        if at==group { return true }
+        at=nodes[at].parent
+    }
+    false
+}
+
+// Compound edges between a group and its own descendant do not
+// participate in ranking. Pick a clear segment from the inside, ending
+// at the requested border instead of the center hidden under its nodes.
+priv fn flow_ancestor_links(mut s:FlowScene) {
+    let used=Vec.filled<bool>(4*s.nodes.len(),false)
+    for e in s.edges {
+        if e.route.len()<6 { continue }
+        let a=flow_side(e.route,0,s.nodes[e.src])
+        let b=flow_side(e.route,e.route.len()-3,s.nodes[e.dst])
+        if a<4 { used[4*e.src+a]=true }
+        if b<4 { used[4*e.dst+b]=true }
+    }
+    for i in 0..s.edges.len() {
+        let a=s.edges[i].src
+        let b=s.edges[i].dst
+        if a==b { continue }
+        let outward=flow_contains_node(s.nodes,b,a)
+        if !outward && !flow_contains_node(s.nodes,a,b) { continue }
+        let group=if outward { b } else { a }
+        let inner=if outward { a } else { b }
+        let frame=s.nodes[group]
+        let child=s.nodes[inner]
+        let best=1.0e30
+        let face=0u64
+        for side in [2u64,1u64,3u64,0u64] {
+            let horizontal=side%2==1
+            let sign=if side==1 || side==2 { 1.0 } else { -1.0 }
+            let axis=if horizontal { 1.0 } else { 0.0 }
+            let sx=if horizontal { child.x+sign*child.w/2.0 } else { child.x }
+            let sy=if horizontal { child.y } else { child.y+sign*child.h/2.0 }
+            let tx=if horizontal { frame.x+sign*frame.w/2.0 } else { sx }
+            let ty=if horizontal { sy } else { frame.y+sign*frame.h/2.0 }
+            let distance=(tx-sx).abs()+(ty-sy).abs()
+            let label=if horizontal { s.edges[i].label_w } else { s.edges[i].label_h }
+            let score=distance
+            if distance<label+14.0 { score+=10000.0 }
+            if side==0 { score+=1000.0 }
+            if used[4*inner+side] { score+=3000.0 }
+            for k in 0..s.nodes.len() {
+                if k==inner || s.nodes[k].is_group { continue }
+                let n=s.nodes[k]
+                if n.x+n.w/2.0>std.f64.min(sx,tx) && n.x-n.w/2.0<std.f64.max(sx,tx) &&
+                    n.y+n.h/2.0>std.f64.min(sy,ty) && n.y-n.h/2.0<std.f64.max(sy,ty) { score+=100000.0 }
+            }
+            if score>=best-0.01 { continue }
+            best=score
+            face=side
+            s.edges[i].route=if outward { [sx,sy,axis,tx,ty,axis] } else { [tx,ty,axis,sx,sy,axis] }
+            s.edges[i].label_x=(sx+tx)/2.0
+            s.edges[i].label_y=(sy+ty)/2.0
+        }
+        used[4*inner+face]=true
+    }
+}
+
+// Retain the layered algorithm's clearance for self-loops. Its symmetric
+// envelopes are useful between rows but the outer margin should stop at
+// actual ink. Include all routed bends, labels and enclosing frames.
+priv fn flow_loop_top(s:FlowScene) -> f64 {
+    let wrapped=false
+    for i in 0..s.edges.len() {
+        let e=s.edges[i]
+        if e.src==e.dst && s.sideways[e.src] && s.labels[i].lines.len()>1 { wrapped=true; break }
+    }
+    if !wrapped { return 0.0 }
+    let top=1.0e30
+    for i in 0..s.nodes.len() {
+        let n=s.nodes[i]
+        let h=if n.is_group || !s.sideways[i] { n.h } else { s.boxes[i].height }
+        top=std.f64.min(top,n.y-h/2.0)
+    }
+    for e in s.edges {
+        if e.src==e.dst { continue }
+        for j in 0..e.route.len()/3 { top=std.f64.min(top,e.route[3*j+1]) }
+        if e.label_h>0.0 { top=std.f64.min(top,e.label_y-e.label_h/2.0) }
+    }
+    std.f64.max(0.0,top)
+}
+
+// A long link can end at one of two siblings on the same rank.
+// Barycentric ties then depend on which sibling link was inserted first.
+// Retry a bounded number of local fan permutations on compact graphs,
+// accepting only a crossing-free result and restoring original edge IDs
+// and drawing order before exposing any candidate to the renderer.
+priv fn flow_unwind_fans(mut s:FlowScene,dir:str,opt:LayerOptions) -> Option<(f64,f64)> {
+    if s.edges.len()<3 || s.edges.len()>128 || s.nodes.len()>128 { return .None }
+    let vertical=compound_vertical(dir)
+    let fan=layer_lists(s.nodes.len())
+    let parents=Vec.filled<u64>(s.nodes.len(),0)
+    for i in 0..s.edges.len() {
+        let e=s.edges[i]
+        if e.src==e.dst { continue }
+        fan[e.src].push(i)
+        parents[e.dst]+=1
+    }
+    let attempts=0u64
+    for row in fan {
+        for j in 1..row.len() {
+            let a=row[j-1]
+            let b=row[j]
+            let first=s.edges[a].dst
+            let second=s.edges[b].dst
+            if first==second || (parents[first]==1 && parents[second]==1) { continue }
+            if vertical && s.nodes[first].y!=s.nodes[second].y { continue }
+            if !vertical && s.nodes[first].x!=s.nodes[second].x { continue }
+            if attempts==0 && compound_crossings(s.nodes,s.edges,opt)==0 { return .None }
+            if attempts>=4 { return .None }
+            attempts+=1
+            let nodes=s.nodes.clone()
+            let edges=s.edges.clone()
+            let prior=edges[a].clone()
+            edges[a]=edges[b].clone(); edges[b]=move prior
+            let .Some(size)=compound_layout(mut nodes,mut edges,dir,opt) else { continue }
+            if compound_crossings(nodes,edges,opt)>0 { continue }
+            let routed=edges[a].clone()
+            edges[a]=edges[b].clone(); edges[b]=move routed
+            s.nodes=move nodes
+            s.edges=move edges
+            return .Some(size)
+        }
+    }
+    .None
+}

@@ -34,6 +34,8 @@ export interface RenderResult {
   mermaidType: string
   width: number
   height: number
+  /** Present for built-in diagrams rendered with a positive maxWidth. */
+  fits?: boolean
   svg: string
   links: {id: string, href: string, internal: boolean}[]
 }

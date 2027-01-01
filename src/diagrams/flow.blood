@@ -13,7 +13,7 @@ priv struct FlowLink {
     tail: str = "", tip: str = "", from_text: str = "", to_text: str = ""
 }
 priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
-priv struct FlowGroup { label_type:str="", css:str="", classes:str="", key: str = "", dir: str = "", title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
+priv struct FlowGroup { label_type:str="", wrap:f64=4000.0, css:str="", classes:str="", key: str = "", dir: str = "", title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
 priv struct FlowGraph {
     title: str = ""
     pad:f64=8.0, rank_gap:f64=48.0, node_gap:f64=40.0, tight:bool=false
