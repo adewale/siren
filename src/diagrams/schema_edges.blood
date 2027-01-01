@@ -33,6 +33,9 @@ priv fn schema_tip(p: SchemaEnd, kind: str) -> str {
         path = "M${schema_point(p,0.0,0.0)}L${schema_point(p,8.0,5.0)}L${schema_point(p,16.0,0.0)}L${schema_point(p,8.0,-5.0)}Z"
         attrs = " stroke-linejoin=\"round\""
         if kind == "compose" { attrs.push(" fill=\"var(--_l)\"") }
+    } else if kind=="parent" {
+        path="M${schema_point(p,0.0,0.0)}L${schema_point(p,6.0,4.0)}L${schema_point(p,12.0,0.0)}L${schema_point(p,6.0,-4.0)}Z"
+        attrs=" fill=\"var(--_bg)\""
     } else if kind == "circle" { ring = 5.0 }
     else if kind == "one" || kind == "zero-one" {
         path = schema_bar(p,6.0)

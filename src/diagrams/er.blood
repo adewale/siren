@@ -3,9 +3,10 @@ namespace siren
 priv fn er_marker(token: str) -> str {
     match token {
         "||" | "one" | "1" | "exactly one" | "only one" => "one",
-        "}|" | "|{" | "1+" | "one or more" => "many",
-        "o|" | "|o" | "zero or one" => "zero-one",
-        "o{" | "}o" | "many(0)" | "0+" | "zero or more" => "zero-many",
+        "}|" | "|{" | "1+" | "one or more" | "one or many" | "many(1)" => "many",
+        "o|" | "|o" | "zero or one" | "one or zero" => "zero-one",
+        "o{" | "}o" | "many(0)" | "0+" | "zero or more" | "zero or many" | "many" => "zero-many",
+        "u" => "parent",
         _ => ""
     }
 }

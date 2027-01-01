@@ -37,7 +37,9 @@ priv fn schema_member_display(raw: str) -> (str,str) {
             mark = if rest.starts_with("*") { " pele-abstract\" font-style=\"italic" } else { " pele-static\" style=\"text-decoration:underline" }
             rest = rest[1..].trim()
         }
-        if !rest.is_empty() && !rest.starts_with(":") { text = "${text[..p+1]} : $rest" }
+        if !rest.is_empty() && !rest.starts_with(":") {
+            return ("${schema_generic(text[..p+1].clone())} : ${schema_generic(rest)}",move mark)
+        }
     }
     (schema_generic(text),move mark)
 }
@@ -121,7 +123,7 @@ priv fn schema_cells(raw: str) -> Vec<str> {
 
 priv fn schema_table(n: FlowNode) -> (FlowBox,Vec<f64>) {
     let measured = measure(n.label,16.0,false)
-    if n.label.contains("*") || n.label.contains("_") {
+    if n.label.contains("*") || n.label.contains(" _") {
         let (label,text) = flow_marked_text("`${n.label}`")
         measured = label.width
     }

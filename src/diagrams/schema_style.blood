@@ -61,7 +61,17 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
             if split == rest.len() { continue }
             let spec = rest[split+1..].trim()
             if named { defs.insert(rest[..split].clone(),spec) }
-            else { direct.insert(rest[..split].clone(),spec) }
+            else { for id in rest[..split].clone().split(",") { direct.insert(id.trim(),spec.clone()) } }
+            continue
+        }
+        if schema_assignment(raw,er) {
+            let rest=if er { raw[6..].trim() } else { raw[9..].trim() }
+            let words=rest.split("\"")
+            if words.len()>=3 { schema_class_add(mut classes,words[1],words[2]) }
+            else {
+                let end=rest.find(" ") ?? rest.len()
+                if end<rest.len() { schema_class_add(mut classes,rest[..end].clone(),rest[end+1..].clone()) }
+            }
             continue
         }
         if !er && (raw.starts_with("callback ") || raw.starts_with("click ") || raw.starts_with("link ")) {
@@ -74,7 +84,7 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
                 tips.insert(id.clone(),tip)
                 let anchor = ""
                 if linked {
-                    let url = anchor_href(parts[1])
+                    let url = web_href(parts[1])
                     let dest = parts[parts.len()-1].trim()
                     let target = if dest=="_self" || dest=="_parent" || dest=="_top" { dest } else { "_blank" }
                     if !url.is_empty() { anchor = "<a href=\"${esc(url)}\" target=\"$target\" rel=\"noopener\">" }
@@ -88,14 +98,14 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
             if i == token.len() { continue }
             let end = i+3
             let name = flow_identifier(token,mut end)
-            if !name.is_empty() { classes.insert(token[..i].clone(),name) }
+            if !name.is_empty() { schema_class_add(mut classes,token[..i].clone().split("[")[0].clone(),name) }
         }
     }
     let styles = Vec.new<SchemaStyle>()
     let base = defs.lookup("default") ?? ""
     for n in g.nodes {
         let name = classes.lookup(n.id) ?? ""
-        let named = defs.lookup(name) ?? ""
+        let named = flow_spec(name,defs)
         let spec = direct.lookup(n.id) ?? ""
         let style = schema_paint("$base,$named,$spec",er)
         if !name.is_empty() { style.classes = " ${esc(name)}" }

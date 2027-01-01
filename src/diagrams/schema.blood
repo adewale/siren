@@ -50,16 +50,17 @@ priv fn schema_vertex(mut g: FlowGraph, token: str, er: bool) -> Option<u64> {
         name = raw[..bracket].trim()
         label = flow_label(raw[bracket+1..raw.len()-1])
     }
+    let generic=name.find("~") ?? name.len()
+    if !er && generic<name.len() && name.ends_with("~") {
+        if generic+1>=name.len() { return .None }
+        let base=if label.is_empty() { name[..generic].clone() } else { label.clone() }
+        label="$base<${schema_generic(name[generic+1..name.len()-1].clone())}>"
+        name=name[..generic].clone()
+    }
     if name.len() > 1 && ((name.starts_with("\"") && name.ends_with("\"")) || (name.starts_with("`") && name.ends_with("`"))) {
         name = name[1..name.len()-1].clone()
     } else if name.contains(" ") || name.contains("{") || name.contains("}") || name.contains(":") || name.contains("\"") {
         return .None
-    }
-    let generic = name.find("~") ?? name.len()
-    if !er && generic < name.len() && name.ends_with("~") {
-        label = name.replace("~","")
-        if generic + 1 < name.len() { label = "${name[..generic]}<${name[generic+1..name.len()-1]}>" }
-        name = name[..generic].clone()
     }
     if name.is_empty() { return .None }
     if g.ids.lookup(name) is .Some(index) {
@@ -88,14 +89,15 @@ priv fn schema_member(mut node: FlowNode, row: str) {
 }
 
 // Locate the connector without mistaking a multiplicity like "1..*" for a link.
-priv fn schema_dash(text: str) -> u64 {
+priv fn schema_dash(text:str) -> u64 { schema_connector(text,false) }
+priv fn schema_connector(text: str, er:bool) -> u64 {
     let quote = 0u8
     let i = 0u64
     while i < text.len() {
         let c = text.byte(i)
         if quote == 0 {
             if c == '"' || c == '`' { quote = c }
-            if flow_at(text,i,"--") || flow_at(text,i,"..") { return i }
+            if flow_at(text,i,"--") || flow_at(text,i,"..") || (er && (flow_at(text,i,".-") || flow_at(text,i,"-."))) { return i }
         } else if quote == c { quote = 0 }
         i += 1
     }
@@ -115,15 +117,16 @@ priv fn schema_interface(mut g: FlowGraph, label: str, mut counter: u64) -> Opti
 priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: u64, label: str, er: bool) -> bool {
     let left = subject[..dash].trim()
     let right = subject[dash+2..].trim()
-    let link = FlowLink { label: label.clone(), style: if subject.byte(dash) == '.' { "dotted" } else { "" } }
+    let link = FlowLink { label: label.clone(), style: if subject.byte(dash) == '.' || subject.byte(dash+1)=='.' { "dotted" } else { "" } }
     if er {
-        if left.len() < 3 || right.len() < 3 { return false }
-        if !left.is_char_boundary(left.len()-2) || !right.is_char_boundary(2) { return false }
-        link.tail = er_marker(left[left.len()-2..])
-        link.tip = er_marker(right[..2])
+        let a=if left.ends_with("1") || left.ends_with("u") { 1u64 } else { 2u64 }
+        let b=if right.starts_with("u") || (right.starts_with("1") && !right.starts_with("1+")) { 1u64 } else { 2u64 }
+        if left.len()<=a || right.len()<=b || !left.is_char_boundary(left.len()-a) || !right.is_char_boundary(b) { return false }
+        link.tail=er_marker(left[left.len()-a..])
+        link.tip=er_marker(right[..b])
         if link.tail.is_empty() || link.tip.is_empty() { return false }
-        left = left[..left.len()-2].trim()
-        right = right[2..].trim()
+        left=left[..left.len()-a].trim()
+        right=right[b..].trim()
     } else {
         for (start,end,kind) in [("<|","|>","triangle"), ("<",">","open"), ("*","*","compose"), ("o","o","aggregate"), ("()","()","circle")] {
             if left.ends_with(start) && link.tail.is_empty() {
@@ -165,6 +168,7 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
     let current = 0u64
     let header = false
     let note_lines = ""
+    let alias=""
     let group_id = ""
     let counter = 0u64
     for row in source.lines() {
@@ -188,6 +192,12 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             else { schema_member(mut g.nodes[current],raw) }
             continue
         }
+        if !alias.is_empty() {
+            alias.push("\n$raw")
+            if schema_declaration(alias) { continue }
+            raw=alias.clone(); alias=""
+        } else if schema_declaration(raw) { alias=raw.clone(); continue }
+        if schema_assignment(raw,er) || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
         if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("click ") || raw.starts_with("link ") || raw.starts_with("callback ") { continue }
         if raw.starts_with("direction ") {
             let dir = raw[10..].trim()
@@ -238,10 +248,10 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         }
         let line = state_strip_classes(raw)
         if line.is_empty() { return "" }
-        let colon = line.find(":") ?? line.len()
+        let colon=schema_find(line,':')
         let subject = line[..colon].trim()
         let label = if colon == line.len() { "" } else { flow_label(line[colon+1..]) }
-        let dash = schema_dash(subject)
+        let dash = schema_connector(subject,er)
         if dash < subject.len() {
             if !schema_relation(mut g,mut counter,subject,dash,label,er) { return "" }
             continue
@@ -252,6 +262,14 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         }
         let decl = subject.clone()
         if !er && decl.starts_with("class ") { decl = decl[6..].trim() }
+        let inline=""
+        if decl.ends_with("}") {
+            let brace=schema_find(decl,'{')
+            if brace<decl.len()-1 {
+                inline=decl[brace+1..decl.len()-1].trim()
+                decl=decl[..brace].trim()
+            }
+        }
         if decl.ends_with("{") {
             open = true
             decl = decl[..decl.len()-1].trim()
@@ -267,10 +285,11 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         if er && colon < line.len() { return "" }
         let .Some(v) = schema_vertex(mut g,decl,er) else { return "" }
         current = v
+        if !inline.is_empty() { schema_member(mut g.nodes[v],inline) }
         if !annotation.is_empty() { g.nodes[v].annotation = move annotation }
         if !label.is_empty() { schema_member(mut g.nodes[v],label) }
     }
-    if !note_lines.is_empty() || open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
+    if !note_lines.is_empty() || !alias.is_empty() || open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
     for node in mut g.nodes { node.annotation = node.annotation.replace("<<","«").replace(">>","»") }
     if !g.groups.is_empty() && (g.groups.len()>1 || g.groups[0].members.len()!=g.nodes.len() || (!er && group_id.contains("."))) {
         if schema_compound(g,er,source,front) is .Some(drawing) { return move drawing }

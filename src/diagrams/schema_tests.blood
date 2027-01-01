@@ -182,3 +182,30 @@ test "schema relationship labels preserve line breaks inside the label box" (see
     assert svg.contains(">owns</tspan>")
     assert svg.contains("height=\"${18*(n+1)}\" rx=\"3\"")
 }
+
+test "schema compact records match multiline records and retain quoted colons" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let row="string field$n PK \"a: b\""
+    let single="erDiagram\nA$n { $row }\nA$n 1--1 B : tests"
+    let multi="erDiagram\nA$n {\n$row\n}\nA$n ||--|| B : tests"
+    let result=render_er(single)
+    assert result.contains("field$n") && result==render_er(multi)
+    assert render_er(single.replace("1--1","1-.1"))==render_er(multi.replace("||--||","||..||"))
+}
+
+test "schema classes preserve generic parameters and both class assignment forms" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let src="classDiagram\nclass A$n:::hot {\ncompare(List~T~ values) Map~U~\n}\nclassDef hot fill:#f96\ncssClass \"A$n\" cold"
+    let out=render_class(src)
+    assert out.contains("pele-class hot cold") && out.contains("fill:#f96")
+    assert out.contains("compare(List&lt;T&gt; values) : Map&lt;U&gt;")
+    assert !render_class("classDiagram\nclass A$n[\"Line 1\nLine 2\"]").is_empty()
+}
+
+test "ER verbose cardinality aliases map to the matching symbolic ends" (seed:u64,mut t:std.Tape) {
+    let sides=[("many(1)","}|"),("one or many","}|"),("one or zero","o|"),("many","}o"),("zero or many","}o")]
+    let (word,token)=sides[t.pick(sides.len())]
+    let id=t.pick(100)
+    let worded=render_er("erDiagram\nThing$id $word optionally to only one Item : links")
+    assert !worded.is_empty() && worded==render_er("erDiagram\nThing$id ${token}..|| Item : links")
+}
