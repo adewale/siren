@@ -122,7 +122,7 @@ priv fn flow_cluster_fills(g:FlowGraph,s:FlowScene) -> Vec<FlowFill> {
 }
 
 // Produce an edge and its caption before resolving any background ink.
-priv fn flow_route_edge(s:FlowScene,i:u64,link:FlowLink,start:str,end:str,reach:Vec<f64>,mut seen:Vec<u64>) -> (FlowPath,f64,f64) {
+priv fn flow_route_edge(s:FlowScene,i:u64,link:FlowLink,start:str,end:str,reach:Vec<f64>,mut seen:Vec<u64>,mut scratch:Vec<FlowCommand>) -> (FlowPath,f64,f64) {
     let edge=s.edges[i]
     let src=edge.src
     let dst=edge.dst
@@ -155,7 +155,7 @@ priv fn flow_route_edge(s:FlowScene,i:u64,link:FlowLink,start:str,end:str,reach:
         let b=flow_side(route,last,s.nodes[dst])
         let head=flow_clip(route,0,s.nodes[src],s.boxes[src],a)
         let tail=flow_clip(route,last,s.nodes[dst],s.boxes[dst],b)
-        path=flow_plan_route(route,head,tail,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
+        path=flow_plan_reusing(route,head,tail,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b],mut scratch)
     }
     (move path,x,y)
 }
@@ -193,6 +193,7 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
     let .Some(reach)=flow_marker_reach(g,s) else { return .None }
     let fills=flow_cluster_fills(g,s)
     let seen=Vec.filled<u64>(s.nodes.len(),0)
+    let scratch=Vec.new<FlowCommand>()
     let casings=""
     let labels=""
     let paths=std.text.with_capacity(s.edges.len()*192)
@@ -205,11 +206,12 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
         if link.style!="invisible" {
             let start=if link.reverse { "point" } else { link.tail.clone() }
             let end=if link.arrow { "point" } else { link.tip.clone() }
-            let (path,lx,ly)=flow_route_edge(s,i,link,start,end,reach,mut seen)
+            let (path,lx,ly)=flow_route_edge(s,i,link,start,end,reach,mut seen,mut scratch)
             x=lx; y=ly
             let under=flow_under(path,fills,!style.stroke.is_empty())
             if under is .Some(ink) && ink.is_empty() { path.d=flow_data(path.commands) }
             flow_emit_edge(mut paths,mut casings,path,link,style,start,end,g.agent,under)
+            if path.commands.len()<=128 { scratch=std.mem.take(mut path.commands) }
         }
         let label=s.labels[i]
         if label.width>0.0 {
