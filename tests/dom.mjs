@@ -122,16 +122,38 @@ try {
         hidden.update(example);
         if(hidden.error || !published.at(-1))throw Error('Failed to recover deferred drawing');
         hidden.destroy();
-        return {events,disposed,limits,reveal};
+        const mutable={zoom:false,fontFamily:'sans-serif',config:{flowchart:{rankSpacing:25}}};
+        const spaced=lib.mount(div,example,mutable);
+        const widths=[];
+        for(const gap of [25,105,25]){
+          mutable.config.flowchart.rankSpacing=gap;
+          spaced.update(example,mutable);
+          widths.push([spaced.result?.width,lib.render(example,mutable).width]);
+        }
+        spaced.destroy();
+        const chart='sequenceDiagram\nAlice->>Bob: This is a long label for testing wrap';
+        const sizing={idPrefix:'test',zoom:false,fontFamily:'sans-serif',fontFamilyMono:'monospace'};
+        const natural=lib.render(chart,sizing);
+        const actual=lib.render(chart,{...sizing,maxWidth:310});
+        const budget=Math.max(natural.svg.length,actual.svg.length);
+        const probe=lib.render(chart,{...sizing,maxWidth:1});
+        const bounded=lib.mount(div,chart,{...sizing,maxWidth:310,outputLimit:budget});
+        const fit={excess:probe.svg.length>budget,matched:bounded.result?.svg===actual.svg,
+          error:bounded.error?.code??null};
+        bounded.destroy();
+        return {events,disposed,limits,reveal,widths,fit};
       },readFileSync(file,'utf8'));
     } finally { await page.close() }
   };
   const {events:pele,disposed:prior,limits:before}=await trace('node_modules/pele/dist/pele.js');
-  const {events:siren,disposed:current,limits:after,reveal}=await trace('dist/index.js');
+  const {events:siren,disposed:current,limits:after,reveal,widths,fit}=await trace('dist/index.js');
   assert.deepEqual(before.map(([code])=>code),[null,null],'Revisit mounted limits when upgrading Pele');
   assert.deepEqual(after,[['limit',true],['limit',true]],'Apply edited limits and preserve the last drawing');
   assert.deepEqual(reveal,{error:'limit',original:true,kept:true,published:[false]},
     'Revealing a mount must not publish a rejected draft');
+  assert.deepEqual(fit,{excess:true,matched:true,error:null},'Ignore a probe exceeding the requested budget');
+  assert.ok(widths[1][1]>widths[0][1]);
+  for(const [mounted,direct] of widths)assert.equal(mounted,direct,'Apply nested configuration edits');
   writeFileSync('dist/dom-disposed.json',JSON.stringify({pele:prior,siren:current},null,2)+'\n');
   assert.deepEqual(prior,{overwritten:true,buttons:3},'Revisit the stale-mount patch when upgrading Pele');
   assert.deepEqual(current,{overwritten:false,buttons:0});

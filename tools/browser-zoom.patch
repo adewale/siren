@@ -243,7 +243,7 @@
    let source = text;
    let settings = options;
 +  // The caller may reuse and mutate the options object. Only a successful
-+  // parse establishes the limits and configuration identity for this model.
++  // parse establishes the limits and configuration for this model.
 +  let parsed: RenderOptions = {};
 +  const parseModel = (next: string, { limit, maxEdges, config }: RenderOptions) => {
 +    const inputs = { limit, maxEdges, config };
@@ -254,7 +254,7 @@
    let model: DiagramModel | undefined;
    // The model of what is shown, drawn again for a change of width or fonts while the text last
    // given cannot be drawn.
-@@ -162,6 +171,12 @@
+@@ -162,9 +171,17 @@
      }
      const available = settings.maxWidth ?? room(element, style);
      drawnFor = available;
@@ -266,8 +266,14 @@
 +    }
      if (available > 0 && available < natural.width) {
        // Drawn for no room at all, a diagram that the width can change comes out differently.
-       adapts ??= engine.render(model!, { ...base, maxWidth: 1 }).svg !== natural.svg;
-@@ -277,6 +292,7 @@
+-      adapts ??= engine.render(model!, { ...base, maxWidth: 1 }).svg !== natural.svg;
++      // A synthetic one-pixel drawing may exceed a budget that covers
++      // both the natural and requested drawings. Check the real size.
++      adapts ??= rest.outputLimit != null || engine.render(model!, { ...base, maxWidth: 1 }).svg !== natural.svg;
+       if (adapts) return engine.render(model!, { ...base, maxWidth: available });
+     }
+     return natural;
+@@ -277,6 +294,7 @@
    let zoomer: ReturnType<typeof zoomWith> | undefined;
    let zooming: MountOptions['zoom'] = false;
    const zoom = (): void => {
@@ -275,7 +281,7 @@
      const wanted = settings.zoom ?? 'auto';
      if (wanted === zooming) return;
      zoomer?.destroy();
-@@ -362,22 +378,26 @@
+@@ -362,22 +380,28 @@
        return zoomer;
      },
      update(next, nextOptions = settings) {
@@ -290,7 +296,9 @@
 -        nextOptions.config !== settings.config;
 +        nextOptions.limit !== parsed.limit ||
 +        nextOptions.maxEdges !== parsed.maxEdges ||
-+        nextOptions.config !== parsed.config;
++        // Nested configuration can change without a new object identity.
++        nextOptions.config !== undefined ||
++        parsed.config !== undefined;
        // The options stand whether or not the text can be drawn.
        source = next;
        settings = nextOptions;
@@ -308,7 +316,7 @@
            current = false;
            fail(failure);
            zoom();
-@@ -421,7 +441,7 @@
+@@ -421,7 +445,7 @@
    };
    onFontsLoaded.set(handle, fontsLoaded);
    try {

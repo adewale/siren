@@ -714,7 +714,7 @@ function mountWith(engine, element, text, options = {}) {
             });
         }
         if (available > 0 && available < natural.width) {
-            adapts ??= engine.render(model, {
+            adapts ??= rest.outputLimit != null || engine.render(model, {
                 ...base,
                 maxWidth: 1
             }).svg !== natural.svg;
@@ -907,7 +907,7 @@ function mountWith(engine, element, text, options = {}) {
         },
         update (next, nextOptions = settings) {
             if (destroyed) return;
-            const reparse = !current || next !== source || nextOptions.limit !== parsed.limit || nextOptions.maxEdges !== parsed.maxEdges || nextOptions.config !== parsed.config;
+            const reparse = !current || next !== source || nextOptions.limit !== parsed.limit || nextOptions.maxEdges !== parsed.maxEdges || nextOptions.config !== undefined || parsed.config !== undefined;
             source = next;
             settings = nextOptions;
             let nextModel = model;
