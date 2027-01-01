@@ -4,7 +4,7 @@ Siren turns one Mermaid document into SVG. Use the installed `siren` command for
 
 ## Try Siren without installing anything
 
-Open a prepared `siren.html` in a browser with JavaScript and WebAssembly. Try the approval flow, cache lookup or power grid, then edit the source or paste a diagram. **Save .mmd** keeps the editable text, including invalid drafts. **Save SVG** becomes available once the preview has loaded. Save before leaving the page. Drafts live in memory, and edits never change the original file.
+Open a prepared `siren.html` in a browser with JavaScript and WebAssembly. Try the approval flow, cache lookup or power grid, then edit the source or paste a diagram. **Save .mmd** keeps the editable text, including invalid drafts, even when WebAssembly fails to start. **Save SVG** becomes available once the preview has loaded. Save before leaving the page. Drafts live in memory, and edits never change the original file.
 
 ### Create a page
 
@@ -20,7 +20,18 @@ The first command creates `siren.html` with the examples. A filename or explicit
 
 From a built checkout run `npm run editor` to regenerate `dist/siren.html`. Give a recipient just the HTML file. It embeds the browser module, three examples, notices and any supplied draft. Check the source before sharing it. The page makes no uploads and disables links and external images. Use trusted inputs because rendering runs on the main thread. The [workbench comparison](EDITOR.md) covers persistent drafts, highlighting and zoom.
 
-Browser policy can block local files. The [offline Chromium test](../tests/offline.mjs) loads the generated HTML into an offline context and checks downloads, edits and error recovery. Where local file navigation is permitted, run `node tests/offline.mjs --file` after regenerating the page to exercise a local file URL too.
+### If the browser cannot open a local file
+
+Where local web servers are permitted, serve only the generated file from a new directory. From the folder containing `siren.html`, use Python 3 on a POSIX shell.
+
+```sh
+mkdir siren-preview && cp siren.html siren-preview/ &&
+  python3 -m http.server 8765 --bind 127.0.0.1 --directory siren-preview
+```
+
+Open `http://127.0.0.1:8765/siren.html` on the same computer. Press Ctrl+C to stop serving. The directory contains a copy of any embedded draft. Remove it when finished.
+
+The [offline Chromium test](../tests/offline.mjs) loads the generated HTML into an offline context and checks downloads, edits and error recovery. Where local file navigation is permitted, run `node tests/offline.mjs --file` after regenerating the page to exercise a local file URL too.
 
 ## Start with a local archive
 

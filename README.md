@@ -6,7 +6,7 @@ Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Sire
 
 ## Try the offline editor
 
-Already have `siren.html`? Open it in a browser with JavaScript and WebAssembly. Paste Mermaid source, then choose **Save SVG** or **Save .mmd**. No server or installation is needed. Save before reloading.
+Already have `siren.html`? Open it in a browser with JavaScript and WebAssembly. Paste Mermaid source, then choose **Save SVG** or **Save .mmd**. Save before reloading. If local files are blocked, see the [loopback preview instructions](https://github.com/adewale/siren/blob/main/docs/ACCESS.md#if-the-browser-cannot-open-a-local-file).
 
 Siren has no published npm package or GitHub release yet. [Build from source](#build-from-source) to produce the page and a local npm archive. If you already have the archive, use the commands below. See [editor options and limits](https://github.com/adewale/siren/blob/main/docs/ACCESS.md#try-siren-without-installing-anything).
 
