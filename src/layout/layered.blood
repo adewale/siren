@@ -69,7 +69,7 @@ priv fn layer_place(g:LayerGraph,x:Vec<f64>,min_x:f64,mut bands:LayerBands,mut n
     y
 }
 
-priv fn layer_route(g:LayerGraph,x:Vec<f64>,min_x:f64,bands:LayerBands,omit:Vec<bool>,nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>) {
+priv fn layer_route(g:LayerGraph,x:Vec<f64>,min_x:f64,bands:LayerBands,tracks:LayerTracks,omit:Vec<bool>,nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>) {
     for id in 0..edges.len() {
         let e=edges[id].clone()
         if g.spans && g.first[id]!=std.u64.MAX {
@@ -84,8 +84,19 @@ priv fn layer_route(g:LayerGraph,x:Vec<f64>,min_x:f64,bands:LayerBands,omit:Vec<
         p.push(a.x+(if e.reversed { e.head_dx } else { e.tail_dx }))
         p.push(a.y+a.h/2.0)
         let labelled=false
-        for d in g.bends[id] {
-            if omit[d] { continue }
+        let from=tracks.first[id]
+        let count=tracks.first[id+1]-from
+        let size=if count>0 { count } else { g.bends[id].len() }
+        for k in 0..size {
+            let d=0u64
+            if count>0 {
+                layer_track_points(mut p,tracks,bands,g.opt.tracks,from+k,min_x)
+                d=tracks.pieces[from+k].lower
+                if d==std.u64.MAX { continue }
+            } else {
+                d=g.bends[id][k]
+                if omit[d] { continue }
+            }
             let r=g.nodes[d].rank
             let at=x[d]-min_x
             let top=bands.top[r]
@@ -141,6 +152,7 @@ priv fn layered(mut nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>,opt:LayerOptio
         layer_past_labels(g,mut xs,mut omit)
     }
     let bands=layer_bands(g,xs)
+    let tracks=layer_tracks(g,xs,empty,omit,mut bands)
     let lo=1.0e30
     let hi= -1.0e30
     for i in 0..xs.len() {
@@ -148,6 +160,6 @@ priv fn layered(mut nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>,opt:LayerOptio
         hi=std.f64.max(hi,xs[i]+g.nodes[i].w/2.0)
     }
     let height=layer_place(g,xs,lo,mut bands,mut nodes)
-    layer_route(g,xs,lo,bands,omit,nodes,mut edges)
+    layer_route(g,xs,lo,bands,tracks,omit,nodes,mut edges)
     .Some((hi-lo,height))
 }
