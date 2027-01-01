@@ -18,13 +18,19 @@ function base64(data) {
 // Synchronous equivalent of the pinned zstddec wrapper, restricted to a
 // single trusted, build-generated frame. The instance is never retained.
 // Allocate before obtaining any view since malloc may grow linear memory.
-export function unzstd(packed,size,decoder) {
+export function unzstd(packed,length,size,decoder) {
   const module=new WebAssembly.Module(decoder);
   const {exports:api}=new WebAssembly.Instance(module,{env:{emscripten_notify_memory_growth(){}}});
-  const source=api.malloc(packed.length),dest=api.malloc(size);
+  const source=api.malloc(length),dest=api.malloc(size);
   if(!source || !dest)throw RangeError('Cannot allocate module decoder');
-  new Uint8Array(api.memory.buffer,source,packed.length).set(packed);
-  if(api.ZSTD_decompress(dest,size,source,packed.length)!==size)throw Error('Invalid embedded module');
+  const input=new Uint8Array(api.memory.buffer,source,length);
+  // The trusted frame length is available at build time. Decode directly
+  // into the decoder's memory when supported, avoiding a second full buffer.
+  if(input.setFromBase64){
+    const {read,written}=input.setFromBase64(packed);
+    if(written!==length || read!==packed.length)throw Error('Invalid embedded frame');
+  }else input.set(base64(packed));
+  if(api.ZSTD_decompress(dest,size,source,length)!==size)throw Error('Invalid embedded module');
   return new Uint8Array(api.memory.buffer,dest,size);
 }
 
@@ -42,21 +48,21 @@ export async function payload(bytes) {
   assert.ok(bytes.equals(unpack(deflated,bytes.length)));
   const compressed=zstdCompressSync(bytes,{params:{[constants.ZSTD_c_compressionLevel]:19}});
   assert.ok(bytes.equals(zstdDecompressSync(compressed)));
-  assert.ok(bytes.equals(unzstd(compressed,bytes.length,decoder)));
+  assert.ok(bytes.equals(unzstd(compressed.toString('base64'),compressed.length,bytes.length,decoder)));
   // Keep the smaller *total* transfer. The fixed decoder overhead can
   // outweigh the improved compression for a small selection of families.
   const useZstd=gzipSync(deflated).length>gzipSync(compressed).length+gzipSync(decoder).length+2000;
   const [data,inflate,fallback]=useZstd ?
-    [compressed,'zstdDecompressSync',`unzstd(packed,${bytes.length},base64("${match[1]}"))`] :
-    [deflated,'inflateRawSync',`unpack(packed,${bytes.length})`];
+    [compressed,'zstdDecompressSync',`unzstd(packed,${compressed.length},${bytes.length},base64("${match[1]}"))`] :
+    [deflated,'inflateRawSync',`unpack(base64(packed),${bytes.length})`];
   const {code}=await transform(`
     function initializeSiren(){
       ${base64}
       ${useZstd?unzstd:unpack}
-      const packed=base64("${data.toString('base64')}");
+      const packed="${data.toString('base64')}";
       const inflate=globalThis.process?.getBuiltinModule?.('node:zlib')?.${inflate};
-      const bytes=inflate?inflate(packed,{maxOutputLength:${bytes.length}}):${fallback};
+      const bytes=inflate?inflate(base64(packed),{maxOutputLength:${bytes.length}}):${fallback};
       return createSiren(new WebAssembly.Module(bytes));
-    }`,{target:'es2022',minifyWhitespace:true,minifySyntax:true});
+    }`,{target:'es2022',minifyIdentifiers:true,minifyWhitespace:true,minifySyntax:true});
   return (useZstd?'/*! zstddec and Zstandard\n'+license+'*/\n':'')+code;
 }

@@ -15,41 +15,48 @@ const subset=process.argv.includes('--subset');
 const imports=WebAssembly.Module.imports(module).sort((a,b)=>a.name.localeCompare(b.name));
 const allowed=['siren_inline','siren_text_width'].map(name=>({module:'env',name,kind:'function'}));
 assert.deepEqual(imports,subset?allowed.filter(e=>imports.some(i=>i.name===e.name)):allowed);
-const js=['siren','browser','dom','model-source','registry'].map(name=>readFileSync('js/'+name+'.mjs','utf8')).join('\n');
 const syntax=readFileSync(join(inputs,'model-syntax.js'),'utf8');
-// Keep public class names, error types and the model grammar stable.
-// Only compact the adapter and decoder. Never parse the binary as JS.
-const {code:binding}=await transform(js,{
-  target:'es2022',charset:'utf8',minifySyntax:true,minifyWhitespace:true,legalComments:'inline'
-});
-const registry=`
+const compact={target:'es2022',charset:'utf8',minifySyntax:true,minifyWhitespace:true,legalComments:'inline'};
+// Transform the shared helpers as a script. esbuild may shorten local
+// names but keeps entry points, error classes and cross-file bindings
+// intact. Re-export the original names after compaction.
+const names=[];
+const helpers=['siren','browser','dom','model-source']
+  .map(name=>readFileSync('js/'+name+'.mjs','utf8')).join('\n')
+  .replace(/^export ((?:async )?(?:class|function) (\w+))/gm,(_,decl,name)=>{
+    names.push(name);
+    return decl;
+  });
+assert.doesNotMatch(helpers,/^export\b/m,'Review public binding declarations');
+const {code}=await transform(helpers,{...compact,minifyIdentifiers:true});
+// Keep parameter names in the registry for the grammar control experiment.
+const dispatch=await transform(readFileSync('js/registry.mjs','utf8'),compact);
+const binding=code+'export {'+names.join(',')+'};\n'+dispatch.code;
+const lazy=`
 // Parser-only clients pay no WebAssembly compilation or linear memory cost.
 let engine;
-const lazyNative = {
+const drawing = {
   render(source,options,edits,repeatable) {
     engine ??= initializeSiren();
     return engine.render(source,options,edits,repeatable);
   }
 };
+`;
+const registry=`
 // Keep the optional renderer out of the registry initializer. Bundlers
 // can then discard the embedded module for parser-only consumers.
 const registry=createRegistry(undefined,modelSyntax);
 export const {parse,register,registered,detectType,supports}=registry;
 export function render(source,options=undefined) {
-  return registry.render(source,options,lazyNative);
+  return registry.render(source,options,drawing);
 }
 `;
-if(!addon)writeFileSync('dist/index.js',binding+syntax+'\n'+await payload(bytes)+registry);
-// Applications serving two assets can compile the WASM stream as it
-// arrives. Keep the same grammar, providers, errors and synchronous draws.
-if(!subset && !addon)writeFileSync('dist/browser.js',binding+syntax+`
-const streamed=await loadSiren(fetch(new URL('./siren-web.wasm',import.meta.url)));
-const registry=createRegistry(streamed,modelSyntax);
-export const {parse,register,registered,detectType,supports}=registry;
-export function render(source,options=undefined) {
-  return registry.render(source,options);
-}
-`);
+if(!addon)writeFileSync('dist/index.js',binding+syntax+'\n'+await payload(bytes)+lazy+registry);
+// Start the external fetch before initializing the grammar. Rendering
+// remains synchronous once the module is ready.
+if(!subset && !addon)writeFileSync('dist/browser.js',binding+`
+const loading=loadSiren(fetch(new URL('./siren-web.wasm',import.meta.url)));
+`+syntax+'\nconst drawing=await loading;\n'+registry);
 // Node can load the already distributed binary directly, avoiding the
 // base64 string, decompression and an intermediate copy on first render.
 if(!subset && !addon)writeFileSync('dist/node.js',`import {readFileSync as readWasm} from 'node:fs';\n`+binding+syntax+`
@@ -57,7 +64,7 @@ function initializeSiren(){
   const bytes=readWasm(new URL('./siren-web.wasm',import.meta.url));
   return createSiren(new WebAssembly.Module(bytes));
 }
-`+registry);
+`+lazy+registry);
 if(addon){
   // Publish complete inodes under content names without replacing any
   // existing loader target. Two identical builds can safely share a file.
@@ -84,5 +91,5 @@ function initializeSiren(){
   const load=()=>new WebAssembly.Module(readWasm(new URL('${fallback}',import.meta.url)));
   return bindSiren(undefined,{draw,load});
 }
-`+registry);
+`+lazy+registry);
 }
