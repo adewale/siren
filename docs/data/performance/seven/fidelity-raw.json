@@ -1,0 +1,4003 @@
+{
+  "kind": "Unranked raw observation comparison. No model approval or rescoring.",
+  "controlIdentity": "1c5942a24163ab8064069f69857f4f5840bd1b4b5467afede8e726e47297fdd8",
+  "pin": "2086904e76c692331e34a45d7cc3bc30860d040e",
+  "selectedFiles": 352,
+  "stockReason": "view not reviewed for adewale/siren 0.1.0-dev.0 at archive 671901f8d16737b53ae26277e16569f6ba10e3aeebe3050a72ed6a80c69cc85e and revision cdfb11e5b2aaabc35da705dbbe1b5d18e54b91fc",
+  "previous": {
+    "version": "0.1.0-dev.0",
+    "revision": "0711abfa2145df35a96c5cb02c936ec080789085",
+    "moduleSha256": "3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8",
+    "archiveSha256": "ad3ac55594df2f34fb828465f27a8a461e5c170aa1832e9d7fbbd6e460f3485d",
+    "sha256": "866c844969f1bddec17a43ed75061dbbae1952daac4efe722a5345e15380210f",
+    "evidence": {
+      "job.json": "3cc6e3fb36d08a8b73578f7e0e6464d6d6b94bbe5f44740448615e47ed236292",
+      "vitest.json": "00aa17ac67b729d5f93645bab75df040f514761de5faa6f96281a2e2470415c0",
+      "audit.jsonl": "dabb4227206945afd3d71e828dbede70773017fa042a72386fde8960adcc81e3",
+      "environments.jsonl": "bac6a90058321944182a8e4fff299341e2488ef7fb57792c83ae945a1db9f15e"
+    },
+    "vitestStatuses": {
+      "failed": 2957,
+      "passed": 3407,
+      "skipped": 73,
+      "todo": 2
+    },
+    "audits": 6364,
+    "callbacks": 7364,
+    "missingFiles": [
+      "packages/examples/src/example.spec.ts",
+      "packages/mermaid-example-diagram/src/exampleDiagram.spec.js",
+      "packages/mermaid/src/diagrams/architecture/svgDraw.spec.ts",
+      "packages/mermaid/src/diagrams/common/colorThemeGate.spec.ts",
+      "packages/mermaid/src/diagrams/swimlanes/lanePalette.spec.ts",
+      "packages/mermaid/src/diagrams/xychart/chartBuilder/components/chartTitle.spec.ts",
+      "packages/mermaid/src/diagrams/xychart/chartBuilder/components/legend.spec.ts",
+      "packages/mermaid/src/rendering-util/createGraph.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/hostConfigSync.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/lanes.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupInLane.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupSizing.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/routeTouches.spec.ts",
+      "packages/mermaid/src/rendering-util/render.spec.ts",
+      "packages/mermaid/src/rendering-util/rendering-elements/edgeStepAnimation.spec.ts",
+      "packages/mermaid/src/themes/theme-agentflow-vars.spec.ts",
+      "packages/mermaid/src/themes/theme-redux-color-superset.spec.ts",
+      "packages/mermaid/src/themes/theme-xychart.spec.js",
+      "packages/parser/tests/eventmodeling.test.ts",
+      "packages/parser/tests/treeViewValueConverter.test.ts"
+    ],
+    "stockCounts": {
+      "passed": 3402,
+      "failed": 94,
+      "unsupported": 266,
+      "trident-blocked": 3582,
+      "reference-unqualified": 2,
+      "upstream-skipped": 18,
+      "upstream-expected-failure": 0
+    },
+    "stockScored": {
+      "passed": 3392,
+      "failed": 94,
+      "unsupported": 243,
+      "trident-blocked": 1115
+    }
+  },
+  "candidate": {
+    "version": "0.1.0-dev.0",
+    "revision": "cdfb11e5b2aaabc35da705dbbe1b5d18e54b91fc",
+    "moduleSha256": "c879db5ea910c5f7f8c7f98aae37f695903e988326b4125e19b6115331b95423",
+    "archiveSha256": "671901f8d16737b53ae26277e16569f6ba10e3aeebe3050a72ed6a80c69cc85e",
+    "sha256": "f1fd1c1bb1a2ef245972128567b468f3434b1bf8cfa13107915cef974b3bea4f",
+    "evidence": {
+      "job.json": "5a3050a69372c22633163546736826f19da5b3d87a6eb31f2ef8aac43aed70bf",
+      "vitest.json": "738c81c34ac850a4adbfb7f4fccaba0271aae018ab7a1de693f0e409e663dd95",
+      "audit.jsonl": "3473df7719507220079cd75756516032ae0eded329f31df6e1648dde864d1b79",
+      "environments.jsonl": "5fec508786b487ee3ceb7a6f46ae755033060429f0a2ceb939010e7c3b564fb4"
+    },
+    "vitestStatuses": {
+      "failed": 2957,
+      "passed": 3407,
+      "skipped": 73,
+      "todo": 2
+    },
+    "audits": 6364,
+    "callbacks": 7364,
+    "missingFiles": [
+      "packages/examples/src/example.spec.ts",
+      "packages/mermaid-example-diagram/src/exampleDiagram.spec.js",
+      "packages/mermaid/src/diagrams/architecture/svgDraw.spec.ts",
+      "packages/mermaid/src/diagrams/common/colorThemeGate.spec.ts",
+      "packages/mermaid/src/diagrams/swimlanes/lanePalette.spec.ts",
+      "packages/mermaid/src/diagrams/xychart/chartBuilder/components/chartTitle.spec.ts",
+      "packages/mermaid/src/diagrams/xychart/chartBuilder/components/legend.spec.ts",
+      "packages/mermaid/src/rendering-util/createGraph.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/hostConfigSync.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/lanes.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupInLane.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupSizing.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/routeTouches.spec.ts",
+      "packages/mermaid/src/rendering-util/render.spec.ts",
+      "packages/mermaid/src/rendering-util/rendering-elements/edgeStepAnimation.spec.ts",
+      "packages/mermaid/src/themes/theme-agentflow-vars.spec.ts",
+      "packages/mermaid/src/themes/theme-redux-color-superset.spec.ts",
+      "packages/mermaid/src/themes/theme-xychart.spec.js",
+      "packages/parser/tests/eventmodeling.test.ts",
+      "packages/parser/tests/treeViewValueConverter.test.ts"
+    ],
+    "stockCounts": {
+      "passed": 0,
+      "failed": 0,
+      "unsupported": 0,
+      "trident-blocked": 7344,
+      "reference-unqualified": 2,
+      "upstream-skipped": 18,
+      "upstream-expected-failure": 0
+    },
+    "stockScored": {
+      "passed": 0,
+      "failed": 0,
+      "unsupported": 0,
+      "trident-blocked": 4844
+    }
+  },
+  "rawChangedFiles": [],
+  "fullTraceChangedFiles": [
+    "packages/mermaid/src/diagrams/agentflow/parser/agentflow-metadata-no-validation.spec.ts",
+    "packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js",
+    "packages/mermaid/src/diagrams/flowchart/parser/flow-style.spec.js"
+  ],
+  "files": [
+    {
+      "file": "packages/examples/src/example.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "37100f415e8b402c0f1c456bcaa15c3ae8c01e7d3289c3aefa4d8da1516e79b4",
+      "afterDigest": "37100f415e8b402c0f1c456bcaa15c3ae8c01e7d3289c3aefa4d8da1516e79b4",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid-example-diagram/src/exampleDiagram.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4352b85718f5c72dc9aed505858b022a9752e7e6ff1a2d9c403bfef0ad2791ff",
+      "afterDigest": "4352b85718f5c72dc9aed505858b022a9752e7e6ff1a2d9c403bfef0ad2791ff",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid-layout-elk/src/plugin.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "975f1b7e8ca81ab0a7e7de1dd71c58c817bae6469fae026d5841f345a503f726",
+      "afterDigest": "975f1b7e8ca81ab0a7e7de1dd71c58c817bae6469fae026d5841f345a503f726",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid-layout-tidy-tree/src/layout.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "25beb81ca00898e7f096d580c4c367761c00dd9fd84115136bb3ada9cdde5175",
+      "afterDigest": "25beb81ca00898e7f096d580c4c367761c00dd9fd84115136bb3ada9cdde5175",
+      "assertions": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "packages/mermaid-zenuml/src/zenumlRenderer.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0b3132357e702197dafaae8636df33146bbdb24dcc8572e75151a27102fe4726",
+      "afterDigest": "0b3132357e702197dafaae8636df33146bbdb24dcc8572e75151a27102fe4726",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/accessibility.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d89ab41ba98634e3e11d7e61fb58da535b31cf5c0f7e6b1d1f764e9b407dbe4a",
+      "afterDigest": "d89ab41ba98634e3e11d7e61fb58da535b31cf5c0f7e6b1d1f764e9b407dbe4a",
+      "assertions": [
+        20,
+        20
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/config.appearance.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "48d26d898f812cf81ce2b3356fb062e91224bbc4e4ac5a517aa992f8203dfeac",
+      "afterDigest": "48d26d898f812cf81ce2b3356fb062e91224bbc4e4ac5a517aa992f8203dfeac",
+      "assertions": [
+        43,
+        43
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/config.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b8ff15016390540696275c369c00eea615a0a2ec4a81943d2607448cf58e5c4c",
+      "afterDigest": "b8ff15016390540696275c369c00eea615a0a2ec4a81943d2607448cf58e5c4c",
+      "assertions": [
+        27,
+        27
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/config.usecase.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "83cb91c33e164d7861eb2999613c6dc8d6a10a2e24113edab370a549b3279518",
+      "afterDigest": "83cb91c33e164d7861eb2999613c6dc8d6a10a2e24113edab370a549b3279518",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/defaultAppearanceDocs.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "250ffcb32a7bfe9cbc727dfa0b441cd79358433e70cf4592e15479e301ae368f",
+      "afterDigest": "250ffcb32a7bfe9cbc727dfa0b441cd79358433e70cf4592e15479e301ae368f",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/defaultTheme.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "66a0ce183b2223cdd5b3616e2afbf335cf354072f1725d3db9eaf8273a398fa5",
+      "afterDigest": "66a0ce183b2223cdd5b3616e2afbf335cf354072f1725d3db9eaf8273a398fa5",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagram-api/comments.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "675089e32eb598b9bec0ab6124ec34815934f942187b22cdb7a30f986a4b2d2e",
+      "afterDigest": "675089e32eb598b9bec0ab6124ec34815934f942187b22cdb7a30f986a4b2d2e",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagram-api/diagram-beta-policy.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "53a8c65fa52f4191dbcd54183e89d754a8f3ab2ae6804e700f7c480cdff6337a",
+      "afterDigest": "53a8c65fa52f4191dbcd54183e89d754a8f3ab2ae6804e700f7c480cdff6337a",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagram-api/diagram-orchestration.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "595ea3c8ff26025fb06b5024dc38a045843aeccfc647ba1d7349b1bdda78a288",
+      "afterDigest": "595ea3c8ff26025fb06b5024dc38a045843aeccfc647ba1d7349b1bdda78a288",
+      "assertions": [
+        27,
+        27
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagram-api/diagramAPI.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "be43d745b183ae189be4d07f8f91fcda47533d25f64f8ac081710e092a37b14e",
+      "afterDigest": "be43d745b183ae189be4d07f8f91fcda47533d25f64f8ac081710e092a37b14e",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagram-api/frontmatter.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "660495dfe3378a81cf33496ae13c3d0c49fc442b2c4c8516b6b6cac29c322936",
+      "afterDigest": "660495dfe3378a81cf33496ae13c3d0c49fc442b2c4c8516b6b6cac29c322936",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagram-api/regexes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9554c0ba1f26682dba355f544d617c922625298c5a1f9c9847eceba3f7fd0e0f",
+      "afterDigest": "9554c0ba1f26682dba355f544d617c922625298c5a1f9c9847eceba3f7fd0e0f",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagram.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "65723a011c353bb26f71d11cd710ee100709d72eecd4fb3defe14650983a86dc",
+      "afterDigest": "65723a011c353bb26f71d11cd710ee100709d72eecd4fb3defe14650983a86dc",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/agentflow-diagnostics-lifecycle.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f01f709cc7900ea22144ba973a832cff6d59653c5c1a4d452f29c7a4ef2e45e5",
+      "afterDigest": "f01f709cc7900ea22144ba973a832cff6d59653c5c1a4d452f29c7a4ef2e45e5",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/agentflow-diagnostics.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4473f8c3c89667e77498f85f6a5b307b7d17e99b62103af13c4207b9089dfa53",
+      "afterDigest": "4473f8c3c89667e77498f85f6a5b307b7d17e99b62103af13c4207b9089dfa53",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/agentflow-link-style.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ad34f910efd741122cff43ca9a11b38aac402cdbeec9674d66267f465c3cb16d",
+      "afterDigest": "ad34f910efd741122cff43ca9a11b38aac402cdbeec9674d66267f465c3cb16d",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/agentflow-max-text-size.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "eb6b257096e7e6623a870b8c817bedc55fe906556bdb42f4a79dc9a59a51bb11",
+      "afterDigest": "eb6b257096e7e6623a870b8c817bedc55fe906556bdb42f4a79dc9a59a51bb11",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/agentflow-render-positions.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "07173561c5b4fa188d47a10b512871d47e7959c88c9289bdccdca2f1fefb1e0f",
+      "afterDigest": "07173561c5b4fa188d47a10b512871d47e7959c88c9289bdccdca2f1fefb1e0f",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/agentflow-semantic-model.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "521c837857f44687a2a96b9b6f4c496897aedc29a82560f858eda0d1b68b3f75",
+      "afterDigest": "521c837857f44687a2a96b9b6f4c496897aedc29a82560f858eda0d1b68b3f75",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/agentflow-shape-catalogue.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "a143c6bde9d05840657159c2f98823adca633e63694186904cde6e681c032e16",
+      "afterDigest": "a143c6bde9d05840657159c2f98823adca633e63694186904cde6e681c032e16",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/colorSlots.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0d521178c2c01d1322ccdfda1b5a50e164b0193e67a4ebd2954e8ec515971e83",
+      "afterDigest": "0d521178c2c01d1322ccdfda1b5a50e164b0193e67a4ebd2954e8ec515971e83",
+      "assertions": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/conformance/conformance.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "7cf0e8596c9172893c1d58ffa6e685e2b5faead5a93b57edc21be48dd6b9624f",
+      "afterDigest": "7cf0e8596c9172893c1d58ffa6e685e2b5faead5a93b57edc21be48dd6b9624f",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/conformance/runner.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "39fd15de47d504a7dbbbfd9f76f8c5cd7aaedf74a107e7d1684912438ac22575",
+      "afterDigest": "39fd15de47d504a7dbbbfd9f76f8c5cd7aaedf74a107e7d1684912438ac22575",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/containerOrder.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b7fa9c15700847f4c879aae9e15e17e961a2dd7a5c1831f92bb41e25b8089cd1",
+      "afterDigest": "b7fa9c15700847f4c879aae9e15e17e961a2dd7a5c1831f92bb41e25b8089cd1",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/diagnostics.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5effc7742c6c647fe85087c404d6b0e99644ffedbdaae8f0a64d86e7c36b5e45",
+      "afterDigest": "5effc7742c6c647fe85087c404d6b0e99644ffedbdaae8f0a64d86e7c36b5e45",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-attachment-mapping.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "08c7179485a97033f9edf4e30409e8a1753325d855a1e12478b970c26b3e360d",
+      "afterDigest": "08c7179485a97033f9edf4e30409e8a1753325d855a1e12478b970c26b3e360d",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-blank-line-fold.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c3f1f313cb617af095df1bc3ff602a1e3f8f051a08675c6aa56e94ef011a9dc9",
+      "afterDigest": "c3f1f313cb617af095df1bc3ff602a1e3f8f051a08675c6aa56e94ef011a9dc9",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-comments.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "7af1751031e4786f3f57126b45f9f63aa25ad0b3899d63271117482a4a7ec7f2",
+      "afterDigest": "7af1751031e4786f3f57126b45f9f63aa25ad0b3899d63271117482a4a7ec7f2",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-containment-cycle.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "bcc55a240be9a473f7567047dcb150f9ceeffe30772f8c52ce8fb28a9ed57e9c",
+      "afterDigest": "bcc55a240be9a473f7567047dcb150f9ceeffe30772f8c52ce8fb28a9ed57e9c",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-edge-instruction.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5a855d82cc077c395bd06615fa1104a42059dcead935cc2dda13be3ab5764b62",
+      "afterDigest": "5a855d82cc077c395bd06615fa1104a42059dcead935cc2dda13be3ab5764b62",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-edge-semantic.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5f5fa103741e28eac3fd3fb4c583a278a7e396fc72ad8c3bd09fc22accd2399a",
+      "afterDigest": "5f5fa103741e28eac3fd3fb4c583a278a7e396fc72ad8c3bd09fc22accd2399a",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-empty-metadata.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9e590d0ead14da183f84a8f5082be6e4c7c71fb3148f5031fc75da5215da22ba",
+      "afterDigest": "9e590d0ead14da183f84a8f5082be6e4c7c71fb3148f5031fc75da5215da22ba",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-flow-metadata.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "947171288c449c5a672b46324015a1357ed5b648a29d2de75fc92fd3bc74bb51",
+      "afterDigest": "947171288c449c5a672b46324015a1357ed5b648a29d2de75fc92fd3bc74bb51",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-flow-self-reference.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "604d573c3348c5f85dab6406592655d75976094d1b9e2abd71a4f60729424533",
+      "afterDigest": "604d573c3348c5f85dab6406592655d75976094d1b9e2abd71a4f60729424533",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-flowchart-parity.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0d2a311068b4592579a79a60ca24a9fdf8756db1b0340b3b3204cdf476e6a352",
+      "afterDigest": "0d2a311068b4592579a79a60ca24a9fdf8756db1b0340b3b3204cdf476e6a352",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-global.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "262e78b3951a584d57745a691988870d688af43cab7908da74ecdad1486be45a",
+      "afterDigest": "262e78b3951a584d57745a691988870d688af43cab7908da74ecdad1486be45a",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-inline-metadata-mapping.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0bdfefc6e7c5d139a9b65cdf5a153ff896c3b21fcd11e9429b94179487bb1f19",
+      "afterDigest": "0bdfefc6e7c5d139a9b65cdf5a153ff896c3b21fcd11e9429b94179487bb1f19",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-mappings.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "909abb24d051fb54df3bcc3abc420417147683573aac5e5bb896094a111442db",
+      "afterDigest": "909abb24d051fb54df3bcc3abc420417147683573aac5e5bb896094a111442db",
+      "assertions": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-metadata-no-validation.spec.ts",
+      "changedFields": [],
+      "traceChanged": true,
+      "beforeDigest": "8c65856050737fdebc7600300fb83082f884b060dae41708b819298b9118f5a4",
+      "afterDigest": "58f4de368587a67d1ec33516dd0340ff9122a05429c8152cb8512071caac17f5",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-metadata-prototype-keys.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "71af4756dec7e3c5da4a8b3d38a5b98580fd97f1d4214193fc632352bcea64e2",
+      "afterDigest": "71af4756dec7e3c5da4a8b3d38a5b98580fd97f1d4214193fc632352bcea64e2",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-metadata-trailing-comma.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "7a8983b2905b5cec7cda502ad610a0c8bbd1d34f184026a42d367cdbf6f52eed",
+      "afterDigest": "7a8983b2905b5cec7cda502ad610a0c8bbd1d34f184026a42d367cdbf6f52eed",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-subgraph-span.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4f378d2db100371c34e30bcb7f2ac4d5882a66a4c1eb63734fd80ec432bdbaab",
+      "afterDigest": "4f378d2db100371c34e30bcb7f2ac4d5882a66a4c1eb63734fd80ec432bdbaab",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-tool-validators.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5f26d403ed05cf7fb77c13e830dd7d448b643f79652ffc39bc6dc94827735758",
+      "afterDigest": "5f26d403ed05cf7fb77c13e830dd7d448b643f79652ffc39bc6dc94827735758",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow-yaml-error-position.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fa074e9d14003e4aaf69559b2f8608006791b098eb12d22d7702ffaa1756cf3d",
+      "afterDigest": "fa074e9d14003e4aaf69559b2f8608006791b098eb12d22d7702ffaa1756cf3d",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/parser/agentflow.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "bc143d0f9cc973ec3b90b5a613776b0dd011ccae22c952945b1c496dcdde138e",
+      "afterDigest": "bc143d0f9cc973ec3b90b5a613776b0dd011ccae22c952945b1c496dcdde138e",
+      "assertions": [
+        31,
+        31
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/agentflow/renderer.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "037d79cadafc185e5cad9821a1da435f2446e277f1bdc60f5acaf025af1b4e0c",
+      "afterDigest": "037d79cadafc185e5cad9821a1da435f2446e277f1bdc60f5acaf025af1b4e0c",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/architecture/architecture.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "41f8f1eae3ad5e25755a68235ecf847cd6ebf7cb94dfb5813b775ab386f5c836",
+      "afterDigest": "41f8f1eae3ad5e25755a68235ecf847cd6ebf7cb94dfb5813b775ab386f5c836",
+      "assertions": [
+        32,
+        32
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/architecture/architectureSeed.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "88fcc908c9758c5837b6e6c3318f25c8dbae657573139bcd43cfdbfe4699ea99",
+      "afterDigest": "88fcc908c9758c5837b6e6c3318f25c8dbae657573139bcd43cfdbfe4699ea99",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/architecture/svgDraw.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9854ad9f181f20494f7ae810d7ce64cc575de16bd6347086b1a5f07f7a2ed08b",
+      "afterDigest": "9854ad9f181f20494f7ae810d7ce64cc575de16bd6347086b1a5f07f7a2ed08b",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/block/blockColorIndex.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e7d58b6afc010971ab1a8477e6cac5c9d2a850ccf573ea108dd0c693aaf0c50a",
+      "afterDigest": "e7d58b6afc010971ab1a8477e6cac5c9d2a850ccf573ea108dd0c693aaf0c50a",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/block/blockDB.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "6746a1ae8fb7401dcddcbb4ad0e2cc1f56150e0fcc57e9beb35416b1647636b6",
+      "afterDigest": "6746a1ae8fb7401dcddcbb4ad0e2cc1f56150e0fcc57e9beb35416b1647636b6",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/block/layout.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "90bc78fe07952e9daea5913d23148d18880bc42fd64b3ee1669e07150a49cf7a",
+      "afterDigest": "90bc78fe07952e9daea5913d23148d18880bc42fd64b3ee1669e07150a49cf7a",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/block/parser/block.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5c386c71205234a430cbf20ca7e926d50580cab8f585ac46ffc2f80a4ccb7558",
+      "afterDigest": "5c386c71205234a430cbf20ca7e926d50580cab8f585ac46ffc2f80a4ccb7558",
+      "assertions": [
+        26,
+        26
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/c4/parser/c4Boundary.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "cbaee0c833adeca0fdecfc922c7706187ff3d0063ed92786d642ef5ecbbed600",
+      "afterDigest": "cbaee0c833adeca0fdecfc922c7706187ff3d0063ed92786d642ef5ecbbed600",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/c4/parser/c4Component.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2259edc14fd3899e554b3562b7fd9dd36cf3baa85618f184d6d3bb32e5aa00e9",
+      "afterDigest": "2259edc14fd3899e554b3562b7fd9dd36cf3baa85618f184d6d3bb32e5aa00e9",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/c4/parser/c4Container.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1c277fcddb09ffdc9901460151fdcdf066bb7d3535e1c2b2d0d86f5a5e33afd7",
+      "afterDigest": "1c277fcddb09ffdc9901460151fdcdf066bb7d3535e1c2b2d0d86f5a5e33afd7",
+      "assertions": [
+        48,
+        48
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/c4/parser/c4Diagram.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "24bf571c62de11282130dad93a12fe602956472946df28ba4e1cf5daac01691a",
+      "afterDigest": "24bf571c62de11282130dad93a12fe602956472946df28ba4e1cf5daac01691a",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/c4/parser/c4NamedAttributes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "dd2b479e1e646d1635916475c911b7e918a10b3017934ee791a362f54ce9b1eb",
+      "afterDigest": "dd2b479e1e646d1635916475c911b7e918a10b3017934ee791a362f54ce9b1eb",
+      "assertions": [
+        42,
+        42
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/c4/parser/c4Person.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f6e5d8ea8ea20b8e9982d1fc189363f5b856e2270aa5f5ac4e888dffcc11a0c0",
+      "afterDigest": "f6e5d8ea8ea20b8e9982d1fc189363f5b856e2270aa5f5ac4e888dffcc11a0c0",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/c4/parser/c4PersonExt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8bf0cb72a98cdcb1011721adcffef34dc892369f4c648f05c8cba8dd331bc569",
+      "afterDigest": "8bf0cb72a98cdcb1011721adcffef34dc892369f4c648f05c8cba8dd331bc569",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/c4/parser/c4System.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0038cfcb9b4d122a41a6050ec3d28f040fb2d35133701c95e0b16eb007b7a0bc",
+      "afterDigest": "0038cfcb9b4d122a41a6050ec3d28f040fb2d35133701c95e0b16eb007b7a0bc",
+      "assertions": [
+        42,
+        42
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/class/classDiagram-colorIndex.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2f6a61a2a1f7370ca3a7cc4a031ae5e9bb9a222cc144d527ce5825681d5285f4",
+      "afterDigest": "2f6a61a2a1f7370ca3a7cc4a031ae5e9bb9a222cc144d527ce5825681d5285f4",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/class/classDiagram-styles.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "239ac85aef386b90b962e4b0fcac6997e688a58767b95ffaa513292b95929a98",
+      "afterDigest": "239ac85aef386b90b962e4b0fcac6997e688a58767b95ffaa513292b95929a98",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/class/classDiagram.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5cbc6125d18eb0e0c6280c36f74ef7e96297a207f6e0079b81ee1e4697e81ecb",
+      "afterDigest": "5cbc6125d18eb0e0c6280c36f74ef7e96297a207f6e0079b81ee1e4697e81ecb",
+      "assertions": [
+        384,
+        384
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/class/classTypes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "46d74c24bd15d1ef2936328617e1edd6dc08697f3a5140a3091077638449e143",
+      "afterDigest": "46d74c24bd15d1ef2936328617e1edd6dc08697f3a5140a3091077638449e143",
+      "assertions": [
+        93,
+        93
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/class/parser/class.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "409f357e8e88a17cab245e20e9cf5bc01254c1964026091cb2def3e8c18c1fd0",
+      "afterDigest": "409f357e8e88a17cab245e20e9cf5bc01254c1964026091cb2def3e8c18c1fd0",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/class/svgDraw.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f3705a49db7d0a5ab2ceaf790af6f6752f4289a709858e8f7cb5b301eee8c302",
+      "afterDigest": "f3705a49db7d0a5ab2ceaf790af6f6752f4289a709858e8f7cb5b301eee8c302",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/common/colorThemeGate.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8eddbad07e5b8058cac9d6d73445325973f3bf01d5d9c4f92858cc33951957e9",
+      "afterDigest": "8eddbad07e5b8058cac9d6d73445325973f3bf01d5d9c4f92858cc33951957e9",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/common/common.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2455ea6cf8b659c9267a369a319c9458f5908bd93ca87b923896300a885b141e",
+      "afterDigest": "2455ea6cf8b659c9267a369a319c9458f5908bd93ca87b923896300a885b141e",
+      "assertions": [
+        32,
+        32
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/cynefin/cynefin.integration.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "64af8ce4d270474dffec0b73b89213a92c2a2d479cb4c95428d0751d22188129",
+      "afterDigest": "64af8ce4d270474dffec0b73b89213a92c2a2d479cb4c95428d0751d22188129",
+      "assertions": [
+        15,
+        15
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/cynefin/cynefin.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "55a770a6237ab34fa7c0944df5bf406020feaa5666707c0648291d42228d96ff",
+      "afterDigest": "55a770a6237ab34fa7c0944df5bf406020feaa5666707c0648291d42228d96ff",
+      "assertions": [
+        27,
+        27
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/er/erDb.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d252dfa6cce866bc48a3ded2d8d165fc5a77abdfb4b30a809779812b629bb597",
+      "afterDigest": "d252dfa6cce866bc48a3ded2d8d165fc5a77abdfb4b30a809779812b629bb597",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/er/parser/erDiagram.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "02dc2fca635a861a38bda74ba3790136be9424f7bd54a9ad2635df735501db8e",
+      "afterDigest": "02dc2fca635a861a38bda74ba3790136be9424f7bd54a9ad2635df735501db8e",
+      "assertions": [
+        634,
+        634
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/er/parser/subgraph.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "41233fbb75f6af828d8b23df7eb044183f42b778cac9ee408e68e8874a9d093d",
+      "afterDigest": "41233fbb75f6af828d8b23df7eb044183f42b778cac9ee408e68e8874a9d093d",
+      "assertions": [
+        18,
+        18
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/error/errorRenderer.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2ebbd25d80d9df1a7e4a96318f6e4229de1057740a8c0df1bc9569bea45aefae",
+      "afterDigest": "2ebbd25d80d9df1a7e4a96318f6e4229de1057740a8c0df1bc9569bea45aefae",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/eventmodeling/eventmodeling.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "19e956511adc144a8c6ec9523ccd0b337bd2f1207d64f98c10aaeef2c538287e",
+      "afterDigest": "19e956511adc144a8c6ec9523ccd0b337bd2f1207d64f98c10aaeef2c538287e",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/flowChartShapes.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "79b1f6fa0fa3fed1e760522c13895b2d14eb511aadc20cbb5ee556e7348fcb19",
+      "afterDigest": "79b1f6fa0fa3fed1e760522c13895b2d14eb511aadc20cbb5ee556e7348fcb19",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/flowDb-dropped-subgraph-members.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c3255d861053cadb6b889abceee497dfaf2bc8affa209d52d2cf79912c3bd94e",
+      "afterDigest": "c3255d861053cadb6b889abceee497dfaf2bc8affa209d52d2cf79912c3bd94e",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/flowDb-elk-duplicate-subgraph.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "6f37bc9035726f007c99b9f77e18299d7946e7b2766d901147827e3c395ebdec",
+      "afterDigest": "6f37bc9035726f007c99b9f77e18299d7946e7b2766d901147827e3c395ebdec",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/flowDb.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "06e287a22aaecd4e9e4f446fe9e5e99b45ca3bee73d154ce7583a8d148ceedc7",
+      "afterDigest": "06e287a22aaecd4e9e4f446fe9e5e99b45ca3bee73d154ce7583a8d148ceedc7",
+      "assertions": [
+        36,
+        36
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/flowDiagram.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f154bef4d4e2d9c0e733b1d95bde3db94735ff4dbfcfa4ce5029fb2ce2b959fd",
+      "afterDigest": "f154bef4d4e2d9c0e733b1d95bde3db94735ff4dbfcfa4ce5029fb2ce2b959fd",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/flowRenderer-elk-default.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "94ed18da107105ff36dfc542e2d3db2d7097458efc8214e7749738892292703a",
+      "afterDigest": "94ed18da107105ff36dfc542e2d3db2d7097458efc8214e7749738892292703a",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/flowRenderer-v3-unified.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e8361d0c4f0893f27713eb3f6bf94837cd5f842297e92317237ad4c7b50aadee",
+      "afterDigest": "e8361d0c4f0893f27713eb3f6bf94837cd5f842297e92317237ad4c7b50aadee",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-arrows.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "06781dd37ca81eacfa0295f638a7878f5aa92458ea3fbfdbc629ad64ccbe2d21",
+      "afterDigest": "06781dd37ca81eacfa0295f638a7878f5aa92458ea3fbfdbc629ad64ccbe2d21",
+      "assertions": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-comments.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4e78f1a7be63c403568479b42d163e0288cd836ab52436da4fae04f894d70940",
+      "afterDigest": "4e78f1a7be63c403568479b42d163e0288cd836ab52436da4fae04f894d70940",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-direction.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9d7f20458cd9bcd0b00adc2f9fd02131555f4a6860ae0d97f5244b859ef1f020",
+      "afterDigest": "9d7f20458cd9bcd0b00adc2f9fd02131555f4a6860ae0d97f5244b859ef1f020",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js",
+      "changedFields": [],
+      "traceChanged": true,
+      "beforeDigest": "5aede66734650cbbda46c858b699b97fee5f4ac5a8cb00f63bef09a082108d5b",
+      "afterDigest": "83113d2e300c351f45756fb181333513d58e1a309216c91069fef94d200c2594",
+      "assertions": [
+        317,
+        317
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-huge.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1ee41602a8160265f06ba341bd5d5b6b5b1e6e327db26639b2b914774cfb7210",
+      "afterDigest": "1ee41602a8160265f06ba341bd5d5b6b5b1e6e327db26639b2b914774cfb7210",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-interactions.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "81f7c619b818c41dedb81f5dc4a308a7a7f933f8115dcc303d1154a831f9193b",
+      "afterDigest": "81f7c619b818c41dedb81f5dc4a308a7a7f933f8115dcc303d1154a831f9193b",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-lines.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "209480e5a8da5bd7b69a49a1dc262c96f50da2f57b2c66c2200ccaed01fce156",
+      "afterDigest": "209480e5a8da5bd7b69a49a1dc262c96f50da2f57b2c66c2200ccaed01fce156",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-md-string.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "17c4bb3cb514b0a3baf0b0fccceec106c83c60eee33914c6da7225d809386417",
+      "afterDigest": "17c4bb3cb514b0a3baf0b0fccceec106c83c60eee33914c6da7225d809386417",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-node-data.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c0d3ee4f3dcbbde27cc01de3e705230dad89e20eb21f7bc6486d17552c20bff9",
+      "afterDigest": "c0d3ee4f3dcbbde27cc01de3e705230dad89e20eb21f7bc6486d17552c20bff9",
+      "assertions": [
+        38,
+        38
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-singlenode.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9817d65fc633154dd0ad3dba770cd61a3e062299604505399463be3002ec2dd7",
+      "afterDigest": "9817d65fc633154dd0ad3dba770cd61a3e062299604505399463be3002ec2dd7",
+      "assertions": [
+        148,
+        148
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-style.spec.js",
+      "changedFields": [],
+      "traceChanged": true,
+      "beforeDigest": "11208b0ac5ce6f9d8d4527b319637e24999637826c1a04c29bbc294010aa2c40",
+      "afterDigest": "6bd265e7fb7678abae6c85b86effa3bb181e74dd1c864f246e8e886943a795ba",
+      "assertions": [
+        25,
+        25
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-text.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "28274a149406d5d2af0f544cc1a02e920f86ffd3af41086000ad32ce51c8a614",
+      "afterDigest": "28274a149406d5d2af0f544cc1a02e920f86ffd3af41086000ad32ce51c8a614",
+      "assertions": [
+        342,
+        342
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow-vertice-chaining.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "273af948af0f748f8a1af1873f505033082b4b9c8bb4f4082de74e04131d66d3",
+      "afterDigest": "273af948af0f748f8a1af1873f505033082b4b9c8bb4f4082de74e04131d66d3",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/flow.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f64349ad71594b0cf83bd9fd43ab231fcd0b52bfbc25fba7430999d7a9e96bd5",
+      "afterDigest": "f64349ad71594b0cf83bd9fd43ab231fcd0b52bfbc25fba7430999d7a9e96bd5",
+      "assertions": [
+        26,
+        26
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/flowchart/parser/subgraph.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b961d94852ad3288905e626487fb6e6bb6b3300dfa20ddd5f9bc677982d12c18",
+      "afterDigest": "b961d94852ad3288905e626487fb6e6bb6b3300dfa20ddd5f9bc677982d12c18",
+      "assertions": [
+        24,
+        24
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/gantt/ganttDb.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "880de5c8fdfc51eae5c7f328b23b9b3b4616a7d75ab13c6c5384f9bf3ca10a86",
+      "afterDigest": "880de5c8fdfc51eae5c7f328b23b9b3b4616a7d75ab13c6c5384f9bf3ca10a86",
+      "assertions": [
+        53,
+        53
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/gantt/parser/gantt.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9791c60243f76ea3cec6c40244a07075c9db8a7fb72aaaf680fa9bffde01c4d9",
+      "afterDigest": "9791c60243f76ea3cec6c40244a07075c9db8a7fb72aaaf680fa9bffde01c4d9",
+      "assertions": [
+        28,
+        28
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/git/gitGraph.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8ab118485135bb49abd0e382737d8359626c7a371a9bdd428ce0e2e71ed88234",
+      "afterDigest": "8ab118485135bb49abd0e382737d8359626c7a371a9bdd428ce0e2e71ed88234",
+      "assertions": [
+        74,
+        74
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/info/info.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "32a0d4b348fd2833b96abbd0bb9a9194872b078dabf3d48e065b6b9a4fce4fc7",
+      "afterDigest": "32a0d4b348fd2833b96abbd0bb9a9194872b078dabf3d48e065b6b9a4fce4fc7",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/ishikawa/ishikawa.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e7b5eda286cb65638b3ad8cb575aea82f8f3d28bf6c061b6ce2af028bfc30c23",
+      "afterDigest": "e7b5eda286cb65638b3ad8cb575aea82f8f3d28bf6c061b6ce2af028bfc30c23",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/kanban/kanban.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "19b74984ba988cf2f7a743558067c632ff8b53862dbfdace45e351bbc714c1b1",
+      "afterDigest": "19b74984ba988cf2f7a743558067c632ff8b53862dbfdace45e351bbc714c1b1",
+      "assertions": [
+        30,
+        30
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/mindmap/mindmap.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "22664b8c455c3d126912083f639db87c373b7c5b5b29a810e815c50b795b792c",
+      "afterDigest": "22664b8c455c3d126912083f639db87c373b7c5b5b29a810e815c50b795b792c",
+      "assertions": [
+        26,
+        26
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/mindmap/mindmapColors.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "bfe240892264e3a17b0814572f8d3d72ce99c402ef0033ad5a8f55ff3712f3a4",
+      "afterDigest": "bfe240892264e3a17b0814572f8d3d72ce99c402ef0033ad5a8f55ff3712f3a4",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/mindmap/mindmapDb.getData.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d823a2615a956575498b167e0679b3cd7953e2dda2ea7ee791fbbdb1af912621",
+      "afterDigest": "d823a2615a956575498b167e0679b3cd7953e2dda2ea7ee791fbbdb1af912621",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/mindmap/mindmapLayout.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "be0522bd7e9b176c60d8a43dcf22fa616e71e83aedbbc1422e6411ad30fccc36",
+      "afterDigest": "be0522bd7e9b176c60d8a43dcf22fa616e71e83aedbbc1422e6411ad30fccc36",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/packet/packet.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d8ac2f65badd27d83df9a2c716386bab6fd0b81722976e51bfb189e1e79c5648",
+      "afterDigest": "d8ac2f65badd27d83df9a2c716386bab6fd0b81722976e51bfb189e1e79c5648",
+      "assertions": [
+        15,
+        15
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/packet/renderer.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d973138df72fe3e56900203b7573b129fc55829c75472bb5654d7366d189eb73",
+      "afterDigest": "d973138df72fe3e56900203b7573b129fc55829c75472bb5654d7366d189eb73",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/paletteCssGeneration.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4be1501c424c08573e54eea38be0e98f503dc871e1a916f3fa6d106023c6cf80",
+      "afterDigest": "4be1501c424c08573e54eea38be0e98f503dc871e1a916f3fa6d106023c6cf80",
+      "assertions": [
+        44,
+        44
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/pie/pie.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2025dd5af6caac6d0c9fa14c80b6d34a0434cb3b711481f577e22d45f8c903eb",
+      "afterDigest": "2025dd5af6caac6d0c9fa14c80b6d34a0434cb3b711481f577e22d45f8c903eb",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/pie/pieRenderer.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "14b1e1e7beeab5dcfed5d8c4ab253f849e5c8b628a5c7cfb8de92c8008d37880",
+      "afterDigest": "14b1e1e7beeab5dcfed5d8c4ab253f849e5c8b628a5c7cfb8de92c8008d37880",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/quadrant-chart/parser/quadrant.jison.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4d5b87b92e1c6df871569af319e3622d5cc6d651b120f6d5decd047548894475",
+      "afterDigest": "4d5b87b92e1c6df871569af319e3622d5cc6d651b120f6d5decd047548894475",
+      "assertions": [
+        24,
+        24
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/quadrant-chart/quadrantDb.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4729efa9618ac795741eaf7523559eb7dde53961d5eedf0db7df3046cff2c3cb",
+      "afterDigest": "4729efa9618ac795741eaf7523559eb7dde53961d5eedf0db7df3046cff2c3cb",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/radar/radar.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e146ac09740b479e70bacb0da6db0a5b0a200892951b1f7699786c9e94565f75",
+      "afterDigest": "e146ac09740b479e70bacb0da6db0a5b0a200892951b1f7699786c9e94565f75",
+      "assertions": [
+        20,
+        20
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/abnfDetector.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2ad6f87737bb7242c42ae848fe36a8f3d22da5c610d703b02fae0ce2151e01ce",
+      "afterDigest": "2ad6f87737bb7242c42ae848fe36a8f3d22da5c610d703b02fae0ce2151e01ce",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/ebnfDetector.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4a978aa7121a963eda02c03c8464e3c2fd61be6194dd7fd8d2fc921f4f2400a9",
+      "afterDigest": "4a978aa7121a963eda02c03c8464e3c2fd61be6194dd7fd8d2fc921f4f2400a9",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/parser/abnfDiagram.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0ba4b32a9694ab190366a435ecfe0aaa2d11007b68788af7ba92c4a07b771011",
+      "afterDigest": "0ba4b32a9694ab190366a435ecfe0aaa2d11007b68788af7ba92c4a07b771011",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/parser/ebnfDiagram.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5379fa6e06a172cdb3692716e01534c2c2b3f189da1abfbedf487a78bba6a1af",
+      "afterDigest": "5379fa6e06a172cdb3692716e01534c2c2b3f189da1abfbedf487a78bba6a1af",
+      "assertions": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/parser/pegDiagram.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5574c772cdd7c2ecd915320b0350e0449c5a022fee6f5459fa29fcb8d435eb4e",
+      "afterDigest": "5574c772cdd7c2ecd915320b0350e0449c5a022fee6f5459fa29fcb8d435eb4e",
+      "assertions": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/parser/railroadDiagram.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "66d63a659e084ec2ed957cc78303f66a655f968dd177942472c7b8da6893965e",
+      "afterDigest": "66d63a659e084ec2ed957cc78303f66a655f968dd177942472c7b8da6893965e",
+      "assertions": [
+        26,
+        26
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/pegDetector.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f68bddf73dd5b02a11841bea18de24e20b1c336e5d0761289f967e92ed5b716f",
+      "afterDigest": "f68bddf73dd5b02a11841bea18de24e20b1c336e5d0761289f967e92ed5b716f",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/railroadDb.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "3c026fa6392873aeac669ebe8982b6a0afaa619a4d926bac1ee2efde5a172887",
+      "afterDigest": "3c026fa6392873aeac669ebe8982b6a0afaa619a4d926bac1ee2efde5a172887",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/railroadDetector.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ab05ac179c709ae9c5c6a0113deb4ecfe25f18503ced54205c75d86d624dde9d",
+      "afterDigest": "ab05ac179c709ae9c5c6a0113deb4ecfe25f18503ced54205c75d86d624dde9d",
+      "assertions": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/railroadRenderer.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "dfda7e91aabfeb23b7381699fb81c5b1e134ede243af0c631a726f6c4040ac68",
+      "afterDigest": "dfda7e91aabfeb23b7381699fb81c5b1e134ede243af0c631a726f6c4040ac68",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/railroad/styles.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "dce1bd19dc0fd0007e5d487c4bdac5bdbe0388116c685c59b027e809f734f080",
+      "afterDigest": "dce1bd19dc0fd0007e5d487c4bdac5bdbe0388116c685c59b027e809f734f080",
+      "assertions": [
+        18,
+        18
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/requirement/parser/requirementDiagram.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "43650695bca0b663497a664854ca89bcf1f5fdda06fff129a3482f7a2989be94",
+      "afterDigest": "43650695bca0b663497a664854ca89bcf1f5fdda06fff129a3482f7a2989be94",
+      "assertions": [
+        43,
+        43
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/requirement/requirementDb.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ff56597ae789d2f97af01c34a1aba6080fcc7bb89f794edc421be077337d7af0",
+      "afterDigest": "ff56597ae789d2f97af01c34a1aba6080fcc7bb89f794edc421be077337d7af0",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sankey/parser/sankey.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8e821b608cbcb019cbd9e20e95033c2a12dc09403dc64f35137447e1d87670cd",
+      "afterDigest": "8e821b608cbcb019cbd9e20e95033c2a12dc09403dc64f35137447e1d87670cd",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/actorBandModel.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "810a148486ee388b02f8a37065240ae5aaf7deb12b6227ea4d207669253a0eb2",
+      "afterDigest": "810a148486ee388b02f8a37065240ae5aaf7deb12b6227ea4d207669253a0eb2",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/actorSizing.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2004ce0e77b5ae7713608615ff4dc4d4611e14bb6df0f45b7c8b0fdeaeaa9456",
+      "afterDigest": "2004ce0e77b5ae7713608615ff4dc4d4611e14bb6df0f45b7c8b0fdeaeaa9456",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/keywordActors.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "eaee9d87b7063bcee92bbdc13314b1ea84b7347d15393f681efcc189eeeacf78",
+      "afterDigest": "eaee9d87b7063bcee92bbdc13314b1ea84b7347d15393f681efcc189eeeacf78",
+      "assertions": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/lifelineStart.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "641b4f3c408692c2d09a2e0101b867bb6bf601dac1db43636684868e75831b13",
+      "afterDigest": "641b4f3c408692c2d09a2e0101b867bb6bf601dac1db43636684868e75831b13",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/noteFontWeight.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "239e3b03a7fd8605c3fd3b649096263fc79e540fce6f6fe3858756d7f8070f05",
+      "afterDigest": "239e3b03a7fd8605c3fd3b649096263fc79e540fce6f6fe3858756d7f8070f05",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/palettePicking.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4ad1e5496f466305b80bfa099d9fe7848c0d74e4ee9a23b189c48b63a84c94b2",
+      "afterDigest": "4ad1e5496f466305b80bfa099d9fe7848c0d74e4ee9a23b189c48b63a84c94b2",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/rectSectionFill.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "93513e1b7ffe7700b745c7083582e08cf2a8fa6c4924f76b49831813a9719227",
+      "afterDigest": "93513e1b7ffe7700b745c7083582e08cf2a8fa6c4924f76b49831813a9719227",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/sequenceDiagram.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "16ec5373458a206defda7c52b5940895cbf511e61ebc8e8ed903de809a9e5955",
+      "afterDigest": "16ec5373458a206defda7c52b5940895cbf511e61ebc8e8ed903de809a9e5955",
+      "assertions": [
+        157,
+        157
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/sequenceRenderer.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e85fa8c4f8bfeda9573413c551e2b6dc42942c6ffc9752dfb13d112878d04db7",
+      "afterDigest": "e85fa8c4f8bfeda9573413c551e2b6dc42942c6ffc9752dfb13d112878d04db7",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/sequence/svgDraw.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4a7e6f146462b604e949d7d38f11c149f01a1e9fbe90545a6e88969c00da7403",
+      "afterDigest": "4a7e6f146462b604e949d7d38f11c149f01a1e9fbe90545a6e88969c00da7403",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/parser/state-parser.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9ba674e0699ae14fdd852de892704f09776f613dd377a1a1b8bc0efbc2cdef62",
+      "afterDigest": "9ba674e0699ae14fdd852de892704f09776f613dd377a1a1b8bc0efbc2cdef62",
+      "assertions": [
+        17,
+        17
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/parser/state-style.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e054dd4066ac3544a85e3971e08841f049df0d365ef7bda273f2c1b1a1fbfc11",
+      "afterDigest": "e054dd4066ac3544a85e3971e08841f049df0d365ef7bda273f2c1b1a1fbfc11",
+      "assertions": [
+        24,
+        24
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/stateDb.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4b5ce0638bd3c9f4a7a01decba12c81ef31d040aff8711730920a5a49da6a653",
+      "afterDigest": "4b5ce0638bd3c9f4a7a01decba12c81ef31d040aff8711730920a5a49da6a653",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/stateDiagram-colorIndex.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "dadaf65e839318c66fa9662cd0615bcb33e8065f161a634fcab30812cf6dfc6a",
+      "afterDigest": "dadaf65e839318c66fa9662cd0615bcb33e8065f161a634fcab30812cf6dfc6a",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/stateDiagram-v2.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "50b8aac37b97506a90a45d67958e97784604d51ae9239ab1a91c83a1f2fcfc7a",
+      "afterDigest": "50b8aac37b97506a90a45d67958e97784604d51ae9239ab1a91c83a1f2fcfc7a",
+      "assertions": [
+        31,
+        31
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/stateDiagram.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "56307f35aae44f59bb8ae54d5bfa1fbd0bdcf0307d47ab9fc148bbb7c532ff41",
+      "afterDigest": "56307f35aae44f59bb8ae54d5bfa1fbd0bdcf0307d47ab9fc148bbb7c532ff41",
+      "assertions": [
+        30,
+        30
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/stateNoteEdge.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fbe0496676f0930a0743369357334bd23768f46953dace03cd3c508998571e34",
+      "afterDigest": "fbe0496676f0930a0743369357334bd23768f46953dace03cd3c508998571e34",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/stateNoteNode.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "570f84f5b2d84ecbdd79a14d592f1e6115c2fe874b7c5bb4887648589408d5bc",
+      "afterDigest": "570f84f5b2d84ecbdd79a14d592f1e6115c2fe874b7c5bb4887648589408d5bc",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/stateRenderer-v3-unified.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "47bc87cb79707ae618d98e80b6bdec23f347c93709000679d79e6e9e61b903c6",
+      "afterDigest": "47bc87cb79707ae618d98e80b6bdec23f347c93709000679d79e6e9e61b903c6",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/state/stateRenderer.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ef335856dc05e7259798c4b74833cc3460a47663750cac13468abed7575c4211",
+      "afterDigest": "ef335856dc05e7259798c4b74833cc3460a47663750cac13468abed7575c4211",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/swimlanes/lanePalette.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "da161d1dbd6c3a4598cf2cb0ff4c508e1de4e241fe935f18805cffcbfebe7855",
+      "afterDigest": "da161d1dbd6c3a4598cf2cb0ff4c508e1de4e241fe935f18805cffcbfebe7855",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/swimlanes/swimlanesDiagram.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "21bd2973cd0ff4bad3b3015e0aa97823acf163ef3ee98caf240fe1b5b545b908",
+      "afterDigest": "21bd2973cd0ff4bad3b3015e0aa97823acf163ef3ee98caf240fe1b5b545b908",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/timeline/timeline.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "abf75f3d29411faa8103e16a6ca53d10372d90988e8cfc82a3538d7afe7bf1e4",
+      "afterDigest": "abf75f3d29411faa8103e16a6ca53d10372d90988e8cfc82a3538d7afe7bf1e4",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/treeView/boxDrawingPreprocessor.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ef1cb5afaf9be2225eec7333df56a01929b73c65ee1beec0a1fbd9a79b22d7bf",
+      "afterDigest": "ef1cb5afaf9be2225eec7333df56a01929b73c65ee1beec0a1fbd9a79b22d7bf",
+      "assertions": [
+        42,
+        42
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/treeView/db.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "cdfbbaf6bfcae5be39ef350b0a57e501ccbe8fe613196edca7d004555a97f5d3",
+      "afterDigest": "cdfbbaf6bfcae5be39ef350b0a57e501ccbe8fe613196edca7d004555a97f5d3",
+      "assertions": [
+        18,
+        18
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/treeView/icons.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "bbc964d458bebd27dba8d308e82e8603d281a27ffafeebb23743721f07abc00f",
+      "afterDigest": "bbc964d458bebd27dba8d308e82e8603d281a27ffafeebb23743721f07abc00f",
+      "assertions": [
+        23,
+        23
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/treeView/parser.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "a25a6d12d17506ffc90a2c443cc7577b030011578f275a0542d0fd1b8510aa9d",
+      "afterDigest": "a25a6d12d17506ffc90a2c443cc7577b030011578f275a0542d0fd1b8510aa9d",
+      "assertions": [
+        33,
+        33
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/treemap/utils.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "13ad714f8da48b2d565a99c2cd1a7cfea6fdf35261257a94fa54deee4e7e4f1f",
+      "afterDigest": "13ad714f8da48b2d565a99c2cd1a7cfea6fdf35261257a94fa54deee4e7e4f1f",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/parser/usecase.lexer.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c336546de876880d623f418400d8e5489237b28ee7ea3215f3517fa924b66128",
+      "afterDigest": "c336546de876880d623f418400d8e5489237b28ee7ea3215f3517fa924b66128",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/parser/usecase.parser.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "084060acaf539dc4dc6f689dae0a23b4becf65b113d5d72d8be754d2b9d4a087",
+      "afterDigest": "084060acaf539dc4dc6f689dae0a23b4becf65b113d5d72d8be754d2b9d4a087",
+      "assertions": [
+        76,
+        76
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/parser/usecaseJson.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "afbb25ff3616a182ab95d9db166d55d1ff1ba9e4fe7fbdcd83c6664f1aa65983",
+      "afterDigest": "afbb25ff3616a182ab95d9db166d55d1ff1ba9e4fe7fbdcd83c6664f1aa65983",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/usecase-colorIndex.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "503623da9946fe74f66cf272f9a2177b55e3afb177f9d91c229e2d4293bff558",
+      "afterDigest": "503623da9946fe74f66cf272f9a2177b55e3afb177f9d91c229e2d4293bff558",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/usecase.docs.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c697e9f70b7192c248873201d2492edb6d672a6ad99efa4fa664d3abf23a186f",
+      "afterDigest": "c697e9f70b7192c248873201d2492edb6d672a6ad99efa4fa664d3abf23a186f",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/usecase.parser.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2f4ad0809135e9cc0c3f214f3161d8f908fe5158b4e39de6583947c0eb7fcfc9",
+      "afterDigest": "2f4ad0809135e9cc0c3f214f3161d8f908fe5158b4e39de6583947c0eb7fcfc9",
+      "assertions": [
+        79,
+        79
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/usecase.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "a02090843f1faf1cfca31e5daaea18dc01bff914a2378a81c20dc50b64b45ad9",
+      "afterDigest": "a02090843f1faf1cfca31e5daaea18dc01bff914a2378a81c20dc50b64b45ad9",
+      "assertions": [
+        39,
+        39
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/usecaseDb.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "052cdb69a379d4c39f986c0c99fba393e0e206c253cefe58a114142729a147cf",
+      "afterDigest": "052cdb69a379d4c39f986c0c99fba393e0e206c253cefe58a114142729a147cf",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/usecaseRenderer.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f7446f4bb04a12b6beb83fe902be4dec362d85e16ed3f7b534d932d01eb055ab",
+      "afterDigest": "f7446f4bb04a12b6beb83fe902be4dec362d85e16ed3f7b534d932d01eb055ab",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/usecase/usecaseRoleColors.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "3db11f5e80eddd8a0dcfa03777a893d214abdd291a437b9e15fab3f1ddaa7a65",
+      "afterDigest": "3db11f5e80eddd8a0dcfa03777a893d214abdd291a437b9e15fab3f1ddaa7a65",
+      "assertions": [
+        15,
+        15
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/user-journey/journeyDb.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "50b45daa71d3f96eb1d9ba7b4176fa66c9df6c26e0cff182d9d8b6c807cdbfec",
+      "afterDigest": "50b45daa71d3f96eb1d9ba7b4176fa66c9df6c26e0cff182d9d8b6c807cdbfec",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/user-journey/parser/journey.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fd199b073fc076fb465eb8d831008e975eea053fa3495569de6d6432f0a73cf0",
+      "afterDigest": "fd199b073fc076fb465eb8d831008e975eea053fa3495569de6d6432f0a73cf0",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/venn/parser/venn.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "abb7d74997c70a0f521307e9ade8118c928a7417daf8d418989ab5f2a2639af6",
+      "afterDigest": "abb7d74997c70a0f521307e9ade8118c928a7417daf8d418989ab5f2a2639af6",
+      "assertions": [
+        17,
+        17
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/venn/vennPalette.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fb4733a0e6bdf13ce4fe68a6a66b99e5a5cde9d4696ca6fd0b7f9ddb24f8d8f5",
+      "afterDigest": "fb4733a0e6bdf13ce4fe68a6a66b99e5a5cde9d4696ca6fd0b7f9ddb24f8d8f5",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/venn/vennRenderer.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0d0c029a25902cd0e757d164129d1d5dad584ebd369733c9ac07ca0ce98bb6dd",
+      "afterDigest": "0d0c029a25902cd0e757d164129d1d5dad584ebd369733c9ac07ca0ce98bb6dd",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/wardley/wardleyBuilder.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b739b060b973b655f0b7836e8ae6f7062bf6d3882cf6cf53714f64b5de0f6c04",
+      "afterDigest": "b739b060b973b655f0b7836e8ae6f7062bf6d3882cf6cf53714f64b5de0f6c04",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/wardley/wardleyParser.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1b671914af026ec1c25cbe2165e0e87bd7b2c259a4cc3c1b645c1ec3bbb8bc77",
+      "afterDigest": "1b671914af026ec1c25cbe2165e0e87bd7b2c259a4cc3c1b645c1ec3bbb8bc77",
+      "assertions": [
+        20,
+        20
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/xychart/chartBuilder/components/chartTitle.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8375e67852c3b8a60d4a233be3d3ea309aa1f855f641845e9db31ba0f52287f8",
+      "afterDigest": "8375e67852c3b8a60d4a233be3d3ea309aa1f855f641845e9db31ba0f52287f8",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/xychart/chartBuilder/components/legend.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d82da67e48edefe18804fc4cd7b4718f7f980e0762d124a126884ea67075cf81",
+      "afterDigest": "d82da67e48edefe18804fc4cd7b4718f7f980e0762d124a126884ea67075cf81",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/xychart/chartBuilder/textDimensionCalculator.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1e7832f95e0c12fef9012cd62d063a69c0797b04754be737684554e02571269b",
+      "afterDigest": "1e7832f95e0c12fef9012cd62d063a69c0797b04754be737684554e02571269b",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/xychart/parser/xychart.jison.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8e847f7b73ad1375c6c5203905785234d3a30a6355ac05c1dd4c1c39914304d1",
+      "afterDigest": "8e847f7b73ad1375c6c5203905785234d3a30a6355ac05c1dd4c1c39914304d1",
+      "assertions": [
+        58,
+        58
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/diagrams/xychart/xychartDb.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c17f95e51fcd5034bc14baca12787f464d1b247e8c3e23cddb654b81313e92a4",
+      "afterDigest": "c17f95e51fcd5034bc14baca12787f464d1b247e8c3e23cddb654b81313e92a4",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/betaDiagrams.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "34d994327479563352cd70cd7bce309ad01bd9af2c19a9491ed5d7342392b948",
+      "afterDigest": "34d994327479563352cd70cd7bce309ad01bd9af2c19a9491ed5d7342392b948",
+      "assertions": [
+        68,
+        68
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/headerDomainRules.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e409ab6b2a6b58749950827fffe57359f494c62ca096fc93cfd754efd789675b",
+      "afterDigest": "e409ab6b2a6b58749950827fffe57359f494c62ca096fc93cfd754efd789675b",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/homepageHeroCopy.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1a9b727f8e67b216aafef5ae1cbc3626dae6024e1e7170addff37eeae43b68b2",
+      "afterDigest": "1a9b727f8e67b216aafef5ae1cbc3626dae6024e1e7170addff37eeae43b68b2",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/landingPopUp.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1de69703cc229e4419888f827e1b92327ae66c050393b1c3f75c8516e58371c3",
+      "afterDigest": "1de69703cc229e4419888f827e1b92327ae66c050393b1c3f75c8516e58371c3",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/noindexPages.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4046a4e13debee6ad78d24b1bbcd6e64125b686d6c520c768715e7f4b553e05b",
+      "afterDigest": "4046a4e13debee6ad78d24b1bbcd6e64125b686d6c520c768715e7f4b553e05b",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/ossHeroClass.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "49fdf402f5b37d66a6828e30796dbbd4a06f3605145db83c6ed77959603a2164",
+      "afterDigest": "49fdf402f5b37d66a6828e30796dbbd4a06f3605145db83c6ed77959603a2164",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/pageMetadata.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "31d337188dce079808d3e1d7b8f305631f01645dcb1b43f25a5c98a50dcb3609",
+      "afterDigest": "31d337188dce079808d3e1d7b8f305631f01645dcb1b43f25a5c98a50dcb3609",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/plausibleSettings.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fe50100e174f756c563571fcbcbcf2a90ed3bed830f4374df19330c5e0304070",
+      "afterDigest": "fe50100e174f756c563571fcbcbcf2a90ed3bed830f4374df19330c5e0304070",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/siteUrl.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8088ea4d2de81b59f33ae464e384468fc48dade8a3b51946ca39a4352a18035a",
+      "afterDigest": "8088ea4d2de81b59f33ae464e384468fc48dade8a3b51946ca39a4352a18035a",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/theme/colorScheme.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1d956a60ff426a2e04b55ab2eda6d633dfb2e504d60a12d2210c57fe57c73c34",
+      "afterDigest": "1d956a60ff426a2e04b55ab2eda6d633dfb2e504d60a12d2210c57fe57c73c34",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/theme/exampleConfig.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c8da8fb464d420ebbb2a5100f295ea2a10134450f33da089e71d843641300e29",
+      "afterDigest": "c8da8fb464d420ebbb2a5100f295ea2a10134450f33da089e71d843641300e29",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/theme/redirect.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fcd87b1d817fb36ff84a985af244a96166fa2ea0d21cdf9bc7ff96d862221ab5",
+      "afterDigest": "fcd87b1d817fb36ff84a985af244a96166fa2ea0d21cdf9bc7ff96d862221ab5",
+      "assertions": [
+        32,
+        32
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/docs/.vitepress/theme/siteBase.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "be1fcd45e95fed362c7a465cb00bf69ee9e84aa7a847a5202bbdcc3d0499ecf3",
+      "afterDigest": "be1fcd45e95fed362c7a465cb00bf69ee9e84aa7a847a5202bbdcc3d0499ecf3",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/mermaid.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "eec1104b8078cb538a1d624d4441c9ac3b9f17e79cdcfc4d9c51fae71eb6a108",
+      "afterDigest": "eec1104b8078cb538a1d624d4441c9ac3b9f17e79cdcfc4d9c51fae71eb6a108",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/mermaidAPI.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d2dd5985964c0f8725930ca45cc16bb37f93f05cb8bee80df3c0a20c13825ffd",
+      "afterDigest": "d2dd5985964c0f8725930ca45cc16bb37f93f05cb8bee80df3c0a20c13825ffd",
+      "assertions": [
+        100,
+        100
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/profiler.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c17e5333f4a100c9c55c3a5699ae98dfdb59f5d89722a9f6ad4f4e831c7d0044",
+      "afterDigest": "c17e5333f4a100c9c55c3a5699ae98dfdb59f5d89722a9f6ad4f4e831c7d0044",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/createGraph.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "82efd63e6ef95cf8ffdac1c7e8720ce3b1c74ed9f30d74401f9f736eb61d0008",
+      "afterDigest": "82efd63e6ef95cf8ffdac1c7e8720ce3b1c74ed9f30d74401f9f736eb61d0008",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/createText.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "602a2cdacfcec6d8f63cc99c3e81552dcd4df2985695e1a03a5a98f0f536699a",
+      "afterDigest": "602a2cdacfcec6d8f63cc99c3e81552dcd4df2985695e1a03a5a98f0f536699a",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/handle-markdown-text.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "93336c8b70e44b7b1f16ff9c7ebd9de77bac75b85c66ebc007fdb73644255c94",
+      "afterDigest": "93336c8b70e44b7b1f16ff9c7ebd9de77bac75b85c66ebc007fdb73644255c94",
+      "assertions": [
+        20,
+        20
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/common/index.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "be603b5e06b50f8904521d341432b11ef0280798243f857c12615f3205e75387",
+      "afterDigest": "be603b5e06b50f8904521d341432b11ef0280798243f857c12615f3205e75387",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/cose-bilkent/cytoscape-setup.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c4f32c1f50faddfb4990ddc46846e49b30de0de3333b678744aa35b17d5bd7bf",
+      "afterDigest": "c4f32c1f50faddfb4990ddc46846e49b30de0de3333b678744aa35b17d5bd7bf",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/cose-bilkent/layout.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "09aa50299eb59e841d10ca96bb7b04ef055f2648ade3b235fbd15fb2277de36f",
+      "afterDigest": "09aa50299eb59e841d10ca96bb7b04ef055f2648ade3b235fbd15fb2277de36f",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/dagre/index.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fb57c9027c303f8949f4485d09f5b77e1e2d79c4dc07511a76b887d08e0dcc5b",
+      "afterDigest": "fb57c9027c303f8949f4485d09f5b77e1e2d79c4dc07511a76b887d08e0dcc5b",
+      "assertions": [
+        19,
+        19
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/dagre/mermaid-graphlib.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "090c2aeb9d1fb915bca42d1241fa717c565863b87af569de2890247b27db8109",
+      "afterDigest": "090c2aeb9d1fb915bca42d1241fa717c565863b87af569de2890247b27db8109",
+      "assertions": [
+        15,
+        15
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/ddlt/aggregateValidate.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c37cd553879b1c2bae8d219902b764ded247d786ebf83e7794b9ee908e4bf3a2",
+      "afterDigest": "c37cd553879b1c2bae8d219902b764ded247d786ebf83e7794b9ee908e4bf3a2",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/ddlt/fixtureFreshness.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "30ae161d170e623dd6f196ccd744f4d2309f9b1f13718351c0c50705cedddcb2",
+      "afterDigest": "30ae161d170e623dd6f196ccd744f4d2309f9b1f13718351c0c50705cedddcb2",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/ddlt/fixtureMetadata.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9543c6f7a889e2e678e2daf72704b89880a96d9fcfd05067b8569a2bf491f120",
+      "afterDigest": "9543c6f7a889e2e678e2daf72704b89880a96d9fcfd05067b8569a2bf491f120",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/ddlt/fixtureSizes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "608cec4a8d405d79f059eee3164c0c59d7cebbc1ac0c3e3d114084a176b43e32",
+      "afterDigest": "608cec4a8d405d79f059eee3164c0c59d7cebbc1ac0c3e3d114084a176b43e32",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/ddlt/layout-fixtures.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1c1da7296ff06b2c574d831dc1ab0d4fd2a2b362fd6f9f92841de89ba5ca8ebc",
+      "afterDigest": "1c1da7296ff06b2c574d831dc1ab0d4fd2a2b362fd6f9f92841de89ba5ca8ebc",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/arrowTypes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5e3f56bce35c28bb07697a51bd2e66f3eb5f1b0ae59d23e9ee42d391fdedf294",
+      "afterDigest": "5e3f56bce35c28bb07697a51bd2e66f3eb5f1b0ae59d23e9ee42d391fdedf294",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/defaultPreset.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c808433934357dff99cde112d718a5ca3aff17e85bda135197733ef70508d5a4",
+      "afterDigest": "c808433934357dff99cde112d718a5ca3aff17e85bda135197733ef70508d5a4",
+      "assertions": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/elkOptionCatalogue.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d36da2ea19409bfb283fd77e867860f3d0ec6a0ae2181f573371c1bd5bb102ea",
+      "afterDigest": "d36da2ea19409bfb283fd77e867860f3d0ec6a0ae2181f573371c1bd5bb102ea",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/geometry.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f74f97170cb4864b94cc1aad0acf37e961dc2b66cfbdfe6ac3717f78768c12d0",
+      "afterDigest": "f74f97170cb4864b94cc1aad0acf37e961dc2b66cfbdfe6ac3717f78768c12d0",
+      "assertions": [
+        19,
+        19
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/hostConfigSync.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "33f02225a17e2d64f4b7c4e05addba0fc2847b14e7d9f379eab6360d352a6601",
+      "afterDigest": "33f02225a17e2d64f4b7c4e05addba0fc2847b14e7d9f379eab6360d352a6601",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/nestedEdgeOrder.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f76673ed3075b4d5d3d6a224ff76ee410ecb22d6ecebae5d99ae9d646208b5dd",
+      "afterDigest": "f76673ed3075b4d5d3d6a224ff76ee410ecb22d6ecebae5d99ae9d646208b5dd",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/render.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "cef6b0b78bd2e7400a4cde48be68460ea7a3d3e842bed4819124677cc3285fee",
+      "afterDigest": "cef6b0b78bd2e7400a4cde48be68460ea7a3d3e842bed4819124677cc3285fee",
+      "assertions": [
+        103,
+        103
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/subgraphFeedbackEdges.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "aab4e2a0b6804f1fe441440d382ee411845436be8c933d7885e1b4311bf11656",
+      "afterDigest": "aab4e2a0b6804f1fe441440d382ee411845436be8c933d7885e1b4311bf11656",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/terminalLabels.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "741950d741ef8618797eca0c2fcf5c2cea3d5e84eb9ca2d1fdbb325620c0469a",
+      "afterDigest": "741950d741ef8618797eca0c2fcf5c2cea3d5e84eb9ca2d1fdbb325620c0469a",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/groups.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "68a5272a6cc7922fdd150570d0f526e10413ce2e7c7d7cfc75c48df03a8d5f9a",
+      "afterDigest": "68a5272a6cc7922fdd150570d0f526e10413ce2e7c7d7cfc75c48df03a8d5f9a",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/layoutCore.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2600ee268ffc8366e6e11fb838570e783ae1558baf060e628984bf377688d669",
+      "afterDigest": "2600ee268ffc8366e6e11fb838570e783ae1558baf060e628984bf377688d669",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/performance.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9b1d2835e1637e0792bf58f6611c6ed7097b3c6f8c27cf6f0024e523d45df309",
+      "afterDigest": "9b1d2835e1637e0792bf58f6611c6ed7097b3c6f8c27cf6f0024e523d45df309",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/placement.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "25ba35f52975e14b696970525d68f35d85456874be2129f5a10b3d06811569ce",
+      "afterDigest": "25ba35f52975e14b696970525d68f35d85456874be2129f5a10b3d06811569ce",
+      "assertions": [
+        18,
+        18
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/router.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "29761215a43b3c9ee0969d3ced7574a9f8df802c68bff8340ee2d10f6bc2597c",
+      "afterDigest": "29761215a43b3c9ee0969d3ced7574a9f8df802c68bff8340ee2d10f6bc2597c",
+      "assertions": [
+        48,
+        48
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/routerCompatibility.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ee1700da783435fe63db02b525a761c22089e6ef1143db8b96ff1d919b32fecf",
+      "afterDigest": "ee1700da783435fe63db02b525a761c22089e6ef1143db8b96ff1d919b32fecf",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/routerConstraint.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "26c15e5b539f17d7704ca416c96599e9a6ae314aa6e52639347fe0ba7e720cf9",
+      "afterDigest": "26c15e5b539f17d7704ca416c96599e9a6ae314aa6e52639347fe0ba7e720cf9",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/routerInstrumentation.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "514ae93d1d582cea7589aa7549ba2c709125612d57346c8871e5d710aa745a4b",
+      "afterDigest": "514ae93d1d582cea7589aa7549ba2c709125612d57346c8871e5d710aa745a4b",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/routerPlanning.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ffac7b06abbe181ac1647895b978f7ba7aab3543482b736506964319c64165a3",
+      "afterDigest": "ffac7b06abbe181ac1647895b978f7ba7aab3543482b736506964319c64165a3",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/routerSearch.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "74113d4aa746daedc2fbf0789b12010d218bc194385cfdfa8d2e420098ac23ed",
+      "afterDigest": "74113d4aa746daedc2fbf0789b12010d218bc194385cfdfa8d2e420098ac23ed",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/grid/routerTopology.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "3e1c7ad0116fd0d0be69f43e80f1b5b7c2bfa7bdabde30412d24e8038145beb8",
+      "afterDigest": "3e1c7ad0116fd0d0be69f43e80f1b5b7c2bfa7bdabde30412d24e8038145beb8",
+      "assertions": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/layout-utils/helpers.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4857bd4d99f3104f1a5aa12e787d180d5b69c059ce71bf0366b9a335a4e2a267",
+      "afterDigest": "4857bd4d99f3104f1a5aa12e787d180d5b69c059ce71bf0366b9a335a4e2a267",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/layout-utils/scoreLayout.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "180920f729fd32bed9fcd6b5a6efe7252d3e1db265a1ba6d369b5bc215147c7c",
+      "afterDigest": "180920f729fd32bed9fcd6b5a6efe7252d3e1db265a1ba6d369b5bc215147c7c",
+      "assertions": [
+        17,
+        17
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/layout-utils/validateLayout.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d0357791e30246e4ba72e1f90ac597f3bb7ac75f6e512ebaa4d2a7fea53b9077",
+      "afterDigest": "d0357791e30246e4ba72e1f90ac597f3bb7ac75f6e512ebaa4d2a7fea53b9077",
+      "assertions": [
+        43,
+        43
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/10-node-placement.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e8ebe728184e0c9b61717ec6b5f702729884aef8acca01435265766641fddb45",
+      "afterDigest": "e8ebe728184e0c9b61717ec6b5f702729884aef8acca01435265766641fddb45",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/14-messy-layout.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b5b19a9f7b43fbed9aefc24f3380b88cf43c3e745352998c9165fdaf95c886a8",
+      "afterDigest": "b5b19a9f7b43fbed9aefc24f3380b88cf43c3e745352998c9165fdaf95c886a8",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/15-border-hugging-compare.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ab863cb39d543b033e39a95e196bd5359f25aa693918a30259a2009102d7bc46",
+      "afterDigest": "ab863cb39d543b033e39a95e196bd5359f25aa693918a30259a2009102d7bc46",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/15-border-hugging-lr.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "86deb0ac8b9f8ca2330774aa49f597e85b13e638cde3a5ea1449ef5eff90f73a",
+      "afterDigest": "86deb0ac8b9f8ca2330774aa49f597e85b13e638cde3a5ea1449ef5eff90f73a",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/16-intake-cycle-lr.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2192672c0fda32c1069b00b8015d5fa70a97e5c54589ef8e091d2a5ca33db64a",
+      "afterDigest": "2192672c0fda32c1069b00b8015d5fa70a97e5c54589ef8e091d2a5ca33db64a",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/4-car-fun-sales-tb.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "29beab0aa9122e8e0fed6a675fa9c401964b6d398b5111e7cd26e11041f7fe47",
+      "afterDigest": "29beab0aa9122e8e0fed6a675fa9c401964b6d398b5111e7cd26e11041f7fe47",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/5-car-fun-sales-wide-tb.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "7245fe020f8d967e3fc74ecb636a660ca06726e7d06f35ab20e084a32ede4a4a",
+      "afterDigest": "7245fe020f8d967e3fc74ecb636a660ca06726e7d06f35ab20e084a32ede4a4a",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/6-legal-constr-sales.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2b4a0677424c8bd3c2d34d90912a56ff4d6aaab0c6c8325fa4fe33db1c9ed56a",
+      "afterDigest": "2b4a0677424c8bd3c2d34d90912a56ff4d6aaab0c6c8325fa4fe33db1c9ed56a",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/7-car-sales-constr.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "dd480c1bbc26dc2b4393e4a43e987e37be04787753e26f9fb7543badce652a3a",
+      "afterDigest": "dd480c1bbc26dc2b4393e4a43e987e37be04787753e26f9fb7543badce652a3a",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/8-query-process-2.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "27c6c02ba5a4419f20c0c660152a5941fa7b65213aae0fdeb496768a5a4618fe",
+      "afterDigest": "27c6c02ba5a4419f20c0c660152a5941fa7b65213aae0fdeb496768a5a4618fe",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/anchoredNodes.laneModel.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "7838e4bb3b5a5d80757ff31b024d79a5a43024395e698f562d57184862ef0dcd",
+      "afterDigest": "7838e4bb3b5a5d80757ff31b024d79a5a43024395e698f562d57184862ef0dcd",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/anchoredNodes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b016d195c4329fa3dfcad83d84c84cf4fea91f2014b0348d9168812fb17cc960",
+      "afterDigest": "b016d195c4329fa3dfcad83d84c84cf4fea91f2014b0348d9168812fb17cc960",
+      "assertions": [
+        266,
+        266
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/direction.endpointClip.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5a49590962ce94fd20a6c9b98873d9fd08e6d03bf3b11c8dc8f3b909e4ed376b",
+      "afterDigest": "5a49590962ce94fd20a6c9b98873d9fd08e6d03bf3b11c8dc8f3b909e4ed376b",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/direction.geometry.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "147523c5aa7b98b75f129f815f185e5b9a7874254c94eb4284f2d1a380215b77",
+      "afterDigest": "147523c5aa7b98b75f129f815f185e5b9a7874254c94eb4284f2d1a380215b77",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/direction.lr.transform.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4ffba0c093816af4931fb6f9842916f3a4530520272984c60fa2c5f110d883bb",
+      "afterDigest": "4ffba0c093816af4931fb6f9842916f3a4530520272984c60fa2c5f110d883bb",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/direction.materializedGeometry.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "6da23cc6b90179b3646178a9fdad845f9834a8f59aad0fd0f9751006303d11a1",
+      "afterDigest": "6da23cc6b90179b3646178a9fdad845f9834a8f59aad0fd0f9751006303d11a1",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/direction.portSwap.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "3d23efa9ce2a4c778bfc10e1c7c74573e8ee359db374608c564129749dae2444",
+      "afterDigest": "3d23efa9ce2a4c778bfc10e1c7c74573e8ee359db374608c564129749dae2444",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/direction.sharedTrackNudging.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2e1078c32319a4ed49c0016c6cb6f800b81ad79958a4f81093373770f4c1af2d",
+      "afterDigest": "2e1078c32319a4ed49c0016c6cb6f800b81ad79958a4f81093373770f4c1af2d",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/direction.terminalStub.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "90fad288e7a6f4b9279a28e55ed69cbffd5b7f3234c81c14991858c071617757",
+      "afterDigest": "90fad288e7a6f4b9279a28e55ed69cbffd5b7f3234c81c14991858c071617757",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/edgeLabelNodes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "55daacb6b28e1eb5761417ca1f92bc6b656f941edb9fcbf5c0424d57cb1a310e",
+      "afterDigest": "55daacb6b28e1eb5761417ca1f92bc6b656f941edb9fcbf5c0424d57cb1a310e",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/edgeLabelRanks.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "652b719cb6449868774976017ad1dcff32944c8350da085ef6d58cb6a7ecab54",
+      "afterDigest": "652b719cb6449868774976017ad1dcff32944c8350da085ef6d58cb6a7ecab54",
+      "assertions": [
+        17,
+        17
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/helpers.laneHeights.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8e14aacb0646b86f70b12cf2610732eb86b4ad528df1af6b015abbf0a3e7959e",
+      "afterDigest": "8e14aacb0646b86f70b12cf2610732eb86b4ad528df1af6b015abbf0a3e7959e",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/helpers.prepareLayout.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "7f81e18c0b1288c5d78e91a1bf32451554bb60d701477ec76ef68aa74b80dd3f",
+      "afterDigest": "7f81e18c0b1288c5d78e91a1bf32451554bb60d701477ec76ef68aa74b80dd3f",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/laneOrdering.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "3bff09ee56b02b809743cb76e2a7fc9aa85481e25261e99bfd9927cd30200287",
+      "afterDigest": "3bff09ee56b02b809743cb76e2a7fc9aa85481e25261e99bfd9927cd30200287",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/laneTitleBands.pooled.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b20ea556859d3cde6fbfb65ee8d0cfee333053e8fa2307182998d136b14382e8",
+      "afterDigest": "b20ea556859d3cde6fbfb65ee8d0cfee333053e8fa2307182998d136b14382e8",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/laneTitleBands.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "eec144b8421a96e4c91f9bce22f33051a25a7376facd7b5415ccfd361920d535",
+      "afterDigest": "eec144b8421a96e4c91f9bce22f33051a25a7376facd7b5415ccfd361920d535",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/lanes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2f8726c815efcfa1f36883f17d1cdd31bd53f07fe2a64898af5d35e8594110af",
+      "afterDigest": "2f8726c815efcfa1f36883f17d1cdd31bd53f07fe2a64898af5d35e8594110af",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/lrTransform.anchorFootprint.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "cdc3017737fa04e94fba0dfd83c031e6b6867391c247fac4531b3d2369092ac1",
+      "afterDigest": "cdc3017737fa04e94fba0dfd83c031e6b6867391c247fac4531b3d2369092ac1",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/lrTransform.emptyLane.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "6da441147295ba1a085a13f440a5b4c91301b9f5e89ab4043cd6f11d3c048000",
+      "afterDigest": "6da441147295ba1a085a13f440a5b4c91301b9f5e89ab4043cd6f11d3c048000",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupInLane.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "6a7384bc7f897b744cb3df086ce86a82b282ff133618e59ad07eb13cede79453",
+      "afterDigest": "6a7384bc7f897b744cb3df086ce86a82b282ff133618e59ad07eb13cede79453",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupSizing.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "241a6750fc2dcbd0af1bf8f043f8b63deb89e14961a2d2895af46a948fe38684",
+      "afterDigest": "241a6750fc2dcbd0af1bf8f043f8b63deb89e14961a2d2895af46a948fe38684",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase0.helpers.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "cb7e0a7f270b101fd35e69ead8417809b65c4a493832cb43d6219d1aa79446a7",
+      "afterDigest": "cb7e0a7f270b101fd35e69ead8417809b65c4a493832cb43d6219d1aa79446a7",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase1.cycles.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "656ad07c4bcaa2006fc3732da2ecfb1f85899628b38ade251ce4addd2ea6dd62",
+      "afterDigest": "656ad07c4bcaa2006fc3732da2ecfb1f85899628b38ade251ce4addd2ea6dd62",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase2.compact.lanes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0890d42bcd8d5daed26fadd960ebdfe2b86876fb04151e1fe4837fec017b1f3c",
+      "afterDigest": "0890d42bcd8d5daed26fadd960ebdfe2b86876fb04151e1fe4837fec017b1f3c",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase2.compact.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "6ffb15f0b72832648d882391443068f3569f1cb437b21cfce2f690ce5ee79b82",
+      "afterDigest": "6ffb15f0b72832648d882391443068f3569f1cb437b21cfce2f690ce5ee79b82",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase2.layering.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b0bc83bce49e1f38d25b99b00f830fceac8dab0f9d0ed47e14333cd977eec48e",
+      "afterDigest": "b0bc83bce49e1f38d25b99b00f830fceac8dab0f9d0ed47e14333cd977eec48e",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase3.ordering.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c3bc3fd2c7ce96cdb75f289711ae1046c02a77749c9b7e92405b6b11d7f9e643",
+      "afterDigest": "c3bc3fd2c7ce96cdb75f289711ae1046c02a77749c9b7e92405b6b11d7f9e643",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase4.coordinates.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "95eeba069320ce58e1eaef0a9d89492468d285c45d47a9015b33b87e16ee6b67",
+      "afterDigest": "95eeba069320ce58e1eaef0a9d89492468d285c45d47a9015b33b87e16ee6b67",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase4.lanes.columns.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8f6f60c3d7692f07924102968a2a28824dd2ccb306f9a96a8132da85934d4b1d",
+      "afterDigest": "8f6f60c3d7692f07924102968a2a28824dd2ccb306f9a96a8132da85934d4b1d",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase4.lanes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d3bf66c8b9bfda8fe0c5382edc0458862346f0f883573dc135411e72f1ccc490",
+      "afterDigest": "d3bf66c8b9bfda8fe0c5382edc0458862346f0f883573dc135411e72f1ccc490",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/phase5.pipeline.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "640ce9186bfeb6de12dd949692a68aa2c2d8f4f4991fa5cf972e0f3fc3085cbc",
+      "afterDigest": "640ce9186bfeb6de12dd949692a68aa2c2d8f4f4991fa5cf972e0f3fc3085cbc",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/pipeline.hoe.lr.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "66dcb9e71bfc761e78fbbffad362af19f89b697dd4930a4662c1869d7d50936b",
+      "afterDigest": "66dcb9e71bfc761e78fbbffad362af19f89b697dd4930a4662c1869d7d50936b",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/pipeline.knsv3.lr.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8ed82c7c3bcbdffce22fa0082db40418a4672b2fb60cb79efc6d13447a9c3f87",
+      "afterDigest": "8ed82c7c3bcbdffce22fa0082db40418a4672b2fb60cb79efc6d13447a9c3f87",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/pipeline.lr.e2e.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "99ff7e313043fdd86c8a0e4c5034ff521234570ec8b4b6f9f5d9c7a310c0d929",
+      "afterDigest": "99ff7e313043fdd86c8a0e4c5034ff521234570ec8b4b6f9f5d9c7a310c0d929",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/portSeparation.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "782c43e7d87bc91889e1eaf1ac5d0e3873776e5dc098951d628cd17e66c5b67b",
+      "afterDigest": "782c43e7d87bc91889e1eaf1ac5d0e3873776e5dc098951d628cd17e66c5b67b",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/postProcessing.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c5ea43fad105dba41e2e1505fe7c464823f4dc229a976c943d6cc83cceec7b03",
+      "afterDigest": "c5ea43fad105dba41e2e1505fe7c464823f4dc229a976c943d6cc83cceec7b03",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/routeTouches.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "75507cf28af8032e029257195cdc9901e9d22ba83a02308aa7eee731d8286104",
+      "afterDigest": "75507cf28af8032e029257195cdc9901e9d22ba83a02308aa7eee731d8286104",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/salesProcessRoutes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "06fa0b85ecd257aec1b38fe7ce5d18fb7dab9b031b7dd33698544b8ace956774",
+      "afterDigest": "06fa0b85ecd257aec1b38fe7ce5d18fb7dab9b031b7dd33698544b8ace956774",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/sameRankDetour.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "277822f4eba4df83a25ee7f385d623808235a0f14bc18025672b5244d42a94d4",
+      "afterDigest": "277822f4eba4df83a25ee7f385d623808235a0f14bc18025672b5244d42a94d4",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/siblingFaces.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "5dde1b95804369a6592d9ac2739baeb823abc0745d76ab0c74a8a28f345613d7",
+      "afterDigest": "5dde1b95804369a6592d9ac2739baeb823abc0745d76ab0c74a8a28f345613d7",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/sourceOrder.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fb5bfe09282973a0e9317fd0df96067d1d01c570a0fd7c248f059bde4f2b33fd",
+      "afterDigest": "fb5bfe09282973a0e9317fd0df96067d1d01c570a0fd7c248f059bde4f2b33fd",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/terminalGeometry.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0e146f005d603e563c946c0218229112a699595975d8344c1e1d6fe9498881bc",
+      "afterDigest": "0e146f005d603e563c946c0218229112a699595975d8344c1e1d6fe9498881bc",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/direction/geometry.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "a1207a9de4a5f7cd23cf037d43be9d5ebf27d6bfff8d4432f92c7c37185527d1",
+      "afterDigest": "a1207a9de4a5f7cd23cf037d43be9d5ebf27d6bfff8d4432f92c7c37185527d1",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/mermaid-work.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "6750f6cda18cf7a695a93ea2ab2725565464d3bf18d3cea54fef7ae5de075e90",
+      "afterDigest": "6750f6cda18cf7a695a93ea2ab2725565464d3bf18d3cea54fef7ae5de075e90",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/orthogonalRouter/__tests__/raykov.crossing.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0be08c0f1f40510284c47c65e1674a47c5e3ace306ed020d97d1a03612738e10",
+      "afterDigest": "0be08c0f1f40510284c47c65e1674a47c5e3ace306ed020d97d1a03612738e10",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/orthogonalRouter/__tests__/raykov.detour.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d3b7ed3dca7a510a2912e710365a744c28641e44596d86d7402b005c5d4feeb8",
+      "afterDigest": "d3b7ed3dca7a510a2912e710365a744c28641e44596d86d7402b005c5d4feeb8",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/orthogonalRouter/__tests__/raykov.issues.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "868a330bdcc70ee446ddc3d4ad02d933d8fc5c8265ad45229e31bee66a5d16bd",
+      "afterDigest": "868a330bdcc70ee446ddc3d4ad02d933d8fc5c8265ad45229e31bee66a5d16bd",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/orthogonalRouter/__tests__/raykov.repro_crossing.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "18e512250ecdada5a457e382d8c9d2930b2ce27e8cebd80e045c4e0d5ebe9bab",
+      "afterDigest": "18e512250ecdada5a457e382d8c9d2930b2ce27e8cebd80e045c4e0d5ebe9bab",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/orthogonalRouter/__tests__/raykov.router.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2c832efa872f6ba6b57707e1012d614d0c22066b1b68677c016fff33baf1294c",
+      "afterDigest": "2c832efa872f6ba6b57707e1012d614d0c22066b1b68677c016fff33baf1294c",
+      "assertions": [
+        20,
+        20
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/orthogonalRouter/__tests__/raykov.wide_node.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2d3c3d5389745062402f0198e1cfbe168872f8bd44ab481a489ab91d5412f773",
+      "afterDigest": "2d3c3d5389745062402f0198e1cfbe168872f8bd44ab481a489ab91d5412f773",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/pebr-3-process-too-wide-in-lane.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ced9165ff0ca95b3560e68edaa8d00aef738ed5e0931a8e6031d3e4976db777c",
+      "afterDigest": "ced9165ff0ca95b3560e68edaa8d00aef738ed5e0931a8e6031d3e4976db777c",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/phase2.layering.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "69cebab349cb5a1add60434b03dca283aea85d958462212e2a6a89145682ee24",
+      "afterDigest": "69cebab349cb5a1add60434b03dca283aea85d958462212e2a6a89145682ee24",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/query-process.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "03034cf77fadd7aec01b1e87463f480f90ace4abe6a515636d26f371d88ca875",
+      "afterDigest": "03034cf77fadd7aec01b1e87463f480f90ace4abe6a515636d26f371d88ca875",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/simple-2.ddlt.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c7044559150a0245a04c6efdc47a774e3d669a5f4d518b0e5265ab809b4a4af0",
+      "afterDigest": "c7044559150a0245a04c6efdc47a774e3d669a5f4d518b0e5265ab809b4a4af0",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/layoutFallback.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "dab179d30bd43a00fc53edd1d157fbdf2f76404aea9bf01b9974df830c77520f",
+      "afterDigest": "dab179d30bd43a00fc53edd1d157fbdf2f76404aea9bf01b9974df830c77520f",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/multi-diagram-id-uniqueness.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "92c0d1acbff93a2516e41f42f1d3290b1b6a9f7bf17472c80159187e07faaa55",
+      "afterDigest": "92c0d1acbff93a2516e41f42f1d3290b1b6a9f7bf17472c80159187e07faaa55",
+      "assertions": [
+        38,
+        38
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/render.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "2ecbb63d920c35ba0ab75db73132fedcb2a77c1c283e3c6060aa16b48f720429",
+      "afterDigest": "2ecbb63d920c35ba0ab75db73132fedcb2a77c1c283e3c6060aa16b48f720429",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/clusters.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e6a32afedd49a6ea345aeb55a5f9ff89cf8c37f832336dc1c4461d8271034f0c",
+      "afterDigest": "e6a32afedd49a6ea345aeb55a5f9ff89cf8c37f832336dc1c4461d8271034f0c",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/edgeMarker.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "425d1b48e84f5f05805e35c6aded5f26a9cfd3e4dfc8dd40d5a0820eeeb6c3a8",
+      "afterDigest": "425d1b48e84f5f05805e35c6aded5f26a9cfd3e4dfc8dd40d5a0820eeeb6c3a8",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/edgeStepAnimation.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c63ed0e5300b00e66c189baba51ed76392a12baf673973570ff67d21b9fa7bce",
+      "afterDigest": "c63ed0e5300b00e66c189baba51ed76392a12baf673973570ff67d21b9fa7bce",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/edges.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "cc3a9929531b98265d464a58be2ee90868980201c195d3352774a251e17ba774",
+      "afterDigest": "cc3a9929531b98265d464a58be2ee90868980201c195d3352774a251e17ba774",
+      "assertions": [
+        25,
+        25
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/edges.terminalLabels.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fa14ba44bcfd3eede79a684a2bfbe556826303172d9e6ae980eee4f3b9439619",
+      "afterDigest": "fa14ba44bcfd3eede79a684a2bfbe556826303172d9e6ae980eee4f3b9439619",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/intersect/intersect-line.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "6606c99e091fe983738ef53a435b3dd50877f2ab23152cb7dcf94c3fc181f1fe",
+      "afterDigest": "6606c99e091fe983738ef53a435b3dd50877f2ab23152cb7dcf94c3fc181f1fe",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/lineJump.integration.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "d377ca4f763cff917b9910e4427cd3e6788c472d6096ece94b9d2fe235e034e9",
+      "afterDigest": "d377ca4f763cff917b9910e4427cd3e6788c472d6096ece94b9d2fe235e034e9",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/lineJump.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c72c52594860e84e2315ef83e0213800b0c3009f2184abf9a8ce2750bb70f092",
+      "afterDigest": "c72c52594860e84e2315ef83e0213800b0c3009f2184abf9a8ce2750bb70f092",
+      "assertions": [
+        28,
+        28
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/markers.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "515921d19cfd5f0a040956c02bde762545e187cb1a00e521a78e77f891897009",
+      "afterDigest": "515921d19cfd5f0a040956c02bde762545e187cb1a00e521a78e77f891897009",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/nodes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "64149a6c4cee0f426b6e3439a51d7d158ff0136372aa046e25d16e90a86d0cac",
+      "afterDigest": "64149a6c4cee0f426b6e3439a51d7d158ff0136372aa046e25d16e90a86d0cac",
+      "assertions": [
+        42,
+        42
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/blockArrow.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "078a38ec83a9a6df25c4c9ad0c87ca8ff7a8f6a29dab0174ffd043a45f041a83",
+      "afterDigest": "078a38ec83a9a6df25c4c9ad0c87ca8ff7a8f6a29dab0174ffd043a45f041a83",
+      "assertions": [
+        18,
+        18
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/bpmnIconPack.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "4c84512df8214e6d2a0cf7380741799982bd35d3d6526bff3ade9d2080b4456b",
+      "afterDigest": "4c84512df8214e6d2a0cf7380741799982bd35d3d6526bff3ade9d2080b4456b",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/bpmnIntersect.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "25445e128106d3fabbb8d2bcf99ff537c3c7162e47d4419f2465b3dfd651934c",
+      "afterDigest": "25445e128106d3fabbb8d2bcf99ff537c3c7162e47d4419f2465b3dfd651934c",
+      "assertions": [
+        24,
+        24
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/bpmnShapeRendering.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "e6a8d97e793535cd7556a7e923a730397a6016303b2c31aae8f1766ba10f4a82",
+      "afterDigest": "e6a8d97e793535cd7556a7e923a730397a6016303b2c31aae8f1766ba10f4a82",
+      "assertions": [
+        22,
+        22
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/c4LabelHelper.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "28b8d124305382f999beb4e9e20707500d94f4e1f578dbdbf46d7e8794329bc8",
+      "afterDigest": "28b8d124305382f999beb4e9e20707500d94f4e1f578dbdbf46d7e8794329bc8",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/defaultMindmapNode.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "597054e6fc773fe6e57b40c5f95dd47cf9dee09c714de56e08407bc4ae6e6784",
+      "afterDigest": "597054e6fc773fe6e57b40c5f95dd47cf9dee09c714de56e08407bc4ae6e6784",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/handDrawnShapeStyles.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "fdfcdca2ab503601545f192cf8712bd182d192dd909bf0e82fc7c70a5e74eaea",
+      "afterDigest": "fdfcdca2ab503601545f192cf8712bd182d192dd909bf0e82fc7c70a5e74eaea",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/labelContainment.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ec56556806217ed7ea1424080621257daf442d4af7845d707ec8546c675b5730",
+      "afterDigest": "ec56556806217ed7ea1424080621257daf442d4af7845d707ec8546c675b5730",
+      "assertions": [
+        24,
+        24
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/labelImageUtils.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c5ed034a6002960c83a0a4972e8ee98e66d7cb4d1cdbcf8041765b1cf41a7e0e",
+      "afterDigest": "c5ed034a6002960c83a0a4972e8ee98e66d7cb4d1cdbcf8041765b1cf41a7e0e",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/squareRect.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b6b5254d416f4f93639569e2a8ce028f427a3ff553446c1ef7eab27a20521f1d",
+      "afterDigest": "b6b5254d416f4f93639569e2a8ce028f427a3ff553446c1ef7eab27a20521f1d",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/stadium.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "18fe124659baacfd0630b1fe8fde9534d3a16f47dbff910ccb809d8795c6981f",
+      "afterDigest": "18fe124659baacfd0630b1fe8fde9534d3a16f47dbff910ccb809d8795c6981f",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/usecaseShapes.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "77d7036644b4d3a688e9236a9e5a218681cde62fc81ec89c8f375d1284324af7",
+      "afterDigest": "77d7036644b4d3a688e9236a9e5a218681cde62fc81ec89c8f375d1284324af7",
+      "assertions": [
+        15,
+        15
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/rendering-elements/shapes/util.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "10e3a806bdc35dc62a1c36c9cb5300bb96941c3f1e1ea7bf9976c368b616150d",
+      "afterDigest": "10e3a806bdc35dc62a1c36c9cb5300bb96941c3f1e1ea7bf9976c368b616150d",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/splitText.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f176fdf6e20465ff049db406e1cc92ca035899051553666f304ada9abda9b675",
+      "afterDigest": "f176fdf6e20465ff049db406e1cc92ca035899051553666f304ada9abda9b675",
+      "assertions": [
+        35,
+        35
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/rendering-util/unique-dom-ids.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "498fd6ed1aa0f98c09cff09bb0fa03dc0be9abbc00b563dd668612feee2b8a2d",
+      "afterDigest": "498fd6ed1aa0f98c09cff09bb0fa03dc0be9abbc00b563dd668612feee2b8a2d",
+      "assertions": [
+        15,
+        15
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/setupGraphViewbox.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "23eb46652bb67b7eb2089e90067bea4c17d83a6109a8076232327ea2d23c58a3",
+      "afterDigest": "23eb46652bb67b7eb2089e90067bea4c17d83a6109a8076232327ea2d23c58a3",
+      "assertions": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/styles.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "88400f30c6ee411be95f09e27ccbc14cdad7043da4b5b895929519711689e0fd",
+      "afterDigest": "88400f30c6ee411be95f09e27ccbc14cdad7043da4b5b895929519711689e0fd",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/themes/theme-agentflow-vars.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "bcd7759290567a36a3ac150415626320bfa4d349abea85a7d4608ec562f4bf70",
+      "afterDigest": "bcd7759290567a36a3ac150415626320bfa4d349abea85a7d4608ec562f4bf70",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/themes/theme-base-overrides.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b69d770fa357d591b2223cf836649fe535bf1ebf912e4b4757f3d17c622d64ae",
+      "afterDigest": "b69d770fa357d591b2223cf836649fe535bf1ebf912e4b4757f3d17c622d64ae",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/themes/theme-dark.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1ed1e9fe54b7795480bec56e0969f0047ef415cf7b54a3e609b1638bc359cef9",
+      "afterDigest": "1ed1e9fe54b7795480bec56e0969f0047ef415cf7b54a3e609b1638bc359cef9",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/themes/theme-nested-overrides.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "95e5a6a598cd1af8423b8b69baaad69bd2be61eeb8ef715c11929975bde7452a",
+      "afterDigest": "95e5a6a598cd1af8423b8b69baaad69bd2be61eeb8ef715c11929975bde7452a",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/themes/theme-redux-color-superset.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "f60483c04222e7b7785c252e7e52122f2d4f2ba0c67d8db58642bd043698c2d9",
+      "afterDigest": "f60483c04222e7b7785c252e7e52122f2d4f2ba0c67d8db58642bd043698c2d9",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/themes/theme-xychart.spec.js",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "9299f921a3a0b7b9a4fb34b50eb291de4c9ac48189a0790dbecc528facc92f1c",
+      "afterDigest": "9299f921a3a0b7b9a4fb34b50eb291de4c9ac48189a0790dbecc528facc92f1c",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/utils.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1430f680e809cffb05ab4fe9ac535da3a775cc08e2af1421bb1242c40913fba2",
+      "afterDigest": "1430f680e809cffb05ab4fe9ac535da3a775cc08e2af1421bb1242c40913fba2",
+      "assertions": [
+        57,
+        57
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/utils/imperativeState.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "1f514baa7df5081b14f8d59669c54a5e891f4370323dfb92b1057cdbe50720e7",
+      "afterDigest": "1f514baa7df5081b14f8d59669c54a5e891f4370323dfb92b1057cdbe50720e7",
+      "assertions": [
+        3,
+        3
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/utils/sanitizeDirective.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "cefe422ab0564a0022934d38a077bc81915c1f704001dda93f518d81bb09d49a",
+      "afterDigest": "cefe422ab0564a0022934d38a077bc81915c1f704001dda93f518d81bb09d49a",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "file": "packages/mermaid/src/utils/subGraphTitleMargins.spec.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "8e99b1105ea90963dc996e5533338202369d97db0f76983cbbc6e6623f50a712",
+      "afterDigest": "8e99b1105ea90963dc996e5533338202369d97db0f76983cbbc6e6623f50a712",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "file": "packages/parser/tests/architecture.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "381060fee418d69184279bb5958031ee6f3c381dc4187f4af867c64674af4749",
+      "afterDigest": "381060fee418d69184279bb5958031ee6f3c381dc4187f4af867c64674af4749",
+      "assertions": [
+        27,
+        27
+      ]
+    },
+    {
+      "file": "packages/parser/tests/eventmodeling.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b5c9d92820af7f91e72657ac28c5dfee79dd5c9bd298023af091e65a73db248b",
+      "afterDigest": "b5c9d92820af7f91e72657ac28c5dfee79dd5c9bd298023af091e65a73db248b",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/parser/tests/gitGraph.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b2414cbb14059b8daffab4c8ca6adc5e5c1aff716d55963dc8f9226ce919a8d7",
+      "afterDigest": "b2414cbb14059b8daffab4c8ca6adc5e5c1aff716d55963dc8f9226ce919a8d7",
+      "assertions": [
+        27,
+        27
+      ]
+    },
+    {
+      "file": "packages/parser/tests/info.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "17794618626e8e910223dc6d3f1b6aa28788282df39fcb771c701fa41a72a7b8",
+      "afterDigest": "17794618626e8e910223dc6d3f1b6aa28788282df39fcb771c701fa41a72a7b8",
+      "assertions": [
+        12,
+        12
+      ]
+    },
+    {
+      "file": "packages/parser/tests/packet.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "3a58a8038938e28ccf9225a6b62b3ad770c0c7a2ae4ca1020e690fcb09158486",
+      "afterDigest": "3a58a8038938e28ccf9225a6b62b3ad770c0c7a2ae4ca1020e690fcb09158486",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "file": "packages/parser/tests/pie.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "b4117f3773720cae810bf77b57065247aa9f73106ab4a980cbe60bfa2ee79f31",
+      "afterDigest": "b4117f3773720cae810bf77b57065247aa9f73106ab4a980cbe60bfa2ee79f31",
+      "assertions": [
+        32,
+        32
+      ]
+    },
+    {
+      "file": "packages/parser/tests/radar.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "c1fc0ec06d8d1eefe7102926f55d577ba5846795a09727cacd9c0e281d0b3fa9",
+      "afterDigest": "c1fc0ec06d8d1eefe7102926f55d577ba5846795a09727cacd9c0e281d0b3fa9",
+      "assertions": [
+        86,
+        86
+      ]
+    },
+    {
+      "file": "packages/parser/tests/railroad.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "0c58e52b8cde3f2956a4c1be57a8a3ecac0d60ad8f4747998af49737f7ad85f7",
+      "afterDigest": "0c58e52b8cde3f2956a4c1be57a8a3ecac0d60ad8f4747998af49737f7ad85f7",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "file": "packages/parser/tests/treeView.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "ab24f9722b540ce52ced9397b59362ba352861f0e74dbeeb321c7b6257c89f3c",
+      "afterDigest": "ab24f9722b540ce52ced9397b59362ba352861f0e74dbeeb321c7b6257c89f3c",
+      "assertions": [
+        28,
+        28
+      ]
+    },
+    {
+      "file": "packages/parser/tests/treeViewValueConverter.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "7a7f20ffc3001d855b6a950271a8dd45c099c7501329009adccaaa2c859d9ffb",
+      "afterDigest": "7a7f20ffc3001d855b6a950271a8dd45c099c7501329009adccaaa2c859d9ffb",
+      "assertions": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "packages/parser/tests/treemap.test.ts",
+      "changedFields": [],
+      "traceChanged": false,
+      "beforeDigest": "7be7b0cf84cd5c727b9c32e0f02fdb23fa714d531c6e7262265a8daf2599c3e7",
+      "afterDigest": "7be7b0cf84cd5c727b9c32e0f02fdb23fa714d531c6e7262265a8daf2599c3e7",
+      "assertions": [
+        17,
+        17
+      ]
+    }
+  ]
+}
