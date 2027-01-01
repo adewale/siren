@@ -55,24 +55,26 @@ Siren renders all [522 examples](https://github.com/adewale/siren/blob/main/COMP
 
 ## How Siren compares
 
-The tables below describe the [previous measured build](https://github.com/adewale/siren/tree/7446825) while the new comparison runs.
+The tables below compare [Siren 0711abf](https://github.com/adewale/siren/tree/0711abf) with pinned builds on Linux. Browser timings for the other engines come from earlier runs on this host.
 
-**Siren passed 126 of 127 Trident label checks. Ondine was fastest of the four browser engines at SVG export.** In a [longer Node 24 benchmark](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#the-522-documentation-examples) on 522 repeated diagrams, the [Linux binding](https://github.com/adewale/siren/blob/main/docs/USAGE.md) took 42.8 ms, Ondine 48.3 ms, standard Siren 80.0 ms and Pele 111.9 ms. Pele’s first draw beat standard Siren’s (49.3 vs 69.0 ms) and its bundle was smaller.
+On [522 repeated diagrams](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#the-522-documentation-examples), the Linux binding took 44.1 ms, Ondine 61.7 ms, standard Siren 79.9 ms and Pele 118.0 ms. On the final timed pass Ondine led the binding, 40.2 to 42.5 ms. Pele had the quicker first Node draw (52.9 vs 76.6 ms) and smaller bundle.
 
 ### Browser exports
 
-[Trident](https://github.com/adewale/siren/blob/main/docs/TRIDENT.md) measured visible labels separately from export time. All four engines completed the same 1,306 of 1,342 exports. Times are medians of three Chromium runs.
+[Trident](https://github.com/adewale/siren/blob/main/docs/TRIDENT.md) measured visible labels separately from export time. All four engines completed the same 1,306 of 1,342 exports. Times are medians of three Chromium runs. One Siren label check timed out on the shared host. An [isolated repeat](https://github.com/adewale/siren/blob/main/docs/data/performance/trident-quiet-drawing.json) passed 126 of 127 with identical SVGs. The remaining input requires ZenUML.
 
 <!-- browser -->
 | Renderer | Label checks passed / 127 | SVG / batch | PNG / batch |
 | --- | ---: | ---: | ---: |
-| **Siren** | 126 | 799 ms | 10.85 s |
+| **Siren** | 125 | 765 ms | 11.06 s |
 | Pele 1.13 | 125 | 873 ms | 11.05 s |
 | Ondine | 124 | 402 ms | 10.22 s |
 | Bezel | 125 | 509 ms | 10.06 s |
 <!-- /browser -->
 
 ### Headless rendering
+
+The 247-diagram table still shows [the prior run](https://github.com/adewale/siren/tree/7446825) until the fresh multi-engine sweep finishes.
 
 The [study](https://github.com/adewale/siren/blob/main/docs/PORTS.md) covers 25 renderers and measures Siren in three builds. We timed the same 247 diagrams across 8 families that **every** build drew. The eight-family Rust port limits this sample, which includes 112 flowcharts. See the [33-family results](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#how-warm-up-affects-the-comparison) for the broader workload. Times cover one batch, with three warm-ups and seven timed passes in each of eight fresh processes.
 
