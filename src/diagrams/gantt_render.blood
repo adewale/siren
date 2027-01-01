@@ -2,7 +2,7 @@ namespace siren
 
 // Pele src/diagrams/gantt/render.ts, default bar and font metrics.
 priv fn gantt_rich(raw:str,size:f64,room:f64,base:u32) -> FlowLabel {
-    let text=raw.replace("<br\t/>","\n").replace("<br>","\n").replace("<br/>","\n").replace("<br />","\n")
+    let text=seq_icons(raw).replace("<br\t/>","\n").replace("<br>","\n").replace("<br/>","\n").replace("<br />","\n")
     let label=flow_typed_label(text,size,room,base,"text")
     if text.contains("#") || text.contains("&") {
         // Entity references become characters after the markup scan.

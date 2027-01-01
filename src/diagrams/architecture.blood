@@ -13,8 +13,15 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: V
     let pos = 0u64
     let kind = flow_identifier(line,mut pos)
     flow_spaces(line,mut pos)
-    let id = flow_identifier(line,mut pos)
-    if id.is_empty() || clusters.contains(id) || g.ids.contains(id) { return false }
+    // architecture/parser.ts gives the direction tokens precedence over ID.
+    let start=pos
+    while pos<line.len() && (entity_word(line.byte(pos)) || line.byte(pos)=='-') { pos+=1 }
+    if pos==start || line.byte(start)=='-' || line.byte(pos-1)=='-' { return false }
+    let id=line[start..pos].clone()
+    if "LRTB".contains(id[..1]) || clusters.contains(id) || g.ids.contains(id) { return false }
+    for word in ["architecture-beta","junction","service","column","group","align","row","in"] {
+        if id==word { return false }
+    }
     let icon = ""
     let badge=""
     let label = ""
@@ -94,15 +101,13 @@ priv fn render_architecture_source(source: Source) -> str {
     let rows = Vec.new<Vec<u64>>()
     let columns = Vec.new<Vec<u64>>()
     let started = false
-    let beta = false
     let routes = Vec.new<str>()
     for raw in source.text.replace("architecture-beta ","architecture-beta\n").lines() {
         let line = raw.trim()
         if line.is_empty() || line.starts_with("%%") { continue }
         if !started {
-            if line != "architecture-beta" && line != "architecture" { return "" }
+            if line != "architecture-beta" { return "" }
             started = true
-            beta = line=="architecture-beta"
             continue
         }
         if line.starts_with("title ") {
@@ -158,7 +163,7 @@ priv fn render_architecture_source(source: Source) -> str {
         let link = FlowLink { tail: side,tip: other,from_text:rawports[0].trim(),to_text:rawports[2].trim(),label,arrow: !flags[1].is_empty(), reverse: !flags[0].is_empty() }
         g.edges.push(FlowEdge { a, b, link })
     }
-    if !started || (g.nodes.is_empty() && !beta) { return "" }
+    if !started { return "" }
     let config=chart_options(source.front,"architecture")
     let size=std.num.parse_u64(config.get("iconSize") ?? "") ?? 48
     let gap=std.num.parse_u64(config.get("padding") ?? "") ?? 20

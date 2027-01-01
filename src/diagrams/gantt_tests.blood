@@ -146,3 +146,26 @@ test "Gantt resizes the timeline to the host but honors explicit useWidth" (seed
     assert expanded==render_gantt_sized(fixed,0.0,320.0)
     assert expanded!=render_gantt(preprocess(doc))
 }
+
+test "gantt weekday tokens require a whole name but permit mixed case" (seed:u64,mut t:std.Tape) {
+    let name=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][t.pick(7)]
+    let kw="gantt\ntickInterval 1week\nweekday "
+    let tasks="\nExample : 2025-01-01, 30d"
+    let valid=render_gantt(preprocess("$kw$name$tasks"))
+    assert !valid.is_empty()
+    assert valid==render_gantt(preprocess("$kw${std.text.ascii_lower_str(name)}$tasks"))
+    assert render_gantt(preprocess("$kw$name${t.pick(99)}$tasks")).is_empty()
+    assert !render_gantt(preprocess("$kw${name}team : 2025-01-02, 2d")).is_empty()
+}
+
+test "gantt unresolved icons contribute no label width but retain the raw section id" (seed:u64,mut t:std.Tape) {
+    let icon=["fa","fab","fak","fal","far","fas"][t.pick(6)]
+    let name="Stage${t.pick(100)}"
+    let rich="$icon:fa-flag $name"
+    let base="gantt\nsection "
+    let body="\nExample : 2025-01-01, 30d"
+    let plain=render_gantt(preprocess("$base$name$body"))
+    let out=render_gantt(preprocess("$base$rich$body"))
+    assert out.contains("data-id=\"$rich\"")
+    assert out.replace(rich,name)==plain
+}

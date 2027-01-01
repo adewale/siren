@@ -79,3 +79,13 @@ test "architecture empty group reserves half an icon row without a phantom servi
     assert render_architecture("").is_empty()
     assert render_architecture("$source\nmissing:R --> L:other").is_empty()
 }
+
+test "architecture requires beta and reserves leading direction letters" (seed:u64,mut t:std.Tape) {
+    let dir=["L","R","T","B"][t.pick(4)]
+    let n=t.pick(500)
+    let kind=["service","junction","group"][t.pick(3)]
+    let valid="$kind app-$dir$n"
+    assert !render_architecture("architecture-beta\n$valid").is_empty()
+    assert render_architecture("architecture\n$valid").is_empty()
+    assert render_architecture("architecture-beta\n$kind ${dir}app$n").is_empty()
+}

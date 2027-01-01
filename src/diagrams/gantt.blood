@@ -78,6 +78,25 @@ priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
         let space = row.find(" ") ?? row.len()
         let value = row[space..].trim()
         let remainder=if space<row.len() { row[space+1..].clone() } else { "" }
+        // In gantt/lexer.ts these are case-insensitive tokens with a word
+        // boundary. Unmatched directives fall through to the task grammar.
+        let keyword=std.text.ascii_lower_str(row[..space].clone())
+        if keyword=="weekday" || keyword=="weekend" {
+            let day=std.text.ascii_lower_str(value)
+            let recognized=false
+            for name in ["monday","tuesday","wednesday","thursday","friday","saturday","sunday"] {
+                if keyword=="weekend" && name!="friday" && name!="saturday" { continue }
+                if !day.starts_with(name) { continue }
+                if day.len()>name.len() {
+                    if !entity_word(day.byte(name.len())) { return false }
+                    continue
+                }
+                recognized=true
+                if keyword=="weekday" { d.weekday=name.clone() } else { d.friday=name=="friday" }
+                break
+            }
+            if recognized { continue }
+        }
         match row[..space].trim() {
             "gantt" => return false
             "section" => { if raw.len()<8 { return false }; section = raw[8..].trim_end(); continue }
@@ -86,11 +105,9 @@ priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
             "tickInterval" => { d.interval = value.clone(); continue }
             "inclusiveEndDates" => { d.inclusive = true; continue }
             "topAxis" => { d.upper = true; continue }
-            "weekend" => { d.friday = value == "friday"; continue }
             "excludes" => { gantt_merge(mut d.excludes,value); continue }
             "includes" => { gantt_merge(mut d.includes,value); continue }
             "todayMarker" => { d.marker=value.clone(); continue }
-            "weekday" => { d.weekday=value.clone(); continue }
             "click" => {
                 let space=value.find(" ") ?? value.len()
                 let rest=value[space..].trim()
