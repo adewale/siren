@@ -126,3 +126,12 @@ test "flow 119 and 128 late label placement expands the drawing bounds" (seed:u6
     assert out.contains(label) && flow_width(out)>=measure(label,14.0,false)+24.0
     assert out.contains("><rect x=\"8\" y=\"")
 }
+
+test "a failed wrapping retry preserves the complete compact drawing" (seed:u64,mut t:std.Tape) {
+    let text="flowchart TB\nA[Read the incoming request] --> B[Write the response]\nA --> C[Handle the error]"
+    let width=1.0+t.pick(90).to_f64()
+    let .Some(graph)=flow_parse(text) else { assert false; return }
+    let incumbent=flow_fit(graph,width)
+    let result=render_flow_options(preprocess(text),8.0,width,true)
+    assert flow_width(result)>width && result==incumbent
+}

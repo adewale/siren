@@ -230,6 +230,7 @@ priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction
 // Re-measure rather than scaling glyphs. A narrower wrap can still
 // enlarge diamond and circle shapes, so retain the best complete draw.
 priv fn flow_wrap_fit(g:FlowGraph,original:str,available:f64) -> str {
+    if available<=2.0*g.pad { return original.clone() }
     let best=original.clone()
     let width=flow_width(original)
     let wrap=g.wrap
@@ -238,6 +239,7 @@ priv fn flow_wrap_fit(g:FlowGraph,original:str,available:f64) -> str {
         if width<=available { break }
         let candidate=g.clone()
         candidate.tight=true
+        candidate.title_room=std.f64.max(80.0,available-2.0*g.pad)
         candidate.rank_gap*=0.75
         candidate.node_gap=std.f64.min(8.0,g.node_gap*0.5)
         let ratio=std.f64.min(0.85,available/width)
@@ -254,6 +256,8 @@ priv fn flow_wrap_fit(g:FlowGraph,original:str,available:f64) -> str {
         if wrap<=72.0 && (g.groups.is_empty() || title<=72.0) { break }
         title=std.f64.max(72.0,(title*ratio).floor())
     }
+    // Don't trade spacing for a redraw that still needs horizontal scrolling.
+    if width>available { return original.clone() }
     move best
 }
 
@@ -272,6 +276,7 @@ priv fn flow_fit(g:FlowGraph,available:f64) -> str {
     if available>0.0 && flow_width(out)>available {
         let compact=g.clone()
         compact.tight=true
+        compact.title_room=std.f64.max(80.0,available-2.0*g.pad)
         compact.rank_gap*=0.75
         compact.node_gap*=0.5
         let narrow=flow_draw(mut compact)

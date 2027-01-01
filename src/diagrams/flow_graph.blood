@@ -209,7 +209,7 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
         }
         w-=left
     }
-    let title=flow_layout_label(g.title,g.font_size,4000.0,1)
+    let title=flow_layout_label(g.title,g.font_size,g.title_room,1)
     let room=if title.h==0.0 { 0.0 } else { title.h+12.0 }
     let inner=std.f64.max(w,title.width)
     let ox=g.pad+(inner-w)/2.0-left
@@ -248,7 +248,7 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
             group.depth=1
             let parent=s.nodes[i].parent
             while parent<s.nodes.len() && group.depth<8 { group.depth+=1; parent=s.nodes[parent].parent }
-            clusters.push(flow_sized_cluster(group,s.boxes[i],crossings,g.font_size,mut titles))
+            clusters.push(flow_sized_cluster(group,s.boxes[i],crossings,g.font_size,if g.tight { 6.0 } else { 14.0 },mut titles))
         } else {
             flow_sized_box_svg(g.nodes[s.order[i]],s.boxes[i],g.font_size,mut nodes)
         }
