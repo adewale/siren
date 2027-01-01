@@ -126,6 +126,7 @@ priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: Ar
             bounds.runs.push(ArchRun { x,top: std.f64.min(y,p[i-1].y),bottom: std.f64.max(y,p[i-1].y) })
         }
     }
+    if !link.label.is_empty() { arch_edge_label(p,id,link.label,mut bounds) }
     let markers = ""
     if link.reverse {
         let trim = std.f64.min(7.0+s.gap,std.f64.max(0.0,arch_leg(p[0],p[1])-1.0))
@@ -156,4 +157,28 @@ priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: Ar
     }
     d.push("L${num(p[last].x)},${num(p[last].y)}")
     "<g class=\"pele-edge\" data-id=\"$id\"><path d=\"$d\"/>$markers</g>"
+}
+
+// Prefer a horizontal segment if it can contain the complete caption.
+priv fn arch_edge_label(points: Vec<ArchPoint>,id: str,raw: str,mut bounds: ArchExtent) {
+    let label = card_lines(raw,14.0,false,160.0)
+    let w = label.width+8.0
+    let best = 0u64
+    let score = -1.0
+    for i in 0..points.len()-1 {
+        let a = points[i]
+        let b = points[i+1]
+        let length = arch_leg(a,b)
+        if a.y == b.y && length >= w { length += 10000000.0 }
+        if length > score { score = length; best = i }
+    }
+    let x = (points[best].x+points[best+1].x)/2.0
+    let y = (points[best].y+points[best+1].y)/2.0
+    bounds.left = std.f64.min(bounds.left,x-w/2.0)
+    bounds.right = std.f64.max(bounds.right,x+w/2.0)
+    bounds.top = std.f64.min(bounds.top,y-label.h/2.0)
+    bounds.bottom = std.f64.max(bounds.bottom,y+label.h/2.0)
+    bounds.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+    bounds.labels.push(card_text(label,x,y,""))
+    bounds.labels.push("</g>")
 }

@@ -7,7 +7,7 @@ priv struct ArchSite {
     hints: Vec<ArchStep> = [], links: Vec<ArchStep> = []
 }
 priv struct ArchBand {
-    size: f64 = 0.0, before: f64 = 0.0, after: f64 = 0.0, start: f64 = 0.0
+    size: f64 = 0.0, gap: f64 = 40.0, before: f64 = 0.0, after: f64 = 0.0, start: f64 = 0.0
 }
 
 priv fn arch_vector(side: str) -> (f64,f64) {
@@ -90,7 +90,9 @@ priv fn arch_positions(mut sites: Vec<ArchSite>) -> (u64,u64) {
     for s in mut sites {
         s.col = s.x.to_u64()
         s.row = (s.y-ymin).to_u64()
-        while !occupied.insert(s.row*8192+s.col) { s.col += 1 }
+        while !occupied.insert(s.row*8192+s.col) {
+            if !s.links.is_empty() && s.links[0].dx != 0.0 { s.row += 1 } else { s.col += 1 }
+        }
         cols = std.num.max(cols,s.col+1)
         rows = std.num.max(rows,s.row+1)
     }
@@ -101,7 +103,7 @@ priv fn arch_offsets(mut bands: Vec<ArchBand>) -> f64 {
     let size = 0.0
     for band in mut bands {
         band.start = size+band.before
-        size = band.start+band.size+band.after+40.0
+        size = band.start+band.size+band.after+band.gap
     }
     size-40.0
 }
@@ -118,6 +120,8 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
     for col in columns { arch_hint(mut sites,col,0.0,1.0) }
     for edge in g.edges {
         let (dx,dy) = arch_vector(edge.link.tail)
+        let (tx,ty) = arch_vector(edge.link.tip)
+        if dx*tx+dy*ty == 0.0 { dx -= tx; dy -= ty }
         sites[edge.a].links.push(ArchStep { node: edge.b,dx,dy })
         sites[edge.b].links.push(ArchStep { node: edge.a,dx: -dx,dy: -dy })
     }
@@ -127,6 +131,21 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
     for s in sites {
         xs[s.col].size = std.f64.max(xs[s.col].size,s.w)
         ys[s.row].size = std.f64.max(ys[s.row].size,s.h)
+    }
+    for edge in g.edges {
+        if edge.link.label.is_empty() { continue }
+        let label = card_lines(edge.link.label,14.0,false,160.0)
+        let a = sites[edge.a]
+        let b = sites[edge.b]
+        let c = std.num.min(a.col,b.col)
+        if a.col != b.col { xs[c].gap = std.f64.max(xs[c].gap,label.width.ceil()+28.0) }
+        else {
+            xs[c].size = std.f64.max(xs[c].size,2.0*(label.width/2.0).ceil()+8.0)
+            if a.row != b.row {
+                let r = std.num.min(a.row,b.row)
+                ys[r].gap = std.f64.max(ys[r].gap,label.h.ceil()+24.0)
+            }
+        }
     }
     for i in 0..groups.len() {
         for j in g.groups[i].members {
@@ -154,7 +173,7 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
         let inner = a.l+a.r
         for col in a.c0..=a.c1 {
             inner += xs[col].size
-            if col < a.c1 { inner += xs[col].after+40.0+xs[col+1].before }
+            if col < a.c1 { inner += xs[col].after+xs[col].gap+xs[col+1].before }
         }
         if a.head_w+20.0 > inner { a.r += (a.head_w+20.0-inner).ceil() }
         xs[a.c0].before = std.f64.max(xs[a.c0].before,a.l)

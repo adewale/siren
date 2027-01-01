@@ -102,6 +102,14 @@ pub fn render_architecture(source: str) -> str {
         let .Some(a) = g.ids.lookup(parts[0].trim()) else { return "" }
         let .Some(b) = g.ids.lookup(parts[2].trim()) else { return "" }
         let token = parts[1].replace(" ","")
+        let label = ""
+        let start = parts[1].find("-[") ?? parts[1].len()
+        if start < parts[1].len() {
+            let end = parts[1].find_from("]-",start+2) ?? parts[1].len()
+            if end == parts[1].len() { return "" }
+            label = flow_label(parts[1][start+2..end])
+            token = "${parts[1][..start]}--${parts[1][end+2..]}".replace(" ","")
+        }
         if token.len() < 4 || !token.is_char_boundary(1) || !token.is_char_boundary(token.len()-1) { return "" }
         let side = token[..1].clone()
         let other = token[token.len()-1..].clone()
@@ -110,7 +118,7 @@ pub fn render_architecture(source: str) -> str {
         }
         let edge = token[1..token.len()-1].clone()
         if edge != "--" && edge != "-->" && edge != "<--" && edge != "<-->" { return "" }
-        let link = FlowLink { tail: side,tip: other,arrow: edge.ends_with(">"), reverse: edge.starts_with("<") }
+        let link = FlowLink { tail: side,tip: other,label,arrow: edge.ends_with(">"), reverse: edge.starts_with("<") }
         g.edges.push(FlowEdge { a, b, link })
     }
     if g.nodes.is_empty() { return "" }
@@ -130,4 +138,23 @@ test "architecture rows preserve service count and directed links" (seed: u64, m
     assert result.split("class=\"pele-edge\"").len() == n+1
     assert result.contains("Storage")
     assert render_architecture("$input\napi:L -- R:missing").is_empty()
+}
+
+test "architecture keeps edge captions between service boxes and escapes labels" (seed: u64, mut tape: std.Tape) {
+    let pairs = [("R","L"),("T","B"),("B","T"),("L","R"),("R","T"),("L","B")]
+    let (a,b) = pairs[tape.pick(pairs.len())]
+    let input = "architecture-beta\nservice src(server)[Input]\nservice dst(database)[Output]\nsrc:$a -[read & write]-> $b:dst"
+    let out = render_architecture(input)
+    assert out.contains(">read &amp; write<")
+    assert out.split("class=\"pele-marker\"").len() == 2
+    assert out.split("class=\"pele-icon\"").len() == 3
+    assert !out.contains("NaN")
+}
+
+test "architecture junctions and nested groups retain separate identities" {
+    let input = "architecture-beta\ngroup outer(cloud)[Cloud]\ngroup inner[Data] in outer\nservice db(database)[Orders] in inner\njunction center in inner\ndb:R --> L:center"
+    let out = render_architecture(input)
+    assert out.split("class=\"pele-cluster\"").len() == 3
+    assert out.contains("pele-junction")
+    assert out.contains("db-center")
 }

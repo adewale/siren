@@ -17,7 +17,7 @@ priv fn arch_icon(name: str,x: f64,y: f64,size: u64) -> str {
 }
 
 priv struct ArchRun { x: f64, top: f64, bottom: f64 }
-priv struct ArchExtent { left: f64 = 0.0, top: f64 = 0.0, right: f64, bottom: f64, runs: Vec<ArchRun> = [] }
+priv struct ArchExtent { labels: str = "", left: f64 = 0.0, top: f64 = 0.0, right: f64, bottom: f64, runs: Vec<ArchRun> = [] }
 
 priv fn arch_group_svg(a: ArchGroup, runs: Vec<ArchRun>) -> str {
     let out = "<g class=\"pele-cluster\" data-id=\"${esc(a.id)}\">"
@@ -61,6 +61,7 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
     if !edges.is_empty() {
         body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$edges</g>")
     }
+    if !bounds.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${bounds.labels}</g>") }
     body.push("<g class=\"pele-nodes\">")
     for i in 0..sites.len() {
         let node = g.nodes[i]
