@@ -13,6 +13,43 @@ printf 'graph LR\n A --> B\n' | ./siren --detect
 
 The native CLI reads one UTF-8 diagram on stdin. Both the native command and the npm command `siren` (also `siren-compile`) accept `--no-responsive`, `--max-width PX` and `--direction-breakpoint PX`. Use `--no-responsive` to omit the responsive CSS when printing. For Gantt charts, `./siren --now 1768478400000` reproduces the test clock in epoch milliseconds. The native program without that flag, the Blood convenience method and the stream-only WASI program use the Unix epoch. The lower-level Blood method `siren.render_at(text, seconds)` takes seconds. Gantt dates use UTC in the standalone tools and local calendar time in the JS package. The JS package defaults to the current instant and accepts `now` in milliseconds or as a Date. The installed CLI follows the JS clock. Use `TZ=UTC ./node_modules/.bin/siren --now 1768478400000` to match the native test clock. A failed render exits nonzero and emits diagnostics on stderr. Native `--detect` prints the family and Mermaid type separated by a tab. In Blood, `siren.render(text)` returns SVG or fails with `RenderError`. Use `siren.detect(text)` for the two type names.
 
+## Native flowchart tools
+
+Build the native executable above. These commands read the same Mermaid input. Normal rendering remains the default.
+
+```sh
+./siren --scene < docs/examples/review.mmd
+./siren --text --columns 72 --rows 12 < docs/examples/review.mmd
+./siren --ascii < docs/examples/review.mmd
+./siren --static < docs/examples/review.mmd > schematic.svg
+```
+
+* `--scene` exports the positioned compound flowchart as JSON. Coordinates are pixels in the final view box. Nodes have centers, extents and optional parent indices. Edges have endpoint indices, label positions, marker vectors and path commands. Invisible links retain captions. Use normal SVG for fallback layouts or other families.
+* `--text` prints one line per visible connection followed by isolated nodes. `--ascii` replaces non-ASCII graphemes with `?`. Defaults are 80 columns and 24 rows. Bounds are 1–512 columns and 1–256 rows. A clipped line or omitted row ends in `…` or `~`. Terminal widths use Blood’s grapheme rules. This is a connectivity preview without spatial layout.
+* `--static` paints the same paths on white using neutral boxes and literal colors. It drops links, CSS, assets and custom shapes. Only escaped text can contain author data. The [output test](../tests/scene.mjs) checks elements and attributes on all 114 documentation flowcharts.
+
+## Checked rendering
+
+```sh
+printf 'flowchart LR\nA --> B\n' | ./siren --checked --max-edges 0
+```
+
+A render failure exits 1 with no SVG and a JSON object on stderr. It contains `code`, `resource`, `limit`, `location`, `line` and `column`. Invalid flags, I/O and UTF-8 errors occur before rendering. Locations count UTF-16 units from one. Layout diagnostics identify the diagram header when there is no token cursor.
+
+The CLI can lower `--max-input` (50,000 UTF-16 units), `--max-output` (4,000,000) and `--max-edges` (5,000 expanded flowchart or swimlane edges). Optional `--max-layout` and `--max-routing` charge shared work across nested layouts and retries in flowcharts, swimlanes, agent flows, sequence, state, class, ER and use case diagrams. Counts reflect instrumented operations such as rank expansion and crossing probes. They are implementation-dependent and cannot enforce process memory or wall time. Some older parser guards still return syntax failures. See the [budget model](../verification/RenderWork.md).
+
+## Blood workspace library
+
+Run `npm run build:pure` with Node and Blood 0.0.30. The script copies the renderer sources without command or ABI adapters. Both the dependency and its [test consumer](../tests/pure.blood.in) declare `caps: []`. Copy `dist/pure/siren` into your workspace, add `"siren"` to `members` and `Dep { name: "siren" }` to the consumer’s `deps`. See `dist/pure/workspace.blood` for a working example.
+
+```blood
+let graph=siren.layout_scene("flowchart LR\nA-->B")?
+let preview=siren.scene_text(graph,80,24,false)?
+let schematic=siren.scene_static_svg(graph)
+```
+
+Ordinary rendering uses `siren.render`. For explicit quotas, call `siren.render_checked(source,siren.RenderLimits {edges:100})` and handle `siren.RenderDiagnostic`. The Blood API can select a different source limit. The CLI keeps its standard input ceiling.
+
 ## Choose a build
 
 The private npm archive contains the JavaScript entry points, the browser WebAssembly binary, types, contrast stylesheet, compiler script and notices. It runs without installing Pele or Blood. Use a local build for the native CLI, WASI command or Node addon.

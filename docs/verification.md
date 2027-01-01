@@ -19,7 +19,7 @@ The [43-suite report](data/performance/current/replay.json) covers **113,532 com
 
 We built [bd85769](https://github.com/adewale/siren/tree/bd85769) with Blood 0.0.29 and [16bd565](https://github.com/adewale/siren/tree/16bd565) with 0.0.30, with a reviewed and an unfiltered checkout of each. All four checks reproduced the same ten build and input hashes. The [comparison against ca30294](data/replay-check.json) matched all 43 observation digests despite the renderer changing. The older [0711abf report](data/replay.json) remains the pin for the earlier timing study.
 
-Blood 0.0.30 passed 602 native tests and emitted 60 lint suggestions, with zero warnings and zero errors. All [45 bounded models](data/model-checks.json) produced the expected results across 42,820 states and each deliberate fault yielded a counterexample. The normal option sweep still reports 50 differences in 4,698 probes.
+At 16bd565, Blood 0.0.30 passed 602 native tests and emitted 60 lint suggestions, with zero warnings and zero errors. The 45 bounded models at that revision produced the expected results across 42,820 states and each deliberate fault yielded a counterexample. The normal option sweep still reports 50 differences in 4,698 probes.
 
 The separate 64-seed run passed all 536 seeded native tests. The other 66 run in the normal suite. A clean [a487480](https://github.com/adewale/siren/tree/a487480) passed the full plan check after fixing a [moving-clock comparison](../tests/models.mjs) in the test harness. A live Gantt marker moved by 0.01 pixels between two valid renders. The regression now pins one instant for equality and separately verifies that the marker advances and returns with the clock. No reference SVG or exception list was changed.
 
@@ -112,7 +112,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **42,758 distinct states across 44 models**, summing the separate state counts. Each of the 44 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
+Everystate exhausted **42,928 distinct states across 46 models**, summing the separate state counts. Each of the 46 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -122,6 +122,7 @@ Everystate exhausted **42,758 distinct states across 44 models**, summing the se
 | [BlockVisibility](../verification/BlockVisibility.md) | 48 | Replacing a group with a leaf hides its descendants during measurement and drawing. |
 | [C4](../verification/C4.md) | 4,972 | Closing a frame restores its parent. Children are measured before their enclosing frame. |
 | [ChartDelimiter](../verification/ChartDelimiter.md) | 121 | Quoted quadrant and radar labels keep delimiters as text. |
+| [CliOutput](../verification/CliOutput.md) | 62 | Concurrent file writers cannot replace an existing diagram. |
 | [Compatibility](../verification/Compatibility.md) | 1,776 | Only a fresh, complete strict run can pass, even if another run overwrites the report. |
 | [CynefinScope](../verification/CynefinScope.md) | 25 | A title or transition closes the preceding list of domain items. |
 | [FlowAttributes](../verification/FlowAttributes.md) | 30 | Quoted separators in a flowchart attribute stay in one field. |
@@ -139,6 +140,7 @@ Everystate exhausted **42,758 distinct states across 44 models**, summing the se
 | [Preview](../verification/Preview.md) | 27 | An eligible repeat uses the current font generation and source. |
 | [Registry](../verification/Registry.md) | 156 | A parsed model keeps its original provider across later registrations. |
 | [RenderScope](../verification/RenderScope.md) | 6 | Reentrant callbacks own separate slots and clean up after failures. |
+| [RenderWork](../verification/RenderWork.md) | 108 | Multiple layout trials draw on one balance and cannot turn exhaustion into success. |
 | [RequirementStyle](../verification/RequirementStyle.md) | 1,421 | A requirement and an element sharing one name have independent style histories. |
 | [SankeyFit](../verification/SankeyFit.md) | 1,454 | Retries use fresh graph columns at each candidate width. |
 | [SchemaRows](../verification/SchemaRows.md) | 77 | A brace in a quoted ER identifier or comment cannot end a table. |

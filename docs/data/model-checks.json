@@ -1,5 +1,5 @@
 {
-  "distinct": 42820,
+  "distinct": 42928,
   "rows": [
     {
       "name": "AgentEdge",
@@ -1762,6 +1762,61 @@
               "result": "\"none\"",
               "owner": "2",
               "phase": "\"nested\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RenderWork",
+      "inputs": [
+        "d0771242222fe83b9df8275381e9ddabcba340e0bc446d6dadd5d3867f4d1408",
+        "92f509adaf24f178da36510ced93ea8e4415ba59fe4f93364bd4fd3a67fe03e8",
+        "e83ee5a2fe5b216af1326f462b84ff403022701bacc7078162cfb95a315c5920"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 244,
+        "distinct": 108,
+        "queue": 0,
+        "depth": 6
+      },
+      "mutant": {
+        "name": "BudgetConserved",
+        "distinct": 18,
+        "depth": 3,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "first": "\"none\"",
+              "spent": "[layout |-> 0, routing |-> 0]",
+              "trial": "1",
+              "published": "FALSE",
+              "left": "[layout |-> 2, routing |-> 2]",
+              "failure": "\"none\""
+            }
+          },
+          {
+            "action": "Charge",
+            "state": {
+              "first": "\"none\"",
+              "spent": "[layout |-> 1, routing |-> 0]",
+              "trial": "1",
+              "published": "FALSE",
+              "left": "[layout |-> 1, routing |-> 2]",
+              "failure": "\"none\""
+            }
+          },
+          {
+            "action": "Retry",
+            "state": {
+              "first": "\"none\"",
+              "spent": "[layout |-> 1, routing |-> 0]",
+              "trial": "2",
+              "published": "FALSE",
+              "left": "[layout |-> 2, routing |-> 2]",
+              "failure": "\"none\""
             }
           }
         ]
