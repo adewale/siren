@@ -16,7 +16,7 @@ priv fn venn_distance(a: f64,b: f64,area: f64) -> f64 {
     let hi = a+b
     if area <= 0.0 { return hi }
     let r = std.f64.min(a,b)
-    if area >= std.f64.PI*r*r { return lo }
+    if area >= std.f64.PI*(r*r) { return lo }
     for i in 0..48u64 {
         let mid = (lo+hi)/2.0
         if venn_lens(a,b,mid) > area { lo = mid } else { hi = mid }

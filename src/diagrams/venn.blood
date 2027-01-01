@@ -6,139 +6,141 @@ namespace siren
 priv struct VennCircle { x: f64 = 0.0, y: f64 = 0.0, r: f64 = 0.0, size: f64 }
 @derive(Copy)
 priv struct VennSpot { x: f64 = 0.0, y: f64 = 0.0, margin: f64 = 0.0, off: f64 = 0.0 }
-priv struct VennText { id: str, text: str }
+priv struct VennText { id: str, text: str, target:str }
 priv struct VennRegion {
-    key: str, members: Vec<u64>, label: str, texts: Vec<VennText>, size: f64,
+    key: str, target:str, across:bool=false, paint:VennPaint=VennPaint {}, members: Vec<u64>, label: str, texts: Vec<VennText>, size: f64,
     spot: VennSpot = VennSpot {}, width: f64 = 0.0, height: f64 = 0.0,
 }
 priv struct VennChart {
     title: str, index: Map<str,u64>, circles: Vec<VennCircle>,
     keys: Map<str,u64>, regions: Vec<VennRegion>,
-    fills: Map<str,str>, colors: Map<str,str>,
+    styles:Map<str,Vec<VennStyle>> = Map.new(),
 }
 
-priv fn venn_style(mut c: VennChart, raw: str) -> bool {
-    let split = raw.find(" ") ?? raw.len()
-    if split == raw.len() { return false }
-    let ids = raw[..split].clone().split(",")
-    ids.sort()
-    let key = std.text.join(ids,"|")
-    for part in raw[split..].clone().split(",") {
-        let colon = part.find(":") ?? part.len()
-        if colon == part.len() { return false }
-        let prop = part[..colon].trim()
-        let color = unquote(part[colon+1..].trim())
-        if color.starts_with("#") {
-            if !chart_hex(color[1..]) { continue }
-        } else {
-            let letters = true
-            for i in 0..color.len() {
-                let b = color.byte(i)
-                if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')) { letters = false }
-            }
-            if !letters { continue }
+priv struct VennStyle { key:str, value:str }
+
+// Frame each member separately so a quoted set called "A|B" and the
+// intersection of A and B never share their styles or text nodes.
+priv fn venn_key(ids:Vec<str>) -> str {
+    let key=""
+    for id in ids { key.push("${id.len()}:$id") }
+    move key
+}
+
+priv fn venn_subset(mut c:VennChart,ids:Vec<str>,target:str,label:str,size:f64) -> bool {
+    if ids.len()==1 {
+        let id=ids[0]
+        if c.index.lookup(id) is .Some(j) { c.circles[j].size=size }
+        else {
+            c.index.insert(id.clone(),c.circles.len())
+            c.circles.push(VennCircle {size})
         }
-        let attr = " style=\"fill:$color;\""
-        if prop == "fill" { c.fills.insert(key.clone(),move attr) }
-        else if prop == "color" { c.colors.insert(key.clone(),move attr) }
     }
+    if c.keys.lookup(target) is .Some(i) {
+        c.regions[i].label=label.clone()
+        c.regions[i].size=size
+        return true
+    }
+    let members=Vec.new<u64>()
+    let names=Vec.new<str>()
+    for id in ids {
+        let .Some(j)=c.index.lookup(id) else { return false }
+        if members.is_empty() || members[members.len()-1]!=j {
+            members.push(j)
+            names.push(id.clone())
+        }
+    }
+    let key=std.text.join(names,"|")
+    c.keys.insert(target.clone(),c.regions.len())
+    c.regions.push(VennRegion {key,target:target.clone(),members,label:label.clone(),texts:[],size})
     true
 }
 
-priv fn venn_parts(s: str) -> Option<(str,str,str)> {
-    let at = s.find("[") ?? s.len()
-    let id = s.clone()
-    let tail = ""
-    let label = ""
-    if at < s.len() {
-        let end = s.find_from("]",at+1) ?? s.len()
-        if end == s.len() { return .None }
-        id = s[..at].trim()
-        label = unquote(s[at+1..end].trim())
-        tail = s[end+1..].trim()
-    } else if s.contains(":") {
-        let split = s.find(":") ?? s.len()
-        id = s[..split].trim()
-        tail = s[split..].trim()
-    }
-    if id.is_empty() || id.contains("|") { return .None }
-    .Some((move id,move label,move tail))
-}
-
-priv fn venn_subset(mut c: VennChart, s: str, union: bool) -> Option<u64> {
-    let .Some((raw,label,tail)) = venn_parts(s) else { return .None }
-    let ids: Vec<str> = []
-    for part in raw.split(",") {
-        let name = unquote(part.trim())
-        if name.is_empty() || (union && !c.index.contains(name)) { return .None }
-        ids.push(move name)
-    }
-    if (!union && ids.len() != 1) || (union && ids.len() < 2) { return .None }
-    let n = ids.len().to_f64()
-    let size = 10.0 / (n*n)
-    if !tail.is_empty() {
-        if !tail.starts_with(":") { return .None }
-        size = std.num.parse_f64(tail[1..].trim()) ?? -1.0
-        if size < 0.0 || !size.is_finite() { return .None }
-    }
-    ids.sort()
-    let key = std.text.join(ids,"|")
-    if !union {
-        if label.is_empty() { label = key.clone() }
-        if c.index.lookup(key) is .Some(j) { c.circles[j].size = size }
-        else {
-            c.index.insert(key.clone(),c.circles.len())
-            c.circles.push(VennCircle { size })
+priv fn venn_parse(source:Source) -> Option<VennChart> {
+    let tokens=venn_tokens(source.text)
+    if tokens.is_empty() || tokens[0].kind!="venn-beta" { return .None }
+    let c=VennChart {title:source.title.clone(),index:Map.new(),circles:[],keys:Map.new(),regions:[]}
+    let current=""
+    let pending=Vec.new<VennText>()
+    let i=1u64
+    let line=false
+    while i<tokens.len()-1 {
+        let op=tokens[i].kind
+        let implicit=op=="text" && tokens[i].indented && !current.is_empty()
+        if op=="break" { line=true; i+=1; continue }
+        if line && !implicit { current="" }
+        line=false
+        i+=1
+        if op=="title" { c.title=tokens[i-1].text.clone(); continue }
+        if op!="set" && op!="union" && op!="text" && op!="style" { return .None }
+        let ids=Vec.new<str>()
+        if !implicit {
+            while true {
+                if tokens[i].kind!="id" && tokens[i].kind!="string" { return .None }
+                ids.push(tokens[i].text.clone())
+                i+=1
+                if tokens[i].kind!="," { break }
+                i+=1
+            }
+            ids.sort()
+        }
+        let target=if implicit { current.clone() } else { venn_key(ids) }
+        if op=="style" {
+            let pairs=c.styles.get(target) ?? Vec.new<VennStyle>()
+            while true {
+                if tokens[i].kind!="id" { return .None }
+                let key=tokens[i].text.clone()
+                i+=1
+                if tokens[i].kind!=":" { return .None }
+                i+=1
+                let value=""
+                if tokens[i].kind=="string" { value=tokens[i].text.clone(); i+=1 }
+                else {
+                    while tokens[i].kind=="num" || tokens[i].kind=="id" || tokens[i].kind=="color" {
+                        if !value.is_empty() { value.push(" ") }
+                        value.push(tokens[i].text)
+                        i+=1
+                    }
+                    if value.is_empty() { return .None }
+                }
+                pairs.push(VennStyle {key,value})
+                if tokens[i].kind!="," { break }
+                i+=1
+            }
+            c.styles.insert(target,move pairs)
+        } else if op=="text" {
+            let numeric=tokens[i].kind=="num"
+            if !numeric && tokens[i].kind!="string" && tokens[i].kind!="id" { return .None }
+            let id=tokens[i].text.clone()
+            i+=1
+            let text=id.clone()
+            if !numeric && tokens[i].kind=="label" {
+                if !tokens[i].text.is_empty() { text=tokens[i].text.clone() }
+                i+=1
+            }
+            pending.push(VennText {id,text,target})
+        } else {
+            if (op=="set" && ids.len()!=1) || (op=="union" && ids.len()<2) { return .None }
+            let label=if op=="set" { ids[0].clone() } else { "" }
+            if tokens[i].kind=="label" {
+                if !tokens[i].text.is_empty() { label=tokens[i].text.clone() }
+                i+=1
+            }
+            let count=ids.len().to_f64()
+            let size=10.0/(count*count)
+            if tokens[i].kind==":" {
+                i+=1
+                if tokens[i].kind!="num" { return .None }
+                size=std.num.parse_f64(tokens[i].text.replace("+","")) ?? 0.0
+                if !size.is_finite() || size<0.0 { size=0.0 }
+                i+=1
+            }
+            if !venn_subset(mut c,ids,target,label,size) { return .None }
+            current=target.clone()
         }
     }
-    if c.keys.lookup(key) is .Some(i) {
-        c.regions[i].label = move label
-        c.regions[i].size = size
-        return .Some(i)
-    }
-    let members: Vec<u64> = []
-    for id in ids {
-        let j = c.index.get(id) ?? 0
-        if members.is_empty() || members[members.len()-1] != j { members.push(j) }
-    }
-    let idx = c.regions.len()
-    c.keys.insert(key.clone(),idx)
-    c.regions.push(VennRegion { key, members, label, texts: [], size })
-    .Some(idx)
-}
-
-priv fn venn_parse(source: Source) -> Option<VennChart> {
-    let .Some(rows) = chart_rows(source.text,"venn-beta") else { return .None }
-    let c = VennChart {
-        title: if rows.title.is_empty() { source.title.clone() } else { unquote(rows.title) },
-        index: Map.new(), circles: [], keys: Map.new(), regions: [], fills: Map.new(), colors: Map.new(),
-    }
-    let current = std.u64.MAX
-    for row in rows.fields {
-        let line = chart_uncomment(row)
-        if line.starts_with("set ") || line.starts_with("union ") {
-            let union = line.starts_with("union ")
-            let start: u64 = if union { 6 } else { 4 }
-            let .Some(idx) = venn_subset(mut c,line[start..].trim(),union) else { return .None }
-            current = idx
-        } else if line.starts_with("text ") {
-            let .Some((raw,label,tail)) = venn_parts(line[5..].trim()) else { return .None }
-            if !tail.is_empty() { return .None }
-            let target = current
-            let id = unquote(raw)
-            let at = raw.find(" ") ?? raw.len()
-            if at < raw.len() && !raw.starts_with("\"") {
-                let ids = raw[..at].clone().split(",")
-                ids.sort()
-                target = c.keys.get(std.text.join(ids,"|")) ?? std.u64.MAX
-                id = unquote(raw[at..].trim())
-            }
-            if target >= c.regions.len() { return .None }
-            if label.is_empty() { label = id.clone() }
-            c.regions[target].texts.push(VennText { id, text: label })
-        } else if line.starts_with("style ") {
-            if !venn_style(mut c,line[6..].trim()) { return .None }
-        } else { return .None }
+    for node in pending {
+        if c.keys.lookup(node.target) is .Some(index) { c.regions[index].texts.push(node.clone()) }
     }
     .Some(move c)
 }

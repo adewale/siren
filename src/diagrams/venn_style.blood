@@ -1,0 +1,56 @@
+namespace siren
+
+// Pele src/diagrams/venn/render.ts. Style declarations merge per
+// target, with the last value in the property's original position.
+priv struct VennPaint {
+    shape:str="", text:str="", contrast:str="", base:u32=0
+}
+
+priv fn venn_paint(c:VennChart,key:str) -> VennPaint {
+    let .Some(styles)=c.styles.lookup(key) else { return VennPaint {} }
+    let values=Map.new<str,str>()
+    for pair in styles {
+        let prop=std.text.ascii_lower_str(pair.key)
+        values.insert(prop,pair.value.clone())
+    }
+    let shape=""
+    let text=""
+    let contrast=""
+    let base=0u32
+    let opacity:f64=1.0
+    for prop in values.keys_view() {
+        let value=values.get(prop) ?? ""
+        if venn_color(value) && (prop=="fill" || prop=="color" || prop=="stroke") {
+            if prop=="color" { text.push("fill:$value;") }
+            else { shape.push("$prop:$value;") }
+            if prop=="fill" { let (_,ink)=seq_paint(value); contrast=move ink }
+            continue
+        }
+        if value.contains(",") || value.contains(";") { continue }
+        let paint=flow_paint("$prop:$value")
+        if prop=="fill" { contrast=paint.edge_ink.clone() }
+        if prop=="opacity" || prop=="fill-opacity" { opacity*=std.num.parse_f64(value) ?? 1.0 }
+        base=base | paint.base
+        if !paint.shape.is_empty() { shape.push(paint.shape[1..]) }
+        if !paint.text.is_empty() { text.push(paint.text[8..paint.text.len()-1]) }
+    }
+    if opacity<0.5 { contrast="" }
+    VennPaint {shape:block_style(shape),text:block_style(text),contrast,base}
+}
+
+priv fn venn_foreground(c:VennChart,part:VennRegion) -> str {
+    if part.across { return "" }
+    let ink=""
+    if part.members.len()==1 && part.paint.shape.contains("fill-opacity:") {
+        ink=part.paint.contrast.clone()
+    }
+    for other in c.regions {
+        if other.members.len()<2 || other.paint.shape.is_empty() { continue }
+        let within=true
+        for i in other.members {
+            if !part.members.contains(i) { within=false; break }
+        }
+        if within { ink=other.paint.contrast.clone() }
+    }
+    move ink
+}

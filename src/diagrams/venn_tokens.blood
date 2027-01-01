@@ -1,0 +1,110 @@
+namespace siren
+
+// Pele src/diagrams/venn/lexer.ts. Preserve both line boundaries and
+// indentation. The parser decides whether text is implicit or explicit.
+priv struct VennToken { kind:str, text:str="", indented:bool=false }
+
+priv fn venn_color(raw:str) -> bool {
+    let s=std.text.ascii_lower_str(raw)
+    let alpha=s.starts_with("rgba(")
+    if (!alpha && !s.starts_with("rgb(")) || !s.ends_with(")") { return false }
+    let start=if alpha { 5u64 } else { 4u64 }
+    let parts=s[start..s.len()-1].clone().split(",")
+    if parts.len()!=(if alpha { 4u64 } else { 3u64 }) { return false }
+    for part in parts {
+        let digits=part.trim()
+        if digits.is_empty() { return false }
+        for i in 0..digits.len() {
+            if !entity_digit(digits.byte(i)) && digits.byte(i)!='.' { return false }
+        }
+    }
+    true
+}
+
+priv fn venn_tokens(s:str) -> Vec<VennToken> {
+    let tokens=Vec.new<VennToken>()
+    let i=0u64
+    let at_start=false
+    while i<s.len() {
+        let before=i
+        while i<s.len() && (s.byte(i)==' ' || s.byte(i)=='\t') { i+=1 }
+        if i==s.len() { break }
+        let indented=at_start && i>before
+        let start=i
+        let c=s.byte(i)
+        i+=1
+        if c=='\n' {
+            at_start=true
+            tokens.push(VennToken {kind:"break"})
+            continue
+        }
+        if c=='%' && flow_at(s,i,"%") { i=s.find_from("\n",i) ?? s.len(); continue }
+        let kind=""
+        let text=""
+        if c==':' || c==',' { kind=s[start..i].clone() }
+        else if c=='[' || c=='"' {
+            let quoted=c=='"' || flow_at(s,i,"\"")
+            if c=='[' && quoted { i+=1 }
+            let begin=i
+            while i<s.len() && s.byte(i)!='"' && (quoted || s.byte(i)!=']') { i+=1 }
+            if i==s.len() { return [] }
+            text=s[begin..i].clone()
+            if quoted { i+=1 }
+            if c=='[' {
+                if !flow_at(s,i,"]") || (!quoted && begin==i) { return [] }
+                text=text.trim()
+                kind="label"
+                i+=1
+            } else { kind="string" }
+        } else if c=='#' {
+            while i<s.len() && i<start+9 {
+                let v=std.text.ascii_lower(s.byte(i))
+                if !entity_digit(v) && !(v>='a' && v<='f') { break }
+                i+=1
+            }
+            if i<start+4 { return [] }
+            kind="color"
+            text=s[start..i].clone()
+        } else if entity_digit(c) || c=='+' || c=='-' || c=='.' {
+            i=start
+            if c=='+' || c=='-' { i+=1 }
+            let digits=i
+            while i<s.len() && entity_digit(s.byte(i)) { i+=1 }
+            if i+1<s.len() && s.byte(i)=='.' && entity_digit(s.byte(i+1)) {
+                i+=1
+                while i<s.len() && entity_digit(s.byte(i)) { i+=1 }
+            }
+            if i==digits { return [] }
+            kind="num"
+            text=s[start..i].clone()
+        } else if entity_word(c) {
+            while i<s.len() && (entity_word(s.byte(i)) || s.byte(i)=='-') { i+=1 }
+            text=s[start..i].clone()
+            let word=std.text.ascii_lower_str(text)
+            if indented && word.starts_with("text-") { i=start+4; word="text" }
+            kind="id"
+            if word=="title" && (i==s.len() || js_space(s.byte(i).to_u32())) {
+                let end=s.find_from("\n",i) ?? s.len()
+                if at_start && s[i..end].trim().is_empty() { i=end; continue }
+                if i<end {
+                    text=unquote(s[i..end].trim())
+                    if text.contains("#") || text.contains(";") { return [] }
+                    kind="title"
+                    i=end
+                }
+            } else if word=="set" || word=="union" || word=="style" || word=="text" || word=="venn-beta" {
+                kind=word.clone()
+            } else if (word=="rgb" || word=="rgba") && flow_at(s,i,"(") {
+                let end=s.find_from(")",i) ?? s.len()
+                if end==s.len() || !venn_color(s[start..end+1]) { return [] }
+                i=end+1
+                text=s[start..i].clone()
+                kind="color"
+            }
+        } else { return [] }
+        tokens.push(VennToken {kind,text,indented})
+        at_start=false
+    }
+    tokens.push(VennToken {kind:"end"})
+    move tokens
+}

@@ -6,6 +6,10 @@ priv fn venn_prepare(mut chart: VennChart) -> f64 {
     let widest = venn_layout(mut chart)
     let scale = 100.0/widest
     let growth: f64 = 1.0
+    for j in 0..chart.regions.len() {
+        let paint=venn_paint(chart,chart.regions[j].target)
+        chart.regions[j].paint=move paint
+    }
     for part in mut chart.regions {
         let small = part.members[0]
         for i in part.members {
@@ -19,17 +23,22 @@ priv fn venn_prepare(mut chart: VennChart) -> f64 {
         }
         part.spot = venn_spot(chart.circles,part.members,other)
         if !other.is_empty() && part.spot.margin < a.r*0.2 {
+            part.across=true
             part.spot = venn_spot(chart.circles,part.members,[])
         }
         if !part.label.is_empty() {
             let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
-            part.width = measure(part.label,size,false)
-            part.height = size*1.5
+            let heading=xy_rich(part.label,size,4000.0,part.paint.base)
+            part.width=heading.width
+            part.height=heading.h
         }
         let widest_line = part.width
-        for i in 0..part.texts.len() { widest_line = std.f64.max(widest_line,measure(part.texts[i].text,13.0,false)) }
+        for i in 0..part.texts.len() {
+            let detail=xy_rich(part.texts[i].text,13.0,4000.0,0)
+            widest_line=std.f64.max(widest_line,detail.width)
+            part.height+=detail.h
+        }
         part.width = widest_line
-        part.height += part.texts.len().to_f64()*20.0
         if part.spot.margin > 0.0 {
             let need = std.f64.hypot(part.width,part.height)/2.0 + 4.0
             growth = std.f64.max(growth,std.f64.min(need/(part.spot.margin*scale),1.6))
@@ -41,11 +50,11 @@ priv fn venn_prepare(mut chart: VennChart) -> f64 {
     for part in mut chart.regions {
         let room = std.f64.max(part.spot.margin*scale*1.8,72.0)
         let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
-        let label = card_lines(part.label,size,false,room)
+        let label = xy_rich(part.label,size,room,part.paint.base)
         let w = label.width
         let h = label.h
         for j in 0..part.texts.len() {
-            let text = card_lines(part.texts[j].text,13.0,false,room)
+            let text = xy_rich(part.texts[j].text,13.0,room,0)
             w = std.f64.max(w,text.width)
             h += text.h
         }
@@ -60,22 +69,25 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64) -> str {
     for part in c.regions {
         if part.height == 0.0 { continue }
         let room = std.f64.max(part.spot.margin*scale*1.8,72.0)
+        let ink=venn_foreground(c,part)
         let x = part.spot.x*scale+ox
         let y = part.spot.y*scale+oy-part.height/2.0
-        out.push("<g class=\"pele-venn-region\" data-id=\"${esc(part.key)}\">")
+        out.push("<g class=\"pele-venn-region\" data-id=\"${esc(decode_entities(part.key,false))}\">")
         if !part.label.is_empty() {
             let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
             let attr = if size == 16.0 { "" } else { " font-size=\"14\"" }
-            let color = c.colors.get(part.key) ?? ""
-            let label = card_lines(part.label,size,false,room)
-            out.push(card_text(label,x,y+label.h/2.0," class=\"pele-label\"$attr$color"))
+            let color=part.paint.text.clone()
+            if !ink.is_empty() && !color.contains("fill:") { color=" fill=\"$ink\"$color" }
+            let label = xy_rich(part.label,size,room,part.paint.base)
+            out.push(flow_label_svg(label,x,y+label.h/2.0," class=\"pele-label\"$attr$color"))
             y += label.h
         }
         for line in part.texts {
-            let style = c.colors.get(line.id) ?? ""
-            let attr = " class=\"pele-venn-text\" data-id=\"${esc(line.id)}\" font-size=\"13\" fill=\"var(--_m)\"$style"
-            let text = card_lines(line.text,13.0,false,room)
-            out.push(card_text(text,x,y+text.h/2.0,attr))
+            let style=venn_paint(c,venn_key([line.id.clone()])).text
+            let fill=if ink.is_empty() || style.contains("fill:") { "var(--_m)" } else { ink.clone() }
+            let attr = " class=\"pele-venn-text\" data-id=\"${esc(decode_entities(line.id,false))}\" font-size=\"13\" fill=\"$fill\"$style"
+            let text = xy_rich(line.text,13.0,room,0)
+            out.push(flow_label_svg(text,x,y+text.h/2.0,attr))
             y += text.h
         }
         out.push("</g>")
@@ -104,26 +116,28 @@ pub fn render_venn(source: Source) -> str {
         y1 = std.f64.max(y1,part.spot.y*scale+part.height/2.0)
     }
     if c.circles.is_empty() { x0 = 0.0; x1 = 0.0; y0 = 0.0; y1 = 0.0 }
-    let title_h: f64 = if c.title.is_empty() { 0.0 } else { 36.0 }
-    let inner = std.f64.max(x1-x0,measure(c.title,16.0,true))
+    let title=xy_rich(c.title,16.0,4000.0,1)
+    let title_h=if title.h>0.0 { title.h+12.0 } else { 0.0 }
+    let inner = std.f64.max(x1-x0,title.width)
     let ox = 8.0+(inner-(x1-x0))/2.0-x0
     let oy = 8.0+title_h-y0
     let width = (inner+16.0).ceil().to_u64()
     let height = (y1-y0+title_h+16.0).ceil().to_u64()
-    let body = chart_title(c.title,width.to_f64()/2.0,20.0,16.0)
+    let body = gantt_title(title,width.to_f64())
     body.push("<g class=\"pele-venn-sets\">")
     for i in 0..c.circles.len() {
         let circle = c.circles[i]
         let id = c.index.keys_view()[i]
         let color = chart_series(i)
-        let style = c.fills.get(id) ?? ""
+        let style = venn_paint(c,venn_key([id.clone()])).shape
         let x = num(circle.x*scale+ox)
         let y = num(circle.y*scale+oy)
         let r = num(circle.r*scale)
-        body.push("<circle class=\"pele-venn-set\" data-id=\"${esc(id)}\" cx=\"$x\" cy=\"$y\" r=\"$r\"")
+        body.push("<circle class=\"pele-venn-set\" data-id=\"${esc(decode_entities(id,false))}\" cx=\"$x\" cy=\"$y\" r=\"$r\"")
         body.push(" fill=\"$color\" fill-opacity=\"0.2\" stroke=\"$color\"$style/>")
     }
     body.push("</g>")
+    body.push(venn_overlaps(c,scale,ox,oy))
     let labels = venn_labels(c,scale,ox,oy)
     if !labels.is_empty() { body.push("<g class=\"pele-venn-labels\">$labels</g>") }
     svg("venn",width,height,body)

@@ -1,0 +1,111 @@
+namespace siren
+
+// Pele src/diagrams/venn/layout.ts regionPath. Keep only the crossing
+// points inside every other circle. Consecutive corners are joined by
+// the narrower of the available clockwise arcs.
+@derive(Copy)
+priv struct VennCorner { x:f64,y:f64,a:u64,b:u64,angle:f64=0.0 }
+
+priv fn venn_inside(circles:Vec<VennCircle>,point:VennCorner) -> bool {
+    for i in 0..circles.len() {
+        if i==point.a || i==point.b { continue }
+        let c=circles[i]
+        if std.f64.hypot(point.x-c.x,point.y-c.y)>c.r*(1.0+1.0e-9) { return false }
+    }
+    true
+}
+
+priv fn venn_path(circles:Vec<VennCircle>) -> str {
+    if circles.is_empty() { return "" }
+    let points=Vec.new<VennCorner>()
+    let smallest=circles[0]
+    for i in 0..circles.len() {
+        let a=circles[i]
+        if a.r<smallest.r { smallest=a }
+        for j in i+1..circles.len() {
+            let b=circles[j]
+            let dx=b.x-a.x
+            let dy=b.y-a.y
+            let d=std.f64.hypot(dx,dy)
+            if d>=a.r+b.r || d<=(a.r-b.r).abs() { continue }
+            let along=(a.r*a.r-b.r*b.r+d*d)/(2.0*d)
+            let up=std.f64.max(0.0,a.r*a.r-along*along).sqrt()
+            let mx=a.x+dx*along/d
+            let my=a.y+dy*along/d
+            for sign in [1.0f64,-1.0] {
+                let p=VennCorner {x:mx+sign*up*dy/d,y:my-sign*up*dx/d,a:i,b:j}
+                if venn_inside(circles,p) { points.push(p) }
+            }
+        }
+    }
+    if points.len()<2 {
+        for c in circles {
+            if std.f64.hypot(c.x-smallest.x,c.y-smallest.y)+smallest.r>c.r*(1.0+1.0e-9) { return "" }
+        }
+        let left=num(smallest.x-smallest.r)
+        let right=num(smallest.x+smallest.r)
+        let y=num(smallest.y)
+        let r=num(smallest.r)
+        return "M$left,${y}A$r,$r 0 1 1 $right,${y}A$r,$r 0 1 1 $left,${y}Z"
+    }
+    let cx:f64=0.0
+    let cy:f64=0.0
+    for p in points {
+        cx+=p.x/points.len().to_f64()
+        cy+=p.y/points.len().to_f64()
+    }
+    for i in 0..points.len() {
+        let p=points[i]
+        p.angle=std.f64.atan2(p.y-cy,p.x-cx)
+        let j=i
+        while j>0 && points[j-1].angle>p.angle {
+            points[j]=points[j-1]
+            j-=1
+        }
+        points[j]=p
+    }
+    let path="M${num(points[0].x)},${num(points[0].y)}"
+    for i in 0..points.len() {
+        let a=points[i]
+        let b=points[(i+1)%points.len()]
+        let narrow=std.f64.INFINITY
+        let command="L"
+        for j in [a.a,a.b] {
+            if j!=b.a && j!=b.b { continue }
+            let circle=circles[j]
+            let start=std.f64.atan2(a.y-circle.y,a.x-circle.x)
+            let sweep=std.f64.atan2(b.y-circle.y,b.x-circle.x)-start
+            if sweep<=0.0 { sweep+=std.f64.TAU }
+            let x=circle.x+circle.r*std.f64.cos(start+sweep/2.0)
+            let y=circle.y+circle.r*std.f64.sin(start+sweep/2.0)
+            let span=std.f64.hypot(x-(a.x+b.x)/2.0,y-(a.y+b.y)/2.0)
+            if span<narrow {
+                narrow=span
+                let r=num(circle.r)
+                let large=if sweep>std.f64.PI { "1" } else { "0" }
+                command="A$r,$r 0 $large 1 "
+            }
+        }
+        path.push("${command}${num(b.x)},${num(b.y)}")
+    }
+    path.push("Z")
+    move path
+}
+
+priv fn venn_overlaps(c:VennChart,scale:f64,ox:f64,oy:f64) -> str {
+    let out=""
+    for part in c.regions {
+        if part.members.len()<2 || part.paint.shape.is_empty() { continue }
+        let circles=Vec.new<VennCircle>()
+        for i in part.members {
+            let b=c.circles[i]
+            circles.push(VennCircle {x:b.x*scale+ox,y:b.y*scale+oy,r:b.r*scale,size:b.size})
+        }
+        let path=venn_path(circles)
+        if path.is_empty() { continue }
+        let key=esc(decode_entities(part.key,false))
+        out.push("<path class=\"pele-venn-overlap\" data-id=\"$key\" d=\"$path\" fill=\"none\"${part.paint.shape}/>")
+    }
+    if out.is_empty() { return "" }
+    "<g class=\"pele-venn-overlaps\">$out</g>"
+}

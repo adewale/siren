@@ -36,3 +36,35 @@ test "venn intersection captions wrap within the available diameter" (seed:u64,m
     assert result.contains("<tspan")
     assert result.contains("Compare") && result.contains("requirements") && result.contains("$n")
 }
+
+test "venn text targets survive whitespace and reset on a style line" (seed:u64,mut t:std.Tape) {
+    let n=1+t.pick(20)
+    let input="venn-beta\nset A\n  title\n\n  text-$n\nstyle A color:blue\n  text B note\nset B"
+    let .Some(chart)=venn_parse(preprocess(input)) else { assert false; return }
+    assert chart.regions.len()==2
+    assert chart.regions[0].texts.len()==1 && chart.regions[0].texts[0].text=="-$n"
+    assert chart.regions[1].texts.len()==1 && chart.regions[1].texts[0].id=="note"
+    assert render_venn(preprocess("venn-beta\nset A\nstyle A color:red\n  text note")).is_empty()
+    assert render_venn(preprocess("venn-beta\nset A[\"missing]")).is_empty()
+}
+
+test "venn overlap arcs and nested circle outlines" (seed:u64,mut t:std.Tape) {
+    let r=(1+t.pick(100)).to_f64()
+    let a=VennCircle {r,size:1.0}
+    let b=VennCircle {x:r,r,size:1.0}
+    let path=venn_path([a,b])
+    assert path.starts_with("M") && path.ends_with("Z") && path.split("A").len()==3
+    b.x=r*2.0
+    assert venn_path([a,b]).is_empty()
+    b.x=0.0
+    b.r=r/2.0
+    assert venn_path([a,b])==venn_path([b])
+}
+
+test "venn styles preserve intersections, override color, and reject injected declarations" (seed:u64,mut t:std.Tape) {
+    let red=t.pick(255)
+    let input="venn-beta\nset A set B\nunion A,B[Both]\nstyle A, B fill:blue\nstyle B,A fill:rgb($red, 0, 0), stroke-width:4px\nstyle A fill:\"red,stroke:black\""
+    let svg=render_venn(preprocess(input))
+    assert svg.contains("class=\"pele-venn-overlap\"") && svg.contains("fill:rgb($red, 0, 0);stroke-width:4 px;")
+    assert !svg.contains("stroke:black") && !svg.contains("fill:blue")
+}
