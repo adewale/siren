@@ -130,8 +130,8 @@ npm run verify:fixes
 
 All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM` to its executable for browser checks. The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
 
-- `npm run verify:fixes` checks the [reviewed rendering differences](UPSTREAM-ISSUES.md#verification) after a fresh regression run. It fails if a difference appears, disappears or produces a different SVG. It also reproduces the option report, which includes outstanding differences. Use `TZ=UTC node evaluation/feature-matrix.mjs --strict` for an unfiltered option verdict.
-- `npm test` and `npm run verify` require public parity and separately compare every accepted SVG and rejection decision through the native CLI and raw WASM factory. They write fresh results in `dist/compatibility.json` and exit nonzero on any difference, including intentional fixes. The [investigation](ROOT-CAUSE.md) explains the old false pass and how to reproduce it.
+- `npm test` runs `npm run verify:fixes`. It checks the [reviewed observations](verification.md#pinned-replay) after a fresh regression run. It fails if a difference appears, disappears or produces a different SVG. It also reproduces the option report, which includes outstanding differences. Use `TZ=UTC node evaluation/feature-matrix.mjs --strict` for an unfiltered option verdict.
+- `npm run verify` rebuilds all targets, compares the public API and checks SVG and rejection decisions separately through the native CLI, WASI and raw WASM factory. It writes fresh results to `dist/compatibility.json` and exits nonzero on any difference, including intentional fixes. The [investigation](ROOT-CAUSE.md) explains the old false pass and how to reproduce it.
 - `npm run regression` checks the native snapshots and reports the remaining differences in `dist/compatibility.json`. `npm run unit` runs Blood properties, the negative controls, generated comparisons and the [Everystate models](../verification/).
 - `blood test --engine native --seeds 64` runs the seeded properties with a larger sample. Run the plain test suite too, since this flag skips unseeded cases.
 - `npm run corpus` requires every native SVG to match Pele byte for byte. `node tests/corpus.mjs --report` checks the [reviewed regression baseline](../tests/coverage.json). Details are written to `dist/corpus.json`.
@@ -142,9 +142,9 @@ All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM
 
 After verification, run `npm run bench` for the shared-process Node benchmark and module sizes, `node evaluation/browser-profile.mjs` for Chromium and `node evaluation/memory.mjs` for first render and memory. See the [measurement guide](../evaluation/README.md) for workload definitions and controls.
 
-Run `npm run visual` with local Chromium to build `dist/comparison.html`, or download the [documentation gallery](comparison.html) and [Trident gallery](drawing-comparison.html). Open the HTML locally to compare source text, zoom in and inspect both SVGs.
+Run `npm run visual` with local Chromium to build `dist/comparison.html`, or download the [documentation gallery](comparison.html) and [earlier Trident gallery](drawing-comparison.html). Open the HTML locally to compare source text, zoom in and inspect both SVGs.
 
-Use `npm run plan` to see dependencies and `npm run plan -- --complete` to check the original strict release criteria. Deliberate changes prevent strict parity.
+Use `npm run plan` to check the dependency graph and progress. Once complete, `npm run plan -- --complete` also runs the integrated tests and verifies the saved replay and benchmark tables. For strict compatibility use `npm run verify`.
 
 ## Check Trident’s documentation corpus locally
 

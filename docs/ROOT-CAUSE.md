@@ -17,8 +17,8 @@ Replaying that build with the expanded contract found 352 acceptance disagreemen
 
 ## What changed
 
-* Both `npm test` and `npm run verify` run the strict comparison. The dependency graph ends in PARITY. Marking it done requires fresh verification. The development command `npm run regression` explicitly reports incompatibility and cannot certify a release.
-* The native check protects each incomplete drawing with its reviewed hash. The promotion command can only promote exact matches. It cannot silently replace changed incomplete drawings. Review any such changes individually against the oracle and the previous output before updating hashes. Neither old environment switch changes the decision.
+* Both commands collect the complete comparison. `npm run verify` fails on any difference, including deliberate changes. `npm test` also checks the full [reviewed observations](verification.md), and fails on any unreviewed change. It does not certify strict parity.
+* The native check protects each deliberate difference with its reviewed hash. The report generator writes proposed exact matches under `dist/`. Updating the baseline requires a separate edit. Compare such changes against the previous result, the oracle and an independent behavioral check.
 * The JavaScript checks compare acceptance, both type names, dimensions, ordered links, SVG, detection, support, rejection code, location, snippet and message. Rejections never enter the exact-render count. Missing exports independently block the gate. This inventory alone cannot establish API behavior. Separate model, plugin and DOM tests exercise the calls behind the names.
 * The [new external fixtures](../tests/corpora/) are pinned inputs. Pele 1.13.0 remains the reference even when Mermaid accepts a source. The [property suite](../tests/edits.mjs) awaits fast-check, checks every generated edit against both implementations, tests recovery and shrinks a disagreement. Every run emits identifiers and deltas under dist. Results include duplicate example counts so repeated upstream text is visible.
 
