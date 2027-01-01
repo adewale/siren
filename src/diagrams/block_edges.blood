@@ -121,7 +121,7 @@ priv fn block_nested_leg(a:FlowBox,b:FlowBox) -> (f64,f64,f64,f64) {
 
 // A common row or column gets one straight segment. Otherwise round
 // the corner between facing sides and put the text on the longer leg.
-priv fn block_route(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink,shift:f64,ordinal:u64,index:u64) -> BlockRoute {
+priv fn block_route(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink,shift:f64,ordinal:u64,index:u64,edge_size:f64) -> BlockRoute {
     let a = views[src].box
     let b = views[dst].box
     let x1 = std.f64.max(a.x-a.width/2.0,b.x-b.width/2.0)
@@ -209,7 +209,7 @@ priv fn block_route(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLin
     }
     let to_x=2.0*lx-from_x
     let to_y=2.0*ly-from_y
-    let label=flow_layout_label(flow_label(link.label),14.0,200.0,0)
+    let label=flow_layout_label(flow_label(link.label),edge_size,200.0,0)
     if src==dst {
         let (px,py,r,a1,a2)=block_loop_arc(a,ordinal)
         lx=px+r+6.0+label.width/2.0

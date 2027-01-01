@@ -34,7 +34,7 @@ priv fn block_cluster(v: BlockView, id: str, gap:f64) -> str {
     "<g class=\"pele-cluster${v.style.classes}\" data-id=\"${esc(id)}\">$rect$label</g>"
 }
 
-priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles) -> str {
+priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles,fit:BlockFit) -> str {
     // A later shape may replace a group with a leaf. Walk the grids in
     // parent-first order so detached descendants cannot size or draw edges.
     let visible=Set.new<u64>()
@@ -55,38 +55,34 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
     for grid in grids { if !grid.hidden { max_depth=std.num.max(max_depth,grid.depth) } }
     let check=g.nodes.len()*g.edges.len()<=2000000
     let grow=g.edges.len()*g.edges.len()<=2000000
-    if !block_arrange(g,mut grids,styles,visible,mut views) { return "" }
-    if block_settle(g,mut grids,views,visible,check,grow,mut routes) {
+    if !block_arrange(g,mut grids,styles,visible,mut views,fit) { return "" }
+    if block_settle(g,mut grids,views,visible,check,grow,mut routes,fit) {
         let before=block_overlaps(routes)
+        let narrow=block_bounds(g,grids[0],views,routes)
         for round in 0..3 {
-            if !block_arrange(g,mut grids,styles,visible,mut views) { return "" }
-            if !block_settle(g,mut grids,views,visible,check,round<2,mut routes) { break }
+            if !block_arrange(g,mut grids,styles,visible,mut views,fit) { return "" }
+            if !block_settle(g,mut grids,views,visible,check,round<2,mut routes,fit) { break }
         }
         // Keep the extra space only if at least one square pixel of label
         // overlap is gone. On rollback remeasure all ancestors too.
-        if block_overlaps(routes)>before-1.0 {
+        let wide=block_bounds(g,grids[0],views,routes)
+        let grown=wide.right-wide.left
+        if block_overlaps(routes)>before-1.0 ||
+            (fit.limit>0.0 && grown>narrow.right-narrow.left && (grown+2.0*fit.pad).ceil()>fit.limit) {
             for grid in mut grids { grid.row_gaps=[]; grid.col_gaps=[] }
-            if !block_arrange(g,mut grids,styles,visible,mut views) { return "" }
-            let retry=block_settle(g,mut grids,views,visible,check,false,mut routes)
+            if !block_arrange(g,mut grids,styles,visible,mut views,fit) { return "" }
+            let retry=block_settle(g,mut grids,views,visible,check,false,mut routes,fit)
         }
     }
 
-    let bounds=BlockBounds {right:grids[0].width,bottom:grids[0].height}
-    for route in routes {
-        let edge=g.edges[route.index]
-        if edge.a==edge.b {
-            let (px,py,r,a1,a2)=block_loop_arc(views[edge.a].box,route.ordinal)
-            block_extend(mut bounds,px,py,r+1.0,r+1.0)
-        }
-        if route.label.width>0.0 { block_extend(mut bounds,route.lx,route.ly,route.label.width/2.0+4.0,route.label.h/2.0) }
-    }
-    let title=flow_layout_label(g.title,16.0,4000.0,1)
+    let bounds=block_bounds(g,grids[0],views,routes)
+    let title=flow_layout_label(g.title,fit.size,fit.title_room,1)
     let head=if title.h>0.0 { title.h+12.0 } else { 0.0 }
     let inner=std.f64.max(bounds.right-bounds.left,title.width)
-    let ox=8.0-bounds.left+(inner-(bounds.right-bounds.left))/2.0
-    let oy=8.0-bounds.top+head
-    let width=(inner+16.0).ceil().to_u64()
-    let height=(bounds.bottom-bounds.top+head+16.0).ceil().to_u64()
+    let ox=fit.pad-bounds.left+(inner-(bounds.right-bounds.left))/2.0
+    let oy=fit.pad+head-bounds.top
+    let width=(inner+2.0*fit.pad).ceil().to_u64()
+    let height=(bounds.bottom-bounds.top+head+2.0*fit.pad).ceil().to_u64()
     for v in mut views { v.box.x+=ox; v.box.y+=oy }
 
     // Parents and leaves are emitted in breadth-first order, independent
@@ -105,14 +101,14 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
                 nodes.push("<g class=\"pele-node pele-shape-${esc(b.kind)}${v.style.classes}\" data-id=\"${esc(id)}\" transform=\"translate(${num(b.x)},${num(b.y)})\">")
                 nodes.push(block_outline(v))
                 let label=if cell.span>1 && v.label.lines.len()>1 && b.width>v.natural {
-                    block_label(g.nodes[cell.node].label,v.label.width+(b.width-v.natural))
+                    block_label(g.nodes[cell.node].label,v.label.width+(b.width-v.natural),v.label.size,flow_sized_paint(v.style.css,fit.size).base)
                 } else { v.label.clone() }
                 nodes.push(flow_label_svg(label,v.dx,b.dy," class=\"pele-label\"${v.style.text}"))
                 nodes.push("</g>")
             }
         }
     }
-    let body=flow_label_svg(title,width.to_f64()/2.0,8.0+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+    let body=flow_label_svg(title,width.to_f64()/2.0,fit.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
     if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
     let labels = ""
     if !routes.is_empty() {
@@ -132,14 +128,14 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
         body.push("$paths</g>")
     }
     body.push("<g class=\"pele-nodes\">$nodes</g>")
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
-    svg("block",width,height,body)
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(fit.edge_size)}\">$labels</g>") }
+    svg_sized("block",width,height,body,fit.size)
 }
 
-priv fn block_arrange(g:FlowGraph,mut grids:Vec<BlockGrid>,styles:BlockStyles,visible:Set<u64>,mut views:Vec<BlockView>) -> bool {
+priv fn block_arrange(g:FlowGraph,mut grids:Vec<BlockGrid>,styles:BlockStyles,visible:Set<u64>,mut views:Vec<BlockView>,fit:BlockFit) -> bool {
     views=[]
     for i in 0..g.nodes.len() {
-        let view=block_view(g.nodes[i],styles,grids[0].gap)
+        let view=block_view(g.nodes[i],styles,grids[0].gap,fit)
         // An owner that was retyped as a leaf detaches its subtree.
         // Detached cells must not obstruct a route or a proposed stack.
         view.detached=!visible.contains(i)
@@ -167,4 +163,17 @@ priv fn block_extend(mut b:BlockBounds,x:f64,y:f64,hw:f64,hh:f64) {
     b.right=std.f64.max(b.right,x+hw)
     b.top=std.f64.min(b.top,y-hh)
     b.bottom=std.f64.max(b.bottom,y+hh)
+}
+
+priv fn block_bounds(g:FlowGraph,grid:BlockGrid,views:Vec<BlockView>,routes:Vec<BlockRoute>) -> BlockBounds {
+    let bounds=BlockBounds {right:grid.width,bottom:grid.height}
+    for route in routes {
+        let edge=g.edges[route.index]
+        if edge.a==edge.b {
+            let (px,py,r,a1,a2)=block_loop_arc(views[edge.a].box,route.ordinal)
+            block_extend(mut bounds,px,py,r+1.0,r+1.0)
+        }
+        if route.label.width>0.0 { block_extend(mut bounds,route.lx,route.ly,route.label.width/2.0+4.0,route.label.h/2.0) }
+    }
+    move bounds
 }

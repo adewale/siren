@@ -114,7 +114,7 @@ priv fn block_set_gap(mut gaps:Vec<f64>,at:u64,amount:f64) {
 
 // Each round derives all proposals from the same geometry. Multiple pairs
 // asking for one gap require their maximum, not the sum of their requests.
-priv fn block_settle(g:FlowGraph,mut grids:Vec<BlockGrid>,views:Vec<BlockView>,visible:Set<u64>,check:bool,grow:bool,mut routes:Vec<BlockRoute>) -> bool {
+priv fn block_settle(g:FlowGraph,mut grids:Vec<BlockGrid>,views:Vec<BlockView>,visible:Set<u64>,check:bool,grow:bool,mut routes:Vec<BlockRoute>,fit:BlockFit) -> bool {
     routes=[]
     let totals=Map.new<u64,u64>()
     let seen=Map.new<u64,u64>()
@@ -134,8 +134,8 @@ priv fn block_settle(g:FlowGraph,mut grids:Vec<BlockGrid>,views:Vec<BlockView>,v
         let index=seen.get(pair) ?? 0
         seen.insert(pair,index+1)
         let total=totals.get(pair) ?? 1
-        let shift=(index.to_f64()-(total-1).to_f64()/2.0)*if captions.contains(pair) { 23.0 } else { 14.0 }
-        let route=block_route(views,e.a,e.b,check,e.link,shift,index,k)
+        let shift=(index.to_f64()-(total-1).to_f64()/2.0)*if captions.contains(pair) { (fit.edge_size*1.5).round()+2.0 } else { 14.0 }
+        let route=block_route(views,e.a,e.b,check,e.link,shift,index,k,fit.edge_size)
         if route.label.width>0.0 && total>1 && e.a!=e.b {
             let id=by_pair.get(pair) ?? stacks.len()
             if id==stacks.len() { by_pair.insert(pair,id); stacks.push([]) }
@@ -162,7 +162,7 @@ priv fn block_settle(g:FlowGraph,mut grids:Vec<BlockGrid>,views:Vec<BlockView>,v
         let edge=g.edges[routes[first].index]
         let vertical=routes[first].from_x==routes[first].to_x
         let short=block_stack_labels(stack,mut routes,vertical,views,edge,check,grids[0].gap)
-        if grow && short>0.0 {
+        if grow && short>0.0 && (vertical || !fit.tight) {
             if block_widen(grids,parent,cells,edge.a,edge.b,vertical,short) is .Some(change) { proposals.push(change) }
         }
     }

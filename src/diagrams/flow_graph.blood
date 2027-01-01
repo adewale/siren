@@ -234,7 +234,7 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
             s.boxes[i].width=s.nodes[i].w
             s.boxes[i].height=s.nodes[i].h
             if g.swim && s.nodes[i].parent==std.u64.MAX {
-                clusters.push(swim_lane_svg(g.groups[s.order[i]],s.nodes[i],g.horizontal))
+                clusters.push(swim_lane_svg(g.groups[s.order[i]],s.nodes[i],g.horizontal,g.font_size))
                 continue
             }
             let y=(s.nodes[i].y-s.nodes[i].h/2.0+0.5).floor()

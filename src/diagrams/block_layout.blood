@@ -2,27 +2,37 @@ namespace siren
 
 // Pele diagrams/block/layout.ts. A parent first measures children, then
 // distributes its final width and height back through each nested grid.
+priv struct BlockFit {
+    size:f64=16.0, pad:f64=8.0, limit:f64=0.0, edge_size:f64=14.0
+    wrap:f64=200.0, title_room:f64=4000.0, tight:bool=false
+}
+
 priv struct BlockView {
     box: FlowBox, label: FlowLabel, natural:f64=0.0, dx: f64 = 0.0, head: f64 = 0.0
     detached:bool=false, arrow: BlockArrow = BlockArrow {}, style: BlockPaint
 }
 
-priv fn block_label(text:str,room:f64) -> FlowLabel {
+priv fn block_label(text:str,room:f64,size:f64,base:u32) -> FlowLabel {
     if !text.is_empty() && text.trim().is_empty() {
-        let label=FlowLabel {size:16.0,step:24.0,h:24.0}
+        let step=(size*1.5).round()
+        let label=FlowLabel {size,step,h:step}
         label.lines.push([FlowSpan {text:text.trim().clone(),style:0}])
         return move label
     }
-    flow_layout_label(text,16.0,room,0)
+    flow_layout_label(text,size,room,base)
 }
 
-priv fn block_view(node: FlowNode, styles: BlockStyles,gap:f64) -> BlockView {
+priv fn block_view(node: FlowNode, styles: BlockStyles,gap:f64,fit:BlockFit) -> BlockView {
     let group = node.shape == "block-group"
-    let label = block_label(node.label,if group { 4000.0 } else { 200.0 })
+    let style=block_paint(node.id,styles)
+    let paint=flow_sized_paint(style.css,fit.size)
+    let label=block_label(node.label,if group { fit.title_room } else { fit.wrap },paint.size,paint.base)
+    let shaped=node.clone()
+    shaped.wrap=fit.wrap
+    shaped.css=style.css.clone()
     let tw = label.width
     let th = label.h
-    let box = flow_box(node) ?? FlowBox { kind: node.shape.clone(), width: std.f64.max(48.0,tw+36.0), height: std.f64.max(48.0,th+24.0) }
-    let style = block_paint(node.id,styles)
+    let box = flow_sized_box(shaped,fit.size) ?? FlowBox { kind: node.shape.clone(), width: std.f64.max(48.0,tw+36.0), height: std.f64.max(48.0,th+24.0) }
     let v = BlockView { box,label,style }
     if group {
         if th > 0.0 { v.head = th+4.0 }

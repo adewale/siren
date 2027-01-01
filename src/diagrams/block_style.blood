@@ -4,6 +4,7 @@ priv struct BlockStyles {
     defs: Map<str,str> = Map.new(), classes: Map<str,str> = Map.new(), inline: Map<str,str> = Map.new()
 }
 priv struct BlockPaint {
+    css:str=""
     classes: str = "", shape: str = "", line: str = "", text: str = ""
 }
 
@@ -113,7 +114,7 @@ priv fn block_paint(id: str, styles: BlockStyles) -> BlockPaint {
     }
     let paint=flow_paint(raw.replace(";",","))
     let text="${paint.ink}${paint.text}"
-    BlockPaint {classes,shape,line,text}
+    BlockPaint {classes,shape,line,text,css:raw.replace(";",",")}
 }
 
 priv fn block_style(css: str) -> str {

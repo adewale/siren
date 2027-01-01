@@ -3,7 +3,7 @@ namespace siren
 // Pele src/diagrams/swimlane/index.ts. Lanes use the same typed graph,
 // edge styles, shape clipping and SVG emission as flowcharts.
 pub fn render_swimlane(source:Source) -> str {
-    render_swim_options(source,8.0,0.0,false)
+    render_swim_options(source,source.padding,source.max_width,source.auto_direction)
 }
 
 pub fn render_swim_options(source:Source,padding:f64,max_width:f64,auto_direction:bool) -> str {
@@ -18,6 +18,13 @@ pub fn render_swim_options(source:Source,padding:f64,max_width:f64,auto_directio
 
 priv fn swim_prepare(g:FlowGraph) -> FlowGraph {
     let view=g.clone()
+    // Compact swimlanes reserve at most half the available title space
+    // for the band. Measure every node, edge and band from the same pass.
+    if view.tight {
+        view.wrap=std.f64.min(view.wrap,100.0)
+        for node in mut view.nodes { node.wrap=view.wrap }
+        for group in mut view.groups { group.wrap=std.f64.max(80.0,view.title_room/2.0) }
+    }
     let contained=Set.new<u64>()
     for group in mut view.groups {
         group.dir=""
@@ -35,16 +42,16 @@ priv fn swim_prepare(g:FlowGraph) -> FlowGraph {
     move view
 }
 
-priv fn swim_lane_svg(group:FlowGroup,c:CompoundNode,side:bool) -> str {
+priv fn swim_lane_svg(group:FlowGroup,c:CompoundNode,side:bool,size:f64) -> str {
     let left=c.x-c.w/2.0
     let top=c.y-c.h/2.0
     let w=if side { c.pad_top } else { c.w }
     let h=if side { c.h } else { c.pad_top }
     let x=if side { left+w/2.0 } else { c.x }
     let y=if side { c.y } else { top+h/2.0 }
-    let style=flow_paint(group.css)
+    let style=flow_sized_paint(group.css,size)
     let classes=flow_classes(group.classes)
-    let label=flow_typed_label(group.title,style.size,4000.0,style.base,group.label_type)
+    let label=flow_typed_label(group.title,style.size,group.wrap,style.base,group.label_type)
     let ink=if style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
     let text=flow_label_svg(label,x,y," class=\"pele-cluster-label\"$ink${style.text}")
     let paint=if style.shape.is_empty() { "" } else { " style=\"${style.shape[1..]}\"" }

@@ -142,5 +142,18 @@ pub fn render_block_source(source:Source) -> str {
     }
     if stack.len()!=1 || !grids[0].seen { return "" }
     for index in linked { generated+=1; g.nodes[index].id="id-$generated" }
-    block_draw(g,mut grids,styles)
+    let fit=BlockFit { size:source.font_size, pad:source.padding, limit:source.max_width,
+        edge_size:(source.font_size*0.875).round() }
+    if fit.limit<=0.0 { return block_draw(g,mut grids,styles,fit) }
+    // Placement clips cell spans and the edge pass grows individual gaps.
+    // Start the compact pass from the unmodified grids.
+    let loose=grids.clone()
+    let wide=block_draw(g,mut loose,styles,fit)
+    if flow_width(wide)<=fit.limit { return move wide }
+    fit.tight=true
+    fit.wrap=80.0
+    fit.title_room=std.f64.max(80.0,fit.limit-2.0*fit.pad)
+    for grid in mut grids { grid.gap=std.f64.min(6.0,grid.gap) }
+    let tight=block_draw(g,mut grids,styles,fit)
+    if !tight.is_empty() && flow_width(tight)<flow_width(wide) { move tight } else { move wide }
 }

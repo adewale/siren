@@ -66,3 +66,15 @@ test "swimlane margin routing keeps labelled branches after rank compression" (s
     assert out.split("class=\"pele-edge\"").len()==2*n+1
     for i in 0..n { assert out.contains(">return $i<") }
 }
+
+test "swimlane host sizing keeps lane and handoff labels on direction retries" (seed:u64,mut t:std.Tape) {
+    let d=preprocess("swimlane-beta LR\nsubgraph Staff\nA[Collect]\nend\nsubgraph Office\nB[Deliver]\nend\nA -->|ship| B")
+    d.font_size=(18+t.pick(7)).to_f64()
+    let pad=t.pick(20).to_f64()
+    let wide=render_swim_options(d,pad,0.0,false)
+    let fit=render_swim_options(d,pad,100.0,true)
+    assert wide!=render_swim_options(preprocess(d.text),pad,0.0,false)
+    assert flow_width(fit)>0.0 && flow_width(fit)<=flow_width(wide)
+    assert fit.contains(">Staff<") && fit.contains(">Office<") && fit.contains(">ship<")
+    assert wide==render_swim_options(d,pad,0.0,false)
+}

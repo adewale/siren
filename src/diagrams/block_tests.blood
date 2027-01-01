@@ -156,7 +156,7 @@ test "block group connections meet the nearest side in either direction" (seed:u
 test "block shifted parallel paths touch curved outlines and preserve explicit breaks" (seed:u64,mut t:std.Tape) {
     let offset=1.0+t.pick(20).to_f64()
     let node=FlowNode {id:"x",shape:"circle",label:"x"}
-    let v=block_view(node,BlockStyles {},12.0)
+    let v=block_view(node,BlockStyles {},12.0,BlockFit {})
     let reach=block_reach(v,false,true,offset)
     assert (std.f64.hypot(offset,reach)-v.box.width/2.0).abs()<0.0001
     let label="second${t.pick(100)}"
@@ -175,4 +175,18 @@ test "block group padding translates edge coordinates only after layout" (seed:u
     assert out.split("class=\"pele-edge\"").len()==n+1
     assert !out.contains("NaN")
     if n==5 { assert out.contains("M56.85,247.5L56.85,88.19") }
+}
+
+test "block compact grids remeasure titles and labels without leaking grown gaps" (seed:u64,mut t:std.Tape) {
+    let d=preprocess("block\ncolumns 2\nblock:group\nA[\"Collect large items\"]\nend\nB[\"Deliver large items\"]\nA -- \"ship\" --> B")
+    d.font_size=(16+t.pick(9)).to_f64()
+    d.padding=t.pick(21).to_f64()
+    let wide=render_block_source(d)
+    d.max_width=120.0
+    let narrow=render_block_source(d)
+    assert flow_width(narrow)>0.0 && flow_width(narrow)<flow_width(wide)
+    assert narrow.contains(">ship<") && narrow.contains(">Collect<")
+    assert narrow.split("class=\"pele-node ").len()==3
+    d.max_width=0.0
+    assert render_block_source(d)==wide
 }
