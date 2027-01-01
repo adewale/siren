@@ -1,1 +1,18 @@
-{"name":"siren-verification","private":true,"type":"module","devDependencies":{"@xmldom/xmldom":"0.9.12","everystate":"0.4.14","fast-check":"5.0.1","pele":"1.13.0"}}
+{
+  "name": "siren-verification",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@xmldom/xmldom": "0.9.12",
+    "everystate": "0.4.14",
+    "fast-check": "5.0.1",
+    "pele": "1.13.0"
+  },
+  "scripts": {
+    "build": "blood build siren.main -o siren",
+    "wasm": "mkdir -p dist && blood build siren.wasi.main --target wasm32-wasip1 -o dist/siren.wasm && node tests/wasm.mjs",
+    "test": "blood check && blood test --engine native && npm run build && node tests/properties.mjs && bash tools/models.sh",
+    "corpus": "node tests/corpus.mjs",
+    "upstream": "bash tools/upstream.sh"
+  }
+}
