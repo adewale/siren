@@ -3,6 +3,7 @@ namespace siren
 // A stable index is the identity of a node, even when a later declaration changes its label.
 priv struct FlowNode {
     id: str, label: str, shape: str
+    fields: Vec<str> = [], methods: Vec<str> = [], annotation: str = ""
     rank: u64 = 0, x: u64 = 0, y: u64 = 0, w: u64 = 0, h: u64 = 0
 }
 priv struct FlowLink {
@@ -287,6 +288,7 @@ priv fn flow_ranks(mut g: FlowGraph) {
 priv fn flow_size(mut n: FlowNode) {
     if n.shape == "initial" || n.shape == "final" { n.w = 22; n.h = 22; return }
     if n.shape == "fork" || n.shape == "join" { n.w = 100; n.h = 8; return }
+    if n.shape == "class" || n.shape == "entity" { schema_size(mut n); return }
     n.w = 48
     n.h = 24
     for line in n.label.split("\n") {

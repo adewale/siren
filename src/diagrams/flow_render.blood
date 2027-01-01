@@ -48,6 +48,7 @@ priv fn flow_draw_node(n: FlowNode, mut body: str) {
     let y = n.h/2
     let id = esc(n.id)
     body.push("<g class=\"node\" data-id=\"$id\" transform=\"translate(${n.x-x} ${n.y-y})\">")
+    if n.shape == "class" || n.shape == "entity" { schema_draw(n,mut body); body.push("</g>"); return }
     body.push("<g fill=\"var(--_s)\" stroke=\"var(--_b)\">${flow_outline(n)}</g>")
     if n.label.is_empty() { body.push("</g>"); return }
     let lines = n.label.split("\n")

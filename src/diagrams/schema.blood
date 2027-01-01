@@ -1,0 +1,239 @@
+namespace siren
+
+// Shared geometry and relationship scanner for classDiagram and erDiagram.
+priv fn schema_size(mut n: FlowNode) {
+    let width = measure(n.label, 16.0, true)
+    width = std.num.max(width,measure(n.annotation, 13.0, false))
+    for item in n.fields { width = std.num.max(width, measure(item, 14.0, false)) }
+    for item in n.methods { width = std.num.max(width, measure(item, 14.0, false)) }
+    n.w = std.num.max(100u64, width.ceil().to_u64() + 32)
+    n.h = 36 + 20 * n.fields.len()
+    if !n.annotation.is_empty() { n.h += 18 }
+    if n.shape == "class" { n.h += 24 + 20 * n.methods.len() }
+    else if !n.fields.is_empty() { n.h += 12 }
+}
+
+priv fn schema_draw(n: FlowNode, mut body: str) {
+    let cx = n.w/2
+    let title_y = if n.annotation.is_empty() { 24u64 } else { 42u64 }
+    let bottom = title_y + 12
+    body.push("<rect width=\"${n.w}\" height=\"${n.h}\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/>")
+    body.push("<rect width=\"${n.w}\" height=\"$bottom\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>")
+    if !n.annotation.is_empty() {
+        body.push("<text x=\"$cx\" y=\"17\" font-size=\"13\" font-style=\"italic\">${esc(n.annotation)}</text>")
+    }
+    body.push("<text x=\"$cx\" y=\"$title_y\" font-weight=\"bold\">${esc(n.label)}</text>")
+    let y = bottom + 6
+    body.push("<g font-size=\"14\" text-anchor=\"start\">")
+    for row in n.fields {
+        body.push("<text x=\"12\" y=\"${y+15}\">${esc(row)}</text>")
+        y += 20
+    }
+    if n.shape == "class" {
+        y += 6
+        body.push("<path d=\"M0 $y H${n.w}\" stroke=\"var(--_b)\"/>")
+        y += 6
+        for row in n.methods {
+            body.push("<text x=\"12\" y=\"${y+15}\">${esc(row)}</text>")
+            y += 20
+        }
+    }
+    body.push("</g>")
+}
+
+priv fn schema_vertex(mut g: FlowGraph, token: str, er: bool) -> Option<u64> {
+    let raw = token.trim()
+    let name = raw.clone()
+    let label = ""
+    let bracket = raw.find("[") ?? raw.len()
+    if bracket < raw.len() && raw.ends_with("]") {
+        name = raw[..bracket].trim()
+        label = flow_label(raw[bracket+1..raw.len()-1])
+    }
+    if name.len() > 1 && ((name.starts_with("\"") && name.ends_with("\"")) || (name.starts_with("`") && name.ends_with("`"))) {
+        name = name[1..name.len()-1].clone()
+    } else if name.contains(" ") || name.contains("{") || name.contains("}") || name.contains(":") || name.contains("\"") {
+        return .None
+    }
+    let generic = name.find("~") ?? name.len()
+    if !er && generic < name.len() && name.ends_with("~") {
+        label = name.replace("~","")
+        if generic + 1 < name.len() { label = "${name[..generic]}<${name[generic+1..name.len()-1]}>" }
+        name = name[..generic].clone()
+    }
+    if name.is_empty() { return .None }
+    if g.ids.lookup(name) is .Some(index) {
+        if !label.is_empty() { g.nodes[index].label = move label }
+        flow_include(mut g,index)
+        return .Some(index)
+    }
+    if label.is_empty() { label = name.clone() }
+    let index = g.nodes.len()
+    if index >= 2048 { return .None }
+    g.ids.insert(name.clone(),index)
+    let shape = if er { "entity" } else { "class" }
+    g.nodes.push(FlowNode { id: name, shape, label })
+    flow_include(mut g,index)
+    .Some(index)
+}
+
+priv fn schema_member(mut node: FlowNode, row: str) {
+    if node.shape == "class" && row.starts_with("<<") && row.ends_with(">>") {
+        node.annotation = row.clone()
+    } else if node.shape == "class" && row.contains("(") {
+        node.methods.push(row.clone())
+    } else {
+        node.fields.push(row.clone())
+    }
+}
+
+// Locate the connector without mistaking a multiplicity like "1..*" for a link.
+priv fn schema_dash(text: str) -> u64 {
+    let quote = 0u8
+    let i = 0u64
+    while i < text.len() {
+        let c = text.byte(i)
+        if quote == 0 {
+            if c == '"' || c == '`' { quote = c }
+            if flow_at(text,i,"--") || flow_at(text,i,"..") { return i }
+        } else if quote == c { quote = 0 }
+        i += 1
+    }
+    text.len()
+}
+
+priv fn schema_relation(mut g: FlowGraph, subject: str, dash: u64, label: str, er: bool) -> bool {
+    let left = subject[..dash].trim()
+    let right = subject[dash+2..].trim()
+    let link = FlowLink { label: label.clone(), style: if subject.byte(dash) == '.' { "dotted" } else { "" } }
+    if er {
+        if left.len() < 3 || right.len() < 3 { return false }
+        if !left.is_char_boundary(left.len()-2) || !right.is_char_boundary(2) { return false }
+        link.tail = er_marker(left[left.len()-2..])
+        link.tip = er_marker(right[..2])
+        if link.tail.is_empty() || link.tip.is_empty() { return false }
+        left = left[..left.len()-2].trim()
+        right = right[2..].trim()
+    } else {
+        for (start,end,kind) in [("<|","|>","triangle"), ("<",">","open"), ("*","*","compose"), ("o","o","aggregate"), ("()","()","circle")] {
+            if left.ends_with(start) && link.tail.is_empty() {
+                link.tail = kind.clone()
+                left = left[..left.len()-start.len()].trim()
+            }
+            if right.starts_with(end) && link.tip.is_empty() {
+                link.tip = kind.clone()
+                right = right[end.len()..].trim()
+            }
+        }
+        if left.ends_with("\"") {
+            let first = left.find("\"") ?? left.len()
+            if first+1 >= left.len() { return false }
+            link.from_text = left[first+1..left.len()-1].clone()
+            left = left[..first].trim()
+        }
+        if right.starts_with("\"") {
+            let last = right.find_from("\"",1) ?? right.len()
+            if last == right.len() { return false }
+            link.to_text = right[1..last].clone()
+            right = right[last+1..].trim()
+        }
+    }
+    let .Some(a) = schema_vertex(mut g,left,er) else { return false }
+    let .Some(b) = schema_vertex(mut g,right,er) else { return false }
+    if g.edges.len() >= 5000 { return false }
+    g.edges.push(FlowEdge { a, b, link })
+    true
+}
+
+priv fn schema_render(source: str, er: bool) -> str {
+    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
+    let open = false
+    let current = 0u64
+    let header = false
+    for row in source.lines() {
+        let raw = row.trim()
+        if raw.is_empty() || raw.starts_with("%%") { continue }
+        if !header {
+            if er && raw != "erDiagram" { return "" }
+            if !er && raw != "classDiagram" && raw != "classDiagram-v2" { return "" }
+            header = true
+            continue
+        }
+        if open {
+            if raw == "}" { open = false }
+            else { schema_member(mut g.nodes[current],raw) }
+            continue
+        }
+        if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("click ") || raw.starts_with("link ") || raw.starts_with("callback ") { continue }
+        if raw.starts_with("direction ") {
+            let dir = raw[10..].trim()
+            if dir != "LR" && dir != "RL" && dir != "TB" && dir != "TD" && dir != "BT" { return "" }
+            if g.active.is_empty() {
+                g.horizontal = dir == "LR" || dir == "RL"
+                g.reverse = dir == "RL" || dir == "BT"
+            }
+            continue
+        }
+        if (er && raw == "end") || (!er && raw == "}") {
+            if g.active.is_empty() { return "" }
+            let closed = g.active.pop() ?? 0
+            continue
+        }
+        if (er && raw.starts_with("subgraph ")) || (!er && raw.starts_with("namespace ") && raw.ends_with("{")) {
+            let title = if er { raw[9..].trim() } else { raw[10..raw.len()-1].trim() }
+            let bracket = title.find("[") ?? title.len()
+            if bracket < title.len() && title.ends_with("]") { title = title[bracket+1..title.len()-1].clone() }
+            if !flow_begin_group(mut g,flow_label(title)) { return "" }
+            continue
+        }
+        if !er && raw.starts_with("note ") {
+            let start = raw.find("\"") ?? raw.len()
+            if start == raw.len() || !raw.ends_with("\"") { return "" }
+            let label = flow_label(raw[start..])
+            let id = "@note${g.nodes.len()}"
+            let .Some(note) = schema_vertex(mut g,id,false) else { return "" }
+            g.nodes[note].shape = "rect"
+            g.nodes[note].label = move label
+            if raw.starts_with("note for ") && start > 9 {
+                let .Some(to) = schema_vertex(mut g,raw[9..start],false) else { return "" }
+                g.edges.push(FlowEdge { a: note, b: to, link: FlowLink { style: "dotted" } })
+            }
+            continue
+        }
+        let line = state_strip_classes(raw)
+        if line.is_empty() { return "" }
+        let colon = line.find(":") ?? line.len()
+        let subject = line[..colon].trim()
+        let label = if colon == line.len() { "" } else { flow_label(line[colon+1..]) }
+        let dash = schema_dash(subject)
+        if dash < subject.len() {
+            if !schema_relation(mut g,subject,dash,label,er) { return "" }
+            continue
+        }
+        if er && subject.contains(" to ") {
+            if !er_words(mut g,subject,label) { return "" }
+            continue
+        }
+        let decl = subject.clone()
+        if !er && decl.starts_with("class ") { decl = decl[6..].trim() }
+        if decl.ends_with("{") {
+            open = true
+            decl = decl[..decl.len()-1].trim()
+        }
+        let annotation = ""
+        if !er && decl.contains("<<") {
+            let start = decl.find("<<") ?? decl.len()
+            let end = decl.find(">>") ?? decl.len()
+            if end == decl.len() || end < start { return "" }
+            annotation = decl[start..end+2].clone()
+            decl = decl.replace(annotation,"").trim()
+        }
+        if er && colon < line.len() { return "" }
+        let .Some(v) = schema_vertex(mut g,decl,er) else { return "" }
+        current = v
+        if !annotation.is_empty() { g.nodes[v].annotation = move annotation }
+        if !label.is_empty() { schema_member(mut g.nodes[v],label) }
+    }
+    if open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
+    flow_document(mut g,if er { "er" } else { "class" })
+}

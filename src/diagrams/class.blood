@@ -1,0 +1,5 @@
+namespace siren
+
+pub fn render_class(source: str) -> str {
+    schema_render(source,false)
+}

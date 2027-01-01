@@ -1,0 +1,36 @@
+namespace siren
+
+priv fn er_marker(token: str) -> str {
+    match token {
+        "||" | "one" | "1" | "exactly one" | "only one" => "one",
+        "}|" | "|{" | "1+" | "one or more" => "many",
+        "o|" | "|o" | "zero or one" => "zero-one",
+        "o{" | "}o" | "many(0)" | "0+" | "zero or more" => "zero-many",
+        _ => ""
+    }
+}
+
+priv fn er_words(mut g: FlowGraph, text: str, label: str) -> bool {
+    let middle = text.find(" to ") ?? text.len()
+    if middle == text.len() { return false }
+    let left = text[..middle].trim()
+    let right = text[middle+4..].trim()
+    let optional = left.ends_with(" optionally")
+    if optional { left = left[..left.len()-11].trim() }
+    let first = left.find(" ") ?? left.len()
+    let last = right.len()
+    while last > 0 && right.byte(last-1) != ' ' { last -= 1 }
+    if last == 0 || first == left.len() { return false }
+    let tail = er_marker(left[first..].trim())
+    let tip = er_marker(right[..last].trim())
+    if tail.is_empty() || tip.is_empty() { return false }
+    let .Some(a) = schema_vertex(mut g,left[..first],true) else { return false }
+    let .Some(b) = schema_vertex(mut g,right[last..],true) else { return false }
+    let style = if optional { "dotted" } else { "" }
+    g.edges.push(FlowEdge { a, b, link: FlowLink { tail, tip, label: label.clone(), style } })
+    true
+}
+
+pub fn render_er(source: str) -> str {
+    schema_render(source,true)
+}
