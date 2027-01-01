@@ -1,0 +1,44 @@
+namespace siren
+
+test "xychart clips lines and layers lines above grouped bars" {
+    let src = "xychart-beta\nx-axis [A, B, C]\ny-axis 0 --> 10\nline [-9, 4 \"<&>\", 19]\nbar [2, 3, 5]"
+    let out = render_xychart(preprocess(src))
+    assert out.contains("&lt;&amp;&gt;")
+    assert out.split("<circle").len() == 2
+    assert (out.find("pele-bars") ?? 99999) < (out.find("pele-series pele-line") ?? 0)
+    assert out.contains("var(--pele-series-2,")
+    assert xy_palette("#abcdef, url(bad)").is_empty()
+}
+
+test "xychart rejects an absent plot and malformed data" {
+    for line in ["", "title Only", "bar []", "line [3,]", "line [NaN]", "bar [1, 4", "x-axis [A, B]"] {
+        assert render_xychart(preprocess("xychart\n$line")).is_empty()
+    }
+}
+
+test "xychart tick labels stay ordered in their range" (seed: u64, mut t: std.Tape) {
+    let a = (t.pick(20000).to_f64() - 10000.0) / 100.0
+    let b = a + (t.pick(20000).to_f64() + 1.0) / 100.0
+    let range = XyScale { low: a, high: b, exact: true }
+    let marks = xy_ticks(mut range, 500.0, 56.0, 0.0)
+    assert !marks.is_empty()
+    let prev: f64 = -1.0
+    for mark in marks {
+        assert mark.at >= 0.0 && mark.at <= 1.0 && mark.at > prev
+        prev = mark.at
+    }
+}
+
+test "xychart truncates a bar series to the declared categories" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(12) + 1
+    let categories = "a"
+    let values = "1"
+    for i in 1..n {
+        categories.push(", k$i")
+        values.push(", ${t.pick(80)}")
+    }
+    let direction = if t.pick(2) == 0 { "horizontal" } else { "vertical" }
+    let out = render_xychart(preprocess("xychart $direction\nx-axis [$categories]\nbar [$values, 10]"))
+    assert out.split("<rect ").len() == n + 1
+    assert !out.contains("NaN") && !out.contains("Infinity")
+}

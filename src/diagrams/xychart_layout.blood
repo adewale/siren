@@ -1,0 +1,92 @@
+namespace siren
+
+// Pele src/diagrams/xychart/render.ts. The two axes trade places in a
+// horizontal chart. Compute tick density after reserving the title and legend.
+priv struct XyLayout {
+    left: f64, top: f64, w: f64, h: f64, reach: f64,
+    slot: f64, inset: f64, range: XyScale, span: f64,
+    left_marks: Vec<XyMark>, bottom_marks: Vec<XyMark>,
+    left_title: str, bottom_title: str, vertical: bool, legend_count: u64,
+}
+
+priv fn xy_layout(c: XyChart, l: XyAxis, b: XyAxis) -> XyLayout {
+    let horizontal = c.horizontal
+    let band = !c.x.categories.is_empty()
+    let count = std.num.max(1u64, c.x.categories.len())
+    let legend_count = 0u64
+    let legend_space: f64 = 0.0
+    let reach: f64 = 0.0
+    let labeled = false
+    for plot in c.plots {
+        if !band { count = std.num.max(count, plot.data.len()) }
+        if c.legend && !plot.title.is_empty() {
+            legend_count += 1
+            legend_space = std.f64.max(legend_space, measure(plot.title, 14.0, false) + 44.0)
+        }
+        for point in plot.data {
+            if !point.label.is_empty() {
+                labeled = true
+                if horizontal { reach = std.f64.max(reach, measure(point.label, 12.0, false) + 12.0) }
+            }
+            if horizontal && c.values && plot.bar {
+                reach = std.f64.max(reach, measure(xy_decimal(point.value), 12.0, false) + 8.0)
+            }
+        }
+    }
+    reach = std.f64.min(reach, c.width * 0.25)
+    let slot = 1.0 / count.to_f64()
+    let inset = if band || c.bars > 0 { slot / 2.0 } else { 0.0 }
+    let top: f64 = if c.title.is_empty() { 8.0 } else { 44.0 }
+    if !horizontal {
+        if labeled || c.values { top += 22.0 } else if l.labels { top += 10.5 }
+    }
+    let lt = if l.show_title { l.title.clone() } else { "" }
+    let bt = if b.show_title { b.title.clone() } else { "" }
+    let h = c.height - top - 8.0 - b.tick
+    if !bt.is_empty() { h -= 25.0 }
+    if b.labels { h -= 25.0 }
+    h = std.f64.max(h, 1.0)
+    let range = xy_range(c)
+    let left_marks = if horizontal { xy_categories(c, h, slot, inset) } else { xy_ticks(mut range, h, 56.0, 0.0) }
+    let left = 8.0 + l.tick
+    if !lt.is_empty() { left += 27.0 }
+    if l.labels {
+        let widest: f64 = 0.0
+        for mark in left_marks { widest = std.f64.max(widest, measure(mark.label,14.0,false)) }
+        if widest > 0.0 { left += widest + 6.0 }
+    }
+    let w = std.f64.max(1.0, c.width - 8.0 - left - legend_space - reach)
+    let bottom_marks = if horizontal { xy_ticks(mut range, w, 80.0, 0.0) } else { xy_categories(c, w, slot, inset) }
+    if b.labels && legend_space + reach == 0.0 {
+        let over: f64 = 0.0
+        for mark in bottom_marks {
+            over = std.f64.max(over, mark.at * w + measure(mark.label, 14.0, false) / 2.0 - w)
+        }
+        w = std.f64.max(1.0, w - over)
+    }
+    let span = (if horizontal { h } else { w }) * slot
+    XyLayout {
+        left, top, w, h, reach, slot, inset, range, span, left_marks, bottom_marks,
+        left_title: lt, bottom_title: bt, vertical: !horizontal, legend_count,
+    }
+}
+
+priv fn xy_label(text: str, x: f64, y: f64, size: f64, anchor: str) -> str {
+    if text.is_empty() { return "" }
+    "<text x=\"${num(x)}\" y=\"${num(y + size * 0.35)}\" text-anchor=\"$anchor\">${esc(text)}</text>"
+}
+
+priv fn xy_rule(p: XyLayout, v: f64) -> str {
+    if p.vertical { return "M${num(p.left)},${num(p.top + p.h - v * p.h)}H${num(p.left + p.w)}" }
+    "M${num(p.left + v * p.w)},${num(p.top)}V${num(p.top + p.h)}"
+}
+
+priv fn xy_point(p: XyLayout, c: f64, v: f64) -> (f64, f64) {
+    if p.vertical { (p.left + c * p.w, p.top + p.h - v * p.h) }
+    else { (p.left + v * p.w, p.top + c * p.h) }
+}
+
+priv fn xy_pos(p: XyLayout, c: f64, v: f64) -> str {
+    let (x, y) = xy_point(p, c, v)
+    "${num(x)},${num(y)}"
+}

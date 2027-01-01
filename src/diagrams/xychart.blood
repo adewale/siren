@@ -1,0 +1,187 @@
+namespace siren
+
+// Port of Pele src/diagrams/xychart/{parser,db}.ts.
+priv struct XyPoint { value: f64, label: str }
+priv struct XyPlot { title: str, bar: bool, data: Vec<XyPoint> }
+priv struct XyAxis {
+    title: str = "", low: f64 = 0.0, high: f64 = 0.0,
+    explicit: bool = false, categories: Vec<str>,
+    show_title: bool = true, labels: bool = true, tick: f64 = 4.0, line: bool = true,
+}
+priv struct XyChart {
+    title: str = "", metadata: str = "",
+    width: f64 = 700.0, height: f64 = 500.0, horizontal: bool = false,
+    values: bool = false, show_title: bool = true, legend: bool = true, palette: str = "",
+    x: XyAxis, y: XyAxis, plots: Vec<XyPlot>, bars: u64 = 0,
+}
+
+priv fn xy_number(raw: str) -> Option<f64> {
+    let s = raw.trim()
+    if s.is_empty() { return .None }
+    let dot = false
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if i == 0 && (c == '-' || c == '+') { continue }
+        if c == '.' && !dot { dot = true; continue }
+        if c < '0' || c > '9' { return .None }
+    }
+    let value = std.num.parse_f64(s) ?? std.f64.NAN
+    if !value.is_finite() { return .None }
+    .Some(value.clamp(-1.0e300, 1.0e300))
+}
+
+priv fn xy_axis_config(mut axis: XyAxis, key: str, on: bool) {
+    match key {
+        "showTitle" => axis.show_title = on
+        "showLabel" => axis.labels = on
+        "showTick" => axis.tick = if on { 4.0 } else { 0.0 }
+        "showAxisLine" => axis.line = on
+        _ => {}
+    }
+}
+
+// Only permit literal hex colors as CSS values.
+priv fn xy_palette(value: str) -> str {
+    let colors = value.split(",")
+    if colors.is_empty() { return "" }
+    let css = ""
+    for i in 0..8u64 {
+        let c = colors[i % colors.len()].trim()
+        if !c.starts_with("#") || !(c.len() == 4 || c.len() == 5 || c.len() == 7 || c.len() == 9) { return "" }
+        for j in 1..c.len() {
+            let b = c.byte(j)
+            if !((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F')) { return "" }
+        }
+        css.push(";--pele-series-${i+1}:$c")
+    }
+    move css
+}
+
+priv fn xy_config(mut chart: XyChart, front: str) {
+    let indent = std.u64.MAX
+    let axis = ""
+    let level = 0u64
+    for line in front.lines() {
+        let item = line.trim()
+        if item.is_empty() { continue }
+        let depth = line.find(item) ?? 0
+        if item == "xyChart:" { indent = depth; axis = ""; continue }
+        if depth <= indent { indent = std.u64.MAX; continue }
+        if depth <= level { axis = "" }
+        if item == "xAxis:" || item == "yAxis:" { axis = item.clone(); level = depth; continue }
+        let colon = item.find(":") ?? item.len()
+        if colon == item.len() { continue }
+        let key = item[..colon].trim()
+        let val = unquote(item[colon+1..].trim())
+        if axis == "xAxis:" { xy_axis_config(mut chart.x, key, val != "false"); continue }
+        if axis == "yAxis:" { xy_axis_config(mut chart.y, key, val != "false"); continue }
+        match key {
+            "width" | "height" => {
+                let n = std.num.parse_f64(val) ?? 0.0
+                if n > 0.0 {
+                    let d = n.clamp(100.0, 4000.0).round()
+                    if key == "width" { chart.width = d } else { chart.height = d }
+                }
+            }
+            "chartOrientation" => chart.horizontal = val == "horizontal"
+            "showDataLabel" => chart.values = val == "true"
+            "showTitle" => chart.show_title = val != "false"
+            "showLegend" => chart.legend = val != "false"
+            "plotColorPalette" => chart.palette = xy_palette(val)
+            _ => {}
+        }
+    }
+}
+
+priv fn xy_list(s: str) -> Option<Vec<str>> {
+    if !s.starts_with("[") || !s.ends_with("]") { return .None }
+    let parts: Vec<str> = []
+    let start = 1u64
+    let quoted = false
+    for i in 1..s.len() {
+        let c = s.byte(i)
+        if c == '"' { quoted = !quoted }
+        if !quoted && (c == ',' || i == s.len() - 1) {
+            let part = s[start..i].trim()
+            if part.is_empty() { return .None }
+            parts.push(move part)
+            start = i + 1
+        }
+    }
+    if quoted || parts.is_empty() { return .None }
+    .Some(move parts)
+}
+
+priv fn xy_axis(mut axis: XyAxis, s: str, x: bool) -> bool {
+    if s.is_empty() { return false }
+    let bracket = s.find("[") ?? s.len()
+    if bracket < s.len() {
+        if !x { return false }
+        let .Some(parts) = xy_list(s[bracket..]) else { return false }
+        axis.title = unquote(s[..bracket].trim())
+        axis.categories.clear()
+        for part in parts { axis.categories.push(unquote(part).trim()) }
+        axis.explicit = true
+        return true
+    }
+    let arrow = s.find("-->") ?? s.len()
+    if arrow == s.len() { axis.title = unquote(s); return true }
+    let left = s[..arrow].trim()
+    let at = left.len()
+    while at > 0 && left.byte(at-1) != ' ' && left.byte(at-1) != '\t' { at -= 1 }
+    let .Some(low) = xy_number(left[at..]) else { return false }
+    let .Some(high) = xy_number(s[arrow+3..]) else { return false }
+    axis.title = unquote(left[..at].trim())
+    axis.categories.clear()
+    axis.low = low
+    axis.high = high
+    axis.explicit = true
+    true
+}
+
+priv fn xy_add_plot(mut chart: XyChart, s: str, bar: bool) -> bool {
+    let start = s.find("[") ?? s.len()
+    let .Some(parts) = xy_list(s[start..]) else { return false }
+    let plot = XyPlot { title: unquote(s[..start].trim()), bar, data: [] }
+    for part in parts {
+        let quote = part.find("\"") ?? part.len()
+        let .Some(value) = xy_number(part[..quote]) else { return false }
+        let label = ""
+        if quote < part.len() {
+            let .Some((name, rest)) = chart_string(part[quote..]) else { return false }
+            if !rest.is_empty() { return false }
+            if !bar { label = name.trim() }
+        }
+        if chart.x.categories.is_empty() || plot.data.len() < chart.x.categories.len() {
+            plot.data.push(XyPoint { value, label })
+        }
+    }
+    if !chart.x.explicit {
+        chart.x.explicit = true
+        chart.x.low = 1.0
+        chart.x.high = plot.data.len().to_f64()
+    }
+    if bar { chart.bars += 1 }
+    chart.plots.push(move plot)
+    true
+}
+
+priv fn xy_parse(source: Source) -> Option<XyChart> {
+    let name = if source.text.starts_with("xychart-beta") { "xychart-beta" } else { "xychart" }
+    let .Some(rows) = chart_rows(source.text, name) else { return .None }
+    let chart = XyChart { x: XyAxis { categories: [] }, y: XyAxis { categories: [] }, plots: [] }
+    xy_config(mut chart, source.front)
+    chart.metadata = chart_accessible(rows.acc_title, rows.description)
+    if chart.show_title { chart.title = if rows.title.is_empty() { source.title.clone() } else { unquote(rows.title) } }
+    for statement in rows.fields {
+        let line = chart_uncomment(statement)
+        if line == "horizontal" || line == "vertical" { chart.horizontal = line == "horizontal" }
+        else if line.starts_with("x-axis") { if !xy_axis(mut chart.x, line[6..].trim(), true) { return .None } }
+        else if line.starts_with("y-axis") { if !xy_axis(mut chart.y, line[6..].trim(), false) { return .None } }
+        else if line.starts_with("bar") { if !xy_add_plot(mut chart, line[3..].trim(), true) { return .None } }
+        else if line.starts_with("line") { if !xy_add_plot(mut chart, line[4..].trim(), false) { return .None } }
+        else { return .None }
+    }
+    if chart.plots.is_empty() { return .None }
+    .Some(move chart)
+}
