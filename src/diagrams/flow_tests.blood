@@ -98,3 +98,16 @@ test "flow clusters require balanced group scopes" (seed: u64, mut tape: std.Tap
     src.push("end")
     assert render_flowchart(src).is_empty()
 }
+
+test "flow named links are never interned as nodes" (seed: u64, mut tape: std.Tape) {
+    let marker = if tape.pick(2) == 1 { "o" } else { "x" }
+    let id = "edge${tape.pick(256)}"
+    let parsed = flow_parse("graph TB\n A ${id}@${marker}--${marker} B\n ${id}@{ animate: true }")
+    assert parsed.is_some()
+    if parsed is .Some(g) {
+        assert g.nodes.len() == 2
+        assert g.edges.len() == 1
+        assert g.edges[0].link.tail == g.edges[0].link.tip
+        assert !g.edges[0].link.tip.is_empty()
+    }
+}

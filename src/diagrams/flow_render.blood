@@ -58,10 +58,36 @@ priv fn flow_draw_node(n: FlowNode, mut body: str) {
     body.push("</g>")
 }
 
+// Marker geometry points into the node at the origin. Positive x points out.
+priv fn flow_marker(kind: str, label: str, x: u64, y: u64, angle: u64) -> str {
+    if kind.is_empty() && label.is_empty() { return "" }
+    let art = match kind {
+        "circle" => "<circle cx=\"5\" cy=\"0\" r=\"4\"/>",
+        "cross" => "<path d=\"M1 -4L9 4M1 4L9 -4\"/>",
+        "open" => "<path fill=\"none\" d=\"M10 -5L0 0L10 5\"/>",
+        "triangle" => "<path d=\"M0 0L12 -6V6Z\"/>",
+        "aggregate" => "<path d=\"M0 0L8 -5L16 0L8 5Z\"/>",
+        "compose" => "<path d=\"M0 0L8 -5L16 0L8 5Z\" fill=\"var(--_l)\"/>",
+        "zero-one" => "<path d=\"M4 -6V6\"/><circle cx=\"13\" cy=\"0\" r=\"4\"/>",
+        "one" => "<path d=\"M4 -6V6 M9 -6V6\"/>",
+        "many" => "<path fill=\"none\" d=\"M0 -6L10 0L0 6M13 -6V6\"/>",
+        "zero-many" => "<path fill=\"none\" d=\"M0 -6L10 0L0 6\"/><circle cx=\"15\" cy=\"0\" r=\"4\"/>",
+        _ => ""
+    }
+    let out = "<g transform=\"translate($x $y) rotate($angle)\" stroke=\"var(--_l)\" fill=\"var(--_bg)\">$art</g>"
+    if !label.is_empty() {
+        let tx = if angle == 180 { x-16 } else { x+16 }
+        let ty = if angle == 90 { y+16 } else { y-10 }
+        out.push("<text x=\"$tx\" y=\"$ty\" font-size=\"12\">${esc(label)}</text>")
+    }
+    move out
+}
+
 priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, mut body: str) {
     if link.style == "invisible" { return }
     let mx = (a.x + b.x)/2
     let my = (a.y + b.y)/2
+    let markers = ""
     let path = ""
     let head = ""
     let start = ""
@@ -77,6 +103,8 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
         if lateral {
             let ya = a.y + a.h/2
             let yb = b.y + b.h/2
+            markers.push(flow_marker(link.tail, link.from_text, a.x, ya, 90))
+            markers.push(flow_marker(link.tip, link.to_text, b.x, yb, 90))
             my = std.num.max(ya,yb) + 26
             path = "M${a.x} $ya V$my H${b.x} V$yb"
             head = "M${b.x} $yb l-4 9h8Z"
@@ -84,6 +112,8 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
         } else {
             let xa = a.x + a.w/2
             let xb = b.x + b.w/2
+            markers.push(flow_marker(link.tail, link.from_text, xa, a.y, 0))
+            markers.push(flow_marker(link.tip, link.to_text, xb, b.y, 0))
             mx = std.num.max(xa,xb) + 26
             path = "M$xa ${a.y} H$mx V${b.y} H$xb"
             head = "M$xb ${b.y} l9 -4v8Z"
@@ -93,6 +123,8 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
         let forward = b.x > a.x
         let xa = if forward { a.x + a.w/2 } else { a.x - a.w/2 }
         let xb = if forward { b.x - b.w/2 } else { b.x + b.w/2 }
+        markers.push(flow_marker(link.tail, link.from_text, xa, a.y, if forward { 0 } else { 180 }))
+        markers.push(flow_marker(link.tip, link.to_text, xb, b.y, if forward { 180 } else { 0 }))
         mx = (xa + xb)/2
         path = "M$xa ${a.y} C$mx ${a.y} $mx ${b.y} $xb ${b.y}"
         let end_dx = if forward { "-9" } else { "9" }
@@ -103,6 +135,8 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
         let forward = b.y > a.y
         let ya = if forward { a.y + a.h/2 } else { a.y - a.h/2 }
         let yb = if forward { b.y - b.h/2 } else { b.y + b.h/2 }
+        markers.push(flow_marker(link.tail, link.from_text, a.x, ya, if forward { 90 } else { 270 }))
+        markers.push(flow_marker(link.tip, link.to_text, b.x, yb, if forward { 270 } else { 90 }))
         my = (ya + yb)/2
         path = "M${a.x} $ya C${a.x} $my ${b.x} $my ${b.x} $yb"
         let end_dy = if forward { "-9" } else { "9" }
@@ -116,6 +150,7 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
         _ => " stroke-width=\"1.5\""
     }
     body.push("<g class=\"edge\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"$style/>")
+    body.push(markers)
     if link.arrow { body.push("<path fill=\"var(--_l)\" d=\"$head\"/>") }
     if link.reverse && !start.is_empty() { body.push("<path fill=\"var(--_l)\" d=\"$start\"/>") }
     if !link.label.is_empty() {
