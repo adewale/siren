@@ -31,13 +31,70 @@ const fresh=(src,...args)=>{
   assert.ok(calls>before,'Expected a new render');
   return result;
 };
-assert.deepEqual(fresh(linked,{}),second);
+// Explicit parser budgets take the complete parse/render path.
+assert.deepEqual(fresh(linked,{limit:linked.length}),second);
 fresh(linked);
 fresh(api.parse(linked));
 for(let i=0;i<2;i++)fresh('gantt\nA: 2d');
 const large='graph TD\n'+Array.from({length:340},(_,i)=>'N'+i).join('-->');
 assert.ok(fresh(large).svg.length>65536);
 fresh(large);
+
+// A second, separated render can retain a *raw* drawing. The first
+// result must never be retained by identity, even when a link is edited.
+const recurring='flowchart LR\nP[Public] --> Q[Page]\n click Q "https://example.net"';
+const separator='pie\n"Other":1';
+const fixed={now:1768478400000};
+const isolated=fresh(recurring,fixed);
+api.render(separator,fixed);
+const learned=fresh(recurring,fixed);
+assert.deepEqual(learned,isolated);
+learned.links[0].href='changed';
+learned.svg='';
+api.render(separator,fixed);
+const settled=calls;
+assert.deepEqual(api.render(recurring,{now:10}),isolated);
+const hidden=api.render(recurring,{links:false,responsive:false});
+assert.equal(hidden.links.length,0);
+assert.ok(!hidden.svg.includes('https://example.net'));
+assert.throws(()=>api.render(recurring,{outputLimit:1}),{code:'limit'});
+assert.equal(calls,settled);
+assert.throws(()=>api.render(recurring,{now:NaN}),{code:'limit'});
+fresh(recurring,{maxWidth:320});
+fresh(recurring,{fontSize:17});
+fresh(recurring,{idPrefix:'different'});
+fresh(api.parse(recurring));
+const originalEpoch=isolated.width;
+unit+=2;
+api.forgetTextWidths();
+assert.notEqual(fresh(recurring,fixed).width,originalEpoch);
+api.render(separator,fixed);
+// A registration invalidates old validation keys, including drawings
+// associated with a provider whose identity itself did not change.
+api.register({type:'placeholder'});
+fresh(recurring,fixed);
+
+// A failed final projection cannot promote a source. Verify entry count
+// pressure and the independent total-size limit without timing the code.
+function pressure(source,count){
+  const first=source(0);
+  for(let i=0;i<count;i++){
+    const text=source(i);
+    fresh(text,fixed);
+    api.render(separator,fixed);
+    if(!i)assert.throws(()=>api.render(text,{...fixed,outputLimit:1}),{code:'limit'});
+    fresh(text,fixed);
+    api.render(separator,fixed);
+    const before=calls;
+    api.render(text,fixed);
+    assert.equal(calls,before);
+  }
+  fresh(first,fixed);
+}
+pressure(i=>'pie\n"Case'+i+'":1',1026);
+const chain=Array.from({length:100},(_,i)=>'T'+i).join('-->');
+pressure(i=>'flowchart LR\nU'+i+'-->'+chain,55);
+
 const src='flowchart TB\nA[abcdef]';
 api.render(src);
 api.forgetTextWidths();
@@ -77,7 +134,7 @@ fc.assert(fc.property(fc.array(fc.integer({min:0,max:6}),{minLength:5,maxLength:
     if(e===5)api.render(next,{measurer});
     const a=api.render(next);
     assert.deepEqual(api.render(next),a);
-    assert.deepEqual(api.render(next,{}),a);
+    assert.deepEqual(fresh(next,{limit:next.length}),a);
   }
 }),{seed:424242,numRuns:40});
 globalThis.TextEncoder=Encoder;
@@ -98,7 +155,7 @@ try{
     for(const {id,source} of group){
       const first=outcome(()=>render(source));
       assert.deepEqual(outcome(()=>render(source)),first,id+' repeat');
-      assert.deepEqual(outcome(()=>render(source,{})),first,id+' redraw');
+      assert.deepEqual(outcome(()=>render(source,{limit:Math.min(50000,Math.max(1,source.length))})),first,id+' redraw');
       checked++;
     }
   }

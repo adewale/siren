@@ -1,8 +1,10 @@
 # Repeating a source render
 
 Each public module owns a FIFO map of successful built-in source validations.
-Reusing an entry skips the public grammar pass. Every call still sends source
-to Blood, including the full layout, text measurement and output checks.
+Reusing an entry skips the public grammar pass. A second successful draw can admit a raw
+result to the separate [recurring preview cache](Recurring.md). Every
+call still checks the final output. Structural validation only applies
+to the original restricted options, even after a successful draw.
 A parsed model has separate identity and never enters the map. Registration
 clears the map before any subsequent call can look up a replacement provider.
 

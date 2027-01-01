@@ -52,7 +52,8 @@ function createRegistry(native, syntax) {
   const providers = new Map();
   const records = new WeakMap();
   // A repeated source render can reuse successful public grammar checks.
-  // Do not keep mutable models, user options, callbacks, layouts or SVGs.
+  // Each record owns a fresh identity for the binding's bounded preview
+  // cache. Never expose mutable parser models, user options or callbacks.
   // Use FIFO so a stream of new inputs has a bounded cost per eviction.
   const validated = new Map();
   let units = 0, generation = 0;
@@ -115,7 +116,12 @@ function createRegistry(native, syntax) {
     const eligible=reuse && !extra && limit===50000 && maxEdges===5000;
     if(eligible){
       const hit=validated.get(text);
-      if(hit)return hit;
+      if(hit && (!hit.structural || Object.keys(options).every(key=>key==='now'))){
+        // Allocate an opaque drawing key only on a repeat, never on a
+        // stream of one-off inputs. It cannot retain the parser record.
+        hit.key??=Symbol();
+        return hit;
+      }
     }
     const authored=text;
     const version=generation;
@@ -129,7 +135,7 @@ function createRegistry(native, syntax) {
     // later parse, custom option or provider must still run its own grammar.
     if (eligible && builtins.has(provider) && simplePublicSource(family.type,text)
         && Object.keys(options).every(key=>key==='now')) {
-      return {provider,family,config,text};
+      return {provider,family,config,text,version,structural:true};
     }
     const keep = provider.keepComments===true;
     let parsed = syntax.encodeEntities(keep ? pre.withComments : pre.text)+'\n';
@@ -154,14 +160,14 @@ function createRegistry(native, syntax) {
   }
   // Commit only after rendering and output validation both succeed. A
   // nested registration or completed render wins over an older attempt.
-  function publishValidation({provider,family,config,text,version}){
+  function publishValidation({provider,family,config,text,version,structural}){
     if(version!==generation || validated.has(text))return;
     while(validated.size>=1024 || units+text.length>262144){
       const oldest=validated.keys().next().value;
       validated.delete(oldest);
       units-=oldest.length;
     }
-    validated.set(text,{provider,family,config,text});
+    validated.set(text,{provider,family,config,text,structural});
     units+=text.length;
   }
   function parse(text, options={}) {
@@ -193,7 +199,7 @@ function createRegistry(native, syntax) {
         const drawingOptions={...options,config,responsive,limit:drawing.length,maxEdges:undefined};
         if(record.maxEdges>5000)drawingOptions[expandedEdges]=record.maxEdges;
         const result=renderer.render(drawing,drawingOptions,dates??modelEdits(record,syntax),
-          typeof source==='string' && arguments[1]===undefined && family.type!=='gantt');
+          record.key ?? (typeof source==='string' && arguments[1]===undefined && family.type!=='gantt'));
         if(record.version!==undefined)publishValidation(record);
         return result;
       } catch(error) {

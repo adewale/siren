@@ -422,7 +422,25 @@ function bindSiren(module,accelerator) {
       throw error;
     }
   }
-  let previous;
+  // A validation record receives its own key only after a successful
+  // public render. Keep the one-document preview for adjacent requests,
+  // and promote nonadjacent repeats only after a second successful draw.
+  // A registration or a validation eviction discards access to old keys.
+  // The FIFO holds up to 2 Mi UTF-16 units including source and result.
+  const recurring=new Map();
+  let previous,units=0,knownEpoch=-1;
+  function remember({key,text,result}){
+    if(recurring.has(key))return;
+    const cost=text.length+result.length;
+    while(recurring.size>=1024 || units+cost>2097152){
+      const first=recurring.keys().next().value;
+      const oldest=recurring.get(first);
+      units-=oldest.text.length+oldest.result.length;
+      recurring.delete(first);
+    }
+    recurring.set(key,{text,result});
+    units+=cost;
+  }
   function render(text, options = {}, edits, repeatable=false) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     // A callback can render while the outer WASM stack is live.
@@ -464,19 +482,26 @@ function bindSiren(module,accelerator) {
       // Flowcharts only use the prefix on the JS side for accessibility IDs.
       const extra=edits??idPrefix;
       try {
-        // Editors can request the same preview twice. Keep one bounded
-        // immutable ABI string, never the mutable public result or links.
-        // Only the registry can authorize default, time-independent draws.
-        const canReuse=repeatable && extra===undefined && !labels && !measurer &&
+        // Only reuse raw, time-independent drawings. Always reapply host
+        // policy, rebuild links and check the final output limit below.
+        const canReuse=repeatable && Number.isFinite(now) && extra===undefined && !labels && !measurer &&
           size===16 && pad===8 && width===0 && flags===3 && family===undefined && mono===undefined;
         const epoch=canReuse?host.currentEpoch():-1;
-        if(epoch>=0 && previous?.epoch===epoch && previous.text===text){
+        if(epoch>=0 && knownEpoch!==epoch){
+          knownEpoch=epoch;
+          recurring.clear();
+          units=0;
+        }
+        const key=epoch>=0 && typeof repeatable==='symbol' ? repeatable : undefined;
+        const cached=key && recurring.get(key);
+        if(cached && cached.text===text)result=cached.result;
+        if(result===undefined && epoch>=0 && previous?.epoch===epoch && previous.text===text)
           result=previous.result;
-        }else{
+        if(result===undefined){
           previous=undefined;
           result=call(extra===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,flags,now],extra);
           if(epoch>=0 && epoch===host.currentEpoch() && text.length+result.length<=65536)
-            pending={text,result,epoch};
+            pending={text,result,epoch,key};
         }
       } finally {measuring=false;inline=undefined;host.measureWith(undefined)}
       const end=result.indexOf('\n');
@@ -507,7 +532,10 @@ function bindSiren(module,accelerator) {
     const width=attr(head,'width'),height=attr(head,'height');
     const result={...kind,width:Number(width),height:Number(height),links,svg};
     if (available>0) result.fits=result.width<=available;
-    if(pending && pending.epoch===host.currentEpoch() && !previous)previous=pending;
+    if(pending && pending.epoch===host.currentEpoch() && !previous){
+      previous=pending;
+      if(pending.key)remember(pending);
+    }
     return result;
   }
   return {render,detectType,supports,forgetTextWidths(){fontGeneration++}};
