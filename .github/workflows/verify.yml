@@ -1,0 +1,66 @@
+name: Verify Siren
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Optional Pele tag for a side-by-side upgrade report
+        type: string
+        required: false
+  schedule:
+    - cron: '23 8 * * 1'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TZ: UTC
+      PELE: .cache/pele
+      SEED: 424242
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install pinned Blood and linker
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y clang lld
+          mkdir -p "$RUNNER_TEMP/blood"
+          cd "$RUNNER_TEMP/blood"
+          file=blood-0.0.29-linux-x86_64.tar.gz
+          curl -fLsS --retry 3 -O "https://github.com/anomalyco/blood/releases/download/v0.0.29/$file"
+          echo "9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083  $file" | sha256sum -c
+          tar xzf "$file"
+          echo "$PWD" >> "$GITHUB_PATH"
+      - run: npm ci --ignore-scripts
+      - run: npm run upstream && git diff --exit-code -- src
+      - run: npm test
+      - run: npm run corpus
+      - run: npm run web
+      - run: node tests/mutations.mjs
+      - run: npm run wasm
+      - name: Compare a requested release or check for drift
+        if: github.event_name == 'schedule' || inputs.release != ''
+        env:
+          CANDIDATE: ${{ inputs.release }}
+        run: |
+          release=${CANDIDATE:-$(npm view pele version)}
+          pin=$(node -p "JSON.parse(require('fs').readFileSync('upstream.lock')).tag")
+          if [[ "$release" != "$pin" ]]; then
+            echo "::notice::Checking changes in Pele $release since $pin"
+            npm run upstream -- "$release"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: siren-report
+          path: |
+            dist/*.json
+            dist/*.diff
