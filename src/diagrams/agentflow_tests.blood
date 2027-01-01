@@ -96,3 +96,16 @@ test "agentflow keeps shape-data labels separate from connector text" (seed:u64,
     assert doc.contains("pele-shape-rounded pele-kind-input") && doc.contains("pele-kind-decision")
     assert doc.contains("**API$n**") && doc.contains(">Bold$n<") && doc.contains("pele-edge-reference")
 }
+
+test "agentflow nested repeats and connectors respect flow membership" (seed:u64,mut t:std.Tape) {
+    let k=t.pick(99)
+    let declaration="connector api$k\n"
+    let team="flow A\nflow A\nworker --> api$k\nend\nend\n"
+    let early="agentflow-beta TB\n$declaration$team"
+    let late="agentflow-beta TB\n$team$declaration"
+    let .Some(g)=agent_parse(preprocess(if t.pick(2)==0 { early } else { late })) else { assert false; return }
+    let a=g.ids.lookup("A") ?? 0
+    let c=g.ids.lookup("api$k") ?? 0
+    assert a>0 && c>0 && g.nodes[c].parent==a && g.nodes[a].parent==0
+    assert g.frames.len()==2 && g.nodes[c].kind=="connector"
+}

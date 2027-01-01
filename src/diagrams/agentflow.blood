@@ -252,9 +252,8 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
         let group = chart_keyword(s,"flow")
         let connector = chart_keyword(s,"connector")
         let i: u64 = if group { 4 } else if connector { 9 } else { 0 }
-        let .Some(first) = agent_node(mut g,s,mut i,frame,shared || connector) else { return .None }
+        let .Some(first) = agent_node(mut g,s,mut i,frame,shared) else { return .None }
         if group {
-            if stack.contains(first) { return .None }
             if !s.contains("[") && !g.nodes[first].group { g.nodes[first].name="" }
             g.nodes[first].group = true
             stack.push(first)
