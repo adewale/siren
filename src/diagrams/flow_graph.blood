@@ -124,6 +124,7 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
             s.nodes[i].span=flow_shape_span(s.boxes[i],side)
         }
     }
+    if !g.swim && !g.agent { flow_reserve_ports(g,mut s) }
     let loops=0u64
     for i in 0..s.edges.len() {
         let e=s.edges[i]

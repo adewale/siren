@@ -1,0 +1,43 @@
+namespace siren
+
+test "flow distinct markers have independent approach lanes on a triangle" {
+    let text="flowchart TB\n A --> B@{ shape: tri }\n C --o B"
+    let output=render_flowchart(text)
+    assert output.contains("class=\"pele-marker\" d=\"")
+    assert output.contains("circle class=\"pele-marker\"")
+    let .Some(g)=flow_parse(text) else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    assert compound_layout(mut s.nodes,mut s.edges,"TB",LayerOptions {}).is_some()
+    let a=s.edges[0].route
+    let b=s.edges[1].route
+    assert (a[a.len()-3]-b[b.len()-3]).abs()>=7.99
+}
+
+test "flow mixed marker demand fits before any routes are painted" (seed:u64,mut t:std.Tape) {
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let shape=["tri","rect","flip-tri","circle","diam","bolt"][t.pick(6)]
+    let source="flowchart $dir\nT@{ shape: $shape }"
+    let n=2+t.pick(10)
+    for k in 0..n {
+        let link=["-->","--o","--x"][k%3]
+        source.push("\nP$k $link T")
+    }
+    let .Some(g)=flow_parse(source) else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    let node=s.edges[0].dst
+    let need=8.0*(n-1).to_f64()
+    assert s.nodes[node].span>=need
+    assert compound_layout(mut s.nodes,mut s.edges,dir,LayerOptions {}).is_some()
+    let side=if g.horizontal { 2u64 } else { 3u64 }
+    let cross=if g.horizontal { s.nodes[node].y } else { s.nodes[node].x }
+    let radius=if g.horizontal { s.boxes[node].height/2.0 } else { s.boxes[node].width/2.0 }
+    for i in 0..n {
+        let a=s.edges[i].route
+        let x=a[a.len()-side]
+        assert (x-cross).abs()<=radius
+        for j in 0..i {
+            let b=s.edges[j].route
+            assert (x-b[b.len()-side]).abs()>=7.99
+        }
+    }
+}

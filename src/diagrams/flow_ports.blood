@@ -1,0 +1,62 @@
+namespace siren
+
+// Normally ports of the same kind may share a lane on a crowded face.
+// Layering can reverse a link (or multiple links in a cycle). Reserve
+// enough lanes for the worst ordering only when visible marks differ.
+priv struct FlowTerminals {
+    count:u64=0, first:u64=0, mixed:bool=false
+}
+
+priv fn flow_terminal(mut ends:Vec<FlowTerminals>,v:u64,arrow:bool,tip:str,visible:bool) {
+    ends[v].count+=1
+    if !visible { return }
+    let kind=if arrow { 1u64 } else if tip=="circle" { 2u64 } else if tip=="cross" { 3u64 } else { 0u64 }
+    if kind==0 { return }
+    if ends[v].first==0 { ends[v].first=kind }
+    else if ends[v].first!=kind { ends[v].mixed=true }
+}
+
+// A marker is at most seven units wide before stroke. An infeasible
+// initial span must be handled before placing sibling boxes or routing.
+// Restrict new terminals to the middle 60% of pointed and curved sides.
+priv fn flow_port_demand(ends:FlowTerminals) -> f64 {
+    if !ends.mixed || ends.count<2 { return 0.0 }
+    8.0*(ends.count-1).to_f64()
+}
+
+priv fn flow_reserve_ports(g:FlowGraph,mut s:FlowScene) {
+    let ends=Vec.filled<FlowTerminals>(s.nodes.len(),FlowTerminals {})
+    for i in 0..s.edges.len() {
+        let e=s.edges[i]
+        if e.src==e.dst { continue }
+        let link=g.edges[i].link
+        let visible=link.style!="invisible"
+        flow_terminal(mut ends,e.src,link.reverse,link.tail,visible)
+        flow_terminal(mut ends,e.dst,link.arrow,link.tip,visible)
+    }
+    for v in g.groups.len()..s.nodes.len() {
+        let need=flow_port_demand(ends[v])
+        if need<=s.nodes[v].span { continue }
+        if !g.nodes[s.order[v]].asset.is_empty() { continue }
+        let side=s.sideways[v]
+        let box=s.boxes[v].clone()
+        let extent=if side { box.height } else { box.width }
+        let size=match box.kind {
+            "rect" | "rounded" | "fr-rect" | "text" => need+24.0,
+            _ => need/0.6
+        }
+        if extent<size {
+            if side { s.boxes[v].height=size } else { s.boxes[v].width=size }
+            match box.kind {
+                "circle" | "dbl-circ" | "sm-circ" | "f-circ" | "fr-circ" | "cross-circ" => {
+                    s.boxes[v].width=size; s.boxes[v].height=size
+                },
+                "stadium" => s.boxes[v].width=std.f64.max(box.width,s.boxes[v].height+24.0),
+                _ => {}
+            }
+            s.nodes[v].w=s.boxes[v].width
+            s.nodes[v].h=s.boxes[v].height
+        }
+        s.nodes[v].span=need
+    }
+}
