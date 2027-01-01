@@ -1,0 +1,654 @@
+{
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "node": "v24.19.0",
+  "artifacts": {
+    "pele": {
+      "sha256": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+      "bytes": 729332,
+      "gzip9": 276067
+    },
+    "siren": {
+      "sha256": "dc100df915bc2721e3d290fdd042d7bd42b958e67af007a1a18fea214b56f299",
+      "bytes": 2375109,
+      "gzip9": 1636785
+    },
+    "before": {
+      "sha256": "9bf7180b0c78feec029c5dc1212647d7820691c0114f15b6d399e8b6b55994d9",
+      "bytes": 1615161,
+      "gzip9": 1064729
+    }
+  },
+  "excluded": [
+    "mindmap-12-d34688197fc3",
+    "treeview-11-3a512e319799"
+  ],
+  "inputs": 520,
+  "summary": {
+    "pele": {
+      "cpuMs": 115.79799999999977,
+      "wallMs": 117.71850849999919
+    },
+    "siren": {
+      "cpuMs": 79.97499999999991,
+      "wallMs": 79.63064500000019
+    },
+    "before": {
+      "cpuMs": 93.98750000000018,
+      "wallMs": 93.88121850000061
+    },
+    "parse": {
+      "cpuMs": 32.016999999999825,
+      "wallMs": 30.96398599999975
+    },
+    "draw": {
+      "cpuMs": 73.53549999999996,
+      "wallMs": 73.51076649999959
+    },
+    "sirenParse": {
+      "cpuMs": 40.00999999999931,
+      "wallMs": 41.78225099999872
+    },
+    "sirenDraw": {
+      "cpuMs": 73.85200000000032,
+      "wallMs": 74.47580749999997
+    },
+    "bloodFactory": {
+      "cpuMs": 67.81850000000031,
+      "wallMs": 65.78214699999899
+    },
+    "redetect": {
+      "cpuMs": 83.66600000000062,
+      "wallMs": 83.10437050000019
+    }
+  },
+  "rounds": [
+    {
+      "order": [
+        "parse",
+        "draw",
+        "sirenParse",
+        "sirenDraw",
+        "bloodFactory",
+        "redetect",
+        "pele",
+        "siren",
+        "before"
+      ],
+      "parse": {
+        "cpuMs": 39.349999999999454,
+        "wallMs": 40.753052000000025
+      },
+      "draw": {
+        "cpuMs": 135.70399999999972,
+        "wallMs": 136.33924300000035
+      },
+      "sirenParse": {
+        "cpuMs": 47.9970000000003,
+        "wallMs": 45.49533100000008
+      },
+      "sirenDraw": {
+        "cpuMs": 72.0039999999999,
+        "wallMs": 75.10877600000003
+      },
+      "bloodFactory": {
+        "cpuMs": 64.54100000000017,
+        "wallMs": 64.14562500000011
+      },
+      "redetect": {
+        "cpuMs": 83.5590000000002,
+        "wallMs": 83.06681600000047
+      },
+      "pele": {
+        "cpuMs": 143.79799999999977,
+        "wallMs": 143.30662800000027
+      },
+      "siren": {
+        "cpuMs": 83.96600000000035,
+        "wallMs": 82.98023899999953
+      },
+      "before": {
+        "cpuMs": 99.9989999999998,
+        "wallMs": 100.62186999999994
+      }
+    },
+    {
+      "order": [
+        "parse",
+        "before",
+        "siren",
+        "pele",
+        "redetect",
+        "bloodFactory",
+        "sirenDraw",
+        "sirenParse",
+        "draw"
+      ],
+      "parse": {
+        "cpuMs": 28.003999999999905,
+        "wallMs": 29.71962799999983
+      },
+      "before": {
+        "cpuMs": 107.82700000000023,
+        "wallMs": 106.74668500000007
+      },
+      "siren": {
+        "cpuMs": 83.83100000000013,
+        "wallMs": 84.93321800000012
+      },
+      "pele": {
+        "cpuMs": 259.942,
+        "wallMs": 257.9232230000007
+      },
+      "redetect": {
+        "cpuMs": 103.76599999999962,
+        "wallMs": 111.12206200000037
+      },
+      "bloodFactory": {
+        "cpuMs": 68.01500000000033,
+        "wallMs": 68.46280500000012
+      },
+      "sirenDraw": {
+        "cpuMs": 71.98700000000008,
+        "wallMs": 72.70073599999978
+      },
+      "sirenParse": {
+        "cpuMs": 62.513999999999214,
+        "wallMs": 61.92791699999998
+      },
+      "draw": {
+        "cpuMs": 153.16600000000017,
+        "wallMs": 153.75248700000066
+      }
+    },
+    {
+      "order": [
+        "sirenParse",
+        "sirenDraw",
+        "bloodFactory",
+        "redetect",
+        "pele",
+        "siren",
+        "before",
+        "parse",
+        "draw"
+      ],
+      "sirenParse": {
+        "cpuMs": 39.999000000000706,
+        "wallMs": 39.63623600000028
+      },
+      "sirenDraw": {
+        "cpuMs": 100.58599999999933,
+        "wallMs": 104.44397800000024
+      },
+      "bloodFactory": {
+        "cpuMs": 112.30000000000018,
+        "wallMs": 112.4006330000002
+      },
+      "redetect": {
+        "cpuMs": 117.74799999999959,
+        "wallMs": 121.26873499999965
+      },
+      "pele": {
+        "cpuMs": 208.33200000000033,
+        "wallMs": 211.90186499999982
+      },
+      "siren": {
+        "cpuMs": 79.94400000000041,
+        "wallMs": 79.32205299999987
+      },
+      "before": {
+        "cpuMs": 103.73099999999886,
+        "wallMs": 101.94626099999914
+      },
+      "parse": {
+        "cpuMs": 28.007000000001426,
+        "wallMs": 29.2833640000008
+      },
+      "draw": {
+        "cpuMs": 84.68999999999869,
+        "wallMs": 85.51973299999918
+      }
+    },
+    {
+      "order": [
+        "sirenParse",
+        "draw",
+        "parse",
+        "before",
+        "siren",
+        "pele",
+        "redetect",
+        "bloodFactory",
+        "sirenDraw"
+      ],
+      "sirenParse": {
+        "cpuMs": 45.314000000000306,
+        "wallMs": 44.17664999999943
+      },
+      "draw": {
+        "cpuMs": 64.01000000000022,
+        "wallMs": 67.61428100000012
+      },
+      "parse": {
+        "cpuMs": 32.02399999999943,
+        "wallMs": 31.751000000000204
+      },
+      "before": {
+        "cpuMs": 107.64600000000064,
+        "wallMs": 106.71300500000143
+      },
+      "siren": {
+        "cpuMs": 80.0059999999994,
+        "wallMs": 79.9392370000005
+      },
+      "pele": {
+        "cpuMs": 107.46600000000035,
+        "wallMs": 116.29142899999897
+      },
+      "redetect": {
+        "cpuMs": 83.77300000000105,
+        "wallMs": 83.1419249999999
+      },
+      "bloodFactory": {
+        "cpuMs": 68.00799999999981,
+        "wallMs": 69.03727299999991
+      },
+      "sirenDraw": {
+        "cpuMs": 75.99399999999878,
+        "wallMs": 74.32018500000049
+      }
+    },
+    {
+      "order": [
+        "bloodFactory",
+        "redetect",
+        "pele",
+        "siren",
+        "before",
+        "parse",
+        "draw",
+        "sirenParse",
+        "sirenDraw"
+      ],
+      "bloodFactory": {
+        "cpuMs": 63.548000000000684,
+        "wallMs": 64.87443399999938
+      },
+      "redetect": {
+        "cpuMs": 98.67400000000089,
+        "wallMs": 101.88886600000114
+      },
+      "pele": {
+        "cpuMs": 123.36399999999958,
+        "wallMs": 126.68711799999983
+      },
+      "siren": {
+        "cpuMs": 75.66899999999987,
+        "wallMs": 75.95764699999927
+      },
+      "before": {
+        "cpuMs": 95.99799999999959,
+        "wallMs": 97.16012200000114
+      },
+      "parse": {
+        "cpuMs": 32.06600000000071,
+        "wallMs": 30.176971999999296
+      },
+      "draw": {
+        "cpuMs": 70.54500000000007,
+        "wallMs": 71.12399200000073
+      },
+      "sirenParse": {
+        "cpuMs": 48.021999999999025,
+        "wallMs": 50.645236000000295
+      },
+      "sirenDraw": {
+        "cpuMs": 79.5,
+        "wallMs": 80.26001700000052
+      }
+    },
+    {
+      "order": [
+        "bloodFactory",
+        "sirenDraw",
+        "sirenParse",
+        "draw",
+        "parse",
+        "before",
+        "siren",
+        "pele",
+        "redetect"
+      ],
+      "bloodFactory": {
+        "cpuMs": 67.95800000000054,
+        "wallMs": 69.88595999999961
+      },
+      "sirenDraw": {
+        "cpuMs": 68.0010000000002,
+        "wallMs": 69.40784300000087
+      },
+      "sirenParse": {
+        "cpuMs": 40.01599999999962,
+        "wallMs": 38.92022800000086
+      },
+      "draw": {
+        "cpuMs": 71.07799999999952,
+        "wallMs": 71.90079399999922
+      },
+      "parse": {
+        "cpuMs": 32.01000000000022,
+        "wallMs": 33.193835000000036
+      },
+      "before": {
+        "cpuMs": 87.98600000000079,
+        "wallMs": 87.50913199999923
+      },
+      "siren": {
+        "cpuMs": 72.00900000000001,
+        "wallMs": 72.72367300000042
+      },
+      "pele": {
+        "cpuMs": 111.47400000000016,
+        "wallMs": 113.5928589999985
+      },
+      "redetect": {
+        "cpuMs": 79.91499999999905,
+        "wallMs": 79.88150399999904
+      }
+    },
+    {
+      "order": [
+        "pele",
+        "siren",
+        "before",
+        "parse",
+        "draw",
+        "sirenParse",
+        "sirenDraw",
+        "bloodFactory",
+        "redetect"
+      ],
+      "pele": {
+        "cpuMs": 107.60599999999977,
+        "wallMs": 107.04523700000027
+      },
+      "siren": {
+        "cpuMs": 108.01100000000042,
+        "wallMs": 108.54002299999956
+      },
+      "before": {
+        "cpuMs": 103.9320000000007,
+        "wallMs": 106.40184299999964
+      },
+      "parse": {
+        "cpuMs": 39.748999999999796,
+        "wallMs": 39.415759000001344
+      },
+      "draw": {
+        "cpuMs": 79.9950000000008,
+        "wallMs": 78.24557900000036
+      },
+      "sirenParse": {
+        "cpuMs": 40.003999999998996,
+        "wallMs": 39.703050999998595
+      },
+      "sirenDraw": {
+        "cpuMs": 75.70000000000073,
+        "wallMs": 77.27502599999934
+      },
+      "bloodFactory": {
+        "cpuMs": 67.67900000000009,
+        "wallMs": 67.14773099999911
+      },
+      "redetect": {
+        "cpuMs": 79.99599999999919,
+        "wallMs": 79.78450599999996
+      }
+    },
+    {
+      "order": [
+        "pele",
+        "redetect",
+        "bloodFactory",
+        "sirenDraw",
+        "sirenParse",
+        "draw",
+        "parse",
+        "before",
+        "siren"
+      ],
+      "pele": {
+        "cpuMs": 119.996000000001,
+        "wallMs": 119.1455879999994
+      },
+      "redetect": {
+        "cpuMs": 80,
+        "wallMs": 80.06693799999994
+      },
+      "bloodFactory": {
+        "cpuMs": 60.00199999999859,
+        "wallMs": 61.3061230000003
+      },
+      "sirenDraw": {
+        "cpuMs": 75.98400000000038,
+        "wallMs": 74.63142999999945
+      },
+      "sirenParse": {
+        "cpuMs": 55.89400000000023,
+        "wallMs": 55.34099199999946
+      },
+      "draw": {
+        "cpuMs": 75.9930000000004,
+        "wallMs": 75.87770300000011
+      },
+      "parse": {
+        "cpuMs": 28.002999999998792,
+        "wallMs": 29.412538000000495
+      },
+      "before": {
+        "cpuMs": 84.00600000000122,
+        "wallMs": 85.61245299999973
+      },
+      "siren": {
+        "cpuMs": 83.83499999999913,
+        "wallMs": 80.78002300000117
+      }
+    },
+    {
+      "order": [
+        "before",
+        "parse",
+        "draw",
+        "sirenParse",
+        "sirenDraw",
+        "bloodFactory",
+        "redetect",
+        "pele",
+        "siren"
+      ],
+      "before": {
+        "cpuMs": 83.98899999999958,
+        "wallMs": 86.38298299999951
+      },
+      "parse": {
+        "cpuMs": 40.00600000000122,
+        "wallMs": 39.73843400000078
+      },
+      "draw": {
+        "cpuMs": 67.98599999999897,
+        "wallMs": 67.88934599999993
+      },
+      "sirenParse": {
+        "cpuMs": 35.98000000000138,
+        "wallMs": 36.85105199999998
+      },
+      "sirenDraw": {
+        "cpuMs": 67.99599999999919,
+        "wallMs": 68.26290500000141
+      },
+      "bloodFactory": {
+        "cpuMs": 63.99699999999939,
+        "wallMs": 61.553101000001334
+      },
+      "redetect": {
+        "cpuMs": 84.00900000000001,
+        "wallMs": 85.00047799999993
+      },
+      "pele": {
+        "cpuMs": 111.60800000000017,
+        "wallMs": 110.63538899999912
+      },
+      "siren": {
+        "cpuMs": 75.9989999999998,
+        "wallMs": 75.81686300000001
+      }
+    },
+    {
+      "order": [
+        "before",
+        "siren",
+        "pele",
+        "redetect",
+        "bloodFactory",
+        "sirenDraw",
+        "sirenParse",
+        "draw",
+        "parse"
+      ],
+      "before": {
+        "cpuMs": 87.98000000000138,
+        "wallMs": 90.60231500000009
+      },
+      "siren": {
+        "cpuMs": 84.00199999999859,
+        "wallMs": 81.6922289999984
+      },
+      "pele": {
+        "cpuMs": 102.00200000000041,
+        "wallMs": 104.9825920000003
+      },
+      "redetect": {
+        "cpuMs": 83.8140000000003,
+        "wallMs": 85.0207989999999
+      },
+      "bloodFactory": {
+        "cpuMs": 68.02800000000025,
+        "wallMs": 65.98876799999925
+      },
+      "sirenDraw": {
+        "cpuMs": 71.99099999999999,
+        "wallMs": 71.647101999999
+      },
+      "sirenParse": {
+        "cpuMs": 39.97699999999895,
+        "wallMs": 41.804128999998284
+      },
+      "draw": {
+        "cpuMs": 75.99700000000121,
+        "wallMs": 75.12073899999996
+      },
+      "parse": {
+        "cpuMs": 27.997999999999593,
+        "wallMs": 26.568820999998934
+      }
+    },
+    {
+      "order": [
+        "draw",
+        "sirenParse",
+        "sirenDraw",
+        "bloodFactory",
+        "redetect",
+        "pele",
+        "siren",
+        "before",
+        "parse"
+      ],
+      "draw": {
+        "cpuMs": 56.01499999999942,
+        "wallMs": 58.999173999998675
+      },
+      "sirenParse": {
+        "cpuMs": 39.715000000000146,
+        "wallMs": 41.76037299999916
+      },
+      "sirenDraw": {
+        "cpuMs": 95.98600000000079,
+        "wallMs": 96.38331000000107
+      },
+      "bloodFactory": {
+        "cpuMs": 64.00900000000001,
+        "wallMs": 63.33491899999899
+      },
+      "redetect": {
+        "cpuMs": 79.99699999999939,
+        "wallMs": 79.05569899999864
+      },
+      "pele": {
+        "cpuMs": 119.98799999999937,
+        "wallMs": 121.27066899999954
+      },
+      "siren": {
+        "cpuMs": 76.01100000000042,
+        "wallMs": 77.55180800000016
+      },
+      "before": {
+        "cpuMs": 91.97700000000077,
+        "wallMs": 88.65196400000059
+      },
+      "parse": {
+        "cpuMs": 43.524999999999636,
+        "wallMs": 45.5747390000015
+      }
+    },
+    {
+      "order": [
+        "draw",
+        "parse",
+        "before",
+        "siren",
+        "pele",
+        "redetect",
+        "bloodFactory",
+        "sirenDraw",
+        "sirenParse"
+      ],
+      "draw": {
+        "cpuMs": 67.88799999999901,
+        "wallMs": 68.08140000000094
+      },
+      "parse": {
+        "cpuMs": 24.012000000000626,
+        "wallMs": 25.612488999999186
+      },
+      "before": {
+        "cpuMs": 88.04700000000048,
+        "wallMs": 85.7326720000001
+      },
+      "siren": {
+        "cpuMs": 71.9380000000001,
+        "wallMs": 70.89429699999891
+      },
+      "pele": {
+        "cpuMs": 111.1989999999987,
+        "wallMs": 111.83793100000003
+      },
+      "redetect": {
+        "cpuMs": 80.0010000000002,
+        "wallMs": 82.70201400000042
+      },
+      "bloodFactory": {
+        "cpuMs": 68,
+        "wallMs": 65.57552599999872
+      },
+      "sirenDraw": {
+        "cpuMs": 60.004000000000815,
+        "wallMs": 63.32864400000108
+      },
+      "sirenParse": {
+        "cpuMs": 32.01299999999901,
+        "wallMs": 30.57865700000002
+      }
+    }
+  ]
+}

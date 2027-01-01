@@ -43,6 +43,16 @@ The [four-engine DaveBench run](TRIDENT.md#davebench) uses a separate 1,342-inpu
 
 The embedded build retained slightly more process memory despite using less JS heap. For Node servers, [load the binary directly](USAGE.md) to avoid base64 decoding and inflation. The optional Linux addon had the smallest footprint on these headless inputs. Callback-heavy applications may also load its fallback.
 
+## Optional speed build
+
+[Ondine](PORTS.md#engineering-decisions) ships different binaries for speed and size. Siren now offers `npm run build:speed` for workloads with repeated draws. The [experiment](../evaluation/README.md#compare-blood-optimization-levels) changes Blood's optimization level from `--opt z` to `--opt 3`. The full public module grows from 1,064,729 to 1,636,785 bytes compressed, a 54% increase.
+
+In a [separate paired profile](data/performance/speed-profile.json), the 520 exactly matching Node renders took 93.88 ms for the standard build (`before` in the report) and 79.63 ms for the speed build (`siren`). The speed build won 11 of 12 rounds. In its [own Chromium run](data/performance/speed-browser.json) with all 522 examples, the speed build took 95.75 ms and Pele took 117.20 ms. The speed build won ten of twelve rounds. The standard browser measurement was collected separately.
+
+In a [separate DaveBench run](data/performance/speed-trident.json), the [speed build at f8e6c8a](data/performance/speed-artifact.json) completed the same 1,306 examples in both formats. SVG took 954 ms and PNG took 10.93 s at the median. Both ranges overlap the [standard build's ranges](TRIDENT.md#davebench). The smaller build remains the default.
+
+The [variant test](../tests/speed.mjs) compares all 7,915 fixed inputs with standard Siren and exercises a custom measurer on all 522 documentation examples. It supplements the main compatibility replay. The opt-in build has not had a separate 43-suite replay.
+
 ## Delivery size
 
 | Browser build, gzip level 9 | Pele | Siren |

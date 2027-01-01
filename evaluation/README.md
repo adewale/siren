@@ -22,6 +22,25 @@ TZ=UTC node evaluation/isolated.mjs --addon --custom-limit
 TZ=UTC node evaluation/memory.mjs --matched --node --addon
 ```
 
+## Compare Blood optimization levels
+
+Build the regular web and native targets first. `npm run build:speed` stages a second all-family module in `dist/speed/index.js` using `--opt 3`. Run `node tests/speed.mjs` and `node tests/loop-clearance.mjs dist/speed/index.js` from the standard checkout. Both commands leave the standard module in place.
+
+To reproduce the [paired experiment](../docs/BENCHMARKS.md#optional-speed-build), set `BASE` to an absolute path to the fully built standard checkout. From a separate, verified checkout with the same source and toolchain, run the following commands. The isolated checkout lets the speed build occupy the primary entry point required by the profiler and Trident. Use its tarball only for the second timing study.
+
+```sh
+export TZ=UTC
+node tools/web-target.mjs --speed
+node tools/embed.mjs
+cmp dist/index.js "$BASE/dist/speed/index.js"
+node tests/web.mjs
+node evaluation/profile.mjs --matched "$BASE/dist/index.js"
+node evaluation/browser-profile.mjs
+npm pack --ignore-scripts
+```
+
+For DaveBench, repeat the [Siren-only preparation and timing](ports/README.md#prepare-bezel-and-the-four-trident-engines) in a new directory. Keep the archive and entry point hashes. Use `node evaluation/trident-pairs.mjs time PELE_TIME_DIR SPEED_TIME_DIR` in the isolated checkout to compare completion and times. The optional build is a separate candidate, so it does not enter the four-project ranking.
+
 ## Reproduce the compatibility audit
 
 Use a clean checkout with the tool versions and environment from the [README](../README.md). Work in a local shell. A nonzero compatibility verdict still leaves a full report and case diagnostics in `dist/` if verification reaches the comparison step. Check the status, paths and module digest before benchmarking. Do not time concurrent builds or observers.

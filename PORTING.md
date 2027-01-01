@@ -82,6 +82,6 @@ Benchmark equivalent public calls with the same errors, input order, warm-up, ou
 
 ### Three controls worth keeping
 
-* **Mutate the parsed object.** Rendering the original text after `parse` passed all 13 swimlane examples while silently discarding 51 node, edge, title and direction changes. Edit one field, require the reference to react, compare the drawing, then undo the edit. [Keep this test separate from the source corpus.](tests/models.mjs)
+* **Mutate the parsed object.** Unmodified swimlane models matched all 13 examples even though Siren silently discarded 51 node, edge, title and direction changes. Edit one field, require the reference to react, compare the drawing, then undo the edit. [Keep this test separate from the source corpus.](tests/models.mjs)
 * **Check the thing a reader sees.** Six renderers overprinted eight retry captions in [one diagram](docs/PORTS.md#visual-review). Count the rectangles, measure their intersections, verify each label's edge and check the arrowheads. A majority of ports can inherit the same defect.
 * **Separate reuse from throughput.** If any engine caches validation, publish a second run bypassing it for both engines with the same non-default budget. Verify each output before the timer. Compare warm passes with a first traversal and report the transferred bytes, retained heap and process memory separately.

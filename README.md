@@ -46,9 +46,9 @@ Median time for 522 diagrams on Linux x64. Both engines saw the same inputs.
 | Warm batch | Pele 1.13.0 | Siren |
 | --- | ---: | ---: |
 | Node 24, repeated inputs | 118 ms | 90 ms |
-| Node 24, validation on every call | 115 ms | 147 ms |
+| Node 24, custom parser limit | 115 ms | 147 ms |
 | Chromium 154, repeated inputs | 127 ms | 121 ms |
 
-Siren reuses successful validation on repeated inputs. Each draw still runs in Blood. Pele starts faster and ships a smaller module. [Methods and memory](docs/BENCHMARKS.md) · [Trident benchmarks against three peers](docs/TRIDENT.md#davebench)
+Siren reuses successful validation on repeated inputs with default limits. Each draw still runs in Blood. Pele starts faster and ships a smaller module than the default Siren build. [Methods and memory](docs/BENCHMARKS.md) · [Trident benchmarks against three peers](docs/TRIDENT.md#davebench)
 
 [Porting with AI agents](PORTING.md) · [Tracking Pele](docs/USAGE.md#track-pele) · [Dependencies and other ports](docs/PORTS.md) · [Pele license](LICENSE.pele)
