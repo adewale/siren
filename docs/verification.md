@@ -17,6 +17,23 @@ The [43-suite report](data/replay.json) covers **113,532 comparisons** through s
 | Raw WASM | 19,915 | 11,246 | 8,425 | 244 |
 | WASI | 19,915 | 11,246 | 8,425 | 244 |
 
+### What makes strict comparison fail
+
+The [breakdown](data/differences.json) groups each differing observation by the corresponding Chromium drawing, with a separate category when Chromium agrees. The [replay checker](../evaluation/compare-replays.mjs) recomputes both columns. Each interface counts separately. **232 distinct inputs** explain all 1,256 differences.
+
+| Difference | Observations | Distinct inputs | What changed |
+| --- | ---: | ---: | --- |
+| Headless text measurement | 712 | 147 | Siren reserves extra width for emoji. Restoring [Pele’s advances](../tests/measure-control.mjs) reproduces each complete SVG. |
+| Flowchart | 168 | 28 | Group links, nested outlines, arrow terminals, label clearance and rich text. |
+| Gantt | 168 | 27 | Named themes affect the painted chart. |
+| Sankey | 136 | 19 | Minimum-width ribbons must fit the endpoint bars. |
+| Architecture | 66 | 10 | Detours keep connectors clear of unrelated services. |
+| Kanban | 6 | 1 | The rich label in `plain-vs-markdown.mmd` preserves the requested strikethrough. |
+
+The first row has a direct substitution control. The other rows group observed differences by family, including side effects of general fixes. This count cannot establish that every changed drawing is preferable. The [issue reproductions](UPSTREAM-ISSUES.md), [paint checks](AGENTIC-MERMAID.md) and [independent review](FINAL-REVIEW.md) give the evidence for individual choices. The separate 4,698 option probes use different inputs and settings.
+
+### Changes from the preceding baseline
+
 The [candidate review](data/review-summary.json) compares 0711abf to b00c499. We inspected 208 changed observations for 35 records across 31 distinct source hashes. Eighteen observations were already divergent architecture drawings. The other 190 introduce deliberate differences. No decision, detection, link, public error, source location or other returned field changed outside SVG and dimensions. Every changed record has a geometry check in Node. Chromium also checks [nine distinct browser layouts](../tests/canvas-geometry.mjs) and every changed Sankey SVG directly.
 
 | Records | Reason | Independent checks |
