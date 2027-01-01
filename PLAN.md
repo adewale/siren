@@ -35,7 +35,7 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 17 | 16 | done | Verify identities, relationships, arrows, labels, groups and accessibility | tests/painted-flow.mjs |
 | 18 | 16 | done | Measure painted geometry with transforms, clipping, strokes, markers and backgrounds | tests/painted-flow.mjs |
 | 19 | 17,18 | done | Separate hard failures from aesthetic warnings | tests/painted-flow.mjs |
-| 20 | 5,19 | active | Check each intended deviation with an independent property | - |
+| 20 | 5,19 | done | Check each intended deviation with an independent property | docs/data/review-summary.json |
 
 ## Public behavior
 
@@ -147,7 +147,7 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 99 | 3 | done | Index label collisions spatially | docs/LAYOUT-TRIALS.md |
 | 100 | 3 | done | Index routing obstacles | docs/LAYOUT-TRIALS.md |
 | 101 | 55 | done | Measure typed path emission | docs/LAYOUT-TRIALS.md |
-| 102 | 3 | active | Trial bounded writer storage and arenas | - |
+| 102 | 3 | done | Trial bounded writer storage and arenas | docs/data/layout-trials/arena.json |
 | 103 | 3 | done | Avoid unused generic routes | docs/LAYOUT-TRIALS.md |
 | 104 | 3 | done | Retry only titles with conflicts | docs/LAYOUT-TRIALS.md |
 | 105 | 3 | done | Bound alternative layout searches | docs/LAYOUT-TRIALS.md |
@@ -219,16 +219,16 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 161 | 3 | done | Remove obsolete tooling and dead code | tools/report.mjs |
 | 162 | 157 | done | Write a release candidate changelog | CHANGELOG.md |
 | 163 | 2 | done | Keep publication manual and disabled | package.json |
-| 164 | 6 | active | Keep the README concise | - |
-| 165 | 164 | active | Include verified diagrams | - |
-| 166 | 140,141,149 | pending | Publish comparative results and coverage | - |
-| 167 | 164 | active | Credit borrowed ideas in a table | - |
+| 164 | 6 | done | Keep the README concise | README.md |
+| 165 | 164 | done | Include verified diagrams | evaluation/readme.mjs |
+| 166 | 140,141,149 | active | Publish comparative results and coverage | - |
+| 167 | 164 | done | Credit borrowed ideas in a table | README.md |
 | 168 | 158 | done | Explain dependency provenance | docs/PORTS.md |
 | 169 | 64 | done | Publish machine-readable capabilities | docs/data/model-capabilities.json |
 | 170 | 93 | done | Capture transferable lessons in Porting_lessons.md | Porting_lessons.md |
 | 171 | 4 | done | Separate historical reports from current results | docs/ACCEPTANCE.md |
 | 172 | 19 | done | Compare aesthetics visually | docs/examples/comparison.png |
-| 173 | 113,135,146 | pending | Explain performance with controlled experiments | - |
+| 173 | 113,135,146 | active | Explain performance with controlled experiments | - |
 | 174 | 157,166 | pending | Run an independent final swarm review | - |
 | 175 | 174 | pending | Challenge compatibility claims | - |
 | 176 | 174 | pending | Reproduce performance measurements | - |
