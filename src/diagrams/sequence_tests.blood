@@ -1,0 +1,42 @@
+namespace siren
+
+test "sequence nested blocks, actors, aliases and activations" {
+    let result = render_sequence("sequenceDiagram\nautonumber\nactor A as Alice\nparticipant B as Bank\nloop Repeat\nalt paid\nA->>+B: Request\nB-->>-A: Success\nelse declined\nNote over A,B: Try again\nend\nend")
+    assert result.contains("pele-frame-loop")
+    assert result.contains("pele-frame-alt")
+    assert result.contains("pele-sequence-number")
+    assert result.contains("pele-activation")
+    assert result.contains("pele-note")
+    assert result.contains(">Alice<")
+    assert result.contains(">Success<")
+}
+
+test "sequence rejects mismatched blocks, missing endpoints, unbalanced activations" {
+    assert render_sequence("sequenceDiagram\nloop Retry\nA->>B: Go").is_empty()
+    assert render_sequence("sequenceDiagram\nA->>: Missing").is_empty()
+    assert render_sequence("sequenceDiagram\nA-->>-B: Not active").is_empty()
+    assert render_sequence("sequenceDiagram\nend").is_empty()
+}
+
+test "sequence message counts and XML escaping" (seed: u64, mut random: std.Tape) {
+    let n = random.pick(6) + 1
+    let source = "sequenceDiagram\n"
+    for i in 0..n {
+        let a = random.pick(5)
+        let b = random.pick(5)
+        let arrow = if random.pick(2) == 0 { "-->>" } else { "->>" }
+        source.push("A$a${arrow}A$b: <test>&$i\n")
+    }
+    let result = render_sequence(source)
+    assert result.split("pele-edge pele-message").len() == n + 1
+    assert result.split("&lt;test&gt;&amp;").len() == n + 1
+    assert !result.contains("<test>")
+    assert result == render_sequence(source)
+}
+
+test "sequence pending lifecycle events cannot be silently overwritten" {
+    assert render_sequence("sequenceDiagram\ncreate participant A\ncreate participant B\nC->>B: only B").is_empty()
+    assert render_sequence("sequenceDiagram\nparticipant A\nparticipant B\ndestroy A\ndestroy B\nC->>B: only B").is_empty()
+    let normal = render_sequence("sequenceDiagram\ncreate actor A\nC->>A: begin\ndestroy A\nA->>C: end")
+    assert normal.contains("pele-destroy")
+}
