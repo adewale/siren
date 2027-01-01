@@ -39,16 +39,38 @@ Siren renders all [522 examples](COMPATIBILITY.md) from [Pele 1.13.0](upstream.l
 
 [Bug fixes](docs/PORTS.md#visual-review) change some drawings. On [Trident](docs/TRIDENT.md), Siren passed 126 of 127 label checks. ZenUML is unsupported. See [verification and model editing limits](docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
 
-## Benchmarks
+## How Siren compares
 
-Median time for 522 diagrams on Linux x64. Both engines saw the same inputs.
+The [12-engine study](docs/PORTS.md) uses the same 5,790 inputs. Pele drew 5,634. Exact counts compare raw SVG bytes. A different CSS prefix alone can take that count to zero. [Trident](docs/TRIDENT.md) separately checks visible labels on 127 diagrams and times 1,342 browser exports. Times are three-run medians. A dash means unmeasured.
 
-| Warm batch | Pele 1.13.0 | Siren |
-| --- | ---: | ---: |
-| Node 24, repeated inputs | 118 ms | 90 ms |
-| Node 24, custom parser limit | 115 ms | 147 ms |
-| Chromium 154, repeated inputs | 127 ms | 121 ms |
+| Renderer | Drawn | Exact SVG | Labels | SVG | PNG |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Siren** | 5,634 | 5,545 | **126** | 799 ms | 10.85 s |
+| Pele 1.13 | 5,634 | 5,634 | 125 | 873 ms | 11.05 s |
+| Ondine | 5,634 | 0 | 124 | 402 ms | 10.22 s |
+| Bezel | 5,634 | 0 | 125 | 509 ms | 10.06 s |
+| pele.mbt | 5,634 | 5,634 | — | — | — |
+| Nimaki | 5,634 | 5,633 | — | — | — |
+| pele-go | 5,634 | 5,276 | — | — | — |
+| Pelers | 5,634 | 0 | — | — | — |
+| pele-rs (Hexuria) | 5,631 | 5,564 | — | — | — |
+| pele_dart | 5,626 | 5,622 | — | — | — |
+| Pelago, themeable | 5,258 | 5,255 | — | — | — |
+| pele-rs (autistic-computer) | 2,731 | 0 | — | — | — |
 
-Siren reuses successful validation on repeated inputs with default limits. Each draw still runs in Blood. Pele starts faster and ships a smaller module than the default Siren build. [Methods and memory](docs/BENCHMARKS.md) · [Trident benchmarks against three peers](docs/TRIDENT.md#davebench)
+All four timed engines completed the same 1,306 exports. On 522 repeated inputs in Node 24, Siren’s optional [Linux binding](docs/USAGE.md) took **42.8 ms**, Ondine 48.3 ms, standard Siren 80.0 ms and Pele 111.9 ms. Pele starts faster and ships a smaller browser module than standard Siren.
+
+[Benchmarks and memory](docs/BENCHMARKS.md) · [Gallery](docs/PORTS.md#visual-review) · [Versions and methods](evaluation/ports/README.md)
+
+## Ideas we borrowed
+
+| From | What changed in Siren |
+| --- | --- |
+| Ondine | Ship only the diagram families a page needs. Return large SVGs without running layout twice. |
+| Bezel | Skip markup processing for plain labels. |
+| Pelers | Write coordinates directly into the SVG buffer. Offer a native Node binding. |
+| Nimaki | Change one byte and check that the comparison catches it. |
+| pele-go and pele_dart | Pin upstream, freeze the clock and replay edits through both engines. |
+| [Agentic Mermaid’s Basalt branch](docs/BASALT.md) | Reuse a preview only when the source, options and font state allow it. |
 
 [Porting with AI agents](PORTING.md) · [Tracking Pele](docs/USAGE.md#track-pele) · [Dependencies and other ports](docs/PORTS.md) · [Pele license](LICENSE.pele)
