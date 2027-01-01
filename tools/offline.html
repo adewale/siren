@@ -144,7 +144,12 @@ input.oninput=()=>{
   status.textContent='Waiting for input'
   timer=setTimeout(show,220)
 }
-example.selectedIndex=0
+const supplied=@@draft@@
+if(supplied!==null){
+  drafts.push(supplied)
+  example.add(new Option('Your draft'))
+}
+example.selectedIndex=supplied===null?0:drafts.length-1
 input.value=drafts[example.selectedIndex]
 try{
   render=(await import('@@module@@')).render
