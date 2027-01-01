@@ -1,0 +1,25 @@
+{
+  "revision": "b00c4998fba8e1cf45715f51497fd342b9f9207e",
+  "node": "v24.19.0",
+  "blood": "blood 0.0.29 (#60aab0c7, store vintage #0a10e4f8)",
+  "chromium": "Chromium 154.0.8037.57 built on Debian GNU/Linux 13 (trixie)",
+  "builds": {
+    "siren": "a7228c90b2738e3eba5efabfa7a32748db15c74036cf3bc64d5dbf031afca5a3",
+    "dist/siren-web.wasm": "5d6bb4c1336ea13aa7c51ab4b98f7e0e24c01780db74f2d29aad2b3ff9412f34",
+    "dist/siren.wasm": "ec7fd27465e2cdb50ab99381e8d3759804a6a50c3ed36d3ecb91c0597e3cd30d",
+    "dist/index.js": "4000f47de878dd0ec3fc1c6fab017c8eb07a8543e628e0aed40297dc308b2e14",
+    "dist/browser.js": "49b33aaacd9a595cffb293a19e6e19df41af66fe09f736537d0e25278d5d8a2e",
+    "dist/node.js": "8e136ae19c42578c65da91fcd51a23ea289d35316c57f5c5b123f74a840b38a5",
+    "js/siren.mjs": "2eb3390809cb91fca1c486addc8db0d5662236b89108d2e24fa13cbe45061d99",
+    "package-lock.json": "d4016487023b836084d63c21916333a3412624acb2ebae6132aab0bc69cb1d51",
+    "tests/corpora/lock.json": "4152efa0d2220693f91e85a5ceafa0e2fcf83ea73a0270b94b8f11ac88f585c3",
+    "upstream.lock": "20e69a0f5fa1dc63a8e81c49fb5017755c902847c4f0f95681f4a1dba1c2fc43"
+  },
+  "reports": {
+    "replay": "1a864329e2622ea1a1d4e7071d576bb8f73b9c5547221332817712c65dc01c2a",
+    "performance/resources-all": "d652c0abe8abe2620d2698b3c7a6ab4d95076f1f37e6af6efeaf057529bbdb3c",
+    "performance/node-ports": "952a589c675080bd93fb6e2e2cf8f94f56e3fe092272b559264e95125d7a8617",
+    "performance/trident-ports": "6863fdb8da1dd0eff1de760e935db7d54a3e02feda2318d7badfca4abdc73511",
+    "performance/port-provenance": "1fa5ec621d55fa6977fcb3875367121840211ddc6c5dea247c876de4854e4d31"
+  }
+}

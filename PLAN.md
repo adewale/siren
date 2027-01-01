@@ -1,63 +1,238 @@
-# Siren port plan
+# Siren implementation plan
 
-The table tracks work against the [specification](SPEC.md). The first milestones record the implementation already present at `f9b739b`. New work starts from 522 valid documents and 279 exact SVGs. The three diagram work packages run independently. Use `node tools/plan.mjs` to check dependencies. Completion additionally requires a fresh successful run of `npm run verify`. Evidence links are relative to the repository unless a commit is named.
+The [specification](SPEC.md) governs this work. This plan supersedes the [earlier milestones](https://github.com/adewale/siren/blob/b00c499/PLAN.md). Verification, parity, upstream sync, model editing and performance are open again. Historical passes apply to their recorded builds only. Step 150 is out of scope by request.
 
-| ID | Depends on | State | Deliverable | Evidence |
+Run `npm run plan` to check dependencies and evidence. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
+
+The historical comparison targets are under 49.3 ms for portable first draw, 48.3 ms for 522 Node renders, 402 ms for Trident SVG and 10.06 s for PNG. Target at most 267 KiB compressed and under 82.2 MiB Node peak. The native target is under 8.94 ms and 2.5 MiB on the 247 shared cases. Compare equivalent work on the same host. Report misses.
+
+
+## Baseline and release policy
+
+| Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| REF | - | done | Pin compiler, upstream release and tools. Provide generated detection, text widths and version. | upstream.lock |
-| CORE | REF | done | Implement the native pipeline, graph, text and SVG libraries and family dispatch. | src/core.blood |
-| ABI | CORE | done | Provide the native CLI, WASI and typed browser/Node package. | src/exports.blood |
-| PBT | ABI | done | Exercise native properties, shrinking, oracle comparisons and mutation recovery. | tests/mutations.mjs |
-| AUDIT | CORE | done | Run independent state-machine audits, fix lost updates and check positive and broken Everystate models. | verification/Sequence.md |
-| SYNC | PBT | done | Verify candidate isolation and detect six changed outputs between 1.12.0 and 1.13.0. | tools/upstream.sh |
-| WP-G | CORE,PBT | done | Improve class and ER readability and fidelity, then exercise generated relationships. | src/diagrams/schema_tests.blood |
-| WP-H | CORE,PBT | done | Improve hierarchy layout, especially mindmaps and Kanban, and test structural invariants. | src/diagrams/mindmap_tests.blood |
-| WP-B | CORE,PBT | done | Improve block placement, shapes, and routing with generated layouts. | src/diagrams/block_tests.blood |
-| MEASURE | ABI,PBT | done | Implement reproducible paired timing, size and visual comparison tools. | evaluation/visual.mjs |
-| WP-C | MEASURE | done | Recover C4 group metadata and reduce crowding in nested deployments identified by the visual review. | verification/C4.md |
-| VERIFY | WP-G,WP-H,WP-B,WP-C,AUDIT,SYNC,MEASURE | done | Check the integrated port, protect exact cases and validate the public clone and packaged API. | docs/verification.md |
-| TRIDENT | VERIFY | done | Compare the full external documentation corpus and run the opt-in candidate in Chromium. | docs/data/browser.json |
-| REPORT | MEASURE,TRIDENT | done | Publish comparison data, a visual review, known differences and a release recommendation. | docs/COMPARISON.md |
-| GATE | REPORT | done | Reproduce the false pass, require independent comparison and enforce a one-way baseline. | tests/contract.test.mjs |
-| EXPAND | GATE | done | Pin the Trident and Mermaid 13 sources. Compare generated edits, options, rejection details and the exports of both packages. | tests/compatibility.mjs |
-| SVG | EXPAND | done | Resolve documented renderer differences and protect each improvement. | COMPATIBILITY.md |
-| BROWSER | SVG | done | Compare all documentation and external inputs inside Chromium with host font measurement and model cache invalidation. | verification/FontCache.md |
-| DRAWING | BROWSER,TRIDENT | done | Run Trident label, topology and layout observers on retained browser SVGs. Keep observer gaps explicit. | docs/data/audit/drawing.json |
-| FOOTPRINT | BROWSER,MEASURE | done | Profile equivalent draws, browser end-to-end times, module size and fresh-process memory. | docs/data/audit/memory.json |
-| MODELS | EXPAND | done | Implement public models and provider registration. Compare model data across all pinned corpora and exercise reentrant overrides. | tests/models.mjs |
-| PORTS | MEASURE | done | Compare other ports on equivalent inputs and assess build-time and module delivery options. | docs/PORTS.md |
-| OBSERVERS | DRAWING | done | Submit the Trident integration and observer improvements for review with local regression tests. | evaluation/README.md |
-| BEHAVIOR | EXPAND,MODELS | done | Match external diagrams, generated edits, errors, options and public API behavior. | tests/differential.mjs |
-| UPSTREAM | BEHAVIOR | done | Freeze 2,125 more Pele inputs and independently check the extraction. | tools/check-upstream-inputs.mjs |
-| REPLAY | UPSTREAM | done | Run the next 6,000 seeded edits through six interfaces, retaining exact code units. | tests/compatibility.mjs |
-| REPAIRS | REPLAY | done | Protect issue fixes with geometry and text measurement controls. | tests/measure-control.mjs |
-| OPTIONS | UPSTREAM | done | Probe all public option names and report effects across documentation examples. | evaluation/feature-matrix.mjs |
-| SVG-WRITER | REPAIRS,FOOTPRINT | done | Append coordinates, shapes and labels directly and avoid copying route interiors. | docs/data/performance/serialization.json |
-| LARGE-OUTPUT | REPLAY,FOOTPRINT | done | Transfer oversized SVG without replaying layout or user callbacks. | verification/WebOutput.md |
-| PREVIEW | MODELS,LARGE-OUTPUT | done | Reuse one eligible preview with font invalidation and separate mutable results. | tests/repeat.mjs |
-| PARSE-COST | MODELS,OPTIONS | done | Skip duplicate model construction on proven simple input and index token starts. | tests/public-source.mjs |
-| DELIVERY | BROWSER,FOOTPRINT | done | Reduce full transfer size and support a separate streaming entry. | tests/browser-delivery.mjs |
-| PERF-CHECK | SVG-WRITER,LARGE-OUTPUT,PREVIEW,PARSE-COST,DELIVERY,OBSERVERS,PORTS | done | Check all previous observations and measure Siren against Ondine and the other ports. | docs/BENCHMARKS.md |
-| FAMILIES | OPTIONS | active | Align non-default sizes, padding, width behavior and editable models across families. | docs/verification.md |
-| PARITY | SVG,BEHAVIOR,DRAWING,FOOTPRINT,PORTS,OBSERVERS,REPAIRS,FAMILIES,PERF-CHECK | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
+| 1 | - | done | Track every task and prerequisite in one plan | tools/plan.mjs |
+| 2 | 1 | done | Reopen old milestones with incomplete evidence | PLAN.md |
+| 3 | 2 | done | Freeze compiler, dependencies, builds, fixtures and timing baseline | docs/data/baseline.json |
+| 4 | 2 | active | Separate acceptance, API, semantics, geometry and bytes | - |
+| 5 | 4 | active | Document minimal examples and reasons for intentional differences | - |
+| 6 | 3 | active | Report repeated and distinct sources | - |
+| 7 | 4 | active | Keep reviewed tests green and strict verification independent | - |
+| 8 | 3 | done | Freeze competitor builds and benchmark revisions | docs/data/baseline.json |
 
-Commit and push the plan, tooling, independent implementation milestones, regression baseline and final evidence separately. Keep benchmarks local. Advance only after prerequisites are met. A completed development plan is distinct from the compatibility release criteria in the specification.
+## Verification
 
-## Status
+| Step | Requires | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| 9 | 4 | active | Pin reported dimensions in layout digests | - |
+| 10 | 4 | active | Retain every successful and rejected outcome | - |
+| 11 | 10 | active | Capture metadata, accessibility, locations, snippets and messages | - |
+| 12 | 10 | active | Reject missing, duplicate, reordered, stale or substituted rows | - |
+| 13 | 9,11,12 | active | Corrupt observations to test the verifier | - |
+| 14 | 13 | active | Prevent an unreviewed refresh masking regressions | - |
+| 15 | 10 | active | Bind each replay to the final artifact hashes | - |
+| 16 | 4 | pending | Independently inspect rendered SVG structure and semantics | - |
+| 17 | 16 | pending | Verify identities, relationships, arrows, labels, groups and accessibility | - |
+| 18 | 16 | pending | Measure painted geometry with transforms, clipping, strokes, markers and backgrounds | - |
+| 19 | 17,18 | pending | Separate hard failures from aesthetic warnings | - |
+| 20 | 5,19 | pending | Check each intended deviation with an independent property | - |
 
-The five performance changes preserved the [previous replay](docs/data/replay-check.json). The optional native binding beat Ondine on repeated Node batches. The [browser target](docs/TRIDENT.md#davebench) remains open. Siren still took 1.99 times as long as Ondine for SVG. The next comparison should isolate first visits on unique inputs, since preview reuse explains much of the gain on the original order.
+## Public behavior
 
-The [original comparison](docs/COMPARISON.md) measures 45e5527. Its development milestones did not require parity. The [investigation](docs/ROOT-CAUSE.md) explains why. [Trident PR 109](https://github.com/adewale/trident/pull/109) carries the candidate integration and observer changes. All checks run locally.
+| Step | Requires | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| 21 | 3 | active | Preserve tiny and large edited pie numbers | - |
+| 22 | 21 | pending | Use JavaScript numeric formatting in legends | - |
+| 23 | 3 | active | Retain literal entity-like section labels | - |
+| 24 | 3 | active | Preserve brace-bearing accessibility descriptions across edits | - |
+| 25 | 3 | active | Make empty configuration neutral | - |
+| 26 | 25 | pending | Keep significant event-modeling comments | - |
+| 27 | 3 | active | Accept quoted CSS font stacks | - |
+| 28 | 3 | active | Handle short and long alpha colors and contrast | - |
+| 29 | 27 | active | Invalidate stale mutable font descriptors | - |
+| 30 | 3 | active | Align Gantt local dates across DST and timezone boundaries | - |
+| 31 | 3 | active | Enforce raised input limits consistently in parse and render | - |
+| 32 | 31 | pending | Check output and edge limits across interfaces | - |
+| 33 | 25,27,28,30,32 | pending | Review every difference in the 4,698 option sweep | - |
 
-The [expanded check](docs/verification.md) follows the earlier strict match. Correcting upstream bugs deliberately changed drawings, so current releases cannot claim byte identity with that reference. `npm run verify:fixes` checks the reviewed corrections locally. The `PARITY` milestone continues to require strict identity. The broader option sweep now reproduces 4,657 of 4,698 results exactly. Independent measurements explain all 41 differences. The [edit audit](docs/verification.md#edits-and-alternate-builds) covers 51 more effective edits. `FAMILIES` remains open for broader model editing. See the [Trident comparison](docs/TRIDENT.md) for the corrections that changed the strict count.
+## Inherited defects
 
-## Closing the compatibility work
+| Step | Requires | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| 34 | 3 | active | Use the painted lightning outline for clipping | - |
+| 35 | 3 | active | Separate overlapping dissimilar markers | - |
+| 36 | 3 | active | Keep fan-out paths clear of self-loop captions | - |
+| 37 | 3 | active | Respect Sankey capacity with minimum thickness | - |
+| 38 | 37 | pending | Separate small ribbons after rounding | - |
+| 39 | 3 | pending | Generalize obstacle avoidance in architecture routes | - |
+| 40 | 3 | pending | Compute ink contrast over actual painted backgrounds | - |
+| 41 | 3 | pending | Protect reverse arrows, clipping retries and detours | - |
+| 42 | 3 | pending | Review current issues for Pele and its ports | - |
+| 43 | 34,35,36,38,39,40,41,42 | pending | Keep independent reproductions of shared bugs | - |
 
-The [historical audit](docs/COMPATIBILITY-AUDIT.md) documented the failures that led to the final two tasks. The [verification record](docs/verification.md) explains what counts as a match and which checks still require independent review.
+## Architecture
 
-1. Align compound routing, label ownership, layer direction, lane spacing and parsing in flowcharts, states, classes and ER diagrams. Keep unequal widths, malformed declarations, quoted boundaries and callbacks under property tests.
-2. Reuse the pinned public grammar for JavaScript model data, parser diagnostics and locations. Compare those values and plugin lifetimes directly. Blood still handles built-in layout and rendering. Standalone errors have their own narrower protocol.
-3. Require the same ordered inputs across Node, Chromium, native, WASI and the raw factory. Recheck the 12,000 seeded edits through every source path. Compare parsed models separately. Reject incomplete traces, missing exports, traps and partial output.
-4. Rerun the visual and Trident checks on the packaged candidate. Preserve shared rejections, unknown observations and shared drawing defects in the results.
+| Step | Requires | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| 44 | 21,23,24 | active | Replace lossy edited model reconstruction | - |
+| 45 | 44 | active | Transfer model edits with typed JS and Blood fields | - |
+| 46 | 3 | pending | Give expanded edges stable identities | - |
+| 47 | 44 | pending | Preserve authored spans, text and unknown fields | - |
+| 48 | 3 | active | Describe editable fields by family | - |
+| 49 | 48 | pending | Reject unsupported structural edits explicitly | - |
+| 50 | 45,46,47,49 | pending | Check edits against independently updated models | - |
+| 51 | 3 | pending | Reduce duplicate parsing between JS and Blood | - |
+| 52 | 51 | pending | Evaluate moving the remaining shared grammar to Blood | - |
+| 53 | 52 | pending | Keep the authoritative parser available throughout trials | - |
+| 54 | 34 | pending | Share authoritative shape outlines | - |
+| 55 | 3 | pending | Replace path serialization round trips with typed commands | - |
+| 56 | 55 | pending | Separate placement, routing, paint and emission | - |
+| 57 | 56 | pending | Replace post-render regex rewrites with structured SVG | - |
+| 58 | 3 | pending | Assign ownership of configuration, IDs, measurement and colors | - |
+| 59 | 56 | pending | Compare intermediate geometry with final output | - |
+| 60 | 37 | pending | Detect infeasible port fitting explicitly | - |
+| 61 | 60 | pending | Assign ports before routing | - |
+| 62 | 3 | pending | Publish complete render results atomically | - |
+| 63 | 62 | pending | Isolate nested render caches | - |
+| 64 | 48 | pending | Derive capabilities from authoritative descriptors | - |
 
-Completion means the pinned suites agree with Pele. It does not assert full Mermaid language support, unrestricted built-in model mutation, arbitrary configuration, or equivalent diagnostics on interfaces without source spans. The private build is available for evaluation. Rerun the final check after every upstream change.
+## Properties and state verification
+
+| Step | Requires | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| 65 | 3 | active | Generate connected graphs | - |
+| 66 | 65 | pending | Exercise cycles, parallel edges, loops, nesting and high degree | - |
+| 67 | 65 | pending | Shrink failures while preserving graph structure | - |
+| 68 | 66,67 | pending | Test combinations of routing constraints | - |
+| 69 | 3 | pending | Generate absent, default, explicit and conflicting options | - |
+| 70 | 3 | pending | Generate sequences of parsed model edits | - |
+| 71 | 3 | pending | Exercise graphemes, emoji, combining marks, entities and international text | - |
+| 72 | 3 | pending | Test DST, leap dates and calendar rollover | - |
+| 73 | 3 | pending | Cover rounding and extreme value ratios | - |
+| 74 | 3 | pending | Exercise failed renders and successful retries | - |
+| 75 | 74 | pending | Test callback reentry | - |
+| 76 | 68,69,70,71,72,73,75 | pending | Keep minimized failures as deterministic regressions | - |
+| 77 | 3 | active | Run independent implicit state machine audits | - |
+| 78 | 3 | pending | Check all existing Everystate models | - |
+| 79 | 77 | pending | Model changed transitions | - |
+| 80 | 78,79 | pending | Require failing negative controls | - |
+| 81 | 80 | pending | Connect model invariants with runtime tests | - |
+| 82 | 81 | pending | Document model bounds and limitations | - |
+
+## Upstream synchronization
+
+| Step | Requires | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| 83 | 3 | active | Map changed upstream paths to existing Blood targets | - |
+| 84 | 83 | pending | Cover all 33 families and shared layout, text and SVG paths | - |
+| 85 | 84 | pending | Test real upstream path changes | - |
+| 86 | 84 | pending | Reject missing and orphaned targets | - |
+| 87 | 3 | active | Compare old and new releases from clean clones in both directions | - |
+| 88 | 87 | pending | Compare the union of documents and regressions | - |
+| 89 | 87 | pending | Compare exports, options, defaults and diagnostics | - |
+| 90 | 85,86,88,89 | pending | Produce a concise upgrade report | - |
+| 91 | 87 | active | Protect the immutable pin | - |
+| 92 | 91 | active | Check the latest upstream release | - |
+| 93 | 90,91,92 | pending | Document the upgrade rehearsal | - |
+
+## Measured optimization trials
+
+| Step | Requires | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| 94 | 3 | pending | Trial stable flat adjacency from Mermaid 13 | - |
+| 95 | 94 | pending | Construct adjacency by degree, prefix and fill | - |
+| 96 | 95 | pending | Reuse bounded scratch space | - |
+| 97 | 3 | pending | Benchmark stable wide merges inspired by Limu | - |
+| 98 | 3 | pending | Index group crossings by rounded ordinate | - |
+| 99 | 3 | pending | Index label collisions spatially | - |
+| 100 | 3 | pending | Index routing obstacles | - |
+| 101 | 55 | pending | Measure typed path emission | - |
+| 102 | 3 | pending | Trial bounded writer storage and arenas | - |
+| 103 | 3 | pending | Avoid unused generic routes | - |
+| 104 | 3 | pending | Retry only titles with conflicts | - |
+| 105 | 3 | pending | Bound alternative layout searches | - |
+| 106 | 105 | pending | Score completed layouts | - |
+| 107 | 3 | pending | Profile first visits in Chromium | - |
+| 108 | 107 | pending | Reduce JS and WASM crossings | - |
+| 109 | 107 | pending | Cache measurements per request by style and font | - |
+| 110 | 107 | pending | Avoid redundant validation and model work | - |
+| 111 | 107 | pending | Reduce JS and WASM copies | - |
+| 112 | 107 | pending | Evaluate deferred family loading and asynchronous preparation | - |
+| 113 | 107 | pending | Compare the browser gap with Ondine fairly | - |
+| 114 | 107 | pending | Measure first visible diagram latency | - |
+| 115 | 3 | pending | Attribute bundle size to components | - |
+| 116 | 115 | pending | Remove duplicate implementation and data | - |
+| 117 | 115 | pending | Evaluate compact immutable tables | - |
+| 118 | 115 | pending | Compare tree shaking and family subsets | - |
+| 119 | 115 | pending | Avoid duplicate WebAssembly payloads | - |
+| 120 | 115 | pending | Measure raw, gzip, Brotli and network bytes | - |
+| 121 | 120 | pending | Enforce explicit size budgets | - |
+| 122 | 3 | pending | Profile allocations and temporary storage | - |
+| 123 | 122 | pending | Separate peak and retained memory | - |
+| 124 | 123 | pending | Exercise cache eviction and unique-input churn | - |
+| 125 | 123 | pending | Measure heap, external, linear memory and RSS | - |
+| 126 | 123 | pending | Verify recovery after oversized input | - |
+| 127 | 123 | pending | Detect deliberate retention with a positive control | - |
+
+## Performance, Trident and independent validation
+
+| Step | Requires | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| 128 | 8 | pending | Preserve official fixture order | - |
+| 129 | 128 | pending | Add shuffled, distinct and separated-repeat workloads | - |
+| 130 | 128 | pending | Measure cold start, first draw, warm and sustained work | - |
+| 131 | 128 | pending | Replay editor changes including invalid input and recovery | - |
+| 132 | 128 | pending | Consume SVG, metadata and mounted DOM | - |
+| 133 | 128 | pending | Randomize paired runs against predecessor | - |
+| 134 | 133 | pending | Run same-build A/A controls | - |
+| 135 | 133,134 | pending | Report confidence intervals, paired wins and p95 | - |
+| 136 | 132 | pending | Verify equivalent work and complete results | - |
+| 137 | 136 | pending | Keep host comparisons separate | - |
+| 138 | 120 | pending | Measure startup over a real network connection | - |
+| 139 | 136 | pending | Retain failures in benchmark totals | - |
+| 140 | 129,130,135,137,139 | pending | Repeat comparison across 25 renderers | - |
+| 141 | 8 | pending | Check Swift and Business Central availability | - |
+| 142 | 3 | pending | Review Trident PR 109 feedback | - |
+| 143 | 142 | pending | Extend Trident visible topology checks | - |
+| 144 | 143 | pending | Check marker visibility, clipping and overlap | - |
+| 145 | 143 | pending | Classify missing content and observation errors | - |
+| 146 | 129 | pending | Report sensitivity to duplicates | - |
+| 147 | 129 | pending | Separate fresh and preview rendering | - |
+| 148 | 142 | pending | Preserve existing Trident rankings | - |
+| 149 | 137,144,145,148 | pending | Run Trident against the final packed build | - |
+| 150 | - | excluded | Excluded by request | - |
+
+## Packaging and release review
+
+| Step | Requires | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| 151 | 3 | active | Provide Node-only declarations | - |
+| 152 | 151 | pending | Compile consumers with and without DOM types | - |
+| 153 | 3 | active | Repair installed README links | - |
+| 154 | 153 | pending | Verify installed quick start | - |
+| 155 | 152 | pending | Exercise entry points in isolated processes | - |
+| 156 | 3 | active | Explain CLI, WASI, addon and browser distribution | - |
+| 157 | 154,155,156 | active | Install and test the packed artifact in isolation | - |
+| 158 | 3 | active | Audit runtime and development dependencies | - |
+| 159 | 158 | pending | Verify licenses and notices | - |
+| 160 | 3 | active | Resolve Blood lint diagnostics | - |
+| 161 | 3 | pending | Remove obsolete tooling and dead code | - |
+| 162 | 157 | pending | Write a release candidate changelog | - |
+| 163 | 2 | done | Keep publication manual and disabled | package.json |
+| 164 | 6 | pending | Keep the README concise | - |
+| 165 | 164 | pending | Include verified diagrams | - |
+| 166 | 140,141,149 | pending | Publish comparative results and coverage | - |
+| 167 | 164 | pending | Credit borrowed ideas in a table | - |
+| 168 | 158 | pending | Explain dependency provenance | - |
+| 169 | 64 | pending | Publish machine-readable capabilities | - |
+| 170 | 93 | pending | Capture transferable lessons in Porting_lessons.md | - |
+| 171 | 4 | pending | Separate historical reports from current results | - |
+| 172 | 19 | pending | Compare aesthetics visually | - |
+| 173 | 113,135,146 | pending | Explain performance with controlled experiments | - |
+| 174 | 157,166 | pending | Run an independent final swarm review | - |
+| 175 | 174 | pending | Challenge compatibility claims | - |
+| 176 | 174 | pending | Reproduce performance measurements | - |
+| 177 | 174 | pending | Verify clean onboarding | - |
+| 178 | 175,176,177 | pending | Address findings from the final review | - |
+| 179 | 178 | pending | Run integrated verification from a clean checkout | - |
+| 180 | * | pending | Report evidence against every specification requirement | - |

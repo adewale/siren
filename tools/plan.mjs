@@ -1,38 +1,28 @@
-import {existsSync,readFileSync} from 'node:fs';
+import {readFileSync,statSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-const tasks=new Map();
-for (const row of readFileSync('PLAN.md','utf8').split('\n').filter(r=>/^\| [A-Z][A-Z-]* \|/.test(r) && !r.startsWith('| ID |'))) {
-  const [id,depends,state,goal,evidence]=row.split('|').slice(1,-1).map(s=>s.trim());
-  assert.ok(!tasks.has(id) && goal && ['pending','active','done'].includes(state), row);
-  const deps=depends==='-'?[]:depends.split(',');
-  tasks.set(id,{deps,state,evidence});
-}
-assert.ok(tasks.has('REPORT'),'Missing final report task');
-const visited=new Set(), stack=new Set();
-function visit(id) {
-  if (visited.has(id)) return;
-  assert.ok(tasks.has(id),'Unknown prerequisite '+id);
-  assert.ok(!stack.has(id),'Dependency cycle at '+id);
-  stack.add(id);
-  const {deps,state,evidence}=tasks.get(id);
-  for (const dep of deps) {
-    visit(dep);
-    if(state!=='pending') assert.equal(tasks.get(dep).state,'done',id+' requires '+dep);
-  }
-  if(state==='done') assert.ok(existsSync(evidence),id+' needs evidence at '+evidence);
-  if(process.argv.includes('--complete')) assert.equal(state,'done',id+' is unfinished');
-  stack.delete(id);
-  visited.add(id);
-}
-visit('PARITY');
-assert.equal(visited.size,tasks.size,'Every task must feed compatibility');
-for(const [id,{state,deps}] of tasks) {
-  const waiting=deps.filter(d=>tasks.get(d).state!=='done');
-  console.log(id,state,waiting.length?'waiting for '+waiting.join(', '):'');
-}
 
-// A checked box or a stale report alone cannot certify the port.
-if(process.argv.includes('--complete') || tasks.get('PARITY').state==='done') {
-  execFileSync('npm',['run','verify'],{stdio:'inherit'});
+const tasks=new Map();
+for (const line of readFileSync('PLAN.md','utf8').split('\n').filter(s=>/^\| \d+ /.test(s))) {
+  const [number,requires,state,goal,evidence]=line.slice(2,-2).split(' | ');
+  const id=Number(number);
+  assert.equal(id,tasks.size+1,line);
+  assert.ok(goal && evidence && (id===150?state==='excluded':['pending','active','done'].includes(state)),line);
+  const deps=requires==='-'?[]:requires==='*'?[...tasks.keys()].filter(d=>d!==150):requires.split(',').map(Number);
+  assert.equal(requires==='*',id===180);
+  for(const dep of deps) {
+    assert.ok(tasks.has(dep) && dep!==150,'Invalid prerequisite '+dep+' for '+id);
+    if(state==='done')assert.equal(tasks.get(dep).state,'done',id+' requires '+dep);
+  }
+  if(state==='done')assert.ok(statSync(evidence).isFile(),id+' needs evidence');
+  tasks.set(id,{deps,state});
+}
+assert.equal(tasks.size,180);
+for(const state of ['done','active','pending','excluded']){
+  const ids=[...tasks.keys()].filter(id=>tasks.get(id).state===state);
+  console.log(state,ids.length,...(process.argv.includes('--list')?ids:[]));
+}
+if(process.argv.includes('--complete') || tasks.get(180).state==='done'){
+  assert.equal(tasks.get(180).state,'done','Unfinished work');
+  execFileSync('npm',['test'],{stdio:'inherit'});
 }
