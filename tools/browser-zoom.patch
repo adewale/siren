@@ -275,7 +275,7 @@
      const wanted = settings.zoom ?? 'auto';
      if (wanted === zooming) return;
      zoomer?.destroy();
-@@ -362,19 +378,22 @@
+@@ -362,22 +378,26 @@
        return zoomer;
      },
      update(next, nextOptions = settings) {
@@ -300,9 +300,15 @@
 -          nextModel = engine.parse(next, nextOptions);
 +          nextModel = parseModel(next, nextOptions);
          } catch (failure) {
-           // The last text that could be parsed is drawn for a change of width or fonts, or once
-           // a hidden element is shown.
-@@ -421,7 +440,7 @@
+-          // The last text that could be parsed is drawn for a change of width or fonts, or once
+-          // a hidden element is shown.
++          // A hidden update may have parsed but never reached the screen.
++          // Refresh must use the last drawing, even inside onError.
++          model = drawnModel;
+           current = false;
+           fail(failure);
+           zoom();
+@@ -421,7 +441,7 @@
    };
    onFontsLoaded.set(handle, fontsLoaded);
    try {

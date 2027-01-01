@@ -103,14 +103,35 @@ try {
           if(limited.error || limited.result?.type!=='flowchart')throw Error('Failed to restore '+key);
         }
         limited.destroy();
-        return {events,disposed,limits};
+        // An update can parse while the element has no width. Reject that
+        // draft before reveal and check both the DOM and the callback.
+        const published=[];
+        const deferred={zoom:false,maxEdges:1,onRender:r=>published.push(r.svg.includes('Foo'))};
+        const hidden=lib.mount(div,'flowchart LR\nA[Keep]',deferred);
+        const original=hidden.result;
+        div.style.display='none';
+        hidden.update(example,deferred);
+        if(hidden.error || hidden.result!==original)throw Error('Expected deferred layout');
+        deferred.maxEdges=0;
+        hidden.update(example,deferred);
+        div.style.display='';
+        hidden.refresh();
+        const reveal={error:hidden.error?.code??null,original:hidden.result===original,
+          kept:div.querySelector('svg')?.textContent.includes('Keep'),published:published.slice()};
+        deferred.maxEdges=1;
+        hidden.update(example);
+        if(hidden.error || !published.at(-1))throw Error('Failed to recover deferred drawing');
+        hidden.destroy();
+        return {events,disposed,limits,reveal};
       },readFileSync(file,'utf8'));
     } finally { await page.close() }
   };
   const {events:pele,disposed:prior,limits:before}=await trace('node_modules/pele/dist/pele.js');
-  const {events:siren,disposed:current,limits:after}=await trace('dist/index.js');
+  const {events:siren,disposed:current,limits:after,reveal}=await trace('dist/index.js');
   assert.deepEqual(before.map(([code])=>code),[null,null],'Revisit mounted limits when upgrading Pele');
   assert.deepEqual(after,[['limit',true],['limit',true]],'Apply edited limits and preserve the last drawing');
+  assert.deepEqual(reveal,{error:'limit',original:true,kept:true,published:[false]},
+    'Revealing a mount must not publish a rejected draft');
   writeFileSync('dist/dom-disposed.json',JSON.stringify({pele:prior,siren:current},null,2)+'\n');
   assert.deepEqual(prior,{overwritten:true,buttons:3},'Revisit the stale-mount patch when upgrading Pele');
   assert.deepEqual(current,{overwritten:false,buttons:0});

@@ -915,6 +915,7 @@ function mountWith(engine, element, text, options = {}) {
                 try {
                     nextModel = parseModel(next, nextOptions);
                 } catch (failure) {
+                    model = drawnModel;
                     current = false;
                     fail(failure);
                     zoom();
