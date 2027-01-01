@@ -1,5 +1,7 @@
 # Siren and Pele 1.13.0
 
+This page records the earlier 31-suite study. See the [43-suite replay](verification.md), [latest Trident checks](TRIDENT.md) and [benchmarks](BENCHMARKS.md) for the current build.
+
 [Candidate 9134a70](https://github.com/adewale/siren/tree/9134a70d9b19d9623b2e4f630064312d4d40022c) is an unpublished development build. The reference is [Pele 1.13.0](../upstream.lock). [Trident PR 109](https://github.com/adewale/trident/pull/109) accepts this exact archive and revision for the reviewed public model adapter. All comparisons ran locally.
 
 | Artifact | SHA-256 |

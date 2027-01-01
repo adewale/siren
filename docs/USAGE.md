@@ -129,7 +129,7 @@ Use [Trident at a75ffc7](https://github.com/adewale/trident/tree/a75ffc7679f6c71
 npm run trident -- ../trident ../mermaid
 ```
 
-This imports Trident’s input extractor and checks each example against the two renderers, including examples rejected by both. The command leaves Trident unchanged. [PR 109](https://github.com/adewale/trident/pull/109) adds a separate opt-in Trident candidate and observer controls. It measures compatibility only. Browser completion and timing are separate DaveBench measurements. See `dist/examples.json` for exact matches and individual error codes.
+This imports Trident’s input extractor and checks each example against the two renderers, including examples rejected by both. The command leaves Trident unchanged. [PR 109](https://github.com/adewale/trident/pull/109) adds a separate opt-in Trident candidate and observer controls. It measures compatibility only. Browser completion and timing are separate DaveBench measurements. See `dist/examples.json` for exact matches and individual error codes. For the [four-engine study](TRIDENT.md), follow the [separate pinned Trident instructions](../evaluation/ports/README.md) instead.
 
 ## Track Pele
 

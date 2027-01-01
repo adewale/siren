@@ -59,11 +59,17 @@ function load(project,drawDir,structureDir) {
     return map;
   }
   const labels=index(draw.rows),observations=index(structure.rows),outputs=index(draw.outputs,true);
-  const rows=new Map();
+  const rows=new Map(),timeouts=[];
   for (const id of ids) {
     const label=labels.get(id),obs=observations.get(id),out=outputs.get(id);
     // Failed producers have no drawing or per-row source hash. They still
     // belong to the paired campaign and must remain in the denominator.
+    for(const [phase,record] of [['drawing',label],['structure',obs]]){
+      for(const {stage,budgetMs,elapsedMs} of record.timeouts??[]){
+        assert.ok(typeof stage==='string' && budgetMs>0 && elapsedMs>=0,id);
+        timeouts.push({id,phase,stage,budgetMs,elapsedMs});
+      }
+    }
     assert.equal(obs.producerStatus,label.status,id);
     assert.equal(obs.sourceSha256,out?.sourceSha256,id);
     assert.equal(obs.outputSha256,out?.outputSha256,id);
@@ -97,7 +103,7 @@ function load(project,drawDir,structureDir) {
     counts[axis]=totals;
   }
   return {draw,structure,rows,report:{project,version,revision:operand.revision,artifactSha256:operand.sha256,
-    planSha256:identity,drawingSha256,structureSha256,retained:outputs.size,...counts}};
+    planSha256:identity,drawingSha256,structureSha256,retained:outputs.size,timeouts,...counts}};
 }
 
 const pele=load('obsidianmd/pele',args[0],args[1]);
@@ -135,6 +141,9 @@ const report={benchmark:'Trident Drawing Correctness',format:'svg',cases:corpus.
   labelsPolicy:assessmentPolicy,labelsProfileSha256:assessmentProfiles.svg,
   structureProfile:pele.structure.profile,runtime:{node,bun,chromium,platform},
   pele:pele.report,siren:siren.report,deltas,issues,svg};
+for(const {project,timeouts} of [report.pele,report.siren]){
+  if(timeouts.length)console.warn(project,'observer timeouts',timeouts);
+}
 const file='dist/drawing.json';
 const text=JSON.stringify(report,null,2)+'\n';
 mkdirSync('dist',{recursive:true});

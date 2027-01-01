@@ -1,4 +1,4 @@
-> Historical benchmark of the earlier development build. Read the [current audit](COMPATIBILITY-AUDIT.md) for current results.
+> Historical benchmark of the earlier development build. See the [verification record](verification.md) for current results.
 
 # Siren and Pele compared
 

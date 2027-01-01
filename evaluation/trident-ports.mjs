@@ -77,6 +77,7 @@ for(const [i,dir] of dirs.entries()){
   const statuses={};
   for(const [j,row] of d.rows.entries()){
     assert.equal(row.project,project);
+    assert.deepEqual(row.timeouts??[],[],project+' observer timeout on '+row.caseId);
     assert.equal(row.version,version);
     assert.equal(row.format,'svg');
     assert.ok(['correct','incorrect','unknown','renderer-failure','invalid-format'].includes(row.status));
