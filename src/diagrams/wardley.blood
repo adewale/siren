@@ -6,141 +6,257 @@ priv struct WardPoint {
     id: str, name: str, x: f64, y: f64, kind: str,
     dx: f64 = 0.0, dy: f64 = 0.0, offset: bool = false,
     inertia: bool = false, strategy: str = "", pipeline: str = "",
+    parent:bool=false,batch:u64=0,
     busy: u64 = 0, number: u64 = 0,
 }
 
 priv struct WardMap {
     title: str, metadata: str, w: f64, h: f64, grid: bool, stages: Vec<str>,
-    nodes: Vec<WardPoint>, ids: Map<str,u64>, edges: Vec<str>,
+    nodes: Vec<WardPoint>, ids: Map<str,u64>, edges: Vec<WardEdge>,
+    boundaries:Vec<f64>=[], batch:Map<str,u64> = Map.new(), responsive:bool,
     pipeline_ids: Vec<str>, extras: Vec<WardPoint>,
 }
 
-priv fn ward_percent(raw: str) -> f64 {
-    let n = std.num.parse_f64(raw.trim()) ?? -1.0
-    if !n.is_finite() || n < 0.0 || n > 100.0 { return -1.0 }
-    if n > 1.0 { n/100.0 } else { (n*100.0)/100.0 }
+priv struct WardEdge {
+    from:str, to:str="",label:str="",flow:str="", dashed:bool=false,
+    trend:bool=false,goal:f64=0.0
 }
 
-priv fn ward_xy(raw: str) -> Option<(f64,f64)> {
-    let coords = raw.split(",")
-    if coords.len()!=2 { return .None }
-    let x = std.num.parse_f64(coords[0].trim()) ?? std.f64.NAN
-    let y = std.num.parse_f64(coords[1].trim()) ?? std.f64.NAN
-    if !x.is_finite() || !y.is_finite() { return .None }
-    .Some((x,y))
-}
+priv fn ward_fraction(n:f64) -> f64 { if n>1.0 { n/100.0 } else { (n*100.0)/100.0 } }
+priv fn ward_dimension(n:f64) -> f64 { std.f64.clamp(n,200.0,10000.0)-96.0 }
 
-priv fn ward_decorate(mut p: WardPoint, tail: str) -> bool {
-    let rest = tail.clone()
-    if rest.starts_with("label") {
-        let open = rest.find("[") ?? rest.len()
-        let end = rest.find("]") ?? rest.len()
-        if end <= open || end == rest.len() { return false }
-        let .Some((dx,dy)) = ward_xy(rest[open+1..end]) else { return false }
-        p.dx = std.f64.clamp(dx,-5000.0,5000.0)
-        p.dy = std.f64.clamp(dy,-5000.0,5000.0)
-        p.offset = true
-        rest = rest[end+1..].trim().clone()
-    }
-    for name in ["build","buy","outsource","market"] {
-        if rest.starts_with("($name)") {
-            p.strategy = name.clone()
-            rest = rest[name.len()+2..].trim().clone()
-            break
+priv fn ward_options(front:str) -> Map<str,str> {
+    let opts=chart_options(front,"wardley-beta")
+    for raw in front.lines() {
+        let line=raw.trim()
+        if !line.starts_with("%%{") || !line.ends_with("}%%") || line.len()<6 { continue }
+        let body=line[3..line.len()-3].trim()
+        let cut=body.find(":") ?? body.len()
+        if cut==body.len() || (body[..cut].trim()!="init" && body[..cut].trim()!="initialize") { continue }
+        let json=body[cut+1..].clone().replace("'","\"")
+        let config=std.json.decode<std.json.Value>(json) ?? std.json.Value.Null
+        let section=config.get("wardley-beta") ?? std.json.Value.Null
+        for key in ["width","height","showGrid","useMaxWidth"] {
+            let v=section.get(key) ?? std.json.Value.Null
+            if v.is_bool() || v.is_number() { opts.insert(key.clone(),"$v") }
         }
     }
-    p.inertia = rest == "(inertia)" || rest == "inertia"
-    p.inertia || rest.is_empty()
+    move opts
 }
 
-priv fn ward_dimension(n: f64) -> f64 { std.f64.clamp(n,200.0,10000.0)-96.0 }
+priv fn ward_accept(tokens:Vec<WardToken>,mut i:u64,k:str) -> bool {
+    if tokens[i].kind!=k { return false }
+    i+=1
+    true
+}
+
+priv fn ward_name(tokens:Vec<WardToken>,mut i:u64) -> Option<str> {
+    if tokens[i].kind!="name" && tokens[i].kind!="string" { return .None }
+    i+=1
+    .Some(tokens[i-1].text.clone())
+}
+
+priv fn ward_coords(tokens:Vec<WardToken>,mut i:u64,kind:str) -> Option<(f64,f64)> {
+    if !ward_accept(tokens,mut i,"[") { return .None }
+    let coords=Vec.new<f64>()
+    for j in 0..2 {
+        if j!=0 && !ward_accept(tokens,mut i,",") { return .None }
+        let negative=kind=="label" && ward_accept(tokens,mut i,"-")
+        let n=tokens[i].n
+        let k=tokens[i].kind
+        let ok=if kind=="annotation" || kind=="annotations" { k=="integer" || k=="number" }
+            else if kind=="label" || kind=="size" { k=="integer" }
+            else { k=="number" }
+        if !ok { return .None }
+        coords.push(if negative { -n } else { n })
+        i+=1
+    }
+    if !ward_accept(tokens,mut i,"]") { return .None }
+    .Some((coords[0],coords[1]))
+}
+
+priv fn ward_decorate(mut p:WardPoint,tokens:Vec<WardToken>,mut i:u64) -> bool {
+    if ward_accept(tokens,mut i,"label") {
+        let .Some((dx,dy))=ward_coords(tokens,mut i,"label") else { return false }
+        p.dx=std.f64.clamp(dx,-5000.0,5000.0)
+        p.dy=std.f64.clamp(dy,-5000.0,5000.0)
+        p.offset=true
+    }
+    if p.kind=="pipeline-component" { return true }
+    if tokens[i].kind=="(" && tokens[i+1].kind!="inertia" {
+        i+=1
+        let style=tokens[i].kind
+        if style!="build" && style!="buy" && style!="outsource" && style!="market" { return false }
+        p.strategy=style.clone()
+        i+=1
+        if !ward_accept(tokens,mut i,")") { return false }
+    }
+    if ward_accept(tokens,mut i,"(") {
+        if !ward_accept(tokens,mut i,"inertia") || !ward_accept(tokens,mut i,")") { return false }
+        p.inertia=true
+    } else { p.inertia=ward_accept(tokens,mut i,"inertia") }
+    true
+}
+
+priv fn ward_stages(mut m:WardMap,tokens:Vec<WardToken>,mut i:u64) -> bool {
+    m.stages=[]
+    m.boundaries=[]
+    while true {
+        let .Some(name)=ward_name(tokens,mut i) else { return false }
+        let label=name.trim()
+        if ward_accept(tokens,mut i,"@") {
+            if !ward_accept(tokens,mut i,"number") { return false }
+            m.boundaries.push(std.f64.min(tokens[i-1].n,1.0))
+        }
+        if ward_accept(tokens,mut i,"/") {
+            let .Some(second)=ward_name(tokens,mut i) else { return false }
+            if !second.is_empty() { label.push(" / ${second.trim()}") }
+        }
+        m.stages.push(move label)
+        if !ward_accept(tokens,mut i,"->") { break }
+    }
+    m.stages.len()>=2
+}
+
+priv fn ward_port(tokens:Vec<WardToken>,mut i:u64) -> str {
+    let k=tokens[i].kind
+    if k!="+<" && k!="+>" && k!="+<>" { return "" }
+    i+=1
+    k.clone()
+}
+
+priv fn ward_edge(tokens:Vec<WardToken>,mut i:u64) -> Option<WardEdge> {
+    let .Some(from)=ward_name(tokens,mut i) else { return .None }
+    let flow=ward_port(tokens,mut i)
+    let k=tokens[i].kind
+    let dashed=k=="-.->"
+    let label=""
+    let direction=""
+    if k=="arrow" {
+        let arrow=tokens[i].text
+        let end=arrow.find_from("'",2) ?? arrow.len()
+        label=arrow[2..end].clone()
+        direction=if arrow.contains("<>") { "+<>" } else if arrow.contains("<") { "+<" } else { "+>" }
+        i+=1
+    } else if k=="->" || k=="-->" || k==">" || dashed { i+=1 }
+    let .Some(to)=ward_name(tokens,mut i) else { return .None }
+    let tail=ward_port(tokens,mut i)
+    if flow.is_empty() { flow=if tail.is_empty() { direction.clone() } else { tail.clone() } }
+    if ward_accept(tokens,mut i,"caption") && k!="arrow" { label=tokens[i-1].text.clone() }
+    .Some(WardEdge { from,to,flow,label,dashed })
+}
 
 priv fn ward_parse(source: Source) -> Option<WardMap> {
-    let .Some(chart) = chart_rows(source.text,"wardley-beta") else { return .None }
-    let opts = chart_options(source.front,"wardley-beta")
-    let m = WardMap {
-        title: if chart.title.is_empty() { source.title.clone() } else { chart.title.clone() },
-        metadata: chart_accessible(chart.acc_title,chart.description),
-        w: ward_dimension(chart_length(opts,"width",900.0,1.0e6)),
-        h: ward_dimension(chart_length(opts,"height",600.0,1.0e6)),
-        grid: (opts.get("showGrid") ?? "false") == "true",
-        stages: ["Genesis","Custom Built","Product","Commodity"],
-        nodes: [], ids: Map.new<str,u64>(), edges: [], extras: [], pipeline_ids: [],
+    let tokens=ward_lex(source.text)
+    if tokens.is_empty() { return .None }
+    let opts=ward_options(source.front)
+    let m=WardMap {
+        title:source.title.clone(),metadata:"",
+        w:ward_dimension(chart_length(opts,"width",900.0,1.0e6)),
+        h:ward_dimension(chart_length(opts,"height",600.0,1.0e6)),
+        grid:(opts.get("showGrid") ?? "false")=="true",
+        responsive:(opts.get("useMaxWidth") ?? "true")!="false",
+        stages:["Genesis","Custom Built","Product","Commodity"],
+        nodes:[],ids:Map.new<str,u64>(),edges:[],extras:[],pipeline_ids:[],
     }
-    let points = Vec.new<WardPoint>()
-    let pipeline = ""
-    let start = 0u64
-    for raw in chart.fields {
-        let line = chart_uncomment(raw)
-        if line.is_empty() { continue }
-        if line == "}" {
-            if pipeline.is_empty() || start == points.len() { return .None }
-            pipeline = ""
-            continue
-        }
-        if !pipeline.is_empty() && !line.starts_with("component ") { return .None }
-        if line.starts_with("evolution ") {
-            m.stages = line[10..].clone().split("->")
-            if m.stages.len() < 2 { return .None }
-            continue
-        }
-        if line.starts_with("pipeline ") && line.ends_with("{") {
-            pipeline = unquote(line[9..line.len()-1].trim())
-            if pipeline.is_empty() { return .None }
-            if !m.pipeline_ids.contains(pipeline) { m.pipeline_ids.push(pipeline.clone()) }
-            start = points.len()
-            continue
-        }
-        let left = line.find("[") ?? line.len()
-        if left == line.len() { m.edges.push(line.clone()); continue }
-        let close = line.find("]") ?? line.len()
-        if close <= left || close == line.len() { return .None }
-        let coords = line[left+1..close].clone()
-        let space = line.find(" ") ?? line.len()
-        if space >= left { return .None }
-        let kind = line[..space].clone()
-        if kind == "size" {
-            let .Some((a,b)) = ward_xy(coords) else { return .None }
-            m.w = ward_dimension(a)
-            m.h = ward_dimension(b)
-            continue
-        }
-        let parts = coords.split(",")
-        let x: f64 = -1.0
-        let y: f64 = -1.0
-        if parts.len()==2 && pipeline.is_empty() {
-            y = ward_percent(parts[0])
-            x = ward_percent(parts[1])
-        } else if parts.len()==1 && !pipeline.is_empty() {
-            x = ward_percent(parts[0])
-            y = 0.0
-        }
-        if x<0.0 || y<0.0 { return .None }
-        let rest = line[close+1..].trim().clone()
-        let raw_name = line[space+1..left].trim()
-        let name = if kind == "annotation" { unquote(rest) } else { unquote(raw_name) }
-        let id = if pipeline.is_empty() { name.clone() } else { "${pipeline}_$name" }
-        let point = WardPoint { id: move id, name: name.clone(), x,y,kind:kind.clone(),pipeline:pipeline.clone() }
-        if kind == "component" || kind == "anchor" {
-            if name.is_empty() || !ward_decorate(mut point,rest) { return .None }
-            if !pipeline.is_empty() { point.kind = "pipeline-component" }
-            points.push(move point)
+    let access=""
+    let description=""
+    let points=Vec.new<WardPoint>()
+    let pipeline=""
+    let batch=0u64
+    let start=0u64
+    let box=false
+    let i=0u64
+    while tokens[i].kind!="end" {
+        let kind=tokens[i].kind
+        i+=1
+        if batch>0 && kind!="component" && kind!="}" { return .None }
+        if kind=="}" {
+            if batch==0 || start==points.len() { return .None }
+            batch=0
+            pipeline=""
+        } else if kind=="title" || kind=="accTitle" || kind=="accDescr" {
+            let text=tokens[i-1].text.clone()
+            if kind=="title" { m.title=if text.is_empty() { source.title.clone() } else { text.clone() } }
+            else if kind=="accTitle" { access=move text }
+            else { description=move text }
+        } else if kind=="size" {
+            let .Some((w,h))=ward_coords(tokens,mut i,kind) else { return .None }
+            m.w=ward_dimension(w)
+            m.h=ward_dimension(h)
+        } else if kind=="evolution" {
+            if !ward_stages(mut m,tokens,mut i) { return .None }
+        } else if kind=="pipeline" {
+            let .Some(parent)=ward_name(tokens,mut i) else { return .None }
+            if !ward_accept(tokens,mut i,"{") { return .None }
+            pipeline=move parent
+            start=points.len()
+            batch=i
+            if !m.batch.contains(pipeline) { m.pipeline_ids.push(pipeline.clone()) }
+            m.batch.insert(pipeline.clone(),batch)
+        } else if kind=="evolve" {
+            let .Some(from)=ward_name(tokens,mut i) else { return .None }
+            if !ward_accept(tokens,mut i,"number") { return .None }
+            m.edges.push(WardEdge { from,trend:true,goal:tokens[i-1].n })
+        } else if kind=="name" || kind=="string" {
+            i-=1
+            let .Some(edge)=ward_edge(tokens,mut i) else { return .None }
+            m.edges.push(move edge)
         } else {
-            if kind == "annotation" {
-                let n = std.num.parse_u64(raw_name.replace(",","").trim()) ?? std.u64.MAX
-                if n == std.u64.MAX { return .None }
-                point.number = n
-            } else if kind != "annotations" && kind != "note" && kind != "accelerator" && kind != "deaccelerator" { return .None }
-            m.extras.push(move point)
+            let num=0u64
+            let name=""
+            if kind=="annotation" {
+                if !ward_accept(tokens,mut i,"integer") || tokens[i-1].n>=1.0e18 { return .None }
+                num=tokens[i-1].n.to_u64()
+                if !ward_accept(tokens,mut i,",") { return .None }
+            } else if kind=="note" {
+                if !ward_accept(tokens,mut i,"string") { return .None }
+                name=tokens[i-1].text.clone()
+            } else if kind=="component" || kind=="anchor" || kind=="accelerator" || kind=="deaccelerator" {
+                let .Some(value)=ward_name(tokens,mut i) else { return .None }
+                name=move value
+            } else if kind!="annotations" { return .None }
+            let x=0.0
+            let y=0.0
+            if batch>0 {
+                if !ward_accept(tokens,mut i,"[") || !ward_accept(tokens,mut i,"number") { return .None }
+                x=tokens[i-1].n
+                if !ward_accept(tokens,mut i,"]") { return .None }
+            } else {
+                let .Some((a,b))=ward_coords(tokens,mut i,kind) else { return .None }
+                y=a
+                x=b
+            }
+            if kind=="annotation" {
+                if !ward_accept(tokens,mut i,"string") { return .None }
+                name=tokens[i-1].text.clone()
+            }
+            // Only the first annotations box is used, including range checks.
+            if kind!="annotations" || !box {
+                if x>100.0 || y>100.0 { return .None }
+                let id=if batch==0 { name.clone() } else { "${pipeline}_$name" }
+                let point=WardPoint { id,name,x:ward_fraction(x),y:ward_fraction(y),number:num,
+                    kind:kind.clone(),pipeline:pipeline.clone(),batch }
+                if kind=="component" || kind=="anchor" {
+                    if batch>0 { point.kind="pipeline-component" }
+                    if kind=="component" && !ward_decorate(mut point,tokens,mut i) { return .None }
+                    points.push(move point)
+                } else {
+                    if kind=="annotations" { box=true }
+                    m.extras.push(move point)
+                }
+            }
         }
+        if !ward_accept(tokens,mut i,"eol") { return .None }
     }
-    if !pipeline.is_empty() { return .None }
+    if batch>0 { return .None }
+    m.metadata=chart_accessible(decode_entities(access,true),decode_entities(description,true))
     // Populate by class to resolve forward references before projection.
     for layer in ["anchor","component","pipeline-component"] {
         for p in points {
             if p.kind != layer { continue }
             let node = p.clone()
-            if !node.pipeline.is_empty() {
+            if node.batch!=0 {
                 let .Some(parent) = m.ids.lookup(node.pipeline) else { return .None }
                 node.y = m.nodes[parent].y
             }
@@ -159,7 +275,7 @@ priv fn ward_parse(source: Source) -> Option<WardMap> {
     }
     for id in m.pipeline_ids {
         let .Some(i) = m.ids.lookup(id) else { return .None }
-        m.nodes[i].kind = "pipeline-parent"
+        m.nodes[i].parent=true
     }
     for i in 0..m.nodes.len() {
         let name = m.nodes[i].name.clone()
@@ -173,7 +289,7 @@ priv fn ward_parse(source: Source) -> Option<WardMap> {
 
 test "Wardley visibility and evolution accept percentages and fractions" (seed: u64, mut t: std.Tape) {
     let n = t.pick(98)+2
-    let a = render_wardley(preprocess("wardley-beta\ncomponent A [0.5, $n]"))
-    let b = render_wardley(preprocess("wardley-beta\ncomponent A [50, ${num(n.to_f64()/100.0)}]"))
+    let a = render_wardley(preprocess("wardley-beta\ncomponent A [0.5, ${n}.0]"))
+    let b = render_wardley(preprocess("wardley-beta\ncomponent A [50.0, ${num(n.to_f64()/100.0)}]"))
     assert !a.is_empty() && a == b
 }

@@ -22,3 +22,35 @@ test "Wardley pipelines span their members regardless of order" (seed: u64, mut 
     assert map.nodes[1].y == map.nodes[2].y && map.nodes[0].y < map.nodes[1].y
     assert map.nodes[2].id == "Store_B"
 }
+
+test "Wardley pipeline replacement keeps prior nodes but resets membership" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(35)+12
+    let source="wardley-beta\nanchor Hub [0.5,0.5]\npipeline Hub {\ncomponent First [0.$n]\n}\npipeline Hub {\ncomponent Next [0.8]\n}\nFirst -> Next"
+    let .Some(map)=ward_parse(preprocess(source)) else { assert false; return }
+    assert map.nodes.len()==3 && map.nodes[0].kind=="anchor"
+    let bounds=WardBounds {right:map.w,bottom:map.h}
+    let box=ward_pipelines(mut map,mut bounds)
+    assert map.nodes[0].x==map.nodes[2].x
+    assert !box.contains("stroke-dasharray")
+    let svg=render_wardley(preprocess(source))
+    assert svg.contains("Hub_First-Hub_Next") && svg.contains("pele-wardley-anchor")
+}
+
+test "Wardley quoted entities and punctuation never become link delimiters" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(900)+100
+    let first="A$n #amp; [B]"
+    let source="wardley-beta\naccDescr { A #amp; B }\ncomponent\"$first\" [0.9,0.4]\ncomponentC [0.2,0.5]\n\"$first\" +<> C; #9829;\nnote \"before\n[$n]\" [0.3,0.1]"
+    let svg=render_wardley(preprocess(source))
+    assert svg.contains("A$n &amp; [B]-C") && svg.contains("♥")
+    assert svg.contains(">A &amp; B</desc>") && svg.contains(">[$n]</tspan>")
+    assert svg.split("class=\"pele-marker\"").len()==3
+    assert render_wardley(preprocess("$source\ncomponent Bad$n [5,0.1]")).is_empty()
+}
+
+test "Wardley directives share front matter configuration" (seed:u64,mut t:std.Tape) {
+    let width=t.pick(500)+500
+    let chart="wardley-beta\ncomponent App [0.4,0.4]"
+    let a=render_wardley(preprocess("%%{init: {\"wardley-beta\":{\"width\":$width,\"showGrid\":true,\"useMaxWidth\":false}}}%%\n$chart"))
+    let b=render_wardley(preprocess("---\nconfig:\n  wardley-beta:\n    width: $width\n    showGrid: true\n    useMaxWidth: false\n---\n$chart"))
+    assert a==b && a.contains("pele-wardley-grid") && !a.contains("max-width:")
+}

@@ -9,7 +9,7 @@ priv fn ward_pipelines(mut m: WardMap,mut b: WardBounds) -> str {
         let hi: f64 = 0.0
         let count = 0u64
         for part in m.nodes {
-            if part.pipeline == id {
+            if part.pipeline == id && part.batch==(m.batch.lookup(id) ?? 0) {
                 count += 1
                 lo = std.f64.min(lo,part.x)
                 hi = std.f64.max(hi,part.x)
@@ -19,7 +19,7 @@ priv fn ward_pipelines(mut m: WardMap,mut b: WardBounds) -> str {
         m.nodes[parent].x = (lo+hi)/2.0
         m.nodes[parent].y = y-12.0-10.0/6.0
         ward_grow(mut b,lo-15.0,y-12.0,hi-lo+30.0,24.0)
-        out.push("<g class=\"pele-wardley-pipeline\" data-id=\"${esc(id)}\">")
+        out.push("<g class=\"pele-wardley-pipeline\" data-id=\"${ward_id(id)}\">")
         out.push(card_rect(lo-15.0,y-12.0,hi-lo+30.0,24.0," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
         if count > 1 { out.push("<path d=\"M${num(lo)},${num(y)}H${num(hi)}\" stroke=\"var(--_l)\" stroke-dasharray=\"4 4\"/>") }
         out.push("</g>")
@@ -48,13 +48,13 @@ priv fn ward_symbol(p: WardPoint) -> str {
         for (cx,cy) in [(p.x,top),(p.x-bx,by),(p.x+bx,by)] {
             body.push("<circle cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"4.2\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
         }
-    } else if p.kind == "pipeline-parent" {
+    } else if p.parent {
         body.push("<rect x=\"${num(p.x-5.0)}\" y=\"${num(p.y-5.0)}\" width=\"10\" height=\"10\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
     } else if p.kind != "anchor" {
         body.push("<circle cx=\"$x\" cy=\"$y\" r=\"6\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
     }
     if p.inertia {
-        let dx: f64 = if p.kind == "pipeline-parent" { 15.0 } else { 16.0 }
+        let dx: f64 = if p.parent { 15.0 } else { 16.0 }
         if !p.strategy.is_empty() { dx += 10.0 }
         body.push("<rect class=\"pele-wardley-inertia\" x=\"${num(p.x+dx)}\" y=\"${num(p.y-6.0)}\" width=\"4\" height=\"12\" fill=\"var(--_l)\"/>")
     }
@@ -63,7 +63,7 @@ priv fn ward_symbol(p: WardPoint) -> str {
 
 priv fn ward_label(p: WardPoint,mut b: WardBounds) -> str {
     let attrs = " class=\"pele-label\" font-size=\"13\""
-    let l = card_lines(p.name,13.0,p.kind == "anchor",4000.0)
+    let l = ward_label_data(p.name,13.0,p.kind == "anchor",4000.0)
     if p.kind == "anchor" {
         return ward_center(mut b,l,p.x,p.y-3.0,"$attrs font-weight=\"var(--_hw)\"")
     }
@@ -93,21 +93,24 @@ pub fn render_wardley(source: Source) -> str {
     let .Some(links) = ward_links(mut m,mut b) else { return "" }
     body.push(links)
     for p in m.nodes {
-        body.push("<g class=\"pele-node pele-wardley-${p.kind}\" data-id=\"${esc(p.id)}\">")
+        let kind=if p.parent && p.kind!="anchor" { "pipeline-parent" } else { p.kind.clone() }
+        body.push("<g class=\"pele-node pele-wardley-$kind\" data-id=\"${ward_id(p.id)}\">")
         body.push(ward_symbol(p))
         body.push(ward_label(p,mut b))
         body.push("</g>")
         ward_grow(mut b,p.x-12.0,p.y-12.0,44.0,24.0)
     }
     body.push(ward_extras(m,mut b))
-    let title = card_lines(m.title,16.0,true,4000.0)
+    let title = ward_label_data(m.title,16.0,true,4000.0)
     let th = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
     let left = std.f64.min(b.left,m.w/2.0-title.width/2.0)
     let right = std.f64.max(b.right,m.w/2.0+title.width/2.0)
     let tx = 8.0-left
     let ty = 8.0+th-b.top
     let out = m.metadata.clone()
-    out.push(card_text(title,tx+m.w/2.0,8.0+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    out.push(ward_text(title,tx+m.w/2.0,8.0+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
     out.push("<g transform=\"translate(${num(tx)},${num(ty)})\">$body</g>")
-    svg("wardley",(right-left+16.0).ceil().to_u64(),(b.bottom-b.top+th+16.0).ceil().to_u64(),out)
+    let result=svg("wardley",(right-left+16.0).ceil().to_u64(),(b.bottom-b.top+th+16.0).ceil().to_u64(),out)
+    if !m.responsive { return result.replace("style=\"max-width:100%;height:auto;","style=\"") }
+    move result
 }

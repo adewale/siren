@@ -13,21 +13,39 @@ priv fn ward_grow(mut b: WardBounds, x: f64, y: f64, w: f64, h: f64) {
     b.bottom = std.f64.max(b.bottom,y+h)
 }
 
-priv fn ward_center(mut b: WardBounds, l: CardLabel, x: f64, y: f64, attrs: str) -> str {
+priv fn ward_center(mut b: WardBounds, l: FlowLabel, x: f64, y: f64, attrs: str) -> str {
     ward_grow(mut b,x-l.width/2.0,y-l.h/2.0,l.width,l.h)
-    card_text(l,x,y,attrs)
+    ward_text(l,x,y,attrs)
 }
 
-priv fn ward_start(l: CardLabel, x: f64, y: f64, attrs: str) -> str {
-    if l.lines.is_empty() { return "" }
-    let body = "<text$attrs xml:space=\"preserve\">"
-    let cy = y
+priv fn ward_id(id:str) -> str { esc(decode_entities(id,true)) }
+
+priv fn ward_label_data(text:str,size:f64,bold:bool,room:f64) -> FlowLabel {
+    schema_label(text,size,room,if bold {1u32} else {0u32},false)
+}
+
+priv fn ward_text(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
+    let result=flow_label_svg(label,x,y,attrs)
+    if attrs.contains("font-weight=") { return result.replace(" font-weight=\"var(--_w)\"","") }
+    move result
+}
+
+priv fn ward_start(l:FlowLabel,x:f64,y:f64,attrs:str) -> str {
+    let shared=7u32
+    for line in l.lines { for span in line { shared=shared & span.style } }
+    let body=""
+    let cy=y
     for line in l.lines {
-        body.push("<tspan x=\"${num(x)}\" y=\"${num(cy)}\">${esc(line)}</tspan>")
-        cy += l.h/l.lines.len().to_f64()
+        let pos=" x=\"${num(x)}\" y=\"${num(cy)}\""
+        for span in line {
+            body.push("<tspan$pos${flow_span_style(span.style & (63^shared))}>${esc(span.text)}</tspan>")
+            pos=""
+        }
+        cy+=l.step
     }
-    body.push("</text>")
-    move body
+    if body.is_empty() { return "" }
+    if attrs.contains("font-weight=") { shared=shared & 6 }
+    "<text$attrs${flow_span_style(shared)} xml:space=\"preserve\">$body</text>"
 }
 
 priv fn ward_frame(m: WardMap, mut b: WardBounds) -> str {
@@ -37,24 +55,14 @@ priv fn ward_frame(m: WardMap, mut b: WardBounds) -> str {
     let labels = ""
     let start: f64 = 0.0
     let bottom = h
-    let custom = true
-    for stage in m.stages { if !stage.contains("@") { custom = false } }
+    let custom=m.boundaries.len()==m.stages.len()
     for i in 0..m.stages.len() {
-        let stage = m.stages[i].split("/")
-        let parts = stage[0].split("@")
-        let end = (i+1).to_f64()/m.stages.len().to_f64()
-        if custom && parts.len() == 2 {
-            let fraction = std.num.parse_f64(parts[1].trim()) ?? -1.0
-            if fraction < 0.0 || !fraction.is_finite() { return "" }
-            end = std.f64.min(1.0,fraction)
-        }
+        let name=m.stages[i]
+        let end=if custom { m.boundaries[i] } else { (i+1).to_f64()/m.stages.len().to_f64() }
         if i > 0 {
             paths.push("<path class=\"pele-wardley-stage\" d=\"M${num(start*w)},0V${num(h)}\" stroke=\"var(--_b)\" stroke-dasharray=\"4 4\"/>")
         }
-        let name = unquote(parts[0].trim())
-        if stage.len() > 1 { name.push(" / ${unquote(stage[1].trim())}") }
-        if name.is_empty() { return "" }
-        let label = card_lines(name,13.0,false,std.f64.max(48.0,(end-start).abs()*w-12.0))
+        let label = ward_label_data(name,13.0,false,std.f64.max(48.0,(end-start).abs()*w-12.0))
         labels.push(ward_center(mut b,label,(start+end)/2.0*w,h+8.0+label.h/2.0," class=\"pele-wardley-stage-label\" font-size=\"13\" fill=\"var(--_m)\""))
         bottom = std.f64.max(bottom,h+8.0+label.h)
         start = end
@@ -66,10 +74,10 @@ priv fn ward_frame(m: WardMap, mut b: WardBounds) -> str {
     }
     paths.push("<path class=\"pele-wardley-axis\" d=\"M0,0V${num(h)}H${num(w)}\" stroke=\"var(--_l)\"/></g>")
     let attrs = " class=\"pele-wardley-axis-label\" font-size=\"13\" font-weight=\"var(--_hw)\""
-    let x_title = card_lines("Evolution",13.0,false,4000.0)
-    let y_title = card_lines("Visibility",13.0,false,4000.0)
+    let x_title = ward_label_data("Evolution",13.0,false,4000.0)
+    let y_title = ward_label_data("Visibility",13.0,false,4000.0)
     labels.push(ward_center(mut b,x_title,w/2.0,bottom+6.0+x_title.h/2.0,attrs))
-    labels.push(card_text(y_title,-16.0,h/2.0,"$attrs transform=\"rotate(-90 -16 ${num(h/2.0)})\""))
+    labels.push(ward_text(y_title,-16.0,h/2.0,"$attrs transform=\"rotate(-90 -16 ${num(h/2.0)})\""))
     b.left = std.f64.min(b.left,-16.0-y_title.h/2.0)
     b.legend = bottom+16.0+x_title.h
     paths.push(labels)
@@ -86,11 +94,11 @@ priv fn ward_annotations(m: WardMap,mut b: WardBounds) -> str {
         let p = m.extras[i]
         if p.kind == "annotations" && !positioned { positioned = true; x = p.x; y = p.y }
         if p.kind != "annotation" { continue }
-        let label = card_lines("${p.number}",11.0,true,4000.0)
+        let label = ward_label_data("${p.number}",11.0,true,4000.0)
         let radius = std.f64.max(10.0,label.width/2.0+4.0)
         ward_grow(mut b,p.x-radius,p.y-radius,2.0*radius,2.0*radius)
         body.push("<g class=\"pele-wardley-annotation\" data-id=\"${p.number}\"><circle cx=\"${num(p.x)}\" cy=\"${num(p.y)}\" r=\"${num(radius)}\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
-        body.push(card_text(label,p.x,p.y," font-size=\"11\" font-weight=\"var(--_hw)\""))
+        body.push(ward_text(label,p.x,p.y," font-size=\"11\" font-weight=\"var(--_hw)\""))
         body.push("</g>")
         if p.name.is_empty() { continue }
         let j = order.len()
@@ -102,12 +110,12 @@ priv fn ward_annotations(m: WardMap,mut b: WardBounds) -> str {
         order[j] = i
     }
     if order.is_empty() { return move body }
-    let lines = Vec.new<CardLabel>()
+    let lines = Vec.new<FlowLabel>()
     let w: f64 = 0.0
     let h: f64 = 14.0
     for i in order {
         let p = m.extras[i]
-        let line = card_lines("${p.number}. ${p.name}",13.0,false,320.0)
+        let line = ward_label_data("${p.number}. ${p.name}",13.0,false,320.0)
         w = std.f64.max(w,line.width+20.0)
         h += line.h
         lines.push(move line)
@@ -134,7 +142,7 @@ priv fn ward_extras(m: WardMap,mut b: WardBounds) -> str {
         for p in m.extras {
             if p.kind != kind { continue }
             if kind == "note" {
-                let note = card_lines(p.name,13.0,true,std.f64.min(360.0,m.w*0.6))
+                let note = ward_label_data(p.name,13.0,true,std.f64.min(360.0,m.w*0.6))
                 ward_grow(mut b,p.x,p.y-13.0,note.width,note.h+4.0)
                 body.push(ward_start(note,p.x,p.y," class=\"pele-wardley-note\" font-size=\"13\" font-weight=\"var(--_hw)\""))
                 continue
@@ -145,8 +153,8 @@ priv fn ward_extras(m: WardMap,mut b: WardBounds) -> str {
             let neck = num(p.x+if forward { 40.0 } else { 20.0 })
             let d = "M$tail,${num(p.y-15.0)}H${neck}V${num(p.y-23.0)}L$tip,${num(p.y)}L$neck,${num(p.y+23.0)}V${num(p.y+15.0)}H${tail}Z"
             ward_grow(mut b,p.x,p.y-23.0,60.0,46.0)
-            body.push("<g class=\"pele-wardley-$kind\" data-id=\"${esc(p.name)}\"><path d=\"$d\" fill=\"var(--_s)\" stroke=\"var(--_l)\"/>")
-            body.push(ward_center(mut b,card_lines(p.name,12.0,true,160.0),p.x+30.0,p.y+35.0," font-size=\"12\" font-weight=\"var(--_hw)\""))
+            body.push("<g class=\"pele-wardley-$kind\" data-id=\"${ward_id(p.name)}\"><path d=\"$d\" fill=\"var(--_s)\" stroke=\"var(--_l)\"/>")
+            body.push(ward_center(mut b,ward_label_data(p.name,12.0,true,160.0),p.x+30.0,p.y+35.0," font-size=\"12\" font-weight=\"var(--_hw)\""))
             body.push("</g>")
         }
     }

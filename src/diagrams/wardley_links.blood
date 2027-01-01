@@ -4,11 +4,11 @@ namespace siren
 // already occupied by a diagonal link at either end.
 priv fn ward_reach(p: WardPoint, ux: f64, uy: f64) -> f64 {
     if p.kind == "anchor" {
-        let x = ux/(measure(p.name,13.0,true)/2.0+5.0)
+        let x = ux/(ward_label_data(p.name,13.0,true,4000.0).width/2.0+5.0)
         let y = uy/10.4
         return 1.0/(x*x+y*y).sqrt()
     }
-    if p.kind == "pipeline-parent" { return 10.0/std.f64.sqrt(2.0) }
+    if p.parent { return 10.0/std.f64.sqrt(2.0) }
     if p.strategy.is_empty() { 6.0 } else { 12.0 }
 }
 
@@ -18,44 +18,14 @@ priv fn ward_occupied(dx: f64,dy: f64) -> u64 {
     else if dy < 0.0 { 4 } else { 8 }
 }
 
-priv fn ward_link(mut m: WardMap,mut b: WardBounds,line: str) -> Option<str> {
-    let semicolon = line.find(";") ?? line.len()
-    let caption = if semicolon < line.len() { line[semicolon+1..].trim().clone() } else { "" }
-    let edge = line[..semicolon].trim()
-    let start = edge.len()
-    let quote = false
-    for i in 0..edge.len() {
-        let c = edge.byte(i)
-        if c == '"' { quote = !quote }
-        if quote { continue }
-        if c == '+' || c == '>' || (c == '-' && i+1 < edge.len() && (edge.byte(i+1) == '>' || edge.byte(i+1) == '-' || edge.byte(i+1) == '.')) {
-            start = i
-            break
-        }
-    }
-    if start == edge.len() || start == 0 { return .None }
-    let end = start
-    while end < edge.len() {
-        let c = edge.byte(end)
-        if c == '\'' { quote = !quote }
-        if !quote && c != '+' && c != '-' && c != '.' && c != '>' && c != '<' && c != '\'' { break }
-        end += 1
-    }
-    if end == edge.len() || quote { return .None }
-    let arrow = edge[start..end].clone()
-    let target = edge[end..].trim().clone()
-    for port in ["+<>","+<","+>"] {
-        if target.ends_with(port) {
-            if !arrow.starts_with("+") { arrow.push(port) }
-            target = target[..target.len()-port.len()].trim().clone()
-            break
-        }
-    }
-    let .Some(a) = m.ids.lookup(unquote(edge[..start].trim())) else { return .Some("") }
-    let .Some(z) = m.ids.lookup(unquote(target)) else { return .Some("") }
+priv fn ward_link(mut m: WardMap,mut b: WardBounds,edge:WardEdge) -> Option<str> {
+    let .Some(a)=m.ids.lookup(edge.from) else { return .Some("") }
+    let .Some(z)=m.ids.lookup(edge.to) else { return .Some("") }
+    let caption=edge.label
+    let arrow=edge.flow
     let p = m.nodes[a].clone()
     let q = m.nodes[z].clone()
-    if a == z || p.pipeline == q.id { return .Some("") }
+    if a == z || (p.batch!=0 && p.pipeline == q.id && m.batch.lookup(q.id)==.Some(p.batch)) { return .Some("") }
     let dx = q.x-p.x
     let dy = q.y-p.y
     let length = (dx*dx+dy*dy).sqrt()
@@ -83,23 +53,18 @@ priv fn ward_link(mut m: WardMap,mut b: WardBounds,line: str) -> Option<str> {
         x1 += ux*7.0
         y1 += uy*7.0
     }
-    if arrow.starts_with("+'") {
-        let mark = arrow.find_from("'",2) ?? arrow.len()
-        if mark == arrow.len() { return .None }
-        caption = arrow[2..mark].clone()
-    }
     if !caption.is_empty() {
-        let label = card_lines(caption,12.0,false,200.0)
+        let label = ward_label_data(caption,12.0,false,200.0)
         let px = if ux >= 0.0 { uy } else { -uy }
         let py = -ux.abs()
         let away = 5.0+px.abs()*label.width/2.0+py.abs()*label.h/2.0
         heads.push(ward_center(mut b,label,(p.x+q.x)/2.0+px*away,(p.y+q.y)/2.0+py*away," class=\"pele-edge-label\" font-size=\"12\" fill=\"var(--_m)\""))
     }
-    let dashed = arrow.contains("-.->")
+    let dashed = edge.dashed
     let cls = if dashed { " pele-wardley-dashed" } else { "" }
     let attr = if dashed { " stroke-dasharray=\"6 6\"" } else { "" }
     let d = "M${num(x1)},${num(y1)}L${num(x2)},${num(y2)}"
-    .Some("<g class=\"pele-edge$cls\" data-id=\"${esc(p.id)}-${esc(q.id)}\"><path d=\"$d\" stroke=\"var(--_l)\"$attr/>$heads</g>")
+    .Some("<g class=\"pele-edge$cls\" data-id=\"${ward_id(p.id)}-${ward_id(q.id)}\"><path d=\"$d\" stroke=\"var(--_l)\"$attr/>$heads</g>")
 }
 
 priv fn ward_links(mut m: WardMap,mut b: WardBounds) -> Option<str> {
@@ -108,17 +73,15 @@ priv fn ward_links(mut m: WardMap,mut b: WardBounds) -> Option<str> {
     let trends = Map.new<u64,f64>()
     let edges = m.edges.clone()
     for line in edges {
-        if !line.starts_with("evolve ") {
+        if !line.trend {
             let .Some(edge) = ward_link(mut m,mut b,line) else { return .None }
             links.push(edge)
             continue
         }
-        let cut = line.len()
-        while cut > 0 && line.byte(cut-1) != ' ' { cut -= 1 }
-        if cut <= 7 { return .None }
-        let .Some(i) = m.ids.lookup(unquote(line[7..cut].trim())) else { continue }
-        let x = ward_percent(line[cut..])
-        if x < 0.0 { return .None }
+        let .Some(i) = m.ids.lookup(line.from) else { continue }
+        if m.nodes[i].id!=line.from { continue }
+        if line.goal>100.0 { return .None }
+        let x=ward_fraction(line.goal)
         if !trends.contains(i) { order.push(i) }
         trends.insert(i,x*m.w)
     }
@@ -129,11 +92,11 @@ priv fn ward_links(mut m: WardMap,mut b: WardBounds) -> Option<str> {
     for i in order {
         let p = m.nodes[i]
         let x = trends.get(i) ?? 0.0
-        let y = p.y+if p.kind == "pipeline-parent" { 12.0+10.0/6.0 } else { 0.0 }
+        let y = p.y+if p.parent { 12.0+10.0/6.0 } else { 0.0 }
         let dx = x-p.x
         let dy = y-p.y
         let length = (dx*dx+dy*dy).sqrt()
-        out.push("<g class=\"pele-wardley-trend\" data-id=\"${esc(p.id)}\">")
+        out.push("<g class=\"pele-wardley-trend\" data-id=\"${ward_id(p.id)}\">")
         if length > 0.0 {
             let ux = dx/length
             let uy = dy/length

@@ -1,0 +1,141 @@
+namespace siren
+
+// Pele src/diagrams/wardley/parser.ts. Keywords have priority over bare
+// names even when they are prefixes. Quoted names can span lines.
+priv struct WardToken { kind:str,text:str="",n:f64=0.0 }
+
+priv fn ward_letter(c:u8) -> bool {
+    (c>='a' && c<='z') || (c>='A' && c<='Z')
+}
+
+priv fn ward_string(s:str,mut i:u64) -> Option<str> {
+    let q=s.byte(i)
+    i+=1
+    let start=i
+    let value=""
+    while i<s.len() {
+        let c=s.byte(i)
+        i+=1
+        if c==q { value.push(s[start..i-1]); return .Some(move value) }
+        if c!='\\' { continue }
+        value.push(s[start..i-1])
+        if i==s.len() || s.byte(i)=='\n' { return .None }
+        let ch=std.text.decode_char(s,i)
+        let escaped:u32=match ch.c {
+            98=>8, 102=>12, 110=>10, 114=>13, 116=>9, 118=>11, 48=>0,
+            _=>ch.c
+        }
+        std.text.push_char(mut value,std.text.Char(escaped))
+        i+=ch.len
+        start=i
+    }
+    .None
+}
+
+priv fn ward_lex(s:str) -> Vec<WardToken> {
+    if !s.starts_with("wardley-beta") { return [] }
+    let i=12u64
+    let tokens=Vec.new<WardToken>()
+    let words=["build","buy","outsource","market","wardley-beta","size","evolution","anchor",
+        "component","label","inertia","evolve","pipeline","note","annotations","annotation",
+        "accelerator","deaccelerator","-.->","-->","->",">","+<>","+>","+<","[",",","]","@","/","(",")","-","{","}"]
+    while i<s.len() {
+        let start=i
+        let c=s.byte(i)
+        if c==' ' || c=='\t' { i+=1; continue }
+        if c=='\n' {
+            i+=1
+            if !tokens.is_empty() && tokens[tokens.len()-1].kind!="eol" { tokens.push(WardToken {kind:"eol"}) }
+            continue
+        }
+        if flow_at(s,i,"%%") { i=s.find_from("\n",i) ?? s.len(); continue }
+        if c=='"' || c=='\'' {
+            let .Some(text)=ward_string(s,mut i) else { return [] }
+            tokens.push(WardToken {kind:"string",text})
+            continue
+        }
+        if c==';' {
+            i=s.find_from("\n",i+1) ?? s.len()
+            tokens.push(WardToken {kind:"caption",text:s[start+1..i].trim()})
+            continue
+        }
+        if flow_at(s,i,"+'") {
+            let end=s.find_from("'",i+2) ?? s.len()
+            if end+1>=s.len() { return [] }
+            i=end+1
+            if flow_at(s,i,"<>") { i+=2 }
+            else if s.byte(i)=='<' || s.byte(i)=='>' { i+=1 }
+            else { return [] }
+            tokens.push(WardToken {kind:"arrow",text:s[start..i].clone()})
+            continue
+        }
+        for word in words {
+            if flow_at(s,i,word) {
+                tokens.push(WardToken {kind:word.clone()})
+                i+=word.len()
+                break
+            }
+        }
+        if i>start { continue }
+        if entity_digit(c) {
+            while i<s.len() && entity_digit(s.byte(i)) { i+=1 }
+            let kind="integer"
+            if i+1<s.len() && s.byte(i)=='.' && entity_digit(s.byte(i+1)) {
+                kind="number"
+                i+=1
+                while i<s.len() && entity_digit(s.byte(i)) { i+=1 }
+            } else if c=='0' && i>start+1 { return [] }
+            let n=std.num.parse_f64(s[start..i]) ?? std.f64.NAN
+            if !n.is_finite() { return [] }
+            tokens.push(WardToken {kind,n})
+            continue
+        }
+        if flow_at(s,i,"accTitle") || flow_at(s,i,"accDescr") || (flow_at(s,i,"title") &&
+                (i+5==s.len() || js_space(s.byte(i+5).to_u32()))) {
+            let title=flow_at(s,i,"title")
+            i+=if title {5} else {8}
+            let kind=s[start..i].clone()
+            while i<s.len() && (s.byte(i)==' ' || s.byte(i)=='\t') { i+=1 }
+            let text=""
+            if kind=="accDescr" && flow_at(s,i,"{") {
+                let end=s.find_from("}",i+1) ?? s.len()
+                if end==s.len() { return [] }
+                for raw in s[i+1..end].lines() {
+                    let part=chart_single(raw)
+                    if part.is_empty() { continue }
+                    if !text.is_empty() { text.push("\n") }
+                    text.push(part)
+                }
+                i=end+1
+            } else {
+                if !title {
+                    if !flow_at(s,i,":") { return [] }
+                    i+=1
+                }
+                let end=s.find_from("\n",i) ?? s.len()
+                text=chart_single(chart_uncomment(s[i..end]))
+                i=end
+            }
+            tokens.push(WardToken {kind,text})
+            continue
+        }
+        if c=='_' {
+            while i<s.len() && (entity_word(s.byte(i)) || s.byte(i)=='-') { i+=1 }
+            while i>start && s.byte(i-1)=='-' { i-=1 }
+        } else if ward_letter(c) {
+            while i<s.len() {
+                let v=s.byte(i)
+                if entity_word(v) || v=='(' || v==')' || v=='&' || (v=='-' && !flow_at(s,i,"->")) { i+=1; continue }
+                if v!=' ' && v!='\t' { break }
+                let j=i
+                while j<s.len() && (s.byte(j)==' ' || s.byte(j)=='\t') { j+=1 }
+                if j==s.len() || (!ward_letter(s.byte(j)) && s.byte(j)!='(') { break }
+                i=j
+            }
+        } else { return [] }
+        tokens.push(WardToken {kind:"name",text:s[start..i].clone()})
+    }
+    if !tokens.is_empty() && tokens[tokens.len()-1].kind!="eol" { tokens.push(WardToken {kind:"eol"}) }
+    tokens.push(WardToken {kind:"end"})
+    move tokens
+}
