@@ -1,0 +1,24 @@
+namespace siren
+
+test "journey rejects missing scores and escapes labels" {
+    assert render_journey(preprocess("journey\ntask")).is_empty()
+    let out = render_journey(preprocess("journey\nClick <A>: 3: User & Co\nPause: 1: User & Co"))
+    assert out.contains("Click &lt;A&gt;")
+    assert out.contains("User &amp; Co")
+    assert out.split("pele-legend-item").len() == 2
+}
+
+test "journey renders a face and task per score" (seed: u64, mut random: std.Tape) {
+    let count = 1 + random.pick(6)
+    let source = "journey\nsection Travel\n"
+    let happy = 0u64
+    for i in 0..count {
+        let score = random.pick(9)
+        if score > 3 { happy += 1 }
+        source.push("stage $i: $score: B, A\n")
+    }
+    let out = render_journey(preprocess(source))
+    assert out.split("pele-face-happy").len() == happy + 1
+    assert out.split("pele-node pele-task").len() == count + 1
+    assert out.split("pele-legend-item").len() == 3
+}
