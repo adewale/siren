@@ -1,0 +1,108 @@
+namespace siren
+
+// External references are serialized only after web-origin validation.
+// Callbacks contribute an inert title. Siren never emits executable handlers.
+priv fn flow_click(raw: str) -> (str,str) {
+    if raw.is_empty() { return ("","") }
+    let parts = raw.split("\"")
+    if parts.len() < 3 { return ("","") }
+    let target = parts[0].trim()
+    let a = ""
+    let tooltip = ""
+    if target.is_empty() || target == "href" {
+        let url = web_href(parts[1])
+        if !url.is_empty() {
+            let attr = ""
+            let dest = parts[parts.len()-1].trim()
+            if dest == "_blank" || dest == "_self" || dest == "_parent" || dest == "_top" {
+                attr = " target=\"$dest\""
+            }
+            a = "<a href=\"${esc(url)}\"$attr rel=\"noopener\">"
+        }
+        if parts.len() >= 5 { tooltip = parts[3].clone() }
+    } else { tooltip = parts[1].clone() }
+    let close = if a.is_empty() { "" } else { "</a>" }
+    if !tooltip.is_empty() { a.push("<title>${esc(tooltip)}</title>") }
+    (move a,move close)
+}
+
+priv struct FlowAsset {
+    kind: str = "icon", icon: str = "", image: str = ""
+    above: bool = false, meet: bool = false
+    width: f64 = 0.0, height: f64 = 0.0
+}
+
+priv fn flow_asset(raw: str) -> FlowAsset {
+    let asset = FlowAsset {}
+    for pair in flow_properties(raw) {
+        let start = pair.find(":") ?? pair.len()
+        if start == pair.len() { continue }
+        let key = pair[..start].trim()
+        let value = flow_label(pair[start+1..])
+        match key {
+            "img" => asset.image = value.clone(),
+            "icon" => asset.icon = value.clone(),
+            "pos" => asset.above = value == "t",
+            "constraint" => asset.meet = value == "on",
+            "w" => asset.width = std.num.parse_f64(value) ?? 0.0,
+            "h" => asset.height = std.num.parse_f64(value) ?? 0.0,
+            "form" => asset.kind = match value {
+                "square" => "iconSquare", "rounded" => "iconRounded", "circle" => "iconCircle", _ => "icon"
+            },
+            _ => {}
+        }
+    }
+    if !asset.image.is_empty() { asset.kind = "imageSquare" }
+    let default_size = if asset.image.is_empty() { 48.0 } else { 80.0 }
+    if !(asset.width > 0.0 && asset.width <= 4000.0) { asset.width = default_size }
+    if !(asset.height > 0.0 && asset.height <= 4000.0) { asset.height = default_size }
+    move asset
+}
+
+priv fn flow_asset_box(node: FlowNode) -> FlowBox {
+    let media = flow_asset(node.asset)
+    let width = std.f64.max(media.width,measure(node.label,16.0,false)+8.0)
+    let label = !node.label.is_empty()
+    let height = media.height + if label { 30.0 } else { 0.0 }
+    let dy = if !label { 0.0 } else if media.above { -media.height/2.0 } else { media.height/2.0 }
+    FlowBox { kind: media.kind.clone(), width, height, label, dy }
+}
+
+priv fn flow_asset_svg(node: FlowNode, box: FlowBox) -> str {
+    let media = flow_asset(node.asset)
+    let h = media.height
+    let top = if media.above { box.height/2.0-h } else { -box.height/2.0 }
+    if !media.image.is_empty() {
+        let href = web_href(media.image)
+        if href.is_empty() { return "" }
+        let aspect = if media.meet { "xMidYMid meet" } else { "none" }
+        return "<image href=\"${esc(href)}\" x=\"${num(-media.width/2.0)}\" y=\"${num(top)}\" width=\"${num(media.width)}\" height=\"${num(h)}\" preserveAspectRatio=\"$aspect\"/>"
+    }
+    let attrs = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
+    let frame = ""
+    if media.kind == "iconCircle" {
+        frame = "<circle cy=\"${num(top+h/2.0)}\" r=\"${num(h/2.0)}\"$attrs/>"
+    } else if media.kind != "icon" {
+        let radius = if media.kind == "iconRounded" { "8" } else { "0" }
+        frame = "<rect x=\"${num(-h/2.0)}\" y=\"${num(top)}\" width=\"${num(h)}\" height=\"${num(h)}\" rx=\"$radius\"$attrs/>"
+    }
+    let glyph = h*0.6
+    frame.push("<svg class=\"pele-icon\" data-icon=\"${esc(media.icon)}\" x=\"${num(-glyph/2.0)}\" y=\"${num(top+(h-glyph)/2.0)}\" width=\"${num(glyph)}\" height=\"${num(glyph)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
+    move frame
+}
+
+priv fn flow_edge_paint(css: str) -> str {
+    if css.is_empty() { return "" }
+    let style = schema_paint(css,false)
+    let stroke = style.line.clone()
+    if !stroke.is_empty() { stroke = stroke[1..].clone() }
+    for part in css.split(",") {
+        let prop = part.trim()
+        if prop.starts_with("stroke-dashoffset:") {
+            let offset = std.num.parse_f64(prop[18..].trim()) ?? 0.0
+            if offset.is_finite() { stroke.push("stroke-dashoffset:${num(offset)};") }
+        }
+    }
+    if stroke.is_empty() { return "" }
+    " style=\"$stroke\""
+}

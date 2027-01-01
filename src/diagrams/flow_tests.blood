@@ -132,3 +132,33 @@ test "flow markdown preserves literal identifiers, emphasized runs and safe text
     assert result.contains("font-style=\"italic\"") && result.contains("font-weight=\"var(--_w)\"")
     assert result.contains("&amp; &lt;x&gt;")
 }
+
+test "flow quoted metadata preserves commas and validates shapes" (seed:u64, mut t:std.Tape) {
+    let alias = ["rect","proc","rectangle","process"]
+    let shape = alias[t.pick(alias.len())]
+    let n = t.pick(999)
+    let src = "flowchart LR\nA@{ shape: $shape, label: \"first, then $n\" } --> B"
+    assert render_flowchart(src) == render_flowchart("flowchart LR\nA[first, then $n] --> B")
+    assert render_flowchart("flowchart LR\nA@{shape: not-a-shape-$n}").is_empty()
+}
+
+test "flow inert style and callback fields retain only approved SVG attributes" (seed:u64, mut t:std.Tape) {
+    let name = "class${t.pick(999)}"
+    let src = "flowchart LR\nA:::$name --> B\nclassDef $name fill:#abc,stroke:url(example),onload:foo\nclick A call handler() \"<title>\""
+    let result = render_flowchart(src)
+    assert result.contains("fill:#abc;")
+    assert result.contains("<title>&lt;title&gt;</title>")
+    assert !result.contains("onload") && !result.contains("handler") && !result.contains("url(")
+}
+
+test "flow media and linked nodes refuse nonweb and ambiguous URLs" (seed:u64, mut t:std.Tape) {
+    let id = t.pick(99)
+    let url = "https://example.test/$id"
+    let src = "flowchart TD\nA@{img: \"$url\", label: \"asset\", h: 60} --> B\nclick B \"$url\" _blank"
+    let result = render_flowchart(src)
+    assert result.split("href=\"$url\"").len() == 3
+    assert result.contains("rel=\"noopener\"")
+    for blocked in ["javascript:alert(1)", "file:///etc/example", "https://user@example.com", "data:text/html,x"] {
+        assert !render_flowchart(src.replace(url,blocked)).contains("href=")
+    }
+}

@@ -66,7 +66,7 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
     }
     path.push("L${flow_point(horiz,tip,v)}")
     let cls = if state { "pele-edge pele-transition" } else { "pele-edge" }
-    paths.push("<g class=\"$cls\" data-id=\"$id\"><path d=\"$path\"$style/>")
+    paths.push("<g class=\"$cls\" data-id=\"$id\"${flow_edge_paint(link.css)}><path d=\"$path\"$style/>")
     paths.push(flow_arrow(start_kind,horiz,a,u,-d))
     paths.push(flow_arrow(end_kind,horiz,b,v,d))
     paths.push("</g>")

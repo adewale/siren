@@ -1,0 +1,148 @@
+namespace siren
+
+// Inline attributes are a comma-separated mapping. Commas embedded in
+// quoted text belong to the value, including an image URL or a label.
+priv fn flow_properties(raw: str) -> Vec<str> {
+    let props = Vec.new<str>()
+    let quoted = false
+    let start = 0u64
+    for i in 0..raw.len() {
+        let c = raw.byte(i)
+        if c == '"' { quoted = !quoted }
+        if !quoted && (c == ',' || c == '\n') {
+            props.push(raw[start..i].trim())
+            start = i+1
+        }
+    }
+    if start < raw.len() { props.push(raw[start..].trim()) }
+    move props
+}
+
+priv fn flow_shape_name(shape: str) -> str {
+    match shape {
+        "process" | "proc" | "rectangle" => "rect", "event" => "rounded",
+        "terminal" | "pill" => "stadium",
+        "framed-rectangle" | "subprocess" | "subproc" | "subroutine" => "fr-rect",
+        "db" | "database" | "cylinder" => "cyl", "data-store" => "datastore",
+        "directory" => "folder", "circ" => "circle", "question" | "decision" | "diamond" => "diam",
+        "hexagon" | "prepare" => "hex", "lean-right" | "in-out" => "lean-r", "lean-left" | "out-in" => "lean-l",
+        "priority" | "trapezoid-bottom" | "trapezoid" => "trap-b", "manual" | "trapezoid-top" | "inv-trapezoid" => "trap-t",
+        "double-circle" | "doublecircle" => "dbl-circ", "card" | "notched-rectangle" => "notch-rect",
+        "lined-rectangle" | "lined-process" | "lin-proc" | "shaded-process" => "lin-rect",
+        "start" | "small-circle" => "sm-circ", "stop" | "framed-circle" => "fr-circ",
+        "join" => "fork", "collate" => "hourglass", "comment" | "brace-l" => "brace",
+        "com-link" | "lightning-bolt" => "bolt", "document" => "doc", "half-rounded-rectangle" => "delay",
+        "das" | "horizontal-cylinder" => "h-cyl", "disk" | "lined-cylinder" => "lin-cyl",
+        "curved-trapezoid" | "display" => "curv-trap", "div-proc" | "divided-rectangle" | "divided-process" => "div-rect",
+        "extract" | "triangle" => "tri", "internal-storage" | "window-pane" => "win-pane",
+        "junction" | "filled-circle" => "f-circ", "loop-limit" | "notched-pentagon" => "notch-pent",
+        "manual-file" | "flipped-triangle" => "flip-tri", "manual-input" | "sloped-rectangle" => "sl-rect",
+        "documents" | "st-doc" | "stacked-document" => "docs", "procs" | "processes" | "stacked-rectangle" => "st-rect",
+        "stored-data" | "bow-tie-rectangle" => "bow-rect", "summary" | "crossed-circle" => "cross-circ",
+        "tagged-document" => "tag-doc", "tagged-rectangle" | "tag-proc" | "tagged-process" => "tag-rect",
+        "paper-tape" => "flag", "lined-document" => "lin-doc",
+        _ => shape.clone()
+    }
+}
+
+priv fn flow_valid_shape(shape: str) -> bool {
+    match flow_shape_name(shape) {
+        "rect" | "rounded" | "stadium" | "fr-rect" | "cyl" | "datastore" | "folder" | "bucket" | "console" |
+        "browser" | "person" | "circle" | "bang" | "cloud" | "diam" | "hex" | "lean-r" | "lean-l" | "trap-b" |
+        "trap-t" | "dbl-circ" | "text" | "notch-rect" | "lin-rect" | "sm-circ" | "fr-circ" | "fork" | "hourglass" |
+        "brace" | "brace-r" | "braces" | "bolt" | "doc" | "delay" | "h-cyl" | "lin-cyl" | "curv-trap" |
+        "div-rect" | "tri" | "win-pane" | "f-circ" | "notch-pent" | "flip-tri" | "sl-rect" | "docs" | "st-rect" |
+        "bow-rect" | "cross-circ" | "tag-doc" | "tag-rect" | "flag" | "odd" | "lin-doc" | "state" | "choice" |
+        "note" | "composite" | "icon" | "anchor" => true,
+        _ => false
+    }
+}
+
+priv fn flow_plain(raw: str) -> str {
+    let text = seq_entities(raw.replace("#amp;","&").replace("#lt;","<").replace("#gt;",">").replace("#hearts;","♥"))
+    if !text.contains(":fa-") { return move text }
+    let out = ""
+    for part in text.split(" ") {
+        if part.starts_with("fa:fa-") || part.starts_with("fab:fa-") || part.starts_with("fas:fa-") || part.starts_with("far:fa-") { continue }
+        if !out.is_empty() { out.push(" ") }
+        out.push(part)
+    }
+    if out.is_empty() { return " " }
+    move out
+}
+
+priv fn flow_spec(names: str, defs: Map<str,str>) -> str {
+    let css = ""
+    for name in names.split(" ") {
+        if name.is_empty() { continue }
+        if defs.lookup(name) is .Some(style) {
+            if css.len()+style.len() > 50000 { break }
+            css.push("$style,")
+        }
+    }
+    move css
+}
+
+// A named edge and a node can both carry classes. Resolve references after
+// parsing, so declarations before and after a use behave identically.
+priv fn flow_resolve(mut g: FlowGraph, commands: Vec<str>) -> bool {
+    let defs = Map.new<str,str>()
+    let applies = Map.new<str,str>()
+    let styles = Map.new<str,str>()
+    let clicks = Map.new<str,str>()
+    let curves = Map.new<str,str>()
+    let links = Map.new<str,str>()
+    for command in commands {
+        let at = command.find("@{") ?? command.len()
+        if at < command.len() && command.ends_with("}") {
+            for pair in flow_properties(command[at+2..command.len()-1]) {
+                if pair.starts_with("curve:") { curves.insert(command[..at].clone(),flow_label(pair[6..])) }
+            }
+            continue
+        }
+        let split = command.find(" ") ?? command.len()
+        if split == command.len() { continue }
+        let kind = command[..split].clone()
+        let rest = command[split+1..].trim()
+        let end = rest.find(" ") ?? rest.len()
+        if end == rest.len() { continue }
+        let spec = rest[end+1..].trim()
+        let ids = rest[..end].clone()
+        for id in ids.split(",") {
+            if kind == "classDef" { defs.insert(id.clone(),spec.clone()) }
+            if kind == "class" { applies.insert(id.clone(),spec.clone()) }
+            if kind == "style" { styles.insert(id.clone(),spec.clone()) }
+            if kind == "click" { clicks.insert(id.clone(),spec.clone()) }
+            if kind == "linkStyle" { links.insert(id.clone(),spec.clone()) }
+        }
+    }
+    let bytes = 0u64
+    for node in mut g.nodes {
+        let applied = applies.lookup(node.id) ?? ""
+        let names = "${node.classes} $applied".trim()
+        let base = defs.lookup("default") ?? ""
+        let styles_for_id = styles.lookup(node.id) ?? ""
+        node.classes = names.clone()
+        node.css = "$base,${flow_spec(names,defs)},$styles_for_id"
+        node.click = clicks.lookup(node.id) ?? ""
+        node.label = flow_plain(node.label)
+        if !node.asset.is_empty() && node.label == node.id { node.label = "" }
+        bytes += node.css.len()+node.click.len()+node.classes.len()
+        if bytes > 1000000 { return false }
+    }
+    let index = 0u64
+    for edge in mut g.edges {
+        let name = applies.lookup(edge.link.id) ?? ""
+        let direct = links.lookup("$index") ?? ""
+        let base = links.lookup("default") ?? ""
+        edge.link.curve = curves.lookup(edge.link.id) ?? ""
+        if !direct.is_empty() || !base.is_empty() || !name.is_empty() {
+            edge.link.css = "$base,${flow_spec(name,defs)},$direct"
+        }
+        edge.link.label = flow_plain(edge.link.label)
+        bytes += edge.link.css.len()+edge.link.curve.len()
+        if bytes > 1000000 { return false }
+        index += 1
+    }
+    true
+}

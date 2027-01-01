@@ -37,27 +37,14 @@ priv fn flow_marked_text(s: str) -> (CardLabel,str) {
 }
 
 priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
+    if !n.asset.is_empty() { return .Some(flow_asset_box(n)) }
     if (n.shape == "rect" || n.shape == "rounded") && flow_markdown(n.label) {
         let (label,text) = flow_marked_text(n.label)
         return .Some(FlowBox { kind:n.shape.clone(), width:std.f64.max(48.0,label.width+36.0), height:std.f64.max(48.0,label.h+24.0) })
     }
     let tw = measure(n.label,16.0,false)
     if tw > 200.0 || n.label.contains("\n") || n.label.is_empty() { return .None }
-    let kind = match n.shape {
-        "question" | "decision" | "diamond" => "diam",
-        "framed-circle" | "stop" => "fr-circ",
-        "subproc" | "subroutine" | "subprocess" => "fr-rect",
-        "terminal" | "pill" => "stadium",
-        "das" | "horizontal-cylinder" => "h-cyl",
-        "procs" | "processes" => "st-rect",
-        "comment" | "brace-l" => "brace",
-        "paper-tape" => "flag",
-        "manual-file" => "flip-tri",
-        "manual-input" => "sl-rect",
-        "event" => "rounded", "circ" => "circle",
-        "db" | "database" | "cylinder" => "cyl",
-        _ => n.shape.clone()
-    }
+    let kind = flow_shape_name(n.shape)
     let box = FlowBox { kind: kind.clone(), width: std.f64.max(48.0,tw+36.0) }
     match kind {
         "rect" | "rounded" | "notch-rect" | "tag-rect" | "datastore" => {},
@@ -212,13 +199,28 @@ priv fn flow_box_outline(box: FlowBox) -> str {
 }
 
 priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
-    out.push("<g class=\"pele-node pele-shape-${box.kind}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
-    out.push(flow_box_outline(box))
+    let style = schema_paint(n.css,false)
+    let classes = if n.classes.is_empty() { "" } else { " ${esc(n.classes)}" }
+    if !n.click.is_empty() { classes.push(" clickable") }
+    let (open,close) = flow_click(n.click)
+    out.push("<g class=\"pele-node pele-shape-${box.kind}$classes\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">$open")
+    let shape = if n.asset.is_empty() { flow_box_outline(box) } else { flow_asset_svg(n,box) }
+    if !style.shape.is_empty() {
+        if shape.contains("style=\"rx:var(--_r)\"") {
+            shape = shape.replace("rx:var(--_r)\"","rx:var(--_r)${style.shape}\"")
+        } else {
+            shape = shape.replace("stroke=\"var(--_b)\"","stroke=\"var(--_b)\" style=\"${style.shape[1..]}\"")
+        }
+    }
+    out.push(shape)
+    let paint = "${style.ink}${style.text}"
     if box.label && flow_markdown(n.label) {
         let (label,text) = flow_marked_text(n.label)
         out.push(text)
+    } else if box.label && n.label == " " {
+        out.push("<text class=\"pele-label\"$paint text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"0\" y=\"${num(5.6+box.dy)}\"> </tspan></text>")
     } else if box.label {
-        out.push("<text class=\"pele-label\" x=\"0\" y=\"${num(5.6+box.dy)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
+        out.push("<text class=\"pele-label\"$paint x=\"0\" y=\"${num(5.6+box.dy)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
     }
-    out.push("</g>")
+    out.push("$close</g>")
 }
