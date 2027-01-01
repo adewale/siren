@@ -5,5 +5,5 @@ pub fn render_class(source: str) -> str {
 }
 
 pub fn render_class_source(source: Source) -> str {
-    schema_render(source.text,false,source.title)
+    schema_render(source.text,false,source.title,source.front)
 }

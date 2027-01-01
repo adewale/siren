@@ -3,7 +3,7 @@ namespace siren
 // A marker's local origin is where the relationship meets the box. Positive
 // 'back' runs toward the other endpoint and 'side' runs across the stroke.
 priv struct SchemaEnd { horizontal: bool, along: f64, cross: f64, d: f64 }
-priv struct SchemaLayers { edges: str = "", labels: str = "", cards: str = "" }
+priv struct SchemaLayers { notes: str = "", edges: str = "", labels: str = "", cards: str = "" }
 
 priv fn schema_point(p: SchemaEnd, back: f64, side: f64) -> str {
     flow_point(p.horizontal,p.along-p.d*back,p.cross+side*(if p.horizontal { p.d } else { -p.d }))
@@ -60,7 +60,7 @@ priv fn schema_card(p: SchemaEnd, raw: str, toward: f64, mut out: str) {
     out.push("<text class=\"pele-cardinality\" x=\"${num(x)}\" y=\"${num(y+4.55)}\" text-anchor=\"middle\">${esc(raw)}</text>")
 }
 
-priv fn schema_link(p: SchemaEnd, q: SchemaEnd, link: FlowLink, id: str, er: bool, fork: bool, merge: bool, gap: f64, rank_gap: f64, mut layers: SchemaLayers) {
+priv fn schema_link(p: SchemaEnd, q: SchemaEnd, label_center: f64, link: FlowLink, id: str, er: bool, fork: bool, merge: bool, gap: f64, rank_gap: f64, mut layers: SchemaLayers) {
     let dashed = link.style == "dotted"
     let cls = if link.style == "note" { "pele-note-edge" } else if !er { "pele-relation" } else if dashed { "pele-er-non-identifying" } else { "pele-er-identifying" }
     let attrs = if link.style == "note" { " stroke-dasharray=\"2 4\"" } else if !dashed { "" } else if er { " stroke-dasharray=\"4 3\"" } else { " stroke-dasharray=\"6 4\"" }
@@ -71,7 +71,7 @@ priv fn schema_link(p: SchemaEnd, q: SchemaEnd, link: FlowLink, id: str, er: boo
     let a = p.along + d*schema_trim(link.tail)
     let b = q.along - d*schema_trim(link.tip)
     let path = "M${flow_point(h,a,u)}"
-    let center = (p.along+q.along)/2.0
+    let center = label_center
     let label_at = (u+v)/2.0
     let marked = !link.label.is_empty()
     let left_card = !link.from_text.is_empty() && marked
@@ -83,6 +83,10 @@ priv fn schema_link(p: SchemaEnd, q: SchemaEnd, link: FlowLink, id: str, er: boo
     if (u-v).abs() > 0.001 {
         let start = a
         let end = b
+        if !er && !marked && schema_trim(link.tail)>0.0 {
+            start = p.along+d*std.f64.min(schema_trim(link.tail)+6.0,(q.along-p.along).abs()*0.35)
+            path.push("L${flow_point(h,start,u)}")
+        }
         if er {
             start += d*18.0
             end -= d*18.0
@@ -111,7 +115,11 @@ priv fn schema_link(p: SchemaEnd, q: SchemaEnd, link: FlowLink, id: str, er: boo
         if er { path.push("L${flow_point(h,b-d*18.0,v)}") }
     }
     if right_card && schema_trim(link.tip)>turn { path.push("L${flow_point(h,q.along-d*turn,v)}") }
-    if link.style != "note" || (u-v).abs() <= 0.001 { path.push("L${flow_point(h,b,v)}") }
+    if er || marked || (u-v).abs() <= 0.001 { path.push("L${flow_point(h,b,v)}") }
+    if link.style == "note" {
+        layers.notes.push("<g class=\"pele-edge $cls\" data-id=\"$id\"><path d=\"$path\"$attrs/></g>")
+        return
+    }
     layers.edges.push("<g class=\"pele-edge $cls\" data-id=\"$id\"><path d=\"$path\"$attrs/>")
     layers.edges.push(schema_tip(p,link.tail))
     layers.edges.push(schema_tip(q,link.tip))

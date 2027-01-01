@@ -103,3 +103,17 @@ test "class links validate destinations, preserve tooltips and escape attributes
     assert result.contains("</a></g>")
     assert !render_class(src.replace(url,"javascript:alert(1)")).contains("href=")
 }
+
+test "ER fan-in aligns dangling parents with the immediately preceding rank" (seed:u64, mut t:std.Tape) {
+    let suffix = t.pick(100)
+    let svg = render_er("erDiagram\nA ||--o{ B : owns\nB ||--o{ C : uses\nD$suffix ||--o{ C : has")
+    assert svg.contains("height=\"338\"")
+    assert svg.split(",169)\"").len() == 3
+}
+
+test "class hideEmptyMembersBox preserves populated sections" (seed:u64, mut t:std.Tape) {
+    let n = t.pick(500)
+    let text = "---\nconfig:\n  class:\n    hideEmptyMembersBox: true\n---\nclassDiagram\nclass Empty$n"
+    assert !render_class(text).contains("pele-divider")
+    assert render_class("$text\nEmpty$n : int count").contains("pele-divider")
+}

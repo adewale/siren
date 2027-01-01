@@ -84,7 +84,7 @@ priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out:
     out.push(style.anchor)
     if !style.tooltip.is_empty() { out.push("<title>${style.tooltip}</title>") }
     out.push("<rect x=\"${num(-x)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>")
-    out.push("<path class=\"pele-divider\" d=\"M${num(-x)},${num(first)}H${num(x)}M${num(-x)},${num(second)}H${num(x)}\" fill=\"none\" stroke=\"var(--_b)\"$rule/>")
+    if box.height > 58.0 { out.push("<path class=\"pele-divider\" d=\"M${num(-x)},${num(first)}H${num(x)}M${num(-x)},${num(second)}H${num(x)}\" fill=\"none\" stroke=\"var(--_b)\"$rule/>") }
     if !n.annotation.is_empty() {
         let paint = if style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
         out.push("<text class=\"pele-annotation\" x=\"0\" y=\"${num(top+21.55)}\" text-anchor=\"middle\" font-size=\"13\"$paint>${esc(n.annotation)}</text>")
@@ -120,7 +120,12 @@ priv fn schema_cells(raw: str) -> Vec<str> {
 }
 
 priv fn schema_table(n: FlowNode) -> (FlowBox,Vec<f64>) {
-    let width = std.f64.max(96.0,measure(n.label,16.0,false)+36.0)
+    let measured = measure(n.label,16.0,false)
+    if n.label.contains("*") || n.label.contains("_") {
+        let (label,text) = flow_marked_text("`${n.label}`")
+        measured = label.width
+    }
+    let width = std.f64.max(96.0,measured+36.0)
     let height = if n.fields.is_empty() { 48.0 } else { 42.0+30.0*n.fields.len().to_f64() }
     let columns = Vec.filled<f64>(4,0.0)
     for row in n.fields {
@@ -174,7 +179,12 @@ priv fn schema_er_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out: st
         out.push("</g><path class=\"pele-er-divider\" d=\"M$x,${num(top+42.0)}H${num(box.width/2.0)}\" stroke=\"$stroke\"/>")
         out.push("<rect $shape fill=\"none\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.line}\"/>")
     }
-    out.push("<text class=\"pele-label\"$paint x=\"0\" y=\"${num(mid+5.6)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
+    if n.label.contains("*") || (n.label.contains("_") && n.label.contains(" _")) {
+        let (label,text) = flow_marked_text("`${n.label}`")
+        out.push(text.replace("y=\"5.6\"","y=\"${num(mid+5.6)}\""))
+    } else {
+        out.push("<text class=\"pele-label\"$paint x=\"0\" y=\"${num(mid+5.6)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
+    }
     if !n.fields.is_empty() {
         out.push("<g class=\"pele-er-attributes\" font-size=\"14\">")
         let baseline = top+61.9

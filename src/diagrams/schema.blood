@@ -157,7 +157,7 @@ priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: 
     true
 }
 
-priv fn schema_render(source: str, er: bool, heading: str) -> str {
+priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
     g.title = heading.clone()
     let notes = 0u64
@@ -267,7 +267,7 @@ priv fn schema_render(source: str, er: bool, heading: str) -> str {
     }
     if !note_lines.is_empty() || open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
     for node in mut g.nodes { node.annotation = node.annotation.replace("<<","«").replace(">>","»") }
-    if schema_layers(mut g,er,group_id,source) is .Some(result) { return move result }
+    if schema_layers(mut g,er,group_id,source,front) is .Some(result) { return move result }
     for edge in mut g.edges { if edge.link.style == "note" { edge.link.style = "dotted" } }
     flow_document(mut g,if er { "er" } else { "class" })
 }

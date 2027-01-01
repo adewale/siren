@@ -19,8 +19,10 @@ priv fn schema_group(title: str, id: str, er: bool, width: f64, height: f64) -> 
 
 // The same placement handles table and class chains, joins, and split ranks.
 // Leave compound namespaces and cyclic graphs to the general routing pass.
-priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) -> Option<str> {
+priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str, front: str) -> Option<str> {
     let n = g.nodes.len()
+    let config = chart_options(front,if er { "er" } else { "class" })
+    let hide = (config.get("hideEmptyMembersBox") ?? "") == "true"
     if !g.groups.is_empty() && (g.groups.len() != 1 || g.groups[0].members.len() != n) { return .None }
     let h = g.horizontal
     let d = if g.reverse { -1.0 } else { 1.0 }
@@ -37,7 +39,11 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
         outgoing[e.a] += 1
     }
     for node in g.nodes {
-        if node.shape == "class" { boxes.push(schema_class_size(node)) }
+        if node.shape == "class" {
+            let size = schema_class_size(node)
+            if hide && node.fields.is_empty() && node.methods.is_empty() { size.height -= 20.0 }
+            boxes.push(move size)
+        }
         else if node.shape == "note" { boxes.push(schema_note_box(node)) }
         else if node.shape == "interface" {
             let width = std.f64.max(12.0,measure(node.label,14.0,false))+4.0
@@ -48,94 +54,76 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
             boxes.push(move box)
         } else { return .None }
     }
-    flow_ranks(mut g)
-    let depths = Vec.filled<f64>(n,0.0)
-    let spans = Vec.filled<f64>(n,0.0)
-    let gaps = Vec.filled<f64>(n,gap)
-    let count = Vec.filled<u64>(n,0)
-    let cross: f64 = 0.0
-    for edge in g.edges {
-        let r = g.nodes[edge.a].rank
-        if g.nodes[edge.b].rank != r+1 { return .None }
-        if edge.link.label.is_empty() { continue }
-        let label = measure(edge.link.label,14.0,false)+12.0
-        gaps[r] = std.f64.max(gaps[r],gap + if h { label } else { 25.0 })
-        if !h { cross = std.f64.max(cross,label) }
-    }
+    // Use the shared rank tightening, crossing reduction and four-way
+    // alignment. Omitting dummy ranks for unlabelled relations keeps
+    // independent chains aligned with their own components.
+    let plan = RelLayout { side:h, reverse:g.reverse, sep, gap, real:n }
+    let noted = Vec.filled<bool>(n,false)
+    let doubled = false
     for i in 0..n {
-        let rank = g.nodes[i].rank
         if !h && !er && boxes[i].kind == "class" {
             let degree = std.num.max(outgoing[i],incoming[i])
             let need = std.f64.min(480.0,degree.to_f64()*14.0+10.0)
             boxes[i].width = std.f64.max(boxes[i].width,need)
         }
-        let main = if h { boxes[i].width } else { boxes[i].height }
-        let other = if h { boxes[i].height } else { boxes[i].width }
-        depths[rank] = std.f64.max(depths[rank],main)
-        if count[rank] > 0 { spans[rank] += sep }
-        spans[rank] += other
-        count[rank] += 1
-        cross = std.f64.max(cross,spans[rank])
+        plan.v.push(rel_vertex(boxes[i].width,boxes[i].height,h))
     }
-    let along: f64 = 8.0
-    for i in 0..n {
-        if count[i] == 0 { break }
-        if i > 0 { along += gaps[i-1] }
-        let extent = depths[i]
-        depths[i] = along+extent/2.0
-        along += extent
-        spans[i] = 8.0 + (cross-spans[i])/2.0
-    }
-    let main = along+8.0
-    let centers = Vec.filled<f64>(n,0.0)
-    let offsets = Vec.filled<f64>(n,0.0)
-    // Place notes and the classes they annotate on the same side of their
-    // respective ranks so note connectors need not cross unrelated classes.
-    let noted = Vec.filled<bool>(n,false)
+    let gaps = Vec.filled<f64>(n,gap)
     for edge in g.edges {
+        let label = rel_text(edge.link.label,14.0,false,false,4000.0)
+        if label.width > 0.0 { doubled = true }
         if edge.link.style == "note" { noted[edge.b] = true }
+        plan.arcs.push(RelArc { a:edge.a,b:edge.b,label })
     }
-    let order = Vec.new<u64>()
-    for i in 0..n {
-        if boxes[i].kind != "note" && !noted[i] { order.push(i) }
-    }
-    for i in 0..n {
-        if boxes[i].kind == "note" || noted[i] { order.push(i) }
-    }
+    rel_rank(mut plan,mut g)
     let early = Vec.filled<u64>(n,0)
-    for e in g.edges {
-        if !noted[e.b] { early[e.a] += 1 }
-    }
     let late = Vec.filled<u64>(n,0)
-    for i in order {
-        let rank = g.nodes[i].rank
-        let span = if h { boxes[i].height } else { boxes[i].width }
-        let mid = spans[rank]+span/2.0
-        centers[i] = mid
-        offsets[rank] += mid/count[rank].to_f64()
-        spans[rank] += span+sep
-    }
-    for e in g.edges {
-        let a = g.nodes[e.a].rank
-        let b = g.nodes[e.b].rank
-        if count[a] > 1 && count[b] == 1 { centers[e.b] = offsets[a] }
-        if count[b] > 1 && count[a] == 1 { centers[e.a] = offsets[b]; offsets[a] = offsets[b] }
-        if count[a] > 1 && count[b] == 1 && incoming[e.b] == 1 { centers[e.b] = centers[e.a] }
-    }
-    // Carry an asymmetric fan's center through preceding singleton ranks.
-    for i in 0..n {
-        let rank = n-i-1
-        if rank+1 < n && count[rank] == 1 && count[rank+1] == 1 {
-            offsets[rank] = offsets[rank+1]
+    for arc in plan.arcs {
+        let rank = plan.v[arc.a].rank/2
+        if plan.v[arc.b].rank != (rank+1)*2 { return .None }
+        if !noted[arc.b] { early[arc.a] += 1 }
+        if arc.label.width > 0.0 {
+            gaps[rank] = std.f64.max(gaps[rank],gap + if h { arc.label.width+12.0 } else { 25.0 })
         }
     }
-    for i in 0..n {
-        let rank = g.nodes[i].rank
-        if count[rank] == 1 && rank+1 < n && count[rank+1] == 1 { centers[i] = offsets[rank] }
+    if !doubled {
+        let ranks = (plan.bands.len()+1)/2
+        plan.bands = []
+        for i in 0..ranks { plan.bands.push(Vec.new<u64>()) }
+        for item in mut plan.v { item.rank /= 2 }
     }
-    if !h && g.edges.len()>1 && g.edges.len()*2 == n {
-        if schema_columns(g,boxes,sep,mut centers) is .Some(span) { cross = span }
+    rel_split(mut plan)
+    // Class nodes precede notes in the upstream graph, even when a
+    // standalone note appears above the first class in the source.
+    if !er {
+        for row in mut plan.bands {
+            let order = Vec.new<u64>()
+            for i in row { if i>=n || boxes[i].kind!="note" { order.push(i) } }
+            for i in row { if i<n && boxes[i].kind=="note" { order.push(i) } }
+            for i in 0..row.len() { row[i] = order[i]; plan.v[order[i]].order = i }
+        }
     }
+    rel_order(mut plan)
+    rel_balance(mut plan)
+    rel_labels(mut plan)
+    let low = 1.0e16
+    let high = -1.0e16
+    let along = 8.0
+    let spacing = if doubled { gap/2.0 } else { gap }
+    for rank in 0..plan.bands.len() {
+        let size = 0.0
+        for i in plan.bands[rank] {
+            let item = plan.v[i]
+            low = std.f64.min(low,item.cross-item.span/2.0)
+            high = std.f64.max(high,item.cross+item.span/2.0)
+            size = std.f64.max(size,item.depth)
+        }
+        if rank>0 { along += spacing }
+        for i in plan.bands[rank] { plan.v[i].along = along + size/2.0 }
+        along += size
+    }
+    let cross = high-low
+    let main = along+8.0
     let width = if h { main } else { cross+16.0 }
     let height = if h { cross+16.0 } else { main }
     let body = ""
@@ -162,10 +150,9 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
         } else { body = heading.clone() }
     }
     for i in 0..n {
-        let rank = g.nodes[i].rank
-        let mid = if g.reverse { main-depths[rank] } else { depths[rank] }
-        let margin = 8.0+(if h { boxes[i].height } else { boxes[i].width })/2.0
-        let other = std.f64.max(margin,std.f64.min(centers[i],cross+16.0-margin))
+        let coord = plan.v[i]
+        let mid = if g.reverse { main-coord.along } else { coord.along }
+        let other = coord.cross+(8.0-low)
         boxes[i].x = dx+if h { mid } else { other }
         boxes[i].y = dy+if h { other } else { mid }
     }
@@ -200,10 +187,15 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
         if edge.link.style != "note" { relation += 1 }
         let id = if edge.link.style == "note" { edge.link.id.clone() } else if er { "id_entity-${g.nodes[a].id}-${a}_entity-${g.nodes[b].id}-${b}_$k" }
             else { "id_${g.nodes[a].id}_${g.nodes[b].id}_$relation" }
-        schema_link(p,q,edge.link,esc(id),er,outgoing[a]>1,incoming[b]>1,gap,gaps[g.nodes[a].rank],mut layers)
+        let at = (start+end)/2.0
+        if doubled && !plan.arcs[k].via.is_empty() {
+            let mid = plan.v[plan.arcs[k].via[0]].along
+            at = (if g.reverse { main-mid } else { mid }) + if h { dx } else { dy }
+        }
+        schema_link(p,q,at,edge.link,esc(id),er,outgoing[a]>1,incoming[b]>1,gap,gaps[plan.v[a].rank/(if doubled { 2u64 } else { 1u64 })],mut layers)
         if layers.edges.len()+layers.labels.len()+layers.cards.len() > 4000000 { return .Some("") }
     }
-    if !layers.edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
+    if !layers.edges.is_empty() || !layers.notes.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.notes}${layers.edges}</g>") }
     if !layers.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${layers.labels}</g>") }
     if !layers.cards.is_empty() { body.push("<g class=\"pele-cardinalities\" font-size=\"13\" fill=\"var(--_m)\">${layers.cards}</g>") }
     let styles = schema_styles(g,source,er)
@@ -231,33 +223,4 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
         return .Some(svg("class",full,height.ceil().to_u64()+36,"$heading<g transform=\"translate($offset,36)\">$body</g>"))
     }
     .Some(svg(if er { "er" } else { "class" },far.ceil().to_u64(),height.ceil().to_u64(),body))
-}
-
-// For independent edges the two boxes and the relationship caption share
-// a column. Respect the tightest clearance imposed by any of these rows.
-priv fn schema_columns(g: FlowGraph, boxes: Vec<FlowBox>, sep: f64, mut centers: Vec<f64>) -> Option<f64> {
-    let seen = Set.new<u64>()
-    for edge in g.edges {
-        if !seen.insert(edge.a) || !seen.insert(edge.b) { return .None }
-    }
-    let prev_a: f64 = 0.0
-    let prev_b: f64 = 0.0
-    let prev_label: f64 = 0.0
-    let pos: f64 = 0.0
-    let span: f64 = 0.0
-    for edge in g.edges {
-        let a = boxes[edge.a].width/2.0
-        let b = boxes[edge.b].width/2.0
-        let label = if edge.link.label.is_empty() { 0.0 } else { 6.0+measure(edge.link.label,14.0,false)/2.0 }
-        let half = std.f64.max(label,std.f64.max(a,b))
-        if pos == 0.0 { pos = half }
-        else { pos += std.f64.max(std.f64.max(a+prev_a,b+prev_b)+sep,label+prev_label+16.0) }
-        centers[edge.a] = pos+8.0
-        centers[edge.b] = pos+8.0
-        span = pos + half
-        prev_a = a
-        prev_b = b
-        prev_label = label
-    }
-    .Some(span)
 }

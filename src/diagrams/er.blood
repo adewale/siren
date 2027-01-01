@@ -36,5 +36,5 @@ pub fn render_er(source: str) -> str {
 }
 
 pub fn render_er_source(source: Source) -> str {
-    schema_render(source.text,true,source.title)
+    schema_render(source.text,true,source.title,source.front)
 }
