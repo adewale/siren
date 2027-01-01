@@ -265,7 +265,7 @@ Keep step 150 excluded. Use the original eight budgets, including the portable a
 | F11 | F8, F9 | Complete | [Positioned flowchart scene](src/scene/scene.blood), [terminal and static SVG tests](tests/scene.mjs) |
 | F12 | F10, F11 | Complete | [Peer tests](docs/data/performance/seven/blood-peer.json), [generated properties](src/scene/scene_tests.blood) and [complete replay](docs/data/performance/seven/replay-check.json) |
 | F13 | F12 | Complete | [Native and portable measurements](docs/PERFORMANCE-cdfb11e.md), [Trident](docs/data/performance/seven/trident-ports.json) and [release decision](docs/PREVIEW.md). Two numerical goals passed and six remain unmet. |
-| F14 | F13 | Complete | Tested offline previews and downloads. The [workbench](docs/ACCESS.md#edit-a-diagram) now owns them (F31). |
+| F14 | F13 | Complete | Tested the former offline page. The [web workbench](docs/ACCESS.md#edit-a-diagram) now handles interactive previews and downloads (F31). |
 
 ## Four optimisation trials after f052659
 
