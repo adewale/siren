@@ -1,0 +1,29 @@
+namespace siren
+
+fn digit36(n: u8) -> u64 {
+    if n < 58 { n.to_u64() - 48 } else { n.to_u64() - 87 }
+}
+
+// Pele's headless metrics. A non-BMP scalar replaces a wide high surrogate
+// followed by a zero-width low surrogate in the TypeScript implementation.
+pub fn measure(text: str, size: f64, bold: bool) -> f64 {
+    let table = if bold { BOLD } else { REGULAR }
+    let units = 0u64
+    for ch in text.chars() {
+        let c: u32 = ch
+        if c < 32 { continue }
+        if c < 127 {
+            let i = (c.to_u64() - 32) * 2
+            units += digit36(table.byte(i)) * 36 + digit36(table.byte(i + 1))
+        } else if c == 173 || (c >= 768 && c <= 879) || (c >= 8203 && c <= 8207) ||
+                  (c >= 65024 && c <= 65039) || c == 65279 {
+            continue
+        } else if (c >= 4352 && c <= 4447) || (c >= 11904 && c <= 42191) ||
+                  (c >= 44032 && c <= 55203) || (c >= 63744 && c <= 64255) ||
+                  (c >= 65072 && c <= 65103) || (c >= 65280 && c <= 65376) ||
+                  (c >= 65504 && c <= 65510) || c >= 65536 {
+            units += 1000
+        } else { units += 580 }
+    }
+    units.to_f64() * size / 1000.0
+}
