@@ -33,3 +33,33 @@ test "treemap grouping, precision and percentages" (seed: u64, mut t: std.Tape) 
     let rendered = render_treemap(preprocess("treemap-beta\n\"x\":3:::focus\nclassDef focus fill:url(bad),stroke:red;"))
     assert !rendered.contains("url(bad)") && rendered.contains("stroke:red")
 }
+
+test "treemap leaves never become parents even across indentation jumps" (seed:u64,mut t:std.Tape) {
+    let indent="  "
+    for i in 0..t.pick(20) { indent.push(" ") }
+    let text="treemap\n\"Root\"\n 'Leaf': 1\n${indent}\"A\nB\", 2 \"C\": 3\n\"Zero\": 0"
+    let .Some(m)=tm_read(preprocess(text)) else { assert false; return }
+    assert m.rows.len()==6 && m.rows[3].name=="A\nB"
+    for i in 2..5u64 { assert m.rows[i].parent==1 && m.rows[i].children.is_empty() }
+    let tree=tm_layout(m.rows,Map.new<str,str>())
+    assert tree.rows[1].value==6.0 && tree.order.len()==5
+    assert !tree.order.contains(5)
+}
+
+test "treemap titles, class merging and class identifiers" (seed:u64,mut t:std.Tape) {
+    let dash=1+t.pick(10)
+    let gap=if t.pick(2)==0 { "\n" } else { " " }
+    let text="treemap\ntitle A<br>B\naccDescr${gap}{ one \n two }\n\"#amp;\": 1:::xy\nclassDef${gap}xy fill:blue;\nclassDef xy stroke-dasharray:$dash 5,fill:red;"
+    let svg=render_treemap(preprocess(text))
+    assert svg.contains("data-id=\"&amp;\"") && svg.contains("fill:red;stroke-dasharray:$dash 5;")
+    assert svg.contains("one\ntwo</desc>") && svg.contains("height=\"466\"")
+    assert render_treemap(preprocess("treemap\n\"X\":1\nclassDef cl/1 fill:red")).is_empty()
+    assert render_treemap(preprocess("treemap\n\"bad:1")).is_empty()
+}
+
+test "treemap numerical prefixes and precision" (seed:u64,mut t:std.Tape) {
+    let value=1+t.pick(1000)
+    assert tm_number("$value,000")==value.to_f64()*1000.0
+    assert tm_number("${value}_000")==value.to_f64()
+    assert tm_value(1001234567.0000123,",")=="1,001,234,567"
+}

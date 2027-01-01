@@ -1,7 +1,7 @@
 namespace siren
 
 // Pele src/diagrams/treemap/render.ts. Draw all sections before leaves.
-priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: TmStyle, value: str) -> str {
+priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value: str, path:str) -> str {
     let leaf = r.children.is_empty()
     let color = chart_series(box.series)
     let kind = if leaf { "leaf" } else { "section" }
@@ -10,24 +10,28 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: TmStyle, value: 
     let rect = "<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(r.w)}\" height=\"${num(r.h)}\""
     let cap = std.f64.min(r.w,r.h)/4.0
     let radius = if cap < 4.0 { "min(var(--_r),${num(cap)}px)" } else { "var(--_r)" }
-    let suffix = if style.shape.is_empty() { "" } else { ";${style.shape}" }
+    let suffix = style.shape
     let shape = " style=\"rx:${radius}$suffix\"/>"
     let ink = style.ink
     let css = style.text
-    let name = r.name.trim()
+    let name = js_trim(r.name).clone()
+    let fixed = css.contains("font-size:")
     let drawn = ""
     let content = ""
     if leaf {
         content.push("$rect fill=\"$color\"$shape")
         let room = r.w-8.0
-        let (label,size) = tm_fit(name,room,std.f64.min(16.0,((r.h-4.0)/1.25).floor()),9.0,false)
+        let min=if fixed { style.size } else { 9.0 }
+        let max=if !fixed { std.f64.min(16.0,((r.h-4.0)/1.25).floor()) }
+            else if style.size*1.25<=r.h-4.0 { style.size } else { 0.0 }
+        let (label,size) = tm_fit(name,room,max,min,style.base)
         drawn = label.clone()
         if !label.is_empty() {
             let cx = num(x+r.w/2.0)
             let cy = y+r.h/2.0
-            let tiny = std.f64.max(9.0,(size*0.8).round())
+            let tiny = if fixed { size } else { std.f64.max(9.0,(size*0.8).round()) }
             let lines = (size+tiny)*1.25
-            let show = !value.is_empty() && lines <= r.h-4.0 && measure(value,tiny,false) <= room
+            let show = !value.is_empty() && lines <= r.h-4.0 && styled_width(value,tiny,style.base) <= room
             let first = if show { cy-lines/2.0+size*1.25/2.0 } else { cy }
             content.push("<text x=\"$cx\" y=\"${num(first+size*0.35)}\" font-size=\"${num(size)}\"$ink$css>${esc(label)}</text>")
             if show {
@@ -42,73 +46,68 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: TmStyle, value: 
         content.push("$rect fill=\"$color\"$tint stroke=\"$color\"$shape")
         let room = r.w-16.0
         let short = box.header < 28.0
-        let size = if short { 12.0 } else { 14.0 }
-        let width = measure(value,12.0,false)
+        let size = if fixed { style.size } else if short { 12.0 } else { 14.0 }
+        let tiny=if fixed { size } else { 12.0 }
+        let width = styled_width(value,tiny,style.base)
         let show = !short && width > 0.0 && room-width-12.0 >= 3.0*size
-        let (label,_) = tm_fit(name,if show { room-width-12.0 } else { room },size,size,true)
+        let (label,_) = tm_fit(name,if show { room-width-12.0 } else { room },size,size,style.base | 1)
+        if size*1.25>=box.header { label="" }
         drawn = label.clone()
         let base = y+box.header/2.0+1.0
         if !label.is_empty() {
-            let attr = if short { " font-size=\"12\"" } else { "" }
+            let attr = if short { " font-size=\"${num(size)}\"" } else { "" }
             content.push("<text x=\"${num(x+8.0)}\" y=\"${num(base+size*0.35)}\" font-weight=\"var(--_hw)\"$attr$ink$css>${esc(label)}</text>")
         }
-        if show {
+        if show && tiny*1.25<=28.0 {
             let paint = if ink.is_empty() { " fill=\"var(--_m)\"" } else { ink }
-            content.push("<text class=\"pele-value\" x=\"${num(x+r.w-8.0)}\" y=\"${num(base+4.2)}\" font-size=\"12\" text-anchor=\"end\"$paint$css>${esc(value)}</text>")
+            content.push("<text class=\"pele-value\" x=\"${num(x+r.w-8.0)}\" y=\"${num(base+tiny*0.35)}\" font-size=\"12\" text-anchor=\"end\"$paint$css>${esc(value)}</text>")
         }
     }
-    if drawn != esc(name) { out.push("<title>${esc(name)}</title>") }
+    let full=if name.is_empty() { path.clone() } else if path.is_empty() { name.clone() } else { "$path › $name" }
+    if !full.is_empty() && (drawn!=name || !path.is_empty()) { out.push("<title>${esc(full)}</title>") }
     out.push(content)
     out.push("</g>")
     move out
 }
 
 pub fn render_treemap(source: Source) -> str {
-    let opts = chart_options(source.front,"treemap")
-    let pad = chart_length(opts,"diagramPadding",8.0,2000.0)
-    let fmt = opts.get("valueFormat") ?? ","
-    let show = (opts.get("showValues") ?? "true") != "false"
-    let title = source.title.clone()
-    let classes: Map<str,TmStyle> = Map.new()
-    let selectors: Vec<str> = [""]
-    let input = "treemap\n"
-    for line in source.text.lines() {
-        let s = line.trim()
-        if s.is_empty() || s == "treemap" || s == "treemap-beta" { continue }
-        if s.starts_with("title ") { title = s[6..].trim().clone(); continue }
-        if s.starts_with("classDef ") {
-            let body = s[9..].trim()
-            let space = body.find(" ") ?? body.len()
-            if space < body.len() { classes.insert(body[..space].clone(),tm_style(body[space+1..])) }
-            continue
-        }
-        let colon = s.find(":::") ?? s.len()
-        if colon < s.len() { selectors.push(s[colon+3..].trim().clone()) } else { selectors.push("") }
-        input.push(line)
-        input.push("\n")
-    }
-    let rows = branches(preprocess(input),"treemap")
-    if rows.len() < 2 || rows.len() != selectors.len() { return "" }
-    for i in 1..rows.len() {
-        if rows[rows[i].parent].value > 0.0 || (rows[i].children.is_empty() && rows[i].value <= 0.0) { return "" }
-        rows[i].shape = selectors[i].clone()
-    }
-    let tree = tm_layout(rows,opts)
-    let width = tree.rows[0].w
-    let height = tree.rows[0].h
-    let title_h = if title.is_empty() { 0.0 } else { 32.0 }
-    let sections = ""
-    let leaves = ""
+    let .Some(m)=tm_read(source) else { return "" }
+    let front=timeline_config(source.front)
+    let opts=chart_options(front,"treemap")
+    let palette=chart_palette(front,"cScale")
+    let pad=chart_length(opts,"diagramPadding",8.0,2000.0)
+    let fmt=opts.get("valueFormat") ?? ","
+    let show=(opts.get("showValues") ?? "true")!="false"
+    let tree=tm_layout(m.rows,opts)
+    let width=tree.rows[0].w
+    let height=tree.rows[0].h
+    let title=xy_rich(m.title,16.0,4000.0,1)
+    let title_h=if title.h>0.0 { title.h+8.0 } else { 0.0 }
+    let left=pad+std.f64.max(0.0,(title.width-width)/2.0)
+    let sections=""
+    let leaves=""
     for i in tree.order {
-        if i == 0 { continue }
-        let b = tree.rows[i]
-        let value = if show { tm_value(b.value,fmt) } else { "" }
-        let style = classes.get(b.shape) ?? TmStyle {}
-        let item = tm_draw(b,tree.boxes[i],b.x+pad,b.y+pad+title_h,style,value)
+        if i==0 { continue }
+        let b=tree.rows[i]
+        let value=if show { tm_value(b.value,fmt) } else { "" }
+        let style=flow_paint(m.classes.get(b.shape) ?? "")
+        let ink=palette.ink[tree.boxes[i].series%8]
+        if !style.filled && ink!="var(--_bg)" { style.ink=" fill=\"$ink\"" }
+        let path=""
+        let parent=b.parent
+        while parent!=0 && tree.boxes[parent].header==0.0 {
+            let part=js_trim(tree.rows[parent].name)
+            if !part.is_empty() { path=if path.is_empty() { part.clone() } else { "$part › $path" } }
+            parent=tree.rows[parent].parent
+        }
+        let item=tm_draw(b,tree.boxes[i],b.x+left,b.y+pad+title_h,style,value,path)
         if b.children.is_empty() { leaves.push(item) } else { sections.push(item) }
     }
-    let body = chart_title(title,width/2.0+pad,pad+12.0,16.0)
+    let w=(std.f64.max(width,title.width)+2.0*pad).ceil()
+    let body=chart_accessible(m.access,m.description)
+    let heading=flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"pele-title\"")
+    body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     if !sections.is_empty() { body.push("<g class=\"pele-sections\" font-size=\"14\">$sections</g>") }
     if !leaves.is_empty() { body.push("<g class=\"pele-leaves\" text-anchor=\"middle\" fill=\"var(--_bg)\">$leaves</g>") }
-    svg("treemap",(width+2.0*pad).ceil().to_u64(),(height+title_h+2.0*pad).ceil().to_u64(),body)
+    chart_palette_svg("treemap",w.to_u64(),(height+title_h+2.0*pad).ceil().to_u64(),body,palette.style)
 }
