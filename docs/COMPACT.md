@@ -47,3 +47,19 @@ The [memory probe](../evaluation/flow-memory.mjs) checks actual WebAssembly call
 The old instance peaked at eight 64 KiB pages. The new one used twelve after the first pass and thirteen after 384 unique small graphs. It stayed at thirteen through 192 longer graphs and a final pass over the examples. The cost was **320 KiB of additional WebAssembly capacity** in this test. [Pages](data/performance/compact/flow-memory.json) include free allocator space and exclude JavaScript heap and other process memory.
 
 [Lifecycle checks](../tests/flow-reuse.mjs) cover eviction by count and length, UTF-8 boundaries, nested measurements, failed draws and edits. [Raw ABI tests](../tests/flow-handles.mjs) force reuse after slot exhaustion. The same numeric handle can occur in two instances. The [Everystate model](../verification/FlowHandles.md) reproduces the failure when the instance check is removed.
+
+## Compatibility and package checks
+
+Two clean checkouts built the same browser module with Blood 0.0.30. All 638 native tests passed. Across [43 suites](data/performance/compact/replay.json), the [observation digests](data/performance/compact/replay-check.json) matched 37a6143, including diagnostics. The reviewed gate passed. Strict compatibility with Pele is **112,276 / 113,532** (98.89%). There were 65,548 exact drawings and 46,728 common rejections. The [existing 1,256 drawing differences](verification.md#what-makes-strict-comparison-fail) remain across 232 distinct inputs. All acceptance decisions agree.
+
+The [access run](data/performance/compact/access.json) used the same archive as Trident. Node 24.19.0 and Bun 1.4.2 agreed on 7,146 accepted inputs, their SVGs and 769 rejections in both the embedded and external bindings. One invalid JSON input produced different diagnostic text between runtimes, also observed in Pele.
+
+The [installed CLI](ACCESS.md) can create a standalone editor. A clean install of the 82-file archive rendered the examples and accepted a draft through stdin. The localhost check loaded the generated page in Chromium, disconnected the browser, edited a label and checked the downloaded SVG. The [offline test](../tests/offline.mjs) also covers invalid drafts, stale image loads and source recovery after WebAssembly fails. Direct file navigation depends on browser policy. No public package or release was published.
+
+The embedded module grew from 1,456,013 to 1,466,326 bytes. At gzip level 9 it grew from 946,001 to 952,875 bytes (+0.73%). The WebAssembly file grew from 2,392,758 to 2,408,078 bytes.
+
+## Trident correctness
+
+The [drawing run](data/performance/compact/drawing.json) produced 126 correct label results in 127 cases. The missing drawing was ZenUML. All 126 SVGs matched 37a6143 and 122 matched Pele byte for byte. Among the successful drawings, all 75 assessed topology checks and all 91 assessed layout checks passed. One large flowchart timed out in the [structure observer](data/performance/compact/observer-replay.json) at both 8 and 60 seconds for Siren and Pele. It stays unassessed.
+
+The [72 flowchart layout observations](data/performance/compact/trident-layout.json) had unchanged aggregate metrics. The [visibility check](data/performance/compact/trident-visibility.json) covered 67 drawings. Another 58 went unassessed, one drawing was missing and one observer error remained.
