@@ -1,0 +1,20 @@
+[package]
+name = "worker-vijay"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "vijay"
+path = "worker.rs"
+
+[dependencies]
+pele = { package = "pele-rs", path = "pele-rs-37e044be98ea91431ac4f3f4de78bd1f55e9f4c8/crates/pele" }
+
+[profile.release]
+opt-level = 3
+codegen-units = 16
+panic = "abort"
+lto = false
+debug = 0
+strip = "symbols"

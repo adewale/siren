@@ -39,3 +39,28 @@ python3 evaluation/ports/resources/measure.py "$@" --wide
 * Report the median of process medians after three warm-ups and seven timed passes per process. The range covers the process medians. A fixed clock lets Siren reuse successful validation, while supplying options prevents whole-preview reuse. Every call still draws. This measures repeated inputs. Use the [cold and cache controls](../../../docs/BENCHMARKS.md) for first visits.
 * The small C parent forks once and reads the worker's Linux `ru_maxrss` after exit. Peak RSS includes the language runtime, source data, initialization and warm-ups. Each report takes the median of the individual process peaks. This is a process footprint, with no baseline subtraction.
 * Payload size is the sum of files needed for that build, both raw and compressed separately with gzip level 9. JS entries exclude the common Node executable and probe harness. Ondine includes its fast Node WASM and three JS modules. The Siren addon includes the fallback WASM. Bezel includes Trident's wrapper. MoonBit is the extracted plugin. Native entries include the optimized executable, its probe and statically linked dependencies, excluding shared system libraries. A native executable size cannot predict browser download size.
+
+## All measured ports
+
+Repeat the original build above. From separate scratch directories follow the pinned [Go](go/README.md), [Rust](rust/README.md), [earlier Pele 1.6 Rust](vijay/README.md) and [Kotlin](kotlin/README.md) recipes. Copy each resulting `bin/` into `"$R/bin/"` and Kotlin's `lib/` into `"$R/lib/"`. Use the same path for `R` throughout. Keep the original seven native workers and `peak` in place.
+
+The [Zebra](https://github.com/entropysniper-app/zebra-mermaid/tree/a003fd7b6a2b03b84546fd2296f7d53e6ad407c3) library uses its upstream Cargo lock. The [Zig](https://github.com/DivyanshGolyan/pele-zig/tree/adf1f2b90af0e0fc616c0e01419bff219e7da648) probe calls `renderWithOptions` directly in ReleaseSafe mode. With the same Rust toolchain and Zig 0.17.1 on PATH, run the following from Siren. Both scripts check source archive hashes.
+
+```sh
+export TZ=UTC SIREN="$PWD" PELE
+tools="$PWD/evaluation/ports/resources"
+mkdir -p "$R/zebra" "$R/zig"
+(cd "$R/zebra" && bash "$tools/rust/zebra.sh")
+(cd "$R/zig" && bash "$tools/zig/build.sh")
+cp "$R/zebra/bin/zebra" "$R/zig/bin/zig" "$R/bin/"
+python3 "$tools/extend.py" --bin "$R/bin"
+node tests/addon.mjs
+python3 "$tools/measure.py" --bin "$R/bin" --npm "$P" --release "$artifacts" \
+  --rust "$rust_scratch" --bezel "$BEZEL" --pele "$PELE" --all
+```
+
+1. `extend.py` checks all 5,790 ordered IDs, sources and Pele observations against the original reference digest. It preserves repeated inputs, counts draws on Pele rejections separately and checks all successful outputs again after removing refusals. Workers use zero-length frames for rejections. A recovered Go fault has an explicit record. A failed process, malformed frame, unexplained stderr or unstable digest fails the run. Detailed observations are local to `dist/ports/extension/`. To rerun one adapter, append its binary name.
+2. `measure.py --all` selects only documentation examples every renderer produced, regardless of equality with Pele. Its separate verification process checks every output hash on that subset. The 5,790-case correctness scores for the original panel come from the existing pinned observations. The native Siren scores are also checked against the native CLI replay. `tests/addon.mjs` checks all four corpora plus the upstream suite against the standard module.
+3. Each of four seeded engine permutations is followed by its reverse. Each fresh process loads its shuffled batch outside the timer, does three untimed passes and times seven. The eight batches have separate input hashes. The order within a process stays fixed. Each build gets the same eight orders of diagrams. The timer includes constructing a complete SVG and counting UTF-8 bytes. Python computes the median of process medians and median process peak. See `dist/resources-all.json` for every sample. Node and JVM optimization may continue during timing. The [longer Node comparison](../../../docs/BENCHMARKS.md) has a different warm-up schedule.
+4. Kotlin sizes include the renderer and matching standard library, excluding the installed JVM and measurement driver. Native sizes include the worker. The MoonBit row measures the plugin loaded in Node and excludes a Typst installation. The Bezel wrapper embeds WASM. Python gzip level 9 compresses each file separately. The older Node reports use Node's zlib, which can produce slightly different byte counts for identical inputs.
+5. Review the result and copy it into `docs/data/performance/resources-all.json`. Run `node evaluation/check-readme.mjs --write`, then `node evaluation/check-readme.mjs` to check the tables without a compiler or network connection. Rebuilding scripts or runtimes may change file digests. Check the pinned source, build options and output digests before accepting new measurements.

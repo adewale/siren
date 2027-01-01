@@ -83,6 +83,16 @@ def observations(args, ports, extra):
     return docs,common,expected
 
 
+def payload_info(files, runtime):
+    payload=[]
+    for file in files:
+        buf=file.read_bytes()
+        payload.append(dict(file=file.name,sha256=digest(buf),bytes=len(buf),
+                            gzip9=len(gzip.compress(buf,compresslevel=9,mtime=0))))
+    return {'files':payload,'runtime':runtime,
+            'bytes':sum(f['bytes'] for f in payload),'gzip9':sum(f['gzip9'] for f in payload)}
+
+
 def adapters(args,ports,extra):
     ond=args.npm/'node_modules/ondine/dist'
     node=load(DATA/'node-ports.json')['modules']
@@ -105,13 +115,7 @@ def adapters(args,ports,extra):
             programs[k]=[files[0].resolve()]
         else:
             programs[k]=['node',HERE/'worker.mjs',k,args.release if k in RELEASE else files[0]]
-        payload=[]
-        for file in files:
-            buf=file.read_bytes()
-            payload.append(dict(file=file.name,sha256=digest(buf),bytes=len(buf),
-                                gzip9=len(gzip.compress(buf,compresslevel=9,mtime=0))))
-        metadata[k]={'files':payload,'runtime':'native' if k in NATIVE else 'Node',
-                     'bytes':sum(f['bytes'] for f in payload),'gzip9':sum(f['gzip9'] for f in payload)}
+        metadata[k]=payload_info(files, 'native' if k in NATIVE else 'Node')
     sizes=ports['sizes']
     for key,peer in [('Siren','Siren'),('Pele','Pele'),('Bezel','BezelAdapter')]:
         assert metadata[key]['files'][0]['sha256']==sizes[peer]['sha256']
@@ -121,6 +125,11 @@ def adapters(args,ports,extra):
     assert metadata['Ondine']['files'][0]['sha256']==node['ondine']['digest']
     assert [f['sha256'] for f in metadata['Addon']['files']]==[
         node['native']['digest'],node['native']['library']['digest'],node['native']['fallback']['digest']]
+    if args.all:
+        from extend import KEYS, assets as extension_assets
+        for key in KEYS:
+            programs[key]=[args.bin/key]
+            metadata[key]=extension_assets(args.bin,key)
     return programs,metadata
 
 
@@ -166,7 +175,9 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('bin','release','npm','rust','bezel','pele'):
         parser.add_argument('--'+name,required=True,type=Path)
-    parser.add_argument('--wide',action='store_true',help='521 draws, excluding the eight-family subset port')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--wide',action='store_true',help='521 draws, excluding the eight-family subset port')
+    mode.add_argument('--all',action='store_true',help='include the extension renderers, four paired orders')
     parser.add_argument('--check',nargs='*',help='verify specific workers (default all), without timing')
     args=parser.parse_args()
     if not __debug__ or os.environ.get('TZ')!='UTC' or platform.system()!='Linux':
@@ -174,6 +185,19 @@ def main():
     ports,extra=load(DATA/'ports.json'),load(DATA/'extra-ports.json')
     docs,common,expected=observations(args,ports,extra)
     programs,meta=adapters(args,ports,extra)
+    if args.all:
+        from extend import KEYS, OUT
+        for key in KEYS:
+            summary=load(OUT/(key+'-summary.json'))
+            rows=load(OUT/(key+'.json'))
+            assert digest(canonical(rows))==summary['rowsSha256']
+            assert digest(canonical([row[:3] for row in rows]))==extra['referenceRowsSha256']
+            for field in ('files','runtime','bytes','gzip9'):
+                assert meta[key][field]==summary[field],key
+            expected[key]=[row[3] for row in rows[:522]]
+            meta[key].update({field:summary[field] for field in ('suites','total','rowsSha256','faults')})
+        common=[i for i in common if all(exact_hash(expected[k][i]) for k in KEYS)]
+        assert common
     if not args.check:
         assert set(programs)==set(expected)
     for name in args.check or programs:
@@ -185,12 +209,17 @@ def main():
     order=list(programs)
     count=len(order)
     rounds=[]
-    # Each engine occupies every position once. For the even-sized panel
-    # pair each two-place rotation with its reverse.
-    for r in range(count):
-        shift=r if count%2 else r-r%2
-        run=order[shift:]+order[:shift]
-        if not count%2 and r%2: run.reverse()
+    # Original panels use a complete rotation. For the larger panel,
+    # balance position within each pair by reversing a seeded permutation.
+    num_rounds=8 if args.all else count
+    for r in range(num_rounds):
+        if args.all:
+            run=shuffled(order,2*SEED+r//2)
+            if r%2: run.reverse()
+        else:
+            shift=r if count%2 else r-r%2
+            run=order[shift:]+order[:shift]
+            if not count%2 and r%2: run.reverse()
         ids=shuffled(common,SEED+r)
         payload=framed(docs,ids)
         start=time.monotonic()
@@ -198,9 +227,9 @@ def main():
         for name in run:
             row['samples'][name]=sample(args.bin/'peak',programs[name],payload,meta[name]['svgBytes'])
         rounds.append(row)
-        print('round',r+1,'of',count,'elapsed',round(time.monotonic()-start,2),flush=True)
+        print('round',r+1,'of',num_rounds,'elapsed',round(time.monotonic()-start,2),flush=True)
     for name in programs:
-        assert sorted(r['order'].index(name) for r in rounds)==list(range(count))
+        assert sum(r['order'].index(name) for r in rounds)*2==(count-1)*num_rounds
         obs=[r['samples'][name] for r in rounds]
         medians=[statistics.median(o['timesMs']) for o in obs]
         meta[name].update(medianMs=statistics.median(medians),rangeMs=[min(medians),max(medians)],
@@ -217,6 +246,8 @@ def main():
             'families':Counter(docs[i][0].rsplit('-',2)[0] for i in common),
             'ids':[docs[i][0] for i in common],'engines':meta,'rounds':rounds}
     dest=Path('dist/resources-wide.json' if args.wide else 'dist/resources.json')
+    if args.all:
+        dest=Path('dist/resources-all.json')
     dest.write_text(json.dumps(report,indent=2)+'\n')
 
 
