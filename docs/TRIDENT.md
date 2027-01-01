@@ -21,14 +21,16 @@ Each engine completed **1,306 of 1,342** occurrences in all three runs for both 
 
 | Engine | SVG median (range), ms | Rank | PNG median (range), s | Rank |
 | --- | ---: | ---: | ---: | ---: |
-| Ondine | 424 (413–526) | 1 | 9.48 (9.20–9.92) | 1 |
-| Bezel | 482 (476–520) | 1 | 10.30 (10.06–10.65) | 2 |
-| Pele | 899 (872–962) | 3 | 10.74 (10.59–12.27) | 2 |
-| Siren | 985 (928–988) | 3 | 10.78 (10.18–11.00) | 2 |
+| Ondine | 402.2 (393.0–416.9) | 1 | 10.22 (9.65–12.25) | 1 |
+| Bezel | 508.5 (505.8–547.2) | 2 | 10.06 (9.89–10.10) | 1 |
+| Siren | 799.2 (728.5–840.9) | 3 | 10.85 (10.41–11.77) | 1 |
+| Pele | 873.1 (860.9–910.9) | 4 | 11.05 (10.81–11.82) | 1 |
 
 Trident ranks by minimum completion count, then by median time when the three-run ranges separate. Overlapping adjacent ranges share a rank. The [comparison](../evaluation/trident-ports.mjs) checks identical sources, environments and observer versions, retains failures by case and uses [Trident's own ranking function](https://github.com/adewale/trident/blob/48e9604f91ea99b296dce11acb1d8a0a6d36d927/unified/davebench-model.ts#L98) on the four local runs. These are local ranks among these four builds only.
 
-Siren's SVG median was 9.6% slower than Pele and 2.32 times Ondine’s. PNG was within 0.4% of Pele. All engines used persistent browser APIs and the same Trident PNG conversion. Timings include failed calls and exclude initialization, 30 warm-up calls and output checks. The input order and shorter warm-up help explain why the result differs from the 522 repeated examples. Completion measures whether an output was returned and met the format checks. Drawing Correctness and structural observations supply separate evidence about content.
+Siren took 8.5% less time than Pele on SVG. It took 1.99 times as long as Ondine and 1.57 times as long as Bezel. All four PNG results share first rank under the overlap rule. Bezel had the lowest PNG median. Siren’s SVG median fell from [984.8 ms in the previous campaign](https://github.com/adewale/siren/blob/26cbe31/docs/TRIDENT.md#davebench) to 799.2 ms, a drop of 18.8%. This is a comparison across campaigns. The [controlled browser experiment](BENCHMARKS.md) measures both builds together.
+
+All engines used persistent browser APIs and the same Trident PNG conversion. Timings include failed calls and exclude initialization, 30 warm-up calls and output checks. The input order and shorter warm-up help explain why the result differs from the 522 repeated examples. Completion measures whether an output was returned and met the format checks. Drawing Correctness and structural observations supply separate evidence about content.
 
 [Four-engine data and ranks](data/performance/trident-ports.json) · [Pele and Siren paired times](data/performance/trident-time.json) · [Port revisions and checksums](data/performance/port-provenance.json)
 
