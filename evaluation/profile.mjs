@@ -10,14 +10,16 @@ import {hash} from '../tests/contract.mjs';
 import {verifyCheckout,lock} from '../tools/checkout.mjs';
 verifyCheckout();
 const paths={pele:'node_modules/pele/dist/pele.js',siren:'dist/index.js'};
-if(process.argv[2]) paths.before=process.argv[2];
+const before=process.argv.slice(2).find(v=>v!=='--matched');
+if(before)paths.before=before;
 const median=values=>{
   const sorted=values.toSorted((a,b)=>a-b);
   return (sorted[Math.floor((values.length-1)/2)]+sorted[Math.floor(values.length/2)])/2;
 };
 const cpu=()=>{const {user,system}=process.threadCpuUsage();return (user+system)/1000};
 const options={now:Date.UTC(2026,0,15,12)};
-const rows=documents().map(({source})=>source);
+const selected=process.argv.includes('--matched')?(await import('./inputs.mjs')).matchedInputs():null;
+const rows=(selected?.cases??documents()).map(({source})=>source);
 const engines={},artifacts={},rounds=[],modes=['pele','siren'];
 for(const [name,file] of Object.entries(paths)){
   const bytes=readFileSync(file);
@@ -84,4 +86,4 @@ for(const name of modes){
   for(const field of ['cpuMs','wallMs'])summary[name][field]=median(rounds.map(r=>r[name][field]));
 }
 console.table(summary);
-writeFileSync('dist/profile.json',JSON.stringify({reference:lock.commit,node:process.version,artifacts,inputs:rows.length,summary,rounds},null,2)+'\n');
+writeFileSync('dist/profile.json',JSON.stringify({reference:lock.commit,node:process.version,artifacts,excluded:selected?.excluded??[],inputs:rows.length,summary,rounds},null,2)+'\n');

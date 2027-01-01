@@ -42,11 +42,13 @@ if(process.argv[2]==='--measure'){
 } else {
   verifyCheckout();
   const {documents}=await import("../tests/edits.mjs");
-  const sources=documents().map(r=>r.source);
+  const selected=process.argv.includes('--matched')?(await import('./inputs.mjs')).matchedInputs():null;
+  const sources=(selected?.cases??documents()).map(r=>r.source);
   const paths={pele:'node_modules/pele/dist/pele.js',siren:'dist/index.js'};
-  if(process.argv[2]) paths.before=process.argv[2];
+  const before=process.argv.slice(2).find(v=>v!=='--matched');
+  if(before)paths.before=before;
   const median=list=>list.toSorted((a,b)=>a-b)[list.length>>1];
-  const report={node:process.version,cases:sources.length,passes:3,versions:{},runs:{},summary:{}};
+  const report={node:process.version,excluded:selected?.excluded??[],cases:sources.length,passes:3,versions:{},runs:{},summary:{}};
   for(const [name,file] of Object.entries(paths)){
     report.versions[name]=hash(readFileSync(file));
     report.runs[name]=[];
