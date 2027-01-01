@@ -37,4 +37,4 @@ Supply UTF-8 input of at most 50,000 UTF-16 code units. The SVG limit is 4,000,0
 
 ## Hand off to a person
 
-Use `"$siren" --editor diagram.mmd -o review.html --json` for a trusted diagram. Success means the page was created. A syntax error in the embedded draft can be corrected when the page opens. The HTML contains a copy of the source. Check what may be shared before distributing it.
+Give the recipient the `.mmd` source and the rendered `.svg`. They can edit the source in [Blood By Example’s Mermaid workbench](ACCESS.md#edit-a-diagram). Check what may be shared before distributing either file.

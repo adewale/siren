@@ -2,7 +2,7 @@
 
 The [specification](SPEC.md) governs this work. This plan supersedes the [earlier milestones](https://github.com/adewale/siren/blob/b00c499/PLAN.md). All 179 in-scope tasks are complete. Step 150 is excluded by request. The [final report](docs/RELEASE.md) records the strict SVG differences and eight missed performance targets. The [follow-up measurements](docs/PERFORMANCE.md) report the results on Blood 0.0.30. Historical results apply to their recorded builds only.
 
-Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test, checks Node and Bun consumers and verifies the published measurements. It also checks the dependencies and evidence for F1–F25 below. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
+Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test, checks Node and Bun consumers and verifies the published measurements. It also checks the dependencies and evidence for F1–F31 below. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
 
 Run `node evaluation/status.mjs --require-targets` to check the performance outcome separately. This command currently fails.
 
@@ -265,7 +265,7 @@ Keep step 150 excluded. Use the original eight budgets, including the portable a
 | F11 | F8, F9 | Complete | [Positioned flowchart scene](src/scene/scene.blood), [terminal and static SVG tests](tests/scene.mjs) |
 | F12 | F10, F11 | Complete | [Peer tests](docs/data/performance/seven/blood-peer.json), [generated properties](src/scene/scene_tests.blood) and [complete replay](docs/data/performance/seven/replay-check.json) |
 | F13 | F12 | Complete | [Native and portable measurements](docs/PERFORMANCE-cdfb11e.md), [Trident](docs/data/performance/seven/trident-ports.json) and [release decision](docs/PREVIEW.md). Two numerical goals passed and six remain unmet. |
-| F14 | F13 | Complete | [Standalone offline preview](tools/offline.mjs), [Chromium and download checks](tests/offline.mjs) and [state model](verification/OfflinePreview.md) |
+| F14 | F13 | Complete | Tested offline previews and downloads. The [workbench](docs/ACCESS.md#edit-a-diagram) now owns them (F31). |
 
 ## Four optimisation trials after f052659
 
@@ -301,7 +301,7 @@ Keep step 150 excluded. Retain the pinned grammar for diagnostics and the unfilt
 | F22 | F20 | Complete | [Compare scoped arenas with packed and heap storage](evaluation/arena-trial/README.md). |
 | F23 | F20 | Complete | [Write SVG layers into a pre-sized document](evaluation/writer-trial/README.md). |
 | F24 | F21, F22, F23 | Complete | [Verify all 43 suites and rerun Trident](docs/SHARED-MODEL.md) with [reproducible comparisons](evaluation/shared-model.mjs). |
-| F25 | F20 | Complete | [Compare offline editing and the Blood By Example workbench](docs/EDITOR.md). |
+| F25 | F20 | Complete | Compared offline editing with the [Blood By Example workbench](docs/ACCESS.md#edit-a-diagram). |
 
 ## Compact flowcharts and package access after 479b40c
 
@@ -309,8 +309,9 @@ Keep the 43-suite observation digests fixed. Report the previous two implementat
 
 | ID | Requires | Status | Evidence |
 | --- | --- | --- | --- |
-| F26 | F25 | Complete | [Package the standalone editor](docs/ACCESS.md) and test the [agent contract](docs/AGENTS.md) in [installed packages](tests/package-cli.mjs). |
+| F26 | F25 | Complete | Packaged the original standalone page and tested the [agent contract](docs/AGENTS.md) in [installed packages](tests/package-cli.mjs). See F31 for its removal. |
 | F27 | F21 | Complete | Encode [offsets and ordinal endpoints](js/model-source.mjs), validate them in [Blood](src/diagrams/flow_model.blood) and [compare both paths](tests/flow-model.mjs). |
 | F28 | F27 | Complete | Keep [immutable Blood graphs](verification/FlowHandles.md) for repeat draws and [test edits, callbacks, eviction and traps](tests/flow-reuse.mjs). |
 | F29 | F27, F28 | Complete | [Measure all three renderers](docs/data/performance/path/compact.json), remove redundant work on [simple paths](src/diagrams/flow_path.blood) and [compare fresh draws and edits](docs/COMPACT.md#node). |
-| F30 | F26, F29 | Complete | [Verify compatibility and rerun Trident](docs/COMPACT.md#final-comparison), including the [unscored Fidelity run](docs/data/performance/path/fidelity-raw.json), [package checks](docs/data/performance/path/access.json) and [offline editor](tests/offline.mjs). |
+| F30 | F26, F29 | Complete | [Verify compatibility and rerun Trident](docs/COMPACT.md#final-comparison), including the [unscored Fidelity run](docs/data/performance/path/fidelity-raw.json) and [package checks](docs/data/performance/path/access.json). |
+| F31 | F30 | Complete | Retire the standalone editor and direct users to [Blood By Example](docs/ACCESS.md#edit-a-diagram). Check that the [installed CLI](tests/package-cli.mjs) rejects the removed flag without writing files. |

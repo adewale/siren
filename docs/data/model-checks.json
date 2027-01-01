@@ -1,5 +1,5 @@
 {
-  "distinct": 43618,
+  "distinct": 42989,
   "rows": [
     {
       "name": "AgentEdge",
@@ -1426,80 +1426,6 @@
               "cache": "0",
               "intended": "<<1, 0>>",
               "drawnBy": "1"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "OfflinePreview",
-      "inputs": [
-        "34df9859d4575c6947baf8dca2f623b1866ae9a1ce3f99efd32bf7cfd8290d4a",
-        "2642bbf1c4d21bcf2bca5736b1dbb286f5e5b2269027d50a0e5a31c3e10a175c",
-        "72c82573a3f14290ddf1a21a8357c6b6d00ae10458c51497cd27a4a6b35ae8c3"
-      ],
-      "pass": {
-        "status": "ok",
-        "generated": 2670,
-        "distinct": 629,
-        "queue": 0,
-        "depth": 11
-      },
-      "mutant": {
-        "name": "FreshPreview",
-        "distinct": 44,
-        "depth": 4,
-        "trace": [
-          {
-            "action": null,
-            "state": {
-              "pending": "{}",
-              "draft": "1",
-              "current": "0",
-              "urls": "(0 :> 0 @@ 1 :> 0 @@ 2 :> 0 @@ 3 :> 0 @@ 4 :> 0 @@ 5 :> 0)",
-              "ready": "0",
-              "snapshot": "<<0, 0>>",
-              "expected": "\"waiting\"",
-              "issued": "0"
-            }
-          },
-          {
-            "action": "Show",
-            "state": {
-              "pending": "{1}",
-              "draft": "1",
-              "current": "1",
-              "urls": "(0 :> 0 @@ 1 :> 1 @@ 2 :> 0 @@ 3 :> 0 @@ 4 :> 0 @@ 5 :> 0)",
-              "ready": "0",
-              "snapshot": "<<0, 0>>",
-              "expected": "\"decoding\"",
-              "issued": "0"
-            }
-          },
-          {
-            "action": "Edit",
-            "state": {
-              "pending": "{1}",
-              "draft": "2",
-              "current": "0",
-              "urls": "(0 :> 0 @@ 1 :> 0 @@ 2 :> 0 @@ 3 :> 0 @@ 4 :> 0 @@ 5 :> 0)",
-              "ready": "0",
-              "snapshot": "<<0, 0>>",
-              "expected": "\"waiting\"",
-              "issued": "0"
-            }
-          },
-          {
-            "action": "Decode",
-            "state": {
-              "pending": "{}",
-              "draft": "2",
-              "current": "0",
-              "urls": "(0 :> 0 @@ 1 :> 0 @@ 2 :> 0 @@ 3 :> 0 @@ 4 :> 0 @@ 5 :> 0)",
-              "ready": "1",
-              "snapshot": "<<0, 0>>",
-              "expected": "\"waiting\"",
-              "issued": "0"
             }
           }
         ]

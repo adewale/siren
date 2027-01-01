@@ -54,7 +54,7 @@ Two clean checkouts built the same browser module with Blood 0.0.30. All 638 nat
 
 The [access run](data/performance/compact/access.json) used the same archive as Trident. Node 24.19.0 and Bun 1.4.2 agreed on 7,146 accepted inputs, their SVGs and 769 rejections in both the embedded and external bindings. One invalid JSON input produced different diagnostic text between runtimes, also observed in Pele.
 
-The [installed CLI](ACCESS.md) can create a standalone editor. A clean install of the 82-file archive rendered the examples and accepted a draft through stdin. The localhost check loaded the generated page in Chromium, disconnected the browser, edited a label and checked the downloaded SVG. The [offline test](../tests/offline.mjs) also covers invalid drafts, stale image loads and source recovery after WebAssembly fails. Direct file navigation depends on browser policy. No public package or release was published.
+The 82-file archive tested here included a [standalone page](https://github.com/adewale/siren/blob/0ae79e4/tests/offline.mjs). A clean install accepted a draft through stdin. Chromium rendered the page offline and exported the edited SVG. Interactive editing has since moved to [Blood By Example](ACCESS.md#edit-a-diagram). No public package or release was published.
 
 The embedded module grew from 1,456,013 to 1,466,326 bytes. At gzip level 9 it grew from 946,001 to 952,875 bytes (+0.73%). The WebAssembly file grew from 2,392,758 to 2,408,078 bytes.
 

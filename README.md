@@ -4,26 +4,14 @@ Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Sire
 
 ![An approval flow. Approved drafts go to publication and rejected drafts return for revision.](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/review.svg)
 
-## Try the offline editor
-
-Already have `siren.html`? Open it in a browser with JavaScript and WebAssembly. Paste Mermaid source, then choose **Save SVG** or **Save .mmd**. Save before reloading. If local files are blocked, see the [loopback preview instructions](https://github.com/adewale/siren/blob/main/docs/ACCESS.md#if-the-browser-cannot-open-a-local-file).
-
-Siren has no published npm package or GitHub release yet. [Build from source](#build-from-source) to produce the page and a local npm archive. If you already have the archive, use the commands below. See [editor options and limits](https://github.com/adewale/siren/blob/main/docs/ACCESS.md#try-siren-without-installing-anything).
+[Diagram source](https://github.com/adewale/siren/blob/main/docs/examples/review.mmd) · [Edit in Blood By Example](https://blood-by-example.annualclock32.chatgpt.site/workbench/#siren)
 
 ## Use the local npm package
 
-In an application with Node 24.4 or newer in the 24 series, install the trusted archive. Create a standalone page in your current directory.
+Siren is unpublished. [Build the archive](#build-from-source) or use a trusted copy. In a project using Node 24.4 or newer in the 24 series, install it and render a diagram.
 
 ```sh
 npm install /path/to/adewale-siren-0.1.0-dev.0.tgz
-./node_modules/.bin/siren --editor
-```
-
-To start with a diagram of your own, run `./node_modules/.bin/siren --editor diagram.mmd -o review.html`. The page contains a copy of the source. The CLI never opens a browser or overwrites an existing file.
-
-### Render and validate
-
-```sh
 printf 'flowchart LR\n  Draft --> Publish\n' | ./node_modules/.bin/siren -o diagram.svg
 printf 'flowchart LR\n  Draft --> Publish\n' | ./node_modules/.bin/siren --check --json
 ```
@@ -59,11 +47,10 @@ For JavaScript, add Node 24.4 or newer in the 24 series, Git and LLD with `wasm-
 npm ci --ignore-scripts
 npm run upstream
 npm run build:web
-npm run editor
 npm pack --ignore-scripts
 ```
 
-Open `dist/siren.html` or install `adewale-siren-0.1.0-dev.0.tgz` in a separate project. The HTML file works on its own.
+Install `adewale-siren-0.1.0-dev.0.tgz` in a separate project.
 
 [Verification](https://github.com/adewale/siren/blob/main/docs/verification.md) · [Release checklist](https://github.com/adewale/siren/blob/main/docs/PREVIEW.md) · [Usage and options](https://github.com/adewale/siren/blob/main/docs/USAGE.md) · [Browser controls](https://github.com/adewale/siren/blob/main/docs/USAGE.md#interactive-diagrams) · [Static sites](https://github.com/adewale/siren/blob/main/docs/USAGE.md#static-pages-and-streaming)
 
