@@ -64,17 +64,20 @@ priv fn compound_join(mut tree:CompoundTree,mut nodes:Vec<CompoundNode>,mut edge
     }
 }
 
-priv fn compound_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,dir:str,opt:LayerOptions) -> Option<(f64,f64)> {
+priv fn compound_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,dir:str,opt:LayerOptions,work:Option<RenderWork> = .None) -> Option<(f64,f64)> {
+    if !work_layout(work,nodes.len()) || !work_routing(work,edges.len()) { return .None }
     let tree=compound_tree(mut nodes,dir)
-    if !compound_connect(mut tree,nodes,mut edges) { return .None }
-    let preview=compound_preview(mut tree,nodes,edges,dir,opt)
-    let size=compound_place(mut tree,mut nodes,mut edges,opt)
+    if !compound_connect(mut tree,nodes,mut edges,work) { return .None }
+    let preview=compound_preview(mut tree,nodes,edges,dir,opt,work)
+    if work_failed(work) { return .None }
+    let size=compound_place(mut tree,mut nodes,mut edges,opt,work)
     if size==.None { return .None }
     compound_join(mut tree,mut nodes,mut edges)
     if tree.ports.len()<2 || tree.ports.len()>400 || edges.len()>500 { return move size }
     let crossings=std.u64.MAX
     if preview is .Some(declared) {
-        crossings=compound_crossings(nodes,edges,opt)
+        crossings=compound_crossings(nodes,edges,opt,work)
+        if work_failed(work) { return .None }
         if crossings.to_f64()>declared.to_f64()*1.5+4.0 {
             // The flat preview ignores group dimensions. Compare it to
             // independent ordering before retaining it on crowded graphs.
@@ -83,29 +86,32 @@ priv fn compound_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,
             for port in mut own.ports { port.far= -1.0e30 }
             let items=nodes.clone()
             let arcs=edges.clone()
-            let result=compound_place(mut own,mut items,mut arcs,opt)
+            let result=compound_place(mut own,mut items,mut arcs,opt,work)
             if result.is_some() {
                 compound_join(mut own,mut items,mut arcs)
-                if compound_crossings(items,arcs,opt)<crossings {
+                if compound_crossings(items,arcs,opt,work)<crossings {
                     nodes=move items; edges=move arcs
                     return move result
                 }
             }
         }
     }
+    if work_failed(work) { return .None }
     if !compound_hints(mut tree,edges) { return move size }
-    if crossings==std.u64.MAX { crossings=compound_crossings(nodes,edges,opt) }
+    if crossings==std.u64.MAX { crossings=compound_crossings(nodes,edges,opt,work) }
+    if work_failed(work) { return .None }
     if crossings==0 { return move size }
     let items=nodes.clone()
     let arcs=edges.clone()
-    let result=compound_place(mut tree,mut items,mut arcs,opt)
+    let result=compound_place(mut tree,mut items,mut arcs,opt,work)
     if result.is_some() {
         compound_join(mut tree,mut items,mut arcs)
-        if compound_crossings(items,arcs,opt)<crossings {
+        if compound_crossings(items,arcs,opt,work)<crossings {
             nodes=move items; edges=move arcs
             return move result
         }
     }
+    if work_failed(work) { return .None }
     move size
 }
 

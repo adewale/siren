@@ -188,7 +188,7 @@ priv fn layer_levels(mut pieces:Vec<LayerPiece>,list:Vec<u64>,room:f64) -> (u64,
     (most,0.0)
 }
 
-priv fn layer_tracks(g:LayerGraph,x:Vec<f64>,empty:Vec<bool>,omit:Vec<bool>,mut bands:LayerBands) -> LayerTracks {
+priv fn layer_tracks(g:LayerGraph,x:Vec<f64>,empty:Vec<bool>,omit:Vec<bool>,mut bands:LayerBands,work:Option<RenderWork> = .None) -> LayerTracks {
     let n=g.rows.len()
     let tracks=LayerTracks { first:Vec.filled<u64>(g.first.len()+1,0),below:Vec.filled<u64>(n,0),count:Vec.filled<u64>(n,0) }
     if !g.opt.tracks && (!g.spans || g.opt.straight) { return move tracks }
@@ -228,6 +228,9 @@ priv fn layer_tracks(g:LayerGraph,x:Vec<f64>,empty:Vec<bool>,omit:Vec<bool>,mut 
     let pitch:f64=if g.opt.tracks { 10.0 } else { 12.0 }
     for r in 0..n-1 {
         if rows[r].is_empty() { continue }
+        // Reserve one unit per candidate pair before the lane solver.
+        let count_in_row=rows[r].len()
+        if !work_routing(work,count_in_row*(count_in_row-1)/2) { return move tracks }
         let (count,tall)=if g.opt.tracks { (layer_lay(mut tracks.pieces,rows[r],false),0.0f64) }
             else { layer_levels(mut tracks.pieces,rows[r],room[r]) }
         tracks.count[r]=count

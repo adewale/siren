@@ -299,14 +299,14 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
     flow_parse_graph(source,false,5000)
 }
 
-priv fn flow_parse_graph(raw:str,swim:bool,limit:u64) -> Option<FlowGraph> {
+priv fn flow_parse_graph(raw:str,swim:bool,limit:u64,work:Option<RenderWork> = .None) -> Option<FlowGraph> {
     if raw.contains(";") && raw.contains("#") && (raw.contains("style") || raw.contains("classDef")) {
-        return flow_parse_statements(flow_color_semicolons(flow_color_semicolons(raw,"style"),"classDef"),swim,limit)
+        return flow_parse_statements(flow_color_semicolons(flow_color_semicolons(raw,"style"),"classDef"),swim,limit,work)
     }
-    flow_parse_statements(raw,swim,limit)
+    flow_parse_statements(raw,swim,limit,work)
 }
 
-priv fn flow_parse_statements(source:str,swim:bool,limit:u64) -> Option<FlowGraph> {
+priv fn flow_parse_statements(source:str,swim:bool,limit:u64,work:Option<RenderWork> = .None) -> Option<FlowGraph> {
     let i = 0u64
     let keyword = flow_identifier(source,mut i)
     if keyword != "graph" && keyword != "flowchart" && keyword != "flowchart-elk" { return .None }
@@ -484,7 +484,10 @@ priv fn flow_parse_statements(source:str,swim:bool,limit:u64) -> Option<FlowGrap
                 i += 1
                 if i==source.len() || (source.byte(i)!=' ' && source.byte(i)!='\t') { return .None }
             }
-            if prev.len() * next.len() > limit - g.edges.len() { return .None }
+            if prev.len() * next.len() > limit - g.edges.len() {
+                let _ok=work_charge(work,1,0)
+                return .None
+            }
             label_bytes += prev.len() * next.len() * (link.label.len()+link.id.len())
             if label_bytes > 1000000 { return .None }
             for a in prev {
