@@ -178,16 +178,17 @@ priv fn seq_participant(mut d: SeqDiagram, kind: str, raw: str, created: bool) -
     let normalized=std.text.ascii_lower_str(raw).replace("\t"," ")
     let id_end=std.num.min(meta,normalized.find(" as ") ?? raw.len())
     let id = raw[0..id_end].trim()
-    if id.is_empty() { return false }
+    if !seq_valid_name(id,true) { return false }
     let label = id.clone()
     let shape = kind.clone()
     let tail = raw[id_end..raw.len()].trim()
     if meta == id_end && meta < raw.len() {
         let close = raw.find_from("}", meta) ?? raw.len()
         if close == raw.len() { return false }
-        let config = std.json.Cursor.new(raw[(meta + 1)..(close + 1)])
-        shape = config.field("type")?.as_str()? catch { std.json.Bad { .. } => kind.clone() }
-        label = config.field("alias")?.as_str()? catch { std.json.Bad { .. } => id.clone() }
+        let .Some(config)=seq_config_fields(raw[meta+2..close]) else { return false }
+        shape=config.get("type") ?? kind.clone()
+        let alias=config.get("alias") ?? ""
+        if !alias.is_empty() { label=alias.clone() }
         tail = raw[(close + 1)..raw.len()].trim()
     }
     if !tail.is_empty() {
@@ -260,7 +261,7 @@ priv fn seq_message(mut d: SeqDiagram, line: str) -> bool {
         if from_dot { left = left[0..(left.len() - 2)].trim() }
         if to_dot { right = right[2..right.len()].trim() }
         if open || close { right = right[1..right.len()].trim() }
-        if left.is_empty() || right.is_empty() { return false }
+        if !seq_valid_name(left,false) || !seq_valid_name(right,false) { return false }
         let a = seq_actor(mut d.actors, left)
         let b = seq_actor(mut d.actors, right)
         let event = seq_event("message", arrow, seq_message_text(line[colon+1..]), a, b)

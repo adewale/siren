@@ -1,0 +1,128 @@
+namespace siren
+
+// Pele src/diagrams/sequence/db.ts wraps a single line in a flow
+// mapping. A multiline argument is read as a standalone YAML document.
+// Only the two scalar fields used by participants affect the drawing.
+priv fn seq_blanks(s:str,mut i:u64) {
+    while i<s.len() && (s.byte(i)==' ' || s.byte(i)=='\t') { i+=1 }
+}
+
+priv fn seq_field(s:str,mut i:u64,key:bool,block:bool) -> Option<str> {
+    seq_blanks(s,mut i)
+    let start=i
+    if i==s.len() { return .Some("") }
+    let c=s.byte(i)
+    if c=='"' || c=='\'' {
+        i+=1
+        while i<s.len() {
+            let ch=s.byte(i)
+            i+=1
+            if ch=='\\' && c=='"' {
+                if i==s.len() { return .None }
+                i+=1
+                continue
+            }
+            if ch!=c { continue }
+            if c=='\'' && i<s.len() && s.byte(i)==c { i+=1; continue }
+            let raw=s[start..i].clone()
+            if c=='\'' { return .Some(unquote(raw).replace("''","'")) }
+            return seq_double(unquote(raw))
+        }
+        return .None
+    }
+    while i<s.len() {
+        let ch=s.byte(i)
+        if ch==',' && !block { break }
+        if ch=='#' && (i==start || js_space(s.byte(i-1).to_u32())) { break }
+        if key && ch==':' && (i+1==s.len() || js_space(s.byte(i+1).to_u32())) { break }
+        i+=1
+    }
+    .Some(s[start..i].trim())
+}
+
+priv fn seq_config_fields(raw:str) -> Option<Map<str,str>> {
+    if raw.is_empty() { return .None }
+    let result=Map.new<str,str>()
+    let body=raw.trim()
+    let block=body.contains("\n")
+    if block && !body.contains(":") { return .Some(move result) }
+    let nested=false
+    for line in body.lines() {
+        if line.trim().is_empty() || line.trim().starts_with("#") { continue }
+        if block && (line.starts_with(" ") || line.starts_with("\t")) {
+            if nested { continue }
+            return .Some(Map.new<str,str>())
+        }
+        nested=false
+        let i=0u64
+        while i<line.len() {
+            let .Some(key)=seq_field(line,mut i,true,block) else { return .None }
+            seq_blanks(line,mut i)
+            if i<line.len() && line.byte(i)==':' {
+                i+=1
+                if block && i<line.len() && !js_space(line.byte(i).to_u32()) { return .None }
+                seq_blanks(line,mut i)
+                if block && i==line.len() { nested=true; result.insert(key.clone(),""); break }
+                let literal=i<line.len() && (line.byte(i)==34 || line.byte(i)==39)
+                let .Some(value)=seq_field(line,mut i,false,block) else { return .None }
+                if !literal && (value=="false" || value=="0" || value=="null" || value=="~") { value="" }
+                result.insert(key.clone(),value.clone())
+                seq_blanks(line,mut i)
+            }
+            if i==line.len() || line.byte(i)=='#' { break }
+            if block || line.byte(i)!=',' { return .None }
+            i+=1
+            seq_blanks(line,mut i)
+        }
+    }
+    .Some(move result)
+}
+
+// Lexer ActorStart and ActorRest differ from the more permissive ID
+// mode used in participant declarations. Hyphens may join name parts
+// when they do not begin a message arrow.
+priv fn seq_valid_name(name:str,declaration:bool) -> bool {
+    if name.is_empty() { return false }
+    for i in 0..name.len() {
+        let c=name.byte(i)
+        if c=='<' || c=='>' || c==':' || c==',' || c=='\n' || c==';' { return false }
+        if declaration {
+            if c=='@' { return false }
+            continue
+        }
+        if c=='+' || (i==0 && (c=='-' || c=='(' || c==')' || c=='/' || c=='\\')) { return false }
+        if c=='-' && (i+1==name.len() || name.byte(i+1)=='-') { return false }
+    }
+    true
+}
+
+// YAML double-quoted scalars include a few escapes beyond JSON.
+priv fn seq_double(s:str) -> Option<str> {
+    if !s.contains("\\") { return .Some(s.clone()) }
+    let out=""
+    let i=0u64
+    while i<s.len() {
+        let j=s.find_from("\\",i) ?? s.len()
+        out.push(s[i..j])
+        if j==s.len() { break }
+        if j+1==s.len() { return .None }
+        let c=s.byte(j+1)
+        i=j+2
+        if c=='x' || c=='u' || c=='U' {
+            let digits=if c=='x' { 2u64 } else if c=='u' { 4u64 } else { 8u64 }
+            let end=std.num.min(i+digits,s.len())
+            let n=std.num.parse_u64_radix(s[i..end],16) ?? 1114112
+            if n>1114111 || (n>=55296 && n<=57343) { return .None }
+            std.text.push_char(mut out,std.text.Char(n.to_u32()))
+            i=end
+        } else {
+            let code:u32=match c {
+                '0'=>0,'a'=>7,'b'=>8,'t'=>9,'n'=>10,'v'=>11,'f'=>12,'r'=>13,
+                'e'=>27,' '=>32,'"'=>34,'/'=>47,'\\'=>92,'N'=>133,'_'=>160,'L'=>8232,'P'=>8233,
+                _=>return .None
+            }
+            std.text.push_char(mut out,std.text.Char(code))
+        }
+    }
+    .Some(move out)
+}

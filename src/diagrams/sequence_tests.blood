@@ -135,7 +135,7 @@ test "sequence metadata can only start before aliases and comments" (seed:u64,mu
 
 test "sequence terminators preserve config payload and event order" (seed:u64,mut t:std.Tape) {
     let i=t.pick(999)
-    let meta="@{\n\"type\":\"database\",\n\"alias\":\"Store$i; shelf\"\n}"
+    let meta="@{\n\"type\": \"database\"\n\"alias\": \"Store$i; shelf\"\n}"
     let messages="A->>B: ok$i #9829;\nB->>A: reply$i"
     let base="sequenceDiagram\nparticipant A$meta"
     let doc=render_sequence("$base\n$messages")
@@ -143,4 +143,38 @@ test "sequence terminators preserve config payload and event order" (seed:u64,mu
     let compact="sequenceDiagram; participant\tA$meta # comment; ignored\n# @{ hidden\nA->>B: ok$i #9829;;B->>A: reply$i"
     assert doc==render_sequence(compact)
     assert (doc.find("ok$i") ?? doc.len()) < (doc.find("reply$i") ?? 0)
+}
+
+test "sequence participant scalars reject partial quoted YAML and honor block mappings" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let begin="sequenceDiagram\nparticipant A"
+    let row="\nA->>B: ok$n"
+    let flow="@{type: database, alias: 'Store $n'}"
+    let block="@{\ntype: database\nalias: Store $n\n}"
+    let svg=render_sequence("$begin$flow$row")
+    assert svg.contains("Store $n") && svg==render_sequence("$begin$block$row")
+    let fields=["\"type\":\"data\"base\"","\"alias\":\"open","\"ty\npe\": \"actor\"","\"alias\": \"x\": \"bad\""]
+    let bad=fields[t.pick(fields.len())]
+    assert render_sequence("$begin@{$bad}$row").is_empty()
+}
+
+test "sequence message delimiters are not participant names" (seed:u64,mut t:std.Tape) {
+    let bad=["-A","A-->C","<b>A","A:bad"][t.pick(4)]
+    assert render_sequence("sequenceDiagram\n$bad->>B: msg").is_empty()
+    assert render_sequence("sequenceDiagram\nparticipant A:bad").is_empty()
+    let i=t.pick(100)
+    assert render_sequence("sequenceDiagram\nApp-$i->>B: msg").contains("App-$i")
+}
+
+test "sequence metadata closes nested values on a sibling field" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let base="sequenceDiagram\nparticipant A"
+    let end="\nA->>B: ok"
+    let block="@{\nfoo:\n  alias: hidden\nalias: Label$n\n}"
+    let flow="@{alias: old, alias: Label$n # trailing comment}"
+    let expected=render_sequence("$base as Label$n$end")
+    assert render_sequence("$base$block$end")==expected
+    assert render_sequence("$base$flow$end")==expected
+    assert render_sequence("$base@{alias: false}$end")==render_sequence("$base$end")
+    assert render_sequence("$base@{alias: \"bad\\q\"}$end").is_empty()
 }
