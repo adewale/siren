@@ -2,7 +2,7 @@
 
 The [specification](SPEC.md) governs this work. This plan supersedes the [earlier milestones](https://github.com/adewale/siren/blob/b00c499/PLAN.md). All 179 in-scope tasks are complete. Step 150 is excluded by request. The [final report](docs/RELEASE.md) records the strict SVG differences and eight missed performance targets. The [follow-up measurements](docs/PERFORMANCE.md) report the results on Blood 0.0.30. Historical results apply to their recorded builds only.
 
-Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test, checks Node and Bun consumers and verifies the published measurements. It also checks the dependencies and evidence for F1–F20 below. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
+Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test, checks Node and Bun consumers and verifies the published measurements. It also checks the dependencies and evidence for F1–F25 below. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
 
 Run `node evaluation/status.mjs --require-targets` to check the performance outcome separately. This command currently fails.
 
@@ -290,3 +290,15 @@ The four trials improved warm Node throughput and the Trident PNG median enough 
 | Trident SVG | 643.70 ms | < 402 ms | [First encounters with distinct sources](docs/PNG.md) |
 | Portable gzip-9 | 924.29 KiB | ≤ 267 KiB | [Generated code across all families](docs/PERFORMANCE.md#what-the-size-target-would-require) |
 | Native peak RSS | 3.72 MiB | < 2.5 MiB | [Resident code and data beyond reusable layout buffers](docs/PERFORMANCE.md#compiler-and-allocation-trials) |
+
+## Shared flowchart model after 42fc132
+
+Keep step 150 excluded. Retain the pinned grammar for diagnostics and the unfiltered comparison. Test each memory experiment independently. Preserve fallback paths for information absent from the public model.
+
+| ID | Requires | Status | Evidence |
+| --- | --- | --- | --- |
+| F21 | F20 | In progress | Pass ordered validated flowcharts to the same Blood model used by native layout. Test source, parsed, edited, rejected and repeated calls. |
+| F22 | F20 | In progress | Compare scoped Blood arenas with the current placement and ranking buffers. |
+| F23 | F20 | In progress | Pre-size the SVG root writer and avoid duplicating the completed body. |
+| F24 | F21, F22, F23 | In progress | Check the complete replay against 35b6d48, measure the resulting build and rerun Trident. |
+| F25 | F20 | In progress | Compare the offline editor with Blood By Example’s Mermaid workbench. |
