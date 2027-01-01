@@ -10,13 +10,14 @@ import {readFixtures} from './differential.mjs';
 function content(value,seen=new Map()) {
   if (typeof value==='function') return {kind:'function',arity:value.length};
   if (!value || typeof value!=='object' || value instanceof Date) return value;
-  if (seen.has(value)) return seen.get(value);
-  const result=value instanceof Map ? new Map() : value instanceof Set ? new Set() : Array.isArray(value) ? [] : Object.create(null);
-  seen.set(value,result);
-  if (value instanceof Map) for (const [k,v] of value) result.set(content(k,seen),content(v,seen));
-  else if (value instanceof Set) for (const v of value) result.add(content(v,seen));
-  else for (const [k,v] of Object.entries(value)) result[k]=content(v,seen);
-  return result;
+  if (seen.has(value)) return {reference:seen.get(value)};
+  // deepStrictEqual considers Maps and Sets unordered. Preserve iteration
+  // order and distinguish a shared object from an equal copy.
+  seen.set(value,seen.size);
+  if (value instanceof Map) return {entries:Array.from(value,([k,v])=>[content(k,seen),content(v,seen)])};
+  if (value instanceof Set) return {elements:Array.from(value,v=>content(v,seen))};
+  if (Array.isArray(value)) return value.map(item=>content(item,seen));
+  return {fields:Object.entries(value).map(([key,item])=>[key,content(item,seen)])};
 }
 function observed(api,source) {
   try {
@@ -28,6 +29,11 @@ function observed(api,source) {
     return {message,code,type,mermaidType,line,column,snippet};
   }
 }
+const shared={label:'A'};
+assert.notDeepEqual(content([shared,shared]),content([shared,{...shared}]));
+const entries=[['A',1],['B',2]];
+assert.notDeepEqual(content(new Map(entries)),content(new Map(entries.toReversed())));
+assert.notDeepEqual(content(new Set([1,2])),content(new Set([2,1])));
 const families=new Set();
 const docs=documents();
 for(const group of [docs,...['trident','drawing','mermaid13','upstream'].map(readFixtures)]) {
@@ -168,3 +174,13 @@ fc.assert(fc.property(fc.integer({min:1,max:20}),fc.boolean(),(n,reverse)=>{
     });
   }
 }),{seed:424242,numRuns:40});
+
+for(const id of ['order.id','東京','Order']){
+  const source='flowchart\nA-->'+id+'-->C';
+  const models=[candidate,reference].map(api=>api.parse(source));
+  for(const model of models){
+    model.direction='RL';
+    model.nodes.get(id).text='New title';
+  }
+  assert.deepEqual(candidate.render(models[0]),reference.render(models[1]),id);
+}

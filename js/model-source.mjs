@@ -55,11 +55,12 @@ function drawingSource(record,syntax) {
   if(record.labels) {
     let source=text;
     if(model.direction!==record.direction && /^(LR|RL|TD|TB|BT)$/.test(model.direction)) {
-      source=source.replace(/^(\s*(?:graph|flowchart)\s+)(LR|RL|TD|TB|BT)\b/m,(_,prefix)=>prefix+model.direction);
+      source=source.replace(/^([ \t]*(?:graph|flowchart))\b(?:[ \t]+(?:LR|RL|TD|TB|BT)\b)?/m,
+        (_,header)=>header+' '+model.direction);
     }
     // A later node declaration updates its label while retaining edge order.
     for(const [id,node] of model.nodes) {
-      if(node.text===record.labels.get(id) || !/^[\w-]+$/.test(id)) continue;
+      if(node.text===record.labels.get(id) || !/^[\p{L}\p{N}_./-]+$/u.test(id)) continue;
       const label=syntax.writtenCodes(String(node.text??id)).replaceAll('"','#quot;').replace(/[\r\n]+/g,'<br/>');
       source+='\n'+id+'@{ label: "'+label+'" }';
     }
