@@ -67,6 +67,7 @@ priv fn compound_join(mut tree:CompoundTree,mut nodes:Vec<CompoundNode>,mut edge
 priv fn compound_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,dir:str,opt:LayerOptions) -> Option<(f64,f64)> {
     let tree=compound_tree(mut nodes,dir)
     if !compound_connect(mut tree,nodes,mut edges) { return .None }
+    let preview=compound_preview(mut tree,nodes,edges,dir,opt)
     let size=compound_place(mut tree,mut nodes,mut edges,opt)
     if size==.None { return .None }
     compound_join(mut tree,mut nodes,mut edges)

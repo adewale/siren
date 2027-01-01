@@ -125,13 +125,7 @@ priv fn layer_route(g:LayerGraph,x:Vec<f64>,min_x:f64,bands:LayerBands,tracks:La
 
 priv fn layered(mut nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>,opt:LayerOptions) -> Option<(f64,f64)> {
     if nodes.is_empty() { return .Some((0.0,0.0)) }
-    let step=1u64
-    let pairs=Set.new<u64>()
-    for e in edges {
-        let pair=std.num.min(e.tail,e.head)*nodes.len()+std.num.max(e.tail,e.head)
-        if e.label_w>0.0 || pairs.contains(pair) { step=2; break }
-        pairs.insert(pair)
-    }
+    let step=layer_step(nodes.len(),edges)
     if !layer_orient(nodes,mut edges) || !layer_rank(mut nodes,edges,step) { return .None }
     let g=layer_graph(nodes,edges,step,opt)
     layer_initial(mut g)
@@ -162,4 +156,15 @@ priv fn layered(mut nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>,opt:LayerOptio
     let height=layer_place(g,xs,lo,mut bands,mut nodes)
     layer_route(g,xs,lo,bands,tracks,omit,nodes,mut edges)
     .Some((hi-lo,height))
+}
+
+priv fn layer_step(n:u64,edges:Vec<LayerEdge>) -> u64 {
+    let step=1u64
+    let pairs=Set.new<u64>()
+    for e in edges {
+        let pair=std.num.min(e.tail,e.head)*n+std.num.max(e.tail,e.head)
+        if e.label_w>0.0 || pairs.contains(pair) { step=2; break }
+        pairs.insert(pair)
+    }
+    step
 }

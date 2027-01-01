@@ -80,13 +80,20 @@ priv fn layer_sweep(mut g:LayerGraph,down:bool,right:bool) {
             if pin!=0 { bary[v]=pin.to_f64()*1.0e9 }
             else {
                 let neighbors=if down { g.pred[v] } else { g.succ[v] }
-                if neighbors.is_empty() { continue }
+                if neighbors.is_empty() {
+                    if !g.groups.of.is_empty() {
+                        let across=if down { g.rows[r-1].len() } else { g.rows[r+1].len() }
+                        bary[v]=g.pos[v].to_f64()*across.to_f64()/g.rows[r].len().to_f64()
+                    }
+                    continue
+                }
                 let sum=0.0
                 for i in neighbors { sum+=layer_at(g,i,down) }
                 bary[v]=sum/neighbors.len().to_f64()
             }
             moving.push(v)
         }
+        if !g.groups.of.is_empty() { layer_arrange(mut g,r,bary); continue }
         if !layer_sort(mut moving,bary,right) { continue }
         let j=0u64
         for i in 0..g.rows[r].len() {
@@ -105,6 +112,7 @@ priv fn layer_transpose(mut g:LayerGraph) {
             for j in 1..g.rows[r].len() {
                 let a=g.rows[r][j-1]
                 let b=g.rows[r][j]
+                if !g.groups.of.is_empty() && g.groups.of[a]!=g.groups.of[b] { continue }
                 if g.nodes[a].pin!=g.nodes[b].pin || layer_between(g,b,a)>=layer_between(g,a,b) { continue }
                 g.rows[r][j-1]=b; g.pos[b]=j-1
                 g.rows[r][j]=a; g.pos[a]=j
@@ -142,7 +150,15 @@ priv fn layer_reduce(mut g:LayerGraph) {
         }
     }
     let start=layer_crossings(g)
-    if start==0 { return }
+    g.declared=start
+    if !g.groups.of.is_empty() {
+        let key=Vec.new<f64>()
+        for p in g.pos { key.push(p.to_f64()) }
+        for r in 0..g.rows.len() { layer_arrange(mut g,r,key) }
+        let grouped=layer_crossings(g)
+        if grouped==0 { return }
+        start=std.num.min(start,grouped)
+    } else if start==0 { return }
     let initial=g.rows.clone()
     let chosen=g.rows.clone()
     let best=start
@@ -177,6 +193,8 @@ priv fn layer_reduce(mut g:LayerGraph) {
         }
     }
     g.rows=chosen.clone(); layer_positions(mut g)
+    if !g.groups.of.is_empty() { best=layer_crossings(g) }
+    g.crossings=best
     if !small || out==0 || g.pinned || g.fixed[0] || g.fixed[g.fixed.len()-1] { return }
     for r in 0..g.rows.len() { g.rows[r].reverse() }
     layer_positions(mut g)

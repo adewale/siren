@@ -13,7 +13,7 @@ priv struct CompoundEdge {
 }
 priv struct CompoundPort {
     edge:u64,inner:u64,out:bool,child:u64,level:u64
-    side:u64=0,hint:f64= -1.0e30,px:f64=0.0,py:f64=0.0,route:Vec<f64> = []
+    side:u64=0,far:f64= -1.0e30,hint:f64= -1.0e30,px:f64=0.0,py:f64=0.0,route:Vec<f64> = []
 }
 priv struct CompoundLink {
     edge:u64,a:u64,b:u64,source:u64,target:u64,route:Vec<f64> = []

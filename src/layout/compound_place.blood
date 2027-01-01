@@ -39,7 +39,7 @@ priv fn compound_build(tree:CompoundTree,nodes:Vec<CompoundNode>,edges:Vec<Compo
         let d=build.nodes.len()
         let e=edges[port.edge]
         let key=tree.key[if port.out { e.dst } else { e.src }]
-        build.nodes.push(LayerNode { w:0.0,h:0.0,kind:if port.side==start { 3 } else { 4 },key,hint:port.hint })
+        build.nodes.push(LayerNode { w:0.0,h:0.0,kind:if port.side==start { 3 } else { 4 },key,hint:if port.hint== -1.0e30 && port.side!=start { port.far } else { port.hint } })
         let dx=compound_offset(tree,nodes,port.child,vertical)
         let held=port.child!=std.u64.MAX
         build.dummies.push(build.edges.len())

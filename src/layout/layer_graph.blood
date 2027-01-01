@@ -10,6 +10,7 @@ priv struct LayerGraph {
     rows:Vec<Vec<u64>>, pos:Vec<u64> = [], fixed:Vec<bool>, heads:Vec<u64>
     bends:Vec<Vec<u64>>, first:Vec<u64> = [], last:Vec<u64> = []
     spans:bool=false, pinned:bool=false
+    groups:LayerGrouping=LayerGrouping {}, declared:u64=0,crossings:u64=0
 }
 priv fn layer_graph(nodes:Vec<LayerNode>,edges:Vec<LayerEdge>,step:u64,opt:LayerOptions) -> LayerGraph {
     let n=nodes.len()

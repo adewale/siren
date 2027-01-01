@@ -1,0 +1,101 @@
+namespace siren
+
+// In groups using a common direction, an initial layout without the
+// enclosing frames provides a common order for the faces of adjacent
+// groups. Its edges span all ranks, so we can sample the coordinates
+// inside and outside a border to break ties between neighbouring ports.
+priv fn compound_preview(mut tree:CompoundTree,nodes:Vec<CompoundNode>,edges:Vec<CompoundEdge>,dir:str,opt:LayerOptions) -> Option<u64> {
+    if tree.ports.len()<2 || tree.ports.len()>400 || edges.len()>500 { return .None }
+    for id in tree.order { if tree.levels[id].dir!=dir { return .None } }
+    let vertical=compound_vertical(dir)
+    let leaf=Vec.filled<u64>(nodes.len(),std.u64.MAX)
+    let flat=Vec.new<LayerNode>()
+    let arcs=Vec.new<LayerEdge>()
+    let groups=LayerGrouping {}
+    for i in 0..nodes.len() {
+        let v=nodes[i]
+        groups.parent.push(v.parent); groups.depth.push(tree.depth[i])
+        if v.is_group { continue }
+        leaf[i]=flat.len()
+        flat.push(LayerNode { w:if vertical { v.w } else { v.h },h:if vertical { v.h } else { v.w } })
+        groups.of.push(v.parent)
+    }
+    let arc=Vec.filled<u64>(edges.len(),std.u64.MAX)
+    for i in 0..edges.len() {
+        let e=edges[i]
+        let a=leaf[e.src]; let b=leaf[e.dst]
+        if a==std.u64.MAX || b==std.u64.MAX || a==b { continue }
+        arc[i]=arcs.len()
+        arcs.push(LayerEdge { tail:a,head:b,minlen:e.minlen,label_w:if vertical { e.label_w } else { e.label_h },label_h:if vertical { e.label_h } else { e.label_w } })
+    }
+    if flat.is_empty() { return .None }
+    let step=layer_step(flat.len(),arcs)
+    if !layer_orient(flat,mut arcs) || !layer_rank(mut flat,arcs,step) { return .None }
+    let g=layer_graph(flat,arcs,step,opt)
+    for i in 0..arcs.len() {
+        let group=layer_ancestor(groups,groups.of[arcs[i].tail],groups.of[arcs[i].head])
+        for d in g.bends[i] { groups.of.push(group) }
+    }
+    g.groups=move groups
+    layer_initial(mut g)
+    layer_reduce(mut g)
+    let .Some(xs)=layer_position(g) else { return .None }
+    let sum=Vec.filled<f64>(nodes.len(),0.0)
+    let count=Vec.filled<u64>(nodes.len(),0)
+    let last=Vec.filled<u64>(nodes.len(),0)
+    for i in 0..nodes.len() {
+        if nodes[i].is_group { continue }
+        let k=leaf[i]
+        tree.key[i]=xs[k]
+        let p=nodes[i].parent
+        while p!=std.u64.MAX {
+            sum[p]+=xs[k]; count[p]+=1; last[p]=std.num.max(last[p],flat[k].rank)
+            p=nodes[p].parent
+        }
+    }
+    for i in 0..nodes.len() {
+        if count[i]>0 { tree.key[i]=sum[i]/count[i].to_f64() }
+    }
+    for i in 0..tree.ports.len() {
+        let port=tree.ports[i]
+        let k=arc[port.edge]
+        if k==std.u64.MAX || !port.out { continue }
+        let a=arcs[k].tail
+        let b=arcs[k].head
+        let rank=last[port.level]
+        let inside=xs[a]
+        let outside=0.0
+        for v in [a,b] {
+            if flat[v].rank==rank { inside=xs[v] }
+            if flat[v].rank==rank+1 { outside=xs[v] }
+        }
+        for d in g.bends[k] {
+            if g.nodes[d].rank==rank { inside=xs[d] }
+            if g.nodes[d].rank==rank+1 { outside=xs[d] }
+        }
+        tree.ports[i].far=inside+outside*1.0e-6
+    }
+    .Some(std.num.min(g.declared,g.crossings))
+}
+
+test "compound preview orders the endpoints of parallel border crossings consistently" (seed:u64,mut t:std.Tape) {
+    let nodes:Vec<CompoundNode> = [CompoundNode { w:0.0,h:0.0,is_group:true },CompoundNode { w:0.0,h:0.0,is_group:true }]
+    let edges=Vec.new<CompoundEdge>()
+    let n=2+t.pick(8)
+    let dirs=["TB","BT","LR","RL"]
+    let dir=dirs[t.pick(4)]
+    for i in 0..2*n {
+        nodes.push(CompoundNode { w:40.0,h:32.0,parent:i/n,seq:i })
+        if i<n { edges.push(CompoundEdge { src:i+2,dst:2*n+1-i }) }
+    }
+    let result=compound_layout(mut nodes,mut edges,dir,LayerOptions {})
+    assert result.is_some()
+    for i in 1..n {
+        let a=nodes[i+1]
+        let b=nodes[i+2]
+        let c=nodes[2*n+2-i]
+        let d=nodes[2*n+1-i]
+        if compound_vertical(dir) { assert (b.x-a.x)*(d.x-c.x)>0.0 }
+        else { assert (b.y-a.y)*(d.y-c.y)>0.0 }
+    }
+}
