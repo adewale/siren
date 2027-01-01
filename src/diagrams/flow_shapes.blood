@@ -94,7 +94,16 @@ priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
             box.width = if kind == "circle" { d } else { d+10.0 }
             box.height = box.width
         },
-        "diam" => { box.width = tw+16.0+51.2; box.height = (tw+16.0)/1.6+32.0 },
+        "diam" => {
+            let th=24.0
+            if n.label.contains("\n") || tw>200.0 {
+                let label=flow_wrapped(n.label)
+                tw=label.width
+                th=label.h
+            }
+            box.width=tw+16.0+(th+8.0)*1.6
+            box.height=(tw+16.0)/1.6+th+8.0
+        },
         "hex" | "lean-r" | "lean-l" | "trap-t" | "trap-b" => box.width = tw+60.0,
         "odd" => box.width = tw+48.0,
         "text" => { box.width = tw+8.0; box.height = 32.0 },
@@ -230,7 +239,7 @@ priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
     if box.label && flow_markdown(n.label) {
         let (label,text) = flow_marked_text(n.label)
         out.push(text)
-    } else if box.label && (box.kind=="rect" || box.kind=="rounded") && box.height>48.0 {
+    } else if box.label && (((box.kind=="rect" || box.kind=="rounded") && box.height>48.0) || (box.kind=="diam" && (n.label.contains("\n") || measure(n.label,16.0,false)>200.0))) {
         out.push(card_text(flow_wrapped(n.label),0.0,0.0," class=\"pele-label\"$paint"))
     } else if box.label && n.label == " " {
         out.push("<text class=\"pele-label\"$paint text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"0\" y=\"${num(5.6+box.dy)}\"> </tspan></text>")

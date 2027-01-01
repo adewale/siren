@@ -158,6 +158,9 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
     }
     if !state && !g.horizontal && !g.reverse {
         for edge in g.edges {
+            if edge.link.label.contains("\n") {
+                if flow_fan_tree(g,boxes) is .Some(tree) { return .Some(move tree) }
+            }
             if (edge.link.length>1 && (leaving[edge.a]>1 || entering[edge.b]>1)) ||
                 (!edge.link.label.is_empty() && entering[edge.b]>1 && leaving[edge.a]==1) {
                 flow_ranks(mut g)

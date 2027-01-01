@@ -4,7 +4,7 @@ namespace siren
 // child edges. A zero-width port is shared by the two coordinate systems.
 priv struct FlowWire {
     id:u64, a:u64, b:u64, length:u64=1
-    fixed_a:bool=false, fixed_b:bool=false
+    fixed_a:bool=false, fixed_b:bool=false, track:u64=0, label_top:f64=0.0, label_height:f64=0.0
     u:f64=0.0, v:f64=0.0, via:Vec<u64> = []
     points:Vec<FlowWaypoint> = [], reversed:bool=false
 }
@@ -154,6 +154,11 @@ priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
     }
     let .Some(xs)=flow_balance(layers,links,p.boxes) else { return false }
     if outer { flow_settle_boundary(mut p,mut xs,targets) }
+    let labels=false
+    for w in p.wires {
+        if !outer && p.boxes[w.a].kind!="dummy" && p.boxes[w.b].kind!="dummy" && !g.edges[w.id].link.label.is_empty() { labels=true }
+    }
+    if !p.horizontal && (labels || outer) { flow_fan_ports(mut p,xs,sources,targets,g) }
     let low=1000000000.0
     let high= -1000000000.0
     let along=0.0
@@ -164,6 +169,26 @@ priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
                 let label=g.edges[w.id].link.label
                 if ranks[w.a]+1!=r || ranks[w.b]!=r || label.is_empty() || !outer { continue }
                 gap=std.f64.max(gap,g.rank_gap+if p.horizontal { flow_edge_width(label)+12.0 } else { 25.0 })
+            }
+            if labels && !p.horizontal {
+                let before=g.rank_gap/2.0-3.5
+                let height=0.0
+                for w in p.wires {
+                    if ranks[w.a]+1!=r || ranks[w.b]!=r || p.boxes[w.a].kind=="dummy" || p.boxes[w.b].kind=="dummy" { continue }
+                    let label=g.edges[w.id].link.label
+                    if label.is_empty() { continue }
+                    height=std.f64.max(height,flow_tag(label).h+4.0)
+                    if w.track>0 { before=std.f64.max(before,68.0) }
+                }
+                if height>0.0 {
+                    gap=before+height+g.rank_gap/2.0+3.5
+                    for w in mut p.wires {
+                        if ranks[w.a]+1==r && ranks[w.b]==r {
+                            w.label_top=along+before
+                            w.label_height=height
+                        }
+                    }
+                }
             }
             along+=gap
         }
@@ -391,7 +416,21 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
         let cx=0.0
         let cy=0.0
         if !e.link.label.is_empty() {
-            if promoted[j]==m { return .None }
+            if promoted[j]==m {
+                let k=owner[e.a]
+                let parent=boxes[slots[k]]
+                if axis { return .None }
+                for local in planes[k].wires {
+                    if local.id!=j || local.label_height==0.0 { continue }
+                    let top=parent.y-parent.height/2.0+40.0+local.label_top
+                    path=flow_fan_path(local,points[0],tip,top)
+                    cx=tip.x
+                    cy=top+local.label_height/2.0
+                }
+                if cy==0.0 { return .None }
+                flow_routed_edge(g,e,path,axis,tip.y,tip.x,d,cx,cy,mut lines,mut labels)
+                continue
+            }
             let wire=outer.wires[promoted[j]]
             let head=wire.points[0]
             let tail=wire.points[wire.points.len()-1]

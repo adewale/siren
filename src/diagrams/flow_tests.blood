@@ -368,3 +368,19 @@ test "flow grouped decision entries share the diamonds sloped face" (seed:u64,mu
     assert out.contains(">go $n</text>") && out.contains(">retry</text>")
     assert out.contains("height=\"157.95\"") && out.split("class=\"pele-marker\"").len()==8
 }
+
+test "flow fan labels preserve the multiline tag and the diamond body" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(30)
+    let out=render_flowchart("flowchart TD\nA{Accept?<br/>Review} -->|yes<br/>approve $n| B\nA -->|no| C")
+    assert out.contains(">Review</tspan>") && out.contains(">approve $n</tspan>")
+    assert out.contains("height=\"36\" rx=\"3\"")
+    assert out.split("class=\"pele-marker\"").len()==3
+}
+
+test "flow child edges keep local labels when an outer node enters the group" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(25)
+    let out=render_flowchart("flowchart TD\nA --> B{Branch}\nA --> C\nsubgraph Work\nB -->|submit $n| D\nB -->|cancel| E\nC\nend")
+    assert out.contains("class=\"pele-clusters\"") && out.contains(">submit $n</text>")
+    assert out.split("class=\"pele-edge-label\"").len()==3
+    assert out.split("class=\"pele-marker\"").len()==5
+}
