@@ -232,4 +232,3 @@ priv fn seq_parse(mut d: SeqDiagram, source: str) -> bool {
     }
     header && d.frames.is_empty()
 }
-

@@ -6,7 +6,7 @@ Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/
 
 ## Render a diagram
 
-Use Blood 0.0.29 with Clang and LLD (including `wasm-ld`), Git and Node 24. The [workflow](.github/workflows/verify.yml) includes the Linux x86-64 compiler download and checksum. Generated files are checked in, so the native executable can be built with the Blood toolchain alone.
+Use Blood 0.0.29 with Clang and LLD (including `wasm-ld`), Git and Node 24. Install [Blood v0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and put its extracted directory on PATH. The SHA-256 for `blood-0.0.29-linux-x86_64.tar.gz` is `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`. Generated files are checked in, so the native executable can be built with the Blood toolchain alone.
 
 ```sh
 blood build siren.main -o siren
@@ -47,10 +47,10 @@ The ES module embeds the import-free WebAssembly binary. A host that loads it se
 
 ```sh
 npm ci --ignore-scripts
-bash tools/check.sh
+npm run verify
 ```
 
-The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
+All checks run locally. The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
 
 - `npm test` runs native Blood tests, generated differential tests with fast-check and the [Everystate models](verification/). Each deliberately broken model must produce a counterexample.
 - `blood test --engine native --seeds 64` runs the seeded properties with a larger sample. Run the plain test suite too, since this flag skips unseeded cases.
@@ -60,10 +60,10 @@ The first run fetches the pinned Pele commit into a cache keyed by the commit. F
 
 ## Track Pele
 
-1. Start with a green verification run. For a trial comparison, run `npm run upstream -- 1.12.0` or substitute a newer stable release number. This builds the candidate in a separate checkout and compares the union of the two documentation corpora. The workflow also checks for a new npm release weekly.
+1. Start with a green verification run. For a trial comparison, run `npm run upstream -- 1.12.0` or substitute a newer stable release number. This builds the candidate in a separate checkout and compares the union of the two documentation corpora. Run `npm run upstream -- latest` locally to check for a newer npm release and compare it if the version differs. Nothing runs on a schedule or on push.
 2. Review `dist/upstream.diff`, `dist/impact.json` and `dist/candidate.json`. They list changed files, likely Blood modules to inspect and per-example output hashes. The impact map is a starting point. Review shared code, changed tests and new syntax manually.
 3. To adopt a release, update the tag and commit in `upstream.lock` and use `npm install --save-dev --save-exact --ignore-scripts pele@VERSION`. Regenerate with `npm run upstream`. Port behavior changes in small commits with properties and minimized regressions.
-4. Rebuild, compare the old and new reports and investigate losses. After review, run `RECORD=1 npm run corpus` and `node tools/report.mjs`. Inspect the baseline diff, commit it alongside the pin and rerun `bash tools/check.sh`. A candidate comparison cannot replace the pinned baseline.
+4. Rebuild, compare the old and new reports and investigate losses. After review, run `RECORD=1 npm run corpus` and `node tools/report.mjs`. Inspect the baseline diff, commit it alongside the pin and rerun `npm run verify`. A candidate comparison cannot replace the pinned baseline.
 
 For changes to stateful code, follow [the independent audit procedure](AGENTS.md). The bounded models cover specific transitions and invariants. They cannot prove that all possible inputs are handled correctly.
 
