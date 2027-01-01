@@ -1,3 +1,50 @@
+// A sufficient grammar for source-only renders. Match complete statements,
+// including their boundaries, before omitting construction of a JS model.
+// Blood still parses and validates the original input. On any uncertainty
+// invoke the pinned provider so errors retain their original positions.
+const plainFlowKeyword=/^(?:accTitle|accDescr|call|classDef|class|click|style|subgraph|default|linkStyle|interpolate|href|flowchart|graph|end|x|o|v|direction)$/i;
+const plainActorKeyword=/^(?:actor|alt|and|activate|accTitle|accDescr|autonumber|box|break|create|critical|destroy|details|deactivate|else|end|loop|left|links?|note|opt|option|over|off|participant|par|par_over|properties|rect|right|sequenceDiagram|title)$/i;
+function simplePublicSource(type,text) {
+  if(type!=='pie' && type!=='flowchart' && type!=='sequence')return false;
+  if(text.length>16384 || /[^\x20-\x7e\n]/.test(text))return false;
+  const lines=text.trim().split('\n');
+  if(lines.length<2 || lines.length>1024)return false;
+  if(type==='flowchart') {
+    // flowchart/{lexer,parser,db}.ts. No commands, custom ids, grouping,
+    // Cartesian products or activation of the direction lexer in a label.
+    if(!/^(?:flowchart|graph) (?:TD|TB|LR|RL|BT)$/.test(lines[0]) || /direction|L_/i.test(text))return false;
+    let nodes=0;
+    for(let i=1;i<lines.length;i++){
+      const chain=lines[i].split('-->');
+      // At most one edge per consecutive pair, below the default 5000.
+      nodes+=chain.length;
+      if(nodes>2048)return false;
+      for(let j=0;j<chain.length;j++){
+        let part=chain[j].trim();
+        if(j && part.startsWith('|'))part=part.replace(/^\|[A-Za-z0-9][\w .,?!+-]*\| */,'');
+        const node=/^([A-Za-z]\w*)(?:\[[A-Za-z0-9][\w .,?!+-]*\]|\([A-Za-z0-9][\w .,?!+-]*\)|\{[A-Za-z0-9][\w .,?!+-]*\})?$/.exec(part);
+        if(!node || plainFlowKeyword.test(node[1]))return false;
+      }
+    }
+  } else if(type==='sequence'){
+    // sequence/{lexer,parser}.ts. Every message introduces its two actors.
+    // No activation signs, lifetimes, configuration or block keywords.
+    if(lines[0]!=='sequenceDiagram')return false;
+    for(let i=1;i<lines.length;i++){
+      const m=/^([A-Za-z]\w*)--?>>([A-Za-z]\w*): *[A-Za-z0-9][\w .,?!+-]*$/.exec(lines[i].trim());
+      if(!m || plainActorKeyword.test(m[1]) || plainActorKeyword.test(m[2]))return false;
+    }
+  } else {
+    // pie/{parser,model}.ts. Literal quoted labels and bounded nonnegative
+    // NUMBER_PIE tokens. Duplicate labels retain their first value in Blood.
+    if(!/^pie(?: showData)?(?: title [A-Za-z0-9][\w .,?!+-]*)?$/.test(lines[0]))return false;
+    for(let i=1;i<lines.length;i++){
+      if(!/^"[A-Za-z0-9][\w .,?!+-]*" *: *(?:0|[1-9]\d{0,12})(?:\.\d{1,8})?$/.test(lines[i].trim()))return false;
+    }
+  }
+  return true;
+}
+
 // Public models carry identity. Capture the actual provider at parse time so
 // replacing a plugin can never reinterpret one of its outstanding models.
 function createRegistry(native, syntax) {
@@ -57,7 +104,8 @@ function createRegistry(native, syntax) {
       return [syntax.normalizeLineBreaks(text)+'\n', syntax.inputOffset(edits,offset)];
     };
   }
-  function prepare(text, {limit=50000, maxEdges=5000, config:extra}, reuse=false) {
+  function prepare(text, options, reuse=false) {
+    const {limit=50000,maxEdges=5000,config:extra}=options;
     if (text.length > limit) throw new SirenError('limit','Diagram source is longer than the limit of '+limit+' characters.');
     const eligible=reuse && !extra && limit===50000 && maxEdges===5000;
     if(eligible){
@@ -70,6 +118,12 @@ function createRegistry(native, syntax) {
     const provider = providers.get(family.type);
     if (!provider) throw new SirenError('unsupported-diagram','Diagram type "'+family.type+'" is not supported yet.',family);
     const config = extra ? {...extra,...pre.config} : pre.config;
+    // Never store a structural check as a full provider validation. A
+    // later parse, custom option or provider must still run its own grammar.
+    if (eligible && builtins.has(provider) && simplePublicSource(family.type,text)
+        && Object.keys(options).every(key=>key==='now')) {
+      return {provider,family,config,text};
+    }
     const keep = provider.keepComments===true;
     let parsed = syntax.encodeEntities(keep ? pre.withComments : pre.text)+'\n';
     if (family.type==='sankey' && builtins.has(provider)) {
