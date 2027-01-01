@@ -102,7 +102,17 @@ priv fn schema_dash(text: str) -> u64 {
     text.len()
 }
 
-priv fn schema_relation(mut g: FlowGraph, subject: str, dash: u64, label: str, er: bool) -> bool {
+priv fn schema_interface(mut g: FlowGraph, label: str, mut counter: u64) -> Option<u64> {
+    let index = g.nodes.len()
+    if index >= 2048 || label.is_empty() { return .None }
+    let id = "interface$counter"
+    counter += 1
+    g.nodes.push(FlowNode { id, shape: "interface", label: label.clone() })
+    flow_include(mut g,index)
+    .Some(index)
+}
+
+priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: u64, label: str, er: bool) -> bool {
     let left = subject[..dash].trim()
     let right = subject[dash+2..].trim()
     let link = FlowLink { label: label.clone(), style: if subject.byte(dash) == '.' { "dotted" } else { "" } }
@@ -138,8 +148,10 @@ priv fn schema_relation(mut g: FlowGraph, subject: str, dash: u64, label: str, e
             right = right[last+1..].trim()
         }
     }
-    let .Some(a) = schema_vertex(mut g,left,er) else { return false }
-    let .Some(b) = schema_vertex(mut g,right,er) else { return false }
+    let start = if link.tail == "circle" { schema_interface(mut g,left,mut counter) } else { schema_vertex(mut g,left,er) }
+    let .Some(a) = start else { return false }
+    let finish = if link.tip == "circle" { schema_interface(mut g,right,mut counter) } else { schema_vertex(mut g,right,er) }
+    let .Some(b) = finish else { return false }
     if g.edges.len() >= 5000 { return false }
     g.edges.push(FlowEdge { a, b, link })
     true
@@ -152,6 +164,7 @@ priv fn schema_render(source: str, er: bool) -> str {
     let header = false
     let note_lines = ""
     let group_id = ""
+    let counter = 0u64
     for row in source.lines() {
         let raw = row.trim()
         if !note_lines.is_empty() {
@@ -221,7 +234,7 @@ priv fn schema_render(source: str, er: bool) -> str {
         let label = if colon == line.len() { "" } else { flow_label(line[colon+1..]) }
         let dash = schema_dash(subject)
         if dash < subject.len() {
-            if !schema_relation(mut g,subject,dash,label,er) { return "" }
+            if !schema_relation(mut g,mut counter,subject,dash,label,er) { return "" }
             continue
         }
         if er && subject.contains(" to ") {

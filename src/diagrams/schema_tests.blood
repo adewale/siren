@@ -59,3 +59,12 @@ test "ER optional key and comment columns never displace names" (seed: u64, mut 
     assert actual.split(">PK, FK</text>").len() == count+1
     assert actual.split("&lt;key ").len() == count+1
 }
+
+test "class lollipops sharing one label remain distinct per relationship" (seed: u64, mut t: std.Tape) {
+    let count = t.pick(8)+1
+    let src = "classDiagram\n"
+    for i in 0..count { src.push("API ()-- Service$i\n") }
+    let actual = render_class(src)
+    assert actual.split("class=\"pele-node pele-interface\"").len() == count+1
+    for i in 0..count { assert actual.contains("data-id=\"interface$i\"") }
+}

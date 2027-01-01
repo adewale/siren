@@ -38,6 +38,10 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
     }
     for node in g.nodes {
         if node.shape == "class" { boxes.push(schema_class_size(node)) }
+        else if node.shape == "interface" {
+            let width = std.f64.max(12.0,measure(node.label,14.0,false))+4.0
+            boxes.push(FlowBox { kind: "interface", width, height: 21.0 })
+        }
         else if node.shape == "entity" {
             let (box,cols) = schema_table(node)
             boxes.push(move box)
@@ -59,7 +63,7 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
     }
     for i in 0..n {
         let rank = g.nodes[i].rank
-        if !h && !er {
+        if !h && !er && boxes[i].kind == "class" {
             let degree = std.num.max(outgoing[i],incoming[i])
             let need = std.f64.min(480.0,degree.to_f64()*14.0+10.0)
             boxes[i].width = std.f64.max(boxes[i].width,need)
@@ -110,6 +114,9 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
         let rank = g.nodes[i].rank
         if count[rank] == 1 && rank+1 < n && count[rank+1] == 1 { centers[i] = offsets[rank] }
     }
+    if !h && g.edges.len()>1 && g.edges.len()*2 == n {
+        if schema_columns(g,boxes,sep,mut centers) is .Some(span) { cross = span }
+    }
     let width = if h { main } else { cross+16.0 }
     let height = if h { cross+16.0 } else { main }
     let body = ""
@@ -133,6 +140,7 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
         boxes[i].y = dy+if h { other } else { mid }
     }
     let layers = SchemaLayers {}
+    let far = width
     let starts = Vec.filled<u64>(n,0)
     let ends = Vec.filled<u64>(n,0)
     for k in 0..g.edges.len() {
@@ -145,13 +153,21 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
         let end = if h { t.x-d*t.width/2.0 } else { t.y-d*t.height/2.0 }
         let u = schema_offset(starts[a],outgoing[a],if h { s.height } else { s.width },er,h) + if h { s.y } else { s.x }
         let v = schema_offset(ends[b],incoming[b],if h { t.height } else { t.width },er,h) + if h { t.y } else { t.x }
+        if !h {
+            if !edge.link.from_text.is_empty() && u <= v {
+                far = std.f64.max(far,u+17.0+measure(edge.link.from_text,13.0,false))
+            }
+            if !edge.link.to_text.is_empty() && (u >= v || outgoing[a]>1) {
+                far = std.f64.max(far,v+17.0+measure(edge.link.to_text,13.0,false))
+            }
+        }
         starts[a] += 1
         ends[b] += 1
         let p = SchemaEnd { horizontal: h, along: start, cross: u, d: -d }
         let q = SchemaEnd { horizontal: h, along: end, cross: v, d }
         let id = if er { "id_entity-${g.nodes[a].id}-${a}_entity-${g.nodes[b].id}-${b}_$k" }
             else { "id_${g.nodes[a].id}_${g.nodes[b].id}_${k+1}" }
-        schema_link(p,q,edge.link,esc(id),er,outgoing[a]>1,incoming[b]>1,gap,mut layers)
+        schema_link(p,q,edge.link,esc(id),er,outgoing[a]>1,incoming[b]>1,gap,gaps[g.nodes[a].rank],mut layers)
         if layers.edges.len()+layers.labels.len()+layers.cards.len() > 4000000 { return .Some("") }
     }
     if !layers.edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
@@ -161,10 +177,46 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
     body.push("<g class=\"pele-nodes\">")
     for i in 0..n {
         let style = styles[i]
+        if boxes[i].kind == "interface" { continue }
         if er { schema_er_svg(g.nodes[i],boxes[i],style,mut body) }
         else { schema_class_svg(g.nodes[i],boxes[i],style,mut body) }
         if body.len() > 8000000 { return .Some("") }
     }
+    for i in 0..n {
+        if boxes[i].kind != "interface" { continue }
+        let box = boxes[i]
+        let node = g.nodes[i]
+        body.push("<g class=\"pele-node pele-interface\" data-id=\"${esc(node.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\"><text class=\"pele-label\" font-size=\"14\" x=\"0\" y=\"4.9\" text-anchor=\"middle\">${esc(node.label)}</text></g>")
+    }
     body.push("</g>")
-    .Some(svg(if er { "er" } else { "class" },width.ceil().to_u64(),height.ceil().to_u64(),body))
+    .Some(svg(if er { "er" } else { "class" },far.ceil().to_u64(),height.ceil().to_u64(),body))
+}
+
+// For independent edges the two boxes and the relationship caption share
+// a column. Respect the tightest clearance imposed by any of these rows.
+priv fn schema_columns(g: FlowGraph, boxes: Vec<FlowBox>, sep: f64, mut centers: Vec<f64>) -> Option<f64> {
+    let seen = Set.new<u64>()
+    for edge in g.edges {
+        if !seen.insert(edge.a) || !seen.insert(edge.b) { return .None }
+    }
+    let prev_a: f64 = 0.0
+    let prev_b: f64 = 0.0
+    let prev_label: f64 = 0.0
+    let pos: f64 = 0.0
+    let span: f64 = 0.0
+    for edge in g.edges {
+        let a = boxes[edge.a].width/2.0
+        let b = boxes[edge.b].width/2.0
+        let label = if edge.link.label.is_empty() { 0.0 } else { 6.0+measure(edge.link.label,14.0,false)/2.0 }
+        let half = std.f64.max(label,std.f64.max(a,b))
+        if pos == 0.0 { pos = half }
+        else { pos += std.f64.max(std.f64.max(a+prev_a,b+prev_b)+sep,label+prev_label+16.0) }
+        centers[edge.a] = pos+8.0
+        centers[edge.b] = pos+8.0
+        span = pos + half
+        prev_a = a
+        prev_b = b
+        prev_label = label
+    }
+    .Some(span)
 }

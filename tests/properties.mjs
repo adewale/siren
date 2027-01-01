@@ -54,3 +54,21 @@ property('small parallel state regions match Pele',fc.constantFrom('LR','RL','TB
   const input = ['stateDiagram-v2','direction '+direction,'state Fork <<fork>>','state Join <<join>>','[*] --> Fork',...branches,'Join --> [*]'].join('\n');
   assert.equal(siren(input),reference(input).svg);
 });
+
+const classRelation = fc.constantFrom('--','-->','..>','<|--','..|>','--*','o--','*--','<--','<|--|>');
+const entityRelation = fc.tuple(
+  fc.constantFrom('||','}o','}|','o|'),
+  fc.constantFrom('--','..'),
+  fc.constantFrom('||','o{','|{','|o')
+).map(parts => parts.join(''));
+for (const kind of ['class','er']) {
+  const relations = fc.array(kind === 'er' ? entityRelation : classRelation, {minLength:1,maxLength:8});
+  property(kind+' markers and cardinalities match Pele across orientations',relations,fc.constantFrom('LR','RL','TB','BT'),fc.boolean(),(edges,direction,cards) => {
+    const marked = kind === 'class' && cards;
+    const chain = edges.map((edge,i) => `S${i} ${marked?'"1" ':''}${edge} ${marked?'"*" ':''}S${i+1} : label${i}`);
+    const input = [kind+'Diagram','direction '+direction,...chain].join('\n');
+    const svg = siren(input);
+    assert.equal(svg,reference(input).svg);
+    checkSvg(svg,kind);
+  });
+}
