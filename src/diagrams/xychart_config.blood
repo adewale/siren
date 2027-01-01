@@ -1,0 +1,119 @@
+namespace siren
+
+priv fn xy_axis_config(mut axis:XyAxis,key:str,on:bool) {
+    match key {
+        "showTitle" => axis.show_title=on
+        "showLabel" => axis.labels=on
+        "showTick" => axis.tick=if on { 4.0 } else { 0.0 }
+        "showAxisLine" => axis.line=on
+        _ => {}
+    }
+}
+
+// Pele src/svg/palette.ts. Commas in RGB functions belong to the color.
+// An invalid color leaves its own slot unchanged, including on repetition.
+priv fn xy_palette(value:str) -> str {
+    let colors=Vec.new<str>()
+    let start=0u64
+    let depth=0u64
+    for i in 0..value.len() {
+        let c=value.byte(i)
+        if c=='(' { depth+=1 }
+        if c==')' && depth>0 { depth-=1 }
+        if c==',' && depth==0 {
+            colors.push(value[start..i].trim())
+            start=i+1
+        }
+    }
+    colors.push(value[start..].trim())
+    let css=""
+    for i in 0..8u64 {
+        let c=colors[i%colors.len()]
+        if !c.starts_with("#") || !chart_hex(c[1..]) {
+            let (paint,ink)=seq_paint(c)
+            if paint.is_empty() { continue }
+        }
+        css.push(";--pele-series-${i+1}:$c")
+    }
+    move css
+}
+
+priv fn xy_option(mut chart:XyChart,scope:str,key:str,val:str) {
+    if scope=="config.themeVariables.xyChart" && key=="plotColorPalette" {
+        chart.palette=xy_palette(val)
+    } else if scope=="config.xyChart.xAxis" { xy_axis_config(mut chart.x,key,val!="false") }
+    else if scope=="config.xyChart.yAxis" { xy_axis_config(mut chart.y,key,val!="false") }
+    else if scope=="config.xyChart" {
+        match key {
+            "width" | "height" => {
+                let n=std.num.parse_f64(val) ?? 0.0
+                if n>0.0 && n.is_finite() {
+                    let d=n.clamp(100.0,4000.0).round()
+                    if key=="width" { chart.width=d } else { chart.height=d }
+                }
+            }
+            "chartOrientation" => chart.horizontal=val=="horizontal"
+            "showDataLabel" => chart.values=val=="true"
+            "showTitle" => chart.show_title=val!="false"
+            "showLegend" => chart.legend=val!="false"
+            "useMaxWidth" => chart.responsive=val!="false"
+            _ => {}
+        }
+    }
+}
+
+priv fn xy_init(mut chart:XyChart,line:str) {
+    if line.len()<6 || !line.starts_with("%%{") || !line.ends_with("}%%") { return }
+    let body=line[3..line.len()-3].trim()
+    let colon=body.find(":") ?? body.len()
+    let key=body[..colon].trim()
+    if colon==body.len() || (key!="init" && key!="initialize") { return }
+    let json=body[colon+1..].clone().replace("'","\"")
+    let config=std.json.decode<std.json.Value>(json) ?? std.json.Value.Null
+    let xy=config.get("xyChart") ?? std.json.Value.Null
+    for name in ["width","height","showTitle","showLegend","showDataLabel","useMaxWidth"] {
+        let value=xy.get(name) ?? std.json.Value.Null
+        if value.is_bool() || value.is_number() { xy_option(mut chart,"config.xyChart",name,"$value") }
+    }
+    let direction=xy.get("chartOrientation") ?? std.json.Value.Null
+    if direction.as_str() is .Some(value) { xy_option(mut chart,"config.xyChart","chartOrientation",value) }
+    for axis in ["xAxis","yAxis"] {
+        let settings=xy.get(axis) ?? std.json.Value.Null
+        for name in ["showTitle","showLabel","showTick","showAxisLine"] {
+            let value=settings.get(name) ?? std.json.Value.Null
+            if value.is_bool() { xy_option(mut chart,"config.xyChart.$axis",name,"$value") }
+        }
+    }
+    let theme=config.get("themeVariables") ?? std.json.Value.Null
+    let palette=theme.get("xyChart") ?? std.json.Value.Null
+    let raw=palette.get("plotColorPalette") ?? std.json.Value.Null
+    if raw.as_str() is .Some(value) { chart.palette=xy_palette(value) }
+}
+
+// Keep option paths distinct. A similarly named key in a description or
+// malformed subtree must not leak into config.xyChart.
+priv fn xy_config(mut chart:XyChart,front:str) {
+    let levels=Vec.new<u64>()
+    let scopes=Vec.new<str>()
+    for line in front.lines() {
+        let item=line.trim()
+        if item.is_empty() || item.starts_with("#") { continue }
+        if item.starts_with("%%{") { xy_init(mut chart,item); continue }
+        let depth=line.find(item) ?? 0
+        while !levels.is_empty() && depth<=levels[levels.len()-1] {
+            let level=levels.pop() ?? 0
+            let name=scopes.pop() ?? ""
+        }
+        let colon=item.find(":") ?? item.len()
+        if colon==item.len() { continue }
+        let key=item[..colon].trim()
+        if key.contains(".") { continue }
+        let value=item[colon+1..].trim()
+        let scope=if scopes.is_empty() { "" } else { scopes[scopes.len()-1].clone() }
+        if value.is_empty() {
+            if levels.len()>=4 { continue }
+            levels.push(depth)
+            scopes.push(if scope.is_empty() { key.clone() } else { "$scope.$key" })
+        } else { xy_option(mut chart,scope,key,unquote(value)) }
+    }
+}

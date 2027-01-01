@@ -7,7 +7,7 @@ test "xychart clips lines and layers lines above grouped bars" {
     assert out.split("<circle").len() == 2
     assert (out.find("pele-bars") ?? 99999) < (out.find("pele-series pele-line") ?? 0)
     assert out.contains("var(--pele-series-2,")
-    assert xy_palette("#abcdef, url(bad)").is_empty()
+    assert !xy_palette("#abcdef, url(bad)").contains("url(")
 }
 
 test "xychart rejects an absent plot and malformed data" {
@@ -41,4 +41,37 @@ test "xychart truncates a bar series to the declared categories" (seed: u64, mut
     let out = render_xychart(preprocess("xychart $direction\nx-axis [$categories]\nbar [$values, 10]"))
     assert out.split("<rect ").len() == n + 1
     assert !out.contains("NaN") && !out.contains("Infinity")
+}
+
+test "xychart distinguishes quoted delimiters from numeric syntax" (seed:u64,mut t:std.Tape) {
+    let marker=["[","]",",","-->","%%",";","\n","地"]
+    let token=marker[t.pick(marker.len())]
+    let value=t.pick(200)
+    let source="xychart\ntitle \"x${token}y\"\nx-axis [D 1,\"D${token}2\"]\nline \"S${token}1\" [0, $value \"a${token}b\"]"
+    let .Some(chart)=xy_parse(preprocess(source)) else { assert false; return }
+    assert chart.title=="x${token}y"
+    assert chart.x.categories[0]=="D1" && chart.x.categories[1]=="D${token}2"
+    assert chart.plots[0].title=="S${token}1" && chart.plots[0].data[1].value==value.to_f64()
+    assert chart.plots[0].data[1].label=="a${token}b"
+    assert render_xychart(preprocess("xychart\nline [0, \"$token\"]")).is_empty()
+}
+
+test "xychart invalid options leave siblings and palette slots intact" (seed:u64,mut t:std.Tape) {
+    let width=200+t.pick(800)
+    let opts="xyChart:\n    width: $width\n    xAxis:\n      showTitle: false"
+    let source="xychart\nbar [1]"
+    let .Some(chart)=xy_parse(preprocess("---\nconfig:\n  $opts\n---\n$source")) else { assert false; return }
+    assert chart.width==width.to_f64() && !chart.x.show_title && chart.y.show_title
+    let .Some(other)=xy_parse(preprocess("---\nconf ig:\n  $opts\n---\n$source")) else { assert false; return }
+    assert other.width==700.0 && other.x.show_title
+    let css=xy_palette("#123,url(bad),rgb(1,2,3)")
+    assert css.contains("--pele-series-1:#123") && css.contains("--pele-series-3:rgb(1,2,3)")
+    assert !css.contains("--pele-series-2:") && !css.contains("url(")
+}
+
+test "xychart empty strings emit no token and whitespace can join list lines" {
+    assert render_xychart(preprocess("xychart\ntitle \"\"\nline [1]")).is_empty()
+    assert render_xychart(preprocess("xychart\nline [1,\n2]")).is_empty()
+    assert !render_xychart(preprocess("xychart\nline [1, \n2]")).is_empty()
+    assert !render_xychart(preprocess("xychart\nx-axis [1,\"\" \"text\"]\nline [1,2]")).is_empty()
 }
