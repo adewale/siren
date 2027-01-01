@@ -73,3 +73,19 @@ export function verifyMatrix(inputs,suites,readRows) {
   assert.deepEqual(new Set(Object.keys(suites)),required);
   return comparisons;
 }
+
+// The upstream parity gate never consumes these fingerprints. This second
+// check pins reviewed layout differences for development between releases.
+export function layoutFingerprint(rows) {
+  const changes=[];
+  for(const {id,sourceHash,expected,actual,differences,invalid,trap} of rows) {
+    assert.ok(!invalid && !trap,id);
+    if (!differences.length) continue;
+    assert.ok(differences.includes('svg') && differences.every(field=>['svg','width','height'].includes(field)),
+      id+' changed outside SVG layout or paint');
+    for(const digest of [sourceHash,expected,actual]) assert.match(digest,/^[0-9a-f]{64}$/,id);
+    assert.notEqual(expected,actual,id);
+    changes.push([id,sourceHash,expected,actual,differences]);
+  }
+  return {total:rows.length,changed:changes.length,...(changes.length && {digest:hash(JSON.stringify(changes))})};
+}

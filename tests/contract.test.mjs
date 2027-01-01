@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {hash,checkRegression,exactDocument,compare,enforce,verifyMatrix} from './contract.mjs';
+import {hash,checkRegression,exactDocument,compare,enforce,verifyMatrix,layoutFingerprint} from './contract.mjs';
 import {checkSvg} from './runner.mjs';
 const head='<svg xmlns="http://www.w3.org/2000/svg" aria-roledescription="state" width="20" height="20">';
 const correct=head+'<text>Still</text></svg>';
@@ -69,4 +69,17 @@ test('a green subset, corrupt row or stale mismatch count cannot certify the mat
   assert.throws(()=>verifyMatrix(inputs,suites,()=>[{...row,differences:['svg']}]),/Stale/);
   delete suites['wasi-mermaid13'];
   assert.throws(()=>verifyMatrix(inputs,suites,read),/incomplete wasi-mermaid13/);
+});
+
+test('layout snapshots detect edits and cannot bless invalid SVGs or parser changes',()=>{
+  const delta={id:'wider',sourceHash:hash('chart'),expected:hash('original'),actual:hash('fixed'),differences:['width','svg']};
+  const base=layoutFingerprint([delta]);
+  assert.equal(base.changed,1);
+  for (const key of ['sourceHash','expected','actual','id']) {
+    assert.notDeepEqual(layoutFingerprint([{...delta,[key]:hash('changed')}]),base);
+  }
+  assert.notDeepEqual(layoutFingerprint([{...delta,differences:[]}]),base);
+  for(const field of ['acceptance','links','errorCode','trap','invalidSVG','type']){
+    assert.throws(()=>layoutFingerprint([{...delta,differences:['svg',field]}]));
+  }
 });

@@ -1,12 +1,12 @@
 # Verification record
 
-The [current comparison](RESULTS.md) covers all 31 suites, the packaged Trident candidate and its limitations. Use `npm run verify` or `npm test` for a fresh comparison with [pinned Pele](../upstream.lock). Both commands run the [same checks](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [historical audit](COMPATIBILITY-AUDIT.md) describes an earlier revision.
+The [open-issue review](UPSTREAM-ISSUES.md) describes the current build. The [earlier comparison](RESULTS.md) covers all 31 suites, the packaged Trident candidate and its limitations. Use `npm run verify` or `npm test` for a fresh comparison with [pinned Pele](../upstream.lock). Both commands run the [same checks](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [historical audit](COMPATIBILITY-AUDIT.md) describes an earlier revision.
 
 ## Stateful behavior
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **34,115 distinct states across 27 models**, summing the separate state counts. All 27 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
+Everystate exhausted **34,511 distinct states across 30 models**, summing the separate state counts. All 30 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -17,11 +17,13 @@ Everystate exhausted **34,115 distinct states across 27 models**, summing the se
 | [Compatibility](../verification/Compatibility.md) | 1,776 | Only a fresh, complete strict run can pass, even if another run overwrites the report. |
 | [CynefinScope](../verification/CynefinScope.md) | 25 | A title or transition closes the preceding list of domain items. |
 | [FlowAttributes](../verification/FlowAttributes.md) | 30 | Quoted separators in a flowchart attribute stay in one field. |
+| [FlowFit](../verification/FlowFit.md) | 63 | Each retry retains a successful drawing with the smallest width seen so far. |
 | [FlowNodes](../verification/FlowNodes.md) | 181 | Updating a node’s label preserves its shape and vice versa. |
 | [FontCache](../verification/FontCache.md) | 9,081 | A font generation or face count change invalidates cached widths. |
 | [FrontMatter](../verification/FrontMatter.md) | 2,264 | Quoted braces and brackets leave the collection stack unchanged. |
 | [GanttRetry](../verification/GanttRetry.md) | 144 | Retrying dependencies refreshes provisional task dates. |
 | [GitLanes](../verification/GitLanes.md) | 160 | Sorting lanes preserves the selected branch and its head. |
+| [LabelStrike](../verification/LabelStrike.md) | 320 | Nested deletions keep their formatting across line breaks and inner closing tags. |
 | [LayerOrientation](../verification/LayerOrientation.md) | 1,114 | Reversing back edges leaves an acyclic graph for ranking. |
 | [OutlineMarker](../verification/OutlineMarker.md) | 81 | Only a marker outside a quoted Kanban label starts metadata. |
 | [Packet](../verification/Packet.md) | 256 | Each bit field begins immediately after its predecessor. |
@@ -37,6 +39,7 @@ Everystate exhausted **34,115 distinct states across 27 models**, summing the se
 | [VennText](../verification/VennText.md) | 104 | Indented text belongs to the current region. A style statement clears the implicit owner. |
 | [WardleyPipeline](../verification/WardleyPipeline.md) | 109 | Repeated child IDs still count toward the dashed pipeline segment. |
 | [XyTokens](../verification/XyTokens.md) | 101 | Closing a category or point list restores the enclosing axis or series mode. |
+| [Zoom](../verification/Zoom.md) | 13 | Focus stays usable and teardown clears stale contacts and viewport listeners. |
 
 ## Reproduce the checks
 
@@ -56,6 +59,7 @@ The strict run uses at least 6,000 generated edits with the fixed seed 424242. I
 | `node tools/models.mjs` | Run only the bounded models and negative controls. |
 | `blood test --engine native --seeds 64` | Repeat native properties with more seeds. |
 | `npm run unit` | Run host and Blood tests, the native build, generated properties and model checks. |
+| `npm run verify:fixes` | Run a fresh regression comparison and require all [reviewed layout fingerprints](../tests/issue-layouts.json) to match. |
 | `npm run regression` | Check native snapshots and produce a diagnostic comparison. This mode can exit successfully with reported differences. |
 | `npm run corpus` | Require exact native output on the documentation corpus after building. |
 

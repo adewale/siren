@@ -1,0 +1,157 @@
+{
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "seed": 424242,
+  "suites": {
+    "documentation": {
+      "total": 522,
+      "changed": 2,
+      "digest": "6d8d1014c5c326e4f0f491b065f84186733eb2363017b4d6cf814251afcdec4c"
+    },
+    "trident": {
+      "total": 1342,
+      "changed": 10,
+      "digest": "0d3ddd54d173d56cd6f693183c970cb80f7195746f8875802600a5008dd8e57f"
+    },
+    "drawing": {
+      "total": 127,
+      "changed": 7,
+      "digest": "efd74f101763dc5b4fc99c6377518d43c3299edfa519cd22f602002b2fe080f2"
+    },
+    "mermaid13": {
+      "total": 3799,
+      "changed": 66,
+      "digest": "9ca29b4e7f33be969bf2bc9060616640b62ef12f414e305bdda256460ee7a1ea"
+    },
+    "options": {
+      "total": 21,
+      "changed": 0
+    },
+    "chromium": {
+      "total": 522,
+      "changed": 0
+    },
+    "chromium-trident": {
+      "total": 1342,
+      "changed": 4,
+      "digest": "b5725954927e4102e95d3058b25af818ed2bfaec1498547b26440ecb87494bb9"
+    },
+    "chromium-drawing": {
+      "total": 127,
+      "changed": 2,
+      "digest": "082557374b59fa7327795ada4564cc42d555ede9e802d8d4425e4a83efadb207"
+    },
+    "chromium-mermaid13": {
+      "total": 3799,
+      "changed": 48,
+      "digest": "c27791341e47debe5a5535cc3e534e51ce9affc8d5c54689a4e19881fd456e28"
+    },
+    "mutations": {
+      "total": 6000,
+      "changed": 53,
+      "digest": "0ce28a51f02a178dad9ddf5b1227d16a85282401fb5489e5614fbab09524088a"
+    },
+    "chromium-mutations": {
+      "total": 6000,
+      "changed": 0
+    },
+    "chromium-options": {
+      "total": 21,
+      "changed": 0
+    },
+    "parsed-documentation": {
+      "total": 522,
+      "changed": 2,
+      "digest": "6d8d1014c5c326e4f0f491b065f84186733eb2363017b4d6cf814251afcdec4c"
+    },
+    "parsed-trident": {
+      "total": 1342,
+      "changed": 10,
+      "digest": "0d3ddd54d173d56cd6f693183c970cb80f7195746f8875802600a5008dd8e57f"
+    },
+    "parsed-drawing": {
+      "total": 127,
+      "changed": 7,
+      "digest": "efd74f101763dc5b4fc99c6377518d43c3299edfa519cd22f602002b2fe080f2"
+    },
+    "parsed-mermaid13": {
+      "total": 3799,
+      "changed": 66,
+      "digest": "9ca29b4e7f33be969bf2bc9060616640b62ef12f414e305bdda256460ee7a1ea"
+    },
+    "native-documentation": {
+      "total": 522,
+      "changed": 2,
+      "digest": "e1d3233db5f9f87589f43b9ab17f9ed41cc78dc8f0ea4de3ff96c4ddb4ea4604"
+    },
+    "factory-documentation": {
+      "total": 522,
+      "changed": 2,
+      "digest": "e1d3233db5f9f87589f43b9ab17f9ed41cc78dc8f0ea4de3ff96c4ddb4ea4604"
+    },
+    "wasi-documentation": {
+      "total": 522,
+      "changed": 2,
+      "digest": "e1d3233db5f9f87589f43b9ab17f9ed41cc78dc8f0ea4de3ff96c4ddb4ea4604"
+    },
+    "native-trident": {
+      "total": 1342,
+      "changed": 10,
+      "digest": "d892cafd610cf89817f03d0ffaad5d55542c1eea1eb32f74e3368a54ce1ec2eb"
+    },
+    "factory-trident": {
+      "total": 1342,
+      "changed": 10,
+      "digest": "d892cafd610cf89817f03d0ffaad5d55542c1eea1eb32f74e3368a54ce1ec2eb"
+    },
+    "wasi-trident": {
+      "total": 1342,
+      "changed": 10,
+      "digest": "d892cafd610cf89817f03d0ffaad5d55542c1eea1eb32f74e3368a54ce1ec2eb"
+    },
+    "native-drawing": {
+      "total": 127,
+      "changed": 7,
+      "digest": "ad9c6a46b6d806fb3dde637fc527fb4ffa3e0d58a692563251e7c17f083172ca"
+    },
+    "factory-drawing": {
+      "total": 127,
+      "changed": 7,
+      "digest": "ad9c6a46b6d806fb3dde637fc527fb4ffa3e0d58a692563251e7c17f083172ca"
+    },
+    "wasi-drawing": {
+      "total": 127,
+      "changed": 7,
+      "digest": "ad9c6a46b6d806fb3dde637fc527fb4ffa3e0d58a692563251e7c17f083172ca"
+    },
+    "native-mermaid13": {
+      "total": 3799,
+      "changed": 66,
+      "digest": "acab35eb2bd515fdb96224c5e2a71243349e18b089bfb2c7fabf95cb350fdb2f"
+    },
+    "factory-mermaid13": {
+      "total": 3799,
+      "changed": 66,
+      "digest": "acab35eb2bd515fdb96224c5e2a71243349e18b089bfb2c7fabf95cb350fdb2f"
+    },
+    "wasi-mermaid13": {
+      "total": 3799,
+      "changed": 66,
+      "digest": "acab35eb2bd515fdb96224c5e2a71243349e18b089bfb2c7fabf95cb350fdb2f"
+    },
+    "native-mutations": {
+      "total": 6000,
+      "changed": 53,
+      "digest": "678ba04372fbdd39c9dd95b87cfd28bb913703bac5383109275d76229cfbdfce"
+    },
+    "factory-mutations": {
+      "total": 6000,
+      "changed": 53,
+      "digest": "678ba04372fbdd39c9dd95b87cfd28bb913703bac5383109275d76229cfbdfce"
+    },
+    "wasi-mutations": {
+      "total": 6000,
+      "changed": 53,
+      "digest": "678ba04372fbdd39c9dd95b87cfd28bb913703bac5383109275d76229cfbdfce"
+    }
+  }
+}
