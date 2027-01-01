@@ -31,14 +31,24 @@ const lazyNative = {
     return engine.render(source,options,edits,repeatable);
   }
 };
-export const {parse,register,registered,render,detectType,supports}=createRegistry(lazyNative,modelSyntax);
+// Keep the optional renderer out of the registry initializer. Bundlers
+// can then discard the embedded module for parser-only consumers.
+const registry=createRegistry(undefined,modelSyntax);
+export const {parse,register,registered,detectType,supports}=registry;
+export function render(source,options=undefined) {
+  return registry.render(source,options,lazyNative);
+}
 `;
 if(!addon)writeFileSync('dist/index.js',binding+syntax+'\n'+await payload(bytes)+registry);
 // Applications serving two assets can compile the WASM stream as it
 // arrives. Keep the same grammar, providers, errors and synchronous draws.
 if(!subset && !addon)writeFileSync('dist/browser.js',binding+syntax+`
 const streamed=await loadSiren(fetch(new URL('./siren-web.wasm',import.meta.url)));
-export const {parse,register,registered,render,detectType,supports}=createRegistry(streamed,modelSyntax);
+const registry=createRegistry(streamed,modelSyntax);
+export const {parse,register,registered,detectType,supports}=registry;
+export function render(source,options=undefined) {
+  return registry.render(source,options);
+}
 `);
 // Node can load the already distributed binary directly, avoiding the
 // base64 string, decompression and an intermediate copy on first render.

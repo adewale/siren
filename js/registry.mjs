@@ -169,7 +169,7 @@ function createRegistry(native, syntax) {
       return record.model;
     });
   }
-  function render(source, options={}) {
+  function render(source, options={}, renderer=native) {
     const record = typeof source==='string' ? checked(()=>prepare(source,options,true)) : records.get(source);
     if (!record) throw new TypeError('render() takes diagram text or a model that parse() returned.');
     const {family, provider, model, config, text} = record;
@@ -188,7 +188,7 @@ function createRegistry(native, syntax) {
         // authored source, never generated option headers or typed fields.
         const drawingOptions={...options,config,responsive,limit:drawing.length,maxEdges:undefined};
         if(record.maxEdges>5000)drawingOptions[expandedEdges]=record.maxEdges;
-        const result=native.render(drawing,drawingOptions,dates??modelEdits(record,syntax),
+        const result=renderer.render(drawing,drawingOptions,dates??modelEdits(record,syntax),
           typeof source==='string' && arguments[1]===undefined && family.type!=='gantt');
         if(record.version!==undefined)publishValidation(record);
         return result;
