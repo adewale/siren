@@ -1,0 +1,18 @@
+namespace siren
+
+test "each file is attached to its nearest less indented parent" (seed: u64, mut t: std.Tape) {
+    let source = "treeView-beta\n"
+    let count = t.pick(30) + 1
+    for i in 0..count {
+        for j in 0..t.pick(8) { source.push(" ") }
+        source.push("file${i}\n")
+    }
+    let rows = tree_parse(preprocess(source))
+    assert rows.len() == count+1
+    for i in 1..rows.len() {
+        let p = rows[i].parent
+        assert p < i && rows[p].children.contains(i)
+        assert p == 0 || rows[p].indent < rows[i].indent
+        for prev in p+1..i { assert rows[prev].indent >= rows[i].indent }
+    }
+}
