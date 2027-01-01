@@ -1,8 +1,8 @@
 # Siren
 
-Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. Pele is used in development for comparison only.
+Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. The DOM and zoom bindings are generated from Pele’s MIT host adapters. The finished module has no package dependency on Pele.
 
-**Development preview.** All 33 families produce SVG on the pinned documentation examples. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, DOM mounting, zoom, plugin registration, custom fonts or arbitrary link schemes. Do not assume drop-in compatibility.
+**Development preview.** All 33 families produce SVG on the pinned documentation examples. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, plugin registration, custom fonts or arbitrary link schemes. Do not assume drop-in compatibility.
 
 [Measured results and visual review](docs/COMPARISON.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
 
@@ -41,7 +41,9 @@ if (supports(source)) {
 }
 ```
 
-`supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, including validated HTTP(S) links in supported diagrams. Use `links: false` and `images: false` to suppress external references. Embedded images can cause requests when a host displays the SVG. `SirenError.code` is `unsupported-diagram`, `syntax` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. The binding also supports `responsive: false`. Hostile input still warrants host-side resource limits and an SVG sanitizer.
+`supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, including validated HTTP(S) links in supported diagrams. Use `links: false` and `images: false` to suppress external references. Embedded images can cause requests when a host displays the SVG. `SirenError.code` is `unsupported-diagram`, `syntax`, `semantic` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. The binding also supports `responsive: false` and a lower `maxEdges` limit on flowcharts. Hostile input still warrants host-side resource limits and an SVG sanitizer.
+
+`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The internal source handle is private. Public parsed models, extension registration and some render options are still missing.
 
 The ES module embeds the import-free WebAssembly binary. A host that loads it separately can use `createSiren(bytes)` from `@adewale/siren/factory` with `dist/siren-web.wasm`. For a stream-oriented WASI preview 1 program, use `npm run wasm` after the native build. The resulting `dist/siren.wasm` reads stdin and writes stdout.
 
@@ -52,7 +54,7 @@ npm ci --ignore-scripts
 npm run verify
 ```
 
-All checks run locally. The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
+All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM` to its executable for browser checks. The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
 
 - `npm test` and `npm run verify` require parity. **Both currently fail.** See the [investigation](docs/ROOT-CAUSE.md) for the cause, the controlled reproduction and the outstanding work.
 - `npm run regression` checks the native snapshots and reports the remaining differences in `dist/compatibility.json`. `npm run unit` runs Blood properties, the negative controls, generated comparisons and the [Everystate models](verification/).

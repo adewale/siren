@@ -13,10 +13,11 @@ printf '%s\n' '{"status":"building"}' > dist/compatibility.json
 PELE=$(node tools/checkout.mjs)
 export PELE
 npm run upstream
-git diff --exit-code -- src/detect.blood src/text/metrics.blood src/version.blood
+git diff --exit-code -- src/detect.blood src/text/metrics.blood src/version.blood js/browser.mjs
 npm run unit
 node tests/corpus.mjs --report
 npm run web
+node tests/dom.mjs
 npm run wasm
 # Compatibility runs fresh after all three targets build. The development
 # command still fails on broken XML, crashes, and native snapshot changes.

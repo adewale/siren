@@ -1,0 +1,64 @@
+// Exercise the public bundle in a real, offline browser. The state trace
+// includes the visible drawing after an edit fails and the next recovery.
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {chromium} from 'playwright-core';
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM??'/usr/bin/chromium'});
+try {
+  const trace=async file=>{
+    const page=await browser.newPage();
+    await page.route('**/*',route=>route.abort());
+    try {
+      return await page.evaluate(async code=>{
+        const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+        const lib=await import(url);
+        URL.revokeObjectURL(url);
+        const div=document.createElement('div');
+        div.style.cssText='width: 480px; font-family: sans-serif';
+        document.body.appendChild(div);
+        const events=[];
+        const options={
+          zoom:{always:true,controls:true,maxScale:2},
+          onRender:result=>events.push(['render',result.type]),
+          onError:e=>events.push(['error',e.code])
+        };
+        let app=lib.mount(div,'info',options);
+        function sample(step) {
+          const svg=div.querySelector('svg');
+          events.push({step,source:app.source,shown:app.result?.type??null,error:app.error?.code??null,
+            content:svg?.textContent??null,role:svg?.getAttribute('aria-roledescription')??null,
+            scale:app.zoom?.scale??null,buttons:div.querySelectorAll('button').length});
+        }
+        sample('create');
+        app.zoom.zoomTo(3);
+        sample('clamp');
+        app.zoom.reset();
+        app.update('unknown',options);
+        sample('invalid');
+        app.update('info\ntitle Back',options);
+        sample('recovered');
+        lib.forgetTextWidths();
+        app.refresh();
+        const first=app;
+        app=lib.mount(div,'info',{zoom:false,onRender:options.onRender});
+        first.update('info\ntitle ignored',options);
+        sample('replace');
+        app.destroy();
+        app.destroy();
+        sample('destroy');
+        const zoom=lib.enableZoom(div,{always:true,maxScale:3});
+        zoom.zoomBy(2);
+        events.push(['zoom',zoom.scale]);
+        zoom.reset();
+        zoom.destroy();
+        events.push(['remainingControls',div.querySelectorAll('button').length]);
+        return events;
+      },readFileSync(file,'utf8'));
+    } finally { await page.close() }
+  };
+  const pele=await trace('node_modules/pele/dist/pele.js');
+  const siren=await trace('dist/index.js');
+  writeFileSync('dist/dom.json',JSON.stringify({pele,siren},null,2)+'\n');
+  assert.deepEqual(siren,pele);
+  console.log('Chromium DOM lifecycle and zoom matched',siren.length,'events');
+} finally { await browser.close() }

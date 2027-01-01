@@ -13,6 +13,7 @@ if [[ $# == 0 ]]; then
   node tools/metrics.mjs "$base"
   node tools/regenerate-version.mjs
   node tools/detect.mjs "$base"
+  node tools/browser-host.mjs
   exit
 fi
 if [[ $1 == latest ]]; then
