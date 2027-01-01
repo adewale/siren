@@ -98,7 +98,7 @@ for project in obsidianmd/pele adewale/siren wevm/ondine crabtalk/bezel; do
   bun commands.ts davebench "${args[@]}" --upstream "$M" --out "$out/time"
 done
 cd "$S"
-node evaluation/trident-ports.mjs "$R/pele" "$R/siren" "$R/ondine" "$R/bezel"
+node evaluation/trident-ports.mjs "$R/pele" "$R/siren" "$R/ondine" "$R/bezel" "$T"
 ```
 
-Inspect `dist/trident-ports.json`. Drawing Correctness checks visible labels and syntax leakage on 127 cases. DaveBench measures three repeats of 1,342 documentation occurrences, including failed calls. Four occurrences were rejected by the reference. Check `failureDifferences` and completion counts before comparing median times. Each report describes its recorded build and host. A fresh run does not update previously published measurements.
+The final argument selects Trident’s own ranking function after a source digest check. Omit it to report raw times without ranks. Inspect `dist/trident-ports.json`. Drawing Correctness checks visible labels and syntax leakage on 127 cases. DaveBench measures three repeats of 1,342 documentation occurrences, including failed calls. Four occurrences were rejected by the reference. Check `failureDifferences` and completion counts before comparing median times. Each report describes its recorded build and host. A fresh run does not update previously published measurements.

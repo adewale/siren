@@ -26,6 +26,10 @@ In a [shared Node process](data/performance/timing.json), medians were 135.61 ms
 * The Linux addon calls a Blood static library through Node-API for headless rendering. It avoids WASM compilation and the JS-to-WASM buffer transfer. It still copies strings, and compiler and allocator differences also affect timings. Custom metrics and inline callbacks use WASM. The [addon checks](../tests/addon.mjs) compare 7,915 results and exercise workers and fallback.
 * The [first browser traversal](data/performance/browser-start.json) is a separate experiment. Each of six fresh pages per engine imports the module and warms up on 30 inputs. The next three passes in source order took 530, 197 and 162 ms in Pele and 729, 179 and 138 ms in Siren. A short warm-up can substantially change the comparison.
 
+## Trident and the other ports
+
+The [four-engine DaveBench run](TRIDENT.md#davebench) uses a separate 1,342-input workload. All engines completed the same 1,306. SVG medians were 424 ms for Ondine, 482 ms for Bezel, 899 ms for Pele and 985 ms for Siren. Trident tied the first two and tied the last two on overlapping ranges. [Drawing Correctness](TRIDENT.md#drawing-correctness) put Siren first with 126 correct results.
+
 ## First result and memory
 
 [Five fresh Node processes per engine](data/performance/memory.json) ran three passes over the same 520 exactly matching inputs. First result includes module import and excludes process startup. Retained values are median increases over the pre-import baseline after two forced collections. Peak RSS includes the whole process. These measures overlap.
@@ -51,4 +55,4 @@ Run `node tests/subset.mjs` to build both family selections and bundle the equiv
 
 The machine-specific addon is local only. Link-time section removal and stripping cut its shared object from 5,255,128 to 4,209,016 bytes. Its wrapper and fallback binary add 375,244 and 2,366,932 bytes on disk. Excluding them would understate deployment size.
 
-[Earlier benchmark reports](https://github.com/adewale/siren/blob/ca8cb60/docs/BENCHMARKS.md) use different revisions and runs. [Trident results](TRIDENT.md) measure a separate 1,342-input workload.
+[Earlier benchmark reports](https://github.com/adewale/siren/blob/ca8cb60/docs/BENCHMARKS.md) use different revisions and runs. [Compare the seven engines visually](PORTS.md#visual-review).

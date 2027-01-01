@@ -2,12 +2,15 @@
 // collected separately and cannot substitute for any of these measurements.
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {hash} from '../tests/contract.mjs';
 import {readFixtures} from '../tests/differential.mjs';
 
-const dirs=process.argv.slice(2);
+const dirs=process.argv.slice(2,6);
+const trident=process.argv[6];
+const timingRuns=[];
 const projects=['obsidianmd/pele','adewale/siren','wevm/ondine','crabtalk/bezel'];
 const formats=['svg','png'];
 assert.equal(dirs.length,projects.length,'Pass Pele, Siren, Ondine and Bezel directories, each containing draw/ and time/');
@@ -104,6 +107,7 @@ for(const [i,dir] of dirs.entries()){
   for(const key of ['method','rankingRule','environment','corpus'])assert.deepEqual(t[key],firstTime[key],key);
   assert.deepEqual(t.plan.lanes,formats.map(format=>({project,version,format})));
   assert.equal(t.runs.length,6);
+  timingRuns.push(...t.runs);
   const excluded=new Set(Object.keys(t.corpus.referenceRejected));
   assert.equal(sources.filter(s=>excluded.has(s.id)).length,excluded.size);
   for(const format of formats){
@@ -155,5 +159,27 @@ const result={projects:report,drawing:firstDraw.plan.inputsSha256,davebench:firs
   drawingProfile:firstDraw.assessmentProfiles.svg,environment,commit,attempted:sources.length,
   referenceAccepted:sources.length-referenceRejected.length,referenceRejected,
   method:firstTime.method,rankingRule:firstTime.rankingRule,failed,failureDifferences};
+// Let Trident itself apply its completion and range-overlap policy.
+// Use the exact model file from the source revision of these campaigns.
+if(trident){
+  const path=join(trident,'unified','davebench-model.ts');
+  const digest=hash(readFileSync(path));
+  assert.equal(digest,'c223f39c287a8631675659f3612c98d0b4d998f88df3ab66e586907daf76f9bb');
+  const {davebenchRankings,davebenchRankingRule}=await import(pathToFileURL(path));
+  assert.deepEqual(davebenchRankingRule,result.rankingRule);
+  const rankings=davebenchRankings(timingRuns,sources.length);
+  assert.deepEqual(rankings.unranked,[]);
+  for(const format of formats){
+    assert.equal(rankings[format].length,projects.length);
+    for(const row of rankings[format]){
+      const recorded=report[row.project][format];
+      assert.equal(recorded.medianMs,row.medianTotalMs);
+      assert.equal(Math.min(...recorded.completedByRun),row.completed);
+      recorded.rank=row.rank;
+      recorded.rangeMs=row.totalMsRange;
+    }
+  }
+  result.rankingModelSha256=digest;
+}
 mkdirSync('dist',{recursive:true});
 writeFileSync('dist/trident-ports.json',JSON.stringify(result,null,2)+'\n');
