@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Siren • Visual comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#202725;font:15px/1.5 system-ui,sans-serif;--line:#d8dad4}main{max-width:1660px;margin:auto;padding:26px clamp(18px,4vw,72px)}header,nav,.caption,.foot,.tools,.stats{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding-bottom:18px}.brand{font-weight:760;display:flex;align-items:center;gap:12px}.mark{width:37px;height:32px}.mono,small,output{font:12px/1.6 ui-monospace,monospace;color:#53605c}h1{font:normal clamp(34px,4vw,60px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:26px 0 16px}button,select{font:inherit;color:inherit;cursor:pointer;background:white;border:1px solid #cfd2cd;border-radius:7px;padding:9px 13px}button:hover,select:hover{border-color:#60726c}button:focus-visible,select:focus-visible{outline:3px solid #498997}button[aria-pressed=true]{background:#233e38;color:white}nav{margin-bottom:18px}.tools{gap:7px}#family{min-width:150px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel{border:1px solid var(--line);border-radius:12px;background:white;overflow:hidden}.caption{padding:14px 20px;border-bottom:1px solid #eceeea}.caption b{display:flex;gap:10px;align-items:center;font-size:17px}.caption b:before{content:'';height:11px;width:11px;border-radius:50%;background:#217666}.panel+ .panel b:before{background:#d65c39}.art{width:100%;height:clamp(300px,49vh,620px);padding:18px;display:grid;place-items:center;cursor:zoom-in;background:white;border:none;border-radius:0}.art img{display:block;max-width:100%;max-height:100%;object-fit:contain;min-width:0;min-height:0}.art:focus-visible{outline-offset:-4px}.foot{padding:12px 5px 18px}.stats{gap:22px}#verdict{font-weight:650;color:#225f51}summary{cursor:pointer;font-weight:620}details{border-top:1px solid var(--line);padding:16px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#344341;font:14px/1.65 ui-monospace,monospace}dialog{max-width:96vw;max-height:95vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:38px}dialog::backdrop{background:#122421b5}dialog button{position:fixed;top:3vh;right:3vw}p{max-width:86ch}#error{color:#914328}#all{font-size:13px}output{padding:0 6px}.note{margin-bottom:22px;color:#56635c}.top{display:flex;gap:24px;align-items:baseline;flex-wrap:wrap}
+@media(max-width:790px){main{padding:16px}.pair{grid-template-columns:1fr}.art{height:320px}.stats{gap:8px}#all{display:none}.caption{padding:11px 14px}.top{gap:0}.note{font-size:14px}h1{margin:20px 0 10px}}
+</style>
+<main>
+<header><div class="brand"><svg class="mark" viewBox="0 0 36 32" fill="none" stroke-linecap="round" stroke-width="3.5"><path stroke="#217666" d="M3 22 Q12 -4 21 9 T33 10"/><path stroke="#d65c39" d="M3 23 Q15 32 23 20 T33 10"/></svg>Siren <span class="mono">/ Rendering study</span></div><div id="all"></div></header>
+<div class="top"><h1>Side by side</h1><div class="note">Same source and scale. Select either drawing for its full size.</div></div>
+<p id="error">Loading the local diagrams…</p>
+<nav><div class="tools"><select id="family" aria-label="Family"></select><select id="example" aria-label="Example"></select><button id="different" aria-pressed="false">Differences only</button></div>
+<div class="tools"><button id="prev" aria-label="Previous example">←</button><output id="count"></output><button id="next" aria-label="Next example">→</button></div></nav>
+<div class="pair">
+<section class="panel"><div class="caption"><b id="a">Pele</b><small id="sa"></small></div><button class="art" aria-label="Open Pele drawing"><img id="ia" alt="Pele render"></button></section>
+<section class="panel"><div class="caption"><b>Siren</b><small id="sb"></small></div><button class="art" aria-label="Open Siren drawing"><img id="ib" alt="Siren render"></button></section></div>
+<div class="foot"><span id="verdict"></span><div class="stats"><small id="pixels"></small><small id="labels"></small></div></div>
+<details><summary>Mermaid source</summary><pre id="source"></pre></details>
+<details><summary>How to read the comparison</summary><p>The gallery uses locally embedded SVGs. Both panes use the same scale, fitted to the larger drawing. Full size shows the original dimensions. The saved pixel counts come from Chromium on white at 960 × 640 without upscaling. A pixel changes if a color channel differs by more than 16. The denominator includes pixels with a channel below 247 in either drawing. Position shifts alone can change this fraction.</p><p>Label counts compare case-folded words and numbers in SVG text, preserving duplicates. They cannot verify layout, relationships or reading order. Use the arrow keys to step through the selection.</p><small id="revision"></small></details>
+</main>
+<dialog id="zoom"><button id="close">Close</button><img id="large" alt="Full size diagram"></dialog>
+<script>
+const $=id=>document.getElementById(id);
+async function setup(){
+ const blob=new Blob([Uint8Array.from(atob('__ARCHIVE__'),c=>c.charCodeAt(0))]);
+ const {pairs,version,sha,stats}=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ $('error').hidden=true;
+ $('a').textContent='Pele '+version;
+ $('revision').textContent='Siren '+sha;
+ $('all').textContent=stats.count+' examples   ·   '+stats.exact+' exact SVGs   ·   '+stats.rasterExact+' identical rasters';
+ let selected=pairs,active=pairs.find(r=>r.id===location.hash.slice(1))||pairs.find(r=>r.type==='sequence'),changed=false;
+ const image=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ const name=r=>r.type+'  /  '+String(r.index+1).padStart(2,'0');
+ function scale(){
+   const host=$('ia').parentElement;
+   const ratio=Math.min((host.clientWidth-36)/Math.max(active.pele[0],active.siren[0]),(host.clientHeight-36)/Math.max(active.pele[1],active.siren[1]),1.6);
+   for(const [node,[w,h]] of [[$('ia'),active.pele],[$('ib'),active.siren]]){
+     node.style.width=w*ratio+'px';node.style.height=h*ratio+'px';
+   }
+ }
+ function draw(){
+   if(!selected.includes(active))active=selected[0];
+   const r=active;
+   $('family').value=r.type;
+   $('example').replaceChildren(...selected.filter(p=>p.type===r.type).map(p=>new Option('Example '+(p.index+1),p.id)));
+   $('example').value=r.id;
+   $('ia').src=image(r.original);$('ib').src=image(r.port||r.original);
+   $('ia').alt='Pele '+name(r);$('ib').alt='Siren '+name(r);
+   $('sa').textContent=r.pele.join(' × ')+' px';$('sb').textContent=r.siren.join(' × ')+' px';
+   $('source').textContent=r.source;
+   $('count').textContent=(selected.indexOf(r)+1)+' of '+selected.length;
+   $('verdict').textContent=r.exact?'Identical SVG':r.different?'Different rendering':'Same pixels, different markup';
+   $('labels').textContent=r.retained+' of '+r.referenceTokens+' reference tokens retained';
+   $('pixels').textContent=r.ink?(r.changed*100/r.ink).toFixed(1)+'% changed ink pixels':'No foreground';
+   scale();location.replace('#'+r.id);
+ }
+ function filter(){
+   selected=changed?pairs.filter(r=>!r.exact):pairs;
+   $('family').replaceChildren(...[...new Set(selected.map(p=>p.type))].map(t=>new Option(t,t)));
+   $('different').setAttribute('aria-pressed',String(changed));
+   if(!selected.includes(active))active=selected.find(p=>p.type===active.type)||selected[0];
+   draw();
+ }
+ function move(n){active=selected[(selected.indexOf(active)+n+selected.length)%selected.length];draw()}
+ $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+ $('different').onclick=()=>{changed=!changed;filter()};
+ $('family').onchange=e=>{active=selected.find(p=>p.type===e.target.value);draw()};
+ $('example').onchange=e=>{active=selected.find(p=>p.id===e.target.value);draw()};
+ for(const id of ['ia','ib'])$(id).parentElement.onclick=()=>{$('large').src=$(id).src;$('zoom').showModal()};
+ $('close').onclick=()=>$('zoom').close();
+ window.addEventListener('resize',scale);
+ document.addEventListener('keydown',e=>{if(e.target.tagName!=='SELECT'&&!$('zoom').open){if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}});
+ filter();
+}
+setup().catch(e=>$('error').textContent='Open this file in a current browser. '+e.message);
+</script></html>

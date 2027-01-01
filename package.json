@@ -6,7 +6,8 @@
     "@xmldom/xmldom": "0.9.12",
     "everystate": "0.4.14",
     "fast-check": "5.0.1",
-    "pele": "1.13.0"
+    "pele": "1.13.0",
+    "playwright-core": "1.65.1"
   },
   "scripts": {
     "build": "blood build siren.main -o siren",
@@ -17,7 +18,10 @@
     "web": "mkdir -p dist && blood build siren --target wasm32-unknown-unknown --emit cdylib -o dist/siren-web.wasm && node tools/embed.mjs && node tests/web.mjs",
     "examples": "node tests/examples.mjs",
     "verify": "bash tools/check.sh",
-    "trident": "bash tools/trident.sh"
+    "trident": "bash tools/trident.sh",
+    "plan": "node tools/plan.mjs",
+    "bench": "TZ=UTC node evaluation/bench.mjs",
+    "visual": "TZ=UTC node evaluation/visual.mjs && TZ=UTC node evaluation/gallery.mjs"
   },
   "version": "0.1.0-dev.0",
   "exports": {

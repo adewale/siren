@@ -13,8 +13,9 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | WP-G | CORE,PBT | active | Improve class and ER readability and fidelity, then exercise generated relationships. | - |
 | WP-H | CORE,PBT | active | Improve hierarchy layout, especially mindmaps and Kanban, and test structural invariants. | - |
 | WP-B | CORE,PBT | active | Improve block placement, shapes, and routing with generated layouts. | - |
-| MEASURE | ABI,PBT | active | Implement reproducible paired timing, size and visual comparison tools. | - |
-| VERIFY | WP-G,WP-H,WP-B,AUDIT,SYNC,MEASURE | pending | Check the integrated port, protect exact cases and validate the public clone and packaged API. | - |
+| MEASURE | ABI,PBT | done | Implement reproducible paired timing, size and visual comparison tools. | evaluation/visual.mjs |
+| WP-C | MEASURE | active | Recover C4 group metadata and reduce crowding in nested deployments identified by the visual review. | - |
+| VERIFY | WP-G,WP-H,WP-B,WP-C,AUDIT,SYNC,MEASURE | pending | Check the integrated port, protect exact cases and validate the public clone and packaged API. | - |
 | TRIDENT | VERIFY | pending | Compare the full external documentation corpus and run the opt-in candidate in Chromium. | - |
 | REPORT | MEASURE,TRIDENT | pending | Publish comparison data, a visual review, known differences and a release recommendation. | - |
 
