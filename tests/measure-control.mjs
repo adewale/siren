@@ -28,7 +28,12 @@ export async function checkAdvances(directory) {
     const edits=group==='mutations'||group==='extension';
     const inputs=group==='documentation'?docs:edits?trace(group).map(row=>replayEdit(docs,row)):readFixtures(group);
     const browser=trace(group==='documentation'?'chromium':'chromium-'+group);
-    if(edits)assert.ok(browser.every(r=>!r.differences.length),group+' changed on Canvas');
+    // Every changed Canvas ribbon has already passed verifyBands on the
+    // actual browser SVG. A new row or changed outcome still fails the pin.
+    if(edits)for(const row of browser.filter(r=>r.differences.length)){
+      assert.equal(row.type,'sankey',group+'/'+row.id);
+      assert.deepEqual(row.differences,['svg'],row.id);
+    }
     const hosts=['','native-','wasi-','factory-'];
     if(group!=='mutations')hosts.push('parsed-');
     for(const prefix of hosts){

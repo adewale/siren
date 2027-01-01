@@ -8,6 +8,7 @@ import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';
 import {outcomes,compare,hash,enforce} from './contract.mjs';
 import {checkSvg} from './runner.mjs';
+import {verifyBands} from './bands.mjs';
 
 export function readFixtures(name) {
   const pin=JSON.parse(readFileSync('tests/corpora/lock.json'))[name];
@@ -51,6 +52,7 @@ export function probe({id,source,options={},parsed=false}) {
     exact:a.svg!==undefined && a.svg===b.svg,differences};
   if(trap){ row.trap=trap; differences.push("trap") }
   if(b.svg!==undefined){
+    if(a.svg!==b.svg && b.type==='sankey')verifyBands(b.svg);
     try { checkSvg(b.svg,b.type) }
     catch(e) { row.invalid=e.message.slice(0,250); differences.push("invalidSVG") }
   }

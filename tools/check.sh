@@ -15,6 +15,10 @@ export PELE
 npm run upstream
 node tests/upstream.mjs
 git diff --exit-code -- src/detect.blood src/text/metrics.blood src/version.blood js/browser.mjs
+blood lint >dist/blood-lint.log 2>&1 || { cat dist/blood-lint.log >&2; exit 1; }
+if grep -E 'warning lint|error lint' dist/blood-lint.log >&2; then
+  exit 1
+fi
 npm run unit
 node tests/corpus.mjs --report
 npm run web

@@ -7,6 +7,7 @@ import {chromium} from 'playwright-core';
 import {outcomes,compare,hash} from './contract.mjs';
 import {record} from './differential.mjs';
 import {checkSvg} from './runner.mjs';
+import {verifyBands} from './bands.mjs';
 
 async function load(context,name) {
   const page=await context.newPage();
@@ -55,6 +56,7 @@ function diagnostic({id,source,options={}},reference,candidate) {
     differences.push('trap');
   }
   if(b.svg!==undefined) {
+    if(a.svg!==b.svg && b.type==='sankey')verifyBands(b.svg);
     try { checkSvg(b.svg,b.type) }
     catch(e) { row.invalid=e.message.slice(0,250); differences.push('invalidSVG') }
   }
