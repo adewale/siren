@@ -77,13 +77,14 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
         for k in 0..e.route.len()/3 { e.route[3*k]+=d.ox; e.route[3*k+1]+=d.oy }
     }
     let layers=schema_paths(g,d)
-    if !layers.casings.is_empty() {
-        body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">${layers.casings}</g>")
-    }
-    if !layers.edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
-    if !titles.is_empty() { body.push("<g class=\"pele-cluster-titles\">$titles</g>") }
-    if !layers.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(d.small)}\">${layers.labels}</g>") }
-    if !layers.cards.is_empty() { body.push("<g class=\"pele-cardinalities\" font-size=\"${num(d.tiny)}\" fill=\"var(--_m)\">${layers.cards}</g>") }
+    // Paths and captions are complete. Allow room for the node shells as well.
+    let payload=layers.casings.len()+layers.edges.len()+titles.len()+layers.labels.len()+layers.cards.len()
+    std.text.reserve(mut body,payload+(g.nodes.len()-d.groups)*448+256)
+    svg_layer(mut body,"casings"," fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"",layers.casings)
+    svg_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",layers.edges)
+    svg_layer(mut body,"cluster-titles","",titles)
+    if !layers.labels.is_empty() { svg_layer(mut body,"edge-labels"," font-size=\"${num(d.small)}\"",layers.labels) }
+    if !layers.cards.is_empty() { svg_layer(mut body,"cardinalities"," font-size=\"${num(d.tiny)}\" fill=\"var(--_m)\"",layers.cards) }
     body.push("<g class=\"pele-nodes\">")
     for i in d.groups..g.nodes.len() {
         let node=g.nodes[i]; let box=d.boxes[i]
@@ -99,7 +100,7 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
         let full=std.f64.max(w,(title.width+2.0*g.pad).ceil())
         let shift=title.h+12.0
         let header=flow_label_svg(title,full/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
-        body="$header<g transform=\"translate(${num((full-w)/2.0)},${num(shift)})\">$body</g>"
+        body=svg_titled_body(header,(full-w)/2.0,shift,body)
         w=full
         h+=shift
     }

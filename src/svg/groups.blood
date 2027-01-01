@@ -1,0 +1,49 @@
+namespace siren
+
+priv fn svg_layer(mut out:str,kind:str,attrs:str,content:str,keep_empty:bool=false) {
+    if !keep_empty && content.is_empty() { return }
+    out.push("<g class=\"pele-"); out.push(kind); out.push("\"")
+    out.push(attrs); out.push(">")
+    out.push(content)
+    out.push("</g>")
+}
+
+// Classes are computed by the caller. The raw node identifier must be escaped.
+priv fn svg_positioned_group(mut out:str,classes:str,id:str,x:f64,y:f64) {
+    out.push("<g class=\"pele-"); out.push(classes)
+    out.push("\" data-id=\""); svg_escape(mut out,id)
+    svg_point(mut out,"\" transform=\"translate(",x,y)
+    out.push(")\">")
+}
+
+// Preserve the title's centering and shift as a parent translation.
+priv fn svg_titled_body(header:str,dx:f64,dy:f64,content:str) -> str {
+    let out=std.text.with_capacity(header.len()+content.len()+80)
+    out.push(header)
+    svg_point(mut out,"<g transform=\"translate(",dx,dy)
+    out.push(")\">"); out.push(content); out.push("</g>")
+    move out
+}
+
+test "shared SVG layers preserve empty groups on request and ordered spans" (seed:u64,mut t:std.Tape) {
+    let text=["","⚓","&amp;","<rect/>"][t.pick(4)]
+    let keep=t.pick(2)==1
+    let out="before"
+    svg_layer(mut out,"notes"," fill=\"red\"",text,keep)
+    if keep || !text.is_empty() { assert out=="before<g class=\"pele-notes\" fill=\"red\">$text</g>" }
+    else { assert out=="before" }
+}
+
+test "positioned SVG nodes and title translations preserve arbitrary coordinates" (seed:u64,mut t:std.Tape) {
+    let x=t.pick(2000).to_f64()-112.125
+    let y=t.pick(1200).to_f64()/20.0
+    let id=["","台","<tag>","<&\"","a & b"][t.pick(5)]
+    let out="prefix"
+    svg_positioned_group(mut out,"node pele-state",id,x,y)
+    let px=num(x)
+    let py=num(y)
+    let safe=esc(id)
+    assert out=="prefix<g class=\"pele-node pele-state\" data-id=\"$safe\" transform=\"translate($px,$py)\">"
+    let titled=svg_titled_body("<text>title</text>",x,y,"<rect/>")
+    assert titled=="<text>title</text><g transform=\"translate($px,$py)\"><rect/></g>"
+}

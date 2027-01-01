@@ -223,14 +223,6 @@ priv fn seq_draw_frame(d: SeqDiagram,f: SeqFrame,bottom: f64,mut page: SeqPage,m
     page.frames.push("</g>")
 }
 
-priv fn seq_layer(mut out: str,kind: str,attrs: str,content: str) {
-    if content.is_empty() { return }
-    out.push("<g class=\"pele-"); out.push(kind); out.push("\"")
-    out.push(attrs); out.push(">")
-    out.push(content)
-    out.push("</g>")
-}
-
 // Closure order is opposite to SVG paint order for nested spans.
 priv fn seq_reverse_layer(mut out:str,opening:str,items:Vec<str>) {
     if items.is_empty() { return }
@@ -387,17 +379,17 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool) -> str {
     std.text.reserve(mut body,hint+512)
     body.push("<g transform=\"translate(${num(d.pad-page.l)},${num(d.pad+th)})\">")
     body.push(card_text(title,cx,title.h/2.0-th," class=\"pele-title\" font-weight=\"var(--_tw)\""))
-    seq_layer(mut body,"boxes"," font-size=\"${num(d.small)}\"",page.boxes)
+    svg_layer(mut body,"boxes"," font-size=\"${num(d.small)}\"",page.boxes)
     seq_reverse_layer(mut body,"<g class=\"pele-rects\" fill=\"var(--_a)\">",page.rects)
-    seq_layer(mut body,"lifelines"," fill=\"none\" stroke=\"var(--_b)\"",page.lines)
+    svg_layer(mut body,"lifelines"," fill=\"none\" stroke=\"var(--_b)\"",page.lines)
     seq_reverse_layer(mut body,"<g class=\"pele-activations\" fill=\"var(--_s)\" stroke=\"var(--_b)\">",page.activations)
-    seq_layer(mut body,"frames"," font-size=\"${num(d.small)}\" stroke=\"var(--_b)\"",page.frames)
-    seq_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",page.edges)
-    seq_layer(mut body,"destroys"," fill=\"none\" stroke=\"var(--_l)\" stroke-width=\"1.5\" stroke-linecap=\"round\"",page.crosses)
+    svg_layer(mut body,"frames"," font-size=\"${num(d.small)}\" stroke=\"var(--_b)\"",page.frames)
+    svg_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",page.edges)
+    svg_layer(mut body,"destroys"," fill=\"none\" stroke=\"var(--_l)\" stroke-width=\"1.5\" stroke-linecap=\"round\"",page.crosses)
     let font=if d.message_style==4 { " font-family=\"var(--_fm)\"" } else { "" }
-    seq_layer(mut body,"edge-labels"," font-size=\"${num(d.small)}\"$font",page.labels)
-    seq_layer(mut body,"notes"," font-size=\"${num(d.small)}\" fill=\"var(--_a)\" stroke=\"var(--_b)\"",page.notes)
-    seq_layer(mut body,"nodes","",page.heads)
+    svg_layer(mut body,"edge-labels"," font-size=\"${num(d.small)}\"$font",page.labels)
+    svg_layer(mut body,"notes"," font-size=\"${num(d.small)}\" fill=\"var(--_a)\" stroke=\"var(--_b)\"",page.notes)
+    svg_layer(mut body,"nodes","",page.heads)
     body.push("</g>")
     svg_sized("sequence",(page.r-page.l+2.0*d.pad).ceil().to_u64(),(bottom+th+2.0*d.pad).ceil().to_u64(),body,d.size)
 }

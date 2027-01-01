@@ -105,7 +105,7 @@ priv fn schema_er_svg(n:FlowNode,box:FlowBox,style:SchemaStyle,table:SchemaTable
     let paint="${style.ink}${style.text}"
     let muted=if style.ink.is_empty() {" fill=\"var(--_m)\"${style.text}"} else {paint.clone()}
     let mid=if table.rows.is_empty() {0.0} else {top+table.head/2.0}
-    out.push("<g class=\"pele-node pele-entity${style.classes}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    svg_positioned_group(mut out,"node pele-entity${style.classes}",n.id,box.x,box.y)
     out.push("<rect $shape fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>")
     let cells=""
     if !table.rows.is_empty() {
@@ -136,8 +136,8 @@ priv fn schema_er_svg(n:FlowNode,box:FlowBox,style:SchemaStyle,table:SchemaTable
     }
     let (begin,end)=note_link(style.classes,n.label)
     out.push(begin)
-    out.push(flow_label_svg(table.title,0.0,mid," class=\"pele-label\"$paint"))
+    flow_append_label(mut out,table.title,0.0,mid," class=\"pele-label\"$paint")
     out.push(end)
-    if !table.rows.is_empty() { out.push("<g class=\"pele-er-attributes\" font-size=\"${num(table.size)}\">$cells</g>") }
+    if !table.rows.is_empty() { svg_layer(mut out,"er-attributes"," font-size=\"${num(table.size)}\"",cells,true) }
     out.push("</g>")
 }

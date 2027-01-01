@@ -107,7 +107,10 @@ priv fn schema_members(rows: Vec<str>, kind: str, x: f64, top: f64, style: Schem
     for row in rows {
         let (text,mark) = schema_member_display(row)
         let paint: view str = if mark.is_empty() { style.text } else { "" }
-        out.push("<text class=\"pele-member pele-$kind$mark\"$paint x=\"${num(x)}\" y=\"${num(baseline)}\">${esc(text)}</text>")
+        out.push("<text class=\"pele-member pele-")
+        out.push(kind); out.push(mark); out.push("\""); out.push(paint)
+        flow_text_pos(mut out,x,baseline)
+        out.push(">"); svg_escape(mut out,text); out.push("</text>")
         baseline += line
     }
 }
@@ -123,11 +126,20 @@ priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out:
     let first = top + name_h + if n.annotation.is_empty() { 16.0 } else { 16.0+tiny_h }
     let second = first + schema_section(n.fields.len(),member)
     let rule = if style.stroke.is_empty() { "" } else { " style=\"stroke:${style.stroke}\"" }
-    out.push("<g class=\"pele-node pele-class${style.classes}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    svg_positioned_group(mut out,"node pele-class${style.classes}",n.id,box.x,box.y)
     out.push(style.anchor)
-    if !style.tooltip.is_empty() { out.push("<title>${style.tooltip}</title>") }
-    out.push("<rect x=\"${num(-x)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>")
-    if box.height > first-top+0.1 { out.push("<path class=\"pele-divider\" d=\"M${num(-x)},${num(first)}H${num(x)}M${num(-x)},${num(second)}H${num(x)}\" fill=\"none\" stroke=\"var(--_b)\"$rule/>") }
+    if !style.tooltip.is_empty() { out.push("<title>"); out.push(style.tooltip); out.push("</title>") }
+    svg_rect_start(mut out,-x,top,box.width,box.height)
+    out.push(" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)")
+    out.push(style.shape); out.push("\"/>")
+    if box.height > first-top+0.1 {
+        svg_point(mut out,"<path class=\"pele-divider\" d=\"M",-x,first)
+        out.push("H"); svg_num(mut out,x)
+        svg_point(mut out,"M",-x,second)
+        out.push("H"); svg_num(mut out,x)
+        out.push("\" fill=\"none\" stroke=\"var(--_b)\"")
+        out.push(rule); out.push("/>")
+    }
     if !n.annotation.is_empty() {
         let paint = if style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
         out.push("<text class=\"pele-annotation\" x=\"0\" y=\"${num(top+8.0+tiny_h/2.0+tiny*0.35)}\" text-anchor=\"middle\" font-size=\"${num(tiny)}\"$paint>${esc(n.annotation)}</text>")
@@ -162,10 +174,10 @@ priv fn schema_note_svg(n: FlowNode, box: FlowBox,small:f64,mut out: str) {
     let h = num(box.height/2.0)
     let fold = num(box.width/2.0-8.0)
     let turn = num(8.0-box.height/2.0)
-    out.push("<g class=\"pele-node pele-note\" data-id=\"${esc(n.annotation)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    svg_positioned_group(mut out,"node pele-note",n.annotation,box.x,box.y)
     out.push("<path d=\"M$left,-${h}H${fold}L$w,${turn}V${h}H${left}Z\" fill=\"var(--_a)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
     out.push("<path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
     let label=schema_label(n.label,small,260.0,0,true)
-    out.push(flow_label_svg(label,0.0,0.0," class=\"pele-label\" font-size=\"${num(small)}\""))
+    flow_append_label(mut out,label,0.0,0.0," class=\"pele-label\" font-size=\"${num(small)}\"")
     out.push("</g>")
 }
