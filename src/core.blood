@@ -24,6 +24,9 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
     if text.len() > 150000 || (text.len()>50000 && utf16_len(text) > 50000) { fail .Limit }
     let source = preprocess(text)
     if !source.valid { fail .Invalid }
+    source.font_size=size
+    source.padding=padding
+    source.max_width=max_width
     let detected = detect_clean(source.text)
     let kind = detected.kind
     let access = GraphAccess {}

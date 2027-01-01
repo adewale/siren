@@ -39,7 +39,7 @@ priv fn info_options(source:Source, size:f64, pad:f64) -> str {
         height+=line+8.0
     }
     body.push("<text class=\"pele-version\" fill=\"var(--_m)\" x=\"${x}\" y=\"${num(y)}\" text-anchor=\"middle\">${version}</text>")
-    svg("info",w,height.ceil().to_u64(),body).replace(";font:16px sans-serif;",";font:${num(size)}px sans-serif;")
+    svg_sized("info",w,height.ceil().to_u64(),body,size)
 }
 
 test "info title and version share the configured line box" (seed:u64, mut t:std.Tape) {

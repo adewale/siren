@@ -5,6 +5,11 @@ pub struct Source {
     front: str
     title: str
     valid: bool=true
+    // Supplied by the host after preprocessing. Diagram text cannot
+    // overwrite the caller's typography or viewport.
+    font_size:f64=16.0
+    padding:f64=8.0
+    max_width:f64=0.0
 }
 
 pub fn utf16_len(text: str) -> u64 {
