@@ -1,5 +1,70 @@
 # Siren
 
-A native Blood port of [Pele](https://pele.run) for rendering Mermaid diagrams to SVG. Work in progress. The reference is pinned in [upstream.lock](upstream.lock).
+Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. Pele is used in development for comparison only.
 
-Ported code and text metrics are covered by the [Pele MIT notice](LICENSE.pele).
+**Development preview.** All 33 families produce SVG on the pinned documentation examples. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, DOM mounting, zoom, plugin registration, custom fonts, links or image loading. Do not assume drop-in compatibility.
+
+## Render a diagram
+
+Use Blood 0.0.29 with Clang and LLD (including `wasm-ld`), Git and Node 24. The [workflow](.github/workflows/verify.yml) includes the Linux x86-64 compiler download and checksum. Generated files are checked in, so the native executable can be built with the Blood toolchain alone.
+
+```sh
+blood build siren.main -o siren
+printf 'flowchart LR\n A[Source] --> B[SVG]\n' | ./siren > diagram.svg
+printf 'graph LR\n A --> B\n' | ./siren --detect
+```
+
+The CLI reads one UTF-8 diagram on stdin. A failed render exits nonzero and emits diagnostics on stderr. Detection prints the family and Mermaid type separated by a tab. In Blood, `siren.render(text)` returns SVG or fails with `RenderError`. Use `siren.detect(text)` for the two type names.
+
+## Browser and Node
+
+From a checkout, install the locked test dependencies and build the self-contained ES module.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm run web
+npm pack --ignore-scripts
+```
+
+Install the resulting local tarball in a consumer with `npm install /path/to/adewale-siren-0.1.0-dev.0.tgz`. This package is private and unpublished. Alternatively, import `./dist/index.js` directly.
+
+```js
+import { render, detectType, supports } from '@adewale/siren'
+
+const source = 'pie\n"Read": 3\n"Write": 1'
+if (supports(source)) {
+  const { svg, width, height } = render(source, { responsive: false })
+  console.log(detectType(source), width, height, svg)
+}
+```
+
+`supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, with an empty links array. `SirenError.code` is `unsupported-diagram`, `syntax` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. Other Pele options have no effect. Hostile input still warrants host-side resource limits and an SVG sanitizer.
+
+The ES module embeds the import-free WebAssembly binary. A host that loads it separately can use `createSiren(bytes)` from `@adewale/siren/factory` with `dist/siren-web.wasm`. For a stream-oriented WASI preview 1 program, use `npm run wasm` after the native build. The resulting `dist/siren.wasm` reads stdin and writes stdout.
+
+## Verify
+
+```sh
+npm ci --ignore-scripts
+bash tools/check.sh
+```
+
+The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
+
+- `npm test` runs native Blood tests, generated differential tests with fast-check and the [Everystate models](verification/). Each deliberately broken model must produce a counterexample.
+- `blood test --engine native --seeds 64` runs the seeded properties with a larger sample. Run the plain test suite too, since this flag skips unseeded cases.
+- `npm run corpus` checks each example against [the recorded baseline](tests/coverage.json). `STRICT=1 npm run corpus` requires byte equality for every SVG and currently fails. Details are written to `dist/corpus.json`.
+- `MUTATIONS=6000 SEED=424242 node tests/mutations.mjs` mutates real examples and tests recovery after failed renders. The fast-check failure log includes the seed and shrunk example.
+- `npm run examples -- examples.json` compares the built module with Pele on a JSON array of `{id, source}` objects. It checks acceptance and diagram type, reports exact equality separately and writes `dist/examples.json`.
+
+## Track Pele
+
+1. Start with a green verification run. For a trial comparison, run `npm run upstream -- 1.12.0` or substitute a newer stable release number. This builds the candidate in a separate checkout and compares the union of the two documentation corpora. The workflow also checks for a new npm release weekly.
+2. Review `dist/upstream.diff`, `dist/impact.json` and `dist/candidate.json`. They list changed files, likely Blood modules to inspect and per-example output hashes. The impact map is a starting point. Review shared code, changed tests and new syntax manually.
+3. To adopt a release, update the tag and commit in `upstream.lock` and use `npm install --save-dev --save-exact --ignore-scripts pele@VERSION`. Regenerate with `npm run upstream`. Port behavior changes in small commits with properties and minimized regressions.
+4. Rebuild, compare the old and new reports and investigate losses. After review, run `RECORD=1 npm run corpus` and `node tools/report.mjs`. Inspect the baseline diff, commit it alongside the pin and rerun `bash tools/check.sh`. A candidate comparison cannot replace the pinned baseline.
+
+For changes to stateful code, follow [the independent audit procedure](AGENTS.md). The bounded models cover specific transitions and invariants. They cannot prove that all possible inputs are handled correctly.
+
+Ported code, diagram styling and text metrics retain the [Pele license and notices](LICENSE.pele).
