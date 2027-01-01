@@ -27,6 +27,8 @@ test "branch columns survive variable width and heavy tree glyphs" (seed:u64,mut
     assert rows.len()==5 && rows[3].parent==2 && rows[4].parent==1
     assert rows[3].name=="a # b"
     source.front="treeView:\n  paddingY: $width"
+    assert render_treeview(source).contains("height=\"128\"")
+    source.front="config:\n  treeView:\n    paddingY: $width"
     assert render_treeview(source).contains("height=\"${112+8*width}\"")
 }
 
