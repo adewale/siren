@@ -24,8 +24,8 @@ priv fn seq_extend(mut page: SeqPage, mut stack: Vec<SeqFrame>, l: f64, r: f64, 
 priv fn seq_figure(kind: str) -> bool {
     kind == "actor" || kind == "control" || kind == "entity" || kind == "boundary" || kind == "database"
 }
-priv fn seq_badge_width(e: SeqEvent) -> f64 {
-    if e.number.is_empty() { 0.0 } else { std.f64.max(16.0,measure(e.number,12.0,false)+8.0) }
+priv fn seq_badge_width(e: SeqEvent,tiny:f64) -> f64 {
+    if e.number.is_empty() { 0.0 } else { std.f64.max(16.0,measure(e.number,tiny,false)+8.0) }
 }
 
 // Pele validates the most recent declaration of each kind but draws
@@ -89,13 +89,13 @@ priv fn seq_lifetimes(mut d: SeqDiagram) -> bool {
     true
 }
 
-priv fn seq_layout(mut d: SeqDiagram, mut page: SeqPage) {
+priv fn seq_layout(mut d: SeqDiagram, mut page: SeqPage) -> Vec<f64> {
     let count = d.actors.len()
     let gap = Vec.filled<f64>(count,0.0)
     for i in 0..count {
-        let label = seq_label(d.actors[i].label,16.0,d.wrap,d.room)
+        let label = seq_text_label(d.actors[i].label,d.size,d.wrap,d.room,0,d.tight)
         let kind = d.actors[i].kind
-        let w = std.f64.max(d.min_w,label.width+32.0)
+        let w = std.f64.max(d.min_w,label.width+(if d.tight {16.0} else {32.0}))
         let h = std.f64.max(d.min_h,label.h+20.0)
         if seq_figure(kind) { w = std.f64.max(40.0,label.width+8.0); h = 38.0 + label.h }
         if kind == "collections" { w += 5.0; h += 5.0 }
@@ -119,16 +119,16 @@ priv fn seq_layout(mut d: SeqDiagram, mut page: SeqPage) {
     for e in d.events {
         if e.kind != "message" && e.kind != "note" { continue }
         let style=if e.kind=="message" { d.message_style } else { 0u32 }
-        let w = seq_styled_label(e.text,14.0,d.wrap,d.room,style).width
+        let w = seq_text_label(e.text,d.small,d.wrap,d.room,style,d.tight).width
         let lo = std.num.min(e.a,e.b)
         let hi = std.num.max(e.a,e.b)
         if lo == hi {
             let l: f64 = if e.kind == "message" || e.style == "right of" { 0.0 } else if e.style == "left of" { w+30.0+2.0*d.note_pad } else { w/2.0+d.note_pad+10.0 }
-            let r = if e.kind == "message" { w+62.0+seq_badge_width(e) } else if e.style == "left of" { 0.0 } else if e.style == "right of" { w+30.0+2.0*d.note_pad } else { w/2.0+d.note_pad+10.0 }
+            let r = if e.kind == "message" { w+62.0+seq_badge_width(e,d.tiny) } else if e.style == "left of" { 0.0 } else if e.style == "right of" { w+30.0+2.0*d.note_pad } else { w/2.0+d.note_pad+10.0 }
             if lo > 0 { gap[lo-1] = std.f64.max(gap[lo-1],l) }
             gap[lo] = std.f64.max(gap[lo],r)
         } else {
-            let need = if e.kind == "note" { w+2.0*d.note_pad-32.0 } else { w+34.0+seq_badge_width(e) }
+            let need = if e.kind == "note" { w+2.0*d.note_pad-2.0*d.note_over } else { (if d.tight { std.f64.min(w,std.f64.max(16.0,d.room-16.0)) } else { w })+2.0*d.msg_pad+10.0+seq_badge_width(e,d.tiny) }
             if e.create { need += d.actors[e.b].w/2.0 }
             if e.to_dot || e.from_dot { need += 16.0 }
             if hi == lo+1 { gap[lo] = std.f64.max(gap[lo],need) }
@@ -153,7 +153,7 @@ priv fn seq_layout(mut d: SeqDiagram, mut page: SeqPage) {
         if e.kind == "frame" {
             first = e.a
             let (title,_,_) = seq_box_title(e.text)
-            label_width = seq_label(title,14.0,d.wrap,d.room).width
+            label_width = seq_text_label(title,d.small,d.wrap,d.room,0,d.tight).width
         } else if e.a>first {
             let inside = (d.actors[first].w+d.actors[e.a-1].w)/2.0
             for k in first..e.a-1 { inside += gap[k] }
@@ -162,13 +162,20 @@ priv fn seq_layout(mut d: SeqDiagram, mut page: SeqPage) {
             if e.a<count { gap[e.a-1] += e.grow }
         }
     }
+    move gap
+}
+
+priv fn seq_place(mut d:SeqDiagram,mut page:SeqPage,gap:Vec<f64>) {
+    page.l=1.0e12
+    page.r= -1.0e12
     let x: f64 = 0.0
-    for i in 0..count {
+    for i in 0..d.actors.len() {
         d.actors[i].x = x
         page.l = std.f64.min(page.l,x-d.actors[i].w/2.0)
         page.r = std.f64.max(page.r,x+d.actors[i].w/2.0)
         x += gap[i]
     }
+    seq_frame_rooms(mut d,mut page)
 }
 
 priv fn seq_header(a: SeqActor, y: f64, footer: bool) -> str {
@@ -221,19 +228,29 @@ priv struct SeqExtent {
     captions: Vec<u64> = []
 }
 
-priv fn seq_frame_rooms(mut d: SeqDiagram) {
+priv fn seq_frame_rooms(mut d: SeqDiagram,mut page:SeqPage) {
+    let first=0u64
     let stack = Vec.new<SeqExtent>()
     for i in 0..d.events.len() {
         let e = d.events[i]
-        if e.style == "box" { continue }
+        if e.style=="box" {
+            if e.kind=="frame" { first=e.a }
+            else if e.a>first {
+                let a=d.actors[first]
+                let b=d.actors[e.a-1]
+                page.l=std.f64.min(page.l,a.x-a.w/2.0-d.box_pad-e.grow)
+                page.r=std.f64.max(page.r,b.x+b.w/2.0+d.box_pad+e.grow)
+            }
+            continue
+        }
         if e.kind == "frame" {
             let extent = SeqExtent {}
             extent.captions.push(i)
             stack.push(move extent)
             continue
         }
-        if stack.is_empty() { continue }
-        let last = stack.len()-1
+        if stack.is_empty() && (!d.tight || (e.kind!="message" && e.kind!="note")) { continue }
+        let last = if stack.is_empty() { 0u64 } else { stack.len()-1 }
         if e.kind == "branch" {
             stack[last].captions.push(i)
             continue
@@ -243,23 +260,25 @@ priv fn seq_frame_rooms(mut d: SeqDiagram) {
             let left = extent.left
             let right = extent.right
             if left>right {
-                left = -20.0
-                right = if d.actors.is_empty() { 120.0 } else { d.actors[d.actors.len()-1].x+20.0 }
+                left = -d.frame_pad
+                right = if d.actors.is_empty() { 120.0 } else { d.actors[d.actors.len()-1].x+d.frame_pad }
             }
             if e.style!="rect" {
                 for j in extent.captions {
                     let event = d.events[j]
                     let kind = if event.style == "par_over" { "par" } else { event.style.clone() }
-                    let tab = if event.kind=="frame" { measure(kind,12.0,true)+22.0 } else { 0.0 }
-                    let room = std.f64.max(240.0,right-left-16.0-tab)
-                    let label = seq_condition(event.text,room)
+                    let tab = if event.kind=="frame" { measure(kind,d.tiny,true)+22.0 } else { 0.0 }
+                    let room = std.f64.max(if d.tight { std.f64.min(240.0,d.room) } else { 240.0 },right-left-16.0-tab)
+                    let label = seq_condition(d,event.text,room)
                     d.events[j].room = room
                     right = std.f64.max(right,left+16.0+tab+label.width)
                 }
             }
+            page.l=std.f64.min(page.l,left)
+            page.r=std.f64.max(page.r,right)
             if last>0 {
-                stack[last-1].left = std.f64.min(stack[last-1].left,left-10.0)
-                stack[last-1].right = std.f64.max(stack[last-1].right,right+10.0)
+                stack[last-1].left = std.f64.min(stack[last-1].left,left-d.frame_nest)
+                stack[last-1].right = std.f64.max(stack[last-1].right,right+d.frame_nest)
             }
             continue
         }
@@ -269,21 +288,24 @@ priv fn seq_frame_rooms(mut d: SeqDiagram) {
         let left = std.f64.min(a.x,b.x)
         let right = std.f64.max(a.x,b.x)
         if e.kind=="note" {
-            let room = if e.a==e.b { d.room } else { std.f64.max(d.room,right-left+32.0-2.0*d.note_pad) }
-            let w = seq_label(e.text,14.0,d.wrap,room).width+2.0*d.note_pad
+            let room = if e.a==e.b { d.room } else { std.f64.max(d.room,right-left+2.0*d.note_over-2.0*d.note_pad) }
+            let w = seq_text_label(e.text,d.small,d.wrap,room,0,d.tight).width+2.0*d.note_pad
             if e.style=="left of" { left = a.x-10.0-w; right = a.x-10.0 }
             else if e.style=="right of" { left = a.x+10.0; right = a.x+10.0+w }
             else {
-                let width = if e.a==e.b { w } else { std.f64.max(w,right-left+32.0) }
+                let width = if e.a==e.b { w } else { std.f64.max(w,right-left+2.0*d.note_over) }
                 left = (a.x+b.x-width)/2.0
                 right = left+width
             }
         } else if e.a==e.b {
-            right += 46.0+seq_styled_label(e.text,14.0,d.wrap,d.room,d.message_style).width+seq_badge_width(e)
+            right += 46.0+seq_text_label(e.text,d.small,d.wrap,d.room,d.message_style,d.tight).width+seq_badge_width(e,d.tiny)
         } else if e.create {
             if b.x>a.x { right += b.w/2.0 } else { left -= b.w/2.0 }
         }
-        stack[last].left = std.f64.min(stack[last].left,left-20.0)
-        stack[last].right = std.f64.max(stack[last].right,right+20.0)
+        page.l=std.f64.min(page.l,left)
+        page.r=std.f64.max(page.r,right)
+        if stack.is_empty() { continue }
+        stack[last].left = std.f64.min(stack[last].left,left-d.frame_pad)
+        stack[last].right = std.f64.max(stack[last].right,right+d.frame_pad)
     }
 }

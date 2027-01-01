@@ -60,7 +60,7 @@ priv fn seq_box_inks(mut d: SeqDiagram) -> f64 {
             first = e.a
             group += 1
             contrast = ink.clone()
-            top = std.f64.max(top,d.box_pad+(if name.is_empty() { 0.0 } else { 4.0+seq_label(name,14.0,d.wrap,d.room).h }))
+            top = std.f64.max(top,d.box_pad+(if name.is_empty() { 0.0 } else { 4.0+seq_text_label(name,d.small,d.wrap,d.room,0,d.tight).h }))
         } else {
             for i in first..e.a {
                 d.actors[i].group = group

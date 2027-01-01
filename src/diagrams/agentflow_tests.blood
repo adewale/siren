@@ -230,3 +230,15 @@ test "agentflow distinguishes shape scalar types before applying a kind" (seed:u
     assert render_agentflow("$root $empty\n    extra\n}").is_empty()
     assert render_agentflow("$root\n  tool\n  label: Hello\n}").is_empty()
 }
+
+test "agentflow uses the same host size on node and edge passes" (seed:u64,mut t:std.Tape) {
+    let source=preprocess("agentflow-beta LR\nflow Group\na[Ready?] -- yes --> b[Deploy]\nend")
+    let size=10+t.pick(24)
+    source.font_size=size.to_f64()
+    let small=(source.font_size*0.875+0.5).floor().to_u64()
+    let .Some(g)=agent_parse(source) else { assert false; return }
+    agent_prepare(mut g)
+    for i in 1..g.nodes.len() { assert g.nodes[i].label.size==source.font_size }
+    let output=render_agentflow_options(source,8.0,90.0,true)
+    assert output.contains("font:${size}px sans-serif") && output.contains("font-size=\"$small\"")
+}

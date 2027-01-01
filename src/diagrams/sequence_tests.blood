@@ -300,3 +300,53 @@ test "sequence rect paints retain inert punctuation but never nested CSS calls" 
         assert !render_sequence("$doc$paint$msg").contains("fill:$paint;")
     }
 }
+
+test "sequence host sizing keeps message and badge fonts independent of frame widths" (seed:u64,mut tape:std.Tape) {
+    let input=preprocess("sequenceDiagram\nautonumber\nloop until saved\nAlice->>Bob: save settings\nBob-->>Alice: done\nend")
+    let size=10+tape.pick(20)
+    let pad=tape.pick(25)
+    input.font_size=size.to_f64()
+    input.padding=0.0
+    let original=render_sequence_source(input)
+    input.padding=pad.to_f64()
+    let padded=render_sequence_source(input)
+    assert flow_width(padded)==flow_width(original)+2.0*input.padding
+    input.max_width=90.0
+    let compact=render_sequence_source(input)
+    assert flow_width(compact)>0.0 && flow_width(compact)<=flow_width(padded)
+    for result in [compact,padded.clone()] {
+        assert result.contains(";font:${size}px sans-serif;")
+        assert result.contains("class=\"pele-edge-labels\" font-size=\"${num((input.font_size*0.875+0.5).floor())}\"")
+        assert result.contains("class=\"pele-sequence-number\"")
+        assert result.contains("font-size=\"${num((input.font_size*0.75+0.5).floor())}\"")
+    }
+    input.max_width=flow_width(padded)
+    assert render_sequence_source(input)==padded
+}
+
+test "sequence compact gap retries neither lose messages nor alter a subsequent natural drawing" (seed:u64,mut tape:std.Tape) {
+    let text="sequenceDiagram\nAlice->>Bob: save current account settings\nBob->>Claire: forward new settings\nClaire-->>Alice: reply to customer"
+    let input=preprocess(text)
+    let full=render_sequence_source(input)
+    input.max_width=(228+tape.pick(191)).to_f64()
+    let compact=render_sequence_source(input)
+    assert flow_width(compact)>0.0 && flow_width(compact)<=flow_width(full)
+    assert compact.split("class=\"pele-edge pele-message\"").len()==4
+    for word in ["save","current","account","forward","new","reply","customer"] {
+        assert compact.split(word).len()==2
+    }
+    assert render_sequence_source(input)==compact
+    input.max_width=0.0
+    assert render_sequence_source(input)==full
+}
+
+test "sequence compact wrapping splits long scalars without changing their contents" (seed:u64,mut tape:std.Tape) {
+    let word="東京"
+    for i in 0..20+tape.pick(10) { word.push("Wide") }
+    let label=seq_text_label(word,14.0,false,60.0,0,true)
+    assert label.width<=120.0
+    assert label.lines.len()>1
+    let restored=""
+    for row in label.lines { restored.push(row) }
+    assert restored==word
+}

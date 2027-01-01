@@ -2,9 +2,9 @@ namespace siren
 
 // Pele src/diagrams/agentflow/render.ts and src/svg/shapes.ts. A node's
 // semantic kind picks a fixed palette slot. Frames use the eighth slot.
-priv fn agent_measure(mut node: AgentNode, wrap: f64, minimum: f64) {
+priv fn agent_measure(mut node: AgentNode, wrap: f64, minimum: f64, size:f64) {
     let room = if node.group && !node.collapsed { 4000.0 } else { wrap }
-    let style=flow_paint(node.css)
+    let style=flow_sized_paint(node.css,size)
     node.label=flow_typed_label(node.name,style.size,room,style.base,node.label_type)
     let tw = std.f64.max(minimum,node.label.width)
     let th = node.label.h

@@ -133,7 +133,7 @@ priv fn agent_resolve(mut g:AgentGraph,commands:Vec<str>,curve:str) -> bool {
     for i in 0..g.edges.len() {
         let link=graph.edges[i].link.clone()
         if link.curve.is_empty() { link.curve=curve.clone() }
-        g.edges[i].label=flow_typed_label(link.label,14.0,g.wrap,0,link.label_type)
+        g.edges[i].label=flow_typed_label(link.label,(g.font_size*0.875+0.5).floor(),g.wrap,0,link.label_type)
         g.edges[i].link=move link
     }
     true

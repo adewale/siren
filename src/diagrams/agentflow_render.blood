@@ -22,5 +22,5 @@ priv fn agent_document(g:AgentGraph,p:FlowGraph,s:FlowScene,order:Vec<u64>,title
     let .Some(paths)=flow_scene_paths(p,s,"") else { return "" }
     body.push(paths)
     body.push("<g class=\"pele-nodes\">$nodes</g>")
-    svg("agentflow",width,height,body)
+    svg_sized("agentflow",width,height,body,g.font_size)
 }

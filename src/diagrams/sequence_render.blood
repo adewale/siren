@@ -58,8 +58,8 @@ priv fn seq_draw_message(d: SeqDiagram, i: u64, y: f64, mut page: SeqPage, mut s
     let e = d.events[i]
     let a = d.actors[e.a]
     let b = d.actors[e.b]
-    let label = seq_styled_label(e.text,14.0,d.wrap,std.f64.max(d.room,(a.x-b.x).abs()-34.0),d.message_style)
-    let bw = seq_badge_width(e)
+    let label = seq_spanned_label(d,e)
+    let bw = seq_badge_width(e,d.tiny)
     let ink = if a.group == b.group { a.ink.clone() } else { "" }
     for f in stack { if f.kind == "rect" { ink = f.ink.clone() } }
     let stroke = if ink.is_empty() { "" } else { " stroke=\"$ink\"" }
@@ -104,7 +104,7 @@ priv fn seq_draw_message(d: SeqDiagram, i: u64, y: f64, mut page: SeqPage, mut s
         let cy = if reverse { line } else { start }
         if !same && reverse && e.to_dot { cx -= dir*(bw/2.0+2.0) }
         if !same && !reverse && e.from_dot { cx += dir*(bw/2.0+2.0) }
-        extra_svg.push("<g class=\"pele-sequence-number\"><rect x=\"${num(cx-bw/2.0)}\" y=\"${num(cy-8.0)}\" width=\"${num(bw)}\" height=\"16\" rx=\"8\" fill=\"var(--_l)\" stroke=\"none\"/><text x=\"${num(cx)}\" y=\"${num(cy+4.2)}\" text-anchor=\"middle\" font-size=\"12\" fill=\"var(--_bg)\" stroke=\"none\">${e.number}</text></g>")
+        extra_svg.push("<g class=\"pele-sequence-number\"><rect x=\"${num(cx-bw/2.0)}\" y=\"${num(cy-8.0)}\" width=\"${num(bw)}\" height=\"16\" rx=\"8\" fill=\"var(--_l)\" stroke=\"none\"/><text x=\"${num(cx)}\" y=\"${num(cy+d.tiny*0.35)}\" text-anchor=\"middle\" font-size=\"${num(d.tiny)}\" fill=\"var(--_bg)\" stroke=\"none\">${e.number}</text></g>")
         if reverse { x1 = cx-dir*bw/2.0 }
         else { x0 = cx+forward*bw/2.0 }
     }
@@ -119,16 +119,16 @@ priv fn seq_draw_message(d: SeqDiagram, i: u64, y: f64, mut page: SeqPage, mut s
         for f in stack { if f.kind == "rect" { self_ink = f.ink.clone() } }
         let attr = if self_ink.is_empty() { "" } else { " fill=\"$self_ink\"" }
         text = seq_text(label,outer+8.0+label.width/2.0,start+11.0,attr)
-        seq_extend(mut page,mut stack,a.x,a.x+46.0+label.width+bw,20.0)
+        seq_extend(mut page,mut stack,a.x,a.x+46.0+label.width+bw,d.frame_pad)
     } else {
-        let cx = if d.align=="left" { std.f64.min(x0,x1)+12.0+label.width/2.0 }
-            else if d.align=="right" { std.f64.max(x0,x1)-12.0-label.width/2.0 }
+        let cx = if d.align=="left" { std.f64.min(x0,x1)+d.msg_pad+label.width/2.0 }
+            else if d.align=="right" { std.f64.max(x0,x1)-d.msg_pad-label.width/2.0 }
             else { (x0+x1)/2.0 }
         text = seq_backed(d,label,cx,line-4.0-label.h/2.0,false,ink)
         let left = std.f64.min(a.x,b.x)
         let right = std.f64.max(a.x,b.x)
         if e.create { if b.x>a.x { right += b.w/2.0 } else { left -= b.w/2.0 } }
-        seq_extend(mut page,mut stack,left,right,20.0)
+        seq_extend(mut page,mut stack,left,right,d.frame_pad)
     }
     path.push("H${num(to)}")
     page.edges.push("<g class=\"pele-edge pele-message\" data-id=\"i${e.index}\"$stroke><path d=\"$path\"$dash/>")
@@ -142,15 +142,15 @@ priv fn seq_draw_message(d: SeqDiagram, i: u64, y: f64, mut page: SeqPage, mut s
 priv fn seq_draw_note(d: SeqDiagram,e: SeqEvent,top: f64,mut page: SeqPage,mut stack: Vec<SeqFrame>) -> f64 {
     let a = d.actors[e.a]
     let b = d.actors[e.b]
-    let room = if e.a == e.b { d.room } else { std.f64.max(d.room,(a.x-b.x).abs()+32.0-2.0*d.note_pad) }
-    let label = seq_label(e.text,14.0,d.wrap,room)
+    let room = if e.a == e.b { d.room } else { std.f64.max(d.room,(a.x-b.x).abs()+2.0*d.note_over-2.0*d.note_pad) }
+    let label = seq_text_label(e.text,d.small,d.wrap,room,0,d.tight)
     let w = label.width + 2.0*d.note_pad
     let h = label.h + 2.0*std.f64.max(4.0,d.note_pad-4.0)
-    if e.a != e.b { w = std.f64.max(w,(a.x-b.x).abs()+32.0) }
+    if e.a != e.b { w = std.f64.max(w,(a.x-b.x).abs()+2.0*d.note_over) }
     let x = (a.x+b.x-w)/2.0
     if e.style == "left of" { x = seq_active_edge(a,0,false)-10.0-w }
     if e.style == "right of" { x = seq_active_edge(a,0,true)+10.0 }
-    seq_extend(mut page,mut stack,x,x+w,20.0)
+    seq_extend(mut page,mut stack,x,x+w,d.frame_pad)
     page.notes.push("<g class=\"pele-note\" data-id=\"i${e.index}\">")
     page.notes.push(card_rect(x,top,w,h,""))
     page.notes.push(seq_text(label,x+w/2.0,top+h/2.0," class=\"pele-label\" stroke=\"none\" fill=\"var(--_fg)\""))
@@ -158,20 +158,20 @@ priv fn seq_draw_note(d: SeqDiagram,e: SeqEvent,top: f64,mut page: SeqPage,mut s
     top+h
 }
 
-priv fn seq_condition(text: str,room: f64) -> CardLabel {
-    seq_label(if text.is_empty() { "" } else { "[$text]" },14.0,true,room)
+priv fn seq_condition(d:SeqDiagram,text: str,room: f64) -> CardLabel {
+    seq_text_label(if text.is_empty() { "" } else { "[$text]" },d.small,true,room,0,d.tight)
 }
 
 priv fn seq_draw_frame(d: SeqDiagram,f: SeqFrame,bottom: f64,mut page: SeqPage,mut stack: Vec<SeqFrame>) {
-    let left = if f.left > f.right { -20.0 } else { f.left }
+    let left = if f.left > f.right { -d.frame_pad } else { f.left }
     let right = if f.left > f.right { 120.0 } else { f.right }
-    let tab = measure(f.kind,12.0,true)+14.0
-    let label = seq_condition(f.label,f.room)
+    let tab = measure(f.kind,d.tiny,true)+14.0
+    let label = seq_condition(d,f.label,f.room)
     if f.kind != "rect" {
         right = std.f64.max(right,left+tab+24.0+label.width)
-        for (text,dy,room) in f.branches { right = std.f64.max(right,left+16.0+seq_condition(text,room).width) }
+        for (text,dy,room) in f.branches { right = std.f64.max(right,left+16.0+seq_condition(d,text,room).width) }
     }
-    seq_extend(mut page,mut stack,left,right,10.0)
+    seq_extend(mut page,mut stack,left,right,d.frame_nest)
     if f.kind == "rect" {
         let paint = seq_rect_paint(f.label)
         let attrs = if paint.0.is_empty() { "fill-opacity=\"0.5\" style=\"rx:var(--_r)\"" } else { "style=\"rx:var(--_r);fill:${paint.0};\"" }
@@ -183,12 +183,12 @@ priv fn seq_draw_frame(d: SeqDiagram,f: SeqFrame,bottom: f64,mut page: SeqPage,m
     page.frames.push("<g class=\"pele-frame pele-frame-${f.kind}\">")
     page.frames.push(card_rect(left,f.top,right-left,bottom-f.top," fill=\"none\""))
     for (text,dy,room) in f.branches {
-        let cond = seq_condition(text,room)
+        let cond = seq_condition(d,text,room)
         page.frames.push("<path d=\"M${num(left)},${num(dy)}H${num(right)}\" stroke-dasharray=\"4 4\"/>")
         page.frames.push(seq_backed(d,cond,left+8.0+cond.width/2.0,dy+2.0+cond.h/2.0,true,ink))
     }
     page.frames.push(card_rect(left,f.top,tab,20.0," fill=\"var(--_s)\""))
-    page.frames.push("<text class=\"pele-frame-kind\" x=\"${num(left+tab/2.0)}\" y=\"${num(f.top+14.2)}\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" stroke=\"none\">${f.kind}</text>")
+    page.frames.push("<text class=\"pele-frame-kind\" x=\"${num(left+tab/2.0)}\" y=\"${num(f.top+10.0+d.tiny*0.35)}\" text-anchor=\"middle\" font-size=\"${num(d.tiny)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" stroke=\"none\">${f.kind}</text>")
     page.frames.push(seq_backed(d,label,left+tab+8.0+label.width/2.0,f.top+std.f64.max(20.0,label.h)/2.0,true,ink))
     page.frames.push("</g>")
 }
@@ -205,10 +205,33 @@ priv fn seq_document(source:Source,mono:bool) -> str {
     let d = seq_options(source)
     if mono { d.message_style=4 }
     if !seq_parse(mut d,source.text) || !seq_lifetimes(mut d) { return "" }
+    if source.max_width<=0.0 { return seq_scene(mut d,0.0,false) }
+    let natural=d.clone()
+    let wide=seq_scene(mut natural,source.max_width,false)
+    if flow_width(wide)<=source.max_width { return move wide }
+    let tight=seq_scene(mut d,source.max_width,true)
+    if !tight.is_empty() && flow_width(tight)<flow_width(wide) { return move tight }
+    move wide
+}
+
+priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool) -> str {
+
+    if tight {
+        d.tight=true
+        d.margin=std.f64.min(d.margin,8.0)
+        d.min_w=std.f64.min(d.min_w,48.0)
+        let count=std.f64.max(1.0,d.actors.len().to_f64())
+        d.room=std.f64.min(d.room,std.f64.max(32.0,(available-2.0*d.pad)/count-d.margin-24.0))
+        d.note_pad=std.f64.min(d.note_pad,6.0)
+        d.box_pad=std.f64.min(d.box_pad,6.0)
+        d.msg_pad=6.0; d.note_over=8.0
+        d.frame_pad=12.0; d.frame_nest=6.0
+    }
     let page = SeqPage { activations: [], rects: [] }
     let box_top = seq_box_inks(mut d)
-    seq_layout(mut d,mut page)
-    seq_frame_rooms(mut d)
+    let gap=seq_layout(mut d,mut page)
+    seq_place(mut d,mut page,gap)
+    if tight { seq_spread(mut d,mut page,gap,available) }
     let stack: Vec<SeqFrame> = []
     let head = page.row + box_top
     for a in mut d.actors { a.top = head - a.h }
@@ -227,13 +250,13 @@ priv fn seq_document(source:Source,mono:bool) -> str {
                 let kind = if e.style == "par_over" { "par" } else { e.style.clone() }
                 let ink = if kind == "rect" { seq_paint(e.text).1.clone() } else { "" }
                 stack.push(SeqFrame { kind, ink, label: e.text.clone(), top: y, room:e.room, branches: [] })
-                if e.style != "rect" { y += std.f64.max(20.0,seq_condition(e.text,e.room).h+2.0) }
+                if e.style != "rect" { y += std.f64.max(20.0,seq_condition(d,e.text,e.room).h+2.0) }
             }
             "branch" => {
                 if stack.is_empty() { return "" }
                 let last = stack.len()-1
                 stack[last].branches.push((e.text.clone(),y+12.0,e.room))
-                y += 12.0+seq_condition(e.text,e.room).h
+                y += 12.0+seq_condition(d,e.text,e.room).h
             }
             "end" => {
                 y += 12.0
@@ -289,7 +312,7 @@ priv fn seq_document(source:Source,mono:bool) -> str {
             let left = a.x-a.w/2.0-d.box_pad-e.grow
             let right = b.x+b.w/2.0+d.box_pad+e.grow
             let (name,fill,ink) = seq_box_title(raw)
-            let label = seq_label(name,14.0,d.wrap,d.room)
+            let label = seq_text_label(name,d.small,d.wrap,d.room,0,d.tight)
             page.l = std.f64.min(page.l,left)
             page.r = std.f64.max(page.r,right)
             let attr = if name.is_empty() { "" } else { " data-id=\"${esc(name)}\"" }
@@ -302,15 +325,16 @@ priv fn seq_document(source:Source,mono:bool) -> str {
         }
     }
     if page.l > page.r { page.l = 0.0; page.r = 40.0 }
-    let title = card_lines(d.title,16.0,true,4000.0)
+    let room=if tight { std.f64.max(80.0,available-2.0*d.pad) } else { 1.0e20 }
+    let title = card_lines(d.title,d.size,true,room)
     let cx = (page.l+page.r)/2.0
     let th = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
     page.l = std.f64.min(page.l,cx-title.width/2.0)
     page.r = std.f64.max(page.r,cx+title.width/2.0)
     let body = chart_accessible(d.acc_title,d.description)
-    body.push("<g transform=\"translate(${num(8.0-page.l)},${num(8.0+th)})\">")
+    body.push("<g transform=\"translate(${num(d.pad-page.l)},${num(d.pad+th)})\">")
     body.push(card_text(title,cx,title.h/2.0-th," class=\"pele-title\" font-weight=\"var(--_tw)\""))
-    seq_layer(mut body,"boxes"," font-size=\"14\"",page.boxes)
+    seq_layer(mut body,"boxes"," font-size=\"${num(d.small)}\"",page.boxes)
     let rects = ""
     for i in 0..page.rects.len() { rects.push(page.rects[page.rects.len()-i-1]) }
     seq_layer(mut body,"rects"," fill=\"var(--_a)\"",rects)
@@ -318,15 +342,15 @@ priv fn seq_document(source:Source,mono:bool) -> str {
     let activations = ""
     for i in 0..page.activations.len() { activations.push(page.activations[page.activations.len()-i-1]) }
     seq_layer(mut body,"activations"," fill=\"var(--_s)\" stroke=\"var(--_b)\"",activations)
-    seq_layer(mut body,"frames"," font-size=\"14\" stroke=\"var(--_b)\"",page.frames)
+    seq_layer(mut body,"frames"," font-size=\"${num(d.small)}\" stroke=\"var(--_b)\"",page.frames)
     seq_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",page.edges)
     seq_layer(mut body,"destroys"," fill=\"none\" stroke=\"var(--_l)\" stroke-width=\"1.5\" stroke-linecap=\"round\"",page.crosses)
-    let font=if mono { " font-family=\"var(--_fm)\"" } else { "" }
-    seq_layer(mut body,"edge-labels"," font-size=\"14\"$font",page.labels)
-    seq_layer(mut body,"notes"," font-size=\"14\" fill=\"var(--_a)\" stroke=\"var(--_b)\"",page.notes)
+    let font=if d.message_style==4 { " font-family=\"var(--_fm)\"" } else { "" }
+    seq_layer(mut body,"edge-labels"," font-size=\"${num(d.small)}\"$font",page.labels)
+    seq_layer(mut body,"notes"," font-size=\"${num(d.small)}\" fill=\"var(--_a)\" stroke=\"var(--_b)\"",page.notes)
     seq_layer(mut body,"nodes","",page.heads)
     body.push("</g>")
-    svg("sequence",(page.r-page.l+16.0).ceil().to_u64(),(bottom+th+16.0).ceil().to_u64(),body)
+    svg_sized("sequence",(page.r-page.l+2.0*d.pad).ceil().to_u64(),(bottom+th+2.0*d.pad).ceil().to_u64(),body,d.size)
 }
 
 pub fn render_sequence(source: str) -> str { render_sequence_source(preprocess(source)) }

@@ -25,7 +25,7 @@ priv struct AgentEdge {
 
 priv struct AgentGraph {
     ids: Map<str,u64>, nodes: Vec<AgentNode> = [], edges: Vec<AgentEdge> = []
-    pad:f64=8.0,drawing:str=""
+    pad:f64=8.0,drawing:str="",font_size:f64=16.0
     frames: Vec<u64> = [], horizontal: bool, reverse: bool
     rank_sep: f64, node_sep: f64, min_width: f64, wrap: f64
 }
@@ -246,7 +246,7 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
     }
     let commands=Vec.new<str>()
     let named=Map.new<str,bool>()
-    let g = AgentGraph { ids: Map.new<str,u64>(), horizontal: dir == "LR" || dir == "RL", reverse: dir == "BT" || dir == "RL",
+    let g = AgentGraph { font_size:source.font_size,ids: Map.new<str,u64>(), horizontal: dir == "LR" || dir == "RL", reverse: dir == "BT" || dir == "RL",
         rank_sep: agent_length(opts,"rankSpacing",48.0), node_sep: agent_length(opts,"nodeSpacing",40.0),
         min_width: agent_length(opts,"minNodeWidth",120.0), wrap: agent_length(opts,"wrappingWidth",120.0) }
     g.nodes.push(AgentNode { id: "", name: "", group: true })
@@ -374,7 +374,7 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
 pub fn render_agentflow_options(source:Source,padding:f64,max_width:f64,auto_direction:bool) -> str {
     let .Some(g)=agent_parse(source) else { return "" }
     g.pad=padding
-    let title=flow_typed_label(source.title,16.0,4000.0,1,"text")
+    let title=flow_typed_label(source.title,g.font_size,4000.0,1,"text")
     if auto_direction && max_width>0.0 && g.horizontal {
         let across=g.clone()
         let (width,height)=agent_layout(mut across,title)

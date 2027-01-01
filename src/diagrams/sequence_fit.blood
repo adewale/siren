@@ -1,0 +1,108 @@
+namespace siren
+
+// Wrap a message again after accounting for the actual width between
+// lifelines. Self-calls have no intervening column to borrow room from.
+priv fn seq_spanned_label(d:SeqDiagram,e:SeqEvent) -> CardLabel {
+    let room=std.f64.max(d.room,(d.actors[e.a].x-d.actors[e.b].x).abs()-2.0*d.msg_pad-10.0)
+    seq_text_label(e.text,d.small,d.wrap,room,d.message_style,d.tight)
+}
+
+// Additional break pass used by sequence/render.ts only on tight layouts.
+// Preserve the initial line height. Never split a scalar or an inline tag.
+priv fn seq_split_long(mut label:CardLabel,style:u32,room:f64) {
+    let rows=Vec.new<str>()
+    let width:f64=0.0
+    for line in label.lines {
+        let w=styled_width(line,label.size,style)
+        if w<=room || seq_rich(line) {
+            rows.push(line.clone())
+            width=std.f64.max(width,w)
+            continue
+        }
+        let row=""
+        let current:f64=0.0
+        for ch in line.chars() {
+            let glyph=""
+            std.text.push_char(mut glyph,ch)
+            let next=styled_width("$row$glyph",label.size,style)
+            if !row.is_empty() && next>room {
+                rows.push(row.clone())
+                width=std.f64.max(width,current)
+                row=""
+                next=styled_width(glyph,label.size,style)
+            }
+            row.push(glyph)
+            current=next
+        }
+        if !row.is_empty() { rows.push(move row); width=std.f64.max(width,current) }
+    }
+    label.width=width
+    label.lines=move rows
+}
+
+// A tight drawing can still have room for a wider message. Try splitting
+// the spare room evenly and then by demand. Retain a redistribution only
+// if it saves lines without making any message worse than the even split.
+priv fn seq_spread(mut d:SeqDiagram,mut page:SeqPage,gap:Vec<f64>,available:f64) {
+    let spare=available.floor()-(page.r-page.l+2.0*d.pad).ceil()
+    if spare<=0.0 || gap.len()<2 { return }
+    let selected=Vec.new<u64>()
+    let stretch=Vec.filled<bool>(gap.len(),false)
+    let want=Vec.filled<f64>(gap.len(),0.0)
+    let total=0u64
+    for i in 0..d.events.len() {
+        let e=d.events[i]
+        if e.kind!="message" || e.a==e.b { continue }
+        let label=seq_spanned_label(d,e)
+        if label.lines.len()<2 { continue }
+        let natural=seq_styled_label(e.text,d.small,false,1.0e20,d.message_style)
+        if label.lines.len()<=natural.lines.len() { continue }
+        selected.push(i)
+        total+=label.lines.len()
+        let a=std.num.min(e.a,e.b)
+        let b=std.num.max(e.a,e.b)
+        let short=(natural.width-(d.actors[b].x-d.actors[a].x-2.0*d.msg_pad-10.0))/(b-a).to_f64()
+        for k in a..b {
+            stretch[k]=true
+            want[k]=std.f64.max(want[k],short)
+        }
+    }
+    if selected.is_empty() { return }
+    let crossed:f64=0.0
+    let needed:f64=0.0
+    for i in 0..gap.len() {
+        if stretch[i] { crossed+=1.0 }
+        needed+=want[i]
+    }
+    let even=gap.clone()
+    let demand=gap.clone()
+    let uneven=false
+    for i in 0..gap.len() {
+        if stretch[i] { even[i]+=spare/crossed }
+        if needed>0.0 {
+            demand[i]+=want[i]*(spare-0.01)/needed
+            if demand[i]>even[i] { uneven=true }
+        }
+    }
+    seq_place(mut d,mut page,even)
+    let counts=Vec.new<u64>()
+    let used=0u64
+    for i in selected {
+        let n=seq_spanned_label(d,d.events[i]).lines.len()
+        counts.push(n)
+        used+=n
+    }
+    if uneven && crossed>1.0 {
+        seq_place(mut d,mut page,demand)
+        let lines=0u64
+        let better=true
+        for j in 0..selected.len() {
+            let n=seq_spanned_label(d,d.events[selected[j]]).lines.len()
+            if n>counts[j] { better=false; break }
+            lines+=n
+        }
+        if better && lines<used { used=lines }
+        else if used<total { seq_place(mut d,mut page,even) }
+    }
+    if used>=total { seq_place(mut d,mut page,gap) }
+}

@@ -9,7 +9,7 @@ priv fn agent_prepare(mut g: AgentGraph) {
     for i in 1..g.nodes.len() {
         if g.nodes[i].id=="connectors" && !g.nodes[i].group { g.nodes[i].visible=0; continue }
         if g.nodes[i].visible!=i { continue }
-        agent_measure(mut g.nodes[i],wrap,minimum)
+        agent_measure(mut g.nodes[i],wrap,minimum,g.font_size)
     }
     for k in 0..g.edges.len() {
         let a = g.nodes[g.edges[k].a].visible
@@ -80,7 +80,7 @@ priv fn agent_border(s:FlowScene,src:u64,dst:u64,out:bool,dir:str,careful:bool) 
 priv fn agent_layout(mut g:AgentGraph,title:FlowLabel) -> (u64,u64) {
     agent_prepare(mut g)
     let s=FlowScene {}
-    let p=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),agent:true,horizontal:g.horizontal,reverse:g.reverse }
+    let p=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),agent:true,font_size:g.font_size,horizontal:g.horizontal,reverse:g.reverse }
     let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
     let order=Vec.new<u64>()
     let refs=Vec.filled<u64>(g.nodes.len(),std.u64.MAX)
