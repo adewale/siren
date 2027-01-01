@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Siren · comparing the Pele ports</title>
+<style>
+body{margin:auto;max-width:1660px;padding:24px;background:#f4f4f0;color:#18313b;font:16px/1.5 system-ui}
+h1{font:500 36px/1.2 Georgia;margin:6px 0 16px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px}
+figure,pre{background:white;margin:0;padding:15px;border:1px solid #d1dcd7;border-radius:6px}
+img{width:100%;height:310px;object-fit:contain;cursor:zoom-in}figcaption{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:14px;gap:8px}
+small{color:#415969}select,button{font:inherit;color:inherit;padding:7px;border:1px solid #b4cbc4;border-radius:5px;background:white;max-width:100%}
+details{margin:15px 0}summary,button,select{cursor:pointer}pre{overflow:auto;font-size:14px}figure.full{grid-column:1/-1;overflow:auto}figure.full img{width:auto;height:auto;min-width:70%;cursor:zoom-out}
+nav{display:flex;gap:12px;flex-wrap:wrap}p{max-width:80ch}
+</style>
+<h1>One diagram, six renderers</h1>
+<p>Choose a source and click any drawing to enlarge it. The same input goes to each port. Byte equality compares the original SVG with Pele 1.13.0. The cards scale drawings to fit.</p>
+<nav><button id="previous">←</button><select aria-label="Diagram" id="choice"></select><button id="next">→</button></nav>
+<details><summary>Mermaid source</summary><pre></pre></details>
+<section></section>
+<script>
+const items=/*DRAWINGS*/null;
+const labels=['Pele','Siren','Ondine','Go','Dart','Rust'];
+const titles=['Pele 1.13.0','Siren · Blood','Ondine · Rust','pele-go','pele_dart','pele-rs'];
+const choice=document.querySelector('select');
+items.forEach(({id},i)=>choice.add(new Option((i+1)+' / '+items.length+'  ·  '+id,i)));
+function update(){
+  const {source,drawings}=items[choice.selectedIndex];
+  document.querySelector('pre').textContent=source;
+  document.querySelector('section').replaceChildren(...labels.map((key,i)=>{
+    const figure=document.createElement('figure'), caption=document.createElement('figcaption'),strong=document.createElement('strong'),note=document.createElement('small');
+    const {svg,error,fault}=drawings[key];
+    strong.textContent=titles[i];
+    if(svg) {
+      const dims=svg.match(/width="([\d.]+)" height="([\d.]+)"/);
+      note.textContent=(dims?dims[1]+' × '+dims[2]+'  ·  ':'')+(i===0?'Reference':svg===drawings.Pele.svg?'Exact bytes':'Different bytes');
+      const img=new Image();
+      img.alt=key+' diagram';
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      img.onclick=()=>figure.classList.toggle('full');
+      figure.append(img);
+    } else note.textContent=fault??error.code??error;
+    caption.append(strong,note);figure.prepend(caption);return figure;
+  }));
+}
+choice.onchange=update;
+function step(delta){choice.selectedIndex=(choice.selectedIndex+delta+items.length)%items.length;update()}
+document.querySelector('#previous').onclick=()=>step(-1);
+document.querySelector('#next').onclick=()=>step(1);
+update();
+</script>
