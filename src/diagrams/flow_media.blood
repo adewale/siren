@@ -73,8 +73,8 @@ priv fn flow_asset_box(node:FlowNode,style:FlowPaint) -> FlowBox {
     let caption=flow_typed_label(node.label,style.size,node.wrap,style.base,node.label_type)
     let width = std.f64.max(media.width,caption.width+8.0)
     let label = !node.label.is_empty()
-    let height = media.height + if label { caption.h+6.0 } else { 0.0 }
-    let dy = if !label { 0.0 } else if media.above { -media.height/2.0 } else { media.height/2.0 }
+    let height = media.height + if caption.h>0.0 { caption.h+6.0 } else { 0.0 }
+    let dy = if caption.h==0.0 { 0.0 } else if media.above { -media.height/2.0 } else { media.height/2.0 }
     FlowBox { kind: media.kind.clone(), width, height, label, dy }
 }
 

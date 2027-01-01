@@ -794,3 +794,18 @@ test "flow edge labels round the inherited size independently of class and node 
     assert out.contains("y=\"${num(size*0.35)}\" text-anchor=\"middle\">Share</text>")
     assert out.contains("pele-cluster-label") && out.contains("pele-title")
 }
+
+test "flow title metrics and captions scale even without ordinary boxes" (seed:u64,mut tape:std.Tape) {
+    let size=10.0+tape.pick(21).to_f64()
+    let title=preprocess("---\ntitle: Word\n---\nflowchart TD")
+    title.font_size=size
+    let out=render_flow_options(title,8.0,0.0,false)
+    let w=(measure("Word",size,true)+16.0).ceil().to_u64()
+    let step=(size*1.5+0.5).floor().to_u64()
+    assert out.contains("viewBox=\"0 0 $w ${step+28}\"")
+    let media=preprocess("flowchart LR\nA@{ icon: \"fa:star\", label: \"Hi\" }")
+    media.font_size=size
+    let image=render_flow_options(media,8.0,0.0,false)
+    assert image.contains("viewBox=\"0 0 64 ${step+70}\"")
+    assert image.contains("y=\"${num(24.0+size*0.35)}\" text-anchor=\"middle\">Hi</text>")
+}
