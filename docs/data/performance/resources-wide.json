@@ -1,0 +1,3178 @@
+{
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "referenceRowsSha256": "d094cae12ccc84301d3695a87df83bb98fe90656cf2d04c08c59d6bf135c6b63",
+  "node": "v24.19.0",
+  "linux": "6.18.64",
+  "arch": "x86_64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "clockMs": 1768478400000,
+  "warmups": 3,
+  "batches": 7,
+  "cases": 521,
+  "families": {
+    "agentflow": 12,
+    "architecture": 6,
+    "block": 30,
+    "c4": 6,
+    "class": 38,
+    "cynefin": 3,
+    "er": 25,
+    "eventmodeling": 12,
+    "flowchart": 114,
+    "gantt": 10,
+    "git": 35,
+    "info": 2,
+    "ishikawa": 1,
+    "journey": 1,
+    "kanban": 3,
+    "mindmap": 13,
+    "packet": 4,
+    "pie": 2,
+    "quadrant": 3,
+    "radar": 3,
+    "railroad": 14,
+    "requirement": 9,
+    "sankey": 8,
+    "sequence": 38,
+    "state": 22,
+    "swimlane": 13,
+    "timeline": 14,
+    "treemap": 8,
+    "treeview": 13,
+    "usecase": 24,
+    "venn": 8,
+    "wardley": 19,
+    "xychart": 8
+  },
+  "ids": [
+    "agentflow-0-55831a75f37d",
+    "agentflow-1-c01cb465b4b3",
+    "agentflow-2-fd6a77e1c986",
+    "agentflow-3-72ddb9fc72ab",
+    "agentflow-4-05cb31ddbb76",
+    "agentflow-5-5c89eae1c581",
+    "agentflow-6-f5eb8cfb8dfe",
+    "agentflow-7-d0feca50d621",
+    "agentflow-8-2a44766f654f",
+    "agentflow-9-4c546d7812fa",
+    "agentflow-10-475c7f21f530",
+    "agentflow-11-69451cfd3a68",
+    "architecture-0-bc2e0b86f311",
+    "architecture-1-7744f879b77a",
+    "architecture-2-b090a75233e1",
+    "architecture-3-35afb2a472e3",
+    "architecture-4-9d6b42afa329",
+    "architecture-5-3ed71c734c4a",
+    "block-0-78e30a8aaf7f",
+    "block-1-24e2536fc7a0",
+    "block-2-50dc2ed1ddf8",
+    "block-3-6fbaef0c0b99",
+    "block-4-bd54fe8aea77",
+    "block-5-7ddc40305625",
+    "block-6-8c1f8d5387a4",
+    "block-7-2a2aedc0e1a7",
+    "block-8-a5a467c814bf",
+    "block-9-3eeec690367a",
+    "block-10-fd481f6b7685",
+    "block-11-1493c7342a30",
+    "block-12-7134441c41f2",
+    "block-13-66fde5799aa4",
+    "block-14-6dd28f68976a",
+    "block-15-0c75f4818893",
+    "block-16-1d2ef9d1ea44",
+    "block-17-c574652df330",
+    "block-18-ab04e71554b0",
+    "block-19-7c6756e88c82",
+    "block-20-f84186409cf3",
+    "block-21-e29ee1ca5912",
+    "block-22-0eeed10abc31",
+    "block-23-b6eebb8cba7e",
+    "block-24-f3c3e654997c",
+    "block-25-c1690d0b0e17",
+    "block-26-668adabdd9df",
+    "block-27-fddacaac62f0",
+    "block-28-6a5c5e673d9b",
+    "block-29-715f1762cf12",
+    "c4-0-f96d24037e03",
+    "c4-1-bc80e69a491d",
+    "c4-2-96b1a834b234",
+    "c4-3-e233a7268741",
+    "c4-4-5f697bdc17bc",
+    "c4-5-90f106b92d60",
+    "class-0-01f53b9e79db",
+    "class-1-6fc2474e125b",
+    "class-2-686bace011d6",
+    "class-3-2f728b32041c",
+    "class-4-498d9363ba8e",
+    "class-5-cb3671b844c3",
+    "class-6-01f18827962a",
+    "class-7-53b5bb9ec41a",
+    "class-8-e8b9c18297d1",
+    "class-9-f0aa236caedf",
+    "class-10-ae91d8c13908",
+    "class-11-dffcdd8fa5f1",
+    "class-12-d6b3d7c2435f",
+    "class-13-029e13c779cc",
+    "class-14-534a9ea547b5",
+    "class-15-bc06236e060f",
+    "class-16-b06c5b3c3155",
+    "class-17-570ea6adde22",
+    "class-18-09461b572f3e",
+    "class-19-0d65c6d0a5ad",
+    "class-20-f609930d3f25",
+    "class-21-6ae0bb98620e",
+    "class-22-389b20dbb0e5",
+    "class-23-ffa1285b52b9",
+    "class-24-463be631e2f8",
+    "class-25-0b4ddacac0cf",
+    "class-26-3efc2c903a0e",
+    "class-27-0a59646c6c1d",
+    "class-28-594dbbe914ff",
+    "class-29-2d2e70a6d4d7",
+    "class-30-500154a2ebe2",
+    "class-31-73500fcfdc6b",
+    "class-32-35072ea89024",
+    "class-33-f91449deb555",
+    "class-34-b748773195c4",
+    "class-35-4fa704092066",
+    "class-36-8b617777a9ad",
+    "class-37-d8142d901771",
+    "cynefin-0-4fb60908c114",
+    "cynefin-1-1065e06731e4",
+    "cynefin-2-c41ec80b216c",
+    "er-0-973dfeffadbe",
+    "er-1-421f7b70668e",
+    "er-2-97d409b3f28f",
+    "er-3-28d45c074134",
+    "er-4-99e1dfb4c158",
+    "er-5-d5199c122039",
+    "er-6-719e355f1c64",
+    "er-7-fff06d91b2ed",
+    "er-8-38d6e4a4399d",
+    "er-9-64765bbdf654",
+    "er-10-48baec41314c",
+    "er-11-0bce57d423be",
+    "er-12-84744d9ec428",
+    "er-13-4accb2527f09",
+    "er-14-7b827b95e884",
+    "er-15-33d261ba8ae1",
+    "er-16-13b0f9ca3d85",
+    "er-17-aef1ac587e4a",
+    "er-18-cb5e089f3dc8",
+    "er-19-3bffcd114da1",
+    "er-20-2090df217424",
+    "er-21-685e5730a5e7",
+    "er-22-cd17cfb2345a",
+    "er-23-1838b7a479e5",
+    "er-24-59995f5cd6f4",
+    "eventmodeling-0-8bc30355f050",
+    "eventmodeling-1-7af74f9e828e",
+    "eventmodeling-2-10ff19b73731",
+    "eventmodeling-3-16482e95f341",
+    "eventmodeling-4-60ed88ab0a16",
+    "eventmodeling-5-af1099fbb284",
+    "eventmodeling-6-106d6b780f0a",
+    "eventmodeling-7-39056a94a65d",
+    "eventmodeling-8-420a8b823865",
+    "eventmodeling-9-697ff74e1185",
+    "eventmodeling-10-65f1af911f10",
+    "eventmodeling-11-73bc66ae906e",
+    "flowchart-0-ff9a1774bb7e",
+    "flowchart-1-f4db835df6af",
+    "flowchart-2-f70aed641f74",
+    "flowchart-3-c73fdea4fca4",
+    "flowchart-4-6686c2010c31",
+    "flowchart-5-9221e419f59c",
+    "flowchart-6-db4aa3083cae",
+    "flowchart-7-80b86f15a9c2",
+    "flowchart-8-c8329226c700",
+    "flowchart-9-848620f02e99",
+    "flowchart-10-fe5831e23895",
+    "flowchart-11-c57732f4dea6",
+    "flowchart-12-6b39e85e8e60",
+    "flowchart-13-bb15e35a3998",
+    "flowchart-14-306e952eea6e",
+    "flowchart-15-dcf721a3f4be",
+    "flowchart-16-832a1ec82f99",
+    "flowchart-17-a51d852be5d3",
+    "flowchart-18-6b1ad0dda6c6",
+    "flowchart-19-2f0bf28294a3",
+    "flowchart-20-2d81e8b9d03f",
+    "flowchart-21-8f6bee2432ba",
+    "flowchart-22-cfb3b33ba4ec",
+    "flowchart-23-520a982ac547",
+    "flowchart-24-26d721957df8",
+    "flowchart-25-4a2ae373f0d2",
+    "flowchart-26-c63dbcd17538",
+    "flowchart-27-7b261343fbfa",
+    "flowchart-28-a4bed0a9c19d",
+    "flowchart-29-753ca710b1ac",
+    "flowchart-30-6f8583b8b0e2",
+    "flowchart-31-b920fc09d3e7",
+    "flowchart-32-89a471241f40",
+    "flowchart-33-d47a9e81b902",
+    "flowchart-34-b153dad4f8ca",
+    "flowchart-35-de84549bf410",
+    "flowchart-36-a60f1b1f561a",
+    "flowchart-37-82e0f657dc5d",
+    "flowchart-38-85b0a8dd09d1",
+    "flowchart-39-50674ff2e836",
+    "flowchart-40-eefd96427a77",
+    "flowchart-41-839363fa35f7",
+    "flowchart-42-62c7e909d6f6",
+    "flowchart-43-2406ad02ae72",
+    "flowchart-44-bf6938b0951c",
+    "flowchart-45-1f8f0a5158f1",
+    "flowchart-46-77b6694cfcf5",
+    "flowchart-47-7634b95b0a83",
+    "flowchart-48-a2ce1eed42a8",
+    "flowchart-49-3a814849f81b",
+    "flowchart-50-ca8d8066bf48",
+    "flowchart-51-4638fffcd951",
+    "flowchart-52-07f75620ccb9",
+    "flowchart-53-06e5dd637144",
+    "flowchart-54-9fde480c3c89",
+    "flowchart-55-9256ec439537",
+    "flowchart-56-f67ac6d59308",
+    "flowchart-57-59f0daf62794",
+    "flowchart-58-8106d06596bb",
+    "flowchart-59-df37b14d183f",
+    "flowchart-60-b59575731946",
+    "flowchart-61-12a1109775b5",
+    "flowchart-62-4a6522e28377",
+    "flowchart-63-12232e66b8e5",
+    "flowchart-64-022e2327ceea",
+    "flowchart-65-4dc7b8e96f70",
+    "flowchart-66-d42a5304c164",
+    "flowchart-67-d6fe11246059",
+    "flowchart-68-302d8d0973b8",
+    "flowchart-69-9a39031c41fc",
+    "flowchart-70-85a2f8b3229e",
+    "flowchart-71-9733d593d7c5",
+    "flowchart-72-39f13d6306c2",
+    "flowchart-73-d2f58af55ba2",
+    "flowchart-74-d5d4d42882de",
+    "flowchart-75-6a86b6e0b7cb",
+    "flowchart-76-1bb084024e89",
+    "flowchart-77-3dcfb621c760",
+    "flowchart-78-2b838b9975e2",
+    "flowchart-79-235e40b72637",
+    "flowchart-80-30e40d14fabf",
+    "flowchart-81-9806df4622bb",
+    "flowchart-82-583da5e48ac9",
+    "flowchart-83-daedeeb47874",
+    "flowchart-84-69cadca59319",
+    "flowchart-85-e1068d449040",
+    "flowchart-86-fa9615071968",
+    "flowchart-87-4d814bb7de2a",
+    "flowchart-88-b03ea11e4f02",
+    "flowchart-89-fab31634d01a",
+    "flowchart-90-217131610d97",
+    "flowchart-91-cf2bb1f7c453",
+    "flowchart-92-49d932458429",
+    "flowchart-93-96d66977bb25",
+    "flowchart-94-0b5f81881322",
+    "flowchart-95-1991365e32c8",
+    "flowchart-96-b9675066f5fb",
+    "flowchart-97-8af2741f77e4",
+    "flowchart-98-1c231ae5c629",
+    "flowchart-99-6897cf10b879",
+    "flowchart-100-4b7f53d8caa0",
+    "flowchart-101-011362669b93",
+    "flowchart-102-14571e1d9741",
+    "flowchart-103-91b6b817ef71",
+    "flowchart-104-708f9d59a147",
+    "flowchart-105-d4a0fe2fb1e2",
+    "flowchart-106-9ed74c540b8e",
+    "flowchart-107-f4ddc73bd88b",
+    "flowchart-108-f76e6573d220",
+    "flowchart-109-2f558b7a3d58",
+    "flowchart-110-53bb4045f74d",
+    "flowchart-111-e5ab6951896e",
+    "flowchart-112-a18dbc06d261",
+    "flowchart-113-46c4d04542ff",
+    "gantt-0-9994b276372d",
+    "gantt-1-b854a6f49b60",
+    "gantt-2-c79e89c00972",
+    "gantt-3-908a1947f25e",
+    "gantt-4-4cd3811ad968",
+    "gantt-5-9bf761ee7c35",
+    "gantt-6-b651c090529b",
+    "gantt-7-c4f89c3ee413",
+    "gantt-8-caed15f5cf49",
+    "gantt-9-eb63c5df30e4",
+    "git-0-d28b30afdeb6",
+    "git-1-37651ecf3507",
+    "git-2-014ef174b0d3",
+    "git-3-c86bfe00a1c3",
+    "git-4-cc5aab199637",
+    "git-5-39e8da00bc00",
+    "git-6-ac1b918a3402",
+    "git-7-f6fcc0446da1",
+    "git-8-3347d92631a0",
+    "git-9-1e4751fdc7cf",
+    "git-10-2b5676bb2402",
+    "git-11-9db160f1ea2d",
+    "git-12-654c165edb80",
+    "git-13-c24fff4aa6e6",
+    "git-14-2ea996869e04",
+    "git-15-c3ee031fd6b0",
+    "git-16-f4cb5e4a6b1f",
+    "git-17-69f5b8199e78",
+    "git-18-5a05d6be65b2",
+    "git-19-d143f4d6a3ee",
+    "git-20-5375a7af420c",
+    "git-21-de1e3eeca8d4",
+    "git-22-2e6d85f33770",
+    "git-23-c71743cecb2d",
+    "git-24-5e3445f0fc87",
+    "git-25-18580869f46e",
+    "git-26-9ecf12a72dac",
+    "git-27-0dd68e5f4681",
+    "git-28-ec477e2218db",
+    "git-29-34f436ae8887",
+    "git-30-038b1f130408",
+    "git-31-47e7698080df",
+    "git-32-5ea826163c48",
+    "git-33-70a0d916e613",
+    "git-34-457923b6b9a4",
+    "info-0-96bac4de3ce4",
+    "info-1-181c99c6e2a9",
+    "ishikawa-0-b3ea7b01b554",
+    "journey-0-e978837ae6de",
+    "kanban-0-64d471958b3a",
+    "kanban-1-6a07fd6d17bc",
+    "kanban-2-1463e787daaa",
+    "mindmap-0-117201a14a66",
+    "mindmap-1-50120b037f07",
+    "mindmap-2-43863c877bb2",
+    "mindmap-3-b34484235942",
+    "mindmap-4-cc31217d41be",
+    "mindmap-5-19a347a297bd",
+    "mindmap-6-25d14aaf879e",
+    "mindmap-7-53d07cd0b16d",
+    "mindmap-8-85604c129444",
+    "mindmap-9-3a13884fa174",
+    "mindmap-10-7d02f0df9d19",
+    "mindmap-11-5106c1aa1c30",
+    "mindmap-12-d34688197fc3",
+    "packet-0-48358a7c12b0",
+    "packet-1-fb4fdb791518",
+    "packet-2-16d2b45d5aab",
+    "packet-3-3567105d88bb",
+    "pie-0-f41484cd94dd",
+    "pie-1-0618966cc9f6",
+    "quadrant-0-19ab9ebf1e76",
+    "quadrant-1-ba45a7442b75",
+    "quadrant-2-cb0348713c17",
+    "radar-0-3e866a35e9ee",
+    "radar-1-d61082d634c4",
+    "radar-2-8ac5e8cdf4bd",
+    "railroad-0-7eaf506537b9",
+    "railroad-1-928805049256",
+    "railroad-2-21d44260da42",
+    "railroad-3-58d07ac0e2d7",
+    "railroad-4-ecb34dcea625",
+    "railroad-5-9794f34e0a3f",
+    "railroad-6-e4b8b1a4559e",
+    "railroad-7-cef5806e4a73",
+    "railroad-8-dbcef8ff2cd5",
+    "railroad-9-41e29febcb61",
+    "railroad-10-e5b8b271aac8",
+    "railroad-11-e825d5ab3c9b",
+    "railroad-12-3fab267fc31f",
+    "railroad-13-013df6171827",
+    "requirement-0-7919bd6c635c",
+    "requirement-1-344e64eb9718",
+    "requirement-2-7d0dd6187502",
+    "requirement-3-6aee0ba9c47a",
+    "requirement-4-b9d0e63b6c8a",
+    "requirement-5-4bff091ab718",
+    "requirement-6-eead694e9624",
+    "requirement-7-fe43760d819f",
+    "requirement-8-20800df0cf52",
+    "sankey-0-c6739c6a8302",
+    "sankey-1-9c049429c8fe",
+    "sankey-2-2134589c75e2",
+    "sankey-3-9cc115a6cef2",
+    "sankey-4-0b3aede151cc",
+    "sankey-5-57a2dc77e556",
+    "sankey-6-b2407cbd8da6",
+    "sankey-7-1bafcf479a9a",
+    "sequence-0-b2066a62d878",
+    "sequence-1-b46ca8f030ae",
+    "sequence-2-ab0098ce21b8",
+    "sequence-3-469a26df510d",
+    "sequence-4-2ae466706c78",
+    "sequence-5-09a6b5bea481",
+    "sequence-6-969bb3ce6412",
+    "sequence-7-c1a1ef0597c2",
+    "sequence-8-f158c3d82a5b",
+    "sequence-9-bbb78a10baa2",
+    "sequence-10-c7329c9b4aba",
+    "sequence-11-b833048175d5",
+    "sequence-12-be26e07607d4",
+    "sequence-13-ed25c7aa66b7",
+    "sequence-14-1371ae9ae607",
+    "sequence-15-5fa9f1e6f236",
+    "sequence-16-93d3c0ff3d5d",
+    "sequence-17-a013ca4947e1",
+    "sequence-18-4a26f3e25a18",
+    "sequence-19-028189a67587",
+    "sequence-20-8a0283b4e38a",
+    "sequence-21-592325d67537",
+    "sequence-22-a9915542fa20",
+    "sequence-23-c68e948fd003",
+    "sequence-24-40a5ae34a089",
+    "sequence-25-d042768225fc",
+    "sequence-26-5ba07f36cdf0",
+    "sequence-27-6c0cb8e242cb",
+    "sequence-28-af802c7e61fb",
+    "sequence-29-201a0912328e",
+    "sequence-30-a74c5de6ef55",
+    "sequence-31-07788f7e3ced",
+    "sequence-32-5556fca9fd13",
+    "sequence-33-c404e4ed538f",
+    "sequence-34-942c34f9cb6c",
+    "sequence-35-df13c1b9dfa7",
+    "sequence-36-a6b0082ad10a",
+    "sequence-37-0f2f5747cfd4",
+    "state-0-fc35188de9f9",
+    "state-1-39acf723262a",
+    "state-2-1e1b107393ba",
+    "state-3-992102202223",
+    "state-4-bd780a3a2d16",
+    "state-5-31acb54a9927",
+    "state-6-e7475df8ff02",
+    "state-7-ad45017122ef",
+    "state-8-ad6754c39467",
+    "state-9-f6ff1530a8fe",
+    "state-10-885c8b1b173c",
+    "state-11-8375051aace4",
+    "state-12-d637094dd39a",
+    "state-13-8b4cf7c3adaa",
+    "state-14-9e139d5ea847",
+    "state-15-14b527de1978",
+    "state-16-17d68bbfe398",
+    "state-17-e98ccbbe271e",
+    "state-18-19213af7efba",
+    "state-19-186122eccfe5",
+    "state-20-592b1439148e",
+    "state-21-7b7ab5b3a5f9",
+    "swimlane-0-7677982d4cd4",
+    "swimlane-1-168c3ccf3a72",
+    "swimlane-2-867cca281590",
+    "swimlane-3-8dfe9a424d0b",
+    "swimlane-4-60c192d9e1ed",
+    "swimlane-5-aa3016964e47",
+    "swimlane-6-c97fe4d37853",
+    "swimlane-7-4eca0116897b",
+    "swimlane-8-d35379f671d8",
+    "swimlane-9-eaf819cfb859",
+    "swimlane-10-27ad3133a24a",
+    "swimlane-11-3328f094a66a",
+    "swimlane-12-74df22ac9f98",
+    "timeline-0-1b6ef8c6e2bb",
+    "timeline-1-632b53443b0c",
+    "timeline-2-523985f9a7ca",
+    "timeline-3-5c8462d01b6c",
+    "timeline-4-e2806e53df11",
+    "timeline-5-fc46654076ba",
+    "timeline-6-bd271acaad02",
+    "timeline-7-64117926335c",
+    "timeline-8-f95f9c275a44",
+    "timeline-9-d355ed477cfd",
+    "timeline-10-a24bead1895d",
+    "timeline-11-f09678e83888",
+    "timeline-12-87eacd36f6ef",
+    "timeline-13-399391685b52",
+    "treemap-0-bac2c087ac52",
+    "treemap-1-20b3fefc8d09",
+    "treemap-2-64135f10e0b3",
+    "treemap-3-5f240e126b28",
+    "treemap-4-9acc1e6e648b",
+    "treemap-5-8b628158795a",
+    "treemap-6-19c01aaa93ab",
+    "treemap-7-9c4e6d63b7c1",
+    "treeview-0-6b40fe28208f",
+    "treeview-1-39fe66e893ae",
+    "treeview-2-3056eee3048b",
+    "treeview-3-9a7ffe1ec7b3",
+    "treeview-4-04e61b50f48a",
+    "treeview-5-4d3420e45f7a",
+    "treeview-6-713fb18511dd",
+    "treeview-7-a20065d1be5d",
+    "treeview-8-8fefcf2b5cab",
+    "treeview-9-1d23e1ff0c7a",
+    "treeview-10-47b72aedb6fc",
+    "treeview-11-3a512e319799",
+    "treeview-12-3cb8979e83d9",
+    "usecase-0-00339c496aec",
+    "usecase-1-1c58ec981dc2",
+    "usecase-2-3706b150f6b6",
+    "usecase-3-602930284299",
+    "usecase-4-512322076f21",
+    "usecase-5-5e2ceaa9a657",
+    "usecase-6-e30205185984",
+    "usecase-7-cc7884f2722a",
+    "usecase-8-2b04d71e8026",
+    "usecase-9-b4b9e11d329d",
+    "usecase-10-2d94b58bf0c1",
+    "usecase-11-d4aaab4d50a9",
+    "usecase-12-05f26a014a27",
+    "usecase-13-9cb66c38e51b",
+    "usecase-14-5b4f68379af6",
+    "usecase-15-ddec036429b8",
+    "usecase-16-a77aca89d95c",
+    "usecase-17-d30527c997c5",
+    "usecase-18-9f28c6340d44",
+    "usecase-19-b59e41d6c3ba",
+    "usecase-20-38e641131baa",
+    "usecase-21-d2ecf4a337d3",
+    "usecase-22-e4fb4f72cd84",
+    "usecase-23-ad6a3a578b0f",
+    "venn-0-9a53dbe64737",
+    "venn-1-7401455503e8",
+    "venn-2-7e1f629a0736",
+    "venn-3-43f17aa16bc5",
+    "venn-4-4ac8b1e3dba7",
+    "venn-5-dbe2e15b8822",
+    "venn-6-cd2ead2b0d04",
+    "venn-7-ac6de7c7813c",
+    "wardley-0-ee7968c51b2d",
+    "wardley-1-30bd5186b841",
+    "wardley-2-c8a676b374ed",
+    "wardley-3-24cf67f618fb",
+    "wardley-4-f8939bf3c475",
+    "wardley-5-0dba7eb5e8a6",
+    "wardley-6-eaade9886d10",
+    "wardley-7-6ac86d29b6ee",
+    "wardley-8-d1f89162a665",
+    "wardley-9-bd99ec4274a9",
+    "wardley-10-16bd41b8a169",
+    "wardley-11-29e13a0716da",
+    "wardley-12-78f1f8e0586b",
+    "wardley-13-fa9bb1266991",
+    "wardley-14-6ba6230ffb4f",
+    "wardley-15-c5d091f2bc8c",
+    "wardley-16-fcf464d599f5",
+    "wardley-17-d85436bace2b",
+    "wardley-18-4be02ccb84d6",
+    "xychart-0-26b0cd5e3c3b",
+    "xychart-1-3685342d92ac",
+    "xychart-2-fbe6837b9d1a",
+    "xychart-3-ade44d5c559d",
+    "xychart-4-55d282bc9b85",
+    "xychart-5-58d05b223eab",
+    "xychart-6-ff4787edb814",
+    "xychart-7-4191b7b5dc6e"
+  ],
+  "engines": {
+    "Pele": {
+      "files": [
+        {
+          "file": "pele.js",
+          "sha256": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+          "bytes": 729332,
+          "gzip9": 273485
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 729332,
+      "gzip9": 273485,
+      "svgBytes": 1760034,
+      "outputHashes": "bf1c54ffdd3b95c411ba0ee9bc0cbf2ff908ea01dfc6150e5845d797cbbb48aa",
+      "medianMs": 116.989512,
+      "rangeMs": [
+        101.64446,
+        152.407577
+      ],
+      "peakKiB": 124008
+    },
+    "Siren": {
+      "files": [
+        {
+          "file": "index.js",
+          "sha256": "4000f47de878dd0ec3fc1c6fab017c8eb07a8543e628e0aed40297dc308b2e14",
+          "bytes": 1478794,
+          "gzip9": 938599
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 1478794,
+      "gzip9": 938599,
+      "svgBytes": 1760034,
+      "outputHashes": "ad16a6a3370a5495626a8e7e60cccfb86183fc191392ab3ac456c825fc8e8ab2",
+      "medianMs": 89.70463,
+      "rangeMs": [
+        81.31024,
+        122.849328
+      ],
+      "peakKiB": 101816
+    },
+    "Addon": {
+      "files": [
+        {
+          "file": "native.js",
+          "sha256": "faf65d5fd64841ddc577bf0f830df43c5401a6fae336f162f89b780546bcef07",
+          "bytes": 376152,
+          "gzip9": 129636
+        },
+        {
+          "file": "siren-c0fcb3709c4b6bbbfb23c28765afb2b96ecf90c897459f0726ac31309baadb48.node",
+          "sha256": "c0fcb3709c4b6bbbfb23c28765afb2b96ecf90c897459f0726ac31309baadb48",
+          "bytes": 4184440,
+          "gzip9": 2014480
+        },
+        {
+          "file": "siren-5d6bb4c1336ea13aa7c51ab4b98f7e0e24c01780db74f2d29aad2b3ff9412f34.wasm",
+          "sha256": "5d6bb4c1336ea13aa7c51ab4b98f7e0e24c01780db74f2d29aad2b3ff9412f34",
+          "bytes": 2363495,
+          "gzip9": 922343
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 6924087,
+      "gzip9": 3066459,
+      "svgBytes": 1760034,
+      "outputHashes": "ad16a6a3370a5495626a8e7e60cccfb86183fc191392ab3ac456c825fc8e8ab2",
+      "medianMs": 43.16131,
+      "rangeMs": [
+        40.870646,
+        63.448356
+      ],
+      "peakKiB": 66024
+    },
+    "Ondine": {
+      "files": [
+        {
+          "file": "index.js",
+          "sha256": "57edf049d726b8f4dd86443c75e0a18eff7fc18c3b3655d1fbb9fc5bb788834b",
+          "bytes": 882,
+          "gzip9": 488
+        },
+        {
+          "file": "Render.js",
+          "sha256": "0a2d66d69ac46a668b72a943b2fac4da23628c819803ac1608d60b82d99f194a",
+          "bytes": 3354,
+          "gzip9": 1329
+        },
+        {
+          "file": "Wasm.js",
+          "sha256": "995ed2b121d5395320f230435b6d236cc88f85a2a9d04bf504c390fab5f9e791",
+          "bytes": 3709,
+          "gzip9": 1382
+        },
+        {
+          "file": "all.fast.generated.wasm",
+          "sha256": "90f5295b063318d9c22458dfac147ffd95ff1c402d4910dba448e82c7cdd7494",
+          "bytes": 3678935,
+          "gzip9": 1265581
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 3686880,
+      "gzip9": 1268780,
+      "svgBytes": 2046436,
+      "outputHashes": "8ca9e1f793706faefe43e7ae4160f84b2be6dc965b1ca2018f4be109a1ad3ea6",
+      "medianMs": 103.868911,
+      "rangeMs": [
+        58.182875,
+        119.272556
+      ],
+      "peakKiB": 142440
+    },
+    "Bezel": {
+      "files": [
+        {
+          "file": "bezel.js",
+          "sha256": "5a2ea66dc75db98c34d9075b73d76955475caeadf67d01b01d84adbfc3009055",
+          "bytes": 6339416,
+          "gzip9": 2048636
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 6339416,
+      "gzip9": 2048636,
+      "svgBytes": 1779312,
+      "outputHashes": "4d499a154e9620fbbb9bde54c1eec11f10b3f2c9ccb0e36de47ac3a25f5eff94",
+      "medianMs": 74.521537,
+      "rangeMs": [
+        65.471383,
+        90.194009
+      ],
+      "peakKiB": 323548
+    },
+    "MoonBit": {
+      "files": [
+        {
+          "file": "plugin.wasm",
+          "sha256": "4c574ec0cf068db066b8e9b54dc3d8ffac722189654dbb6e43a117a590835974",
+          "bytes": 2279091,
+          "gzip9": 924913
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 2279091,
+      "gzip9": 924913,
+      "svgBytes": 1760034,
+      "outputHashes": "bf1c54ffdd3b95c411ba0ee9bc0cbf2ff908ea01dfc6150e5845d797cbbb48aa",
+      "medianMs": 226.868824,
+      "rangeMs": [
+        208.554933,
+        245.4721
+      ],
+      "peakKiB": 138480
+    },
+    "Nimaki": {
+      "files": [
+        {
+          "file": "nimaki.js",
+          "sha256": "15d4889f1ceeeb851100da73e243926d95a15c00e3a04cd6a3492f38d0d44b76",
+          "bytes": 3167715,
+          "gzip9": 700441
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 3167715,
+      "gzip9": 700441,
+      "svgBytes": 1760034,
+      "outputHashes": "bf1c54ffdd3b95c411ba0ee9bc0cbf2ff908ea01dfc6150e5845d797cbbb48aa",
+      "medianMs": 1099.486265,
+      "rangeMs": [
+        1000.406357,
+        1203.059897
+      ],
+      "peakKiB": 240048
+    },
+    "Blood": {
+      "files": [
+        {
+          "file": "siren",
+          "sha256": "0193a40b53737d0bb45e7b9c0dace5c8e920a5a8988d3212597329cada1d31c6",
+          "bytes": 4104888,
+          "gzip9": 1984666
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4104888,
+      "gzip9": 1984666,
+      "svgBytes": 1760034,
+      "outputHashes": "ad16a6a3370a5495626a8e7e60cccfb86183fc191392ab3ac456c825fc8e8ab2",
+      "medianMs": 27.199106,
+      "rangeMs": [
+        24.796729,
+        40.896622
+      ],
+      "peakKiB": 5024
+    },
+    "Go": {
+      "files": [
+        {
+          "file": "go",
+          "sha256": "1bc393dea8972832a8b21bbead9cc50ac8776ea4386282cf76bd7ab315264d60",
+          "bytes": 8319136,
+          "gzip9": 3428044
+        }
+      ],
+      "runtime": "native",
+      "bytes": 8319136,
+      "gzip9": 3428044,
+      "svgBytes": 1756776,
+      "outputHashes": "6938a79b55d684ab34824a2bc3510b0705cf17056c0c46a7bc05a54f6a5ed19a",
+      "medianMs": 63.486884,
+      "rangeMs": [
+        60.100198,
+        89.879282
+      ],
+      "peakKiB": 16292
+    },
+    "Hexuria": {
+      "files": [
+        {
+          "file": "hexuria",
+          "sha256": "6a75e3e22aff58087f2290c1f55eb34b6de1e6f354f07dff2993292ed1e844ac",
+          "bytes": 4751432,
+          "gzip9": 1992464
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4751432,
+      "gzip9": 1992464,
+      "svgBytes": 1759388,
+      "outputHashes": "0d84888ab35bf7d21410261be95a6c491b3e1b0caceff800e39e73e67bce24ac",
+      "medianMs": 56.921469,
+      "rangeMs": [
+        51.773181,
+        67.482737
+      ],
+      "peakKiB": 6108
+    },
+    "PelagoRaw": {
+      "files": [
+        {
+          "file": "pelago",
+          "sha256": "1545a47f8bfdb34059ea0ea291ddb3b96503e7704458d296da473bb3c97c6a8f",
+          "bytes": 4926544,
+          "gzip9": 2060883
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4926544,
+      "gzip9": 2060883,
+      "svgBytes": 1760034,
+      "outputHashes": "bf1c54ffdd3b95c411ba0ee9bc0cbf2ff908ea01dfc6150e5845d797cbbb48aa",
+      "medianMs": 46.510626,
+      "rangeMs": [
+        43.057978,
+        50.177111000000004
+      ],
+      "peakKiB": 6036
+    },
+    "Pelers": {
+      "files": [
+        {
+          "file": "pelers",
+          "sha256": "9f3d1a0200d66227c09a0b0c960fb8cedb22a038b3a875181786fed2573b1ce1",
+          "bytes": 7047160,
+          "gzip9": 2843851
+        }
+      ],
+      "runtime": "native",
+      "bytes": 7047160,
+      "gzip9": 2843851,
+      "svgBytes": 1805401,
+      "outputHashes": "1153015f12b570caaf5285fbfde9c320f222fd970315fa33d118efc04d7cac15",
+      "medianMs": 42.938078,
+      "rangeMs": [
+        39.615599,
+        72.538238
+      ],
+      "peakKiB": 9064
+    },
+    "Dart": {
+      "files": [
+        {
+          "file": "dart",
+          "sha256": "4869f949b952c002990d9ee8351bf25fb0690491fbd82944bfbe9a3d3a02769c",
+          "bytes": 10421144,
+          "gzip9": 4139973
+        }
+      ],
+      "runtime": "native",
+      "bytes": 10421144,
+      "gzip9": 4139973,
+      "svgBytes": 1760034,
+      "outputHashes": "bf1c54ffdd3b95c411ba0ee9bc0cbf2ff908ea01dfc6150e5845d797cbbb48aa",
+      "medianMs": 61.995979,
+      "rangeMs": [
+        55.889277,
+        68.88601
+      ],
+      "peakKiB": 21556
+    }
+  },
+  "rounds": [
+    {
+      "seed": 424242,
+      "order": [
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart"
+      ],
+      "inputSha256": "3b41bce12a6e51c45069ba3fd008cd6550391b336a033d15232ba6eeb4e7c524",
+      "samples": {
+        "Pele": {
+          "timesMs": [
+            134.018554,
+            126.64333,
+            204.399639,
+            114.006991,
+            119.473136,
+            100.177409,
+            110.492298
+          ],
+          "peakKiB": 119740
+        },
+        "Siren": {
+          "timesMs": [
+            103.064736,
+            86.686729,
+            98.786139,
+            86.98387,
+            82.746261,
+            103.430361,
+            95.105003
+          ],
+          "peakKiB": 100804
+        },
+        "Addon": {
+          "timesMs": [
+            46.609374,
+            40.624576,
+            40.131257,
+            41.187661,
+            43.960916,
+            45.210095,
+            39.806404
+          ],
+          "peakKiB": 66024
+        },
+        "Ondine": {
+          "timesMs": [
+            109.452023,
+            99.361747,
+            104.28234,
+            96.896291,
+            94.688738,
+            37.011253,
+            49.140935
+          ],
+          "peakKiB": 138324
+        },
+        "Bezel": {
+          "timesMs": [
+            102.409855,
+            65.072176,
+            64.87112,
+            74.574519,
+            67.975749,
+            65.471383,
+            59.666141
+          ],
+          "peakKiB": 323548
+        },
+        "MoonBit": {
+          "timesMs": [
+            243.752003,
+            242.614526,
+            234.173799,
+            227.395418,
+            340.472351,
+            218.152265,
+            213.346116
+          ],
+          "peakKiB": 145256
+        },
+        "Nimaki": {
+          "timesMs": [
+            1135.349467,
+            1125.782675,
+            1253.64326,
+            1018.570866,
+            1059.611662,
+            1068.280554,
+            1082.310243
+          ],
+          "peakKiB": 239644
+        },
+        "Blood": {
+          "timesMs": [
+            26.255575,
+            24.693982,
+            26.943566,
+            25.260886,
+            25.840826,
+            28.064383,
+            25.116583
+          ],
+          "peakKiB": 5040
+        },
+        "Go": {
+          "timesMs": [
+            62.339926,
+            58.934782,
+            60.804645,
+            61.609338,
+            87.179704,
+            73.796925,
+            72.655919
+          ],
+          "peakKiB": 17564
+        },
+        "Hexuria": {
+          "timesMs": [
+            62.085322,
+            62.2023,
+            62.015852,
+            58.852826,
+            113.365485,
+            77.840362,
+            76.678482
+          ],
+          "peakKiB": 6120
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            50.177111000000004,
+            56.666533,
+            51.636311,
+            47.458234000000004,
+            49.853584,
+            47.564146,
+            53.346081
+          ],
+          "peakKiB": 6156
+        },
+        "Pelers": {
+          "timesMs": [
+            39.48628,
+            39.392664,
+            42.234857,
+            40.353359,
+            43.929876,
+            44.063016000000005,
+            39.516963000000004
+          ],
+          "peakKiB": 9004
+        },
+        "Dart": {
+          "timesMs": [
+            67.54187,
+            67.843199,
+            71.428698,
+            71.633658,
+            69.948554,
+            67.761409,
+            68.880803
+          ],
+          "peakKiB": 21992
+        }
+      }
+    },
+    {
+      "seed": 424243,
+      "order": [
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele"
+      ],
+      "inputSha256": "0e61c2c74649d7b4e31d839391daa029527f62debec109a1c2b423352874f5f5",
+      "samples": {
+        "Siren": {
+          "timesMs": [
+            103.027684,
+            90.973915,
+            90.861214,
+            97.070154,
+            88.579014,
+            86.562643,
+            79.945899
+          ],
+          "peakKiB": 98648
+        },
+        "Addon": {
+          "timesMs": [
+            45.608944,
+            64.379541,
+            46.924489,
+            46.965841,
+            55.968223,
+            40.685127,
+            52.373839
+          ],
+          "peakKiB": 66308
+        },
+        "Ondine": {
+          "timesMs": [
+            102.685439,
+            93.228885,
+            90.38657,
+            106.440649,
+            127.627215,
+            41.876878,
+            49.374114
+          ],
+          "peakKiB": 138728
+        },
+        "Bezel": {
+          "timesMs": [
+            110.93555,
+            84.065091,
+            74.521537,
+            72.587246,
+            76.874238,
+            58.81965,
+            70.220582
+          ],
+          "peakKiB": 415568
+        },
+        "MoonBit": {
+          "timesMs": [
+            240.588983,
+            230.804883,
+            236.444158,
+            237.225861,
+            223.086279,
+            446.265315,
+            242.116068
+          ],
+          "peakKiB": 118392
+        },
+        "Nimaki": {
+          "timesMs": [
+            1212.404175,
+            1098.700405,
+            1156.347366,
+            1184.321885,
+            1203.059897,
+            1247.212129,
+            1542.722785
+          ],
+          "peakKiB": 299436
+        },
+        "Blood": {
+          "timesMs": [
+            28.88196,
+            31.960609,
+            33.270279,
+            30.175504,
+            28.278663,
+            25.633633,
+            27.088045
+          ],
+          "peakKiB": 5048
+        },
+        "Go": {
+          "timesMs": [
+            135.584307,
+            72.187917,
+            86.897891,
+            68.694901,
+            211.613367,
+            73.145706,
+            76.211493
+          ],
+          "peakKiB": 15868
+        },
+        "Hexuria": {
+          "timesMs": [
+            59.735707,
+            57.581193000000006,
+            55.326363,
+            53.324272,
+            57.107212999999994,
+            56.921469,
+            56.800818
+          ],
+          "peakKiB": 6036
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            48.203875000000004,
+            43.08477,
+            55.317344999999996,
+            48.465301000000004,
+            51.141461,
+            44.281867000000005,
+            46.26681
+          ],
+          "peakKiB": 6028
+        },
+        "Pelers": {
+          "timesMs": [
+            49.32694600000001,
+            40.950316,
+            50.007163,
+            44.731301,
+            47.517431,
+            53.325044000000005,
+            67.24438400000001
+          ],
+          "peakKiB": 9064
+        },
+        "Dart": {
+          "timesMs": [
+            65.111847,
+            65.260219,
+            63.759627,
+            67.644726,
+            96.053148,
+            87.288746,
+            88.218381
+          ],
+          "peakKiB": 21556
+        },
+        "Pele": {
+          "timesMs": [
+            287.407394,
+            227.489301,
+            150.386056,
+            141.904272,
+            142.613686,
+            192.606753,
+            152.407577
+          ],
+          "peakKiB": 191492
+        }
+      }
+    },
+    {
+      "seed": 424244,
+      "order": [
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren"
+      ],
+      "inputSha256": "af9ae312ea0d23fe91cdd54875512e42591169a8c7f34af7332de7fce23d24f6",
+      "samples": {
+        "Addon": {
+          "timesMs": [
+            41.799878,
+            42.717557,
+            46.026459,
+            42.423685,
+            47.879549,
+            49.0794,
+            40.624298
+          ],
+          "peakKiB": 67568
+        },
+        "Ondine": {
+          "timesMs": [
+            101.546347,
+            104.98259,
+            103.868911,
+            116.212037,
+            188.037298,
+            44.698715,
+            45.144209
+          ],
+          "peakKiB": 145952
+        },
+        "Bezel": {
+          "timesMs": [
+            207.784101,
+            106.329038,
+            86.84376,
+            90.194009,
+            66.816027,
+            68.953892,
+            123.608739
+          ],
+          "peakKiB": 417524
+        },
+        "MoonBit": {
+          "timesMs": [
+            222.024301,
+            244.452729,
+            247.211537,
+            218.195307,
+            220.646985,
+            208.05066,
+            210.176934
+          ],
+          "peakKiB": 107100
+        },
+        "Nimaki": {
+          "timesMs": [
+            1142.248257,
+            1006.633265,
+            1131.890063,
+            990.519481,
+            1000.406357,
+            986.465351,
+            997.027294
+          ],
+          "peakKiB": 235804
+        },
+        "Blood": {
+          "timesMs": [
+            26.704722,
+            27.439231,
+            29.287696,
+            27.00238,
+            24.467883,
+            27.601461,
+            27.199106
+          ],
+          "peakKiB": 5024
+        },
+        "Go": {
+          "timesMs": [
+            76.554729,
+            80.947106,
+            65.103693,
+            66.25142,
+            70.114263,
+            67.951679,
+            65.405881
+          ],
+          "peakKiB": 16292
+        },
+        "Hexuria": {
+          "timesMs": [
+            56.660122,
+            60.75694,
+            54.816117999999996,
+            58.38764,
+            97.85695199999999,
+            71.376559,
+            54.457111000000005
+          ],
+          "peakKiB": 6116
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            43.636044,
+            43.139748999999995,
+            43.881498,
+            42.66113,
+            42.986028000000005,
+            44.082848,
+            42.900757999999996
+          ],
+          "peakKiB": 6032
+        },
+        "Pelers": {
+          "timesMs": [
+            47.658711,
+            44.808118,
+            42.825789,
+            47.777735,
+            43.412749,
+            48.355905,
+            45.608816000000004
+          ],
+          "peakKiB": 9308
+        },
+        "Dart": {
+          "timesMs": [
+            62.191839,
+            62.094372,
+            59.897199,
+            64.413219,
+            61.27641,
+            60.144,
+            69.294071
+          ],
+          "peakKiB": 21464
+        },
+        "Pele": {
+          "timesMs": [
+            159.908108,
+            207.138026,
+            115.204816,
+            154.906827,
+            111.022477,
+            118.276493,
+            113.384895
+          ],
+          "peakKiB": 126904
+        },
+        "Siren": {
+          "timesMs": [
+            102.684229,
+            90.698918,
+            91.155357,
+            93.701437,
+            83.662617,
+            81.058586,
+            75.563631
+          ],
+          "peakKiB": 102208
+        }
+      }
+    },
+    {
+      "seed": 424245,
+      "order": [
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon"
+      ],
+      "inputSha256": "5e1d103b826fd4815dcfd94ec4a4b3a8c86d550b3e49becf087b67dc2e13eb31",
+      "samples": {
+        "Ondine": {
+          "timesMs": [
+            67.439954,
+            80.156328,
+            85.338762,
+            79.517835,
+            58.639115,
+            82.542167,
+            81.852951
+          ],
+          "peakKiB": 152096
+        },
+        "Bezel": {
+          "timesMs": [
+            92.896699,
+            89.565828,
+            80.070042,
+            85.888384,
+            71.651539,
+            64.916577,
+            63.614454
+          ],
+          "peakKiB": 412504
+        },
+        "MoonBit": {
+          "timesMs": [
+            225.060303,
+            246.67352,
+            233.126047,
+            250.103286,
+            225.817457,
+            217.481482,
+            225.29205
+          ],
+          "peakKiB": 149012
+        },
+        "Nimaki": {
+          "timesMs": [
+            1145.605293,
+            1026.983211,
+            1139.181061,
+            1085.403137,
+            1034.493003,
+            994.610968,
+            1129.463034
+          ],
+          "peakKiB": 230684
+        },
+        "Blood": {
+          "timesMs": [
+            28.87282,
+            30.915592,
+            26.413325,
+            25.681779,
+            27.226503,
+            29.235169,
+            27.012666
+          ],
+          "peakKiB": 5048
+        },
+        "Go": {
+          "timesMs": [
+            65.62996,
+            68.877917,
+            60.095625,
+            61.390124,
+            64.049439,
+            61.605043,
+            63.470995
+          ],
+          "peakKiB": 16264
+        },
+        "Hexuria": {
+          "timesMs": [
+            55.294047,
+            53.909763999999996,
+            57.089959,
+            58.870089,
+            59.001986,
+            103.30383,
+            64.53508299999999
+          ],
+          "peakKiB": 6132
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            46.519954000000006,
+            46.742278,
+            46.132694,
+            45.570212,
+            52.244144999999996,
+            45.487416,
+            47.826347
+          ],
+          "peakKiB": 6084
+        },
+        "Pelers": {
+          "timesMs": [
+            47.464999,
+            64.951283,
+            84.56671899999999,
+            84.72125199999999,
+            96.417116,
+            72.538238,
+            43.491133
+          ],
+          "peakKiB": 9096
+        },
+        "Dart": {
+          "timesMs": [
+            65.459606,
+            68.88601,
+            73.451167,
+            67.976746,
+            64.887482,
+            77.72694,
+            69.94792
+          ],
+          "peakKiB": 21548
+        },
+        "Pele": {
+          "timesMs": [
+            152.617387,
+            172.490627,
+            113.278431,
+            119.918234,
+            110.071103,
+            103.495405,
+            112.497085
+          ],
+          "peakKiB": 156084
+        },
+        "Siren": {
+          "timesMs": [
+            125.951511,
+            121.989801,
+            122.849328,
+            153.277956,
+            126.299272,
+            120.669355,
+            118.480183
+          ],
+          "peakKiB": 101332
+        },
+        "Addon": {
+          "timesMs": [
+            65.630487,
+            66.651166,
+            60.718357,
+            62.030454,
+            65.683693,
+            62.187516,
+            63.448356
+          ],
+          "peakKiB": 65832
+        }
+      }
+    },
+    {
+      "seed": 424246,
+      "order": [
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine"
+      ],
+      "inputSha256": "d07f206cd077adacd9b2698035757740c5fdd93de45ade435f27c9677c55d3c4",
+      "samples": {
+        "Bezel": {
+          "timesMs": [
+            203.192827,
+            106.108842,
+            79.207056,
+            76.140861,
+            57.604639,
+            90.278344,
+            59.75754
+          ],
+          "peakKiB": 395404
+        },
+        "MoonBit": {
+          "timesMs": [
+            245.029307,
+            228.834183,
+            239.775445,
+            223.523783,
+            240.780562,
+            233.962844,
+            365.859102
+          ],
+          "peakKiB": 139956
+        },
+        "Nimaki": {
+          "timesMs": [
+            1128.464896,
+            1051.762184,
+            1089.780908,
+            1057.275726,
+            1117.893505,
+            1094.069845,
+            1110.578062
+          ],
+          "peakKiB": 243544
+        },
+        "Blood": {
+          "timesMs": [
+            40.789774,
+            41.134824,
+            48.650646,
+            51.681115,
+            40.896622,
+            33.853272,
+            26.856021
+          ],
+          "peakKiB": 5048
+        },
+        "Go": {
+          "timesMs": [
+            66.926982,
+            58.674817,
+            77.27635,
+            66.29656,
+            81.50823,
+            71.203378,
+            67.02656
+          ],
+          "peakKiB": 18140
+        },
+        "Hexuria": {
+          "timesMs": [
+            69.921328,
+            58.122027,
+            55.662146,
+            56.839211,
+            123.056704,
+            51.574397,
+            52.835826000000004
+          ],
+          "peakKiB": 6000
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            43.771585,
+            49.468163000000004,
+            45.437421,
+            48.733156,
+            44.851627,
+            48.293419,
+            45.267151999999996
+          ],
+          "peakKiB": 6036
+        },
+        "Pelers": {
+          "timesMs": [
+            46.581278,
+            41.090215,
+            41.604491,
+            41.924619,
+            47.078193,
+            40.732261,
+            46.233205
+          ],
+          "peakKiB": 9380
+        },
+        "Dart": {
+          "timesMs": [
+            60.528312,
+            61.995979,
+            60.569368,
+            65.389997,
+            60.011528,
+            72.397237,
+            64.203149
+          ],
+          "peakKiB": 21952
+        },
+        "Pele": {
+          "timesMs": [
+            138.302194,
+            123.644666,
+            101.120357,
+            104.256216,
+            98.460944,
+            94.506011,
+            101.64446
+          ],
+          "peakKiB": 124008
+        },
+        "Siren": {
+          "timesMs": [
+            160.485244,
+            88.353011,
+            91.068546,
+            83.056099,
+            82.418683,
+            89.385289,
+            73.507427
+          ],
+          "peakKiB": 100988
+        },
+        "Addon": {
+          "timesMs": [
+            56.581496,
+            57.254966,
+            68.893234,
+            76.588662,
+            45.728905,
+            39.471834,
+            57.012331
+          ],
+          "peakKiB": 65200
+        },
+        "Ondine": {
+          "timesMs": [
+            77.701723,
+            80.10777,
+            80.602411,
+            58.378411,
+            80.818658,
+            83.025536,
+            78.434692
+          ],
+          "peakKiB": 147204
+        }
+      }
+    },
+    {
+      "seed": 424247,
+      "order": [
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel"
+      ],
+      "inputSha256": "60e143915c3f744c38f028d6d5636f8199cf8c215026eca6770fc8d7a39d2532",
+      "samples": {
+        "MoonBit": {
+          "timesMs": [
+            229.860357,
+            226.868824,
+            224.348317,
+            223.658211,
+            259.217953,
+            219.028319,
+            243.026206
+          ],
+          "peakKiB": 128500
+        },
+        "Nimaki": {
+          "timesMs": [
+            1091.591013,
+            1028.837054,
+            1094.390001,
+            974.617541,
+            1042.848985,
+            968.78617,
+            988.086981
+          ],
+          "peakKiB": 231616
+        },
+        "Blood": {
+          "timesMs": [
+            28.354132,
+            25.668766,
+            26.112598,
+            28.20529,
+            26.046485,
+            28.317788,
+            26.744334
+          ],
+          "peakKiB": 4984
+        },
+        "Go": {
+          "timesMs": [
+            57.969881,
+            57.710529,
+            62.358463,
+            62.600958,
+            59.472934,
+            63.046956,
+            66.101054
+          ],
+          "peakKiB": 16100
+        },
+        "Hexuria": {
+          "timesMs": [
+            57.253584000000004,
+            54.312191000000006,
+            56.914098,
+            57.952858000000006,
+            56.992556,
+            56.297703,
+            55.746439
+          ],
+          "peakKiB": 6192
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            43.057978,
+            43.544527,
+            41.92179,
+            45.121347,
+            42.766049,
+            43.085335,
+            42.991631000000005
+          ],
+          "peakKiB": 6228
+        },
+        "Pelers": {
+          "timesMs": [
+            42.057367,
+            44.175855999999996,
+            42.644189,
+            56.883793000000004,
+            48.393021000000005,
+            107.179433,
+            42.895351999999995
+          ],
+          "peakKiB": 9092
+        },
+        "Dart": {
+          "timesMs": [
+            55.900253,
+            54.546203,
+            57.389862,
+            55.072881,
+            57.60881,
+            64.552865,
+            60.548592
+          ],
+          "peakKiB": 21572
+        },
+        "Pele": {
+          "timesMs": [
+            193.09549,
+            122.539279,
+            107.56573,
+            108.211929,
+            118.732215,
+            95.264223,
+            104.142909
+          ],
+          "peakKiB": 111672
+        },
+        "Siren": {
+          "timesMs": [
+            95.919688,
+            96.531669,
+            91.989024,
+            102.788561,
+            118.378808,
+            87.914297,
+            81.772972
+          ],
+          "peakKiB": 102388
+        },
+        "Addon": {
+          "timesMs": [
+            42.504481,
+            44.912831,
+            112.79062,
+            38.664249,
+            45.670014,
+            37.900369,
+            37.980488
+          ],
+          "peakKiB": 65732
+        },
+        "Ondine": {
+          "timesMs": [
+            121.261007,
+            137.366335,
+            130.12755,
+            119.272556,
+            64.71506,
+            50.072413,
+            50.334059
+          ],
+          "peakKiB": 135168
+        },
+        "Bezel": {
+          "timesMs": [
+            113.942442,
+            80.04366,
+            74.815831,
+            82.868811,
+            63.143834,
+            72.605347,
+            68.826976
+          ],
+          "peakKiB": 323000
+        }
+      }
+    },
+    {
+      "seed": 424248,
+      "order": [
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit"
+      ],
+      "inputSha256": "f499325dc2025ce2c85f4f37415cef5a5ae06192cce8d8a3c69825d37fe8a75b",
+      "samples": {
+        "Nimaki": {
+          "timesMs": [
+            1152.418707,
+            1277.767066,
+            1156.591061,
+            1197.511844,
+            1357.53088,
+            1201.256359,
+            1078.312703
+          ],
+          "peakKiB": 236424
+        },
+        "Blood": {
+          "timesMs": [
+            25.841558,
+            26.385151,
+            24.501883,
+            25.860204,
+            26.082775,
+            25.051208,
+            25.251349
+          ],
+          "peakKiB": 5024
+        },
+        "Go": {
+          "timesMs": [
+            64.211292,
+            62.819914,
+            62.453474,
+            59.898057,
+            58.878003,
+            62.327585,
+            57.113419
+          ],
+          "peakKiB": 15428
+        },
+        "Hexuria": {
+          "timesMs": [
+            59.946687999999995,
+            53.536877,
+            56.587740999999994,
+            56.605967,
+            54.586676,
+            54.830155999999995,
+            55.756532
+          ],
+          "peakKiB": 6064
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            46.510626,
+            46.819748000000004,
+            44.011531,
+            47.121955,
+            47.977534000000006,
+            46.219395000000006,
+            45.749355
+          ],
+          "peakKiB": 6096
+        },
+        "Pelers": {
+          "timesMs": [
+            41.472786,
+            40.408561000000006,
+            39.065075,
+            46.594987999999994,
+            51.971136,
+            39.905671,
+            41.342469
+          ],
+          "peakKiB": 9040
+        },
+        "Dart": {
+          "timesMs": [
+            55.889277,
+            55.135533,
+            60.948221,
+            54.811703,
+            57.565302,
+            54.120612,
+            56.959467
+          ],
+          "peakKiB": 21620
+        },
+        "Pele": {
+          "timesMs": [
+            133.659029,
+            189.643998,
+            115.497574,
+            118.897324,
+            111.456955,
+            100.353199,
+            111.010081
+          ],
+          "peakKiB": 115436
+        },
+        "Siren": {
+          "timesMs": [
+            91.263276,
+            86.866304,
+            88.520053,
+            89.70463,
+            90.066439,
+            80.045905,
+            108.599205
+          ],
+          "peakKiB": 102032
+        },
+        "Addon": {
+          "timesMs": [
+            44.014489,
+            46.325866,
+            40.319136,
+            43.694045,
+            42.233993,
+            41.909329,
+            41.997575
+          ],
+          "peakKiB": 66428
+        },
+        "Ondine": {
+          "timesMs": [
+            130.235613,
+            113.175837,
+            103.873789,
+            109.511968,
+            63.542866,
+            38.468243,
+            46.629671
+          ],
+          "peakKiB": 136540
+        },
+        "Bezel": {
+          "timesMs": [
+            109.887637,
+            76.072546,
+            70.068954,
+            95.063851,
+            62.431979,
+            65.18106,
+            63.386039
+          ],
+          "peakKiB": 322068
+        },
+        "MoonBit": {
+          "timesMs": [
+            211.011876,
+            263.227135,
+            243.583974,
+            212.836013,
+            207.02556,
+            203.410964,
+            213.151859
+          ],
+          "peakKiB": 138480
+        }
+      }
+    },
+    {
+      "seed": 424249,
+      "order": [
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki"
+      ],
+      "inputSha256": "7454f7427cda3a1d9e6d71eb79adc3368dcad4d816950197060fd7fed427acda",
+      "samples": {
+        "Blood": {
+          "timesMs": [
+            27.276973,
+            24.796729,
+            24.384367,
+            26.18914,
+            25.133083,
+            24.235307,
+            24.356294
+          ],
+          "peakKiB": 5040
+        },
+        "Go": {
+          "timesMs": [
+            59.580595,
+            65.073627,
+            61.633287,
+            79.227054,
+            63.486884,
+            61.464917,
+            118.743223
+          ],
+          "peakKiB": 15660
+        },
+        "Hexuria": {
+          "timesMs": [
+            60.000039,
+            51.247317,
+            52.206311,
+            67.38379599999999,
+            53.498576,
+            55.028081,
+            52.02131
+          ],
+          "peakKiB": 6104
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            45.423563,
+            43.042437,
+            44.540852,
+            43.268592,
+            42.577676000000004,
+            43.452018,
+            46.898205999999995
+          ],
+          "peakKiB": 5996
+        },
+        "Pelers": {
+          "timesMs": [
+            42.938078,
+            46.832361000000006,
+            41.517703000000004,
+            42.963582,
+            42.710874000000004,
+            42.33104,
+            46.650786
+          ],
+          "peakKiB": 9000
+        },
+        "Dart": {
+          "timesMs": [
+            71.456504,
+            61.122902,
+            63.769225,
+            57.387675,
+            72.754537,
+            74.910087,
+            63.511713
+          ],
+          "peakKiB": 21544
+        },
+        "Pele": {
+          "timesMs": [
+            154.15023,
+            202.943302,
+            119.985441,
+            113.184274,
+            111.717053,
+            223.519099,
+            146.942353
+          ],
+          "peakKiB": 119524
+        },
+        "Siren": {
+          "timesMs": [
+            90.166213,
+            84.962567,
+            82.779404,
+            85.855609,
+            77.576707,
+            73.417339,
+            79.709662
+          ],
+          "peakKiB": 101932
+        },
+        "Addon": {
+          "timesMs": [
+            52.455236,
+            44.899079,
+            48.991941,
+            44.287657,
+            43.754348,
+            39.526462,
+            39.687274
+          ],
+          "peakKiB": 67528
+        },
+        "Ondine": {
+          "timesMs": [
+            113.454264,
+            126.638772,
+            122.780476,
+            137.516429,
+            109.770379,
+            73.613025,
+            39.815872
+          ],
+          "peakKiB": 137460
+        },
+        "Bezel": {
+          "timesMs": [
+            127.152278,
+            75.150828,
+            73.977532,
+            69.238405,
+            58.040147,
+            62.443911,
+            61.10026
+          ],
+          "peakKiB": 322828
+        },
+        "MoonBit": {
+          "timesMs": [
+            210.839129,
+            217.273833,
+            211.479917,
+            207.764896,
+            239.39029,
+            237.998716,
+            206.297036
+          ],
+          "peakKiB": 121820
+        },
+        "Nimaki": {
+          "timesMs": [
+            1174.791914,
+            1095.247721,
+            1185.000331,
+            1075.926067,
+            1100.230737,
+            999.402406,
+            1112.948216
+          ],
+          "peakKiB": 240048
+        }
+      }
+    },
+    {
+      "seed": 424250,
+      "order": [
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood"
+      ],
+      "inputSha256": "95be73d25d1b2d19cd6f854b1c486ae0479ed70231f6451d90e70ed667a48900",
+      "samples": {
+        "Go": {
+          "timesMs": [
+            64.421445,
+            60.936061,
+            64.410286,
+            64.94715,
+            72.297228,
+            64.357129,
+            67.375608
+          ],
+          "peakKiB": 16892
+        },
+        "Hexuria": {
+          "timesMs": [
+            53.423984,
+            53.844766,
+            62.309561,
+            74.763326,
+            57.069293,
+            59.108131,
+            63.843811
+          ],
+          "peakKiB": 6108
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            42.818132,
+            43.838158,
+            45.439709,
+            43.591356,
+            44.887063999999995,
+            42.195035,
+            47.656726000000006
+          ],
+          "peakKiB": 5956
+        },
+        "Pelers": {
+          "timesMs": [
+            42.589768,
+            41.645566,
+            47.774111,
+            47.137667,
+            43.809633,
+            42.396209999999996,
+            44.175601
+          ],
+          "peakKiB": 9056
+        },
+        "Dart": {
+          "timesMs": [
+            58.730531,
+            57.346158,
+            59.033551,
+            60.649724,
+            59.513628,
+            70.457334,
+            59.8917
+          ],
+          "peakKiB": 21436
+        },
+        "Pele": {
+          "timesMs": [
+            156.398678,
+            125.458745,
+            116.989512,
+            124.505324,
+            111.610192,
+            106.920597,
+            101.417838
+          ],
+          "peakKiB": 141856
+        },
+        "Siren": {
+          "timesMs": [
+            93.05694,
+            83.410304,
+            95.571387,
+            87.515887,
+            86.234562,
+            76.972355,
+            77.122166
+          ],
+          "peakKiB": 101816
+        },
+        "Addon": {
+          "timesMs": [
+            43.6775,
+            43.16131,
+            39.506814,
+            46.275409,
+            44.220703,
+            42.950846,
+            41.69234
+          ],
+          "peakKiB": 67252
+        },
+        "Ondine": {
+          "timesMs": [
+            109.678459,
+            101.324868,
+            132.766632,
+            107.392,
+            105.526301,
+            97.382515,
+            72.679351
+          ],
+          "peakKiB": 142440
+        },
+        "Bezel": {
+          "timesMs": [
+            139.930136,
+            177.52227,
+            91.775386,
+            80.372408,
+            57.018957,
+            64.96811,
+            61.42386
+          ],
+          "peakKiB": 409132
+        },
+        "MoonBit": {
+          "timesMs": [
+            236.122666,
+            240.61428,
+            229.199714,
+            217.029696,
+            250.963599,
+            234.537821,
+            233.138013
+          ],
+          "peakKiB": 135012
+        },
+        "Nimaki": {
+          "timesMs": [
+            1163.801035,
+            1101.869098,
+            1051.346114,
+            1140.936665,
+            1047.701323,
+            1012.465067,
+            1323.316224
+          ],
+          "peakKiB": 307924
+        },
+        "Blood": {
+          "timesMs": [
+            25.220396,
+            26.154012,
+            25.387775,
+            26.028993,
+            24.719515,
+            24.862313,
+            28.165066
+          ],
+          "peakKiB": 4872
+        }
+      }
+    },
+    {
+      "seed": 424251,
+      "order": [
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go"
+      ],
+      "inputSha256": "8b476f2ada466c018c81d378ac5b4f7a23817e9e43e7b3192024744b59c5cd3c",
+      "samples": {
+        "Hexuria": {
+          "timesMs": [
+            51.85264,
+            51.463374,
+            51.773181,
+            49.936690999999996,
+            50.834215,
+            55.097073,
+            54.080493
+          ],
+          "peakKiB": 6064
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            47.264972,
+            45.05970799999999,
+            45.823817000000005,
+            43.743373000000005,
+            51.748026,
+            43.700572,
+            44.647411
+          ],
+          "peakKiB": 6096
+        },
+        "Pelers": {
+          "timesMs": [
+            37.655631,
+            41.263919,
+            75.86581100000001,
+            40.988371,
+            38.528451,
+            39.615599,
+            38.398101
+          ],
+          "peakKiB": 9044
+        },
+        "Dart": {
+          "timesMs": [
+            57.861288,
+            56.716596,
+            57.002777,
+            53.250006,
+            57.496031,
+            56.452203,
+            59.098296
+          ],
+          "peakKiB": 21500
+        },
+        "Pele": {
+          "timesMs": [
+            141.700142,
+            133.813483,
+            140.151486,
+            123.338331,
+            131.423028,
+            114.848994,
+            120.824726
+          ],
+          "peakKiB": 137484
+        },
+        "Siren": {
+          "timesMs": [
+            100.49286,
+            84.922464,
+            92.415273,
+            80.110646,
+            78.818033,
+            76.139235,
+            93.242437
+          ],
+          "peakKiB": 100124
+        },
+        "Addon": {
+          "timesMs": [
+            44.54703,
+            41.182043,
+            45.867407,
+            43.769928,
+            46.653626,
+            39.719914,
+            50.00669
+          ],
+          "peakKiB": 67668
+        },
+        "Ondine": {
+          "timesMs": [
+            115.46016,
+            107.764707,
+            111.936262,
+            118.949315,
+            113.417691,
+            38.590232,
+            40.181576
+          ],
+          "peakKiB": 145420
+        },
+        "Bezel": {
+          "timesMs": [
+            191.611671,
+            132.07716,
+            108.018988,
+            70.887684,
+            60.821566,
+            63.517481,
+            62.61575
+          ],
+          "peakKiB": 322028
+        },
+        "MoonBit": {
+          "timesMs": [
+            225.284975,
+            225.33916,
+            227.702842,
+            220.472628,
+            221.426341,
+            217.95232,
+            222.363694
+          ],
+          "peakKiB": 164628
+        },
+        "Nimaki": {
+          "timesMs": [
+            1149.394878,
+            1190.522622,
+            1478.148805,
+            1138.027128,
+            1032.169866,
+            1018.464562,
+            1091.482052
+          ],
+          "peakKiB": 230144
+        },
+        "Blood": {
+          "timesMs": [
+            30.449449,
+            27.649363,
+            33.351319,
+            30.177782,
+            25.778309,
+            24.693765,
+            24.371206
+          ],
+          "peakKiB": 4888
+        },
+        "Go": {
+          "timesMs": [
+            60.822197,
+            80.146675,
+            62.74847,
+            65.303514,
+            62.264926,
+            70.635121,
+            94.515154
+          ],
+          "peakKiB": 16612
+        }
+      }
+    },
+    {
+      "seed": 424252,
+      "order": [
+        "PelagoRaw",
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria"
+      ],
+      "inputSha256": "04be464ac3b9249e0e1636b13a8def1ea0c1aa6617796b5d0b2215b7f2a68ca6",
+      "samples": {
+        "PelagoRaw": {
+          "timesMs": [
+            44.825469,
+            47.746973999999994,
+            48.648508,
+            44.092467000000006,
+            47.468712000000004,
+            47.964996,
+            43.842646
+          ],
+          "peakKiB": 6032
+        },
+        "Pelers": {
+          "timesMs": [
+            40.255669,
+            46.71298,
+            41.530372,
+            40.778802000000006,
+            39.629704000000004,
+            40.636586,
+            39.256318
+          ],
+          "peakKiB": 9164
+        },
+        "Dart": {
+          "timesMs": [
+            73.164901,
+            80.021637,
+            56.087058,
+            56.072035,
+            57.560473,
+            56.165796,
+            58.709675
+          ],
+          "peakKiB": 21592
+        },
+        "Pele": {
+          "timesMs": [
+            143.366131,
+            139.15815,
+            114.954109,
+            108.927544,
+            109.184852,
+            102.364699,
+            118.893726
+          ],
+          "peakKiB": 111832
+        },
+        "Siren": {
+          "timesMs": [
+            85.779889,
+            88.966473,
+            93.887559,
+            81.31024,
+            80.40759,
+            75.40721,
+            77.373223
+          ],
+          "peakKiB": 102040
+        },
+        "Addon": {
+          "timesMs": [
+            64.802346,
+            40.870646,
+            40.835232,
+            41.20444,
+            41.342976,
+            38.261701,
+            39.197314
+          ],
+          "peakKiB": 65700
+        },
+        "Ondine": {
+          "timesMs": [
+            118.837492,
+            137.359285,
+            115.90515,
+            104.306408,
+            62.483249,
+            37.415384,
+            41.294022
+          ],
+          "peakKiB": 145728
+        },
+        "Bezel": {
+          "timesMs": [
+            130.593531,
+            81.931143,
+            68.855925,
+            69.492047,
+            57.849268,
+            69.153192,
+            57.611424
+          ],
+          "peakKiB": 423328
+        },
+        "MoonBit": {
+          "timesMs": [
+            226.685634,
+            231.577973,
+            218.739568,
+            228.521359,
+            257.474121,
+            228.128685,
+            214.588146
+          ],
+          "peakKiB": 140296
+        },
+        "Nimaki": {
+          "timesMs": [
+            1118.924345,
+            1083.276482,
+            1148.257126,
+            1016.837185,
+            1223.44788,
+            989.956228,
+            1099.486265
+          ],
+          "peakKiB": 241852
+        },
+        "Blood": {
+          "timesMs": [
+            25.576964,
+            26.908562,
+            27.137888,
+            28.88199,
+            25.874896,
+            25.465492,
+            31.571491
+          ],
+          "peakKiB": 4904
+        },
+        "Go": {
+          "timesMs": [
+            61.971205,
+            58.743505,
+            57.395547,
+            60.100198,
+            61.893609,
+            60.004274,
+            61.469629
+          ],
+          "peakKiB": 15444
+        },
+        "Hexuria": {
+          "timesMs": [
+            51.490524,
+            54.156062999999996,
+            50.162401,
+            54.374140000000004,
+            58.100288,
+            55.642331000000006,
+            59.213378999999996
+          ],
+          "peakKiB": 6192
+        }
+      }
+    },
+    {
+      "seed": 424253,
+      "order": [
+        "Pelers",
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw"
+      ],
+      "inputSha256": "87ffd4dda280318a0fa48207c0d0d1b124f3b6940c5a437057b1a53496f2fd40",
+      "samples": {
+        "Pelers": {
+          "timesMs": [
+            44.736405,
+            42.032184,
+            44.632038,
+            39.942491,
+            42.659784,
+            43.928644000000006,
+            41.667358
+          ],
+          "peakKiB": 9052
+        },
+        "Dart": {
+          "timesMs": [
+            55.556533,
+            62.636262,
+            62.02137,
+            72.851128,
+            57.750615,
+            56.299766,
+            55.77209
+          ],
+          "peakKiB": 21924
+        },
+        "Pele": {
+          "timesMs": [
+            187.369716,
+            155.209425,
+            117.097305,
+            107.029543,
+            105.731677,
+            98.51073,
+            110.847313
+          ],
+          "peakKiB": 126868
+        },
+        "Siren": {
+          "timesMs": [
+            93.256018,
+            88.778665,
+            92.262252,
+            88.911359,
+            81.705998,
+            103.996617,
+            81.576241
+          ],
+          "peakKiB": 101320
+        },
+        "Addon": {
+          "timesMs": [
+            45.370095,
+            45.824192,
+            41.646557,
+            43.192876,
+            41.48341,
+            38.643368,
+            59.8221
+          ],
+          "peakKiB": 65588
+        },
+        "Ondine": {
+          "timesMs": [
+            110.945969,
+            106.998266,
+            109.620787,
+            97.501606,
+            97.931547,
+            65.724937,
+            41.703466
+          ],
+          "peakKiB": 152204
+        },
+        "Bezel": {
+          "timesMs": [
+            65.282343,
+            72.605308,
+            70.854811,
+            80.77538,
+            58.558325,
+            70.557975,
+            66.191881
+          ],
+          "peakKiB": 322544
+        },
+        "MoonBit": {
+          "timesMs": [
+            255.379158,
+            267.088695,
+            231.492212,
+            208.554933,
+            202.667908,
+            204.915807,
+            207.152621
+          ],
+          "peakKiB": 129956
+        },
+        "Nimaki": {
+          "timesMs": [
+            1184.432003,
+            1082.829359,
+            1062.873311,
+            1034.926032,
+            1066.322004,
+            1026.175974,
+            1069.428103
+          ],
+          "peakKiB": 246160
+        },
+        "Blood": {
+          "timesMs": [
+            27.76213,
+            27.49893,
+            29.083534,
+            29.16153,
+            29.183713,
+            26.066381,
+            25.185783
+          ],
+          "peakKiB": 5040
+        },
+        "Go": {
+          "timesMs": [
+            89.879282,
+            82.091774,
+            100.133389,
+            95.109602,
+            81.595563,
+            69.017696,
+            108.589788
+          ],
+          "peakKiB": 16676
+        },
+        "Hexuria": {
+          "timesMs": [
+            65.17154699999999,
+            54.10727,
+            78.424902,
+            70.944508,
+            60.550438,
+            78.547281,
+            65.574906
+          ],
+          "peakKiB": 6108
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            49.945481,
+            48.22074,
+            49.088097,
+            46.013049,
+            46.784471,
+            44.798928000000004,
+            49.171164000000005
+          ],
+          "peakKiB": 6080
+        }
+      }
+    },
+    {
+      "seed": 424254,
+      "order": [
+        "Dart",
+        "Pele",
+        "Siren",
+        "Addon",
+        "Ondine",
+        "Bezel",
+        "MoonBit",
+        "Nimaki",
+        "Blood",
+        "Go",
+        "Hexuria",
+        "PelagoRaw",
+        "Pelers"
+      ],
+      "inputSha256": "03b89a3990b4680ae6a3f5695540ee5b9e1c2c2efa81ff76301706626af6e6d1",
+      "samples": {
+        "Dart": {
+          "timesMs": [
+            77.053622,
+            75.021192,
+            71.676999,
+            61.918385,
+            66.16851,
+            65.467896,
+            57.85882
+          ],
+          "peakKiB": 21184
+        },
+        "Pele": {
+          "timesMs": [
+            200.387111,
+            157.538125,
+            131.199539,
+            126.681338,
+            122.609682,
+            111.939855,
+            110.201535
+          ],
+          "peakKiB": 104944
+        },
+        "Siren": {
+          "timesMs": [
+            101.078034,
+            94.641309,
+            92.288669,
+            89.358686,
+            92.15016,
+            85.381518,
+            79.405611
+          ],
+          "peakKiB": 103148
+        },
+        "Addon": {
+          "timesMs": [
+            44.105217,
+            43.039697,
+            40.205833,
+            42.614476,
+            47.270394,
+            40.226303,
+            45.511297
+          ],
+          "peakKiB": 65772
+        },
+        "Ondine": {
+          "timesMs": [
+            58.182875,
+            84.073669,
+            86.987657,
+            60.384916,
+            54.842691,
+            40.645365,
+            49.974011
+          ],
+          "peakKiB": 128040
+        },
+        "Bezel": {
+          "timesMs": [
+            152.56189,
+            132.711507,
+            85.850595,
+            76.837715,
+            66.458964,
+            65.607747,
+            63.10213
+          ],
+          "peakKiB": 322512
+        },
+        "MoonBit": {
+          "timesMs": [
+            260.537498,
+            234.474564,
+            245.4721,
+            241.214248,
+            258.951406,
+            291.210096,
+            219.258206
+          ],
+          "peakKiB": 153760
+        },
+        "Nimaki": {
+          "timesMs": [
+            1154.269338,
+            1114.375889,
+            1197.537917,
+            1132.060683,
+            1205.081461,
+            1146.054266,
+            1455.406526
+          ],
+          "peakKiB": 295588
+        },
+        "Blood": {
+          "timesMs": [
+            26.344307,
+            31.04475,
+            36.082595,
+            37.602016,
+            47.741321,
+            31.539643,
+            31.850557
+          ],
+          "peakKiB": 4880
+        },
+        "Go": {
+          "timesMs": [
+            61.425854,
+            63.46158,
+            70.503823,
+            67.360029,
+            60.771855,
+            99.807732,
+            61.720395
+          ],
+          "peakKiB": 16644
+        },
+        "Hexuria": {
+          "timesMs": [
+            55.230466,
+            52.289046,
+            73.513721,
+            67.482737,
+            71.61142199999999,
+            66.67952100000001,
+            68.285325
+          ],
+          "peakKiB": 6120
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            46.681209,
+            45.616834000000004,
+            50.106124,
+            58.370064,
+            52.510514,
+            67.173521,
+            46.54719
+          ],
+          "peakKiB": 6024
+        },
+        "Pelers": {
+          "timesMs": [
+            47.30182,
+            45.035771000000004,
+            47.821548,
+            42.417032999999996,
+            40.685210999999995,
+            41.802395,
+            44.608908
+          ],
+          "peakKiB": 9220
+        }
+      }
+    }
+  ]
+}

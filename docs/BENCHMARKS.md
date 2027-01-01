@@ -4,6 +4,12 @@
 
 We tested [Siren 7446825](https://github.com/adewale/siren/tree/7446825) locally on Linux x64, Xeon Platinum 8573C, Node 24.19.0 and Chromium 154. The default module has the same digest in [Trident](data/performance/trident-ports.json), the [port comparison](data/performance/ports.json) and the [43-suite replay](data/replay.json). The [previous build](https://github.com/adewale/siren/tree/26cbe31) has the same digest as the earlier verified 00594e2. [Reproduction commands](../evaluation/README.md)
 
+## How warm-up affects the comparison
+
+The [eight-family sample](data/performance/resources.json) measures a common set of 247 documentation examples. The [33-family sample](data/performance/resources-wide.json) drops one subset renderer and measures 521. The [resource harness](../evaluation/ports/resources/README.md) discards three passes, then takes the median of seven timed batches in each fresh process. Process peak RSS includes initialization. The output hash check runs in a separate process.
+
+Warm-up still matters. In the 521-case experiment, Ondine's median across processes fell from 110 ms on the first timed pass to 49 ms on the seventh. Siren fell from 100 to 80 ms. Reporting only the median over all seven passes would hide that reversal. The separate experiment below verifies every result inside the worker, gives it four more warm-up passes, shuffles each pass and consumes JS string lengths instead of counting UTF-8 bytes. Use that experiment for sustained Node performance and [Trident](TRIDENT.md) for browser exports.
+
 ## The 522 documentation examples
 
 Median time in milliseconds to render the full shuffled batch. All calls include the same fixed clock, which disables preview reuse. The two headless emoji differences remain in the workload. Ondine uses its own typography and theme.
