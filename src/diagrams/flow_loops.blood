@@ -1,0 +1,106 @@
+namespace siren
+
+// A loop runs in a local frame on the side unused by rank-to-rank edges.
+// The two families use opposite traversal orders for horizontal diagrams.
+priv fn flow_loop_point(box:FlowBox,h:bool,state:bool,out:f64,along:f64) -> str {
+    if h {
+        let x=box.x+if state { -along } else { along }
+        return "${num(x)},${num(box.y+box.height/2.0+out)}"
+    }
+    "${num(box.x+box.width/2.0+out)},${num(box.y+along)}"
+}
+
+priv fn flow_loops(g:FlowGraph,state:bool) -> Option<str> {
+    let n=g.nodes.len()
+    let h=g.horizontal
+    let graph=g.clone()
+    graph.edges=[]
+    let counts=Vec.filled<u64>(n,0)
+    let widest=Vec.filled<f64>(n,0.0)
+    let total=Vec.filled<f64>(n,0.0)
+    let sizes=Vec.filled<f64>(n,0.0)
+    for e in g.edges {
+        if e.a!=e.b { graph.edges.push(e.clone()); continue }
+        if !e.link.arrow || e.link.reverse || !e.link.tail.is_empty() { return .None }
+        let i=e.a
+        counts[i]+=1
+        sizes[i]+=26.0
+        if !e.link.label.is_empty() {
+            let width=flow_edge_width(e.link.label)+12.0
+            widest[i]=std.f64.max(widest[i],width)
+            total[i]+=21.0
+            sizes[i]+=if h { 29.0 } else { width }
+        }
+    }
+    let boxes=Vec.new<FlowBox>()
+    let layout=Vec.new<FlowBox>()
+    for i in 0..n {
+        let model=if state { state_box(g.nodes[i],h,1) } else { flow_box(g.nodes[i]) }
+        let .Some(box)=model else { return .None }
+        boxes.push(box.clone())
+        if counts[i]>0 {
+            let reach=26.0+8.0*(counts[i]-1).to_f64()
+            if h {
+                box.height+=2.0*if state { reach*0.75+4.0+total[i] } else { sizes[i] }
+                box.width=std.f64.max(box.width,widest[i])
+            } else {
+                box.width+=2.0*if state { reach+widest[i] } else { sizes[i] }
+                box.height=std.f64.max(box.height,total[i])
+            }
+        }
+        layout.push(move box)
+    }
+    let .Some(extent)=flow_place(mut graph,mut layout,state) else { return .None }
+    let (width,height)=extent
+    let nodes=""
+    for i in 0..n {
+        boxes[i].x=layout[i].x
+        boxes[i].y=layout[i].y
+        if state { state_box_svg(g.nodes[i],boxes[i],mut nodes) }
+        else { flow_box_svg(g.nodes[i],boxes[i],mut nodes) }
+    }
+    let seen=Vec.filled<u64>(n,0)
+    let offset=Vec.filled<f64>(n,0.0)
+    let lines=""
+    let labels=""
+    for e in g.edges {
+        let i=e.a
+        if i!=e.b {
+            flow_adjacent(g,e,boxes[i],boxes[e.b],0.0,0.0,state,false,mut lines,mut labels)
+            continue
+        }
+        let box=boxes[i]
+        let k=seen[i]
+        seen[i]+=1
+        let name=if e.link.id.is_empty() { "L_${g.nodes[i].id}_${g.nodes[i].id}_$k" } else { e.link.id.clone() }
+        let id=esc(name)
+        let half=if h { box.width/2.0 } else { box.height/2.0 }
+        let spread=std.f64.max(2.0,std.f64.min(half-4.0,8.0+6.0*k.to_f64()))
+        let reach=26.0+8.0*k.to_f64()
+        let length=(reach*reach+spread*spread).sqrt()
+        let u=reach/length
+        let v=spread/length
+        let start=flow_loop_point(box,h,state,0.0,-spread)
+        let c1=flow_loop_point(box,h,state,reach,-spread*2.0)
+        let c2=flow_loop_point(box,h,state,reach,spread*2.0)
+        let end=flow_loop_point(box,h,state,7.0*u,spread+7.0*v)
+        let tip=flow_loop_point(box,h,state,0.0,spread)
+        let side=if h && !state { -3.36 } else { 3.36 }
+        let left=flow_loop_point(box,h,state,u*8.0+v*side,spread+8.0*v-u*side)
+        let right=flow_loop_point(box,h,state,u*8.0-v*side,spread+8.0*v+u*side)
+        let cls=if state { "pele-edge pele-transition" } else { "pele-edge" }
+        let extra=if e.link.style=="dotted" { " stroke-dasharray=\"3 4\"" } else if e.link.style=="thick" { " stroke-width=\"2.5\"" } else { "" }
+        lines.push("<g class=\"$cls\" data-id=\"$id\"${flow_edge_paint(e.link.css)}><path d=\"M${start}C$c1 $c2 $end\"$extra/><path class=\"pele-marker\" d=\"M${tip}L${left}L${right}Z\" fill=\"var(--_l)\" stroke=\"none\"/></g>")
+        if e.link.label.is_empty() { continue }
+        let w=flow_edge_width(e.link.label)+8.0
+        let far=26.0+(counts[i]-1).to_f64()*8.0
+        let x=if h { box.x } else { box.x+box.width/2.0+far+6.0+w/2.0 }
+        let y=if h { box.y+box.height/2.0+far*0.75+4.0+offset[i]+10.5 } else { box.y-total[i]/2.0+offset[i]+10.5 }
+        offset[i]+=21.0
+        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"${num(x)}\" y=\"${num(y+4.9)}\" text-anchor=\"middle\">${esc(e.link.label)}</text></g>")
+    }
+    let body="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$lines</g>"
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    body.push("<g class=\"pele-nodes\">$nodes</g>")
+    .Some(flow_titled_svg(if state {"state"} else {"flowchart"},g.title,width,height,body))
+}

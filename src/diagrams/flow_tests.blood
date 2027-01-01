@@ -316,3 +316,46 @@ test "flow wide merges reserve an outside track and align source faces" (seed:u6
     assert out.split("class=\"pele-marker\"").len()==5
     assert out.contains("width=\"180\"")
 }
+
+test "flow anonymous groups have a generated ID and no title area" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(9)
+    let source="flowchart TD\nsubgraph\nA --> B[$n]\nend"
+    let out=render_flowchart(source)
+    assert out.contains("viewBox=\"0 0 104 200\"")
+    assert out.contains("data-id=\"subGraph0\"")
+    assert !out.contains("pele-cluster-label")
+    assert render_flowchart("flowchart TD\nsubgraph\nX").is_empty()
+}
+
+test "flow empty graph preserves the padded root" (seed:u64,mut t:std.Tape) {
+    let pad=t.pick(40)+1
+    let out=render_flow_options(preprocess("flowchart"),pad.to_f64(),0.0,false)
+    assert out.contains("viewBox=\"0 0 ${pad*2} ${pad*2}\"")
+    assert out.contains("<g class=\"pele-nodes\"></g>")
+}
+
+test "flow entity references decode once before measuring and serializing" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let out=render_flowchart("flowchart LR\nA[Tom &amp; Jerry] -->|returns &lt;T$n&gt;| B")
+    assert out.contains(">Tom &amp; Jerry</text>")
+    assert out.contains(">returns &lt;T$n&gt;</text>")
+    assert !out.contains("&amp;amp;") && !out.contains("&amp;lt;")
+}
+
+test "flow fan-in preserves separate approach labels and markers" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(99)
+    let out=render_flowchart("flowchart TD\nA[Mermaid.js] -->|derivative $n| B[Beautiful Mermaid]\nC[Mermaid ASCII] -.->|ASCII component port| B")
+    assert out.contains("x=\"65.11\" y=\"93.9\"")
+    assert out.contains("x=\"234.46\" y=\"93.9\"")
+    assert out.split("class=\"pele-marker\"").len()==3
+}
+
+test "flow and state self loops keep labels beside the owner" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(9)+1
+    let body=""
+    for i in 0..n { body.push("A --> A: retry $i\n") }
+    let out=render_state("stateDiagram-v2\n[*] --> A\n$body")
+    assert out.split("class=\"pele-edge-label\"").len()==n+1
+    assert out.split("class=\"pele-marker\"").len()==n+2
+    assert render_flowchart("flowchart TD\nA --> A").contains("M82,24C108,16 108,48")
+}

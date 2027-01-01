@@ -127,13 +127,14 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
             let label_w = measure(g.groups[k-1].title,16.0,false)
             let min_w = label_w+2.0*pad-(if state { 0.0 } else { 12.0 })
             boxes[i].width = std.f64.max(min_w,w-16.0+2.0*pad)
-            boxes[i].height = ht-16.0+top+pad
+            let inset=if !state && g.groups[k-1].title.is_empty() { 20.0 } else { top }
+            boxes[i].height = ht-16.0+inset+pad
             if state && g.groups[k-1].key.starts_with("divider-id-") {
                 boxes[i].width = w+4.0
                 boxes[i].height = ht+4.0
             }
             dx = -w/2.0
-            dy = top-8.0-boxes[i].height/2.0
+            dy = inset-8.0-boxes[i].height/2.0
             if state && g.groups[k-1].key.starts_with("divider-id-") { dy = -ht/2.0 }
         } else { width = w; height = ht }
         for i in children[k] {
@@ -265,6 +266,9 @@ priv fn flow_cluster_svg(group: FlowGroup, box: FlowBox, state: bool) -> str {
     if state {
         let rule = "M${num(x)},${num(y+36.0)}H${num(x+box.width)}"
         return "<g class=\"pele-cluster pele-state-composite\" data-id=\"$id\">$rect rx=\"10\"$common/><path d=\"$rule\" fill=\"none\" stroke=\"var(--_b)\"/><text class=\"pele-cluster-label\" x=\"${num(box.x)}\" y=\"${num(y+23.6)}\" text-anchor=\"middle\">$text</text></g>"
+    }
+    if group.title.is_empty() {
+        return "<g class=\"pele-cluster\" data-id=\"$id\">$rect$common style=\"rx:var(--_r)\"/></g>"
     }
     if flow_markdown(group.title) {
         let raw = group.title[1..group.title.len()-1]

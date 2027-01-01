@@ -120,6 +120,7 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
 // Compound groups, long edges and cycles require the general routing pass.
 priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
     if !g.groups.is_empty() { return flow_compound(g,state) }
+    for e in g.edges { if e.a==e.b { return flow_loops(g,state) } }
     let n = g.nodes.len()
     let entering = Vec.filled<u64>(n,0)
     let leaving = Vec.filled<u64>(n,0)
@@ -157,7 +158,8 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
     }
     if !state && !g.horizontal && !g.reverse {
         for edge in g.edges {
-            if edge.link.length>1 && (leaving[edge.a]>1 || entering[edge.b]>1) {
+            if (edge.link.length>1 && (leaving[edge.a]>1 || entering[edge.b]>1)) ||
+                (!edge.link.label.is_empty() && entering[edge.b]>1 && leaving[edge.a]==1) {
                 flow_ranks(mut g)
                 return flow_long_layers(g,boxes)
             }

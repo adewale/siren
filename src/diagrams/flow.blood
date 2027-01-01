@@ -210,14 +210,22 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
         flow_spaces(source,mut i)
         if i == source.len() { break }
         if source.byte(i) == ';' || source.byte(i) == '\n' { i += 1; continue }
-        if flow_at(source,i,"subgraph ") {
-            i += 9
+        if flow_at(source,i,"subgraph ") || flow_at(source,i,"subgraph\n") || flow_at(source,i,"subgraph;") {
+            i += 8
             let start = i
             while i < source.len() && source.byte(i) != '\n' && source.byte(i) != ';' { i += 1 }
             let title = source[start..i].trim()
             let open = title.find("[") ?? title.len()
             let key = flow_label(title[..open])
             if open < title.len() && title.ends_with("]") { title = title[open+1..title.len()-1].clone() }
+            if title.is_empty() {
+                let id="subGraph${g.groups.len()}"
+                if !flow_begin_group(mut g,id) { return .None }
+                let last=g.groups.len()-1
+                g.groups[last].key=id.clone()
+                g.groups[last].title=""
+                continue
+            }
             if !flow_begin_group(mut g, flow_label(title)) { return .None }
             let last = g.groups.len()-1
             g.groups[last].key = if flow_markdown(key) { key[1..key.len()-1].clone() } else { key.clone() }
@@ -288,7 +296,7 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
             prev = move next
         }
     }
-    if g.nodes.is_empty() || !g.active.is_empty() { return .None }
+    if !g.active.is_empty() || (g.nodes.is_empty() && !g.groups.is_empty()) { return .None }
     if !flow_resolve(mut g,commands) { return .None }
     .Some(move g)
 }

@@ -110,8 +110,12 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
         if a.kind=="sl-rect" && !h { u=0.0 }
         if b.kind=="sl-rect" && !h { v=0.0 }
         if sides[side]>1 && (b.kind=="rect" || b.kind=="diam") && (!run.backward || run.pieces.len()>=step) {
-            let x=if run.pieces.len()<step { a.x+u } else if run.backward { boxes[run.pieces[0]].x } else { boxes[run.pieces[run.pieces.len()-1]].x }
+            let x=if run.pieces.len()<step && e.link.label.is_empty() { a.x+u } else if run.backward { boxes[run.pieces[0]].x } else { boxes[run.pieces[run.pieces.len()-1]].x }
             if (x-b.x).abs()<=b.width/2.0-12.0 { v=x-b.x }
+            else if sides[side]==2 && !e.link.label.is_empty() && !run.backward {
+                let lean=std.f64.max(8.0,b.width/2.0-52.0)
+                v=if x<b.x { -lean } else { lean }
+            }
         }
         if run.backward && (a.kind=="rect" || a.kind=="diam") && run.pieces.len()>=step {
             let x=boxes[run.pieces[run.pieces.len()-1]].x

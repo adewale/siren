@@ -74,6 +74,11 @@ priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
             before=true
             for k in 0..j { if p.wires[k].b==b { before=false } }
         }
+        if outer && !p.wires[j].reversed {
+            for k in j+1..p.wires.len() {
+                if p.wires[k].a==a && ranks[p.wires[k].b]<ranks[b] { before=true }
+            }
+        }
         if final && !p.wires[j].reversed {
             for k in 0..j { if p.wires[k].a==a { before=true } }
             if layers[end].len()>1 { before=layers[end][0]==b }
@@ -149,7 +154,7 @@ priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
             for w in p.wires {
                 let label=g.edges[w.id].link.label
                 if ranks[w.a]+1!=r || ranks[w.b]!=r || label.is_empty() || !outer { continue }
-                gap+=if p.horizontal { flow_edge_width(label)+12.0 } else { 25.0 }
+                gap=std.f64.max(gap,g.rank_gap+if p.horizontal { flow_edge_width(label)+12.0 } else { 25.0 })
             }
             along+=gap
         }
@@ -239,7 +244,19 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
         promoted[j]=root.edges.len()
         root.edges.push(FlowEdge {a,b,link:e.link.clone()})
     }
-    flow_ranks(mut root)
+    // A reciprocal arrow follows the forward edge through the same
+    // pair of ranks. Removing its dependency keeps later targets from
+    // being placed prematurely while a cycle is pending.
+    let graph=root.clone()
+    graph.edges=[]
+    let oriented=Set.new<u64>()
+    for e in root.edges {
+        if oriented.contains(e.b*n+e.a) { continue }
+        oriented.insert(e.a*n+e.b)
+        graph.edges.push(e.clone())
+    }
+    flow_ranks(mut graph)
+    for i in 0..root.nodes.len() { root.nodes[i].rank=graph.nodes[i].rank }
     let backwards=Vec.filled<bool>(m,false)
     let axes=Vec.filled<bool>(m,h)
     let shared=Vec.filled<bool>(n,false)
@@ -329,7 +346,7 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
         for pt in heads[j] { paths[j].push(pt.clone()) }
         for pt in w.points {
             paths[j].push(FlowWaypoint {x:pt.x+g.pad,y:pt.y+g.pad})
-            if w.reversed && !g.edges[j].link.label.is_empty() && pt.y==w.points[0].y {
+            if h && w.reversed && !g.edges[j].link.label.is_empty() && pt.y==w.points[0].y {
                 // Reserve the straight interval of a returning label.
                 paths[j].push(FlowWaypoint {x:w.points[w.points.len()-1].x+g.pad,y:pt.y+35.5})
             }
@@ -370,6 +387,17 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
             cx=g.pad+(head.y+tail.y)/2.0
             cy=g.pad+(head.x+tail.x)/2.0
             if wire.reversed { cx+=3.5; cy=tail.x+g.pad }
+            if !h {
+                if !wire.via.is_empty() {
+                    let bend=outer.boxes[wire.via[wire.via.len()/2]]
+                    cx=g.pad+bend.x
+                    cy=g.pad+bend.y
+                } else {
+                    cx=g.pad+if wire.reversed { tail.x } else { head.x }
+                    if outer.boxes[wire.a].kind=="diam" && !wire.reversed { cx=g.pad+tail.x }
+                    cy=g.pad+head.y+(g.rank_gap+25.0-d*7.0)/2.0
+                }
+            }
         }
         flow_routed_edge(g,e,path,axis,tip.y,tip.x,d,cx,cy,mut lines,mut labels)
     }

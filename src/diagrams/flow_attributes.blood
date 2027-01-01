@@ -59,7 +59,7 @@ priv fn flow_valid_shape(shape: str) -> bool {
 }
 
 priv fn flow_plain(raw: str) -> str {
-    let text = seq_entities(raw.replace("#amp;","&").replace("#lt;","<").replace("#gt;",">").replace("#hearts;","♥"))
+    let text = decode_entities(raw,true)
     if !text.contains(":fa-") { return move text }
     let out = ""
     for part in text.split(" ") {
