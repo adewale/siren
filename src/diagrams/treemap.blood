@@ -1,73 +1,114 @@
 namespace siren
 
-// Slice-and-dice layout. Child allocation tracks cumulative fractions so
-// adding a sibling cannot create a rounding gap at the far boundary.
-priv fn treemap_layout(mut rows: Vec<Branch>) -> bool {
-    if rows.len() < 2 { return false }
-    for k in 1..rows.len() {
-        let i = rows.len()-k
-        if rows[i].value <= 0.0 || !rows[i].value.is_finite() { return false }
-        let parent = rows[i].parent
-        let value = rows[i].value
-        if !rows[parent].detail.is_empty() { return false }
-        rows[parent].value += value
-    }
-    if !rows[0].value.is_finite() { return false }
-    rows[0].w = 800.0
-    rows[0].h = 480.0
-    for i in 0..rows.len() {
-        let node = rows[i].clone()
-        let title = if i == 0 { 0.0 } else { std.f64.min(node.h * 0.25,26.0) }
-        let height = node.h-title
-        let horizontal = node.w >= height
-        let start = 0.0
-        for id in node.children {
-            let span = rows[id].value/node.value
-            rows[id].x = node.x + if horizontal { node.w * start } else { 0.0 }
-            rows[id].y = node.y + title + if horizontal { 0.0 } else { height * start }
-            rows[id].w = if horizontal { node.w * span } else { node.w }
-            rows[id].h = if horizontal { height } else { height * span }
-            start += span
+// Pele src/diagrams/treemap/render.ts. Draw all sections before leaves.
+priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: TmStyle, value: str) -> str {
+    let leaf = r.children.is_empty()
+    let color = chart_series(box.series)
+    let kind = if leaf { "leaf" } else { "section" }
+    let cls = if r.shape.is_empty() { "" } else { " ${esc(r.shape)}" }
+    let out = "<g class=\"pele-node pele-${kind}$cls\" data-id=\"${esc(r.name)}\">"
+    let rect = "<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(r.w)}\" height=\"${num(r.h)}\""
+    let cap = std.f64.min(r.w,r.h)/4.0
+    let radius = if cap < 4.0 { "min(var(--_r),${num(cap)}px)" } else { "var(--_r)" }
+    let suffix = if style.shape.is_empty() { "" } else { ";${style.shape}" }
+    let shape = " style=\"rx:${radius}$suffix\"/>"
+    let ink = style.ink
+    let css = style.text
+    let name = r.name.trim()
+    let drawn = ""
+    let content = ""
+    if leaf {
+        content.push("$rect fill=\"$color\"$shape")
+        let room = r.w-8.0
+        let (label,size) = tm_fit(name,room,std.f64.min(16.0,((r.h-4.0)/1.25).floor()),9.0,false)
+        drawn = label.clone()
+        if !label.is_empty() {
+            let cx = num(x+r.w/2.0)
+            let cy = y+r.h/2.0
+            let tiny = std.f64.max(9.0,(size*0.8).round())
+            let lines = (size+tiny)*1.25
+            let show = !value.is_empty() && lines <= r.h-4.0 && measure(value,tiny,false) <= room
+            let first = if show { cy-lines/2.0+size*1.25/2.0 } else { cy }
+            content.push("<text x=\"$cx\" y=\"${num(first+size*0.35)}\" font-size=\"${num(size)}\"$ink$css>${esc(label)}</text>")
+            if show {
+                let second = cy+lines/2.0-tiny*1.25/2.0
+                content.push("<text class=\"pele-value\" x=\"$cx\" y=\"${num(second+tiny*0.35)}\" font-size=\"${num(tiny)}\"$ink$css>${esc(value)}</text>")
+            }
+        }
+    } else if box.header == 0.0 {
+        content.push("$rect fill=\"none\"/>")
+    } else {
+        let tint = if style.shape.contains("fill:") { "" } else { " fill-opacity=\"0.12\"" }
+        content.push("$rect fill=\"$color\"$tint stroke=\"$color\"$shape")
+        let room = r.w-16.0
+        let short = box.header < 28.0
+        let size = if short { 12.0 } else { 14.0 }
+        let width = measure(value,12.0,false)
+        let show = !short && width > 0.0 && room-width-12.0 >= 3.0*size
+        let (label,_) = tm_fit(name,if show { room-width-12.0 } else { room },size,size,true)
+        drawn = label.clone()
+        let base = y+box.header/2.0+1.0
+        if !label.is_empty() {
+            let attr = if short { " font-size=\"12\"" } else { "" }
+            content.push("<text x=\"${num(x+8.0)}\" y=\"${num(base+size*0.35)}\" font-weight=\"var(--_hw)\"$attr$ink$css>${esc(label)}</text>")
+        }
+        if show {
+            let paint = if ink.is_empty() { " fill=\"var(--_m)\"" } else { ink }
+            content.push("<text class=\"pele-value\" x=\"${num(x+r.w-8.0)}\" y=\"${num(base+4.2)}\" font-size=\"12\" text-anchor=\"end\"$paint$css>${esc(value)}</text>")
         }
     }
-    true
+    if drawn != esc(name) { out.push("<title>${esc(name)}</title>") }
+    out.push(content)
+    out.push("</g>")
+    move out
 }
 
 pub fn render_treemap(source: Source) -> str {
-    let rows = branches(source,"treemap")
-    if !treemap_layout(mut rows) { return "" }
-    let body = ""
-    let group = 0u64
-    for i in 1..rows.len() {
-        let r = rows[i]
-        if r.parent == 0 { group += 1 }
-        let x = r.x+8.0
-        let y = r.y+8.0
-        let leaf = r.children.is_empty()
-        let opacity = if leaf { "0.24" } else { "0.12" }
-        body.push("<g class=\"pele-node\" data-id=\"${esc(r.name)}\"><title>${esc(r.name)} ${esc(r.detail)}</title>")
-        body.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(r.w)}\" height=\"${num(r.h)}\" fill=\"${chart_series(group-1)}\" fill-opacity=\"$opacity\" stroke=\"var(--_bg)\" stroke-width=\"2\"/>")
-        let size = std.f64.min(16.0, (r.w-10.0) / std.f64.max(0.01,measure(r.name,1.0,!leaf)))
-        if size >= 8.0 && r.h >= 24.0 {
-            let cx = num(x+r.w/2.0)
-            let cy = if leaf { y+r.h/2.0 } else { y+std.f64.min(18.0,r.h*0.2) }
-            let weight = if leaf { "normal" } else { "var(--_hw)" }
-            body.push("<text text-anchor=\"middle\" font-size=\"${num(size)}\" font-weight=\"$weight\" x=\"$cx\" y=\"${num(cy)}\">${esc(r.name)}</text>")
-            if leaf && r.h >= 48.0 && r.w > measure(r.detail,14.0,false) {
-                body.push("<text x=\"$cx\" y=\"${num(cy+20.0)}\" font-size=\"14\" fill=\"var(--_m)\" text-anchor=\"middle\">${esc(r.detail)}</text>")
-            }
+    let opts = chart_options(source.front,"treemap")
+    let pad = chart_length(opts,"diagramPadding",8.0,2000.0)
+    let fmt = opts.get("valueFormat") ?? ","
+    let show = (opts.get("showValues") ?? "true") != "false"
+    let title = source.title.clone()
+    let classes: Map<str,TmStyle> = Map.new()
+    let selectors: Vec<str> = [""]
+    let input = "treemap\n"
+    for line in source.text.lines() {
+        let s = line.trim()
+        if s.is_empty() || s == "treemap" || s == "treemap-beta" { continue }
+        if s.starts_with("title ") { title = s[6..].trim().clone(); continue }
+        if s.starts_with("classDef ") {
+            let body = s[9..].trim()
+            let space = body.find(" ") ?? body.len()
+            if space < body.len() { classes.insert(body[..space].clone(),tm_style(body[space+1..])) }
+            continue
         }
-        body.push("</g>")
+        let colon = s.find(":::") ?? s.len()
+        if colon < s.len() { selectors.push(s[colon+3..].trim().clone()) } else { selectors.push("") }
+        input.push(line)
+        input.push("\n")
     }
-    svg("treemap",816,496,body)
-}
-
-test "treemap rectangles partition proportionally" (seed: u64, mut t: std.Tape) {
-    let a = 1+t.pick(500)
-    let b = 1+t.pick(500)
-    let rows = branches(preprocess("treemap-beta\n\"one\": $a\n\"two\": $b"),"treemap")
-    assert treemap_layout(mut rows)
-    assert (rows[1].w+rows[2].w-800.0).abs() < 0.001
-    assert rows[2].x == rows[1].w
-    assert (rows[1].w*b.to_f64() - rows[2].w*a.to_f64()).abs() < 0.001
+    let rows = branches(preprocess(input),"treemap")
+    if rows.len() < 2 || rows.len() != selectors.len() { return "" }
+    for i in 1..rows.len() {
+        if rows[rows[i].parent].value > 0.0 || (rows[i].children.is_empty() && rows[i].value <= 0.0) { return "" }
+        rows[i].shape = selectors[i].clone()
+    }
+    let tree = tm_layout(rows,opts)
+    let width = tree.rows[0].w
+    let height = tree.rows[0].h
+    let title_h = if title.is_empty() { 0.0 } else { 32.0 }
+    let sections = ""
+    let leaves = ""
+    for i in tree.order {
+        if i == 0 { continue }
+        let b = tree.rows[i]
+        let value = if show { tm_value(b.value,fmt) } else { "" }
+        let style = classes.get(b.shape) ?? TmStyle {}
+        let item = tm_draw(b,tree.boxes[i],b.x+pad,b.y+pad+title_h,style,value)
+        if b.children.is_empty() { leaves.push(item) } else { sections.push(item) }
+    }
+    let body = chart_title(title,width/2.0+pad,pad+12.0,16.0)
+    if !sections.is_empty() { body.push("<g class=\"pele-sections\" font-size=\"14\">$sections</g>") }
+    if !leaves.is_empty() { body.push("<g class=\"pele-leaves\" text-anchor=\"middle\" fill=\"var(--_bg)\">$leaves</g>") }
+    svg("treemap",(width+2.0*pad).ceil().to_u64(),(height+title_h+2.0*pad).ceil().to_u64(),body)
 }

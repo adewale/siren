@@ -1,0 +1,84 @@
+namespace siren
+
+// Pele src/diagrams/treemap/format.ts. Decimal, grouped, currency and percent formats.
+priv fn tm_value(value: f64, fmt: str) -> str {
+    let out = ""
+    if fmt.starts_with("+") { out.push("+") }
+    if fmt.contains("$") { out.push("$") }
+    let percent = fmt.ends_with("%")
+    let digits = ""
+    if percent || fmt.ends_with("f") {
+        let dot = fmt.find(".") ?? fmt.len()
+        let precision = if dot < fmt.len() { std.num.parse_u64(fmt[dot+1..fmt.len()-1]) ?? 6 } else { 6 }
+        digits = std.text.fmt_f64_fixed(if percent { value*100.0 } else { value },if precision < 18 { precision } else { 18 })
+    } else if fmt.ends_with("d") { digits = num(value.round()) }
+    else { std.text.push_f64_trimmed(mut digits,value,12) }
+    let end = digits.find(".") ?? digits.len()
+    let i = 0u64
+    if fmt.contains(",") {
+        while i+3 < end {
+            let n = if (end-i)%3 == 0 { 3u64 } else { (end-i)%3 }
+            out.push(digits[i..i+n])
+            out.push(",")
+            i += n
+        }
+    }
+    out.push(digits[i..])
+    if percent { out.push("%") }
+    move out
+}
+
+priv struct TmStyle { shape: str = "", text: str = "", ink: str = "" }
+
+priv fn tm_linear(hex: str) -> f64 {
+    let scale = if hex.len() == 1 { 15.0 } else { 255.0 }
+    let c = (std.num.parse_u64_radix(hex,16) ?? 0).to_f64()/scale
+    if c <= 0.04045 { c/12.92 } else { std.f64.pow((c+0.055)/1.055,2.4) }
+}
+
+priv fn tm_style(raw: str) -> TmStyle {
+    let style = TmStyle {}
+    let fill = ""
+    for token in raw.replace(";",",").split(",") {
+        let colon = token.find(":") ?? token.len()
+        if colon == token.len() { continue }
+        let k = token[..colon].trim()
+        let v = token[colon+1..].trim()
+        if v.is_empty() || v.len() > 64 { continue }
+        let valid = true
+        for i in 0..v.len() {
+            let c = v.byte(i)
+            if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '#' || c == '.') { valid = false }
+        }
+        if !valid { continue }
+        if k == "color" { style.text = " style=\"fill:$v;\"" }
+        if k == "fill" { fill = v.clone() }
+        if k == "stroke" || k == "stroke-width" || k == "fill" { style.shape.push("$k:$v;") }
+    }
+    if fill.starts_with("#") && (fill.len() == 4 || fill.len() == 7) && style.text.is_empty() {
+        let n = (fill.len()-1)/3
+        let lum = 0.2126*tm_linear(fill[1..n+1])+0.7152*tm_linear(fill[n+1..2*n+1])+0.0722*tm_linear(fill[2*n+1..])
+        style.ink = if lum > 0.2085 { " fill=\"var(--pele-fg-on-light,#1f1f1f)\"" } else { " fill=\"var(--pele-fg-on-dark,#fff)\"" }
+    }
+    move style
+}
+
+priv fn tm_fit(name: str, room: f64, max: f64, min: f64, bold: bool) -> (str,f64) {
+    if max < min || room <= 0.0 { return ("",min) }
+    let size = max
+    while size >= min {
+        if measure(name,size,bold) <= room { return (name.clone(),size) }
+        size -= 1.0
+    }
+    let text = ""
+    let width = measure("…",min,bold)
+    for ch in name.chars() {
+        let letter = ""
+        std.text.push_char(mut letter,ch)
+        width += measure(letter,min,bold)
+        if width > room { break }
+        text.push(letter)
+    }
+    if !text.is_empty() { text.push("…") }
+    (move text,min)
+}
