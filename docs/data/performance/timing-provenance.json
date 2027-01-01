@@ -1,0 +1,89 @@
+{
+  "scope": "Node isolation, Chromium first visits and headless resource panels. Excludes Trident.",
+  "evidence": "Post-run file fingerprints and installed tools. No process trace or clean-room build attestation.",
+  "build": {
+    "revision": "0711abfa2145df35a96c5cb02c936ec080789085",
+    "gitObjects": {
+      "src": "9c70c3e3107c9ff19335425328eca606d357c7a3",
+      "js": "cb65e8d2cc36d1eb556dd42973e58285c52a7f1d",
+      "tools": "b6487d741f1139740f3add230ee8cda1cc0b782d",
+      "package.blood": "30a7ae74ad26ae38a8a2dcf4946bd519de120573",
+      "package.json": "085b54a4700935026e1a51bdf3dc05ed21776019",
+      "package-lock.json": "5ffcfdfb07a27f6606110319ed0e6d2c73ed03aa",
+      "upstream.lock": "1fc59a424e06124c1d88ca31bf6821900ab6730a",
+      "evaluation/ports/probes": "34497eb9eed25d592b4f92bd0533539edc627fdf",
+      "evaluation/ports/resources": "6f8e5eec49b515479fdda368dc517d98b3a5cb37"
+    },
+    "driverSha256": {
+      "evaluation/isolated.mjs": "ab6eeaeb32dfd514e41157672b5f643d280649a15dcc4e8624a45cafa807c4d5",
+      "evaluation/addon-assets.mjs": "9b5706dcbba4a09fad930b01f62f3aaa347290d02990b5bc1fc2768060febbbb",
+      "evaluation/inputs.mjs": "3ccd545f263d6fc75d269ac92f957cebc4234188e71ded6f0f84fb16bfe59d33",
+      "evaluation/ports/releases.mjs": "81cd44940074f8acd519f2792064d6d311688575834a8440732d39f472611240",
+      "evaluation/ports/resources/measure.py": "2546b04dce6ae0712619ae8b4f9c24cb5f6f595fca35417107e314230584468c",
+      "evaluation/ports/resources/worker.mjs": "91b5bce2087bd471458648eab717fe122cb4a9041cb43ab938f48993b44ab50e",
+      "evaluation/ports/resources/extend.py": "7fc34e47e7481ed3bec552e6c1d66938babbe2f284e2ed2f1c396c9ef179e64a",
+      "evaluation/ports/resources/peak.c": "f1a4f23bd852e3ada2635acf28eb338ef3d0b8f8e888e7165a97ffcd2e0d6d58",
+      "evaluation/ports/resources/siren.blood.in": "378cabe74a2e634968484f7aa8012bae7d0351a8d3e0490f6981557bbf378aa7",
+      "tests/differential.mjs": "52e9ff7964a861139fe7b4046106e7e3a76a7f128b1ccd21f1f74c3a1d8326a7",
+      "tests/contract.mjs": "39fe508311ebfd1a48629651630da9cbf1de930c735fe7f2ca6491f5ad7c7cfa",
+      "tests/runner.mjs": "18b2ee51e979a85cfa8cc0561ad9bb9cbd963035553ebab7de8e6a10af064db8",
+      "tests/bands.mjs": "c3c49539ef867058cf155cbe5ca9b556cb94011c2df0bc5035b992883e56420b",
+      "tools/checkout.mjs": "f468f53ba97316d865c084cf2929427b5aca08fcdbd3d1e70e1e70c501356393"
+    }
+  },
+  "browserDriver": {
+    "path": "evaluation/first-visit.mjs",
+    "sha256": "5c9ccf1cd7ae1161c29d601b1693f762ade701095f6239eea4140876614e24d6"
+  },
+  "observationsSha256": {
+    "node-ports": "97014e81513f7e8bc436e2e2705f191b2c4979eedf930668df777bdefe5fc7ff",
+    "first-visit": "3e3c573ee55d3a1376c3d49576f5912115575721bd1cd16cd9881f2f9e9af7a9",
+    "resources": "9d917a95e1f67018f1245bec95e3eed9010b3b737d0b5d20997c5994082cec0f",
+    "resources-wide": "b607bc78121f26fa1e1e19c46ffd2c4990e9f85d93548b6372e5f5ce416cc30f",
+    "resources-all": "974d000baf3ed8d4cbf9184ed73e2ade229b53d53bf38164d8e206b6e9e64670"
+  },
+  "workerDriverSha256": {
+    "bin/peak": "369748383e94e125a3382773f6a9096eefd06a3ebadf78bae0be7b7e2a6eea7a",
+    "bin/tnorbye": "9abc816cc6983db919773791f9f00561bd3245dec5dde0ddc71326f4557cbd20",
+    "bin/reaziii": "9abc816cc6983db919773791f9f00561bd3245dec5dde0ddc71326f4557cbd20",
+    "lib/tnorbye/probe.jar": "3ed1a3044061d2b620000c5d84b27b94a3629bdbe6cd776598243bf17e812558",
+    "lib/reaziii/probe.jar": "cfc8306c55444c0b92c5e19f895d5a6020a4605fb523435a8835929e490c7aa4"
+  },
+  "localControlSha256": {
+    "campaign.sh": "8dea6df94ca4f91aa7a93647d26035d093b28466c0f6cba833a27dec46995b91",
+    "runmetrics.sh": "3708b22acc2d456c975d30b1d6b5705826c144df5bbe426cf638b3c6e021615c"
+  },
+  "toolchain": {
+    "versions": {
+      "node": "v24.19.0",
+      "python": "3.12.14",
+      "java": "21.0.12.1",
+      "chromium": "154.0.8037.57",
+      "blood": "blood 0.0.29 (#60aab0c7, store vintage #0a10e4f8)",
+      "clang": "Debian clang version 19.1.7 (3+b1)",
+      "cc": "14.2.0",
+      "playwrightCore": "1.65.1"
+    },
+    "fileSha256": {
+      "node": "bc17c508ffeed0ec622934f9b7fa72f8e78da65350e63c3eceb56fa688aa5e12",
+      "python": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+      "java": "6698f6f10143ed8463b06062281c727152d2e0ae2a3569b1716fbb2c6cedf0ba",
+      "libjvm": "56a71b907446b53ea9ab0f1599d3c22298f150ac2f9530acc62d5e7fc003e564",
+      "javaModules": "f82ec56fbf7c7b69da09a04d4fb103c74c44e6443c8a1b2744e59c5539e7f781",
+      "chromiumLauncher": "2c8d32d29dc6781c35ae196ea83299d507ac88fc339301abe74672feda299779",
+      "chromium": "4dc9f9f9b20e9bd95bf201f43d2d643f48938f36a70ddcb6fce3dd611a178180",
+      "blood": "af9a8d3ac8331cc3ce1c3e454826ede42ab27539c3baebf6e147a03fb2c06c69",
+      "clang": "0a3c55936ac43954fbe4914e6e73b577ca9e35e75d89ef13d3e28c187f41ca1a",
+      "cc": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f"
+    }
+  },
+  "sirenBuildSha256": {
+    "dist/index.js": "3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8",
+    "dist/native.js": "6242ec6d8c750055c3bc38d8544dbc3e7920a2e0ce1d716dd2e54b8e11178c0a",
+    "dist/browser.js": "e6fb6c85c7ffb33d3993f04d1275f331df5433f3635ae729081c623922bfc96d",
+    "dist/siren-web.wasm": "870309df3c4c12cb246275f5d1f65883b1d2d1466f542d789000ff418a7024aa",
+    "dist/siren-3b0de471f9400b0bc5ec6a47547d930d777b630b4e059bdb3aa8400b5058a689.node": "3b0de471f9400b0bc5ec6a47547d930d777b630b4e059bdb3aa8400b5058a689",
+    "dist/siren-870309df3c4c12cb246275f5d1f65883b1d2d1466f542d789000ff418a7024aa.wasm": "870309df3c4c12cb246275f5d1f65883b1d2d1466f542d789000ff418a7024aa",
+    "bin/siren": "857289634349a10a1dc8fd0fd09c8e777b6e4f0c539ccad44a4b14212b848d55"
+  }
+}
