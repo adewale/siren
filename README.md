@@ -58,6 +58,16 @@ All checks run locally. The first run fetches the pinned Pele commit into a cach
 - `MUTATIONS=6000 SEED=424242 node tests/mutations.mjs` mutates real examples and tests recovery after failed renders. The fast-check failure log includes the seed and shrunk example.
 - `npm run examples -- examples.json` compares the built module with Pele on a JSON array of `{id, source}` objects. It checks acceptance and diagram type, reports exact equality separately and writes `dist/examples.json`.
 
+## Check Trident’s documentation corpus locally
+
+With [Trident](https://github.com/adewale/trident) and Mermaid checked out, install Trident’s locked dependencies with Bun. The Mermaid checkout must contain the commit pinned by Trident’s DaveBench extractor. From Siren, after `npm run verify`, run this command with the two checkout paths.
+
+```sh
+npm run trident -- ../trident ../mermaid
+```
+
+This imports Trident’s input extractor and checks each example against the two renderers, including examples rejected by both. The command leaves Trident unchanged. It measures compatibility only. Browser completion and timing are separate DaveBench measurements. See `dist/examples.json` for exact matches and individual error codes.
+
 ## Track Pele
 
 1. Start with a green verification run. For a trial comparison, run `npm run upstream -- 1.12.0` or substitute a newer stable release number. This builds the candidate in a separate checkout and compares the union of the two documentation corpora. Run `npm run upstream -- latest` locally to check for a newer npm release and compare it if the version differs. Nothing runs on a schedule or on push.

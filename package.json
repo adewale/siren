@@ -16,7 +16,8 @@
     "upstream": "bash tools/upstream.sh",
     "web": "mkdir -p dist && blood build siren --target wasm32-unknown-unknown --emit cdylib -o dist/siren-web.wasm && node tools/embed.mjs && node tests/web.mjs",
     "examples": "node tests/examples.mjs",
-    "verify": "bash tools/check.sh"
+    "verify": "bash tools/check.sh",
+    "trident": "bash tools/trident.sh"
   },
   "version": "0.1.0-dev.0",
   "exports": {
