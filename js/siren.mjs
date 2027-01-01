@@ -210,7 +210,7 @@ export function createSiren(bytes) {
     return inline.get(text,size,field);
   }
   const host=canvasHost(decoder,()=>instance.memory);
-  function call(symbol, text, params=[]) {
+  function call(symbol, text, params=[], idPrefix) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     if (text.length > 50000) throw new SirenError('limit');
     // TextEncoder silently changes lone UTF-16 surrogates into U+FFFD.
@@ -222,13 +222,20 @@ export function createSiren(bytes) {
       instance = fresh;
     }
     const api = instance;
-    const size = Math.max(1,text.length*3);
+    const size = Math.max(1,(text.length+(idPrefix?.length??0))*3);
     let capacity = symbol.startsWith('siren_render') ? 16384 : 128;
     let p = 0, q = 0;
     try {
       p = api.blood_alloc(size,16) >>> 0;
       if (!p) throw new RangeError('Cannot allocate input');
-      const {written}=encoder.encodeInto(text,new Uint8Array(api.memory.buffer,p,size));
+      const input=new Uint8Array(api.memory.buffer,p,size);
+      const {written}=encoder.encodeInto(text,input);
+      if (idPrefix!==undefined) {
+        // Encode the option separately, retaining both byte ranges if
+        // transfer() asks to retry with a larger output allocation.
+        const prefix=encoder.encodeInto(idPrefix,input.subarray(written));
+        params.push(p+written,prefix.written);
+      }
       for (;;) {
         q = api.blood_alloc(capacity,16) >>> 0;
         if (!q) throw new RangeError('Cannot allocate output');
@@ -287,6 +294,8 @@ export function createSiren(bytes) {
     }
     const family=options.fontFamily,mono=options.fontFamilyMono;
     const {icons,math,monospace}=options;
+    const suppliedPrefix=options.idPrefix;
+    const idPrefix=suppliedPrefix==null?undefined:String(suppliedPrefix);
     const labels=icons || math || monospace?inlineHost({icons,math,monospace}):undefined;
     let svg,kind,available;
     try {
@@ -304,7 +313,7 @@ export function createSiren(bytes) {
       let result;
       inline=labels;
       measuring=true;
-      try {result=call('siren_render_at',text,[size,pad,width,2+Number(turn),now])}
+      try {result=call(idPrefix===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,2+Number(turn),now],idPrefix)}
       finally {measuring=false;inline=undefined;host.measureWith(undefined)}
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');
@@ -341,8 +350,8 @@ export function createSiren(bytes) {
         svg=svg.replace('var(--pele-'+variable+','+fallback+')','var(--pele-'+variable+','+value+')');
       }
     }
-    if (options.idPrefix!==undefined) {
-      const id=escapeAttribute(options.idPrefix);
+    if (idPrefix!==undefined) {
+      const id=escapeAttribute(idPrefix);
       svg=svg.replace(/( (?:aria-labelledby|aria-describedby|id)=")pele-(title|desc)"/g,(_,attr,role)=>attr+id+'-'+role+'"');
     }
     if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');

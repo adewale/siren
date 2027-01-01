@@ -74,14 +74,69 @@ priv fn sankey_path(g: Sankey, e: SankeyLink, paint: str, value: str) -> str {
     "$path<title>$from → $to: $value</title></path>"
 }
 
+// Pele src/diagrams/sankey/render.ts contentId. The gradient stops are
+// ASCII coordinates and sanitized CSS colors. Match both 32-bit products
+// and use a stable base-36 identifier, independent of encounter order.
+priv fn sankey_radix(value:u64) -> str {
+    let alphabet="0123456789abcdefghijklmnopqrstuvwxyz"
+    let n=value
+    let result=""
+    while true {
+        let k=n%36
+        result="${alphabet[k..k+1]}$result"
+        n/=36
+        if n==0 { break }
+    }
+    move result
+}
+
+priv fn sankey_content_id(stops:str) -> str {
+    let a=0x811c9dc5u64
+    let b=5381u64
+    for i in 0..stops.len() {
+        let c=stops.byte(i).to_u64()
+        a=((a ^ c)*0x01000193) & 0xffffffff
+        b=(b*33+c) & 0xffffffff
+    }
+    "${sankey_radix(a)}${sankey_radix(b)}"
+}
+
+priv fn sankey_safe_id(prefix:str) -> bool {
+    if prefix.is_empty() { return false }
+    for i in 0..prefix.len() {
+        if !entity_word(prefix.byte(i)) && prefix.byte(i)!='-' { return false }
+    }
+    true
+}
+
+priv fn sankey_gradient(g:Sankey,edge:SankeyLink,id_prefix:str,colors:Vec<str>,mut seen:Set<str>,mut defs:str) -> str {
+    let from=colors[edge.a]
+    let to=colors[edge.b]
+    let x0=num(g.nodes[edge.a].x+g.bar)
+    let x1=num(g.nodes[edge.b].x)
+    let stops="x1=\"$x0\" x2=\"$x1\"><stop offset=\"0\" stop-color=\"$from\"/><stop offset=\"1\" stop-color=\"$to\"/>"
+    let id="$id_prefix-sankey-${sankey_content_id(stops)}"
+    if !seen.contains(id) {
+        seen.insert(id.clone())
+        defs.push("<linearGradient id=\"$id\" gradientUnits=\"userSpaceOnUse\" $stops</linearGradient>")
+    }
+    "fill=\"url(#$id) $from\""
+}
+
 pub fn render_sankey(source: Source) -> str {
+    sankey_prefixed(source,"")
+}
+
+priv fn sankey_prefixed(source:Source,id_prefix:str) -> str {
     let .Some(g) = sankey_parse(source) else { return "" }
     if !sankey_layout(mut g) { return "" }
     let custom = chart_options(source.front,"nodeColors")
     let prefix = esc(g.opts.get("prefix") ?? "")
     let suffix = esc(g.opts.get("suffix") ?? "")
     let outlined = (g.opts.get("labelStyle") ?? "") == "outlined"
-    let link_color = g.opts.get("linkColor") ?? ""
+    let link_color = g.opts.get("linkColor") ?? "gradient"
+    let gradient=link_color=="gradient" && sankey_safe_id(id_prefix)
+    let colors=Vec.new<str>()
     let fixed = match link_color { "source" | "target" | "gradient" => "", _ => sankey_fill(link_color) }
     let central = 0u64
     let most: f64 = 0.0
@@ -107,6 +162,11 @@ pub fn render_sankey(source: Source) -> str {
         labels.push(SankeyLabel { x,y,width,after })
         let h = std.f64.max(node.height,1.0)
         let style = sankey_fill(custom.get(id) ?? "")
+        if gradient {
+            let start=" style=\"fill:"
+            if style.starts_with(start) && style.ends_with(";\"") { colors.push(style[start.len()..style.len()-2].clone()) }
+            else { colors.push(chart_series(i)) }
+        }
         nodes.push("<rect class=\"pele-sankey-node\" data-id=\"${esc(id)}\" x=\"${num(node.x)}\" y=\"${num(node.y)}\"")
         nodes.push(" width=\"${num(g.bar)}\" height=\"${num(h)}\" rx=\"${num(std.f64.min(2.0,h/2.0))}\" fill=\"${chart_series(i)}\"$style/>")
     }
@@ -132,12 +192,15 @@ pub fn render_sankey(source: Source) -> str {
         if texts.len() > 12000000 { return "" }
     }
     let links = ""
+    let defs=""
+    let seen=Set.new<str>()
     for edge in g.links {
         let i = if link_color == "target" { edge.b } else { edge.a }
         let style = if fixed.is_empty() { sankey_fill(custom.get(g.ids[i]) ?? "") } else { fixed }
         let paint = "fill=\"${chart_series(i)}\"$style"
+        if gradient { paint=sankey_gradient(g,edge,id_prefix,colors,mut seen,mut defs) }
         links.push(sankey_path(g,edge,paint,"$prefix${num(edge.value)}$suffix"))
-        if links.len() > 12000000 { return "" }
+        if links.len()+defs.len() > 12000000 { return "" }
     }
     let title_h: f64 = if source.title.is_empty() { 0.0 } else { 36.0 }
     let inner = std.f64.max(bounds.x1-bounds.x0,measure(source.title,16.0,true))
@@ -147,6 +210,7 @@ pub fn render_sankey(source: Source) -> str {
     let height = (bounds.y1-bounds.y0+title_h+16.0).ceil().to_u64()
     let body = chart_title(source.title,width.to_f64()/2.0,20.0,16.0)
     body.push("<g transform=\"translate($ox,$oy)\">")
+    if !defs.is_empty() { body.push("<defs>$defs</defs>") }
     body.push("<g class=\"pele-sankey-links\" fill-opacity=\"0.4\">$links</g>")
     body.push("<g class=\"pele-sankey-nodes\">$nodes</g>")
     body.push("<g class=\"pele-labels\" font-size=\"${num(g.size)}\">$texts</g></g>")

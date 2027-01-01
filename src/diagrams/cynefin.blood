@@ -113,6 +113,10 @@ pub fn render_cynefin(source: Source) -> str {
 }
 
 priv fn render_cynefin_sized(source: Source,max_width:f64) -> str {
+    cynefin_prefixed(source,max_width,"pele")
+}
+
+priv fn cynefin_prefixed(source:Source,max_width:f64,id_prefix:str) -> str {
     let header = if source.text.starts_with("cynefin-beta:") { "cynefin-beta:" } else { "cynefin-beta" }
     let logical=cy_logical_rows(source.text)
     if !logical.starts_with(header) { return "" }
@@ -121,7 +125,7 @@ priv fn render_cynefin_sized(source: Source,max_width:f64) -> str {
     let opts = chart_options(source.front,"cynefin")
     let desc = (opts.get("showDomainDescriptions") ?? "true") != "false"
     let amp = cy_option(opts,"boundaryAmplitude",8.0,0.0,50.0)
-    let seed = cy_seed(cy_option(opts,"seed",0.0,-1.0e15,1.0e15))
+    let seed = cy_seed(cy_option(opts,"seed",0.0,-1.0e15,1.0e15),id_prefix)
     let items = Vec.new<Vec<str>>()
     for i in 0..5 { items.push([]) }
     let current = 5u64

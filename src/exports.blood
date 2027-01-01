@@ -21,10 +21,23 @@ pub fn render_options_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_wi
 
 @export("siren_render_at")
 pub fn render_at_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_width:f64,turn:i32,now:f64) -> i32 {
+    render_document_buffer(input,mut out,size,padding,max_width,turn,now,.None)
+}
+
+// The extra slice is independent of the Mermaid source. An explicit empty
+// prefix and an omitted one seed different Cynefin diagrams. Keep the
+// existing render exports unchanged for hosts using the original ABI.
+@export("siren_render_prefixed")
+pub fn render_prefixed_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_width:f64,turn:i32,now:f64,prefix:[u8]) -> i32 {
+    let id=std.text.from_utf8_slice(prefix) ?? ""
+    render_document_buffer(input,mut out,size,padding,max_width,turn,now,.Some(id))
+}
+
+priv fn render_document_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_width:f64,turn:i32,now:f64,id_prefix:Option<str>) -> i32 {
     let text = std.text.from_utf8_slice(input) ?? ""
     if !now.is_finite() || !size.is_finite() || !padding.is_finite() || !max_width.is_finite() ||
         size<=0.0 || size>10000.0 || padding<0.0 || padding>100000.0 {return -3}
-    match try render_sized(text,size,padding,max_width,turn%2!=0,now) {
+    match try render_sized_prefixed(text,size,padding,max_width,turn%2!=0,now,id_prefix) {
         .Ok(value) => {
             if turn<2 { return transfer(value.drawing,mut out) }
             // The JS binding requests both type names and the SVG in one

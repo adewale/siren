@@ -55,3 +55,30 @@ test "sankey 157 accepts one optional heading before the first record" (seed:u64
         }
     }
 }
+
+test "Sankey scoped gradients reuse IDs for repeated stops and keep source-color fallback" (seed:u64,mut t:std.Tape) {
+    let id="docs_${t.pick(500)}-"
+    let n=2+t.pick(7)
+    let src="sankey"
+    for i in 0..n { src.push("\nA,B,${i+1}") }
+    let doc=preprocess(src)
+    let plain=render_sankey(doc)
+    let out=sankey_prefixed(doc,id)
+    assert out.split("<linearGradient ").len()==2
+    assert out.contains("id=\"$id-sankey-4dwn63agyz17\"")
+    assert out.split("url(#$id-sankey-4dwn63agyz17) ${chart_series(0)}").len()==n+1
+    for bad in ["","a b","q)","\"bad","más","<a>"] { assert sankey_prefixed(doc,bad)==plain }
+    assert sankey_prefixed(doc,"Other")==out.replace("$id-sankey-","Other-sankey-")
+}
+
+test "Sankey explicit link colors suppress gradients and custom colors define stops" (seed:u64,mut t:std.Tape) {
+    let data="sankey-beta\nA,B,${1+t.pick(90)}"
+    let config="---\nconfig:\n  sankey:\n    nodeColors:\n      A: '#abc'"
+    let doc=preprocess("$config\n---\n$data")
+    let svg=sankey_prefixed(doc,"test")
+    assert svg.contains("stop-color=\"#abc\"") && svg.contains(") #abc\"")
+    for color in ["source","target","red"] {
+        let source=preprocess("$config\n    linkColor: $color\n---\n$data")
+        assert sankey_prefixed(source,"test")==render_sankey(source)
+    }
+}

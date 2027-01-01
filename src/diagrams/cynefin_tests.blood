@@ -69,3 +69,16 @@ test "Cynefin respects the available width without removing domains or labels" (
     assert small.contains(">A</text>") && small.split("class=\"pele-cynefin-domain\"").len()==6
     assert render_cynefin_sized(doc,1000.0)==render_cynefin(doc)
 }
+
+test "Cynefin uses UTF-16 prefix seeds unless a configured seed wins" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(65536)+1
+    let prefix="view-$n"
+    let source="cynefin-beta\ncomplex\n  \"A\""
+    let doc=preprocess(source)
+    let configured=preprocess("---\nconfig:\n  cynefin:\n    seed: $n\n---\n$source")
+    assert cy_seed(0.0,"pele")==3437102 && cy_seed(0.0,"")==0
+    assert cy_seed(0.0,"A🦕B")==56893994
+    assert cynefin_prefixed(doc,0.0,"pele")==render_cynefin(doc)
+    assert cynefin_prefixed(doc,0.0,prefix)!=render_cynefin(doc)
+    assert cynefin_prefixed(configured,0.0,prefix)==render_cynefin(configured)
+}

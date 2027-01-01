@@ -10,10 +10,20 @@ priv fn cy_random(seed: u64) -> f64 {
     (t ^ (t >> 14)).to_f64()/4294967296.0
 }
 
-priv fn cy_seed(n: f64) -> u64 {
+priv fn cy_seed(n:f64,id_prefix:str) -> u64 {
     if n == 0.0 {
         let hash = 0u64
-        for c in "pele".chars() { hash = (hash*31+c.to_u64()) & 0xffffffff }
+        // JavaScript iterates UTF-16 code units, including both halves
+        // of astral characters even though the input slice is UTF-8.
+        for c in id_prefix.chars() {
+            let code=c.to_u64()
+            if code>65535 {
+                code-=65536
+                hash=(hash*31+0xd800+(code>>10)) & 0xffffffff
+                code=0xdc00+(code & 0x3ff)
+            }
+            hash=(hash*31+code) & 0xffffffff
+        }
         return hash
     }
     let value = n.abs().to_u64()%4294967296
