@@ -21,7 +21,7 @@ assert.equal(run('info','-o',output).status,1);
 assert.equal(readFileSync(output,'utf8'),expected);
 
 const bytes=readFileSync('dist/siren-web.wasm');
-for(const mime of ['application/wasm','application/octet-stream']){
+for(const mime of ['application/wasm','application/octet-stream','Application/Wasm']){
   const response=new Response(bytes,{headers:{'content-type':mime}});
   const api=await loadSiren(Promise.resolve(response));
   assert.deepEqual(api.render(source),render(source));

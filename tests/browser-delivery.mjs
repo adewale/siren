@@ -7,7 +7,7 @@ import {documents} from './edits.mjs';
 const assets=new Map(['browser.js','index.js','siren-web.wasm'].map(f=>['/'+f,readFileSync('dist/'+f)]));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',headless:true});
 try{
-  for(const mime of ['application/wasm','application/octet-stream']){
+  for(const mime of ['application/wasm','application/octet-stream','Application/Wasm']){
     const page=await browser.newPage({timezoneId:'UTC',serviceWorkers:'block'});
     let fetched=0;
     await page.route('**/*',route=>{

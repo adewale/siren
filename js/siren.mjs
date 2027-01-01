@@ -452,7 +452,9 @@ function bindSiren(module,accelerator) {
 export async function loadSiren(response) {
   const body=await response;
   if (!body.ok) throw Error('Could not load Siren WebAssembly (HTTP '+body.status+')');
-  const mime=body.headers.get('content-type')?.trim().toLowerCase();
+  // Some streaming implementations check the original header literally.
+  // Unusual casing and parameters still work via buffered compilation.
+  const mime=body.headers.get('content-type');
   const module=mime==='application/wasm' && WebAssembly.compileStreaming
     ? await WebAssembly.compileStreaming(body)
     : await WebAssembly.compile(await body.arrayBuffer());
