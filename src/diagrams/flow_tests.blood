@@ -86,3 +86,15 @@ test "flow metadata only updates fields present in a declaration" (seed: u64, mu
         assert g.nodes[1].shape == "circle"
     }
 }
+
+test "flow clusters require balanced group scopes" (seed: u64, mut tape: std.Tape) {
+    let count = 1 + tape.pick(8)
+    let src = "graph TD\n"
+    for i in 0..count { src.push("subgraph group$i\n") }
+    src.push("X --> Y\n")
+    assert render_flowchart(src).is_empty()
+    for i in 0..count { src.push("end\n") }
+    assert render_flowchart(src).split("pele-cluster").len() == count + 1
+    src.push("end")
+    assert render_flowchart(src).is_empty()
+}

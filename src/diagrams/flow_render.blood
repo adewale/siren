@@ -8,6 +8,14 @@ priv fn flow_outline(n: FlowNode) -> str {
     let w = x * 2
     let h = y * 2
     let inset = 14u64
+    if n.shape == "initial" || n.shape == "final" {
+        let center = "<circle cx=\"11\" cy=\"11\" r=\"7\" fill=\"var(--_fg)\"/>"
+        if n.shape == "final" { center.push("<circle cx=\"11\" cy=\"11\" r=\"10\" fill=\"none\" stroke=\"var(--_fg)\"/>") }
+        return move center
+    }
+    if n.shape == "fork" || n.shape == "join" {
+        return "<rect width=\"100\" height=\"8\" rx=\"3\" fill=\"var(--_fg)\"/>"
+    }
     if n.shape == "text" { return "" }
     let path = match n.shape {
         "diamond" | "decision" | "diam" => "M$x 0L$w $y $x $h 0 $y Z",
@@ -41,6 +49,7 @@ priv fn flow_draw_node(n: FlowNode, mut body: str) {
     let id = esc(n.id)
     body.push("<g class=\"node\" data-id=\"$id\" transform=\"translate(${n.x-x} ${n.y-y})\">")
     body.push("<g fill=\"var(--_s)\" stroke=\"var(--_b)\">${flow_outline(n)}</g>")
+    if n.label.is_empty() { body.push("</g>"); return }
     let lines = n.label.split("\n")
     let base_y = y - (lines.len() - 1) * 10 + 5
     for k in 0..lines.len() {
@@ -118,8 +127,29 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
 
 pub fn render_flowchart(source: str) -> str {
     let .Some(g) = flow_parse(source) else { return "" }
+    flow_document(mut g, "flowchart")
+}
+
+priv fn flow_document(mut g: FlowGraph, kind: str) -> str {
     let (width,height) = flow_layout(mut g)
     let body = "<g text-anchor=\"middle\">"
+    for group in g.groups {
+        if group.members.is_empty() { continue }
+        let x = width
+        let y = height
+        let right = 0u64
+        let bottom = 0u64
+        let inset = (g.depth - group.depth)*32
+        for index in group.members {
+            let n = g.nodes[index]
+            x = std.num.min(x,n.x - n.w/2 - inset/2 - 12)
+            y = std.num.min(y,n.y - n.h/2 - inset - 32)
+            right = std.num.max(right,n.x + n.w/2 + inset/2 + 12)
+            bottom = std.num.max(bottom,n.y + n.h/2 + inset/2 + 12)
+        }
+        body.push("<g class=\"pele-cluster\"><rect x=\"$x\" y=\"$y\" width=\"${right-x}\" height=\"${bottom-y}\" stroke=\"var(--_b)\" fill=\"var(--_a)\" fill-opacity=\"0.35\" rx=\"6\"/>")
+        body.push("<text x=\"${(x+right)/2}\" y=\"${y+20}\" font-size=\"14\">${esc(group.title)}</text></g>")
+    }
     for edge in g.edges {
         flow_draw_edge(g.nodes[edge.a], g.nodes[edge.b], edge.link, g.horizontal, mut body)
         if body.len() > 4000000 { return "" }
@@ -129,5 +159,5 @@ pub fn render_flowchart(source: str) -> str {
         if body.len() > 4000000 { return "" }
     }
     body.push("</g>")
-    svg("flowchart", width, height, body)
+    svg(kind, width, height, body)
 }

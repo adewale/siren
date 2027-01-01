@@ -7,7 +7,9 @@ priv struct FlowNode {
 }
 priv struct FlowLink { label: str = "", arrow: bool = false, reverse: bool = false, style: str = "" }
 priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
+priv struct FlowGroup { title: str, members: Vec<u64>, depth: u64 }
 priv struct FlowGraph {
+    groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
     nodes: Vec<FlowNode>, edges: Vec<FlowEdge>, ids: Map<str, u64>
     horizontal: bool, reverse: bool
 }
@@ -147,10 +149,22 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
     .Some(move link)
 }
 
+priv fn flow_begin_group(mut g: FlowGraph, title: str) -> bool {
+    if title.is_empty() || g.active.len() >= 32 || g.groups.len() >= 512 { return false }
+    g.active.push(g.groups.len())
+    g.depth = std.num.max(g.depth, g.active.len())
+    g.groups.push(FlowGroup { title: title.clone(), members: [], depth: g.active.len() })
+    true
+}
+
+priv fn flow_include(mut g: FlowGraph, index: u64) {
+    for group in g.active { g.groups[group].members.push(index) }
+}
+
 priv fn flow_parse(source: str) -> Option<FlowGraph> {
     let i = 0u64
     let keyword = flow_identifier(source,mut i)
-    if keyword != "graph" && keyword != "flowchart" { return .None }
+    if keyword != "graph" && keyword != "flowchart" && keyword != "flowchart-elk" { return .None }
     flow_spaces(source,mut i)
     let dir = flow_identifier(source,mut i)
     if dir != "TB" && dir != "TD" && dir != "BT" && dir != "LR" && dir != "RL" && !dir.is_empty() { return .None }
@@ -160,7 +174,23 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
         flow_spaces(source,mut i)
         if i == source.len() { break }
         if source.byte(i) == ';' || source.byte(i) == '\n' { i += 1; continue }
-        if flow_at(source,i,"%%") || flow_at(source,i,"style ") || flow_at(source,i,"classDef ") || flow_at(source,i,"class ") || flow_at(source,i,"linkStyle ") || flow_at(source,i,"click ") {
+        if flow_at(source,i,"subgraph ") {
+            i += 9
+            let start = i
+            while i < source.len() && source.byte(i) != '\n' && source.byte(i) != ';' { i += 1 }
+            let title = source[start..i].trim()
+            let open = title.find("[") ?? title.len()
+            if open < title.len() && title.ends_with("]") { title = title[open+1..title.len()-1].clone() }
+            if !flow_begin_group(mut g, flow_label(title)) { return .None }
+            continue
+        }
+        if flow_at(source,i,"end") && (i + 3 == source.len() || flow_at(source,i+3,"\n") || flow_at(source,i+3,";") || flow_at(source,i+3," ")) {
+            if g.active.is_empty() { return .None }
+            let closed = g.active.pop() ?? 0
+            i += 3
+            continue
+        }
+        if flow_at(source,i,"direction ") || flow_at(source,i,"%%") || flow_at(source,i,"style ") || flow_at(source,i,"classDef ") || flow_at(source,i,"class ") || flow_at(source,i,"linkStyle ") || flow_at(source,i,"click ") {
             while i < source.len() && source.byte(i) != '\n' && source.byte(i) != ';' { i += 1 }
             continue
         }
@@ -171,6 +201,7 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
             let next = Vec.new<u64>()
             loop {
                 let .Some(index) = flow_node(mut g,source,mut i) else { return .None }
+                flow_include(mut g,index)
                 next.push(index)
                 flow_spaces(source,mut i)
                 if !flow_at(source,i,"&") { break }
@@ -190,7 +221,7 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
             prev = move next
         }
     }
-    if g.nodes.is_empty() { return .None }
+    if g.nodes.is_empty() || !g.active.is_empty() { return .None }
     .Some(move g)
 }
 
@@ -228,6 +259,8 @@ priv fn flow_ranks(mut g: FlowGraph) {
 }
 
 priv fn flow_size(mut n: FlowNode) {
+    if n.shape == "initial" || n.shape == "final" { n.w = 22; n.h = 22; return }
+    if n.shape == "fork" || n.shape == "join" { n.w = 100; n.h = 8; return }
     n.w = 48
     n.h = 24
     for line in n.label.split("\n") {
@@ -259,12 +292,12 @@ priv fn flow_layout(mut g: FlowGraph) -> (u64, u64) {
         let dep = if g.horizontal { n.w } else { n.h }
         let width = if g.horizontal { n.h } else { n.w }
         if dep > depths[n.rank] { depths[n.rank] = dep }
-        if spans[n.rank] > 0 { spans[n.rank] += 40 }
+        if spans[n.rank] > 0 { spans[n.rank] += 40 + g.depth * 32 }
         spans[n.rank] += width
         if spans[n.rank] > max_span { max_span = spans[n.rank] }
     }
-    let padding = 44u64
-    let gap = 48u64
+    let padding = 44 + 32*g.depth
+    let gap = 48 + g.depth * 32
     for edge in g.edges {
         if edge.link.label.is_empty() { continue }
         let length = measure(edge.link.label, 14.0, false).to_u64() + 24
@@ -283,7 +316,7 @@ priv fn flow_layout(mut g: FlowGraph) -> (u64, u64) {
     for n in mut g.nodes {
         let width = if g.horizontal { n.h } else { n.w }
         let across = spans[n.rank] + width / 2
-        spans[n.rank] += width + 40
+        spans[n.rank] += width + 40 + g.depth * 32
         let pos = if g.reverse { total - offsets[n.rank] } else { offsets[n.rank] }
         n.x = if g.horizontal { pos } else { across }
         n.y = if g.horizontal { across } else { pos }
