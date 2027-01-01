@@ -10,10 +10,8 @@ priv fn schema_class_loop(box:FlowBox,k:f64,start:f64,end:f64) -> FlowPath {
     let y=box.y
     let spread=std.f64.min(box.height/2.0-4.0,8.0+k*6.0)
     let reach=26.0+k*8.0
-    let upper=num(y-spread)
-    let lower=num(y+spread)
-    let d="M${num(x+start)},${upper}C${num(x+reach+start)},$upper ${num(x+reach+end)},$lower ${num(x+end)},$lower"
-    FlowPath { d,sx:x,sy:y-spread,sdx: -1.0,ex:x,ey:y+spread,edx: -1.0 }
+    let commands:Vec<FlowCommand>=[.Move(x+start,y-spread),.Cubic(x+reach+start,y-spread,x+reach+end,y+spread,x+end,y+spread)]
+    FlowPath { d:flow_data(commands),commands:move commands,sx:x,sy:y-spread,sdx: -1.0,ex:x,ey:y+spread,edx: -1.0 }
 }
 
 priv fn schema_er_loop(box:FlowBox,band:SchemaLoop,below:bool) -> FlowPath {
@@ -21,21 +19,15 @@ priv fn schema_er_loop(box:FlowBox,band:SchemaLoop,below:bool) -> FlowPath {
     if below {
         let x=box.x+band.at
         let y=box.y+box.height/2.0
-        let turn=num(y+18.0)
-        let far=num(y+46.0)
-        let a=num(x-spread)
-        let b=num(x+spread)
-        let d="M$a,${num(y)}V${turn}C$a,$far $b,$far $b,${turn}V${num(y)}"
-        return FlowPath { d,sx:x-spread,sy:y,sdy: -1.0,ex:x+spread,ey:y,edy: -1.0 }
+        let commands:Vec<FlowCommand>=[.Move(x-spread,y),.Vertical(y+18.0),
+            .Cubic(x-spread,y+46.0,x+spread,y+46.0,x+spread,y+18.0),.Vertical(y)]
+        return FlowPath { d:flow_data(commands),commands:move commands,sx:x-spread,sy:y,sdy: -1.0,ex:x+spread,ey:y,edy: -1.0 }
     }
     let x=box.x+box.width/2.0
     let y=box.y+band.at
-    let turn=num(x+18.0)
-    let far=num(x+46.0)
-    let a=num(y-spread)
-    let b=num(y+spread)
-    let d="M${num(x)},${a}H${turn}C$far,$a $far,$b $turn,${b}H${num(x)}"
-    FlowPath { d,sx:x,sy:y-spread,sdx: -1.0,ex:x,ey:y+spread,edx: -1.0 }
+    let commands:Vec<FlowCommand>=[.Move(x,y-spread),.Horizontal(x+18.0),
+        .Cubic(x+46.0,y-spread,x+46.0,y+spread,x+18.0,y+spread),.Horizontal(x)]
+    FlowPath { d:flow_data(commands),commands:move commands,sx:x,sy:y-spread,sdx: -1.0,ex:x,ey:y+spread,edx: -1.0 }
 }
 
 priv fn schema_inset(mut p:Vec<f64>,at:u64,c:CompoundNode,box:FlowBox) {
@@ -67,11 +59,17 @@ priv fn schema_er_path(d:SchemaDiagram,e:CompoundEdge) -> FlowPath {
     let dx=(p[end]-p[0]).abs(); let dy=(p[end+1]-p[1]).abs()
     let direct=p.len()==6 && (dx<0.01 || dy<0.01 || dx*dx+dy*dy<=54.0*54.0)
     let stub=if direct { 0.0 } else { 18.0 }
-    let path=flow_route_path(p,"",stub,stub,-1.0,-1.0)
-    if !direct && !path.d.is_empty() {
-        let inner=path.d[1..].clone()
-        path.d="M${num(path.sx)},${num(path.sy)}L${inner}L${num(path.ex)},${num(path.ey)}"
+    let path=flow_plan_route(p,flow_knot(p,0),flow_knot(p,end),"",stub,stub,-1.0,-1.0)
+    if !direct && !path.commands.is_empty() {
+        let commands=Vec.with_capacity<FlowCommand>(path.commands.len()+2)
+        commands.push(.Move(path.sx,path.sy))
+        for c in path.commands {
+            if c is .Move(x,y) { commands.push(.Line(x,y)) } else { commands.push(c.clone()) }
+        }
+        commands.push(.Line(path.ex,path.ey))
+        path.commands=move commands
     }
+    path.d=flow_data(path.commands)
     move path
 }
 

@@ -1,0 +1,81 @@
+namespace siren
+
+// Commands retain geometry until the paint decision. Axis-only commands
+// inherit the previous point's other coordinate, just as in the SVG path.
+priv enum FlowCommand {
+    Move(f64,f64), Line(f64,f64), Horizontal(f64), Vertical(f64)
+    Quad(f64,f64,f64,f64), Cubic(f64,f64,f64,f64,f64,f64)
+}
+
+priv fn flow_write_commands(mut out:str,commands:Vec<FlowCommand>) {
+    for command in commands {
+        match command {
+            .Move(x,y) => svg_point(mut out,"M",x,y),
+            .Line(x,y) => svg_point(mut out,"L",x,y),
+            .Horizontal(x) => { out.push("H"); svg_num(mut out,x) },
+            .Vertical(y) => { out.push("V"); svg_num(mut out,y) },
+            .Quad(x1,y1,x,y) => {
+                svg_point(mut out,"Q",x1,y1)
+                svg_point(mut out," ",x,y)
+            },
+            .Cubic(x1,y1,x2,y2,x,y) => {
+                svg_point(mut out,"C",x1,y1)
+                svg_point(mut out," ",x2,y2)
+                svg_point(mut out," ",x,y)
+            }
+        }
+    }
+}
+
+priv fn flow_data(commands:Vec<FlowCommand>) -> str {
+    let out=std.text.with_capacity(commands.len()*16)
+    flow_write_commands(mut out,commands)
+    move out
+}
+
+// Quantize controls exactly as svg_num does before hit testing.
+priv fn flow_grid(x:f64) -> f64 {
+    let n=x*100.0
+    if !n.is_finite() || n.abs()>9.0e18 { return 0.0 }
+    let base=n.floor()
+    (if n-base>=0.5 { base+1.0 } else { base })/100.0
+}
+
+priv fn flow_path_points(commands:Vec<FlowCommand>) -> Vec<f64> {
+    let points=Vec.with_capacity<f64>(commands.len()*2)
+    let x:f64=0.0
+    let y:f64=0.0
+    for command in commands {
+        match command {
+            .Move(a,b) => { x=flow_grid(a); y=flow_grid(b) },
+            .Line(a,b) => { x=flow_grid(a); y=flow_grid(b) },
+            .Horizontal(a) => x=flow_grid(a),
+            .Vertical(b) => y=flow_grid(b),
+            .Quad(cx,cy,a,b) => {
+                let ax=flow_grid(cx); let ay=flow_grid(cy)
+                let bx=flow_grid(a); let by=flow_grid(b)
+                for j in 1..8 {
+                    let t=j.to_f64()/8.0
+                    let v=1.0-t
+                    points.push(v*v*x+2.0*v*t*ax+t*t*bx)
+                    points.push(v*v*y+2.0*v*t*ay+t*t*by)
+                }
+                x=bx; y=by
+            },
+            .Cubic(cx,cy,dx,dy,a,b) => {
+                let ax=flow_grid(cx); let ay=flow_grid(cy)
+                let bx=flow_grid(dx); let by=flow_grid(dy)
+                let ex=flow_grid(a); let ey=flow_grid(b)
+                for j in 1..8 {
+                    let t=j.to_f64()/8.0
+                    let v=1.0-t
+                    points.push(v*v*v*x+3.0*v*v*t*ax+3.0*v*t*t*bx+t*t*t*ex)
+                    points.push(v*v*v*y+3.0*v*v*t*ay+3.0*v*t*t*by+t*t*t*ey)
+                }
+                x=ex; y=ey
+            }
+        }
+        points.push(x); points.push(y)
+    }
+    move points
+}

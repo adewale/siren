@@ -83,7 +83,8 @@ priv fn c4_offset(a: C4Box,up: bool,p: f64,at: f64) -> C4Point {
 priv fn c4_bent(pts: Vec<C4Point>,start: f64,end: f64,up: bool,lean: f64) -> C4Route {
     let sd = c4_unit(pts[1],pts[0])
     let ed = c4_unit(pts[2],pts[3])
-    let path = "M${c4_pt(c4_shift(pts[0],sd,-start))}"
+    let first=c4_shift(pts[0],sd,-start)
+    let commands:Vec<FlowCommand>=[.Move(first.x,first.y)]
     for i in 1..3u64 {
         let v = pts[i]
         let p = pts[i-1]
@@ -93,12 +94,12 @@ priv fn c4_bent(pts: Vec<C4Point>,start: f64,end: f64,up: bool,lean: f64) -> C4R
         let r = std.f64.min(8.0,std.f64.min((v.x-p.x+v.y-p.y).abs(),(q.x-v.x+q.y-v.y).abs())/2.0)
         let before = c4_shift(v,in_dir,r)
         let after = c4_shift(v,out_dir,r)
-        if in_dir.x != 0.0 { path.push("H${num(before.x)}") } else { path.push("V${num(before.y)}") }
-        path.push("Q${c4_pt(v)} ${c4_pt(after)}")
+        if in_dir.x != 0.0 { commands.push(.Horizontal(before.x)) } else { commands.push(.Vertical(before.y)) }
+        commands.push(.Quad(v.x,v.y,after.x,after.y))
     }
     let last = c4_shift(pts[3],ed,-end)
-    if ed.x != 0.0 { path.push("H${num(last.x)}") } else { path.push("V${num(last.y)}") }
-    C4Route { path,sd,ed,start:pts[0].clone(),end:pts[3].clone(),a:pts[1].clone(),b:pts[2].clone(),
+    if ed.x != 0.0 { commands.push(.Horizontal(last.x)) } else { commands.push(.Vertical(last.y)) }
+    C4Route { path:flow_data(commands),commands:move commands,sd,ed,start:pts[0].clone(),end:pts[3].clone(),a:pts[1].clone(),b:pts[2].clone(),
         nx:lean,lean:if lean==0.0 { 0.0 } else { 30.0 },room:if up { 88.0 } else { 160.0 },pts:pts.clone() }
 }
 
@@ -182,9 +183,9 @@ priv fn c4_route(d: C4Diagram,e: C4Rel,mut lanes: C4Lanes,start: f64,end: f64,ca
     let u = c4_unit(s,t)
     let first = c4_shift(s,u,start)
     let last = c4_shift(t,u,-end)
-    let path = "M${c4_pt(first)}L${c4_pt(last)}"
+    let commands:Vec<FlowCommand>=[.Move(first.x,first.y),.Line(last.x,last.y)]
     if careful { c4_take(mut lanes,pts) }
-    C4Route { path,sd:c4_point(-u.x,-u.y),ed:u.clone(),start:s.clone(),end:t.clone(),a:s,b:t,
+    C4Route { path:flow_data(commands),commands:move commands,sd:c4_point(-u.x,-u.y),ed:u.clone(),start:s.clone(),end:t.clone(),a:s,b:t,
         nx:if e.reverse { -u.y } else { 0.0 },ny:if e.reverse { u.x } else { 0.0 },
         room:if u.x.abs()>u.y.abs() { 88.0 } else { 160.0 },pts }
 }

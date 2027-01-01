@@ -70,17 +70,17 @@ priv fn flow_scene_loop(box:FlowBox,k:u64,side:bool,trim:f64) -> FlowPath {
     let length=(reach*reach+spread*spread).sqrt()
     let a=reach/length
     let b=spread/length
-    let p0=flow_loop_point(box,side,false,0.0,-spread)
-    let p1=flow_loop_point(box,side,false,reach,-spread*2.0)
-    let p2=flow_loop_point(box,side,false,reach,spread*2.0)
-    let p3=flow_loop_point(box,side,false,a*trim,spread+b*trim)
-    let path="M${p0}C$p1 $p2 $p3"
+    let p0=flow_loop_coord(box,side,0.0,-spread)
+    let p1=flow_loop_coord(box,side,reach,-spread*2.0)
+    let p2=flow_loop_coord(box,side,reach,spread*2.0)
+    let p3=flow_loop_coord(box,side,a*trim,spread+b*trim)
+    let commands:Vec<FlowCommand>=[.Move(p0.0,p0.1),.Cubic(p1.0,p1.1,p2.0,p2.1,p3.0,p3.1)]
     if side {
         let y=box.y+box.height/2.0
-        return FlowPath { d:path,sx:box.x-spread,sy:y,sdx:0.0,sdy: -1.0,ex:box.x+spread,ey:y,edx: -b,edy: -a }
+        return FlowPath { commands:move commands,sx:box.x-spread,sy:y,sdx:0.0,sdy: -1.0,ex:box.x+spread,ey:y,edx: -b,edy: -a }
     }
     let x=box.x+box.width/2.0
-    FlowPath { d:path,sx:x,sy:box.y-spread,sdx: -1.0,sdy:0.0,ex:x,ey:box.y+spread,edx: -a,edy: -b }
+    FlowPath { commands:move commands,sx:x,sy:box.y-spread,sdx: -1.0,sdy:0.0,ex:x,ey:box.y+spread,edx: -a,edy: -b }
 }
 
 priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
@@ -137,9 +137,6 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
                 else { paths.push(" pele-edge-sequence") }
             }
             paths.push("\" data-id=\""); svg_escape(mut paths,link.id); paths.push("\"")
-            // An edge over a painted group may need a casing and stroke.
-            // Only that case needs the rounded path before the opening tag.
-            if fills.is_empty() { paths.push(style.line); paths.push("><path d=\"") }
             let path=FlowPath {}
             if src==dst && !s.bands.is_empty() && s.bands[i].dir!=0.0 {
                 let box=s.boxes[src]
@@ -167,26 +164,21 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
                 let b=flow_side(route,last,s.nodes[dst])
                 let head=flow_clip(route,0,s.nodes[src],s.boxes[src],a)
                 let tail=flow_clip(route,last,s.nodes[dst],s.boxes[dst],b)
-                if fills.is_empty() {
-                    path=flow_append_route(mut paths,route,head,tail,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
-                } else {
-                    let commands=""
-                    path=flow_append_route(mut commands,route,head,tail,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
-                    path.d=move commands
-                }
+                path=flow_plan_route(route,head,tail,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
             }
             let color=if style.stroke.is_empty() { "var(--_l)" } else { esc(style.stroke) }
-            if !fills.is_empty() {
-                if flow_under(path,fills,!style.stroke.is_empty()) is .Some(ink) {
-                    if ink.is_empty() { casings.push(flow_casing(path,start,end,style,link.style=="thick")) }
-                    else {
-                        color=ink.clone()
-                        paths.push(" stroke=\""); paths.push(color); paths.push("\"")
-                    }
+            if flow_under(path,fills,!style.stroke.is_empty()) is .Some(ink) {
+                if ink.is_empty() {
+                    path.d=flow_data(path.commands)
+                    casings.push(flow_casing(path,start,end,style,link.style=="thick"))
+                } else {
+                    color=ink.clone()
+                    paths.push(" stroke=\""); paths.push(color); paths.push("\"")
                 }
-                paths.push(style.line); paths.push("><path d=\"")
             }
-            paths.push(path.d)
+            paths.push(style.line); paths.push("><path d=\"")
+            if path.d.is_empty() { flow_write_commands(mut paths,path.commands) }
+            else { paths.push(path.d) }
             paths.push("\"")
             if link.style=="thick" { paths.push(" stroke-width=\"2.5\"") }
             else if link.style=="dotted" { paths.push(" stroke-dasharray=\"3 4\"") }

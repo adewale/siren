@@ -72,8 +72,8 @@ priv fn uc_self(sideways:bool,v:UcView,k:u64,start:f64,end:f64,label:RelText) ->
     let sdx=if sideways {ux} else {-ux}
     let sdy=if sideways {-uy} else {uy}
     let (cx,cy,dx,dy)=if sideways {(ax-spread,ay+reach,bx+spread,by+reach)} else {(ax+reach,ay-spread,bx+reach,by+spread)}
-    let d="M${num(ax-sdx*start)},${num(ay-sdy*start)}C${num(cx)},${num(cy)} ${num(dx)},${num(dy)} ${num(bx+ux*end)},${num(by+uy*end)}"
-    let path=FlowPath { d,sx:ax,sy:ay,sdx,sdy,ex:bx,ey:by,edx: -ux,edy: -uy }
+    let commands:Vec<FlowCommand>=[.Move(ax-sdx*start,ay-sdy*start),.Cubic(cx,cy,dx,dy,bx+ux*end,by+uy*end)]
+    let path=FlowPath { d:flow_data(commands),commands:move commands,sx:ax,sy:ay,sdx,sdy,ex:bx,ey:by,edx: -ux,edy: -uy }
     let x=if sideways {v.x} else {std.f64.max(ax,bx)+reach*0.75+8.0+label.width/2.0}
     let y=if sideways {std.f64.max(ay,by)+reach*0.75+6.0+label.h/2.0} else {v.y}
     (move path,x,y)

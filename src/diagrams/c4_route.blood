@@ -4,6 +4,7 @@ namespace siren
 // (including a person's head and both elliptical caps of each cylinder).
 priv struct C4Point { x: f64 = 0.0, y: f64 = 0.0 }
 priv struct C4Route {
+    commands:Vec<FlowCommand>=[]
     path: str = "", pts: Vec<C4Point> = []
     start: C4Point = C4Point {}, end: C4Point = C4Point {}
     sd: C4Point = C4Point {}, ed: C4Point = C4Point {}
@@ -13,7 +14,6 @@ priv struct C4Route {
 
 priv fn c4_point(x: f64,y: f64) -> C4Point { C4Point { x,y } }
 priv fn c4_sign(x: f64) -> f64 { if x>0.0 { 1.0 } else if x<0.0 { -1.0 } else { 0.0 } }
-priv fn c4_pt(p: C4Point) -> str { "${num(p.x)},${num(p.y)}" }
 priv fn c4_mix(p: C4Point,q: C4Point,t: f64) -> C4Point {
     c4_point(p.x+(q.x-p.x)*t,p.y+(q.y-p.y)*t)
 }
@@ -143,8 +143,10 @@ priv fn c4_loop(a: C4Box,start: f64,end: f64) -> C4Route {
     let q = c4_point(x,y+10.0)
     let sd = c4_point(-u.x,u.y)
     let ed = c4_point(-u.x,-u.y)
-    let path = "M${c4_pt(c4_shift(p,sd,-start))}C${num(x+28.0)},${num(y-20.0)} ${num(x+28.0)},${num(y+20.0)} ${c4_pt(c4_shift(q,ed,-end))}"
-    C4Route { path,start:p,end:q,sd,ed,a:c4_point(x+32.0,y),b:c4_point(x+32.0,y),nx:1.0,room:64.0 }
+    let first=c4_shift(p,sd,-start)
+    let last=c4_shift(q,ed,-end)
+    let commands:Vec<FlowCommand>=[.Move(first.x,first.y),.Cubic(x+28.0,y-20.0,x+28.0,y+20.0,last.x,last.y)]
+    C4Route { path:flow_data(commands),commands:move commands,start:p,end:q,sd,ed,a:c4_point(x+32.0,y),b:c4_point(x+32.0,y),nx:1.0,room:64.0 }
 }
 
 
