@@ -141,3 +141,14 @@ try{
   lazy.render('info');
   assert.equal(compiled,1);
 } finally { WebAssembly.Module=Module }
+
+// Every render of a parsed Gantt model gets an independent host clock.
+{
+  const source='gantt\ntodayMarker off\nA: a, 1d\nB: b, after a, 2d';
+  const parsed=candidate.parse(source);
+  for (const now of [Date.UTC(2024,1,28),new Date(Date.UTC(2025,4,5)),Date.UTC(2024,1,28)]) {
+    const expected=reference.render(source,{now});
+    assert.deepEqual(candidate.render(parsed,{now}),expected);
+    assert.deepEqual(candidate.render(source,{now}),expected);
+  }
+}

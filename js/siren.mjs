@@ -230,11 +230,12 @@ export function createSiren(bytes) {
     let svg,kind;
     try {
       const size=Number(options.fontSize??16), pad=Number(options.padding??8), width=Number(options.maxWidth??0);
+      const now=Number(options.now??Date.now())/1000;
       const turn=options.autoDirection!==false && width<(options.directionBreakpoint??640);
       // Resolve host getters and coercions before selecting the font. A
       // nested render in a getter must not change this call's metrics.
       host.select(family,mono);
-      const result=call('siren_render_options',text,[size,pad,width,2+Number(turn)]);
+      const result=call('siren_render_at',text,[size,pad,width,2+Number(turn),now]);
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');
       if (tab<1 || end<=tab) throw Error('Incompatible Siren document ABI');

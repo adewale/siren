@@ -3,13 +3,19 @@ namespace siren
 pub enum RenderError { Limit, Unsupported, Invalid }
 
 pub fn render(text: str) -> str fails { RenderError } {
-    let rendered = render_sized(text,16.0,8.0,0.0,false)?
+    render_at(text,0.0)?
+}
+
+// Raw native callers can select a deterministic reference clock. Timestamps
+// cross this boundary as seconds since the Unix epoch, including fractions.
+pub fn render_at(text:str,now:f64) -> str fails { RenderError } {
+    let rendered = render_sized(text,16.0,8.0,0.0,false,now)?
     rendered.drawing
 }
 
 priv struct RenderedDocument { drawing:str, detected:Detected }
 
-priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool) -> RenderedDocument fails { RenderError } {
+priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64) -> RenderedDocument fails { RenderError } {
     if text.len() > 150000 || utf16_len(text) > 50000 { fail .Limit }
     let source = preprocess(text)
     let detected = detect_clean(source.text)
@@ -30,7 +36,7 @@ priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:
         else if kind == "c4" { render_c4_source(source) }
         else if kind == "cynefin" { render_cynefin(source) }
         else if kind == "wardley" { render_wardley(source) }
-        else if kind == "gantt" { render_gantt(source) }
+        else if kind == "gantt" { render_gantt_at(source,now) }
         else if kind == "radar" { render_radar(source) }
         else if kind == "venn" { render_venn(source) }
         else if kind == "swimlane" { render_swim_options(source,padding,max_width,auto_direction) }

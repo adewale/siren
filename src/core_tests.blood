@@ -59,10 +59,16 @@ test "multiline access blocks do not add tree or version rows" (seed:u64,mut t:s
 
 test "chart directives retain their values without reaching the statement lexer" (seed:u64,mut t:std.Tape) {
     let size=t.pick(300)+1
-    for kind in ["timeline","xychart-beta"] {
+    for kind in ["timeline","xychart-beta","gantt"] {
         let init="%%{init: {'width':$size}}%%"
         let parsed=preprocess("$init\n$kind\n  title Download")
         assert parsed.front.contains(init)
         assert parsed.text=="$kind\n  title Download"
     }
+}
+
+test "time independent diagrams ignore the supplied reference instant" (seed:u64,mut t:std.Tape) {
+    let instant=t.pick(2000000000).to_f64()
+    let text="pie\n\"A\": 1"
+    assert render_at(text,instant)? == render(text)?
 }

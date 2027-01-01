@@ -81,6 +81,7 @@ function createRegistry(native, syntax) {
     if (builtins.has(provider)) {
       // Only Blood produces built-in diagrams. A model retains parse-time
       // limits and configuration even if the registry changes under it.
+      if (family.type==='gantt' && options.now==null) options={...options,now:Date.now()};
       checked(()=>validateForDrawing(record,options.now),family);
       return native.render(drawingSource(record,syntax),{...options,config,responsive,limit:50000,maxEdges:undefined});
     }
