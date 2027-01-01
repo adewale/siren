@@ -105,3 +105,14 @@ test "sequence init merges typed options in order and agrees with front matter" 
     assert render_sequence("%%{init: {\"sequence\":{\"width\":$width},}}%%\n$msg") == render_sequence(msg)
     assert render_sequence("%%{init: {\"config\":{\"sequence\":{\"width\":$width}}}}%%\n$msg") == render_sequence(msg)
 }
+
+test "sequence metadata spans rows and message comments respect named entities" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1024)
+    let base="sequenceDiagram\nparticipant A"
+    let messages="\nA->>B: OK$n #amp; done"
+    let out=render_sequence("$base$messages")
+    assert !out.is_empty()
+    assert out==render_sequence("$base@{ \"invalid\nkey\" }$messages #unterminated-$n")
+    assert out==render_sequence("$base$messages\n/")
+    assert render_sequence("$base@{\n$messages").is_empty()
+}
