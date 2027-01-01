@@ -152,3 +152,17 @@ test "block style skips the last color delimiter without discarding following te
     assert block_color_line("fill:#00$n;stroke:#333;🦕")=="fill:#00$n;stroke:#333🦕"
     assert block_color_line("fill: #00$n;")=="fill: #00$n;"
 }
+
+test "block styles preserve suffixes after the last color delimiter in rendered shapes" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(10)
+    let suffix=["🦕","地","A","\"more"][t.pick(4)]
+    for clause in ["style A","classDef default","classDef accent"] {
+        let apply=if clause=="classDef accent" { "\nclass A accent" } else { "" }
+        let input="block\nA\n$clause fill:#96$n,stroke:#333;$suffix$apply"
+        let out=render_block(input)
+        assert out.contains("style=\"rx:var(--_r);fill:#96$n;stroke:#333${esc(suffix)};\"")
+        assert out==render_block(input.replace(";$suffix",suffix))
+    }
+    let report=render_block("block\n  A\n  style A fill:#969,stroke:#333;🦕")
+    assert report.contains("style=\"rx:var(--_r);fill:#969;stroke:#333🦕;\"")
+}
