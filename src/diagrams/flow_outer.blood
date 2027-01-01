@@ -1,0 +1,87 @@
+namespace siren
+
+// Detour past intervening ranks. The cross-axis coordinate lies outside
+// every node and cluster. Each caption gets its own lane and enough room
+// in the viewport, independently on either side of the graph.
+priv struct FlowLanes {
+    near: u64 = 0, far: u64 = 0
+    depths: Vec<u64>, low: Vec<u64>, high: Vec<u64>
+}
+
+priv fn flow_lanes(g: FlowGraph) -> FlowLanes {
+    let n = g.nodes.len()
+    let depths = Vec.filled<u64>(n,0)
+    let low = Vec.filled<u64>(n,0)
+    let high = Vec.filled<u64>(n,0)
+    for node in g.nodes {
+        let extent = if g.horizontal { node.w } else { node.h }
+        depths[node.rank] = std.num.max(extent,depths[node.rank])
+        let center = if g.horizontal { node.y } else { node.x }
+        if low[node.rank] == 0 || center < low[node.rank] { low[node.rank] = center }
+        high[node.rank] = std.num.max(high[node.rank],center)
+    }
+    FlowLanes { depths, low, high }
+}
+
+priv fn flow_outer(a: FlowNode, b: FlowNode, link: FlowLink, h: bool, span: u64, mut lanes: FlowLanes, mut body: str) {
+    let side = if h { a.y } else { a.x }
+    let near = side <= span/2
+    let room = if h { 28u64 } else { measure(link.label,14.0,false).ceil().to_u64()+24 }
+    let lane = if near { -lanes.near.to_f64() } else { (span+lanes.far).to_f64() }
+    lane += (if near { -1.0 } else { 1.0 })*room.to_f64()/2.0
+    if near { lanes.near += room } else { lanes.far += room }
+
+    let start = if h { a.x } else { a.y }
+    let end = if h { b.x } else { b.y }
+    let forward = end > start
+    let from = if h { a.w/2 } else { a.h/2 }
+    let to = if h { b.w/2 } else { b.h/2 }
+    let src = if forward { start+from } else { start-from }
+    let dst = if forward { end-to } else { end+to }
+    let reach_a = lanes.depths[a.rank]/2+16
+    let reach_b = lanes.depths[b.rank]/2+16
+    let turn_a = if forward { start+reach_a } else { start-reach_a }
+    let turn_b = if forward { end-reach_b } else { end+reach_b }
+    let stroke = if link.style == "dotted" { " stroke-dasharray=\"4 4\"" } else { " stroke-width=\"1.5\"" }
+    let path = ""
+    let marks = ""
+    let mx = if h { ((start+end)/2).to_f64() } else { lane }
+    let my = if h { lane } else { ((start+end)/2).to_f64() }
+    let other = if h { b.y } else { b.x }
+    let clear = if near { side == lanes.low[a.rank] && other == lanes.low[b.rank] }
+        else { side == lanes.high[a.rank] && other == lanes.high[b.rank] }
+    if h && clear {
+        let y1 = if near { a.y-a.h/2 } else { a.y+a.h/2 }
+        let y2 = if near { b.y-b.h/2 } else { b.y+b.h/2 }
+        path = "M${a.x} $y1 V${num(lane)} H${b.x} V$y2"
+        let angle = if near { 270u64 } else { 90u64 }
+        marks.push(flow_marker(link.tail,"",a.x,y1,angle))
+        marks.push(flow_marker(link.tip,"",b.x,y2,angle))
+        if link.arrow { marks.push(flow_arrow("point",false,b.x.to_f64(),y2.to_f64(),if near { 1.0 } else { -1.0 })) }
+    } else if h {
+        path = "M$src ${a.y} H$turn_a V${num(lane)} H$turn_b V${b.y} H$dst"
+        marks.push(flow_marker(link.tail,"",src,a.y,if forward { 0 } else { 180 }))
+        marks.push(flow_marker(link.tip,"",dst,b.y,if forward { 180 } else { 0 }))
+        if link.arrow { marks.push(flow_arrow("point",true,dst.to_f64(),b.y.to_f64(),if forward { 1.0 } else { -1.0 })) }
+    } else if clear {
+        // With no siblings in the way the detour can join the side of
+        // each box directly, leaving its vertical ports for shorter edges.
+        let x1 = if near { a.x-a.w/2 } else { a.x+a.w/2 }
+        let x2 = if near { b.x-b.w/2 } else { b.x+b.w/2 }
+        path = "M$x1 ${a.y} H${num(lane)} V${b.y} H$x2"
+        let angle = if near { 180u64 } else { 0u64 }
+        marks.push(flow_marker(link.tail,"",x1,a.y,angle))
+        marks.push(flow_marker(link.tip,"",x2,b.y,angle))
+        if link.arrow { marks.push(flow_arrow("point",true,x2.to_f64(),b.y.to_f64(),if near { 1.0 } else { -1.0 })) }
+    } else {
+        path = "M${a.x} $src V$turn_a H${num(lane)} V$turn_b H${b.x} V$dst"
+        marks.push(flow_marker(link.tail,"",a.x,src,if forward { 90 } else { 270 }))
+        marks.push(flow_marker(link.tip,"",b.x,dst,if forward { 270 } else { 90 }))
+        if link.arrow { marks.push(flow_arrow("point",false,b.x.to_f64(),dst.to_f64(),if forward { 1.0 } else { -1.0 })) }
+    }
+    body.push("<g class=\"edge\" data-route=\"outer\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"$stroke/>$marks")
+    if !link.label.is_empty() {
+        body.push("<text x=\"${num(mx)}\" y=\"${num(my+5.0)}\" font-size=\"14\" stroke=\"var(--_bg)\" stroke-width=\"5\" paint-order=\"stroke\">${esc(link.label)}</text>")
+    }
+    body.push("</g>")
+}

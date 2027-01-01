@@ -166,7 +166,12 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
 }
 
 pub fn render_state(source: str) -> str {
-    let .Some(g) = state_parse(source) else { return "" }
+    render_state_source(preprocess(source))
+}
+
+pub fn render_state_source(source: Source) -> str {
+    let .Some(g) = state_parse(source.text) else { return "" }
+    g.title = source.title.clone()
     if flow_layers(mut g,true) is .Some(result) { return move result }
     for i in 0..g.nodes.len() {
         let suffix = ""

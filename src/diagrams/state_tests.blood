@@ -60,3 +60,25 @@ test "state retains each supplied description below the alias" {
     assert output.contains(">exit / save</text>")
     assert output.split("class=\"pele-state-description\"").len() == 3
 }
+
+test "state long transitions bypass intermediate ranks in all directions and retain the title" (seed: u64, mut tape: std.Tape) {
+    let dirs = ["TB","BT","LR","RL"]
+    let n = 2 + tape.pick(10)
+    let src = "---\ntitle: Standby & run\n---\nstateDiagram-v2\ndirection ${dirs[tape.pick(4)]}\n"
+    for i in 0..n { src.push("S$i --> S${i+1}\n") }
+    let chain = render_state(src)
+    assert chain.contains(">Standby &amp; run</tspan>") && !chain.contains("data-route")
+    src.push("S0 --> S$n: bypass\n")
+    let result = render_state(src)
+    assert result.contains(">Standby &amp; run</tspan>")
+    assert result.split("data-route=\"outer\"").len() == 2
+    assert result.split("class=\"edge\"").len() == n+2
+    assert result.contains(">bypass</text>")
+}
+
+test "state cyclic feedback and long forward transitions use separate sides" {
+    let src = "stateDiagram-v2\n[*] --> Still\nStill --> [*]\nStill --> Moving\nMoving --> Still\nMoving --> Crash\nCrash --> [*]"
+    let out = render_state(src)
+    assert out.contains("data-route=\"outer\"")
+    assert out.contains("H-12 V")
+}

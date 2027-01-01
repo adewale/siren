@@ -136,3 +136,16 @@ test "requirement headings and verification fields are readable regardless of in
     assert out.contains("«Functional Requirement»")
     assert out.contains("Verification: Test")
 }
+
+test "requirement verification captions move outside intervening cards" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(6)+2
+    let src = "requirementDiagram\n"
+    for i in 0..n+1 { src.push("requirement R$i {\nid: $i\n}\n") }
+    for i in 0..n { src.push("R$i - derives -> R${i+1}\n") }
+    let chain = render_requirement(src)
+    assert !chain.contains("data-route")
+    let result = render_requirement("${src}R0 - verifies -> R$n")
+    assert result.split("data-route=\"outer\"").len() == 2
+    assert result.contains("<text x=\"-")
+    assert result.contains(">«verifies»</text>")
+}

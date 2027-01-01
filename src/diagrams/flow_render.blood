@@ -214,9 +214,15 @@ priv fn flow_emit(g: FlowGraph, kind: str, width: u64, height: u64) -> str {
             body.push("<text x=\"${(x+right)/2}\" y=\"${y+20}\" font-size=\"14\">${esc(group.title)}</text></g>")
         }
     }
+    let detour = kind == "state" || kind == "requirement"
+    let lanes = if detour { flow_lanes(g) } else { FlowLanes { depths: [], low: [], high: [] } }
     for edge in g.edges {
         let across = if kind == "architecture" || kind == "block" { g.nodes[edge.a].x != g.nodes[edge.b].x } else { g.horizontal }
-        flow_draw_edge(g.nodes[edge.a], g.nodes[edge.b], edge.link, across, mut body)
+        let a = g.nodes[edge.a]
+        let b = g.nodes[edge.b]
+        if detour && (a.rank > b.rank+1 || b.rank > a.rank+1) {
+            flow_outer(a,b,edge.link,across,if across { height } else { width },mut lanes,mut body)
+        } else { flow_draw_edge(a,b,edge.link,across,mut body) }
         if body.len() > 4000000 { return "" }
     }
     for node in g.nodes {
@@ -224,11 +230,20 @@ priv fn flow_emit(g: FlowGraph, kind: str, width: u64, height: u64) -> str {
         if body.len() > 4000000 { return "" }
     }
     body.push("</g>")
-    if !g.title.is_empty() {
-        let full = std.num.max(width,measure(g.title,16.0,true).ceil().to_u64()+16)
-        let title = flow_heading(g.title,full)
-        let offset = num((full-width).to_f64()/2.0)
-        return svg(kind,full,height+36,"$title<g transform=\"translate($offset,36)\">$body</g>")
+    let w = width
+    let h = height
+    if lanes.near+lanes.far > 0 {
+        let dx = if g.horizontal { 0u64 } else { lanes.near }
+        let dy = if g.horizontal { lanes.near } else { 0u64 }
+        if g.horizontal { h += lanes.near+lanes.far }
+        else { w += lanes.near+lanes.far }
+        body = "<g transform=\"translate($dx,$dy)\">$body</g>"
     }
-    svg(kind, width, height, body)
+    if !g.title.is_empty() {
+        let full = std.num.max(w,measure(g.title,16.0,true).ceil().to_u64()+16)
+        let title = flow_heading(g.title,full)
+        let offset = num((full-w).to_f64()/2.0)
+        return svg(kind,full,h+36,"$title<g transform=\"translate($offset,36)\">$body</g>")
+    }
+    svg(kind, w, h, body)
 }

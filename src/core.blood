@@ -13,7 +13,7 @@ pub fn render(text: str) -> str fails { RenderError } {
     }
     let result = if kind == "info" { render_info(source) }
         else if kind == "flowchart" { render_flow_source(source) }
-        else if kind == "state" { render_state(source.text) }
+        else if kind == "state" { render_state_source(source) }
         else if kind == "agentflow" { render_agentflow(source.text) }
         else if kind == "architecture" { render_architecture(source.text) }
         else if kind == "kanban" { render_kanban(source) }
