@@ -92,7 +92,8 @@ pub fn preprocess(raw: str) -> Source {
     }
     let cleaned = js_trim(body)
     if cleaned.starts_with("sequenceDiagram") || cleaned.starts_with("gitGraph") ||
-            cleaned.starts_with("xychart") || cleaned.starts_with("timeline") || cleaned.starts_with("gantt") {
+            cleaned.starts_with("xychart") || cleaned.starts_with("timeline") || cleaned.starts_with("gantt") ||
+            cleaned.starts_with("quadrantChart") || cleaned.starts_with("radar") || cleaned.starts_with("journey") {
         front.push(directives)
     } else if cleaned.starts_with("flowchart") || cleaned.starts_with("graph ") {
         for line in directives.lines() {

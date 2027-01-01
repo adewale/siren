@@ -21,14 +21,14 @@ priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:
     let detected = detect_clean(source.text)
     let kind = detected.kind
     let access = GraphAccess {}
-    if (kind == "info" || kind == "treeView" || kind == "flowchart" || kind == "class" || kind == "architecture" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase") &&
+    if (kind == "info" || kind == "treeView" || kind == "flowchart" || kind == "agentflow" || kind == "class" || kind == "architecture" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase") &&
        (source.text.contains("accTitle") || source.text.contains("accDescr")) {
         if !graph_access(mut source,mut access) { fail .Invalid }
     }
     let result = if kind == "info" { info_options(source,size,padding) }
         else if kind == "flowchart" { render_flow_options(source,padding,max_width,auto_direction) }
         else if kind == "state" { render_state_source(source) }
-        else if kind == "agentflow" { render_agentflow_source(source) }
+        else if kind == "agentflow" { render_agentflow_options(source,padding,max_width,auto_direction) }
         else if kind == "architecture" { render_architecture_source(source) }
         else if kind == "kanban" { render_kanban(source) }
         else if kind == "ishikawa" { render_ishikawa(source) }
