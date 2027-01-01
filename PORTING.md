@@ -19,11 +19,11 @@ Use the inventory to write a small contract table. Assign an observer to each ro
 | The next request has a clean state | Success → callback failure → nested call → success | Leak a width cache or retain an exception |
 | A setting works | Change only that setting and verify the original responds | Ignore the option in one family |
 
-Adapted from [RoteFabrik’s workflow](https://github.com/adewale/RoteFabrik/blob/main/PORTING.md). Retain the denominator at every stage. Our 522 documentation examples missed 2,125 additional sources in upstream tests. On those, we found 70 missed renders, 37 different drawings and 30 different public failures. The [extractor](tools/check-upstream-inputs.mjs) records its boundaries. A source literal does not carry the test’s original options or assertions.
+Adapted from [RoteFabrik’s workflow](https://github.com/adewale/RoteFabrik/blob/main/PORTING.md). Retain the denominator at every stage. Our 522 documentation examples missed 2,125 additional sources in upstream tests. The first replay after our issue fixes found 70 missed renders, 37 different drawings and 30 different public failures. The [extractor](tools/check-upstream-inputs.mjs) records its boundaries. A source literal does not carry the test’s original options or assertions.
 
 ## 2. Separate the answer key from the implementation
 
-Build a small driver for the original before translating it. Save the ordered inputs, stable IDs, raw output or its digest, diagnostics, exit status and any state used by the next operation. Hash the generator and its resulting sequence independently. Never regenerate expected results from the candidate.
+Build a small driver for the original before translating it. Save the ordered inputs, stable IDs, raw output or its digest, diagnostics, exit status and any state used by the next operation. Pin the generator revision and hash the resulting sequence independently. Never regenerate expected results from the candidate.
 
 [pele-oracle](https://github.com/firede/pele-oracle) separates the reference release from the version of its fixture writer. It exports parsed models, layout numbers and drawing operations. Borrow that separation even if, like Siren, you [execute the pinned original locally](tests/differential.mjs). A reference patch should assert how many places it touched. Keep it outside the port and disclose whether production uses any shared code.
 

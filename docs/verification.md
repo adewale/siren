@@ -1,6 +1,28 @@
 # Verification record
 
-The [open-issue review](UPSTREAM-ISSUES.md) describes the current build. The [earlier comparison](RESULTS.md) covers all 31 suites, the packaged Trident candidate and its limitations. Use `npm run verify` or `npm test` for a fresh comparison with [pinned Pele](../upstream.lock). Both commands run the [same checks](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [historical audit](COMPATIBILITY-AUDIT.md) describes an earlier revision.
+The target is [Pele 1.13.0](../upstream.lock). `npm run verify:fixes` checks reviewed corrections. `npm run verify` compares against the original bytes and exits nonzero on deliberate repairs. Both use the [same local runner](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [31-suite comparison](RESULTS.md), [historical audit](COMPATIBILITY-AUDIT.md) and [first issue review](UPSTREAM-ISSUES.md#verification) describe earlier revisions.
+
+## Feature coverage
+
+Siren implements the ten exports of Pele’s main JavaScript entry point. [Targeted tests](../tests/features.mjs) exercise each of the 23 top-level render options on a case where Pele demonstrably changes output, using both source and parsed models. The [model checks](../tests/models.mjs) cover 7,915 public parser outcomes across five corpora, including failures. The public grammar and model constructors are generated from the same upstream sources. The CLI, raw factory and WASI check separate Blood parsers. All built-in layout and SVG rendering run in Blood.
+
+The [broader option audit](../evaluation/feature-matrix.mjs) checks nine settings against 522 documents each. The first numeric column counts matches **only when the setting changed Pele’s result**. The second includes unchanged cases. This compares the common result fields including SVG, dimensions, metadata and links. Siren adds `fits` for positive `maxWidth` and tests it separately.
+
+| Setting | Match when effective | Match across all 522 |
+| --- | ---: | ---: |
+| `fontFamily: 'Serif'` | 520 / 522 | 520 |
+| `fontSize: 20` | 137 / 522 | 137 |
+| `padding: 32` | 162 / 522 | 162 |
+| `responsive: false` | 519 / 521 | 520 |
+| `idPrefix: 'probe-'` | 16 / 16 | 520 |
+| `maxWidth: 90` with automatic direction | 38 / 342 | 175 |
+| `config.theme: 'dark'` | no change in Pele | 508 |
+| `config.pie.textPosition: 0.25` | 1 / 1 | 519 |
+| Monospace for files, members, messages and attributes | 81 / 82 | 520 |
+
+All 4,698 comparisons rendered. [1,117 differed](data/feature-matrix.json) in SVG or dimensions. Those include known fixes. This separate audit has no exclusion list. Use `node evaluation/feature-matrix.mjs --strict` to fail on any difference. `dist/option-differences.json` lists the individual cases. The fixed 21-case options suite retains historical no-op cases such as a prefix on a chart without IDs. It cannot establish family-wide support.
+
+Sizing now follows the host in flowcharts, Gantt, Sankey and pie diagrams, up from 2 exact examples at 20px in the initial sweep. Other families still use fixed metrics in places. Width-dependent retries and [model editing](USAGE.md#interactive-diagrams) remain partial. A public parser match says little about a later mutation. Test edits by rendering the changed model and then restoring it. For example, an edit to a flowchart edge caption can be ignored.
 
 ## Stateful behavior
 

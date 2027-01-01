@@ -6,10 +6,10 @@ Use Blood 0.0.29 with Clang 16+ for native Linux builds. For the JavaScript modu
 blood build siren.main -o siren
 printf 'flowchart LR\n A[Source] --> B[SVG]\n' | ./siren > diagram.svg
 printf 'graph LR\n A --> B\n' | ./siren --detect
-./siren --no-responsive --max-width 800 < chart.mmd > print.svg
+./siren --no-responsive --max-width 800 < docs/examples/review.mmd > print.svg
 ```
 
-The CLI reads one UTF-8 diagram on stdin. Both the native command and `siren-compile` accept `--no-responsive`, `--max-width PX` and `--direction-breakpoint PX`. Use `--no-responsive` to omit the responsive CSS when printing. For Gantt charts, pass `--now 1768478400000` to reproduce the test clock in epoch milliseconds. The CLI without that flag, the Blood convenience method and the stream-only WASI program use the Unix epoch. The lower-level Blood method `siren.render_at(text, seconds)` takes seconds. The JS package defaults to the current instant and accepts `now` in milliseconds or as a Date. A failed render exits nonzero and emits diagnostics on stderr. Detection prints the family and Mermaid type separated by a tab. In Blood, `siren.render(text)` returns SVG or fails with `RenderError`. Use `siren.detect(text)` for the two type names.
+The CLI reads one UTF-8 diagram on stdin. Both the native command and `siren-compile` accept `--no-responsive`, `--max-width PX` and `--direction-breakpoint PX`. Use `--no-responsive` to omit the responsive CSS when printing. For Gantt charts, `./siren --now 1768478400000` reproduces the test clock in epoch milliseconds. The native program without that flag, the Blood convenience method and the stream-only WASI program use the Unix epoch. The lower-level Blood method `siren.render_at(text, seconds)` takes seconds. The JS package defaults to the current instant and accepts `now` in milliseconds or as a Date. `siren-compile` uses the current instant and has no `--now` flag. A failed render exits nonzero and emits diagnostics on stderr. Detection prints the family and Mermaid type separated by a tab. In Blood, `siren.render(text)` returns SVG or fails with `RenderError`. Use `siren.detect(text)` for the two type names.
 
 ## Browser and Node
 
@@ -134,7 +134,7 @@ Ported code, diagram styling and text metrics retain the [Pele license and notic
 For a static page, compile the SVG during the site build and reference the file with an ordinary image tag. This delivers zero bytes of renderer JavaScript or WASM to the reader. The package includes the `siren-compile` executable. Without `-o` it writes SVG to stdout. It refuses to overwrite a destination and validates before creating one.
 
 ```sh
-siren-compile --no-links --no-images diagram.mmd -o diagram.svg
+node js/compile.mjs --no-links --no-images docs/examples/review.mmd -o static.svg
 ```
 
 An interactive app that needs only the Blood renderer can serve the binary separately with `Content-Type: application/wasm` and HTTP compression. The factory also handles a server that sends the wrong MIME type. This route omits public JS model constructors, plugins, the DOM adapter and detailed JS grammar diagnostics.
