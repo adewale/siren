@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const bytes=readFileSync('dist/siren-web.wasm');
 const module=new WebAssembly.Module(bytes);
 assert.deepEqual(WebAssembly.Module.imports(module),[{module:'env',name:'siren_text_width',kind:'function'}]);
-const js=['siren','browser','dom','registry'].map(name=>readFileSync('js/'+name+'.mjs','utf8')).join('\n');
+const js=['siren','browser','dom','model-source','registry'].map(name=>readFileSync('js/'+name+'.mjs','utf8')).join('\n');
 const compressed=deflateRawSync(bytes,{level:9});
 assert.ok(bytes.equals(unpack(compressed,bytes.length)),'Embedded bytes changed');
 const decoder=readFileSync('js/unpack.mjs','utf8').replace('export function unpack','function unpack');

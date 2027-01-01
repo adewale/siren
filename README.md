@@ -24,6 +24,7 @@ From a checkout, install the locked test dependencies and build the self-contain
 
 ```sh
 npm ci --ignore-scripts
+npm run upstream
 npm run build
 npm run web
 npm pack --ignore-scripts
@@ -41,9 +42,9 @@ if (supports(source)) {
 }
 ```
 
-`supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, including validated HTTP(S) links in supported diagrams. Use `links: false` and `images: false` to suppress external references. Embedded images can cause requests when a host displays the SVG. `SirenError.code` is `unsupported-diagram`, `syntax`, `semantic` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. The binding also supports `responsive: false` and a lower `maxEdges` limit on flowcharts. Hostile input still warrants host-side resource limits and an SVG sanitizer.
+`supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, including validated HTTP(S) links and a conservative subset of relative, email and phone links in supported diagrams. Use `links: false` and `images: false` to suppress external references. Embedded images can cause requests when a host displays the SVG. `SirenError.code` is `unsupported-diagram`, `syntax`, `semantic` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. The binding also supports `responsive: false` and a lower `maxEdges` limit on flowcharts. Hostile input still warrants host-side resource limits and an SVG sanitizer.
 
-`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Treat built-in models as read-only. Blood re-parses the retained source when drawing, so in-place edits to model fields do not yet change a built-in drawing. Plugins receive their own live model and own their output. Register trusted plugins only.
+`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Blood re-parses the retained source when drawing. Model editing currently covers pie and info fields, flowchart direction and ordinary node captions. For other edits change the source and parse again. Plugins receive their own live model and own their output. Register trusted plugins only.
 
 ```js
 import { parse, registered, render } from '@adewale/siren'

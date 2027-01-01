@@ -95,3 +95,25 @@ const error=new candidate.PeleError('bad model','semantic');
 candidate.register({...plugin(1),parse(){throw error}});
 assert.throws(()=>candidate.parse('info'),e=>e===error && e.type==='info');
 console.log('All 33 model families, repeated rendering, overrides and isolation passed');
+
+// Built-in public fields feed the Blood renderer after an edit.
+const paired=async()=>{
+  const a=await import('../dist/index.js?editable');
+  const pie='pie title Initial\n "a" : 100';
+  const more=pie+'\n%%'+'a'.repeat(50000);
+  assert.deepEqual(a.render(a.parse(more,{limit:60000})),reference.render(more,{limit:60000}));
+  fc.assert(fc.property(fc.nat(79),fc.integer({min:1,max:8}),(n,ratio)=>{
+    const options={config:{pie:{textPosition:ratio/10}}};
+    for(const src of [pie,'info\ntitle Example','flowchart LR\nA-->B']) {
+      const data=a.parse(src,options),expected=reference.parse(src,options);
+      for(const model of [data,expected]){
+        if(model.type==='pie')model.sections.set('second',n+1);
+        if(model.type==='flowchart'){model.nodes.get('B').text='Node '+n;model.direction='TB'}
+        else model.title='Updated '+n;
+      }
+      assert.deepEqual(a.render(data),reference.render(expected));
+      assert.deepEqual(a.render(src,options),reference.render(src,options));
+    }
+  }),{seed:424242,numRuns:40});
+};
+await paired();

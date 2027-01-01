@@ -1,0 +1,69 @@
+// Reconstitute source only where the host has supplied settings or edited
+// public fields. No layout or SVG work is done by these codecs.
+function configuration(config, indent='  ', stack=new Set()) {
+  if (!config || typeof config!=='object' || stack.has(config) || indent.length>64) return '';
+  stack.add(config);
+  let lines='';
+  for(const [key,value] of Object.entries(config)) {
+    if(!/^[\w.-]+$/.test(key) || value==null) continue;
+    if(typeof value==='object' && !Array.isArray(value)){
+      const children=configuration(value,indent+'  ',stack);
+      if(children) lines+=indent+key+':\n'+children;
+    } else if(['string','number','boolean'].includes(typeof value) && !/[\n\r]/.test(value)) {
+      lines+=indent+key+': '+String(value)+'\n';
+    }
+  }
+  stack.delete(config);
+  return lines;
+}
+
+function configuredText(pre, config) {
+  const settings=configuration(config);
+  const title=pre.title ? 'title: '+pre.title.replace(/[\r\n]/g,' ')+'\n' : '';
+  const header=title+(settings?'config:\n'+settings:'');
+  return (header?'---\n'+header+'---\n':'')+pre.text;
+}
+
+function editableSource({model:m,family,config}, syntax) {
+  if(family.type!=='pie' && family.type!=='info') return;
+  const rows=[family.type+(m.showData?' showData':'')];
+  const line=value=>syntax.writtenCodes(String(value)).replace(/[\r\n]/g,' ');
+  if(m.title) rows.push('title '+line(m.title));
+  if(m.accTitle) rows.push('accTitle: '+line(m.accTitle));
+  if(m.accDescr) rows.push('accDescr {\n'+syntax.writtenCodes(m.accDescr)+'\n}');
+  if(family.type==='pie'){
+    for(const [label,value] of m.sections) {
+      rows.push(JSON.stringify(syntax.writtenCodes(label))+' : '+Number(value));
+    }
+  }
+  return configuredText({text:rows.join('\n')},config);
+}
+function snapshot(record,syntax) {
+  record.initial = editableSource(record,syntax);
+  if(record.family.type==='flowchart') {
+    record.labels = new Map(Array.from(record.model.nodes,([id,v])=>[id,v.text]));
+    record.direction = record.model.direction;
+  }
+}
+
+function drawingSource(record,syntax) {
+  const {model,text}=record;
+  if(record.initial!==undefined) {
+    const current=editableSource(record,syntax);
+    if(current!==record.initial) return current;
+  }
+  if(record.labels) {
+    let source=text;
+    if(model.direction!==record.direction && /^(LR|RL|TD|TB|BT)$/.test(model.direction)) {
+      source=source.replace(/^(\s*(?:graph|flowchart)\s+)(LR|RL|TD|TB|BT)\b/m,(_,prefix)=>prefix+model.direction);
+    }
+    // A later node declaration updates its label while retaining edge order.
+    for(const [id,node] of model.nodes) {
+      if(node.text===record.labels.get(id) || !/^[\w-]+$/.test(id)) continue;
+      const label=syntax.writtenCodes(String(node.text??id)).replaceAll('"','#quot;').replace(/[\r\n]+/g,'<br/>');
+      source+='\n'+id+'@{ label: "'+label+'" }';
+    }
+    return source;
+  }
+  return text;
+}

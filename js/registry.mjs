@@ -58,12 +58,16 @@ function createRegistry(native, syntax) {
     const parsed = syntax.encodeEntities(keep ? pre.withComments : pre.text)+'\n';
     const model = checked(()=>syntax.locatingIn({parsed,find:origin(text,keep)},
       ()=>provider.parse(parsed,config,pre.title,pre.lineOffset,{maxEdges})),family);
+    // Send explicit configuration through the native front matter reader.
+    // For an extended parse budget discard consumed comments before the ABI.
+    if (builtins.has(provider) && (extra || text.length>50000)) text=configuredText(pre,config);
     return {provider, model, family, config, text};
   }
   function parse(text, options={}) {
     return checked(()=>{
       const record = prepare(text,options);
       Object.defineProperty(record.model,'mermaidType',{value:record.family.mermaidType,enumerable:true});
+      if (builtins.has(record.provider)) snapshot(record,syntax);
       records.set(record.model,record);
       return record.model;
     });
@@ -77,7 +81,7 @@ function createRegistry(native, syntax) {
     if (builtins.has(provider)) {
       // Only Blood produces built-in diagrams. A model retains parse-time
       // limits and configuration even if the registry changes under it.
-      return native.render(text,{...options,config,responsive,limit:50000,maxEdges:undefined});
+      return native.render(drawingSource(record,syntax),{...options,config,responsive,limit:50000,maxEdges:undefined});
     }
     // Only explicitly registered host extensions may provide their own SVG.
     const resolve = options.icons;
