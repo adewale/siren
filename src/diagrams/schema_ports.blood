@@ -1,0 +1,185 @@
+namespace siren
+
+// Pele class/er render.ts. Class cardinalities reserve a straight run
+// before each bend. Entity relationships spread along the same faces
+// with constant pitch and no additional cardinality text.
+priv fn schema_on_border(d:SchemaDiagram,item:u64,x:f64,y:f64) -> bool {
+    let p=d.nodes[item].parent
+    while p!=std.u64.MAX {
+        let c=d.nodes[p]
+        let dx=(x-c.x).abs()-c.w/2.0
+        let dy=(y-c.y).abs()-c.h/2.0
+        if (dy.abs()<0.5 && dx<=0.5) || (dx.abs()<0.5 && dy<=0.5) { return true }
+        p=d.nodes[p].parent
+    }
+    false
+}
+
+priv fn schema_shift_end(d:SchemaDiagram,v:u64,mut p:Vec<f64>,start:bool,axis:u64,at:f64) {
+    let end=if start { 0u64 } else { p.len()-3 }
+    let first=if start { 3u64 } else { end-3 }
+    if !d.er && (p[first+axis]-at).abs()<=24.0 {
+        let k=first
+        loop {
+            if (p[k+axis]-p[first+axis]).abs()>=0.5 { break }
+            if schema_on_border(d,v,p[k],p[k+1]) {
+                for j in std.num.min(k,first)/3..std.num.max(k,first)/3+1 { p[j*3+axis]=at }
+                break
+            }
+            if start {
+                if k+3>=p.len() { break }
+                k+=3
+            } else {
+                if k<3 { break }
+                k-=3
+            }
+        }
+    }
+    p[end+axis]=at
+}
+
+priv fn schema_ports(mut d:SchemaDiagram) {
+    let sides=layer_lists(4*d.nodes.len())
+    let toward=Vec.filled<f64>(2*d.edges.len(),0.0)
+    for i in 0..d.edges.len() {
+        if d.edges[i].route.len()<6 { continue }
+        let end=d.edges[i].route.len()-3
+        for j in 0..2 {
+            let v=if j==0 { d.edges[i].src } else { d.edges[i].dst }
+            let pt=if j==0 { 0u64 } else { end }
+            let next=if j==0 { 3u64 } else { end-3 }
+            let side=state_side(d.edges[i].route,pt,d.nodes[v])
+            if side>3 { continue }
+            let axis=side%2
+            let k=2*i+j
+            if !d.er && axis==1 {
+                let slack=(d.nodes[v].w-d.boxes[v].width)/2.0
+                d.edges[i].route[pt]+=if side==1 { -slack } else { slack }
+            }
+            toward[k]=d.edges[i].route[next+axis]
+            let bend=toward[k]-d.edges[i].route[pt+axis]
+            d.sides[k].after=if axis==1 { bend>0.0 } else { bend>=0.0 }
+            d.sides[k].side=side
+            sides[4*v+side].push(k)
+        }
+    }
+    for key in 0..sides.len() {
+        let ordered=layer_sort(mut sides[key],toward,false)
+        let row=sides[key]
+        if row.len()<2 { continue }
+        let v=key/4
+        let axis=key%2
+        let length=if axis==1 { d.boxes[v].height } else { d.boxes[v].width }
+        let center=if axis==1 { d.nodes[v].y } else { d.nodes[v].x }
+        let gaps=Vec.new<f64>()
+        let total=0.0
+        for j in 1..row.len() {
+            let a=d.sides[row[j-1]]
+            let b=d.sides[row[j]]
+            let gap=if axis==1 { 20.0 } else { 24.0 }
+            if a.room>0.0 && a.after { gap+=if axis==1 { 24.0 } else { a.room } }
+            if b.room>0.0 && !b.after { gap+=if axis==1 { 24.0 } else { b.room } }
+            gaps.push(gap); total+=gap
+        }
+        let scale=std.f64.min(1.0,(length-24.0)/total)
+        if !d.er && scale<=0.0 { continue }
+        let at=center-total*scale/2.0
+        let step=std.f64.max(0.0,std.f64.min(18.0,(length-28.0)/(row.len()-1).to_f64()))
+        for j in 0..row.len() {
+            let k=row[j]
+            if d.er { at=center+(j.to_f64()-(row.len()-1).to_f64()/2.0)*step }
+            let route=d.edges[k/2].route.clone()
+            schema_shift_end(d,v,mut route,k%2==0,axis,at)
+            d.edges[k/2].route=move route
+            if j<gaps.len() { at+=gaps[j]*scale }
+        }
+    }
+}
+
+priv fn schema_lead(mut p:Vec<f64>,end:SchemaFace,first:bool) {
+    if end.room<=0.0 || end.side>3 || p.len()<6 { return }
+    let across=end.side%2
+    let at=if first { 0u64 } else { p.len()-3 }
+    let next=if first { 3u64 } else { at-3 }
+    let reach=(p[next+1-across]-p[at+1-across]).abs()
+    let length=std.f64.min(if across==1 { end.room+10.0 } else { 24.0 },reach*0.35)
+    if length<4.0 { return }
+    let point:Vec<f64> = [p[at],p[at+1],p[at+2]]
+    point[1-across]+=if end.side==0 || end.side==3 { -length } else { length }
+    let insert=if first { 3u64 } else { at }
+    let out=Vec.new<f64>()
+    for i in 0..p.len() {
+        if i==insert { for c in point { out.push(c) } }
+        out.push(p[i])
+    }
+    p=move out
+}
+
+priv fn schema_place_card(mut d:SchemaDiagram,raw:str,room:f64,x:f64,y:f64,side:u64,after:bool) {
+    if raw.is_empty() || raw=="none" { return }
+    let along=if side==0 || side==3 { -1.0 } else { 1.0 }
+    let cross=if after { 1.0 } else { -1.0 }
+    let cx=x+(if side%2==1 { along*(5.0+room/2.0) } else { cross*(9.0+room/2.0) })
+    let cy=y+(if side%2==1 { cross*16.0 } else { along*12.0 })
+    d.cards.push(SchemaCard { x:cx,y:cy,w:room,text:decode_entities(raw,false) })
+}
+
+priv fn schema_cardinalities(g:FlowGraph,mut d:SchemaDiagram) {
+    for i in 0..d.edges.len() {
+        let e=g.edges[i]
+        let looped=e.a==e.b
+        if !looped && d.edges[i].route.len()<6 { continue }
+        let x=d.nodes[e.a].x+d.boxes[e.a].width/2.0
+        let y=d.nodes[e.a].y
+        let k=d.loops[i].index.to_f64()
+        let spread=std.f64.min(d.boxes[e.a].height/2.0-4.0,8.0+k*6.0)
+        if looped { d.edges[i].label_x=x+30.0+k*8.0+d.edges[i].label_w/2.0; d.edges[i].label_y=y }
+        for j in 0..2 {
+            let end=d.sides[2*i+j].clone()
+            if end.room==0.0 { continue }
+            let label=if j==0 { e.link.from_text } else { e.link.to_text }
+            if looped {
+                schema_place_card(mut d,label,end.room,x,if j==0 { y-spread } else { y+spread },1,j==1)
+            } else {
+                schema_lead(mut d.edges[i].route,end,j==0)
+                let k=if j==0 { 0u64 } else { d.edges[i].route.len()-3 }
+                let cx=d.edges[i].route[k]
+                let cy=d.edges[i].route[k+1]
+                schema_place_card(mut d,label,end.room,cx,cy,end.side,end.after)
+            }
+        }
+    }
+    let left=0.0
+    let top=0.0
+    for card in d.cards {
+        left=std.f64.min(left,card.x-card.w/2.0)
+        top=std.f64.min(top,card.y-9.0)
+        d.w=std.f64.max(d.w,card.x+card.w/2.0)
+        d.h=std.f64.max(d.h,card.y+9.0)
+    }
+    d.ox-=left; d.oy-=top; d.w-=left; d.h-=top
+}
+
+priv fn schema_er_loops(mut d:SchemaDiagram) {
+    let own=layer_lists(d.nodes.len())
+    for i in 0..d.edges.len() {
+        let e=d.edges[i]
+        if e.src==e.dst { own[e.src].push(i) }
+    }
+    for i in 0..own.len() {
+        if own[i].is_empty() { continue }
+        let total=0.0
+        for k in own[i] {
+            total+=d.loops[k].band
+            if i<d.groups { d.w=std.f64.max(d.w,d.nodes[i].x+d.nodes[i].w/2.0+49.0+d.labels[k].width) }
+        }
+        let side=if d.below[i] { d.boxes[i].width } else { d.boxes[i].height }
+        let scale=std.f64.min(1.0,std.f64.max(side-8.0,0.0)/total)
+        let at= -total*scale/2.0
+        for k in own[i] {
+            d.loops[k].band*=scale
+            d.loops[k].at=at+d.loops[k].band/2.0
+            at+=d.loops[k].band
+        }
+    }
+}

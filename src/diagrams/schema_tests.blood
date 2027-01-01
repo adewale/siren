@@ -209,3 +209,31 @@ test "ER verbose cardinality aliases map to the matching symbolic ends" (seed:u6
     let worded=render_er("erDiagram\nThing$id $word optionally to only one Item : links")
     assert !worded.is_empty() && worded==render_er("erDiagram\nThing$id ${token}..|| Item : links")
 }
+
+test "schema cycles and self links preserve every endpoint and caption" (seed:u64,mut t:std.Tape) {
+    let n=2+t.pick(5)
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let c="classDiagram\ndirection $dir\n"
+    let e="erDiagram\ndirection $dir\n"
+    for i in 0..n {
+        let j=(i+1)%n
+        c.push("A$i --> A$j : edge$i\n")
+        e.push("A$i ||--o{ A$j : edge$i\n")
+    }
+    let ca=render_class("${c}A0 --> A0 : self")
+    let er=render_er("${e}A0 ||--o{ A0 : self")
+    for image in [ca,er] {
+        assert image.split("class=\"pele-edge-label\"").len()==n+2
+        assert image.contains(">self</text>")
+        for i in 0..n { assert image.contains(">edge$i</text>") }
+    }
+}
+
+test "ER references before and after group closure keep distinct edge IDs" (seed:u64,mut t:std.Tape) {
+    let k=t.pick(200)
+    let src="erDiagram\nX ||--|| G$k : early\nsubgraph G$k\nMember\nend\nX ||--|| G$k : late"
+    let image=render_er(src)
+    assert image.contains("id_entity-X-0_entity-G$k-1_0")
+    assert image.contains("id_entity-X-0_G${k}_1")
+    assert image.split("class=\"pele-node pele-entity\"").len()==3
+}

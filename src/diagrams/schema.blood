@@ -170,6 +170,8 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
     let note_lines = ""
     let alias=""
     let group_id = ""
+    let order=Vec.new<u64>()
+    let closed_at=Map.new<str,u64>()
     let counter = 0u64
     for row in source.lines() {
         let raw = row.trim()
@@ -214,6 +216,10 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         if (er && raw == "end") || (!er && raw == "}") {
             if g.active.is_empty() { return "" }
             let closed = g.active.pop() ?? 0
+            if er {
+                order.push(closed)
+                closed_at.insert(g.groups[closed].key.clone(),g.edges.len())
+            }
             continue
         }
         if (er && raw.starts_with("subgraph ")) || (!er && raw.starts_with("namespace ") && raw.ends_with("{")) {
@@ -289,12 +295,29 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         if !annotation.is_empty() { g.nodes[v].annotation = move annotation }
         if !label.is_empty() { schema_member(mut g.nodes[v],label) }
     }
-    if !note_lines.is_empty() || !alias.is_empty() || open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
+    if !note_lines.is_empty() || !alias.is_empty() || open || !g.active.is_empty() || (g.nodes.is_empty() && g.groups.is_empty()) || g.edges.len() > 5000 { return "" }
     for node in mut g.nodes { node.annotation = node.annotation.replace("<<","«").replace(">>","»") }
-    if !g.groups.is_empty() && (g.groups.len()>1 || g.groups[0].members.len()!=g.nodes.len() || (!er && group_id.contains("."))) {
-        if schema_compound(g,er,source,front) is .Some(drawing) { return move drawing }
+    if er {
+        // An endpoint becomes a group reference only after its definition
+        // closes. Earlier references keep the original entity ID.
+        for i in 0..g.edges.len() {
+            let edge=g.edges[i]
+            let src=g.nodes[edge.a].id; let dst=g.nodes[edge.b].id
+            let a=if (closed_at.get(src) ?? std.u64.MAX)<=i {src.clone()} else {"entity-$src-${edge.a}"}
+            let b=if (closed_at.get(dst) ?? std.u64.MAX)<=i {dst.clone()} else {"entity-$dst-${edge.b}"}
+            g.edges[i].link.id="id_${a}_${b}_$i"
+        }
+        // Subgraphs are emitted in reverse closing order, outermost first.
+        let pos=Vec.filled<u64>(order.len(),0)
+        let groups=Vec.new<FlowGroup>()
+        while !order.is_empty() {
+            let j=order.pop() ?? 0
+            let group=g.groups[j].clone()
+            if group.parent>0 { group.parent=pos[group.parent-1] }
+            pos[j]=groups.len()+1
+            groups.push(move group)
+        }
+        g.groups=move groups
     }
-    if schema_layers(mut g,er,group_id,source,front) is .Some(result) { return move result }
-    for edge in mut g.edges { if edge.link.style == "note" { edge.link.style = "dotted" } }
-    flow_document(mut g,if er { "er" } else { "class" })
+    schema_draw_graph(g,er,source,front)
 }

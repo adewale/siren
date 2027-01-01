@@ -2,8 +2,8 @@ namespace siren
 
 // A marker's local origin is where the relationship meets the box. Positive
 // 'back' runs toward the other endpoint and 'side' runs across the stroke.
-priv struct SchemaEnd { horizontal: bool, along: f64, cross: f64, d: f64, boundary:f64=0.0, route:str="", caption:f64=0.0 }
-priv struct SchemaLayers { notes: str = "", edges: str = "", labels: str = "", cards: str = "" }
+priv struct SchemaEnd { horizontal: bool, along: f64, cross: f64, d: f64 }
+priv struct SchemaLayers { edges: str = "", labels: str = "", cards: str = "" }
 
 priv fn schema_point(p: SchemaEnd, back: f64, side: f64) -> str {
     flow_point(p.horizontal,p.along-p.d*back,p.cross+side*(if p.horizontal { p.d } else { -p.d }))
@@ -53,96 +53,4 @@ priv fn schema_tip(p: SchemaEnd, kind: str) -> str {
         out.push("<circle class=\"pele-marker\" cx=\"${num(x)}\" cy=\"${num(y)}\" $art/>")
     }
     move out
-}
-
-priv fn schema_card(p: SchemaEnd, raw: str, toward: f64, mut out: str) {
-    if raw.is_empty() { return }
-    let half = measure(raw,13.0,false)/2.0
-    let x = if p.horizontal { p.along-p.d*(half+5.0) } else { p.cross+(if toward < p.cross { -1.0 } else { 1.0 })*(9.0+half) }
-    let y = if p.horizontal { p.cross+(if toward > p.cross { 16.0 } else { -16.0 }) } else { p.along-p.d*12.0 }
-    out.push("<text class=\"pele-cardinality\" x=\"${num(x)}\" y=\"${num(y+4.55)}\" text-anchor=\"middle\">${esc(raw)}</text>")
-}
-
-priv fn schema_link(p: SchemaEnd, q: SchemaEnd, label_center: f64, link: FlowLink, id: str, er: bool, fork: bool, merge: bool, gap: f64, rank_gap: f64, mut layers: SchemaLayers) {
-    let dashed = link.style == "dotted"
-    let cls = if link.style == "note" { "pele-note-edge" } else if !er { "pele-relation" } else if dashed { "pele-er-non-identifying" } else { "pele-er-identifying" }
-    let attrs = if link.style == "note" { " stroke-dasharray=\"2 4\"" } else if !dashed { "" } else if er { " stroke-dasharray=\"4 3\"" } else { " stroke-dasharray=\"6 4\"" }
-    let h = p.horizontal
-    let d = q.d
-    let u = p.cross
-    let v = q.cross
-    let a = p.along + d*schema_trim(link.tail)
-    let b = q.along - d*schema_trim(link.tip)
-    let path = "M${flow_point(h,a,u)}"
-    let center = label_center
-    let label_at = (u+v)/2.0
-    let marked = !link.label.is_empty()
-    let left_card = !link.from_text.is_empty() && marked
-    let right_card = !link.to_text.is_empty() && marked
-    let turn = gap*0.175
-    if left_card && (schema_trim(link.tail)>turn || (fork && (u-v).abs()>0.001)) {
-        path.push("L${flow_point(h,p.along+d*turn,u)}")
-    }
-    if (u-v).abs() > 0.001 {
-        let start = a
-        let end = b
-        if !er && !marked && schema_trim(link.tail)>0.0 {
-            start = p.along+d*std.f64.min(schema_trim(link.tail)+6.0,(q.along-p.along).abs()*0.35)
-            path.push("L${flow_point(h,start,u)}")
-        }
-        if er {
-            start += d*18.0
-            end -= d*18.0
-            path.push("L${flow_point(h,start,u)}")
-        }
-        if !link.label.is_empty() && (fork || merge) {
-            let side = gap/2.0
-            let label_half = (rank_gap-gap)/2.0
-            if fork {
-                end = p.along + d*side
-                if p.boundary>0.0 {
-                    start=p.boundary
-                    end=label_center-d*label_half
-                    path.push("L${flow_point(h,start,u)}")
-                }
-                label_at = v
-                center = end+d*label_half
-                if left_card { start = p.along+d*turn }
-                if er { start += d*3.5; path.push("L${flow_point(h,start,u)}") }
-            } else {
-                start = q.along - d*side
-                label_at = u
-                center = start-d*label_half
-                path.push("L${flow_point(h,start,u)}")
-                if er { end -= d*3.5 }
-            }
-        }
-        let ease = std.f64.max(0.25,std.f64.min(0.5,4.0*(end-start).abs()/(u-v).abs()))
-        let handle = (end-start)*ease
-        path.push("C${flow_point(h,start+handle,u)} ${flow_point(h,end-handle,v)} ${flow_point(h,end,v)}")
-        if er { path.push("L${flow_point(h,b-d*18.0,v)}") }
-    }
-    if right_card && schema_trim(link.tip)>turn { path.push("L${flow_point(h,q.along-d*turn,v)}") }
-    if er || marked || (u-v).abs() <= 0.001 { path.push("L${flow_point(h,b,v)}") }
-    if !p.route.is_empty() {
-        path=p.route.clone()
-        center=label_center
-        label_at=p.caption
-    }
-    if link.style == "note" {
-        layers.notes.push("<g class=\"pele-edge $cls\" data-id=\"$id\"><path d=\"$path\"$attrs/></g>")
-        return
-    }
-    layers.edges.push("<g class=\"pele-edge $cls\" data-id=\"$id\"><path d=\"$path\"$attrs/>")
-    layers.edges.push(schema_tip(p,link.tail))
-    layers.edges.push(schema_tip(q,link.tip))
-    layers.edges.push("</g>")
-    if !link.label.is_empty() {
-        let x = if h { center } else { label_at }
-        let y = if h { label_at } else { center }
-        let label = rel_text(link.label,14.0,false,false,4000.0)
-        layers.labels.push(rel_label(id,label,x,y,""))
-    }
-    schema_card(p,link.from_text,v,mut layers.cards)
-    schema_card(q,link.to_text,if fork && marked { v } else { u },mut layers.cards)
 }

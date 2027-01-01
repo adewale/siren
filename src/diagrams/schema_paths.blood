@@ -1,0 +1,121 @@
+namespace siren
+
+priv fn schema_end(x:f64,y:f64,dx:f64,dy:f64) -> SchemaEnd {
+    if dx.abs()>dy.abs() { SchemaEnd { horizontal:true,along:x,cross:y,d:dx } }
+    else { SchemaEnd { horizontal:false,along:y,cross:x,d:dy } }
+}
+
+priv fn schema_class_loop(box:FlowBox,k:f64,start:f64,end:f64) -> FlowPath {
+    let x=box.x+box.width/2.0
+    let y=box.y
+    let spread=std.f64.min(box.height/2.0-4.0,8.0+k*6.0)
+    let reach=26.0+k*8.0
+    let upper=num(y-spread)
+    let lower=num(y+spread)
+    let d="M${num(x+start)},${upper}C${num(x+reach+start)},$upper ${num(x+reach+end)},$lower ${num(x+end)},$lower"
+    FlowPath { d,sx:x,sy:y-spread,sdx: -1.0,ex:x,ey:y+spread,edx: -1.0 }
+}
+
+priv fn schema_er_loop(box:FlowBox,band:SchemaLoop,below:bool) -> FlowPath {
+    let spread=std.f64.max(1.0,std.f64.min(band.band/2.0-6.0,13.0))
+    if below {
+        let x=box.x+band.at
+        let y=box.y+box.height/2.0
+        let turn=num(y+18.0)
+        let far=num(y+46.0)
+        let a=num(x-spread)
+        let b=num(x+spread)
+        let d="M$a,${num(y)}V${turn}C$a,$far $b,$far $b,${turn}V${num(y)}"
+        return FlowPath { d,sx:x-spread,sy:y,sdy: -1.0,ex:x+spread,ey:y,edy: -1.0 }
+    }
+    let x=box.x+box.width/2.0
+    let y=box.y+band.at
+    let turn=num(x+18.0)
+    let far=num(x+46.0)
+    let a=num(y-spread)
+    let b=num(y+spread)
+    let d="M${num(x)},${a}H${turn}C$far,$a $far,$b $turn,${b}H${num(x)}"
+    FlowPath { d,sx:x,sy:y-spread,sdx: -1.0,ex:x,ey:y+spread,edx: -1.0 }
+}
+
+priv fn schema_inset(mut p:Vec<f64>,at:u64,c:CompoundNode,box:FlowBox) {
+    if c.is_group { return }
+    let dx=p[at]-box.x
+    let dy=p[at+1]-box.y
+    if c.w!=box.width && (dx.abs()-c.w/2.0).abs()<0.5 { p[at]-=(if dx<0.0 { -1.0 } else { 1.0 })*(c.w-box.width)/2.0 }
+    if c.h!=box.height && (dy.abs()-c.h/2.0).abs()<0.5 { p[at+1]-=(if dy<0.0 { -1.0 } else { 1.0 })*(c.h-box.height)/2.0 }
+}
+priv fn schema_er_path(d:SchemaDiagram,e:CompoundEdge) -> FlowPath {
+    let p=Vec.new<f64>()
+    let r=e.route
+    for j in 0..r.len()/3 {
+        let k=3*j
+        if j>0 && k+3<r.len() {
+            let a=p.len()-3
+            let flat=false
+            for axis in [0u64,1u64] {
+                if (p[a+axis]-r[k+axis]).abs()<0.01 && (r[k+axis]-r[k+3+axis]).abs()<0.01 { flat=true }
+            }
+            if flat { continue }
+        }
+        p.push(r[k]); p.push(r[k+1]); p.push(r[k+2])
+    }
+    if p.len()<6 { return FlowPath {} }
+    let end=p.len()-3
+    schema_inset(mut p,0,d.nodes[e.src],d.boxes[e.src])
+    schema_inset(mut p,end,d.nodes[e.dst],d.boxes[e.dst])
+    let dx=(p[end]-p[0]).abs(); let dy=(p[end+1]-p[1]).abs()
+    let direct=p.len()==6 && (dx<0.01 || dy<0.01 || dx*dx+dy*dy<=54.0*54.0)
+    let stub=if direct { 0.0 } else { 18.0 }
+    let path=flow_route_path(p,"",stub,stub,-1.0,-1.0)
+    if !direct && !path.d.is_empty() {
+        let inner=path.d[1..].clone()
+        path.d="M${num(path.sx)},${num(path.sy)}L${inner}L${num(path.ex)},${num(path.ey)}"
+    }
+    move path
+}
+
+priv fn schema_paths(g:FlowGraph,d:SchemaDiagram) -> SchemaLayers {
+    let result=SchemaLayers {}
+    for i in 0..d.edges.len() {
+        let e=d.edges[i]
+        let link=g.edges[i].link
+        let id=esc(link.id)
+        let start=schema_trim(link.tail); let end=schema_trim(link.tip)
+        let path=FlowPath {}
+        let label=d.labels[i]
+        let x=e.label_x+d.ox; let y=e.label_y+d.oy
+        if e.src==e.dst {
+            let box=d.boxes[e.src]
+            let band=d.loops[i]
+            if d.er {
+                let below=d.below[e.src]
+                path=schema_er_loop(box,band,below)
+                x=box.x+(if below { band.at } else { box.width/2.0+45.0+label.width/2.0 })
+                y=box.y+(if below { box.height/2.0+45.0+label.h/2.0 } else { band.at })
+            } else { path=schema_class_loop(box,band.index.to_f64(),start,end) }
+        } else if d.er { path=schema_er_path(d,e) }
+        else { path=flow_route_path(e.route,"",start,end,-1.0,-1.0) }
+        if path.d.is_empty() { continue }
+        let first=schema_end(path.sx,path.sy,path.sdx,path.sdy)
+        let last=schema_end(path.ex,path.ey,path.edx,path.edy)
+        let dashed=link.style=="dotted"
+        let note=link.style=="note"
+        let kind=if d.er { if dashed { "er-non-identifying" } else { "er-identifying" } }
+            else if note { "note-edge" } else { "relation" }
+        let dash=if note { " stroke-dasharray=\"2 4\"" } else if !dashed { "" }
+            else if d.er { " stroke-dasharray=\"4 3\"" } else { " stroke-dasharray=\"6 4\"" }
+        result.edges.push("<g class=\"pele-edge pele-$kind\" data-id=\"$id\"><path d=\"${path.d}\"$dash/>")
+        result.edges.push(schema_tip(first,link.tail)); result.edges.push(schema_tip(last,link.tip))
+        result.edges.push("</g>")
+        if label.width>0.0 {
+            let w=label.width+8.0
+            result.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+            result.labels.push(card_text(label,x,y,"")); result.labels.push("</g>")
+        }
+    }
+    for c in d.cards {
+        result.cards.push("<text class=\"pele-cardinality\" x=\"${num(c.x+d.ox)}\" y=\"${num(c.y+d.oy+4.55)}\" text-anchor=\"middle\">${esc(c.text)}</text>")
+    }
+    move result
+}

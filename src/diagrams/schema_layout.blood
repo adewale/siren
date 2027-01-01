@@ -1,216 +1,113 @@
 namespace siren
 
-// Preserve straight lines under crow's feet and give class multiplicity
-// labels enough room to sit beside a straight segment before the first bend.
-priv fn schema_route(side:bool,er:bool,line:UcPath,link:FlowLink,start:f64,u:f64,end:f64,v:f64,d:f64) -> str {
-    let path = line.clone()
-    if er {
-        path.middle = []
-        let last = u
-        for i in 0..line.middle.len() {
-            let pt = line.middle[i]
-            let next = if i+1 < line.middle.len() { line.middle[i+1].cross } else { v }
-            if (last-pt.cross).abs()<0.01 && (next-pt.cross).abs()<0.01 { continue }
-            path.middle.push(pt.clone())
-            last = pt.cross
-        }
-        if path.middle.is_empty() && ((v-u).abs()<0.01 || (end-start)*(end-start)+(v-u)*(v-u)<=2916.0) {
-            return uc_route(side,path,start,u,end,v,0.0,0.0)
-        }
-        let inner = uc_route(side,path,start,u,end,v,18.0,18.0)
-        return "M${flow_point(side,start,u)}L${inner[1..inner.len()]}L${flow_point(side,end,v)}"
-    }
-    if !link.from_text.is_empty() {
-        let next = if line.middle.is_empty() { end } else { line.middle[0].at }
-        let len = std.f64.min((next-start).abs()*0.35,if side { measure(link.from_text,13.0,false)+10.0 } else { 24.0 })
-        if len>=4.0 { path.tail.push(UcPoint { at:start+d*len,cross:u }) }
-    }
-    if !link.to_text.is_empty() {
-        let prev = if !line.middle.is_empty() { line.middle[line.middle.len()-1].at } else if !path.tail.is_empty() { path.tail[0].at } else { start }
-        let len = std.f64.min((end-prev).abs()*0.35,if side { measure(link.to_text,13.0,false)+10.0 } else { 24.0 })
-        if len>=4.0 { path.head.push(UcPoint { at:end-d*len,cross:v }) }
-    }
-    uc_route(side,path,start,u,end,v,schema_trim(link.tail),schema_trim(link.tip))
-}
-
-priv fn schema_group(title: str, id: str, er: bool, width: f64, height: f64) -> str {
-    let kind = if er { "" } else { " pele-namespace" }
-    let x = 22.0+measure(title,16.0,false)/2.0
-    let out = "<g class=\"pele-clusters\"><g class=\"pele-cluster$kind\" data-id=\"${esc(id)}\">"
-    out.push("<rect x=\"8\" y=\"8\" width=\"${num(width-16.0)}\" height=\"${num(height-16.0)}\" fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
-    out.push("<text class=\"pele-cluster-label\" fill=\"var(--_m)\" x=\"${num(std.f64.min(x,width/2.0))}\" y=\"33.6\" text-anchor=\"middle\">${esc(title)}</text></g></g>")
-    move out
-}
-
-// The same placement handles table and class chains, joins, and split ranks.
-// Leave compound namespaces and self-links to the general routing pass.
-priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str, front: str) -> Option<str> {
-    let n = g.nodes.len()
-    let config = chart_options(front,if er { "er" } else { "class" })
-    let hide = (config.get("hideEmptyMembersBox") ?? "") == "true"
-    if !g.groups.is_empty() && (g.groups.len() != 1 || g.groups[0].members.len() != n) { return .None }
-    let h = g.horizontal
-    let sep = if er { 48.0 } else { 40.0 }
-    let gap: f64 = if er { 64.0 } else { 56.0 }
-    let boxes = Vec.new<FlowBox>()
-    let incoming = Vec.filled<u64>(n,0)
-    let outgoing = Vec.filled<u64>(n,0)
-    for e in g.edges {
-        if e.a == e.b { return .None }
-        if !e.link.from_text.is_empty() || !e.link.to_text.is_empty() { gap = 72.0 }
-        incoming[e.b] += 1
-        outgoing[e.a] += 1
-    }
-    for node in g.nodes {
-        if node.shape == "class" {
-            let size = schema_class_size(node)
-            if hide && node.fields.is_empty() && node.methods.is_empty() { size.height -= 20.0 }
-            boxes.push(move size)
-        }
-        else if node.shape == "note" { boxes.push(schema_note_box(node)) }
-        else if node.shape == "interface" {
-            let width = std.f64.max(12.0,measure(node.label,14.0,false))+4.0
-            boxes.push(FlowBox { kind: "interface", width, height: 21.0 })
-        }
-        else if node.shape == "entity" {
-            let (box,cols) = schema_table(node)
-            boxes.push(move box)
-        } else { return .None }
-    }
-    // Use the shared rank tightening, crossing reduction and four-way
-    // alignment. Omitting dummy ranks for unlabelled relations keeps
-    // independent chains aligned with their own components.
-    let plan = RelLayout { side:h, reverse:g.reverse, sep, gap, real:n, protect_inner:true, edge_sep:if er {20.0} else {16.0} }
-    for i in 0..n {
-        if !h && !er && boxes[i].kind == "class" {
-            let degree = std.num.max(outgoing[i],incoming[i])
-            let need = std.f64.min(480.0,degree.to_f64()*14.0+10.0)
-            boxes[i].width = std.f64.max(boxes[i].width,need)
-        }
-    }
-    // Pele inserts notes after all classes, including those mentioned
-    // later in the source. Keep the original IDs for SVG serialization.
-    let index = Vec.filled<u64>(n,0)
-    for notes in [false,true] {
-        for i in 0..n {
-            if (boxes[i].kind == "note") != notes { continue }
-            index[i] = plan.v.len()
-            plan.v.push(rel_vertex(boxes[i].width,boxes[i].height,h))
-        }
-    }
-    for edge in g.edges {
-        let label = rel_text(edge.link.label,14.0,false,false,4000.0)
-        plan.arcs.push(RelArc { a:index[edge.a],b:index[edge.b],label })
-    }
-    let level = UcLevel { l: move plan }
-    uc_rank(mut level)
-    uc_measure(mut level)
-    let cross = level.l.breadth
-    let main = level.l.length+16.0
-    let width = if h { main } else { cross+16.0 }
-    let height = if h { cross+16.0 } else { main }
-    let body = ""
-    let dx: f64 = 0.0
-    let dy: f64 = 0.0
-    if !g.groups.is_empty() {
-        let title = g.groups[0].title
-        let full = std.f64.max(width+40.0,measure(title,16.0,false)+44.0)
-        dx = (full-width)/2.0
-        dy = 40.0
-        width = full
-        height += 60.0
-        body = schema_group(title,group_id,er,width,height)
-    }
-    if er && !g.title.is_empty() {
-        let full = std.f64.max(width,measure(g.title,16.0,true)+16.0)
-        dx += (full-width)/2.0
-        dy += 36.0
-        width = full
-        height += 36.0
-        let heading = flow_heading(g.title,width.ceil().to_u64())
-        if !body.is_empty() {
-            body = "$heading<g transform=\"translate(${num(dx-20.0)},36)\">$body</g>"
-        } else { body = heading.clone() }
-    }
-    let origin = UcPoint { at:8.0+if h { dx } else { dy },cross:8.0+if h { dy } else { dx } }
-    for i in 0..n {
-        let coord = level.l.v[index[i]]
-        let mid = coord.along+origin.at
-        let other = coord.cross+origin.cross
-        boxes[i].x = if h { mid } else { other }
-        boxes[i].y = if h { other } else { mid }
-    }
-    let layers = SchemaLayers {}
-    let far = width
-    let relation = 0u64
-    for k in 0..g.edges.len() {
-        let edge = g.edges[k]
-        let a = edge.a
-        let b = edge.b
-        let s = level.l.v[index[a]]
-        let t = level.l.v[index[b]]
-        let line = UcPath {}
-        uc_path(level,k,mut line,origin,0.0)
-        let d = if line.forward { 1.0 } else { -1.0 }
-        let start = origin.at+s.along+d*s.depth/2.0
-        let end = origin.at+t.along-d*t.depth/2.0
-        let via = level.l.arcs[k].via
-        let pitch = if er { 18.0 } else if h { 20.0 } else { 24.0 }
-        let margin = if er { 28.0 } else { 24.0 }
-        let u = origin.cross+s.cross+rel_port(level.l,index[a],if via.is_empty() { index[b] } else { via[0] },s.rank<t.rank,pitch,s.span-margin)
-        let v = origin.cross+t.cross+rel_port(level.l,index[b],if via.is_empty() { index[a] } else { via[via.len()-1] },t.rank<s.rank,pitch,t.span-margin)
-        if !h {
-            if !edge.link.from_text.is_empty() && u <= v {
-                far = std.f64.max(far,u+17.0+measure(edge.link.from_text,13.0,false))
-            }
-            if !edge.link.to_text.is_empty() && (u >= v || outgoing[a]>1) {
-                far = std.f64.max(far,v+17.0+measure(edge.link.to_text,13.0,false))
+// Header collision tests use points on the top border of each frame.
+priv fn schema_title_at(d:SchemaDiagram,c:CompoundNode,width:f64) -> (f64,bool) {
+    if !c.is_group || width==0.0 { return (c.x,false) }
+    let left=c.x-c.w/2.0
+    let top=(c.y-c.h/2.0).round()
+    let half=width/2.0
+    let best=left+14.0+half
+    let gap= -1.0
+    for x in [best,c.x,left+c.w-14.0-half] {
+        let clear=1.0e30
+        for e in d.edges {
+            for j in 0..e.route.len()/3 {
+                let px=e.route[j*3]
+                if px>left && px<left+c.w && e.route[j*3+1].round()==top { clear=std.f64.min(clear,(px-x).abs()-half) }
             }
         }
-        let p = SchemaEnd { horizontal: h, along: start, cross: u, d: -d }
-        let q = SchemaEnd { horizontal: h, along: end, cross: v, d }
-        if edge.link.style != "note" { relation += 1 }
-        let id = if edge.link.style == "note" { edge.link.id.clone() } else if er { "id_entity-${g.nodes[a].id}-${a}_entity-${g.nodes[b].id}-${b}_$k" }
-            else { "id_${g.nodes[a].id}_${g.nodes[b].id}_$relation" }
-        p.caption = line.label.cross
-        p.route = schema_route(h,er,line,edge.link,start,u,end,v,d)
-        schema_link(p,q,line.label.at,edge.link,esc(id),er,outgoing[a]>1,incoming[b]>1,gap,gap,mut layers)
-        if layers.edges.len()+layers.labels.len()+layers.cards.len() > 4000000 { return .Some("") }
+        if clear>=6.0 { return (x,false) }
+        if clear>gap+0.5 { gap=clear; best=x }
     }
-    if !layers.edges.is_empty() || !layers.notes.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.notes}${layers.edges}</g>") }
+    (best,gap<4.0)
+}
+
+priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut titles:str) -> str {
+    let c=d.nodes[i]
+    let label=card_lines(node.label,16.0,false,4000.0)
+    let (cx,struck)=schema_title_at(d,c,label.width)
+    let left=c.x-c.w/2.0; let top=c.y-c.h/2.0
+    let id=esc(node.id)
+    let kind=if d.er { style.classes.clone() } else { " pele-namespace" }
+    let ink=if d.er && !style.ink.is_empty() { style.ink.clone() } else { " fill=\"var(--_m)\"" }
+    let opacity=if d.er && style.shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
+    let result="<g class=\"pele-cluster$kind\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>"
+    let cy=top+8.0+label.h/2.0
+    let title=card_text(label,cx,cy," class=\"pele-cluster-label\"$ink${style.text}")
+    if !d.er && struck {
+        let color="var(--_bg)"
+        let p=c.parent; let depth=1u64; let remaining:f64=50.0
+        while p!=std.u64.MAX && depth<8 {
+            p=d.nodes[p].parent
+            depth+=1
+            remaining/=2.0
+        }
+        let pct=num(100.0-remaining)
+        let coat=card_text(label,cx,cy," fill=\"none\" stroke=\"color-mix(in srgb,var(--_a) $pct%,$color)\" stroke-width=\"5\" stroke-linejoin=\"round\"")
+        titles.push("<g class=\"pele-cluster-title\" data-id=\"$id\">$coat$title</g>")
+    } else { result.push(title) }
+    result.push("</g>")
+    move result
+}
+
+priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram,source:str) -> str {
+    let styles=schema_styles(g,source,d.er)
+    let title=card_lines(g.title,16.0,true,4000.0)
+    if d.er {
+        let inner=std.f64.max(d.w,title.width)
+        d.ox+=(inner-d.w)/2.0; d.w=inner
+        if title.h>0.0 { d.oy+=title.h+12.0; d.h+=title.h+12.0 }
+    }
+    for i in 0..d.nodes.len() {
+        d.nodes[i].x+=d.ox; d.nodes[i].y+=d.oy
+        d.boxes[i].x=d.nodes[i].x; d.boxes[i].y=d.nodes[i].y
+    }
+    for e in mut d.edges {
+        for k in 0..e.route.len()/3 { e.route[3*k]+=d.ox; e.route[3*k+1]+=d.oy }
+    }
+    let layers=schema_paths(g,d)
+    let body=""
+    let titles=""
+    let w=(d.w+16.0).ceil(); let h=(d.h+16.0).ceil()
+    if d.er && title.h>0.0 { body.push(card_text(title,w/2.0,8.0+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")) }
+    if d.groups>0 {
+        body.push("<g class=\"pele-clusters\">")
+        for i in 0..d.groups { body.push(schema_cluster(g.nodes[i],d,i,styles[i],mut titles)) }
+        body.push("</g>")
+    }
+    if !layers.edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
+    if !titles.is_empty() { body.push("<g class=\"pele-cluster-titles\">$titles</g>") }
     if !layers.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${layers.labels}</g>") }
     if !layers.cards.is_empty() { body.push("<g class=\"pele-cardinalities\" font-size=\"13\" fill=\"var(--_m)\">${layers.cards}</g>") }
-    let styles = schema_styles(g,source,er)
     body.push("<g class=\"pele-nodes\">")
-    for i in 0..n {
-        let style = styles[i]
-        if boxes[i].kind == "interface" || boxes[i].kind == "note" { continue }
-        if er { schema_er_svg(g.nodes[i],boxes[i],style,mut body) }
-        else { schema_class_svg(g.nodes[i],boxes[i],style,mut body) }
-        if body.len() > 8000000 { return .Some("") }
-    }
-    for i in 0..n {
-        if boxes[i].kind == "note" { schema_note_svg(g.nodes[i],boxes[i],mut body); continue }
-        if boxes[i].kind != "interface" { continue }
-        let box = boxes[i]
-        let node = g.nodes[i]
-        body.push("<g class=\"pele-node pele-interface\" data-id=\"${esc(node.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\"><text class=\"pele-label\" font-size=\"14\" x=\"0\" y=\"4.9\" text-anchor=\"middle\">${esc(node.label)}</text></g>")
+    for i in d.groups..g.nodes.len() {
+        let node=g.nodes[i]; let box=d.boxes[i]
+        if d.er { schema_er_svg(node,box,styles[i],mut body) }
+        else if node.shape=="class" { schema_class_svg(node,box,styles[i],mut body) }
+        else if node.shape=="note" { schema_note_svg(node,box,mut body) }
+        else {
+            body.push("<g class=\"pele-node pele-interface\" data-id=\"${esc(node.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\"><text class=\"pele-label\" font-size=\"14\" x=\"0\" y=\"4.9\" text-anchor=\"middle\">${esc(node.label)}</text></g>")
+        }
     }
     body.push("</g>")
-    if !er && !g.title.is_empty() {
-        let w = far.ceil().to_u64()
-        let full = std.num.max(w,measure(g.title,16.0,true).ceil().to_u64()+16)
-        let heading = flow_heading(g.title,full)
-        let offset = num((full-w).to_f64()/2.0)
-        return .Some(svg("class",full,height.ceil().to_u64()+36,"$heading<g transform=\"translate($offset,36)\">$body</g>"))
-    }
-    .Some(svg(if er { "er" } else { "class" },far.ceil().to_u64(),height.ceil().to_u64(),body))
+    if d.er { svg("er",w.to_u64(),h.to_u64(),body) }
+    else { flow_titled_svg("class",g.title,w,h,body) }
 }
 
-priv fn schema_offset(k: u64, count: u64, width: f64, er: bool, horizontal: bool) -> f64 {
-    if count < 2 { return 0.0 }
-    let half = (count-1).to_f64()/2.0
-    let margin = if er { 28.0 } else { 24.0 }
-    let step = if er { 18.0 } else if horizontal { 20.0 } else { 24.0 }
-    (k.to_f64()-half)*std.f64.min(step,(width-margin)/(2.0*half))
+priv fn schema_draw_graph(g:FlowGraph,er:bool,source:str,front:str) -> str {
+    let config=chart_options(front,if er { "er" } else { "class" })
+    let hierarchy=(config.get("hierarchicalNamespaces") ?? "")!="false"
+    let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
+    let opt=LayerOptions { node_sep:chart_length(config,"nodeSpacing",if er { 48.0 } else { 40.0 },2000.0),
+        edge_sep:if er { 20.0 } else { 16.0 },port_sep:if er { 24.0 } else { 20.0 },head_room:0.0,apart: !er }
+    let d=SchemaDiagram { er,dir,opt }
+    let .Some(graph)=schema_graph(g,mut d,hierarchy) else { return "" }
+    schema_build(graph,mut d,config)
+    let .Some(extent)=compound_layout(mut d.nodes,mut d.edges,d.dir,d.opt) else { return "" }
+    let (w,h)=extent
+    d.w=w; d.h=h
+    for i in 0..d.groups { d.boxes[i].width=d.nodes[i].w; d.boxes[i].height=d.nodes[i].h }
+    schema_ports(mut d)
+    if er { schema_er_loops(mut d) } else { schema_cardinalities(graph,mut d) }
+    schema_output(graph,mut d,source)
 }
