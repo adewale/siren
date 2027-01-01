@@ -3,13 +3,22 @@ namespace siren
 // Pele diagrams/block/layout.ts. A parent first measures children, then
 // distributes its final width and height back through each nested grid.
 priv struct BlockView {
-    box: FlowBox, label: CardLabel, dx: f64 = 0.0, head: f64 = 0.0
+    box: FlowBox, label: FlowLabel, natural:f64=0.0, dx: f64 = 0.0, head: f64 = 0.0
     arrow: BlockArrow = BlockArrow {}, style: BlockPaint
 }
 
-priv fn block_view(node: FlowNode, styles: BlockStyles) -> BlockView {
+priv fn block_label(text:str,room:f64) -> FlowLabel {
+    if !text.is_empty() && text.trim().is_empty() {
+        let label=FlowLabel {size:16.0,step:24.0,h:24.0}
+        label.lines.push([FlowSpan {text:text.trim().clone(),style:0}])
+        return move label
+    }
+    flow_layout_label(text,16.0,room,0)
+}
+
+priv fn block_view(node: FlowNode, styles: BlockStyles,gap:f64) -> BlockView {
     let group = node.shape == "block-group"
-    let label = card_lines(node.label,16.0,false,if group { 4000.0 } else { 200.0 })
+    let label = block_label(node.label,if group { 4000.0 } else { 200.0 })
     let tw = label.width
     let th = label.h
     let box = flow_box(node) ?? FlowBox { kind: node.shape.clone(), width: std.f64.max(48.0,tw+36.0), height: std.f64.max(48.0,th+24.0) }
@@ -17,8 +26,8 @@ priv fn block_view(node: FlowNode, styles: BlockStyles) -> BlockView {
     let v = BlockView { box,label,style }
     if group {
         if th > 0.0 { v.head = th+4.0 }
-        v.box.width = tw+24.0
-        v.box.height = v.head+24.0
+        v.box.width = tw+gap*2.0
+        v.box.height = v.head+gap*2.0
     } else if node.shape == "block-arrow" {
         block_arrow_size(mut v,node.annotation,node.label.replace(" "," ").trim().is_empty())
     } else if node.shape == "cyl" {
@@ -38,6 +47,7 @@ priv fn block_view(node: FlowNode, styles: BlockStyles) -> BlockView {
             v.box.width = tw+52.0
         }
     }
+    v.natural=v.box.width
     move v
 }
 

@@ -41,40 +41,78 @@ priv fn block_style_command(s:str,mut i:u64,mut styles:BlockStyles) -> u64 {
         let key=body[..(body.find(";") ?? body.len())].trim()
         for raw in ids.split(",") {
             let id=raw.trim()
-            if !key.is_empty() { styles.classes.insert(id,key.clone()) }
+            if !key.is_empty() {
+                let old=styles.classes.get(id) ?? ""
+                styles.classes.insert(id,if old.is_empty() { key.clone() } else { "$old\n$key" })
+            }
         }
     } else if !body.is_empty() { styles.inline.insert(ids,body) }
     1
 }
 
-// Shape and label colours follow the same safe subset as the treemap.
-// Never splice unchecked declarations or dash patterns into style attributes.
+// svg/theme.ts classNames. Preserve declaration order but take only
+// ASCII word characters and hyphens into a CSS class token.
+priv fn block_class_names(raw:str) -> str {
+    let text=""
+    let pending=true
+    for i in 0..raw.len() {
+        if entity_word(raw.byte(i)) || raw.byte(i)=='-' {
+            if pending { text.push(" "); pending=false }
+            text.push(raw[i..i+1])
+        } else { pending=true }
+    }
+    move text
+}
+
+// Resolve duplicate properties in place. CSS cannot supply markup,
+// external references or a second declaration through a property value.
 priv fn block_paint(id: str, styles: BlockStyles) -> BlockPaint {
-    let name = styles.classes.get(id) ?? ""
-    let classes = if name.is_empty() { "" } else { " ${esc(name)}" }
-    let key = if name.is_empty() { "default" } else { name.clone() }
-    let base = styles.defs.get(key) ?? ""
-    let local = styles.inline.get(id) ?? ""
-    let raw = "$base;$local"
-    let style = tm_style(raw)
-    for decl in raw.replace(";",",").split(",") {
-        let field = decl.trim()
-        if !field.starts_with("stroke-dasharray:") { continue }
-        let value = field[17..].trim()
-        if value.is_empty() || value.len() > 64 { continue }
-        let valid = true
-        for i in 0..value.len() {
-            let c = value.byte(i)
-            if !(c == ' ' || c == '.' || (c >= '0' && c <= '9')) { valid = false }
+    let name=styles.classes.get(id) ?? ""
+    let classes=block_class_names(name)
+    let base=""
+    let keys=if name.is_empty() { "default" } else { name.clone() }
+    for key in keys.lines() {
+        let declaration=styles.defs.get(key) ?? ""
+        base.push("$declaration;")
+    }
+    let local=styles.inline.get(id) ?? ""
+    let raw="$base;$local"
+    let values=Map.new<str,str>()
+    let order=Vec.new<str>()
+    for token in raw.replace(";",",").split(",") {
+        let at=token.find(":") ?? token.len()
+        if at==token.len() { continue }
+        let key=std.text.ascii_lower_str(token[..at].trim())
+        match key {
+            "stroke" | "stroke-width" | "stroke-dasharray" | "stroke-dashoffset" |
+            "stroke-linecap" | "stroke-linejoin" | "stroke-opacity" | "rx" | "ry" |
+            "opacity" | "fill" | "fill-opacity" => {},
+            _ => continue
         }
-        if valid { style.shape.push("stroke-dasharray:$value;") }
+        let value=token[at+1..].clone().replace("!important","").trim()
+        if value.is_empty() || value.len()>256 { continue }
+        let allowed=true
+        for i in 0..value.len() {
+            let c=value.byte(i)
+            if c<128 && !entity_word(c) && c!=' ' && c!='#' && c!='.' && c!='-' && c!='%' && c!='|' {
+                allowed=false
+                break
+            }
+        }
+        if !allowed { continue }
+        if !values.contains(key) { order.push(key.clone()) }
+        values.insert(key,value.clone())
     }
-    let line = ""
-    for part in style.shape.split(";") {
-        if part.starts_with("stroke") { line.push("$part;") }
+    let shape=""
+    let line=""
+    for key in order {
+        let value=values.get(key) ?? ""
+        shape.push("$key:$value;")
+        if key!="fill" && key!="fill-opacity" { line.push("$key:$value;") }
     }
-    let text = "${style.ink}${style.text}"
-    BlockPaint { classes, shape: style.shape.clone(), line, text }
+    let paint=flow_paint(raw.replace(";",","))
+    let text="${paint.ink}${paint.text}"
+    BlockPaint {classes,shape,line,text}
 }
 
 priv fn block_style(css: str) -> str {

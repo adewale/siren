@@ -72,3 +72,31 @@ test "block anonymous IDs are allocated after nested bodies and space entries" {
     assert render_block("block\nblock:g\nA\nend\nblock:g\nB\nend")==render_block("block\nblock:g\nA\nend")
     assert render_block("block\nclassDef hot fill:#f96\na b\nclass a, b hot").split("fill:#f96;").len()==3
 }
+
+test "block parallel edges use separate lanes and loop heads follow their arc" (seed:u64,mut t:std.Tape) {
+    let heads=["-->","--x","--o","==>","-.->","<-->"]
+    let head=heads[t.pick(heads.len())]
+    let out=render_block("block\nA space B\nA $head B\nB $head A\nA --> A")
+    assert out.contains("M56,25") || out.contains("M63,25")
+    assert out.contains("M128,39") || out.contains("M121,39")
+    assert out.contains("A10,10 0 1 1 ")
+    assert out.split("class=\"pele-edge\"").len()==4
+    assert !out.contains("NaN")
+}
+
+test "block captions clear obstacles and retain authored runs" (seed:u64,mut t:std.Tape) {
+    let label="id${t.pick(90)}"
+    let out=render_block("block\nA space box B\nA -- \"X\" --> B\nbox[\"$label  <b>bold</b>\"]")
+    assert out.contains(">$label  </tspan>")
+    assert out.contains("font-weight=\"var(--_w)\">bold</tspan>")
+    assert out.contains("class=\"pele-edge-label\"")
+    assert out==render_block("block\nA space box[\"$label  <b>bold</b>\"] B\nA -- \"X\" --> B")
+}
+
+test "block styles sanitize class names and contrast lines on colored clusters" {
+    let out=render_block("block\ncolumns 2\nA\nblock:g\nB C\nend\nA --> B\nB --> C\nstyle g fill:#fff\nclass A nice,extra\nstyle C fill:url(bad)")
+    assert out.contains("class=\"pele-casings\"")
+    assert out.contains("stroke=\"var(--pele-fg-on-light,#1f1f1f)\"")
+    assert out.contains("pele-shape-rect nice extra")
+    assert !out.contains("url(bad)")
+}

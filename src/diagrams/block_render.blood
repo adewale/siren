@@ -30,13 +30,13 @@ priv fn block_cluster(v: BlockView, id: str, gap:f64) -> str {
     let rect = card_rect(b.x-b.width/2.0,top,b.width,b.height,attrs)
     if !v.style.shape.is_empty() { rect = rect.replace("rx:var(--_r)","rx:var(--_r);${v.style.shape}") }
     let ink = if v.style.text.is_empty() { " fill=\"var(--_m)\"" } else { v.style.text.clone() }
-    let label = card_text(v.label,b.x,top+(v.head+gap)/2.0+2.0," class=\"pele-cluster-label\"$ink")
+    let label = flow_label_svg(v.label,b.x,top+(v.head+gap)/2.0+2.0," class=\"pele-cluster-label\"$ink")
     "<g class=\"pele-cluster${v.style.classes}\" data-id=\"${esc(id)}\">$rect$label</g>"
 }
 
 priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles) -> str {
     let views = Vec.new<BlockView>()
-    for node in g.nodes { views.push(block_view(node,styles)) }
+    for node in g.nodes { views.push(block_view(node,styles,grids[0].gap)) }
     for k in 0..grids.len() {
         let i = grids.len()-1-k
         if grids[i].hidden { continue }
@@ -64,7 +64,10 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
                 if b.kind == "block-group" { clusters.push(block_cluster(v,id,grid.gap)); continue }
                 nodes.push("<g class=\"pele-node pele-shape-${esc(b.kind)}${v.style.classes}\" data-id=\"${esc(id)}\" transform=\"translate(${num(b.x)},${num(b.y)})\">")
                 nodes.push(block_outline(v))
-                nodes.push(card_text(v.label,v.dx,b.dy," class=\"pele-label\"${v.style.text}"))
+                let label=if cell.span>1 && v.label.lines.len()>1 && b.width>v.natural {
+                    block_label(g.nodes[cell.node].label,v.label.width+(b.width-v.natural))
+                } else { v.label.clone() }
+                nodes.push(flow_label_svg(label,v.dx,b.dy," class=\"pele-label\"${v.style.text}"))
                 nodes.push("</g>")
             }
         }
@@ -74,15 +77,33 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
     let labels = ""
     if !g.edges.is_empty() {
         let ids = Map.new<str,u64>()
-        body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
+        let totals=Map.new<u64,u64>()
+        let seen=Map.new<u64,u64>()
+        let captions=Set.new<u64>()
+        for e in g.edges {
+            let pair=std.num.min(e.a,e.b)*views.len()+std.num.max(e.a,e.b)
+            let count=(totals.get(pair) ?? 0)+1
+            totals.insert(pair,count)
+            if !e.link.label.is_empty() { captions.insert(pair) }
+        }
+        let casings=""
+        let paths="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">"
         let check = views.len()*g.edges.len() <= 2000000
         for edge in g.edges {
             let key = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
             let count = (ids.get(key) ?? 0)+1
             ids.insert(key.clone(),count)
-            body.push(block_edge(views,edge.a,edge.b,check,edge.link,"$count-$key",mut labels))
+            let pair=std.num.min(edge.a,edge.b)*views.len()+std.num.max(edge.a,edge.b)
+            let index=seen.get(pair) ?? 0
+            seen.insert(pair,index+1)
+            let total=totals.get(pair) ?? 1
+            let shift=(index.to_f64()-(total-1).to_f64()/2.0)*if captions.contains(pair) { 23.0 } else { 14.0 }
+            paths.push(block_edge(views,edge.a,edge.b,check,edge.link,"$count-$key",shift,index,mut labels,mut casings))
         }
-        body.push("</g>")
+        if !casings.is_empty() {
+            body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>")
+        }
+        body.push("$paths</g>")
     }
     body.push("<g class=\"pele-nodes\">$nodes</g>")
     if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
