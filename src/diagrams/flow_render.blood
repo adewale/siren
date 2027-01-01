@@ -252,9 +252,11 @@ priv fn flow_wrap_fit(g:FlowGraph,original:str,available:f64) -> str {
             let depth=std.f64.max(1.0,group.depth.to_f64())
             group.wrap=std.f64.min(group.wrap,std.f64.max(72.0,title-24.0*(depth-1.0)))
         }
-        let narrow=flow_draw(mut candidate)
-        let w=flow_width(narrow)
-        if w>0.0 && w<width { width=w; best=move narrow }
+        let (w,narrow)=flow_retry(mut candidate,width,available)
+        if w>0.0 && w<width {
+            width=w
+            if w<=available { best=move narrow }
+        }
         if wrap<=72.0 && (g.groups.is_empty() || title<=72.0) { break }
         title=std.f64.max(72.0,(title*ratio).floor())
     }
@@ -281,8 +283,9 @@ priv fn flow_fit(g:FlowGraph,available:f64) -> str {
         compact.title_room=std.f64.max(80.0,available-2.0*g.pad)
         compact.rank_gap*=0.75
         compact.node_gap*=0.5
-        let narrow=flow_draw(mut compact)
-        if !narrow.is_empty() && flow_width(narrow)<flow_width(out) { return move narrow }
+        let width=flow_width(out)
+        let (w,narrow)=flow_retry(mut compact,width,width)
+        if !narrow.is_empty() && w<width { return move narrow }
     }
     move out
 }
@@ -292,6 +295,10 @@ priv fn flow_draw(mut g:FlowGraph) -> str {
         if !g.access.title.is_empty() || !g.access.description.is_empty() { return graph_aria(result,g.access) }
         return move result
     }
+    flow_draw_fallback(mut g)
+}
+
+priv fn flow_draw_fallback(mut g:FlowGraph) -> str {
     if g.swim { return "" }
     if flow_layers(mut g,false) is .Some(result) { return move result }
     flow_document(mut g, "flowchart")

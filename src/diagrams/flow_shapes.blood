@@ -333,8 +333,16 @@ priv fn flow_sized_box_svg(n:FlowNode,box:FlowBox,size:f64,mut out:str) {
     out.push(begin)
     let bare=box.kind=="text" || box.kind=="brace" || box.kind=="brace-r" || box.kind=="braces" || !n.asset.is_empty()
     if bare || box.under.r>=0.0 { flow_auto_ink(mut style,box.under,bare) }
+    flow_box_caption(n,box,style,false,mut out)
+    out.push(end); out.push(close); out.push("</g>")
+}
+
+// A losing fit trial still owes the host every text and inline measurement
+// in the original order. Rich runs can measure again during inline_draw.
+priv fn flow_box_caption(n:FlowNode,box:FlowBox,style:FlowPaint,discard:bool,mut out:str) {
     let paint="${style.ink}${style.text}"
     if box.label && n.label_type!="markdown" && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=n.wrap {
+        if discard { return }
         out.push("<text class=\"pele-label\""); out.push(paint); out.push(" x=\"0\" y=\"")
         svg_num(mut out,5.6+box.dy)
         out.push("\" text-anchor=\"middle\">"); svg_escape(mut out,n.label); out.push("</text>")
@@ -342,7 +350,6 @@ priv fn flow_sized_box_svg(n:FlowNode,box:FlowBox,size:f64,mut out:str) {
         let rich=flow_typed_label(n.label,style.size,n.wrap,style.base,n.label_type)
         flow_append_label(mut out,rich,0.0,box.dy," class=\"pele-label\"$paint")
     }
-    out.push(end); out.push(close); out.push("</g>")
 }
 
 

@@ -1,0 +1,46 @@
+namespace siren
+
+test "flow retry matches eager width and preserves selection at fit boundaries" (seed:u64,mut t:std.Tape) {
+    let dir=["LR","TB","RL","BT"][t.pick(4)]
+    let label=["A short caption","A long label with spaces for wrapping","<b>Bold</b> title","one<br/>two"][t.pick(4)]
+    let last=["C --> A","C -->|again| C","C o--o A","B -.-> C","C --> D"][t.pick(5)]
+    let body="A[$label] -->|go| B{Check}\nB --> C\n$last"
+    let grouped=t.pick(5)==0
+    let source=if grouped { "flowchart $dir\nsubgraph S\n$body\nend" } else { "flowchart $dir\n$body" }
+    let .Some(g)=flow_parse(source) else { assert false; return }
+    g.font_size=[14.0f64,16.0,18.0][t.pick(3)]
+    g.tight=true
+    g.wrap=(72+t.pick(129)).to_f64()
+    for n in mut g.nodes { n.wrap=g.wrap }
+    if t.pick(2)==0 { g.access.title="accessible" }
+    let eager=g.clone()
+    let expected=flow_draw(mut eager)
+    let w=flow_width(expected)
+    assert w>0.0
+    let incumbent=w+t.pick(3).to_f64()-1.0
+    let available=w+t.pick(3).to_f64()-1.0
+    let (width,svg)=flow_retry(mut g,incumbent,available)
+    assert width==w
+    if grouped || (w<incumbent && w<=available) { assert svg==expected }
+    else { assert svg.is_empty() }
+}
+
+test "flow retry retains invalid routes and embedded edge measurements for regular paint" {
+    let .Some(g)=flow_parse("flowchart LR\nA-->|caption|B") else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    assert !flow_discardable(g,s)
+    let .Some(_)=flow_place_scene(g,mut s) else { assert false; return }
+    assert flow_discardable(g,s)
+    s.labels[0].lines[0][0].slot=1
+    assert !flow_discardable(g,s)
+}
+
+test "flow retry follows eager fallback if the scene cannot be placed" {
+    let .Some(g)=flow_parse("flowchart TB\nA --> B") else { assert false; return }
+    // The compound path declines incomplete close records before placement.
+    g.closed.push(0)
+    let eager=g.clone()
+    let expected=flow_draw(mut eager)
+    let (width,svg)=flow_retry(mut g,1.0,1.0)
+    assert width==flow_width(expected) && svg==expected
+}

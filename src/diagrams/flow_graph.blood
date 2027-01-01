@@ -162,6 +162,10 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
     let .Some(s)=flow_scene(g) else { return .None }
     let .Some((w,h))=flow_place_scene(g,mut s) else { return .None }
     let frame=flow_frame(g,s,w,h)
+    flow_paint_frame(g,mut s,frame)
+}
+
+priv fn flow_paint_frame(g:FlowGraph,mut s:FlowScene,frame:FlowFrame) -> Option<str> {
     flow_position_scene(mut s,frame)
     flow_backgrounds(g,mut s)
     flow_emit_scene(g,s,frame)

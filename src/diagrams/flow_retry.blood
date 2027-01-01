@@ -1,0 +1,46 @@
+namespace siren
+
+// Width fitting needs the width even when a wrap is still too wide to
+// keep. Compact spacing, in contrast, wins whenever it reduces the width.
+// For a flat graph the frame is final before any paths are serialized.
+priv fn flow_retry(mut g:FlowGraph,incumbent:f64,available:f64) -> (f64,str) {
+    if !g.swim && !g.agent && g.groups.is_empty() {
+        if flow_scene(g) is .Some(s) {
+            if flow_place_scene(g,mut s) is .Some(size) {
+                let frame=flow_frame(g,s,size.0,size.1)
+                let width=frame.width.to_f64()
+                if (width>=incumbent || width>available) && flow_discardable(g,s) {
+                    flow_caption_calls(g,s,frame)
+                    return (width,"")
+                }
+                if flow_paint_frame(g,mut s,frame) is .Some(svg) {
+                    if !g.access.title.is_empty() || !g.access.description.is_empty() { svg=graph_aria(svg,g.access) }
+                    return (width,move svg)
+                }
+            }
+        }
+        let svg=flow_draw_fallback(mut g)
+        return (flow_width(svg),move svg)
+    }
+    let svg=flow_draw(mut g)
+    (flow_width(svg),move svg)
+}
+
+// Marker resolution is the one remaining fallible scene operation.
+// If it can fail the fallback renderer must run. An inline edge object
+// can trigger further host calls during paint, so retain that path too.
+priv fn flow_discardable(g:FlowGraph,s:FlowScene) -> bool {
+    for label in s.labels {
+        for line in label.lines { if inline_placed(line) { return false } }
+    }
+    flow_marker_reach(g,s).is_some()
+}
+
+priv fn flow_caption_calls(g:FlowGraph,s:FlowScene,frame:FlowFrame) {
+    let scratch=flow_label_svg(frame.title,frame.width.to_f64()/2.0,g.pad+frame.title.h/2.0," class=\"pele-title\"")
+    for i in 0..s.nodes.len() {
+        let n=g.nodes[s.order[i]]
+        let style=flow_sized_paint(n.css,g.font_size)
+        flow_box_caption(n,s.boxes[i],style,true,mut scratch)
+    }
+}
