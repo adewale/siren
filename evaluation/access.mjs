@@ -1,5 +1,6 @@
 // Run in a built checkout. Timings use ordinary installed entry points and
 // separate processes, never this controller's copies of the packages.
+import {installArchive} from '../tests/installed.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {copyFileSync,mkdtempDisposableSync,readFileSync,writeFileSync} from 'node:fs';
@@ -38,9 +39,7 @@ function stats(samples){
   return {samples,median:(sorted[(samples.length-1)>>1]+sorted[samples.length>>1])/2};
 }
 try {
-  save('package.json',{private:true,type:'module'});
-  const [artifact]=JSON.parse(run('npm',['pack',process.cwd(),'--ignore-scripts','--json']));
-  run('npm',['install','--offline','--ignore-scripts','--no-audit','--no-fund','./'+artifact.filename]);
+  const artifact=installArchive(cwd,run);
   copyFileSync('evaluation/access-worker.mjs',join(cwd,'worker.mjs'));
   const files={};
   for(const path of ['dist/index.js','dist/node.js','dist/siren-web.wasm','js/compile.mjs']){
@@ -48,7 +47,7 @@ try {
     assert.equal(files[path],hash(readFileSync(path)));
   }
   const report={now,zone:env.TZ,cpu:cpus()[0].model,platform:process.platform,arch:process.arch,
-    tarball:hash(readFileSync(join(cwd,artifact.filename))),files,pele:lock.commit,
+    tarball:artifact.sha256,files,pele:lock.commit,
     peleModule:hash(readFileSync(new URL(entries.pele))),corpus:digest(inputs),total:inputs.length,
     groups:Object.fromEntries(Object.entries(groups).map(([name,rows])=>[name,rows.length])),
     versions:{},checks:{}};

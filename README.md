@@ -29,7 +29,7 @@ const { svg } = render('flowchart LR\n  Draft --> Review --> Publish')
 console.log(svg)
 ```
 
-For a browser, import `@adewale/siren` with a bundler or copy the self-contained `dist/index.js` from the package. The [distribution guide](https://github.com/adewale/siren/blob/main/docs/USAGE.md#choose-a-build) explains when to ship a separate WebAssembly file.
+For a browser, import `@adewale/siren` with a bundler or copy the self-contained `dist/index.js` from the package. Keep the [license notices](https://github.com/adewale/siren/blob/main/docs/USAGE.md#choose-a-build) with redistributed code.
 
 ## Build from source
 
@@ -38,7 +38,10 @@ From a checkout with [Blood 0.0.30](https://github.com/anomalyco/blood/releases/
 ```sh
 blood build siren.main -o siren
 ./siren < docs/examples/review.mmd > review.svg
+./siren --text < docs/examples/review.mmd
 ```
+
+The [native flowchart tools](https://github.com/adewale/siren/blob/main/docs/USAGE.md#native-flowchart-tools) also export JSON geometry, ASCII and static SVG.
 
 For JavaScript, add Node 24.4 or newer in the 24 series, Git and LLD with `wasm-ld`. Build the unpublished module locally.
 

@@ -96,9 +96,19 @@ The comparison below describes the linked versions' interfaces. It makes no spee
 
 For example, a Pele host can call `render(text)` from `pele`. After a local Agentic Mermaid install, `npx --no-install agentic-mermaid capabilities --summary` lists supported edits. In Siren, edit the source and check it again when changing a graph’s topology.
 
-The standalone Blood binary `./siren` is a separate stdin tool. It offers `--detect` and does not implement the npm CLI's JSON, file or output-path options. The npm package's Node entry uses a nearby WebAssembly file. Keep the archive's directory structure intact.
+The standalone Blood binary `./siren` is a separate stdin tool. It offers family detection, [JSON geometry, terminal and static profiles for flowcharts](USAGE.md#native-flowchart-tools), and checked rendering. Its `--scene` describes placed nodes and paths. The npm CLI’s `--json` returns metadata and optionally the drawing. File and output-path options belong to the npm CLI. The npm package's Node entry uses a nearby WebAssembly file. Keep the archive's directory structure intact.
+
+Use `parse` and `render` from the same module instance. Each registry owns its models. Pass the Mermaid source across entry points and parse it again in the destination.
 
 ## Reproduce the runtime checks
+
+`npm pack` rebuilds the web bundle before packaging. `npm pack --ignore-scripts` skips that step, so run it only after an explicit build. To check the exact bytes you plan to share, set `SIREN_TARBALL` to the archive path. Both checks below require a byte-for-byte match with the current checkout before installing. Neither publishes the archive.
+
+```sh
+export SIREN_TARBALL="$PWD/$(npm pack --ignore-scripts --silent)"
+npm run test:access
+node evaluation/access.mjs --check
+```
 
 From a built checkout with Bun on PATH and [Chromium configured](USAGE.md#browser-and-node), run `npm run test:access`. This tests isolated npm and Bun installs, command output, failure channels, size limits and competing file writers. The [bounded writer model](../verification/CliOutput.md) covers exclusive creation.
 

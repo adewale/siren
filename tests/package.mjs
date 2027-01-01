@@ -1,5 +1,6 @@
 // Install exactly what a user receives. Keep npm, Node, Chromium and both
 // TypeScript programs outside this checkout so self-resolution cannot pass.
+import {installArchive} from './installed.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -129,9 +130,7 @@ try {
   const runner=cwd=>(cmd,args,input='')=>execFileSync(cmd,args,{cwd,input,stdio:'pipe',encoding:'utf8',timeout:60000,
     env:{...process.env,NODE_PATH:'',BUN_INSTALL_CACHE_DIR:join(cwd,'.bun-cache'),npm_config_cache:join(cwd,'.npm'),npm_config_offline:'true',npm_config_update_notifier:'false'}});
   const run=runner(cwd);
-  writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}');
-  const [archive]=JSON.parse(run('npm',['pack',process.cwd(),'--ignore-scripts','--json']));
-  run('npm',['install','--offline','--ignore-scripts','--no-audit','--no-fund','./'+archive.filename]);
+  const archive=installArchive(cwd,run);
   const root=join(cwd,'node_modules',manifest.name);
   const pkg=JSON.parse(read(join(root,'package.json')));
   assert.deepEqual(pkg.exports,manifest.exports);
@@ -140,6 +139,7 @@ try {
   dependencies(root);
   const markdown=read(join(root,'README.md'));
   checkReadme(markdown);
+  checkReadme(read(join(root,'COMPATIBILITY.md')));
   assert.ok(markdown.includes('npm install /path/to/'+archive.filename));
   const start=markdown.match(/\x60{3}js\n([\s\S]*?)\n\x60{3}/)[1];
   writeFileSync(join(cwd,'diagram.mjs'),start);
