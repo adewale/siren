@@ -37,15 +37,15 @@ const { svg } = render('flowchart LR\n  Draft --> Review --> Publish')
 
 Siren renders all [522 examples](COMPATIBILITY.md) from [Pele 1.13.0](upstream.lock). In Node, 520 SVGs match byte for byte. Two reserve more room for emoji. Across [2,125 additional inputs](tests/corpora/README.md#pele-render-tests), both renderers accept 1,512 and reject 613. One SVG differs because Siren reroutes two connections around services.
 
-Some [bug fixes](docs/UPSTREAM-ISSUES.md) deliberately change output. Non-default sizing and editing parsed models have [limits](docs/verification.md). Run `npm run verify:fixes` locally with Chromium installed. `npm run verify` flags every difference, including the fixes.
+Some [bug fixes](docs/UPSTREAM-ISSUES.md) deliberately change output. Non-default sizing and edits to parsed models have [limits](docs/verification.md#feature-coverage). Run `npm run verify:fixes` locally with Chromium installed. `npm run verify` flags every difference, including the fixes.
 
 ## Benchmarks
 
-Median time to render 522 examples on Linux x64. These are [measurements of Siren 9134a70](docs/BENCHMARKS.md), before the latest fixes.
+Median time to render 522 diagrams on Linux x64. [Method, memory, bundle sizes and raw results](docs/BENCHMARKS.md).
 
 | Warm batch | Pele 1.13.0 | Siren |
 | --- | ---: | ---: |
-| Node 24, separate processes | 113 ms | 137 ms |
-| Chromium 154 | 108 ms | 202 ms |
+| Node 24, separate processes | 111 ms | 139 ms |
+| Chromium 154 | 101 ms | 172 ms |
 
 [Porting with AI agents](PORTING.md) · [Tracking Pele](docs/USAGE.md#track-pele) · [Dependencies and other ports](docs/PORTS.md) · [Pele license](LICENSE.pele)

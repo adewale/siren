@@ -1,4 +1,24 @@
-# Benchmark archive
+# Benchmarks
+
+[Siren d89b93b](https://github.com/adewale/siren/tree/d89b93b) and Pele 1.13.0 ran on Linux x64, Xeon Platinum 8573C, with Node 24.19.0 and Chromium 154. The Siren module has the same SHA-256 as the [43-suite comparison](data/replay.json). For the [local commands and controls](../evaluation/README.md), use an idle machine and UTC.
+
+| Median or file size | Pele | Siren |
+| --- | ---: | ---: |
+| [Node, separate processes](data/replay/isolated.json) | 111.39 ms | 138.73 ms |
+| [Node, shared process](data/replay/timing.json) | 113.83 ms | 136.41 ms |
+| [Chromium, shared page](data/replay/browser-profile.json) | 100.70 ms | 172.30 ms |
+| [Import and first render in Node](data/replay/memory.json) | 51.72 ms | 99.81 ms |
+| [Full module, gzip level 9](data/replay/isolated.json) | 276,067 B | 1,025,647 B |
+| [Retained JS heap increase](data/replay/memory.json) | 13.62 MiB | 7.38 MiB |
+| [Peak process RSS](data/replay/memory.json) | 104.64 MiB | 98.71 MiB |
+
+The first three rows time 522 warm renders through the public JS API. Each engine saw the same shuffled orders. The Node outputs differ on two emoji examples. Each fresh child verified every drawing against its own engine’s validated hash before timing. All 522 browser outputs matched with Canvas measurement. Pele won six of six isolated Node pairs and eleven of twelve Chromium rounds.
+
+The isolated result is the median of six process medians. Each process did a verification pass, four warm-ups and seven measured batches. Chromium used three warm-ups and twelve measured rounds. The shared Node benchmark also times individual calls. Keep comparisons within each row.
+
+The memory experiment uses five fresh processes per engine and three passes over the 520 examples with identical output. It excludes `mindmap-12` and `treeview-11`. First render includes import and excludes Node startup. Siren retained less JS heap. Its WASM memory and other external allocations also contribute to the process footprint. Its compressed module was 3.72 times the size of Pele’s. For static sites [ship the SVG alone](USAGE.md#static-pages-and-streaming).
+
+## Earlier measurements
 
 These measurements refer to the revisions named below. For the expanded suites and current limitations see [verification](verification.md).
 
