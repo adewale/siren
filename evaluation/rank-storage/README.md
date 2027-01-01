@@ -9,7 +9,7 @@ The four placements share working vectors. A nested render starts with its
 own graph and buffers. No diagram survives a call for later reuse.
 
 The native probe compares f052659 to 25fd8c8. The latter has the same
-Blood source and package manifest as the isolated b8e9197. The only source
+Blood source and package manifest as the isolated b8e9197. The only native Blood source
 differences between the two measured revisions are the two files above
 and their property tests. Both stages produced byte-identical framed SVGs
 for every input, including all 1,764,620 SVG bytes in the full corpus.

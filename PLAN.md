@@ -264,7 +264,7 @@ Keep step 150 excluded. Use the original eight budgets, including the portable a
 | F10 | F9 | Complete | [Cumulative work limits and structured failures](src/limits.blood), [bounded model](verification/RenderWork.md) |
 | F11 | F8, F9 | Complete | [Positioned flowchart scene](src/scene/scene.blood), [terminal and static SVG tests](tests/scene.mjs) |
 | F12 | F10, F11 | Complete | [Peer tests](docs/data/performance/seven/blood-peer.json), [generated properties](src/scene/scene_tests.blood) and [complete replay](docs/data/performance/seven/replay-check.json) |
-| F13 | F12 | Complete | [Native and portable measurements](docs/PERFORMANCE.md), [Trident](docs/data/performance/seven/trident-ports.json) and [release decision](docs/PREVIEW.md). Two numerical goals passed and six remain unmet. |
+| F13 | F12 | Complete | [Native and portable measurements](docs/PERFORMANCE-cdfb11e.md), [Trident](docs/data/performance/seven/trident-ports.json) and [release decision](docs/PREVIEW.md). Two numerical goals passed and six remain unmet. |
 | F14 | F13 | Complete | [Standalone offline preview](tools/offline.mjs), [Chromium and download checks](tests/offline.mjs) and [state model](verification/OfflinePreview.md) |
 
 ## Four optimisation trials after f052659
@@ -273,9 +273,9 @@ Keep the [original thresholds](docs/PERFORMANCE.md#eight-original-budgets) and t
 
 | ID | Requires | Status | Evidence |
 | --- | --- | --- | --- |
-| F15 | F14 | In progress | Share validated parse work and test invalidation, options and retained bytes. |
-| F16 | F14 | In progress | Reduce the all-family portable payload and first-render cost. |
-| F17 | F14 | In progress | Reuse render storage and measure native throughput and peak RSS together. |
-| F18 | F14 | In progress | Isolate browser conversion costs and check PNG output against a control. |
+| F15 | F14 | Complete | [Share validated parse work](js/registry.mjs), [bound recurring previews](js/siren.mjs) and [test invalidation and options](tests/repeat.mjs). |
+| F16 | F14 | Complete | [Package the portable renderer](tools/payload.mjs) and [check decoder equivalence](tests/payload.mjs). Reverted full LTO after a memory regression. |
+| F17 | F14 | Complete | [Reuse rank storage](src/layout/layer_order.blood) and [measure allocation counts](evaluation/rank-storage/README.md). |
+| F18 | F14 | Complete | [Separate SVG and canvas timing](docs/PNG.md), [verify paired PNGs](evaluation/png-test.mjs) and retain the original Trident clock. |
 | F19 | F15, F16, F17, F18 | In progress | Compare unfiltered and reviewed replays with the prior build in clean checkouts. |
 | F20 | F19 | In progress | Rerun Node, native and Trident comparisons. Record passes and misses against Ondine and the fixed thresholds. |

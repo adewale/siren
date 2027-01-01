@@ -2,7 +2,7 @@
 
 **Siren generated the SVG in 7.60% of the measured PNG time.** Halving that work would save about 3.8% overall if everything else stayed constant. Even eliminating all successful SVG generation would yield roughly 1.08× throughput on that assumption. Chromium performs conversion after Siren returns.
 
-These are diagnostics for [cdfb11e](https://github.com/adewale/siren/tree/cdfb11e5b2aaabc35da705dbbe1b5d18e54b91fc). The [official local campaign](PERFORMANCE.md#trident) measured 10.68 s for PNG against a target below 10.06 s. Its clock, adapter, results and rankings are unchanged. Avoid subtracting a separately timed SVG batch from the PNG median. The browser does different work between calls.
+These are diagnostics for [cdfb11e](https://github.com/adewale/siren/tree/cdfb11e5b2aaabc35da705dbbe1b5d18e54b91fc). The [official local campaign](PERFORMANCE-cdfb11e.md#trident) measured 10.68 s for PNG against a target below 10.06 s. Its clock, adapter, results and rankings are unchanged. Avoid subtracting a separately timed SVG batch from the PNG median. The browser does different work between calls.
 
 ## Where the time went
 
