@@ -15,8 +15,8 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | WP-B | CORE,PBT | done | Improve block placement, shapes, and routing with generated layouts. | src/diagrams/block_tests.blood |
 | MEASURE | ABI,PBT | done | Implement reproducible paired timing, size and visual comparison tools. | evaluation/visual.mjs |
 | WP-C | MEASURE | done | Recover C4 group metadata and reduce crowding in nested deployments identified by the visual review. | verification/C4.md |
-| VERIFY | WP-G,WP-H,WP-B,WP-C,AUDIT,SYNC,MEASURE | active | Check the integrated port, protect exact cases and validate the public clone and packaged API. | - |
-| TRIDENT | VERIFY | pending | Compare the full external documentation corpus and run the opt-in candidate in Chromium. | - |
+| VERIFY | WP-G,WP-H,WP-B,WP-C,AUDIT,SYNC,MEASURE | done | Check the integrated port, protect exact cases and validate the public clone and packaged API. | docs/verification.md |
+| TRIDENT | VERIFY | active | Compare the full external documentation corpus and run the opt-in candidate in Chromium. | - |
 | REPORT | MEASURE,TRIDENT | pending | Publish comparison data, a visual review, known differences and a release recommendation. | - |
 
 Commit and push the plan, tooling, independent implementation milestones, regression baseline and final evidence separately. Keep benchmarks local. Advance only after prerequisites are met. A completed development plan is distinct from the compatibility release criteria in the specification.
