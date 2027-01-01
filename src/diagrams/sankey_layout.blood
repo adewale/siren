@@ -64,13 +64,29 @@ priv fn sankey_columns(mut g: Sankey) -> bool {
     true
 }
 
-priv fn sankey_fits(g: Sankey, scale: f64, claim: f64) -> bool {
+// Every painted ribbon reserves the same space at both ends. In
+// particular the one-pixel visibility floor belongs to the layout, not
+// just to the SVG writer. Value labels continue to use the input weights.
+priv fn sankey_band_height(g:Sankey,k:u64,scale:f64) -> f64 {
+    std.f64.max(g.links[k].value*g.unit*scale,1.0)
+}
+
+priv fn sankey_capacity(g:Sankey,i:u64,scale:f64) -> f64 {
+    let left=0.0
+    for k in g.inputs[i] { left+=sankey_band_height(g,k,scale) }
+    let right=0.0
+    for k in g.outputs[i] { right+=sankey_band_height(g,k,scale) }
+    std.f64.max(left,right)
+}
+
+priv fn sankey_extent(g: Sankey, scale: f64, claim: f64) -> f64 {
+    let required=0.0
     for col in g.columns {
         let extent = (col.len().to_f64()-1.0)*g.gap
-        for i in col { extent += std.f64.max(g.nodes[i].flow*scale,claim) }
-        if extent > g.height+1.0e-6 { return false }
+        for i in col { extent += std.f64.max(sankey_capacity(g,i,scale),claim) }
+        required=std.f64.max(required,extent)
     }
-    true
+    required
 }
 
 priv fn sankey_size(mut g: Sankey) {
@@ -88,21 +104,26 @@ priv fn sankey_size(mut g: Sankey) {
     }
     if !scale.is_finite() || scale < 0.0 { scale = 0.0 }
     let claim = std.f64.max(0.0,g.size*1.15-g.gap)
-    if claim > 0.0 && !sankey_fits(g,scale,claim) {
-        if sankey_fits(g,0.0,claim) {
-            let low: f64 = 0.0
-            for k in 0..40u64 {
-                let mid = (low+scale)/2.0
-                if sankey_fits(g,mid,claim) { low = mid } else { scale = mid }
-            }
-            scale = low
-        } else { claim = 0.0 }
+    if sankey_extent(g,scale,claim)>g.height+1.0e-8 {
+        // More unit bands than available pixels is infeasible. Expand
+        // the plot just enough to retain the minimum widths and gaps.
+        g.height=std.f64.max(g.height,sankey_extent(g,0.0,0.0))
+        if sankey_extent(g,0.0,claim)>g.height { claim=0.0 }
+        let low=0.0
+        for k in 0..48u64 {
+            let mid=(low+scale)/2.0
+            if sankey_extent(g,mid,claim)<=g.height { low=mid } else { scale=mid }
+        }
+        scale=low
     }
-    for edge in mut g.links { edge.thickness = edge.value*g.unit*scale }
+    for i in 0..g.links.len() {
+        let thickness=sankey_band_height(g,i,scale)
+        g.links[i].thickness=thickness
+    }
     for col in g.columns {
         let y: f64 = 0.0
         for i in col {
-            let h = g.nodes[i].flow*scale
+            let h = sankey_capacity(g,i,scale)
             let margin = std.f64.max(0.0,claim-h)/2.0
             g.nodes[i].height = h
             g.nodes[i].margin = margin

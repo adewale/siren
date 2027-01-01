@@ -125,3 +125,51 @@ test "Sankey crowded columns retain the configured minimum text size" (seed:u64,
     assert out.contains("class=\"pele-labels\" font-size=\"${num(least)}\"")
     assert out.split("class=\"pele-sankey-node\"").len()==38
 }
+
+test "Sankey extreme weights reserve three distinct intervals" {
+    let src=preprocess("sankey-beta\nA,B,1000000\nA,C,1\nA,D,1")
+    let .Some(g)=sankey_parse(src) else { assert false; return }
+    assert sankey_layout(mut g)
+    let (bands,heights)=sankey_snap(g)
+    assert bands[0].a1==bands[1].a0 && bands[1].a1==bands[2].a0
+    assert bands[2].a1-bands[0].a0<=heights[0]+0.00001
+    let svg=render_sankey(src)
+    assert svg.split("class=\"pele-sankey-link\"").len()==4
+    assert svg.contains("1000000")
+}
+
+test "Sankey rounded bands fit both endpoint capacities even when crowded" (seed:u64,mut t:std.Tape) {
+    let text="sankey\nA,B,1000000\nB,C,1000000"
+    for i in 0..1+t.pick(10) {
+        let n=t.pick(7)
+        text.push("\nA,B,$n\nB,N$i,$n\nN$i,C,0.01")
+    }
+    let .Some(g)=sankey_parse(preprocess(text)) else { assert false; return }
+    g.height=1.0+t.pick(420).to_f64()
+    if t.pick(2)==0 { g.gap=0.0 }
+    assert sankey_layout(mut g)
+    let (bands,heights)=sankey_snap(g)
+    for col in g.columns {
+        let bottom=0.0
+        for i in col {
+            let top=(g.nodes[i].y*100.0+0.5).floor()/100.0
+            assert top>=bottom-0.000001
+            bottom=top+heights[i]
+        }
+    }
+    for i in 0..g.nodes.len() {
+        let y=(g.nodes[i].y*100.0+0.5).floor()/100.0
+        for incoming in [true,false] {
+            let prev=y
+            let ids=if incoming { g.inputs[i] } else { g.outputs[i] }
+            for j in ids {
+                let p=bands[j]
+                let start=if incoming { p.b0 } else { p.a0 }
+                let end=if incoming { p.b1 } else { p.a1 }
+                assert start==prev && end-start>=0.999999
+                assert end<=y+heights[i]+0.000001
+                prev=end
+            }
+        }
+    }
+}

@@ -56,17 +56,55 @@ priv fn sankey_fill(color: str) -> str {
     " style=\"${paint.shape[1..]}\""
 }
 
-priv fn sankey_path(g: Sankey, e: SankeyLink, paint: str, value: str) -> str {
+// Round boundaries, rather than independent centres and half-widths.
+// Adjacent bands share a single coordinate and never round across one
+// another. The rectangle covers its outer endpoints in that same grid.
+@derive(Copy)
+priv struct SankeyBand { a0:f64=0.0,a1:f64=0.0,b0:f64=0.0,b1:f64=0.0 }
+
+priv fn sankey_snap(g:Sankey) -> (Vec<SankeyBand>,Vec<f64>) {
+    let bands=Vec.filled<SankeyBand>(g.links.len(),SankeyBand {})
+    let heights=Vec.new<f64>()
+    for i in 0..g.nodes.len() {
+        let node=g.nodes[i]
+        let start=(node.y*100.0+0.5).floor()
+        let height=(node.height*100.0+0.5).floor()
+        // With no gap the next bar may touch this one. Snap both edges
+        // on the same grid so rounding up twice cannot create overlap.
+        if g.gap<0.01 { height=((node.y+node.height)*100.0+0.5).floor()-start }
+        for incoming in [false,true] {
+            let list=if incoming { g.inputs[i] } else { g.outputs[i] }
+            let top=start
+            let cursor=node.y
+            for k in list {
+                cursor+=g.links[k].thickness
+                let end=std.f64.max(top+100.0,(cursor*100.0+0.5).floor())
+                if incoming {
+                    bands[k].b0=top/100.0
+                    bands[k].b1=end/100.0
+                } else {
+                    bands[k].a0=top/100.0
+                    bands[k].a1=end/100.0
+                }
+                top=end
+            }
+            height=std.f64.max(height,top-start)
+        }
+        heights.push(height/100.0)
+    }
+    (move bands,move heights)
+}
+
+priv fn sankey_path(g: Sankey, e: SankeyLink, band:SankeyBand, paint: str, value: str) -> str {
     let a = g.nodes[e.a]
     let b = g.nodes[e.b]
-    let half = std.f64.max(e.thickness,1.0)/2.0
     let x0 = num(a.x+g.bar)
     let x1 = num(b.x)
     let mid = num((a.x+g.bar+b.x)/2.0)
-    let ya = num(a.y+e.start-half)
-    let yb = num(b.y+e.end-half)
-    let yc = num(b.y+e.end+half)
-    let yd = num(a.y+e.start+half)
+    let ya = num(band.a0)
+    let yb = num(band.b0)
+    let yc = num(band.b1)
+    let yd = num(band.a1)
     let d = "M$x0,${ya}C$mid,$ya $mid,$yb $x1,${yb}L$x1,${yc}C$mid,$yc $mid,$yd $x0,${yd}Z"
     let from = esc(g.ids[e.a])
     let to = esc(g.ids[e.b])
@@ -192,11 +230,12 @@ priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut l
     let gradient=link_color=="gradient" && sankey_safe_id(id_prefix)
     let colors=Vec.new<str>()
     let fixed = match link_color { "source" | "target" | "gradient" => "", _ => sankey_fill(link_color) }
+    let (bands,heights)=sankey_snap(g)
     let nodes=""
     for i in 0..g.nodes.len() {
         let node=g.nodes[i]
         let id=g.ids[i]
-        let h = std.f64.max(node.height,1.0)
+        let h = heights[i]
         let style = sankey_fill(custom.get(id) ?? "")
         if gradient {
             let start=" style=\"fill:"
@@ -230,12 +269,13 @@ priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut l
     let links = ""
     let defs=""
     let seen=Set.new<str>()
-    for edge in g.links {
+    for j in 0..g.links.len() {
+        let edge=g.links[j]
         let i = if link_color == "target" { edge.b } else { edge.a }
         let style = if fixed.is_empty() { sankey_fill(custom.get(g.ids[i]) ?? "") } else { fixed }
         let paint = "fill=\"${chart_series(i)}\"$style"
         if gradient { paint=sankey_gradient(g,edge,id_prefix,colors,mut seen,mut defs) }
-        links.push(sankey_path(g,edge,paint,"$prefix${num(edge.value)}$suffix"))
+        links.push(sankey_path(g,edge,bands[j],paint,"$prefix${num(edge.value)}$suffix"))
         if links.len()+defs.len() > 12000000 { return "" }
     }
     let pad=source.padding
