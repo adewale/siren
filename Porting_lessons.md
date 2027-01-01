@@ -104,7 +104,13 @@ Run timing jobs serially, away from the swarm’s builds. Give each engine the s
 | Will users notice a smaller download? | Measure compressed bytes, import through first result, retained heap, resident memory and peak memory separately. | The embedded module shrank 12.2% and started sooner, yet retained 2.13 MiB more process memory. |
 | Does a microbenchmark predict the mix? | Repeat the experiment on ordinary documents as well as synthetic stress cases. | Reducing copies saved 25.6% of CPU time on labelled chains and 6.8% on the mixed corpus. |
 
-**Write down when reuse is safe.** Siren keeps one private encoded preview and returns fresh public objects. Change the font between identical inputs, mutate the returned links, replace a provider and try a time-dependent diagram. Compare each result with a fresh instance. The [bounded model](verification/Preview.md) spells out the assumptions. The [runtime tests](tests/repeat.mjs) challenge them.
+**Write down when reuse is safe.** Siren keeps the last preview and a [bounded set of recurring drawings](verification/Recurring.md). It returns fresh public objects. Change the font between identical inputs, mutate the returned links, replace a provider and try a time-dependent diagram. Compare each result with a fresh instance. The [bounded model](verification/Preview.md) spells out the assumptions. The [runtime tests](tests/repeat.mjs) challenge them.
+
+**Test each limit independently.** Both our [validation map](tests/public-source.mjs) and [response map](tests/preview-commit.mjs) hold up to 1,024 entries. Evicting a validation retires a key and can hide a response map that grows forever. Exercise the binding with independent keys. Vary source lengths to hit the byte or character ceiling before the entry ceiling.
+
+**Separate a return visit from a new document.** A shuffled deck still contains the same sources. [Run the first full pass](evaluation/visits.mjs) before any correctness warm-up. Save every output long enough to hash it after the clock stops. Then repeat with a different permutation, keeping the previous renderer in the rotation. Report both times and the memory retained after collection.
+
+**Time the work the port controls.** A [browser PNG trace](docs/PNG.md) put less than a tenth of elapsed time in SVG generation. A faster layout cannot directly accelerate the browser’s decoder or canvas encoder. Keep every export in the ranking and validate both SVG and PNG hashes in a separate trace.
 
 **Make a large output cross the buffer boundary.** Count callbacks as well as bytes. Growing a buffer by rerunning layout doubled the width calls on a 120-message sequence from 242 to 484. [Returning the completed drawing once](verification/WebOutput.md) fixed that. No successful headless DaveBench drawing crossed the threshold, so this fix could not explain the benchmark gain.
 

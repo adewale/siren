@@ -123,4 +123,20 @@ for(const text of ['block-beta\ncolumns 0\nA','C4Context\nPerson(a,"A")\nRel(a,m
   for(let i=0;i<2;i++)assert.throws(()=>subject.render(text),{code:'semantic'});
   assert.equal(subject.reads-reads,2);
 }
-console.log('Only completed static checks are reused');
+// Isolate both validation caps from the binding's drawing cache. A reset
+// only replaces an unrelated registration, so the built-in is unchanged.
+for(const [length,capacity] of [[0,1024],[40000,6]]){
+  subject.register({type:'unrelated'});
+  const source=i=>'%% '+i+' '+'x'.repeat(length)+'\ninfo';
+  const first=subject.render(source(0),fixed);
+  for(let i=1;i<capacity;i++)subject.render(source(i),fixed);
+  const reads=subject.reads;
+  assert.deepEqual(subject.render(source(0),fixed),first);
+  assert.equal(subject.reads,reads);
+  subject.render(source(capacity),fixed);
+  subject.render(source(1),fixed);
+  assert.equal(subject.reads,reads+1,'evicted a more recent validation');
+  assert.deepEqual(subject.render(source(0),fixed),first);
+  assert.equal(subject.reads,reads+2,'expected validation eviction');
+}
+console.log('Only completed static checks are reused within both validation caps');

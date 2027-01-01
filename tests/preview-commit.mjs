@@ -32,5 +32,22 @@ try{
     assert.deepEqual(draw(second),nested);
     assert.equal(writes,after,'outer draw overwrote nested preview');
   }),{seed:731902,numRuns:32});
+
+  // Bypass the public grammar map, which has the same entry ceiling.
+  // Otherwise eviction there could hide an unbounded response map.
+  const keyed=createSiren(readFileSync('dist/siren-web.wasm'));
+  const keys=Array.from({length:1025},()=>Symbol());
+  const renderKey=i=>keyed.render('info\ntitle Row '+i,{},undefined,keys[i]);
+  const first=renderKey(0),second=renderKey(1);
+  for(let i=2;i<1024;i++)assert.ok(renderKey(i).svg.length<1800);
+  let before=writes;
+  assert.deepEqual(renderKey(0),first);
+  assert.equal(writes,before,'entry evicted before reaching capacity');
+  renderKey(1024);
+  before=writes;
+  assert.deepEqual(renderKey(1),second);
+  assert.equal(writes,before,'expected the second oldest entry to survive');
+  assert.deepEqual(renderKey(0),first);
+  assert.ok(writes>before,'expected FIFO eviction at 1025 entries');
 }finally{globalThis.TextEncoder=original}
-console.log('Interrupted and nested finalization preserve the last completed preview');
+console.log('Preview commits, reentrancy and independent FIFO capacity passed');
