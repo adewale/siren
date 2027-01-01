@@ -216,3 +216,11 @@ Compare how much work the programs do, then test the proposed explanation. [Bloo
 A repeated-render test compared two correct Gantt drawings at different instants. The live “today” marker moved from 267.37 to 267.38 pixels between calls. The test usually passed because the clock rarely crossed a rounding boundary inside the comparison. Pinning a timezone alone would still leave the failure.
 
 Pass one timestamp through every equivalent path. Then [test a clock change deliberately](tests/models.mjs). Render a short schedule at minute 54, then 55, then 54 again. Require the marker to advance and return. Compare source and reused models to the reference at each instant. A frozen clock makes equality meaningful, while the moving clock catches stale caches.
+
+## 18. Test the second renderer against the first renderer’s intermediate values
+
+An invisible link in a flowchart can still have a visible caption. When adding a terminal preview, we initially filtered out the whole link. The SVG painter hid the stroke and kept the label. Check independent decisions such as path visibility, label position and marker choice. Exercise [the smallest counterexample](src/scene/scene_tests.blood) as well as a complete corpus. For new output formats, check the emitted elements or display cells directly. A screenshot of an ordinary diagram would have missed this bug.
+
+## 19. Freeze the package before testing installation
+
+A source checkout can hide missing generated files and broken links. Rebuild the shipping entries, pack once and record a digest. Install the same archive into independent projects under each supported package manager. Require a match before installation and try a deliberately wrong archive. In Siren, [the installed checks](tests/installed.mjs) also caught a relative documentation link to a file outside the archive. The source code and the rendered SVGs were fine. A reader following the link after installation still got a broken experience.

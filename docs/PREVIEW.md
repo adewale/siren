@@ -23,6 +23,8 @@ The [installed package check](data/performance/current/access-compatibility.json
 
 ## What earlier work missed
 
+The [session review](SESSION-REVIEW.md) maps earlier requests to the remaining work, including access paths and incomplete model editing. The new native scene tools do not make the npm package a general-purpose diagram editor.
+
 | Gap | Current disposition |
 | --- | --- |
 | Completion was attached to experiments and silently omitted follow-up dependencies | [Plan checks](../tools/plan.mjs) include follow-ups. [Outcomes](PERFORMANCE.md) keep the original eight thresholds. |
@@ -31,5 +33,7 @@ The [installed package check](data/performance/current/access-compatibility.json
 | An npm archive was mistaken for a normal installation path | An offline tarball, CLI alias and structured [agent interface](ACCESS.md) work. Registry installation, prebuilt downloads, model serialization and MCP are still absent. |
 | The quick build could package a stale capabilities file | [Build-time check](../tools/model-capabilities.mjs) regenerates descriptors in memory. A negative test rejects a stale file. Empty input paths and incompatible discovery flags are usage errors. |
 | Duplicated state transitions and CLI logic | We shared directional assignment, neighbor sorting, semantic error assertions and the installed command implementation. The [scan](../tools/duplicates.mjs) found three exact blocks totalling 27 repeated lines before the cleanup and zero afterwards. It ignores blank lines, indentation and whole-line comments and requires eight lines and more than 155 characters. It cannot detect every semantic duplicate. |
+| The exact scan missed similar code with different names | Shared [SVG groups](../src/svg/groups.blood), [caption normalization](../src/text/captions.blood), flowchart marker selection, collapsed groups and [package installation](../tests/installed.mjs). Kept independent benchmark verification separate. |
+| Archive checks rebuilt independently | [Both consumers](ACCESS.md#reproduce-the-runtime-checks) can now verify a supplied tarball. A mismatch aborts before installation. Ordinary npm packing rebuilds the web bundle. Script-free packing still requires an explicit build. |
 | Pinned research had aged | The older 27-build study remains a historical comparison. We repeated the active peers, kept both compiler controls and removed delivery claims drawn from an older module. Run [the upstream sync checks](USAGE.md#track-pele) when changing the Pele pin. |
 | Evidence of a label is weaker than evidence of a correct drawing | Keep topology, visible connector and geometry observations alongside label credit. A timeout is unknown. Do not silently promote it to a pass. |
