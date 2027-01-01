@@ -49,3 +49,14 @@ test "sequence IDs survive equal display names and destruction ends the lifeline
     assert out.split(">Same<").len() == 3
     assert render_sequence("$source\nB->>A: Already gone").is_empty()
 }
+
+test "sequence honors box contrast and keeps invalid rect colors out of styles" {
+    let doc = render_sequence("sequenceDiagram\nbox Navy Team\nparticipant A\nparticipant B\nend\nrect rgb(205, 220, 235)\nA->>B: Hello\nend")
+    assert doc.contains("fill:Navy;")
+    assert doc.contains("fill:rgb(205, 220, 235);")
+    assert doc.contains("--pele-fg-on-dark")
+    assert doc.contains("--pele-fg-on-light")
+    let unsafe = render_sequence("sequenceDiagram\nrect rgb(0,0,0);background:url(bad)\nA->>B: Hello\nend")
+    assert !unsafe.contains("url(")
+    assert unsafe.contains("Hello")
+}

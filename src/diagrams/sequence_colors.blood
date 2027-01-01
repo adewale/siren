@@ -1,0 +1,62 @@
+namespace siren
+
+// Color names and contrast groups from Pele src/svg/ink.ts (MIT). Treat
+// unrecognized leading words as part of the box name. Numeric rgb() gets
+// parsed and reconstructed before interpolation in a style attribute.
+priv fn seq_paint(raw: str) -> (str,str) {
+    let dark = " black blue blueviolet brown crimson darkblue darkcyan darkgreen darkmagenta darkolivegreen darkorchid darkred darkslateblue darkslategray darkviolet dimgray firebrick forestgreen green indigo maroon mediumblue mediumslateblue mediumvioletred midnightblue navy olive purple rebeccapurple royalblue saddlebrown seagreen sienna slateblue steelblue teal "
+    let light = " aliceblue antiquewhite aqua aquamarine azure beige bisque blanchedalmond burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk cyan darkgoldenrod darkgray darkkhaki darkorange darksalmon darkseagreen darkturquoise deeppink deepskyblue dodgerblue floralwhite fuchsia gainsboro ghostwhite gold goldenrod gray greenyellow honeydew hotpink indianred ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightpink lightsalmon lightseagreen lightskyblue lightslategray lightsteelblue lightyellow lime limegreen linen magenta mediumaquamarine mediumorchid mediumpurple mediumseagreen mediumspringgreen mediumturquoise mintcream mistyrose moccasin navajowhite oldlace olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue red rosybrown salmon sandybrown seashell silver skyblue slategray snow springgreen tan thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen "
+    let on_dark = "var(--pele-fg-on-dark,#fff)"
+    let on_light = "var(--pele-fg-on-light,#1f1f1f)"
+    let name = std.text.ascii_lower_str(raw).replace("grey","gray")
+    if name.starts_with("rgb(") && name.ends_with(")") {
+        let parts = name[4..name.len()-1].trim().split(",")
+        if parts.len() != 3 { return ("","") }
+        let r = std.num.parse_u64(parts[0].trim()) ?? 256
+        let g = std.num.parse_u64(parts[1].trim()) ?? 256
+        let b = std.num.parse_u64(parts[2].trim()) ?? 256
+        if r > 255 || g > 255 || b > 255 { return ("","") }
+        let lum = 0.2126*timeline_channel(r) + 0.7152*timeline_channel(g) + 0.0722*timeline_channel(b)
+        let even = std.f64.sqrt(1.05*(timeline_channel(31)+0.05))-0.05
+        return ("rgb($r, $g, $b)",if lum > even { on_light } else { on_dark })
+    }
+    if !name.is_empty() && !name.contains(" ") {
+        if dark.contains(" $name ") { return (raw.clone(),on_dark) }
+        if light.contains(" $name ") { return (raw.clone(),on_light) }
+    }
+    ("","")
+}
+
+priv fn seq_box_title(raw: str) -> (str,str,str) {
+    let space = raw.find(" ") ?? raw.len()
+    if std.text.ascii_lower_str(raw).starts_with("rgb(") {
+        let end = raw.find(")") ?? raw.len()
+        if end < raw.len() { space = end + 1 }
+    }
+    let (fill,ink) = seq_paint(raw[..space].clone())
+    if fill.is_empty() { return (raw.clone(), "", "") }
+    (raw[space..].trim(),fill,ink)
+}
+
+priv fn seq_box_inks(mut d: SeqDiagram) -> f64 {
+    let top: f64 = 0.0
+    let first = 0u64
+    let group = 0u64
+    let contrast = ""
+    for e in mut d.events {
+        if e.style != "box" { continue }
+        if e.kind == "frame" {
+            let (name,fill,ink) = seq_box_title(e.text)
+            first = e.a
+            group += 1
+            contrast = ink.clone()
+            top = std.f64.max(top,14.0 + card_lines(name,14.0,false,4000.0).h)
+        } else {
+            for i in first..e.a {
+                d.actors[i].group = group
+                d.actors[i].ink = contrast.clone()
+            }
+        }
+    }
+    top
+}
