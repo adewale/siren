@@ -52,8 +52,13 @@ export async function payload(bytes) {
   // Keep the smaller *total* transfer. The fixed decoder overhead can
   // outweigh the improved compression for a small selection of families.
   const useZstd=gzipSync(deflated).length>gzipSync(compressed).length+gzipSync(decoder).length+2000;
+  // The browser-only decoder is a small WASM program. Compress its own
+  // bytes with the existing raw DEFLATE fallback. Node skips it entirely.
+  const packedDecoder=deflateRawSync(decoder,{level:9});
+  assert.ok(packedDecoder.length<decoder.length);
+  assert.ok(Buffer.from(decoder).equals(unpack(packedDecoder,decoder.length)));
   const [data,inflate,fallback]=useZstd ?
-    [compressed,'zstdDecompressSync',`unzstd(packed,${compressed.length},${bytes.length},base64(sirenDecoder))`] :
+    [compressed,'zstdDecompressSync',`unzstd(packed,${compressed.length},${bytes.length},unpack(base64(sirenDecoder),${decoder.length}))`] :
     [deflated,'inflateRawSync',`unpack(base64(packed),${bytes.length})`];
   // Constants outside the lazy initializer avoid reparsing megabytes of
   // literal text on first draw. Unreferenced constants still tree-shake.
@@ -61,10 +66,11 @@ export async function payload(bytes) {
   // of headroom so a completely full chunk never requests another one.
   const {code}=await transform(`
     const sirenFrame="${data.toString('base64')}";
-    ${useZstd?'const sirenDecoder="'+match[1]+'";':''}
+    ${useZstd?'const sirenDecoder="'+packedDecoder.toString('base64')+'";':''}
     function initializeSiren(){
       ${base64}
-      ${useZstd?unzstd:unpack}
+      ${unpack}
+      ${useZstd?unzstd:''}
       const packed=sirenFrame;
       const inflate=globalThis.process?.getBuiltinModule?.('node:zlib')?.${inflate};
       const bytes=inflate?inflate(base64(packed),{maxOutputLength:${bytes.length},chunkSize:${Math.max(64,bytes.length+1)}}):${fallback};

@@ -88,9 +88,7 @@ extern service Canvas {
 }
 `);
   execFileSync('blood',['build','siren','--target','wasm32-unknown-unknown','--emit','cdylib','--release',
-    // Keep LLVM's full-module pass for the size-oriented portable build.
-    ...(process.argv[2]==='--speed'?['--opt','3']:['--lto','full','--opt','z']),
-    '--wasm-stack-size','262144','-o',resolve('dist/siren-web.wasm')],{cwd,stdio:'inherit'});
+    '--opt',process.argv[2]==='--speed'?'3':'z','--wasm-stack-size','262144','-o',resolve('dist/siren-web.wasm')],{cwd,stdio:'inherit'});
 } finally {
   target.remove();
 }
