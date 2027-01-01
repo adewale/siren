@@ -72,6 +72,9 @@ function drawingSource(record,syntax) {
 // public model for those checks, including references to later declarations.
 function validateForDrawing({model,family}, now) {
   switch(family.type){
+    case 'xychart':
+      if (!model.plots.length) throw new SirenError('semantic','No Plot to render, please provide a plot with some data',family);
+      break;
     case 'gantt':
       model.getTasks(now);
       break;
@@ -89,4 +92,28 @@ function validateForDrawing({model,family}, now) {
           throw new SirenError('semantic','C4 rel "'+rel.from+'" -> "'+rel.to+'" references an unknown shape or boundary',family);
       }
   }
+}
+
+// The native parser rejects cycles. Only reconstruct the diagnostic on
+// rejection, so valid drawings pay for a single topological traversal.
+// A node left after removing sources can be downstream of a cycle.
+// Follow its first remaining predecessor until a node actually repeats.
+function sankeyDiagnostic({model,family}) {
+  const incoming=model.nodes.map(()=>[]),outgoing=model.nodes.map(()=>[]);
+  for(const {source,target} of model.links){
+    incoming[target.index].push(source.index);
+    outgoing[source.index].push(target.index);
+  }
+  const pending=incoming.map(list=>list.length);
+  const queue=[];
+  pending.forEach((n,i)=>{if(!n)queue.push(i)});
+  for(const i of queue)for(const j of outgoing[i])if(!--pending[j])queue.push(j);
+  if(queue.length===pending.length)return;
+  const visited=new Set();
+  let i=pending.findIndex(Boolean);
+  while(!visited.has(i)){
+    visited.add(i);
+    i=incoming[i].find(j=>pending[j]);
+  }
+  throw new SirenError('semantic','Sankey diagrams cannot have circular links, and "'+model.nodes[i].id+'" is part of one.',family);
 }

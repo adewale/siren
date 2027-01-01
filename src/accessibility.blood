@@ -37,6 +37,8 @@ priv fn graph_access(mut source: Source, mut access: GraphAccess) -> bool {
         body.push(row)
         body.push("\n")
     }
+    access.title = decode_entities(access.title,true)
+    access.description = decode_entities(access.description,true)
     source.text = body.trim()
     !block
 }
@@ -58,4 +60,15 @@ test "direction and comments leave leading accessibility directives visible" (se
     assert graph_access(mut source,mut access)
     assert access.title == "Open" && access.description == "Test"
     assert source.text.contains("direction $d") && !source.text.contains("accTitle")
+}
+
+test "accessibility titles and multiline descriptions decode entities once" (seed:u64, mut t:std.Tape) {
+    let code = 65 + t.pick(26)
+    let source = preprocess("flowchart LR\naccTitle: #$code; #amp;gt;\naccDescr {\n#$code;\n#35;\n}\nA-->B")
+    let access = GraphAccess {}
+    assert graph_access(mut source,mut access)
+    let letter = ""
+    std.text.push_char(mut letter,std.text.Char(code.to_u32()))
+    assert access.title == "$letter &gt;"
+    assert access.description == "$letter\n#"
 }

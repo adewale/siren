@@ -91,7 +91,13 @@ function createRegistry(native, syntax) {
       // limits and configuration even if the registry changes under it.
       if (family.type==='gantt' && options.now==null) options={...options,now:Date.now()};
       checked(()=>validateForDrawing(record,options.now),family);
-      return native.render(drawingSource(record,syntax),{...options,config,responsive,limit:50000,maxEdges:undefined});
+      try {
+        return native.render(drawingSource(record,syntax),{...options,config,responsive,limit:50000,maxEdges:undefined});
+      } catch(error) {
+        if(family.type==='sankey' && error instanceof SirenError && error.code==='syntax')
+          checked(()=>sankeyDiagnostic(record),family);
+        throw error;
+      }
     }
     // Only explicitly registered host extensions may provide their own SVG.
     const resolve = options.icons;

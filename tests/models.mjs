@@ -152,3 +152,19 @@ try{
     assert.deepEqual(candidate.render(source,{now}),expected);
   }
 }
+
+// Compare both ways into render. A downstream sink may appear before
+// the first member of the cycle, and title-only XY charts parse cleanly.
+fc.assert(fc.property(fc.integer({min:1,max:20}),fc.boolean(),(n,reverse)=>{
+  const edges=Array.from({length:n},(_,i)=>'n'+i+',n'+((i+1)%n)+',1');
+  if(reverse)edges.reverse();
+  for(const source of ['sankey\nn0,sink,2\n'+edges.join('\n'),'xychart\n title "Sales '+n+'"']){
+    const model=candidate.parse(source);
+    let expected;
+    try {reference.render(source)}catch(e){expected=e}
+    assert.equal(expected?.code,'semantic');
+    for(const input of [source,model])assert.throws(()=>candidate.render(input),{
+      message:expected.message,code:'semantic',type:expected.type,mermaidType:expected.mermaidType
+    });
+  }
+}),{seed:424242,numRuns:40});
