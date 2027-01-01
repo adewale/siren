@@ -250,6 +250,6 @@ priv fn schema_render(source: str, er: bool) -> str {
     }
     if !note_lines.is_empty() || open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
     for node in mut g.nodes { node.annotation = node.annotation.replace("<<","«").replace(">>","»") }
-    if schema_layers(mut g,er,group_id) is .Some(result) { return move result }
+    if schema_layers(mut g,er,group_id,source) is .Some(result) { return move result }
     flow_document(mut g,if er { "er" } else { "class" })
 }

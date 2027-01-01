@@ -1,0 +1,95 @@
+namespace siren
+
+// Only allow known paint properties. Never interpolate arbitrary CSS or the
+// contents of click declarations into the rendered document.
+priv fn schema_paint(raw: str, er: bool) -> SchemaStyle {
+    let style = SchemaStyle {}
+    let fill = ""
+    let shape = ""
+    let line = ""
+    for token in raw.replace(";",",").split(",") {
+        let colon = token.find(":") ?? token.len()
+        if colon == token.len() { continue }
+        let key = token[..colon].trim()
+        let value = token[colon+1..].trim()
+        if value.is_empty() || value.len() > 64 { continue }
+        let valid = true
+        for i in 0..value.len() {
+            let c = value.byte(i)
+            let space = c == ' ' && key == "stroke-dasharray"
+            if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '#' || c == '.' || space) { valid = false }
+        }
+        if !valid { continue }
+        if key == "color" { style.text = " style=\"fill:$value;\"" }
+        if key == "fill" { fill = value.clone() }
+        if key == "stroke" { style.stroke = value.clone() }
+        if key == "stroke-dasharray" && er { value = value.replace(" ","") }
+        if key == "stroke" || key == "stroke-width" || key == "stroke-dasharray" {
+            line.push("$key:$value;")
+            shape.push("$key:$value;")
+        } else if key == "fill" { shape.push("$key:$value;") }
+    }
+    if !shape.is_empty() { style.shape = ";$shape" }
+    if !line.is_empty() { style.line = ";$line" }
+    if fill.starts_with("#") && (fill.len() == 4 || fill.len() == 7) {
+        let n = (fill.len()-1)/3
+        let lum = 0.2126*tm_linear(fill[1..n+1])+0.7152*tm_linear(fill[n+1..2*n+1])+0.0722*tm_linear(fill[2*n+1..])
+        let light = "var(--pele-fg-on-light,#1f1f1f)"
+        let dark = "var(--pele-fg-on-dark,#fff)"
+        let shade = if lum > 0.2085 { dark.clone() } else { light.clone() }
+        style.stripes = " fill=\"$shade\" opacity=\"0.6\""
+        if style.text.is_empty() {
+            style.ink = if lum > 0.2085 { " fill=\"$light\"" } else { " fill=\"$dark\"" }
+        }
+    }
+    move style
+}
+
+priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
+    let defs = Map.new<str,str>()
+    let direct = Map.new<str,str>()
+    let classes = Map.new<str,str>()
+    let tips = Map.new<str,str>()
+    for row in source.lines() {
+        let raw = row.trim()
+        if raw.starts_with("%%") { continue }
+        if raw.starts_with("classDef ") || raw.starts_with("style ") {
+            let named = raw.starts_with("classDef ")
+            let rest = if named { raw[9..].trim() } else { raw[6..].trim() }
+            let split = rest.find(" ") ?? rest.len()
+            if split == rest.len() { continue }
+            let spec = rest[split+1..].trim()
+            if named { defs.insert(rest[..split].clone(),spec) }
+            else { direct.insert(rest[..split].clone(),spec) }
+            continue
+        }
+        if !er && (raw.starts_with("callback ") || raw.starts_with("click ") || raw.starts_with("link ")) {
+            let tokens = raw.split(" ")
+            let parts = raw.split("\"")
+            if tokens.len() > 1 && parts.len() >= 3 { tips.insert(tokens[1].clone(),parts[parts.len()-2].clone()) }
+        }
+        if !raw.contains(":::") { continue }
+        for token in raw.split(" ") {
+            let i = token.find(":::") ?? token.len()
+            if i == token.len() { continue }
+            let end = i+3
+            let name = flow_identifier(token,mut end)
+            if !name.is_empty() { classes.insert(token[..i].clone(),name) }
+        }
+    }
+    let styles = Vec.new<SchemaStyle>()
+    let base = defs.lookup("default") ?? ""
+    for n in g.nodes {
+        let name = classes.lookup(n.id) ?? ""
+        let named = defs.lookup(name) ?? ""
+        let spec = direct.lookup(n.id) ?? ""
+        let style = schema_paint("$base,$named,$spec",er)
+        if !name.is_empty() { style.classes = " ${esc(name)}" }
+        if tips.lookup(n.id) is .Some(tip) {
+            style.classes.push(" clickable")
+            style.tooltip = esc(tip)
+        }
+        styles.push(move style)
+    }
+    move styles
+}

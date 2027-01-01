@@ -60,7 +60,7 @@ priv fn schema_card(p: SchemaEnd, raw: str, toward: f64, mut out: str) {
     out.push("<text class=\"pele-cardinality\" x=\"${num(x)}\" y=\"${num(y+4.55)}\" text-anchor=\"middle\">${esc(raw)}</text>")
 }
 
-priv fn schema_link(p: SchemaEnd, q: SchemaEnd, link: FlowLink, id: str, er: bool, fork: bool, merge: bool, mut layers: SchemaLayers) {
+priv fn schema_link(p: SchemaEnd, q: SchemaEnd, link: FlowLink, id: str, er: bool, fork: bool, merge: bool, gap: f64, mut layers: SchemaLayers) {
     let dashed = link.style == "dotted"
     let cls = if !er { "pele-relation" } else if dashed { "pele-er-non-identifying" } else { "pele-er-identifying" }
     let attrs = if !dashed { "" } else if er { " stroke-dasharray=\"4 3\"" } else { " stroke-dasharray=\"6 4\"" }
@@ -73,6 +73,13 @@ priv fn schema_link(p: SchemaEnd, q: SchemaEnd, link: FlowLink, id: str, er: boo
     let path = "M${flow_point(h,a,u)}"
     let center = (p.along+q.along)/2.0
     let label_at = (u+v)/2.0
+    let marked = !link.label.is_empty()
+    let left_card = !link.from_text.is_empty() && marked
+    let right_card = !link.to_text.is_empty() && marked
+    let turn = gap*0.175
+    if left_card && (schema_trim(link.tail)>turn || (fork && (u-v).abs()>0.001)) {
+        path.push("L${flow_point(h,p.along+d*turn,u)}")
+    }
     if (u-v).abs() > 0.001 {
         let start = a
         let end = b
@@ -82,22 +89,28 @@ priv fn schema_link(p: SchemaEnd, q: SchemaEnd, link: FlowLink, id: str, er: boo
             path.push("L${flow_point(h,start,u)}")
         }
         if !link.label.is_empty() && (fork || merge) {
-            let side = if er { 32.0 } else { 28.0 }
+            let side = gap/2.0
+            let label_half = if h { measure(link.label,14.0,false)/2.0+6.0 } else { 12.5 }
             if fork {
                 end = p.along + d*side
                 label_at = v
+                center = end+d*label_half
+                if left_card { start = p.along+d*turn }
                 if er { start += d*3.5; path.push("L${flow_point(h,start,u)}") }
             } else {
                 start = q.along - d*side
                 label_at = u
+                center = start-d*label_half
                 path.push("L${flow_point(h,start,u)}")
                 if er { end -= d*3.5 }
             }
         }
-        let mid = (start+end)/2.0
-        path.push("C${flow_point(h,mid,u)} ${flow_point(h,mid,v)} ${flow_point(h,end,v)}")
+        let ease = std.f64.max(0.25,std.f64.min(0.5,4.0*(end-start).abs()/(u-v).abs()))
+        let handle = (end-start)*ease
+        path.push("C${flow_point(h,start+handle,u)} ${flow_point(h,end-handle,v)} ${flow_point(h,end,v)}")
         if er { path.push("L${flow_point(h,b-d*18.0,v)}") }
     }
+    if right_card && schema_trim(link.tip)>turn { path.push("L${flow_point(h,q.along-d*turn,v)}") }
     path.push("L${flow_point(h,b,v)}")
     layers.edges.push("<g class=\"pele-edge $cls\" data-id=\"$id\"><path d=\"$path\"$attrs/>")
     layers.edges.push(schema_tip(p,link.tail))

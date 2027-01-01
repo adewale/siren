@@ -36,3 +36,26 @@ test "a multiline class note retains every line or rejects a missing closing quo
     assert render_class(input).is_empty()
     assert render_class("$input\"").split("more ").len() == n+1
 }
+
+test "schema named classes and direct paint use a restricted style vocabulary" (seed: u64, mut t: std.Tape) {
+    let id = t.pick(99)
+    let input = "classDiagram\nclass S$id:::warm\nclassDef warm fill:#f96,stroke:#abc\nstyle S$id color:#333,stroke:url(unsafe),font:bad"
+    let actual = render_class(input)
+    assert actual.contains("pele-class warm")
+    assert actual.contains("fill:#f96;stroke:#abc;")
+    assert actual.contains("fill:#333;")
+    assert !actual.contains("unsafe") && !actual.contains("bad")
+}
+
+test "ER optional key and comment columns never displace names" (seed: u64, mut t: std.Tape) {
+    let count = 1 + t.pick(15)
+    let input = "erDiagram\nPerson {\n"
+    for i in 0..count {
+        input.push("int id$i PK, FK \"<key $i>\"\n")
+    }
+    input.push("}")
+    let actual = render_er(input)
+    assert actual.split("pele-er-name").len() == count+1
+    assert actual.split(">PK, FK</text>").len() == count+1
+    assert actual.split("&lt;key ").len() == count+1
+}
