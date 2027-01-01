@@ -1,10 +1,8 @@
 namespace siren
 
-priv struct ArchStep { node: u64, dx: f64, dy: f64 }
 priv struct ArchSite {
     label: CardLabel, w: f64, h: f64, x: f64 = 0.0, y: f64 = 0.0
-    col: u64 = 0, row: u64 = 0, placed: bool = false
-    hints: Vec<ArchStep> = [], links: Vec<ArchStep> = []
+    col: u64 = 0, row: u64 = 0
 }
 priv struct ArchBand {
     size: f64 = 0.0, gap: f64 = 40.0, before: f64 = 0.0, after: f64 = 0.0, start: f64 = 0.0
@@ -14,89 +12,6 @@ priv fn arch_vector(side: str) -> (f64,f64) {
     match side {
         "L" => (-1.0,0.0), "R" => (1.0,0.0), "T" => (0.0,-1.0), _ => (0.0,1.0)
     }
-}
-
-// Alignment hints are stronger than port preferences. Place their connected
-// cells first, then center each neighbour on all its already located ports.
-priv fn arch_hint(mut sites: Vec<ArchSite>, ids: Vec<u64>, dx: f64, dy: f64) {
-    for i in 1..ids.len() {
-        let a = ids[i-1]
-        let b = ids[i]
-        sites[a].hints.push(ArchStep { node: b, dx, dy })
-        sites[b].hints.push(ArchStep { node: a, dx: -dx, dy: -dy })
-    }
-}
-
-priv fn arch_enqueue(mut sites: Vec<ArchSite>, mut queue: Vec<u64>, i: u64, x: f64,y: f64) {
-    sites[i].placed = true
-    sites[i].x = x
-    sites[i].y = y
-    queue.push(i)
-}
-
-priv fn arch_positions(mut sites: Vec<ArchSite>) -> (u64,u64) {
-    let n = sites.len()
-    let queue = Vec.new<u64>()
-    let hints = 0u64
-    let links = 0u64
-    let right = 0.0
-    for root in 0..n {
-        if sites[root].placed { continue }
-        arch_enqueue(mut sites,mut queue,root,right,0.0)
-        let start = links
-        let low = right
-        let high = right
-        while links < queue.len() {
-            while hints < queue.len() {
-                let i = queue[hints]
-                hints += 1
-                let x = sites[i].x
-                let y = sites[i].y
-                low = std.f64.min(low,x)
-                high = std.f64.max(high,x)
-                let adjacent = sites[i].hints.clone()
-                for step in adjacent {
-                    if !sites[step.node].placed {
-                        arch_enqueue(mut sites,mut queue,step.node,x+step.dx,y+step.dy)
-                    }
-                }
-            }
-            let i = queue[links]
-            links += 1
-            let adjacent = sites[i].links.clone()
-            for step in adjacent {
-                let b = step.node
-                if sites[b].placed { continue }
-                let x = 0.0
-                let y = 0.0
-                let count: f64 = 0.0
-                for back in sites[b].links {
-                    if !sites[back.node].placed { continue }
-                    x += sites[back.node].x-back.dx
-                    y += sites[back.node].y-back.dy
-                    count += 1.0
-                }
-                if count > 0.0 { arch_enqueue(mut sites,mut queue,b,(x/count).round(),(y/count).round()) }
-            }
-        }
-        for k in start..queue.len() { sites[queue[k]].x += right-low }
-        right += high-low+1.0
-    }
-    let ymin = 0.0
-    for s in sites { ymin = std.f64.min(ymin,s.y) }
-    let cols = 0u64
-    let rows = 0u64
-    let occupied = Set.new<u64>()
-    for s in mut sites {
-        s.col = s.x.to_u64()
-        s.row = (s.y-ymin).to_u64()
-        while !occupied.insert(s.row*8192+s.col) {
-            if !s.links.is_empty() && s.links[0].dx != 0.0 { s.row += 1 } else { s.col += 1 }
-        }
-        cols = std.num.max(cols,s.col+1)
-        rows = std.num.max(rows,s.row+1)
-    }
-    (cols,rows)
 }
 
 priv fn arch_offsets(mut bands: Vec<ArchBand>) -> f64 {
@@ -116,16 +31,7 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
         let h = if label.h > 0.0 { label.h+52.0 } else { 48.0 }
         sites.push(ArchSite { label,w,h })
     }
-    for row in rows { arch_hint(mut sites,row,1.0,0.0) }
-    for col in columns { arch_hint(mut sites,col,0.0,1.0) }
-    for edge in g.edges {
-        let (dx,dy) = arch_vector(edge.link.tail)
-        let (tx,ty) = arch_vector(edge.link.tip)
-        if dx*tx+dy*ty == 0.0 { dx -= tx; dy -= ty }
-        sites[edge.a].links.push(ArchStep { node: edge.b,dx,dy })
-        sites[edge.b].links.push(ArchStep { node: edge.a,dx: -dx,dy: -dy })
-    }
-    let (nc,nr) = arch_positions(mut sites)
+    let (nc,nr) = arch_positions(g,mut sites,mut groups,rows,columns)
     let xs = Vec.filled<ArchBand>(nc,ArchBand {})
     let ys = Vec.filled<ArchBand>(nr,ArchBand {})
     for s in sites {
@@ -147,20 +53,9 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
             }
         }
     }
-    for i in 0..groups.len() {
-        for j in g.groups[i].members {
-            let s = sites[j]
-            groups[i].c0 = std.num.min(groups[i].c0,s.col)
-            groups[i].c1 = std.num.max(groups[i].c1,s.col)
-            groups[i].r0 = std.num.min(groups[i].r0,s.row)
-            groups[i].r1 = std.num.max(groups[i].r1,s.row)
-        }
-        if groups[i].c0 == std.u64.MAX {
-            groups[i].c0 = xs.len()
-            groups[i].c1 = xs.len()
-            groups[i].r0 = 0
-            xs.push(ArchBand { size: 48.0 })
-        }
+    for group in groups {
+        xs[group.c0].size = std.f64.max(xs[group.c0].size,48.0)
+        ys[group.r0].size = std.f64.max(ys[group.r0].size,48.0)
     }
     // Each outer group adds padding only at edges shared with a child.
     for k in 0..groups.len() {

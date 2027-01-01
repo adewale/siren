@@ -1,0 +1,209 @@
+namespace siren
+
+// Pele architecture/layout.ts. Lay out a group on its own grid first,
+// then place its occupied rectangle as one item on the enclosing grid.
+priv struct ArchCell {
+    parent: u64, depth: u64, placed: bool = false
+    x: f64 = 0.0,y: f64 = 0.0,w: f64 = 1.0,h: f64 = 1.0
+    hints: Vec<ArchStep> = [], links: Vec<ArchStep> = []
+}
+priv struct ArchStep { node: u64, from: u64, to: u64, a: str, b: str }
+priv struct ArchPart { first:u64,end:u64,x:f64,y:f64,w:f64,h:f64 }
+
+priv fn arch_link(mut cells: Vec<ArchCell>,a: u64,b: u64,s: str,t: str,hint: bool) {
+    if a == b { return }
+    let i = a
+    let j = b
+    while cells[i].parent != cells[j].parent {
+        if cells[i].depth >= cells[j].depth { i = cells[i].parent }
+        else { j = cells[j].parent }
+    }
+    let f = ArchStep { node:j,from:a,to:b,a:s.clone(),b:t.clone() }
+    let r = ArchStep { node:i,from:b,to:a,a:t.clone(),b:s.clone() }
+    if hint { cells[i].hints.push(move f); cells[j].hints.push(move r) }
+    else { cells[i].links.push(move f); cells[j].links.push(move r) }
+}
+
+priv fn arch_inset(cells: Vec<ArchCell>,child: u64,item: u64) -> (f64,f64) {
+    let x: f64 = 0.0
+    let y: f64 = 0.0
+    let i = child
+    while i != item { x += cells[i].x; y += cells[i].y; i = cells[i].parent }
+    (x,y)
+}
+
+priv fn arch_slide(cells: Vec<ArchCell>,q: Vec<u64>,first: u64,id: u64,x: f64,y: f64,dx: f64,dy: f64) -> f64 {
+    let w = cells[id].w
+    let h = cells[id].h
+    let n: f64 = 0.0
+    loop {
+        let step = n
+        for k in first..q.len() {
+            let v = cells[q[k]]
+            let left = x+dx*n
+            let top = y+dy*n
+            if left >= v.x+v.w || v.x >= left+w || top >= v.y+v.h || v.y >= top+h { continue }
+            n = if dx > 0.0 { v.x+v.w-x } else if dx < 0.0 { x+w-v.x } else if dy > 0.0 { v.y+v.h-y } else { y+h-v.y }
+        }
+        if n == step { return n }
+    }
+}
+
+priv fn arch_follow(mut cells: Vec<ArchCell>,mut q: Vec<u64>,first: u64,i: u64,step: ArchStep) {
+    let j = step.node
+    if cells[j].placed { return }
+    let (sx,sy) = arch_inset(cells,step.from,i)
+    let (tx,ty) = arch_inset(cells,step.to,j)
+    let (dx,dy) = arch_vector(step.a)
+    let (ex,ey) = arch_vector(step.b)
+    let facing = dx == -ex && dy == -ey
+    let x = cells[i].x+sx-tx
+    let y = cells[i].y+sy-ty
+    if step.a == step.b {
+        dx = if dx == 0.0 { 1.0 } else { 0.0 }
+        dy = 1.0-dx
+    } else if !facing { x -= ex; y -= ey }
+    if dx != 0.0 { x = cells[i].x + if dx > 0.0 { cells[i].w } else { -cells[j].w } }
+    else { y = cells[i].y + if dy > 0.0 { cells[i].h } else { -cells[j].h } }
+    if facing {
+        let wanted = Vec.new<f64>()
+        for back in cells[j].links {
+            let k = back.node
+            if !cells[k].placed || back.a != step.b || back.b != step.a { continue }
+            let (ax,ay) = arch_inset(cells,back.to,k)
+            let (bx,by) = arch_inset(cells,back.from,j)
+            wanted.push(if dx != 0.0 { cells[k].y+ay-by } else { cells[k].x+ax-bx })
+        }
+        if wanted.len() > 1 {
+            wanted.sort()
+            let center = wanted[(wanted.len()-1)/2]
+            if dx != 0.0 { y = center } else { x = center }
+        }
+        let px: f64 = if dx == 0.0 { 1.0 } else { 0.0 }
+        let py = 1.0-px
+        let forth = arch_slide(cells,q,first,j,x,y,px,py)
+        let back = if forth > 0.0 { arch_slide(cells,q,first,j,x,y,-px,-py) } else { 0.0 }
+        let move_by = if forth <= back { forth } else { -back }
+        x += px*move_by
+        y += py*move_by
+    } else {
+        let far = arch_slide(cells,q,first,j,x,y,dx,dy)
+        x += dx*far
+        y += dy*far
+    }
+    cells[j].x = x
+    cells[j].y = y
+    cells[j].placed = true
+    q.push(j)
+}
+
+priv fn arch_place(mut cells: Vec<ArchCell>,parent: u64,children: Vec<u64>) {
+    let q = Vec.new<u64>()
+    let parts = Vec.new<ArchPart>()
+    let area: f64 = 0.0
+    let widest: f64 = 0.0
+    for root in children {
+        if cells[root].placed { continue }
+        let first = q.len()
+        q.push(root)
+        cells[root].placed = true
+        let hint = first
+        let link = first
+        let k = 0u64
+        while link < q.len() {
+            if hint < q.len() {
+                let a = q[hint]
+                hint += 1
+                let hints = cells[a].hints.clone()
+                for step in hints { arch_follow(mut cells,mut q,first,a,step) }
+                continue
+            }
+            let a = q[link]
+            if k == cells[a].links.len() { k = 0; link += 1; continue }
+            let step = cells[a].links[k].clone()
+            k += 1
+            arch_follow(mut cells,mut q,first,a,step)
+        }
+        let x = 0.0
+        let y = 0.0
+        let right = 0.0
+        let bottom = 0.0
+        for m in first..q.len() {
+            let v = cells[q[m]]
+            x = std.f64.min(x,v.x)
+            y = std.f64.min(y,v.y)
+            right = std.f64.max(right,v.x+v.w)
+            bottom = std.f64.max(bottom,v.y+v.h)
+        }
+        let w = right-x
+        let h = bottom-y
+        area += w*h
+        widest = std.f64.max(widest,w)
+        parts.push(ArchPart { first,end:q.len(),x,y,w,h })
+    }
+    let limit = std.f64.max(widest,(area*2.0).sqrt().ceil())
+    let x: f64 = 0.0
+    let y: f64 = 0.0
+    let shelf = 0.0
+    for part in parts {
+        if x > 0.0 && x+part.w > limit { x = 0.0; y += shelf; shelf = 0.0 }
+        for m in part.first..part.end {
+            cells[q[m]].x += x-part.x
+            cells[q[m]].y += y-part.y
+        }
+        x += part.w
+        shelf = std.f64.max(shelf,part.h)
+        cells[parent].w = std.f64.max(cells[parent].w,x)
+        cells[parent].h = y+shelf
+    }
+}
+
+priv fn arch_positions(g: FlowGraph,mut sites: Vec<ArchSite>,mut groups: Vec<ArchGroup>,rows: Vec<Vec<u64>>,cols: Vec<Vec<u64>>) -> (u64,u64) {
+    let n = sites.len()
+    let root = n+groups.len()
+    let cells = Vec.new<ArchCell>()
+    for i in 0..=root { cells.push(ArchCell { parent:root,depth:1 }) }
+    for j in 0..groups.len() {
+        let p = groups[j].parent
+        if p < j { cells[n+j].parent = n+p }
+        let depth = g.groups[j].depth
+        cells[n+j].depth = depth
+        for i in g.groups[j].members { cells[i].parent = n+j; cells[i].depth = depth+1 }
+    }
+    let children = Vec.new<Vec<u64>>()
+    for i in 0..=root { children.push(Vec.new<u64>()) }
+    for i in 0..root { children[cells[i].parent].push(i) }
+    for row in rows { for i in 1..row.len() { arch_link(mut cells,row[i-1],row[i],"R","L",true) } }
+    for col in cols { for i in 1..col.len() { arch_link(mut cells,col[i-1],col[i],"B","T",true) } }
+    for same in [false,true] {
+        for e in g.edges {
+            if (e.link.tail == e.link.tip) == same { arch_link(mut cells,e.a,e.b,e.link.tail,e.link.tip,false) }
+        }
+    }
+    for k in 0..groups.len() { arch_place(mut cells,root-1-k,children[root-1-k]) }
+    arch_place(mut cells,root,children[root])
+    for j in 0..groups.len() {
+        let (x,y) = arch_inset(cells,n+j,root)
+        groups[j].c0 = x.to_u64()
+        groups[j].r0 = y.to_u64()
+        groups[j].c1 = (x+cells[n+j].w).to_u64()-1
+        groups[j].r1 = (y+cells[n+j].h).to_u64()-1
+    }
+    for i in 0..n {
+        let (x,y) = arch_inset(cells,i,root)
+        sites[i].col = x.to_u64()
+        sites[i].row = y.to_u64()
+    }
+    (cells[root].w.to_u64(),cells[root].h.to_u64())
+}
+
+test "architecture disconnected peers keep private cells when they share a destination" (seed:u64, mut tape:std.Tape) {
+    let n = 2+tape.pick(5)
+    let src = "architecture-beta\ngroup clients[Clients]\ngroup data[Data]\nservice api(server)[API] in data\n"
+    for i in 0..n { src.push("service app$i(internet)[Client] in clients\napp$i:R --> L:api\n") }
+    let result = render_architecture(src)
+    assert result.split("class=\"pele-cluster\"").len() == 3
+    assert result.split("class=\"pele-node pele-service\"").len() == n+2
+    assert result.split("class=\"pele-edge\"").len() == n+1
+    assert !result.contains("NaN")
+}
