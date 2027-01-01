@@ -1,0 +1,215 @@
+{
+  "receipt": {
+    "project": "adewale/siren",
+    "component": "primary",
+    "registry": "local-candidate",
+    "package": "@adewale/siren",
+    "version": "0.1.0-dev.0",
+    "revision": "45e5527eacb23b91d01f0da7181608640b9d73a9",
+    "integrity": "sha256-nmFndEa2BwCg05ipw0nP21err2QT/SFytQqyhkL7nTw="
+  },
+  "mermaid": "370c4af57f43cb0bda05f4a9fe2d99c912ba16dd",
+  "summary": [
+    {
+      "project": "adewale/siren",
+      "version": "0.1.0-dev.0",
+      "format": "svg",
+      "boundary": "Chromium public SVG API",
+      "completed": [
+        1306,
+        1306,
+        1306
+      ],
+      "failed": [
+        36,
+        36,
+        36
+      ],
+      "totalMs": [
+        355.0999999982305,
+        355.70000001741573,
+        379.09999999962747
+      ],
+      "medianTotalMs": 355.70000001741573,
+      "runs": 3
+    },
+    {
+      "project": "adewale/siren",
+      "version": "0.1.0-dev.0",
+      "format": "png",
+      "boundary": "Chromium SVG API + canvas PNG conversion",
+      "completed": [
+        1306,
+        1306,
+        1306
+      ],
+      "failed": [
+        36,
+        36,
+        36
+      ],
+      "totalMs": [
+        10723.59999999497,
+        11012.599999995902,
+        10981.40000000596
+      ],
+      "medianTotalMs": 10981.40000000596,
+      "runs": 3
+    }
+  ],
+  "runs": [
+    {
+      "project": "adewale/siren",
+      "version": "0.1.0-dev.0",
+      "format": "svg",
+      "run": 1,
+      "boundary": "Chromium public SVG API",
+      "boundaryKind": "persistent-api",
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 355.0999999982305,
+      "invalid": 0,
+      "invalidReasons": {},
+      "errorReasons": {
+        "Siren: syntax": 2,
+        "Siren: unsupported-diagram": 34
+      },
+      "failures": {
+        "error: Siren: syntax": "11-12",
+        "error: Siren: unsupported-diagram": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0,
+      "strictXmlReasons": {}
+    },
+    {
+      "project": "adewale/siren",
+      "version": "0.1.0-dev.0",
+      "format": "svg",
+      "run": 2,
+      "boundary": "Chromium public SVG API",
+      "boundaryKind": "persistent-api",
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 355.70000001741573,
+      "invalid": 0,
+      "invalidReasons": {},
+      "errorReasons": {
+        "Siren: syntax": 2,
+        "Siren: unsupported-diagram": 34
+      },
+      "failures": {
+        "error: Siren: syntax": "11-12",
+        "error: Siren: unsupported-diagram": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0,
+      "strictXmlReasons": {}
+    },
+    {
+      "project": "adewale/siren",
+      "version": "0.1.0-dev.0",
+      "format": "svg",
+      "run": 3,
+      "boundary": "Chromium public SVG API",
+      "boundaryKind": "persistent-api",
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 379.09999999962747,
+      "invalid": 0,
+      "invalidReasons": {},
+      "errorReasons": {
+        "Siren: syntax": 2,
+        "Siren: unsupported-diagram": 34
+      },
+      "failures": {
+        "error: Siren: syntax": "11-12",
+        "error: Siren: unsupported-diagram": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0,
+      "strictXmlReasons": {}
+    },
+    {
+      "project": "adewale/siren",
+      "version": "0.1.0-dev.0",
+      "format": "png",
+      "run": 1,
+      "boundary": "Chromium SVG API + canvas PNG conversion",
+      "boundaryKind": "persistent-api",
+      "pngPath": "trident-conversion",
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 10723.59999999497,
+      "invalid": 0,
+      "invalidReasons": {},
+      "errorReasons": {
+        "Siren: syntax": 2,
+        "Siren: unsupported-diagram": 34
+      },
+      "failures": {
+        "error: Siren: syntax": "11-12",
+        "error: Siren: unsupported-diagram": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0,
+      "strictXmlReasons": {}
+    },
+    {
+      "project": "adewale/siren",
+      "version": "0.1.0-dev.0",
+      "format": "png",
+      "run": 2,
+      "boundary": "Chromium SVG API + canvas PNG conversion",
+      "boundaryKind": "persistent-api",
+      "pngPath": "trident-conversion",
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 11012.599999995902,
+      "invalid": 0,
+      "invalidReasons": {},
+      "errorReasons": {
+        "Siren: syntax": 2,
+        "Siren: unsupported-diagram": 34
+      },
+      "failures": {
+        "error: Siren: syntax": "11-12",
+        "error: Siren: unsupported-diagram": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0,
+      "strictXmlReasons": {}
+    },
+    {
+      "project": "adewale/siren",
+      "version": "0.1.0-dev.0",
+      "format": "png",
+      "run": 3,
+      "boundary": "Chromium SVG API + canvas PNG conversion",
+      "boundaryKind": "persistent-api",
+      "pngPath": "trident-conversion",
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 10981.40000000596,
+      "invalid": 0,
+      "invalidReasons": {},
+      "errorReasons": {
+        "Siren: syntax": 2,
+        "Siren: unsupported-diagram": 34
+      },
+      "failures": {
+        "error: Siren: syntax": "11-12",
+        "error: Siren: unsupported-diagram": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0,
+      "strictXmlReasons": {}
+    }
+  ]
+}
