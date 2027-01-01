@@ -17,8 +17,9 @@ export function createSiren(bytes) {
     if (text.length > 50000) throw new SirenError('limit');
     const src = encoder.encode(text);
     if (!instance) {
-      instance = new WebAssembly.Instance(module).exports;
-      instance.__wasm_call_ctors?.();
+      const fresh = new WebAssembly.Instance(module).exports;
+      fresh.__wasm_call_ctors?.();
+      instance = fresh;
     }
     const api = instance;
     const size = Math.max(1,src.length);
@@ -44,8 +45,11 @@ export function createSiren(bytes) {
       throw error;
     } finally {
       if (instance) {
+        // A trap during cleanup also invalidates the instance.
+        instance = undefined;
         if (q) api.blood_free(q,capacity);
         if (p) api.blood_free(p,size);
+        instance = api;
       }
     }
   }
