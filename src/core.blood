@@ -30,7 +30,7 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "railroad" { render_railroad(source.text) }
         else if kind == "block" { render_block(source.text) }
         else if kind == "eventmodeling" { render_eventmodeling(source) }
-        else if kind == "usecase" { render_usecase(source.text) }
+        else if kind == "usecase" { render_usecase_source(source) }
         else if kind == "gitGraph" { render_git(source) }
         else if kind == "quadrantChart" { render_quadrant(source) }
         else if kind == "xychart" { render_xychart(source) }
