@@ -258,6 +258,7 @@ export function createSiren(bytes) {
 
 // The optional local Node build supplies a headless accelerator and defers
 // loading the WASM module until a drawing actually requires host callbacks.
+const expandedEdges=Symbol();
 function bindSiren(module,accelerator) {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8',{fatal:true});
@@ -276,7 +277,6 @@ function bindSiren(module,accelerator) {
   const host=canvasHost(decoder,()=>instance.memory);
   function call(symbol, text, params=[], idPrefix) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
-    if (text.length > 50000) throw new SirenError('limit');
     // TextEncoder silently changes lone UTF-16 surrogates into U+FFFD.
     // Drop those invalid XML scalars, preserving real replacement glyphs.
     if(!text.isWellFormed?.())text=text.replace(/[\ud800-\udfff]/gu,'');
@@ -297,6 +297,7 @@ function bindSiren(module,accelerator) {
     // return the required size, in which case the original retry applies.
     if(symbol.startsWith('siren_render'))params[3]|=32;
     const size = Math.max(1,(text.length+(idPrefix?.length??0))*3);
+    if(size>0x7fffffff)throw new SirenError('limit');
     let capacity = symbol.startsWith('siren_render') ? 32768 : 128;
     let p = 0, q = 0;
     try {
@@ -367,10 +368,12 @@ function bindSiren(module,accelerator) {
     if(measuring)return createSiren(module).render(text,options,edits);
     const limit=options.limit ?? 50000;
     if (text.length > limit) throw new SirenError('limit',`Diagram source is longer than the limit of ${limit} characters.`);
-    if (options.maxEdges!==undefined && detectType(text)==='flowchart' &&
+    if (options.maxEdges!==undefined && options.maxEdges<5000 && detectType(text)==='flowchart' &&
         Number(call('siren_edge_count',text))>options.maxEdges) {
       throw new SirenError('limit','Edge limit exceeded. The limit is '+options.maxEdges+'.',detect(text));
     }
+    const edgeBudget=options[expandedEdges]??options.maxEdges;
+    const outputLimit=options.outputLimit??4000000;
     const family=options.fontFamily,mono=options.fontFamilyMono;
     const {icons,math,monospace}=options;
     const suppliedPrefix=options.idPrefix;
@@ -386,7 +389,9 @@ function bindSiren(module,accelerator) {
       available=width;
       const breakpoint=options.directionBreakpoint;
       const turn=options.autoDirection!==false && (!(breakpoint>0) || width<breakpoint);
-      const flags=2 | Number(turn) | (!(breakpoint>0) && width>=640?4:0) | (padding!=null?8:0) | (edits===undefined?0:16);
+      const flags=2 | Number(turn) | (!(breakpoint>0) && width>=640?4:0) | (padding!=null?8:0) | (edits===undefined?0:16)
+        | (text.length>50000?64:0) | (outputLimit>4000000?128:0)
+        | (edgeBudget>5000?Math.min(0x7fffff,Math.ceil(edgeBudget))<<8:0);
       // Resolve host getters and coercions before selecting the font. A
       // nested render in a getter must not change this call's metrics.
       const measurer=options.measurer;
@@ -454,7 +459,6 @@ function bindSiren(module,accelerator) {
     if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');
     const links=collectLinks(svg);
     if(labels)svg=labels.fill(svg);
-    const outputLimit=options.outputLimit ?? 4000000;
     if (svg.length > outputLimit) throw new SirenError('limit',`Diagram output is longer than the limit of ${outputLimit} characters.`,kind);
     const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);
     const result={...kind,width:Number(width),height:Number(height),links,svg};

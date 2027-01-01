@@ -235,7 +235,7 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
         flow_adjacent(g,e,boxes[a],boxes[b],u,v,state,leaving[a]>1 && !e.link.label.is_empty(),mut paths,mut labels)
         starts[a] += 1
         ends[b] += 1
-        if paths.len()+labels.len()>4000000 { return .Some("") }
+        if !g.extended_output && paths.len()+labels.len()>12000000 { return .Some("") }
     }
     if !g.notes.is_empty() { state_parallel_notes(g,boxes,mut paths,mut nodes) }
     let body = ""
