@@ -47,15 +47,19 @@ priv fn flow_crossed(mut nodes:Vec<CompoundNode>,depth:Vec<u64>,src:u64,dst:u64)
 }
 
 priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
-    let s=FlowScene {}
     let groups=g.groups.len()
+    let nodes=groups+g.nodes.len()
+    let edges=g.edges.len()
+    let s=FlowScene {nodes:Vec.with_capacity<CompoundNode>(nodes),boxes:Vec.with_capacity<FlowBox>(nodes),
+        order:Vec.with_capacity<u64>(nodes),edges:Vec.with_capacity<CompoundEdge>(edges),
+        labels:Vec.with_capacity<FlowLabel>(edges),sideways:Vec.with_capacity<bool>(edges)}
     // Even a diagram containing only a title or empty group needs
     // the same font metrics and padding as a populated scene.
     if g.closed.len()!=groups || ((g.swim || g.agent) && g.nodes.is_empty()) { return .None }
     let slot=Vec.filled<u64>(groups+1,std.u64.MAX)
     let refs=Vec.filled<u64>(g.nodes.len(),std.u64.MAX)
     let owner=Vec.filled<u64>(g.nodes.len(),0)
-    let depth=Vec.new<u64>()
+    let depth=Vec.with_capacity<u64>(nodes)
     let pad=if g.tight { 12.0 } else { 20.0 }
     for i in 0..groups {
         let k=g.closed[groups-1-i]

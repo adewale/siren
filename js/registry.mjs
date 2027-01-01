@@ -156,8 +156,8 @@ function createRegistry(native, syntax) {
     // Leave dynamic validation and Sankey error reconstruction on their
     // ordinary path. Models returned by parse() are always independent.
     const candidate=eligible && builtins.has(provider) && !deferred.has(family.type);
-    const flow=family.type==='flowchart' && builtins.has(provider) ? flowFields(model,pre.text) : undefined;
-    return {provider,model,family,config,text,authored,flow,maxEdges,version:candidate?version:undefined};
+    const flowSource=family.type==='flowchart' && builtins.has(provider) ? pre.text : undefined;
+    return {provider,model,family,config,text,authored,flowSource,maxEdges,version:candidate?version:undefined};
   }
   // Commit only after rendering and output validation both succeed. A
   // nested registration or completed render wins over an older attempt.
@@ -194,6 +194,13 @@ function createRegistry(native, syntax) {
       if(options.math && !provider.math)options={...options,math:undefined};
       if (family.type==='gantt' && options.now==null) options={...options,now:Date.now()};
       if(record.shape && !record.shape.every(unchanged))unsupportedEdit(family);
+      // Parsing alone does not need a transfer. After structural validation,
+      // project the original captions and direction, even on an edited first
+      // draw. All later changes travel separately as model edits.
+      if(record.flowSource!==undefined){
+        record.flow=flowFields(model,record.flowSource,record.labels?record:undefined);
+        record.flowSource=undefined;
+      }
       const dates=model && checked(()=>validateForDrawing(record,options.now),family);
       try {
         const drawing=text;

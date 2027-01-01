@@ -33,11 +33,12 @@ const flowShapes={square:'rect',round:'rounded',lean_right:'lean-r',lean_left:'l
 const flowMarkers={arrow_point:0,arrow_open:1,double_arrow_point:2,arrow_circle:3,
   arrow_cross:4,double_arrow_circle:5,double_arrow_cross:6};
 const flowStrokes={normal:0,dotted:8,thick:16,invisible:24};
-function flowFields(m,source) {
+function flowFields(m,source,original) {
   if(!m.nodes.size || m.nodes.size>2048 || m.edges.length>5000 || m.subgraphs.length>512 ||
       m.tooltips.size || m.defaultInterpolate ||
       /[\0\x01]|<[-.=]|(?:^|[\s\])}])[ox][-.=]{2}|#\w+;|\\,|(?:^|[\s;])(?:click|style)\s/.test(source))return;
-  const direction=m.direction==='BR'?'TB':m.direction;
+  const dir=original?original.direction:m.direction;
+  const direction=dir==='BR'?'TB':dir;
   if(!/^(LR|RL|TD|TB|BT)$/.test(direction))return;
   const styles=[],ordinal=new Map();
   for(const [name,def] of m.classes)styles.push('def',name,def.styles.join(','));
@@ -56,12 +57,7 @@ function flowFields(m,source) {
       // Unpaired surrogates were replaced separately by the old transport.
       // Never let two adjacent strings form a new surrogate pair.
       s=s.replace(/[\ud800-\udfff]/gu,'\ufffd');
-      for(let i=0;i<s.length;i++){
-        const c=s.charCodeAt(i);
-        if(c<128)continue;
-        bytes+=c<2048?1:2;
-        if(c>=0xd800 && c<=0xdbff)i++;
-      }
+      bytes=flowByteLength(s);
     }
     number(bytes);
     pool+=s;
@@ -74,16 +70,17 @@ function flowFields(m,source) {
   number(m.edges.length);
   number(m.subgraphs.length);
   for(const [id,n] of m.nodes){
-    if(typeof n.text!=='string' || n.text.endsWith('\n') || n.link || n.icon || n.img ||
+    const node=original?original.labels.get(id):n;
+    if(typeof node.text!=='string' || node.text.endsWith('\n') || n.link || n.icon || n.img ||
         n.styles.length || n.form || n.type==='collapsedGroup')return;
-    const shape=flowShapes[n.type]??n.type??'rect',classes=n.classes.join(' '),md=n.labelType==='markdown';
-    units+=5+id.length+shape.length+n.text.length+(md?8:4)+classes.length;
+    const shape=flowShapes[n.type]??n.type??'rect',classes=n.classes.length?n.classes.join(' '):'',md=node.labelType==='markdown';
+    units+=5+id.length+shape.length+node.text.length+(md?8:4)+classes.length;
     if(units>262144)return;
     ordinal.set(id,ordinal.size);
-    number((md?1:0)|(n.text===id?2:0)|(classes?4:0)|(shape!=='rect'?8:0));
+    number((md?1:0)|(node.text===id?2:0)|(classes?4:0)|(shape!=='rect'?8:0));
     put(id);
     if(shape!=='rect')put(shape);
-    if(n.text!==id)put(n.text);
+    if(node.text!==id)put(node.text);
     if(classes)put(classes);
   }
   for(let i=0;i<m.edges.length;i++){
@@ -95,15 +92,16 @@ function flowFields(m,source) {
     if(e.style)styles.push('link',String(i),e.style.join(','));
     if(e.interpolate!=null && typeof e.interpolate!=='string')return;
     if(e.interpolate)styles.push('curve',e.id,e.interpolate);
-    const md=e.labelType==='markdown';
+    const edge=original?original.edges[i]:e;
+    const md=edge.labelType==='markdown';
     units+=8+e.start.length+e.end.length+e.id.length+e.type.length+(stroke?e.stroke.length:0)+
-      (length===10?2:1)+e.text.length+(md?8:4);
+      (length===10?2:1)+edge.text.length+(md?8:4);
     if(units>262144)return;
     number(a);
     number(b);
     number(marker|stroke|(md?32:0)|((length-1)<<6));
     put(e.id);
-    put(e.text);
+    put(edge.text);
   }
   for(const group of m.subgraphs){
     if(group.metadata || group.nodes.length>m.nodes.size)return;

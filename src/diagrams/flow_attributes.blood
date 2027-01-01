@@ -130,9 +130,37 @@ priv fn flow_spec(names: str, defs: Map<str,str>) -> str {
     move css
 }
 
+// With no style declarations there is no cascade, but label decoding,
+// class trimming and the expansion budget still apply. Preserve even the
+// empty separators used by the general resolver.
+priv fn flow_needs_decoding(text:str) -> bool {
+    text.contains("#") || text.contains("&") || text.contains(":fa-")
+}
+
+priv fn flow_unstyled(mut g:FlowGraph) -> bool {
+    let bytes=g.groups.len()+3*g.nodes.len()
+    for node in mut g.nodes {
+        if !node.classes.is_empty() { node.classes=node.classes.trim() }
+        bytes+=node.classes.len()
+        node.css=",,,"
+        if flow_needs_decoding(node.label) { node.label=flow_plain(node.label) }
+        if !node.asset.is_empty() && node.label==node.id { node.label="" }
+    }
+    for group in mut g.groups {
+        group.css=","
+        if flow_needs_decoding(group.title) { group.title=flow_plain(group.title) }
+    }
+    for edge in mut g.edges {
+        if flow_needs_decoding(edge.link.label) { edge.link.label=flow_plain(edge.link.label) }
+        bytes+=edge.link.css.len()
+    }
+    bytes<=1000000
+}
+
 // A named edge and a node can both carry classes. Resolve references after
 // parsing, so declarations before and after a use behave identically.
 priv fn flow_resolve(mut g:FlowGraph,commands:Vec<str>,fields:Vec<str> = [],start:u64 = 0) -> bool {
+    if commands.is_empty() && fields.is_empty() && start==0 { return flow_unstyled(mut g) }
     let defs = Map.new<str,str>()
     let applies = Map.new<str,str>()
     let styles = Map.new<str,str>()
@@ -282,4 +310,17 @@ priv fn flow_mapping(raw:str) -> Vec<str> {
         } else { result.push(part.clone()) }
     }
     move result
+}
+
+test "the unstyled flow path preserves label decoding and empty cascade semantics" (seed:u64,mut t:std.Tape) {
+    let text=["&#35;","#amp;","f😀","fa:fa-clock open","&gt;","a#x;","plain","A",""][t.pick(9)]
+    let g=FlowGraph {nodes:[],edges:[],horizontal:false,reverse:false,ids:Map.new<str,u64>()}
+    g.nodes.push(FlowNode {id:"A",label:text.clone(),shape:"rect",classes:"  c d ",asset:"icon"})
+    g.groups.push(FlowGroup {title:text.clone(),members:[0u64],depth:1})
+    g.edges.push(FlowEdge {a:0,b:0,link:FlowLink {label:text.clone()}})
+    let full=g.clone()
+    assert flow_resolve(mut g,[]) && flow_resolve(mut full,[""])
+    assert g.nodes[0].classes==full.nodes[0].classes && g.nodes[0].css==full.nodes[0].css
+    assert g.nodes[0].label==full.nodes[0].label && g.groups[0].css==full.groups[0].css
+    assert g.groups[0].title==full.groups[0].title && g.edges[0].link.label==full.edges[0].link.label
 }

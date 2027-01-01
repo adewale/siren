@@ -296,6 +296,17 @@ export function createSiren(bytes) {
 const expandedEdges=Symbol();
 let graphOwner=0n;
 
+function flowByteLength(s){
+  // The projected strings have already had lone surrogates replaced.
+  let bytes=s.length;
+  for(let i=0;i<s.length;i++){
+    const c=s.charCodeAt(i);
+    if(c<128)continue;
+    bytes+=c<2048?1:2;
+    if(c>=0xd800 && c<=0xdbff)i++;
+  }
+  return bytes;
+}
 // The parsed graph supplies its entire body. Keep original bytes when
 // Blood needs directives, front matter or source-level accessibility.
 function flowHeader(source){
@@ -350,6 +361,7 @@ function bindSiren(module,accelerator) {
     const {items,owner}=graphs;
     const found=items.get(packet);
     if(found)return found;
+    if(packet.length>8192 && /[^\x00-\x7f]/.test(packet) && flowByteLength(packet)>24577)return 0n;
     const size=packet.length*3;
     const p=api.blood_alloc(size,16)>>>0;
     if(!p)return 0n;
