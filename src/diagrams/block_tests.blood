@@ -100,3 +100,14 @@ test "block styles sanitize class names and contrast lines on colored clusters" 
     assert out.contains("pele-shape-rect nice extra")
     assert !out.contains("url(bad)")
 }
+
+test "block replacing a group with a leaf detaches nested cells and edges" (seed:u64,mut t:std.Tape) {
+    let wrappers=""
+    let ends=""
+    for i in 0..t.pick(5) { wrappers.push("block:g$i\n"); ends.push("end\n") }
+    let replacement="A[\"leaf${t.pick(90)}\"]"
+    let nested="block:A[\"group\"]\n${wrappers}X\n${ends}end"
+    let out=render_block("block-beta\n$nested\n$replacement\nA --> X")
+    assert !out.is_empty()
+    assert out==render_block("block-beta\n$replacement")
+}

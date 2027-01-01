@@ -35,6 +35,20 @@ priv fn block_cluster(v: BlockView, id: str, gap:f64) -> str {
 }
 
 priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles) -> str {
+    // A later shape may replace a group with a leaf. Walk the grids in
+    // parent-first order so detached descendants cannot size or draw edges.
+    let visible=Set.new<u64>()
+    for i in 0..grids.len() {
+        let owner=grids[i].node
+        if i>0 && (!visible.contains(owner) || g.nodes[owner].shape!="block-group") {
+            grids[i].hidden=true
+        }
+        if !grids[i].hidden {
+            for cell in grids[i].cells {
+                if cell.node!=std.u64.MAX { visible.insert(cell.node) }
+            }
+        }
+    }
     let views = Vec.new<BlockView>()
     for node in g.nodes { views.push(block_view(node,styles,grids[0].gap)) }
     for k in 0..grids.len() {
@@ -81,6 +95,7 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
         let seen=Map.new<u64,u64>()
         let captions=Set.new<u64>()
         for e in g.edges {
+            if !visible.contains(e.a) || !visible.contains(e.b) { continue }
             let pair=std.num.min(e.a,e.b)*views.len()+std.num.max(e.a,e.b)
             let count=(totals.get(pair) ?? 0)+1
             totals.insert(pair,count)
@@ -90,6 +105,7 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
         let paths="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">"
         let check = views.len()*g.edges.len() <= 2000000
         for edge in g.edges {
+            if !visible.contains(edge.a) || !visible.contains(edge.b) { continue }
             let key = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
             let count = (ids.get(key) ?? 0)+1
             ids.insert(key.clone(),count)
@@ -103,7 +119,7 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
         if !casings.is_empty() {
             body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>")
         }
-        body.push("$paths</g>")
+        if !seen.is_empty() { body.push("$paths</g>") }
     }
     body.push("<g class=\"pele-nodes\">$nodes</g>")
     if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
