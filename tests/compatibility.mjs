@@ -8,7 +8,7 @@ import * as pele from 'pele';
 import * as siren from '@adewale/siren';
 import {verifyCheckout,lock} from '../tools/checkout.mjs';
 import {browserDocs} from './chromium.mjs';
-import {documents,edits} from './edits.mjs';
+import {documents,edits,replayEdit} from './edits.mjs';
 import {probe,readFixtures,record} from './differential.mjs';
 
 mkdirSync('dist/runs',{recursive:true});
@@ -41,6 +41,10 @@ const cases=[
   ['disabled-links','classDiagram\nclass X\nlink X "https://example.org"',{links:false}],
   ['enabled-links','classDiagram\nclass X\nlink X "https://example.org"'],
   ['blocked-links','classDiagram\nclass X\nlink X "javascript:alert(1)"'],
+  ['inert-port','classDiagram\nclass A\nlink A "https://example.org:wrong.port"'],
+  ['relative-brace','classDiagram\nclass A\nlink A "https{://example.org"'],
+  ['implicit-start','gantt\nA: 2d\nB: 3d',{now:Date.UTC(2024,1,28,8)}],
+  ['epoch','gantt\nA: 2d\nB: 3d',{now:0}],
   ['disabled-images','flowchart LR\nA@{ img: "https://example.org/a.png", w: 60, h: 60 }',{images:false}]
 ].map(([id,source,options])=>({id,source,options}));
 const missing=Object.keys(pele).filter(k=>typeof siren[k]!==typeof pele[k]);
@@ -61,7 +65,17 @@ for (const name of ['trident','drawing','mermaid13']) {
 const runs=Number(process.env.MUTATIONS??6000);
 assert.ok(runs>=6000,'Use tests/mutations.mjs for smaller exploratory runs');
 const seed=424242;
-suites.mutations=record('mutations',await edits(docs,runs,seed),true,directory);
+const mutations=await edits(docs,runs,seed);
+suites.mutations=record('mutations',mutations,true,directory);
+suites['chromium-mutations']=await browserDocs(mutations.map(r=>replayEdit(docs,r)),directory,'chromium-mutations');
+suites['chromium-options']=await browserDocs(cases,directory,'chromium-options');
+// A matching public model alone does not prove that rendering it works.
+// Compare parse-then-render against Pele on each pin, including failures.
+for(const name of ['documentation','trident','drawing','mermaid13']) {
+  const fixtures=name==='documentation'?docs:readFixtures(name);
+  const rows=fixtures.map(item=>probe({...item,parsed:true}));
+  suites['parsed-'+name]=record('parsed-'+name,rows,true,directory);
+}
 assert.equal(hash(readFileSync('dist/index.js')),moduleHash,'Module changed during verification');
 const result={reference:lock.commit,revision,moduleHash,missing,seed,suites};
 

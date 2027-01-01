@@ -27,13 +27,14 @@ function observe(fn,ErrorClass) {
       line:e.line,column:e.column,snippet:e.snippet,message:e.message};
   }
 }
-export function probe({id,source,options={}}) {
+export function probe({id,source,options={},parsed=false}) {
   assert.equal(typeof source,'string');
   assert.equal(typeof id,'string');
   const opt={now:Date.UTC(2026,0,15,12),...options};
-  const a=observe(()=>pele.render(source,opt),pele.PeleError);
+  const draw=api=>api.render(parsed?api.parse(source,opt):source,opt);
+  const a=observe(()=>draw(pele),pele.PeleError);
   let b,trap;
-  try { b=observe(()=>siren.render(source,opt),siren.SirenError) }
+  try { b=observe(()=>draw(siren),siren.SirenError) }
   catch(e){
     if(!(e instanceof WebAssembly.RuntimeError)) throw e;
     // A trap is never a valid rejection, even when the reference rejects.

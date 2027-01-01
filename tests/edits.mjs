@@ -14,6 +14,14 @@ export function documents() {
       id:f.replace('-docs.json','')+'-'+i+'-'+hash(source).slice(0,12),source
     })));
 }
+// Rebuild each generated input from the pinned document, independent
+// of the renderer observation and without serializing lone surrogates.
+export function replayEdit(examples,{id,edit:{index,at,remove,insert},sourceHash}){
+  const text=examples[index].source;
+  const source=text.slice(0,at)+insert+text.slice(at+remove);
+  assert.equal(hash(source),sourceHash,'Mutation drifted before replay: '+id);
+  return {id,source};
+}
 export async function edits(examples,numRuns=6000,seed=424242) {
   assert.ok(Number.isSafeInteger(numRuns) && numRuns>0 && Number.isSafeInteger(seed));
   const canary=render('info');
