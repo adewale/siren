@@ -55,12 +55,13 @@ function createRegistry(native, syntax) {
   // Do not keep mutable models, user options, callbacks, layouts or SVGs.
   // Use FIFO so a stream of new inputs has a bounded cost per eviction.
   const validated = new Map();
-  let units = 0;
+  let units = 0, generation = 0;
   const deferred = new Set(['gantt','block','c4','xychart','sankey','pie','info']);
   function register(...list) {
     for (const provider of list) {
       const type=provider.type;
       providers.set(type,provider);
+      generation++;
       validated.clear();
       units=0;
     }
@@ -112,6 +113,8 @@ function createRegistry(native, syntax) {
       const hit=validated.get(text);
       if(hit)return hit;
     }
+    const authored=text;
+    const version=generation;
     const pre = syntax.preprocess(text);
     const family = syntax.detectDiagram(pre.text);
     if (!family) throw new SirenError('unsupported-diagram');
@@ -142,22 +145,26 @@ function createRegistry(native, syntax) {
     }
     // Leave dynamic validation and Sankey error reconstruction on their
     // ordinary path. Models returned by parse() are always independent.
-    if(eligible && builtins.has(provider) && !deferred.has(family.type) && !validated.has(text)){
-      while(validated.size>=1024 || units+text.length>262144){
-        const oldest=validated.keys().next().value;
-        validated.delete(oldest);
-        units-=oldest.length;
-      }
-      validated.set(text,{provider,family,config,text});
-      units+=text.length;
+    const candidate=eligible && builtins.has(provider) && !deferred.has(family.type);
+    return {provider,model,family,config,text,authored,maxEdges,version:candidate?version:undefined};
+  }
+  // Commit only after rendering and output validation both succeed. A
+  // nested registration or completed render wins over an older attempt.
+  function publishValidation({provider,family,config,text,version}){
+    if(version!==generation || validated.has(text))return;
+    while(validated.size>=1024 || units+text.length>262144){
+      const oldest=validated.keys().next().value;
+      validated.delete(oldest);
+      units-=oldest.length;
     }
-    return {provider, model, family, config, text, maxEdges};
+    validated.set(text,{provider,family,config,text});
+    units+=text.length;
   }
   function parse(text, options={}) {
     return checked(()=>{
       const record = prepare(text,options);
       Object.defineProperty(record.model,'mermaidType',{value:record.family.mermaidType,enumerable:true});
-      if (builtins.has(record.provider)) snapshot(record,syntax);
+      if (builtins.has(record.provider)) snapshot(record);
       records.set(record.model,record);
       return record.model;
     });
@@ -173,15 +180,18 @@ function createRegistry(native, syntax) {
       // limits and configuration even if the registry changes under it.
       if(options.math && !provider.math)options={...options,math:undefined};
       if (family.type==='gantt' && options.now==null) options={...options,now:Date.now()};
+      if(record.shape && !record.shape.every(unchanged))unsupportedEdit(family);
       const dates=model && checked(()=>validateForDrawing(record,options.now),family);
       try {
-        const drawing=drawingSource(record,syntax);
+        const drawing=text;
         // Source and edge limits are parse-time contracts. Count only the
         // authored source, never generated option headers or typed fields.
         const drawingOptions={...options,config,responsive,limit:drawing.length,maxEdges:undefined};
         if(record.maxEdges>5000)drawingOptions[expandedEdges]=record.maxEdges;
-        return native.render(drawing,drawingOptions,dates??modelEdits(record,syntax),
+        const result=native.render(drawing,drawingOptions,dates??modelEdits(record,syntax),
           typeof source==='string' && arguments[1]===undefined && family.type!=='gantt');
+        if(record.version!==undefined)publishValidation(record);
+        return result;
       } catch(error) {
         if(family.type==='sankey' && error instanceof SirenError && error.code==='syntax')
           checked(()=>sankeyDiagnostic(record),family);

@@ -1,0 +1,294 @@
+{
+  "commit": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "unsupportedEdit": "semantic",
+  "families": [
+    {
+      "type": "agentflow",
+      "section": "agentflow",
+      "keepComments": true,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "architecture",
+      "section": "architecture",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "block",
+      "section": "block",
+      "keepComments": false,
+      "math": true,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "c4",
+      "section": "c4",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "class",
+      "section": "class",
+      "keepComments": false,
+      "math": true,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "cynefin",
+      "section": "cynefin",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "er",
+      "section": "er",
+      "keepComments": false,
+      "math": true,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "eventmodeling",
+      "section": "eventmodeling",
+      "keepComments": true,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "flowchart",
+      "section": "flowchart",
+      "keepComments": false,
+      "math": true,
+      "transfer": "graph-edits",
+      "editable": [
+        "title",
+        "direction",
+        "nodes.*.text",
+        "nodes.*.labelType",
+        "edges.*.text",
+        "edges.*.labelType"
+      ]
+    },
+    {
+      "type": "gantt",
+      "section": "gantt",
+      "keepComments": false,
+      "math": false,
+      "transfer": "schedule",
+      "editable": []
+    },
+    {
+      "type": "gitGraph",
+      "section": "gitGraph",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "info",
+      "section": "info",
+      "keepComments": false,
+      "math": false,
+      "transfer": "chart-fields",
+      "editable": [
+        "title",
+        "accTitle",
+        "accDescr"
+      ]
+    },
+    {
+      "type": "ishikawa",
+      "section": "ishikawa",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "journey",
+      "section": "journey",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "kanban",
+      "section": "kanban",
+      "keepComments": false,
+      "math": true,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "mindmap",
+      "section": "mindmap",
+      "keepComments": false,
+      "math": true,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "packet",
+      "section": "packet",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "pie",
+      "section": "pie",
+      "keepComments": false,
+      "math": false,
+      "transfer": "chart-fields",
+      "editable": [
+        "title",
+        "accTitle",
+        "accDescr",
+        "sections",
+        "showData"
+      ]
+    },
+    {
+      "type": "quadrantChart",
+      "section": "quadrantChart",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "radar",
+      "section": "radar",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "railroad",
+      "section": "railroad",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "requirement",
+      "section": "requirement",
+      "keepComments": false,
+      "math": true,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "sankey",
+      "section": "sankey",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "sequence",
+      "section": "sequence",
+      "keepComments": false,
+      "math": true,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "state",
+      "section": "state",
+      "keepComments": false,
+      "math": true,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "swimlane",
+      "section": "swimlane",
+      "keepComments": false,
+      "math": true,
+      "transfer": "graph-edits",
+      "editable": [
+        "title",
+        "direction",
+        "nodes.*.text",
+        "nodes.*.labelType",
+        "edges.*.text",
+        "edges.*.labelType"
+      ]
+    },
+    {
+      "type": "timeline",
+      "section": "timeline",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "treeView",
+      "section": "treeView",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "treemap",
+      "section": "treemap",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "usecase",
+      "section": "usecase",
+      "keepComments": false,
+      "math": true,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "venn",
+      "section": "venn",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "wardley",
+      "section": "wardley-beta",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    },
+    {
+      "type": "xychart",
+      "section": "xyChart",
+      "keepComments": false,
+      "math": false,
+      "transfer": "source",
+      "editable": []
+    }
+  ]
+}
