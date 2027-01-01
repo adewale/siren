@@ -160,6 +160,8 @@ priv fn flow_box_outline(box: FlowBox) -> str {
     let t = num(-y)
     let s = num(x-12.0)
     let corner=num(x-y/2.0)
+    // Half ties round toward positive infinity on both sides of the origin.
+    let negative_corner=num(y/2.0-x)
     if box.kind == "collapsedGroup" {
         let fill = " fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\""
         return "<rect x=\"${num(6.0-x)}\" y=\"${num(8.0-y)}\" width=\"${num(box.width-12.0)}\" height=\"${num(box.height-8.0)}\"$fill/><rect x=\"$l\" y=\"$t\" width=\"${num(box.width)}\" height=\"${num(box.height-4.0)}\"$fill/>"
@@ -174,12 +176,12 @@ priv fn flow_box_outline(box: FlowBox) -> str {
         "notch-pent" => "${num(10.0-x)},$t ${num(x-10.0)},$t $r,${num(10.0-y)} $r,$b $l,$b $l,${num(10.0-y)}",
         "bolt" => "5.4,-28 -18,4.48 -1.8,4.48 -5.4,28 18,-4.48 1.8,-4.48",
         "diam" => "0,$t $r,0 0,$b $l,0",
-        "hex" => "-$corner,$t $corner,$t $r,0 $corner,$b -$corner,$b $l,0",
-        "odd" => "$l,$t $r,$t $r,$b $l,$b -$corner,0",
-        "lean-r" => "-$corner,$t $r,$t $corner,$b $l,$b",
-        "lean-l" => "$l,$t $corner,$t $r,$b -$corner,$b",
-        "trap-b" => "-$corner,$t $corner,$t $r,$b $l,$b",
-        "trap-t" => "$l,$t $r,$t $corner,$b -$corner,$b",
+        "hex" => "$negative_corner,$t $corner,$t $r,0 $corner,$b $negative_corner,$b $l,0",
+        "odd" => "$l,$t $r,$t $r,$b $l,$b $negative_corner,0",
+        "lean-r" => "$negative_corner,$t $r,$t $corner,$b $l,$b",
+        "lean-l" => "$l,$t $corner,$t $r,$b $negative_corner,$b",
+        "trap-b" => "$negative_corner,$t $corner,$t $r,$b $l,$b",
+        "trap-t" => "$l,$t $r,$t $corner,$b $negative_corner,$b",
         "notch-rect" => "${num(10.0-x)},$t $r,$t $r,$b $l,$b $l,${num(10.0-y)}",
         _ => ""
     }
@@ -334,4 +336,14 @@ priv fn flow_classes(names:str) -> str {
         out.push(names[i..i+1])
     }
     move out
+}
+
+test "opposite polygon corners round each signed coordinate" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)+1
+    let width=(n.to_f64()+12.125)*2.0
+    for shape in ["odd","hex","lean-r","lean-l","trap-b","trap-t"] {
+        let body=flow_box_outline(FlowBox {kind:shape.clone(),width})
+        assert body.contains("-$n.12,")
+        if shape!="odd" { assert body.contains(" $n.13,") }
+    }
 }
