@@ -170,7 +170,7 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
     for row in source.lines() {
         let raw = row.trim()
         if !note_lines.is_empty() {
-            note_lines.push(" ")
+            note_lines.push("\n")
             note_lines.push(raw)
             if !raw.ends_with("\"") { continue }
             raw = note_lines.clone()

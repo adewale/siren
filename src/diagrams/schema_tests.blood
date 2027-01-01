@@ -34,7 +34,10 @@ test "a multiline class note retains every line or rejects a missing closing quo
     let n = t.pick(8)+1
     for i in 0..n { input.push("\nmore $i") }
     assert render_class(input).is_empty()
-    assert render_class("$input\"").split("more ").len() == n+1
+    let svg = render_class("$input\"")
+    assert svg.split("more ").len() == n+1
+    let parts = svg.split("class=\"pele-node pele-note\"")
+    assert parts.len() == 2 && parts[1].split("<tspan ").len() == n+2
 }
 
 test "schema named classes and direct paint use a restricted style vocabulary" (seed: u64, mut t: std.Tape) {
@@ -150,4 +153,22 @@ test "crossing an ER boundary retains the group link and the inner target" (seed
     assert svg.split("class=\"pele-edge-label\"").len()==4
     assert svg.split("class=\"pele-node pele-entity\"").len()==4
     assert svg.contains("id_entity-Parent-2_entity-Sink-1_2")
+}
+
+test "schema long links retain labels and markers across intervening ranks" (seed: u64, mut tape: std.Tape) {
+    let n = 2+tape.pick(6)
+    let dir = ["TB","BT","LR","RL"][tape.pick(4)]
+    let classes = "classDiagram\ndirection $dir\n"
+    let tables = "erDiagram\ndirection $dir\n"
+    for i in 0..n {
+        classes.push("A$i --> A${i+1} : branch\n")
+        tables.push("A$i ||--|| A${i+1} : branch\n")
+    }
+    let c = render_class("${classes}A0 --> A$n : shortcut")
+    let e = render_er("${tables}A0 ||--|| A$n : shortcut")
+    assert c.split("class=\"pele-edge pele-relation\"").len() == n+2
+    assert e.split("class=\"pele-edge pele-er-identifying\"").len() == n+2
+    assert c.split("class=\"pele-marker\"").len() == n+2
+    assert e.split("class=\"pele-marker\"").len() == 2*(n+1)+1
+    assert c.split(">shortcut</text>").len() == 2 && e.split(">shortcut</text>").len() == 2
 }

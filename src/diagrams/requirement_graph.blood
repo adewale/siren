@@ -13,7 +13,7 @@ priv struct RelArc {
     minlen: u64 = 1, source_shift: f64 = 0.0, target_shift: f64 = 0.0
 }
 priv struct RelLayout {
-    side: bool, reverse: bool, sep: f64, gap: f64, protect_inner: bool = false
+    side: bool, reverse: bool, sep: f64, gap: f64, protect_inner: bool = false, edge_sep: f64 = 16.0
     real: u64 = 0, v: Vec<RelVertex> = [], arcs: Vec<RelArc> = []
     bands: Vec<Vec<u64>> = [], length: f64 = 0.0, breadth: f64 = 0.0
     w: u64 = 0, h: u64 = 0
@@ -195,7 +195,7 @@ priv struct RelBlock {
 }
 
 priv fn rel_room(l: RelLayout,i: u64) -> f64 {
-    l.v[i].span/2.0 + if i < l.real && !l.v[i].port { l.sep/2.0 } else { 8.0 }
+    l.v[i].span/2.0 + if i < l.real && !l.v[i].port { l.sep/2.0 } else { l.edge_sep/2.0 }
 }
 
 // Brandes–Köpf alignment from each corner. An aligned chain shares a
