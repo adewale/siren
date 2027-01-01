@@ -102,17 +102,6 @@ priv fn flow_fan_path(w:FlowWire,start:FlowWaypoint,tip:FlowWaypoint,top:f64) ->
     move path
 }
 
-priv fn flow_tag(text:str) -> CardLabel {
-    let lines=Vec.new<str>()
-    let width=0.0
-    for line in text.split("\n") {
-        lines.push(line.clone())
-        width=std.f64.max(width,flow_edge_width(line))
-    }
-    let h=if lines.len()<=1 { 21.0 } else { lines.len().to_f64()*18.0 }
-    CardLabel { lines,width,h,size:14.0,bold:false }
-}
-
 // A labelled tree with variable-height tags needs real rank bands and
 // local branch centres instead of an average across the entire row.
 priv fn flow_fan_tree(g:FlowGraph,boxes:Vec<FlowBox>) -> Option<str> {

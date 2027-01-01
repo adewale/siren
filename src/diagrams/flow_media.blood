@@ -61,9 +61,10 @@ priv fn flow_asset(raw: str) -> FlowAsset {
 
 priv fn flow_asset_box(node: FlowNode) -> FlowBox {
     let media = flow_asset(node.asset)
-    let width = std.f64.max(media.width,measure(node.label,16.0,false)+8.0)
+    let caption=flow_layout_label(node.label,16.0,200.0,0)
+    let width = std.f64.max(media.width,caption.width+8.0)
     let label = !node.label.is_empty()
-    let height = media.height + if label { 30.0 } else { 0.0 }
+    let height = media.height + if label { caption.h+6.0 } else { 0.0 }
     let dy = if !label { 0.0 } else if media.above { -media.height/2.0 } else { media.height/2.0 }
     FlowBox { kind: media.kind.clone(), width, height, label, dy }
 }

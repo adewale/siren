@@ -41,17 +41,12 @@ priv fn flow_marked_text(s: str) -> (CardLabel,str) {
 priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
     if !n.asset.is_empty() { return .Some(flow_asset_box(n)) }
     let kind=flow_shape_name(n.shape)
-    let th=24.0
     let tw=measure(n.label,16.0,false)
-    if flow_markdown(n.label) {
-        let (label,text)=flow_marked_text(n.label)
-        tw=label.width
+    let th=if n.label.is_empty() { 0.0 } else { 24.0 }
+    if tw>200.0 || flow_label_markup(n.label) {
+        let label=flow_layout_label(n.label,16.0,200.0,0)
         th=label.h
-    } else if n.label.is_empty() { th=0.0 }
-    else if tw>200.0 || n.label.contains("\n") {
-        let label=flow_wrapped(n.label)
         tw=label.width
-        th=label.h
     }
     let w=tw+36.0
     let h=th+24.0
@@ -314,37 +309,12 @@ priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
     }
     out.push(shape)
     let paint = "${style.ink}${style.text}"
-    if box.label && flow_markdown(n.label) {
-        let (label,text) = flow_marked_text(n.label)
-        out.push(text)
-    } else if box.label && (n.label.contains("\n") || measure(n.label,16.0,false)>200.0) {
-        out.push(card_text(flow_wrapped(n.label),0.0,box.dy," class=\"pele-label\"$paint"))
-    } else if box.label && n.label == " " {
-        out.push("<text class=\"pele-label\"$paint text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"0\" y=\"${num(5.6+box.dy)}\"> </tspan></text>")
-    } else if box.label {
+    if box.label && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=200.0 {
         out.push("<text class=\"pele-label\"$paint x=\"0\" y=\"${num(5.6+box.dy)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
+    } else if box.label {
+        let rich=flow_layout_label(n.label,16.0,200.0,0)
+        out.push(flow_label_svg(rich,0.0,box.dy," class=\"pele-label\"$paint"))
     }
     out.push("$close</g>")
 }
 
-// Wrap at word boundaries. An indivisible path or identifier widens
-// its own box instead of splitting in the middle of the word.
-priv fn flow_wrapped(text:str) -> CardLabel {
-    let lines=Vec.new<str>()
-    let width=0.0
-    for paragraph in text.split("\n") {
-        let line=""
-        for word in paragraph.split(" ") {
-            if word.is_empty() { continue }
-            if !line.is_empty() {
-                if measure("$line $word",16.0,false)>200.0 { lines.push(move line); line="" }
-                else { line.push(" ") }
-            }
-            line.push(word)
-        }
-        lines.push(move line)
-    }
-    for line in lines { width=std.f64.max(width,measure(line,16.0,false)) }
-    let h=if lines.len()==1 { 24.0 } else { 21.0*lines.len().to_f64() }
-    CardLabel {lines,size:16.0,bold:false,width,h}
-}

@@ -304,9 +304,6 @@ priv fn flow_routed_edge(g: FlowGraph,e:FlowEdge,path:str,h:bool,tip:f64,x:f64,d
     }
     paths.push("<g class=\"pele-edge\" data-id=\"$id\"${flow_edge_paint(e.link.css)}><path d=\"$path\"$extra/>${flow_arrow("point",h,tip,x,d)}</g>")
     if !e.link.label.is_empty() {
-        let tag=flow_tag(e.link.label)
-        let w=tag.width+8.0
-        let text=card_text(tag,lx,ly,"")
-        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(lx-w/2.0)}\" y=\"${num(ly-tag.h/2.0)}\" width=\"${num(w)}\" height=\"${num(tag.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>$text</g>")
+        labels.push(flow_edge_label(id,e.link.label,lx,ly))
     }
 }

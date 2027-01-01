@@ -177,7 +177,7 @@ priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
                     if ranks[w.a]+1!=r || ranks[w.b]!=r || p.boxes[w.a].kind=="dummy" || p.boxes[w.b].kind=="dummy" { continue }
                     let label=g.edges[w.id].link.label
                     if label.is_empty() { continue }
-                    height=std.f64.max(height,flow_tag(label).h+4.0)
+                    height=std.f64.max(height,flow_layout_label(label,14.0,200.0,0).h+4.0)
                     if w.track>0 { before=std.f64.max(before,68.0) }
                 }
                 if height>0.0 {

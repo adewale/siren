@@ -112,13 +112,8 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
         let anchor = if branch_label { v } else { (u+v)/2.0 }
         let x = if horiz { center } else { anchor }
         let y = if horiz { anchor } else { center }
-        let w = flow_edge_width(link.label)+8.0
-        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/>")
-        if flow_markdown(link.label) {
-            let (label,markup) = flow_marked_text(link.label)
-            let text = markup.replace(" class=\"pele-label\"","").replace("x=\"0\" y=\"5.6\"","x=\"${num(x)}\" y=\"${num(y+4.9)}\"")
-            labels.push("$text</g>")
-        } else { labels.push("<text x=\"${num(x)}\" y=\"${num(y+4.9)}\" text-anchor=\"middle\">${esc(link.label)}</text></g>") }
+        labels.push(flow_edge_label(id,link.label,x,y))
+
     }
 }
 
@@ -163,7 +158,7 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
     }
     if !state && !g.horizontal && !g.reverse {
         for edge in g.edges {
-            if edge.link.label.contains("\n") {
+            if leaving[edge.a]>1 && edge.link.label.contains("\n") {
                 if flow_fan_tree(g,boxes) is .Some(tree) { return .Some(move tree) }
             }
             if (edge.link.length>1 && (leaving[edge.a]>1 || entering[edge.b]>1)) ||
@@ -259,8 +254,9 @@ priv fn flow_place(mut g: FlowGraph, mut boxes: Vec<FlowBox>, state: bool) -> Op
         if g.nodes[edge.b].rank != r+1 { return .None }
         gaps[r]=std.f64.max(gaps[r],gap*edge.link.length.to_f64())
         if !edge.link.label.is_empty() {
-            let label_w = flow_edge_width(edge.link.label) + 12.0
-            gaps[r] = std.f64.max(gaps[r],gap*edge.link.length.to_f64() + if g.horizontal { label_w } else { 25.0 })
+            let tag=flow_layout_label(edge.link.label,14.0,200.0,0)
+            let label_w = tag.width + 12.0
+            gaps[r] = std.f64.max(gaps[r],gap*edge.link.length.to_f64() + if g.horizontal { label_w } else { tag.h+4.0 })
             if !g.horizontal { max_span = std.f64.max(max_span,label_w) }
             else if state { max_span = std.f64.max(max_span,25.0) }
         }
@@ -378,10 +374,16 @@ priv fn flow_place(mut g: FlowGraph, mut boxes: Vec<FlowBox>, state: bool) -> Op
     .Some((width,height))
 }
 
-priv fn flow_edge_width(text: str) -> f64 {
-    if flow_markdown(text) {
-        let (label,svg_text) = flow_marked_text(text)
-        return label.width*14.0/16.0
+priv fn flow_edge_width(text:str) -> f64 {
+    if !text.contains("<") && !text.contains("\n") && !flow_markdown(text) && measure(text,14.0,false)<=200.0 {
+        return measure(text,14.0,false)
     }
-    measure(text,14.0,false)
+    flow_layout_label(text,14.0,200.0,0).width
+}
+
+priv fn flow_edge_label(id:str,text:str,x:f64,y:f64) -> str {
+    let label=flow_layout_label(text,14.0,200.0,0)
+    let w=label.width+8.0
+    let markup=flow_label_svg(label,x,y,"")
+    "<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>$markup</g>"
 }
