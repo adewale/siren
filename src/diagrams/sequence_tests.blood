@@ -206,3 +206,42 @@ test "sequence 147 autonumber emits visible badge text for ten or more messages"
         assert badge.contains(">$i</text>")
     }
 }
+
+test "sequence autonumber precision is lexical for both the initial value and the step" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let value="$n.0${t.pick(10)}"
+    let chart="sequenceDiagram\nautonumber "
+    let msg="\nA->>B: hello"
+    assert !render_sequence("$chart$value  .01$msg").is_empty()
+    assert render_sequence("$chart${value}0$msg").is_empty()
+    assert render_sequence("$chart$n ${value}0$msg").is_empty()
+}
+
+test "sequence actor ownership is stable within a box and exclusive across boxes" (seed:u64,mut t:std.Tape) {
+    let name="User${t.pick(200)}"
+    let opening="box Group\nparticipant $name"
+    let first="sequenceDiagram\n$opening"
+    assert !render_sequence("$first\nparticipant $name\nend\nparticipant $name").is_empty()
+    assert render_sequence("$first\nend\n$opening\nend").is_empty()
+    assert render_sequence("$first\n$name->>B: hi\nend").is_empty()
+}
+
+test "sequence Link messages and sanitized actor class properties survive both headers" (seed:u64,mut t:std.Tape) {
+    let arrow=["->>","-->>","--)","-x"][t.pick(4)]
+    let cls="a-${t.pick(100)}"
+    let declarations="sequenceDiagram\nparticipant Link\nparticipant A"
+    let msg="Link  $arrow A: greeting"
+    let chart=render_sequence("$declarations\nproperties Link: {\"class\": \"$cls!b\"}\n$msg")
+    assert chart.contains(">$cls")==false
+    assert chart.split(" $cls b\" data-id=\"Link\"").len()==3
+    assert chart.contains(">greeting</text>")
+    assert render_sequence("$declarations\n$msg")==render_sequence("$declarations\nLink$arrow A: greeting")
+}
+
+test "sequence multiline descriptions preserve delimiters and resume parsing after the brace" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let raw="sequenceDiagram\naccDescr {\n   Case $n; # text\n    A & B\n  }\nA->>B: hi"
+    let doc=render_sequence(raw)
+    assert doc.contains(">Case $n; # text\nA &amp; B</desc>")
+    assert doc.contains(">hi</text>")
+}

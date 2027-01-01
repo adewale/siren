@@ -17,6 +17,7 @@ priv struct SeqActor {
     alive: bool = true
     group: u64 = 0
     ink: str = ""
+    classes: str = ""
 }
 
 priv struct SeqEvent {
@@ -47,6 +48,7 @@ priv struct SeqDiagram {
     margin: f64 = 40.0, note_pad: f64 = 10.0, box_pad: f64 = 10.0, msg_gap: f64 = 14.0
     acc_title: str = "", description: str = ""
     numbered: bool
+    current_box: u64 = 0
 }
 
 priv fn seq_actor(mut actors: Vec<SeqActor>, id: str) -> u64 {
@@ -209,7 +211,15 @@ priv fn seq_participant(mut d: SeqDiagram, kind: str, raw: str, created: bool) -
     let n = d.actors.len()
     let i = seq_actor(mut d.actors, id)
     if created && i < n { return false }
+    // SequenceDB.addActor checks ownership before the duplicate fast path.
+    // A box is identified by its opening event, independently of its name.
+    if d.current_box!=0 {
+        let previous=d.actors[i].group
+        if previous!=0 && previous!=d.current_box { return false }
+        d.actors[i].group=d.current_box
+    }
     if i < n && !raw.contains(" as ") && label == id { return true }
+    d.actors[i].classes=""
     d.actors[i].label = label.clone()
     d.actors[i].kind = match shape {
         "actor" | "entity" | "boundary" | "control" | "database" | "collections" | "queue" => shape.clone(),
@@ -288,6 +298,39 @@ priv fn seq_message(mut d: SeqDiagram, line: str) -> bool {
     false
 }
 
+// sequence/lexer.ts accepts one or two digits after a decimal point,
+// including a step such as .01, but no signs or exponent notation.
+priv fn seq_number_token(raw:str) -> bool {
+    if raw.is_empty() { return false }
+    let dot=raw.len()
+    for i in 0..raw.len() {
+        if entity_digit(raw.byte(i)) { continue }
+        if raw.byte(i)!='.' || dot!=raw.len() { return false }
+        dot=i
+    }
+    dot==raw.len() || (dot+1<raw.len() && raw.len()<=dot+3)
+}
+
+// The menu lexer only takes a keyword when an actor ID follows. In
+// particular "Link  -->>A" sends a message from an actor named Link.
+priv fn seq_menu(mut d:SeqDiagram,key:str,rest:str,line:str) -> bool {
+    if rest.is_empty() { return false }
+    for token in ["-","/","\\","<",">","(",")","+"] {
+        if rest.starts_with(token) { return seq_message(mut d,line) }
+    }
+    let colon=rest.find(":") ?? rest.len()
+    let id=rest[..colon].trim()
+    if colon==rest.len() || !seq_valid_name(id,false) { return false }
+    let i=seq_actor(mut d.actors,id)
+    if key=="properties" {
+        let obj=std.json.decode<std.json.Value>(rest[colon+1..].trim()) ?? std.json.Value.Null
+        if (try obj.get("class")) is .Ok(value) {
+            d.actors[i].classes=block_class_names(value.as_str() ?? "")
+        }
+    }
+    true
+}
+
 priv fn seq_statement(mut d: SeqDiagram, line: str) -> bool {
     if line.is_empty() || line.starts_with("%%") { return true }
     let sep=std.num.min(line.find(" ") ?? line.len(),line.find("\t") ?? line.len())
@@ -296,6 +339,7 @@ priv fn seq_statement(mut d: SeqDiagram, line: str) -> bool {
     }
     let key = std.text.ascii_lower_str(line[0..sep].clone())
     let rest = line[sep..line.len()].trim()
+    if d.current_box!=0 && key!="end" && key!="participant" && key!="actor" && key!="destroy" { return false }
     match key {
         "participant" | "actor" => return seq_participant(mut d, key, rest, false),
         "create" => {
@@ -314,13 +358,15 @@ priv fn seq_statement(mut d: SeqDiagram, line: str) -> bool {
             d.events.push(seq_event("number", "", "", 0, 0))
             d.numbered = std.text.ascii_lower_str(rest) != "off"
             if d.numbered && !rest.is_empty() {
-                let parts = rest.split(" ")
+                let parts = chart_single(rest).split(" ")
+                for token in parts { if !seq_number_token(token) { return false } }
                 d.next = std.num.parse_f64(parts[0]) ?? -1.0
                 d.step = if parts.len() > 1 { std.num.parse_f64(parts[1]) ?? -1.0 } else { 1.0 }
                 if !d.next.is_finite() || !d.step.is_finite() || d.next < 0.0 || d.step < 0.0 || parts.len() > 2 { return false }
             }
         },
         "loop" | "alt" | "opt" | "par" | "par_over" | "critical" | "break" | "rect" | "box" => {
+            if key=="box" { d.current_box=d.events.len()+1 }
             d.frames.push(key.clone())
             d.depth = std.num.max(d.depth, d.frames.len())
             d.events.push(seq_event("frame", key, rest, d.actors.len(), 0))
@@ -333,12 +379,13 @@ priv fn seq_statement(mut d: SeqDiagram, line: str) -> bool {
         "end" => {
             if d.frames.is_empty() || !rest.is_empty() { return false }
             let kind = d.frames.pop() ?? ""
+            if kind=="box" { d.current_box=0 }
             d.events.push(seq_event("end", kind, "", d.actors.len(), 0))
         },
         "title" | "title:" => d.title = rest.clone(),
         "acctitle:" => d.acc_title = rest.clone(),
         "accdescr:" => d.description = rest.clone(),
-        "link" | "links" | "properties" | "details" => {},
+        "link" | "links" | "properties" | "details" => return seq_menu(mut d,key,rest,line),
         _ => return seq_message(mut d, line)
     }
     true
@@ -393,6 +440,32 @@ priv fn seq_parse(mut d:SeqDiagram,source:str) -> bool {
         if source.byte(i)=='%' && !flow_at(source,i,"%{") {
             i=source.find_from("\n",i) ?? source.len()
             continue
+        }
+        // Before splitting on comments or semicolons, consume a multiline
+        // description through the first closing brace. At EOF Pele emits
+        // one final empty description token, replacing an unclosed value.
+        if header && (source.byte(i)=='a' || source.byte(i)=='A') && i+8<=source.len() &&
+            source.is_char_boundary(i+8) && std.text.eq_ignore_ascii_case(source[i..i+8],"accdescr") {
+            let j=i+8
+            while j<source.len() && source.byte(j)<=32 { j+=1 }
+            if j<source.len() && source.byte(j)=='{' {
+                if d.current_box!=0 { return false }
+                let end=source.find_from("}",j+1) ?? source.len()
+                if end==source.len() { d.description=""; break }
+                let payload=source[j+1..end].trim()
+                if !payload.is_empty() {
+                    let text=""
+                    for row in payload.lines() {
+                        let content=row.trim_start()
+                        if content.is_empty() { continue }
+                        if !text.is_empty() { text.push("\n") }
+                        text.push(content)
+                    }
+                    d.description=move text
+                }
+                i=end+1
+                continue
+            }
         }
         let start=i
         let has_config=false

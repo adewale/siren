@@ -175,7 +175,7 @@ priv fn seq_header(a: SeqActor, y: f64, footer: bool) -> str {
     let x = a.x
     let left = x - a.w/2.0
     let suffix = if footer { " pele-actor-footer" } else { "" }
-    let out = "<g class=\"pele-node pele-actor pele-actor-$kind$suffix\" data-id=\"${esc(a.id)}\">"
+    let out = "<g class=\"pele-node pele-actor pele-actor-$kind$suffix${a.classes}\" data-id=\"${esc(a.id)}\">"
     let shape = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
     let line = " fill=\"none\" stroke=\"var(--_b)\""
     let cx = x
