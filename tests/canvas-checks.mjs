@@ -1,6 +1,6 @@
 // Browser outputs from the 35-record change review with geometry dependent
-// on Canvas advances. Never skip a control on a byte match. A regression
-// to the original drawing would restore a collision or a detached terminal.
+// on Canvas advances. Never skip a control on a byte match. The retry
+// fixture uses a synthetic crossing as both original drawings are clear.
 import assert from 'node:assert/strict';
 import {parse} from 'pele';
 import {detours,retry,verifyDetour,verifyRetry} from './geometry-checks.mjs';
