@@ -4,19 +4,18 @@ Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Sire
 
 ![An approval flow. Approved drafts go to publication and rejected drafts return for revision.](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/review.svg)
 
-[Diagram source](https://github.com/adewale/siren/blob/main/docs/examples/review.mmd) · [Edit in Blood By Example](https://blood-by-example.annualclock32.chatgpt.site/workbench/#siren)
+[Diagram source](https://github.com/adewale/siren/blob/main/docs/examples/review.mmd) · [Open a .mmd file in Blood By Example](https://blood-by-example.annualclock32.chatgpt.site/workbench/#siren)
 
 ## Use the local npm package
 
-Siren is unpublished. [Build the archive](#build-from-source) or use a trusted copy. In a project using Node 24.4 or newer in the 24 series, install it and render a diagram.
+Siren is unpublished. [Build the archive](#build-from-source) or use a trusted copy. We tested the package on Linux with Node 22.23.4, Node 24.19.0 and Bun 1.4.2.
 
 ```sh
-npm install /path/to/adewale-siren-0.1.0-dev.0.tgz
+npm install /path/to/adewale-siren-0.0.1.tgz
 printf 'flowchart LR\n  Draft --> Publish\n' | ./node_modules/.bin/siren -o diagram.svg
-printf 'flowchart LR\n  Draft --> Publish\n' | ./node_modules/.bin/siren --check --json
 ```
 
-**For agents**, start with `./node_modules/.bin/siren --capabilities --json`. Keep the Mermaid source and check edits using `--check --json`. Read stdout on success and stderr on failure. See the [agent contract](https://github.com/adewale/siren/blob/main/docs/AGENTS.md) and [Bun and CLI guide](https://github.com/adewale/siren/blob/main/docs/ACCESS.md).
+**For agents**, start with `./node_modules/.bin/siren --capabilities --json`. Keep the Mermaid source. Use `siren --json -o diagram.svg input.mmd` to render once, or `siren --check --json input.mmd` for diagnostics alone. See the [agent contract](https://github.com/adewale/siren/blob/main/docs/AGENTS.md) and [Bun and CLI guide](https://github.com/adewale/siren/blob/main/docs/ACCESS.md).
 
 For the JavaScript API, save this as `diagram.mjs` and run `node diagram.mjs > review.svg`.
 
@@ -50,7 +49,7 @@ npm run build:web
 npm pack --ignore-scripts
 ```
 
-Install `adewale-siren-0.1.0-dev.0.tgz` in a separate project.
+Install `adewale-siren-0.0.1.tgz` in a separate project.
 
 [Verification](https://github.com/adewale/siren/blob/main/docs/verification.md) · [Release checklist](https://github.com/adewale/siren/blob/main/docs/PREVIEW.md) · [Usage and options](https://github.com/adewale/siren/blob/main/docs/USAGE.md) · [Browser controls](https://github.com/adewale/siren/blob/main/docs/USAGE.md#interactive-diagrams) · [Static sites](https://github.com/adewale/siren/blob/main/docs/USAGE.md#static-pages-and-streaming)
 

@@ -1,6 +1,6 @@
 Package {
     name: "siren"
-    version: "0.1.0"
+    version: "0.0.1"
     toolchain: "0.0.30"
     ffi: Ffi { symbols: ["siren_render", "siren_detect", "siren_edge_count", "siren_render_at", "siren_render_prefixed", "siren_render_options"] }
     entry: "siren.main"

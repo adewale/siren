@@ -41,7 +41,7 @@
     "regression": "bash tools/check.sh --regression",
     "verify:fixes": "export TZ=UTC && npm run regression && node tests/issue-regression.mjs && node evaluation/feature-matrix.mjs --check-report && node tests/option-controls.mjs && node tests/loop-clearance.mjs && node evaluation/agentic-review.mjs --browser --check > dist/agentic-review.json && node tests/agentic-assertions.mjs dist/agentic-review.json dist/index.js"
   },
-  "version": "0.1.0-dev.0",
+  "version": "0.0.1",
   "exports": {
     ".": {
       "types": "./js/index.d.ts",
