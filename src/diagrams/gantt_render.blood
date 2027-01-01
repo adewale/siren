@@ -68,7 +68,7 @@ priv fn gantt_pack(mut d: GanttDiagram) {
     }
 }
 
-priv fn gantt_bar(d: GanttDiagram, task: GanttTask, mut out: str) -> f64 {
+priv fn gantt_bar(d: GanttDiagram, task: GanttTask, colors:Map<str,str>, mut out: str) -> f64 {
     let cy = d.top + task.row.to_f64() * d.row_h + d.row_h/2.0
     let label=gantt_one_line(task.name,d.label_size)
     let radius=d.bar_h/2.0
@@ -82,12 +82,25 @@ priv fn gantt_bar(d: GanttDiagram, task: GanttTask, mut out: str) -> f64 {
     if !task.href.is_empty() { out.push("<a href=\"${esc(task.href)}\" rel=\"noopener\">") }
     let tx = d.left + 8.0 + label.width / 2.0
     let fill = ""
+    let inside=false
     if task.scheduled {
         let x0 = gantt_x(d,task.start)
         let x1 = std.f64.max(gantt_x(d,task.bar_end), x0 + 2.0)
-        let color = if task.crit { "var(--pele-critical,#e45756)" } else { "var(--_c)" }
-        let paint = if task.active { "fill=\"$color\" fill-opacity=\"0.25\"" } else if task.done { "fill=\"var(--_a)\"" } else { "fill=\"$color\"" }
-        let stroke = if task.done && !task.active && !task.crit { "var(--_b)" } else { color.clone() }
+        let color=if task.crit { colors.get("critBkgColor") ?? "var(--pele-critical,#e45756)" }
+            else { colors.get("taskBkgColor") ?? "var(--_c)" }
+        let stroke=if task.crit { colors.get("critBorderColor") ?? color.clone() }
+            else { colors.get("taskBorderColor") ?? color.clone() }
+        let opacity=""
+        if task.active {
+            let active=colors.get("activeTaskBkgColor") ?? ""
+            if active.is_empty() { opacity=" fill-opacity=\"0.25\"" }
+            else { color=active.clone() }
+            if !task.crit { stroke=colors.get("activeTaskBorderColor") ?? stroke.clone() }
+        } else if task.done {
+            color=colors.get("doneTaskBkgColor") ?? "var(--_a)"
+            if !task.crit { stroke=colors.get("doneTaskBorderColor") ?? "var(--_b)" }
+        }
+        let paint="fill=\"$color\"$opacity"
         if task.milestone {
             let mid = x0 + (gantt_x(d,task.end) - x0) / 2.0
             x0 = mid - radius
@@ -95,8 +108,21 @@ priv fn gantt_bar(d: GanttDiagram, task: GanttTask, mut out: str) -> f64 {
             out.push("<path d=\"M${num(mid)},${num(cy-radius)}L${num(x1)},${num(cy)}L${num(mid)},${num(cy+radius)}L${num(x0)},${num(cy)}Z\" $paint stroke=\"$stroke\" stroke-linejoin=\"round\"/>")
         } else { out.push(card_rect(x0,cy-radius,x1-x0,d.bar_h," $paint stroke=\"$stroke\"")) }
         if !task.milestone && label.width + 16.0 <= x1 - x0 {
+            inside=true
             tx = (x0 + x1) / 2.0
             if !task.done && !task.active { fill = " fill=\"var(--_bg)\"" }
+            if !colors.is_empty() {
+                let ink=colors.get("taskTextColor") ?? ""
+                if ink.is_empty() && !task.active && !task.done && !task.crit {
+                    ink=colors.get("primaryTextColor") ?? ""
+                }
+                if ink.is_empty() && opacity.is_empty() && !color.starts_with("var(") {
+                    let contrast=gantt_ink(color)
+                    let role=if contrast=="#fff" || contrast.contains("on-dark") { "taskTextLightColor" } else { "taskTextDarkColor" }
+                    ink=colors.get(role) ?? contrast.clone()
+                }
+                if !ink.is_empty() { fill=" fill=\"$ink\"" }
+            }
         } else {
             if x1 + 8.0 + label.width <= d.right + d.pad || x0 - 8.0 - label.width < d.left {
                 tx = x1 + 8.0 + label.width / 2.0
@@ -104,13 +130,18 @@ priv fn gantt_bar(d: GanttDiagram, task: GanttTask, mut out: str) -> f64 {
             if task.done && !task.active { fill = " fill=\"var(--_m)\"" }
         }
     } else { fill = " fill=\"var(--_m)\"" }
+    if !colors.is_empty() {
+        let ink=if !inside { colors.get("taskTextOutsideColor") ?? "" } else { "" }
+        if task.clickable { ink=colors.get("taskTextClickableColor") ?? ink.clone() }
+        if !ink.is_empty() { fill=" fill=\"$ink\"" }
+    }
     out.push(flow_label_svg(label,tx,cy," class=\"pele-label\"$fill"))
     if !task.href.is_empty() { out.push("</a>") }
     out.push("</g>")
     tx + label.width / 2.0
 }
 
-priv fn gantt_bands(d: GanttDiagram, width: u64, mut labels: str) -> str {
+priv fn gantt_bands(d: GanttDiagram, width: u64, colors:Map<str,str>, mut labels: str) -> str {
     let bands = ""
     let row = 0u64
     while row < d.rows.len() {
@@ -122,6 +153,9 @@ priv fn gantt_bands(d: GanttDiagram, width: u64, mut labels: str) -> str {
         let h = (end - row).to_f64() * d.row_h
         if d.categories.len() > 1 || !section.is_empty() {
             let fill = if idx % 2 == 0 { "var(--_s)" } else { "none" }
+            let role=if idx%2==1 { "altSectionBkgColor" } else if idx%4==2 { "sectionBkgColor2" } else { "sectionBkgColor" }
+            if idx%2==0 { fill=colors.get("sectionBkgColor") ?? fill.clone() }
+            fill=colors.get(role) ?? fill.clone()
             bands.push("<rect class=\"pele-section pele-section-$idx\" x=\"0\" y=\"${num(y)}\" width=\"$width\" height=\"${num(h)}\" fill=\"$fill\"/>")
         }
         let label=gantt_rich(section,d.section_size,180.0,0)
@@ -147,11 +181,13 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
     if max_width>0.0 { d.width=max_width.floor().clamp(100.0,20000.0) }
     if !gantt_parse(mut d,rows,source.front) || !gantt_schedule(mut d) { return "" }
     let title=gantt_rich(if rows.title.is_empty() { source.title } else { rows.title },16.0,4000.0,1)
+    let colors=gantt_colors(source.front)
+    let bound=if max_width>0.0 && !d.fixed_width { max_width.floor().clamp(1.0,20000.0).to_u64() } else { 0u64 }
     let body = chart_accessible(rows.acc_title,rows.description)
     if d.stop < d.start {
         let w = std.f64.max(title.width,1.0).ceil()
         body.push(gantt_title(title,w+16.0))
-        return svg("gantt",w.to_u64() + 16,std.f64.max(1.0,title.h).to_u64() + 16,body)
+        return gantt_theme_svg(w.to_u64()+16,std.f64.max(1.0,title.h).to_u64()+16,body,colors,bound)
     }
     gantt_pack(mut d)
     let sample = std.f64.max(measure(gantt_tick_label(d.axis,d.start),12.0,false),measure(gantt_tick_label(d.axis,d.stop),12.0,false))
@@ -190,7 +226,7 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
     let vert_line=(d.label_size*1.5).round()
     let ends: Vec<f64> = []
     for task in d.tasks {
-        if !task.vert { extent = std.f64.max(extent,gantt_bar(d,task,mut bars)); continue }
+        if !task.vert { extent = std.f64.max(extent,gantt_bar(d,task,colors,mut bars)); continue }
         if !task.scheduled { continue }
         let x = gantt_x(d,task.start)
         let label=gantt_one_line(task.name,d.label_size)
@@ -203,24 +239,31 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
         vert.push("<path class=\"pele-vert\" data-id=\"${esc(task.id)}\" d=\"M${num(x)},${num(d.grid)}V${num(d.bottom)}\"/>")
         notes.push(flow_label_svg(label,cx,d.bottom+25.0+(row.to_f64()+0.5)*vert_line," class=\"pele-vert-label\" data-id=\"${esc(task.id)}\""))
     }
-    let width = (std.f64.max(extent,8.0+title.width) + 8.0).ceil().to_u64()
+    // Tick projection can add a few ulps. Avoid rounding an exact fit
+    // up to the next pixel while preserving the unconstrained Pele width.
+    let span=std.f64.max(extent,8.0+title.width)+8.0
+    if max_width>0.0 && (span-d.width).abs()<1.0e-7 { span=d.width }
+    let width=span.ceil().to_u64()
     let height = d.bottom.ceil().to_u64() + 29
     if !ends.is_empty() { height += 4 + vert_line.to_u64() * ends.len() }
     body.push(gantt_title(title,width.to_f64()))
     let labels = ""
-    body.push(gantt_bands(d,width,mut labels))
-    body.push(gantt_exclusions(d))
+    body.push(gantt_bands(d,width,colors,mut labels))
+    let excluded=gantt_exclusions(d)
+    let shade=colors.get("excludeBkgColor") ?? ""
+    body.push(if shade.is_empty() { excluded } else { excluded.replace("var(--_a)",shade) })
     let base = "M${num(d.left)},${num(d.bottom)}H${num(d.right)}"
     if d.upper { base.push("M${num(d.left)},${num(d.grid)}H${num(d.right)}") }
     body.push("<g class=\"pele-grid\" fill=\"none\"><path d=\"$grid\" stroke=\"var(--_b)\" stroke-dasharray=\"1 3\"/><path d=\"$base\" stroke=\"var(--_b)\"/></g>")
     if !vert.is_empty() { body.push("<g class=\"pele-verts\" fill=\"none\" stroke=\"var(--_l)\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\">$vert</g>") }
     if d.marker!="off" && d.stop>d.start && now>=d.start && now<=d.stop {
         let x=gantt_x(d,now)
-        body.push("<g class=\"pele-today\"><path d=\"M${num(x)},${num(d.grid)}V${num(d.bottom)}\" fill=\"none\" stroke=\"var(--_c)\" stroke-width=\"2\"/>")
-        body.push("<path d=\"M${num(x-4.0)},${num(d.grid-5.0)}H${num(x+4.0)}L${num(x)},${num(d.grid+1.0)}Z\" fill=\"var(--_c)\"/></g>")
+        let marker=colors.get("todayLineColor") ?? "var(--_c)"
+        body.push("<g class=\"pele-today\"><path d=\"M${num(x)},${num(d.grid)}V${num(d.bottom)}\" fill=\"none\" stroke=\"$marker\" stroke-width=\"2\"/>")
+        body.push("<path d=\"M${num(x-4.0)},${num(d.grid-5.0)}H${num(x+4.0)}L${num(x)},${num(d.grid+1.0)}Z\" fill=\"$marker\"/></g>")
     }
     body.push("<g class=\"pele-tasks\" font-size=\"${num(d.label_size)}\">$bars</g><g class=\"pele-section-labels\" font-size=\"${num(d.section_size)}\">$labels</g>")
     body.push("<g class=\"pele-axis\" font-size=\"12\" fill=\"var(--_m)\">$axis$upper</g>")
     if !notes.is_empty() { body.push("<g class=\"pele-vert-labels\" font-size=\"${num(d.label_size)}\">$notes</g>") }
-    svg("gantt",width,height,body)
+    gantt_theme_svg(width,height,body,colors,bound)
 }

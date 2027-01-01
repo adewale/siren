@@ -20,7 +20,7 @@ priv struct GanttDiagram {
     left_pad:f64= -1.0, top_pad:f64=0.0, grid_pad:f64= -1.0,
     compact: bool = false, upper: bool = false, styles: u64 = 4,
     start: f64 = 1.0e15, stop: f64 = -1.0e15, width: f64 = 800.0,
-    left: f64 = 0.0, right: f64 = 0.0, pad: f64 = -1.0,
+    fixed_width: bool=false, left: f64 = 0.0, right: f64 = 0.0, pad: f64 = -1.0,
     top: f64 = 0.0, bottom: f64 = 0.0, section_w: f64 = 0.0
 }
 
@@ -61,7 +61,7 @@ priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
             "tickInterval" => d.interval=value.clone()
             "displayMode" => d.compact = value == "compact"
             "topAxis" => d.upper = value == "true"
-            "useWidth" => d.width = std.num.clamp(n, 100, 20000).to_f64()
+            "useWidth" => { d.fixed_width=true; d.width = std.num.clamp(n, 100, 20000).to_f64() }
             "rightPadding" => d.pad = std.num.min(n, 2000).to_f64()
             "numberSectionStyles" => d.styles = std.num.clamp(n, 1, 1000)
             _ => {}

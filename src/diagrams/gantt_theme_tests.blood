@@ -1,0 +1,63 @@
+namespace siren
+
+test "Gantt theme changes the schedule paint without changing its width" (seed:u64,mut t:std.Tape) {
+    let width=900+t.pick(600)
+    let chart="gantt\ntitle Rollout\ntodayMarker off\nsection Tasks\nPrepare :a, 2026-01-01, 4d\nDeploy :crit, b, after a, 3d\nQA :active, c, after b, 4d\nDone :done, d, after c, 3d"
+    let request="---\nconfig:\n  theme: forest\n  gantt:\n    useWidth: $width\n---\n$chart"
+    let result=render_gantt_sized(preprocess(request),0.0,350.0)
+    let reference=render_gantt_sized(preprocess(chart),0.0,width.to_f64())
+    assert flow_width(result)==flow_width(reference)
+    assert flow_width(result)>=width.to_f64()-1.0
+    for color in ["#287344","#a42f38","#a5d6a7","#d8e6db","#e8f5e9"] {
+        assert result.contains("fill=\"$color\"")
+        assert !reference.contains(color)
+    }
+    assert render_gantt(preprocess(chart))==render_gantt(preprocess("---\nconfig:\n  theme: unknown\n---\n$chart"))
+}
+
+test "Gantt color settings validate individual roles and preserve legibility" (seed:u64,mut t:std.Tape) {
+    let red=t.pick(256)
+    let color="rgb($red, 37, 82)"
+    let source="gantt\ntitle Plan\nWork : 2026-01-01, 3d"
+    let prefix="---\nconfig:\n  theme: dark\n  themeVariables:\n    titleColor: 'gold'\n    primaryColor: '#dae'\n    taskBkgColor: "
+    let suffix="\n    gridColor: '$color'\n    taskBorderColor: 'teal'\n---\n$source"
+    for value in ["#000","#fff","#ffffff","#000000"] {
+        let svg=render_gantt(preprocess("$prefix'$value'$suffix"))
+        assert svg.contains("fill=\"$value\" stroke=\"teal\"")
+        let ink=if value.starts_with("#0") { "#fff" } else { "#000" }
+        assert svg.contains("class=\"pele-label\" fill=\"$ink\"")
+        assert svg.contains("--_b:$color")
+        assert svg.contains("class=\"pele-title\" fill=\"gold\"")
+    }
+    for invalid in ["#1","#abcdefg","rgb(300,0,0)","red;display:none","url(http://invalid.test)","var(--x)"] {
+        let svg=render_gantt(preprocess("$prefix'$invalid'$suffix"))
+        assert svg.contains("fill=\"#dae\" stroke=\"teal\"")
+        assert !svg.contains("fill=\"$invalid\"")
+    }
+}
+
+test "Gantt init precedence and theme keys stay in their config sections" {
+    let chart="gantt\nWork : 2026-01-01, 3d"
+    let directive="%%{init: {'theme':'forest','themeVariables':{'taskBkgColor':'#eeddaa'}}}%%"
+    let front="---\nconfig:\n  theme: neutral\n  themeVariables:\n    taskBkgColor: '#abcdef'\n---"
+    assert render_gantt(preprocess("$front\n$directive\n$chart")).contains("fill=\"#eeddaa\"")
+    let ignored="---\nconfig:\n  flowchart:\n    theme: dark\n  themeVariables:\n    nested:\n      taskBkgColor: '#abcdef'\n---"
+    assert render_gantt(preprocess("$ignored\n$chart"))==render_gantt(preprocess(chart))
+    for meta in ["description: |","other:"] {
+        let unrelated="---\n$meta\n  config:\n    theme: forest\n---\n$chart"
+        assert render_gantt(preprocess(unrelated))==render_gantt(preprocess(chart))
+    }
+}
+
+test "Gantt fit bounds include tick and outer padding in narrow panels" (seed:u64,mut t:std.Tape) {
+    let requested=320+t.pick(192)
+    let chart=preprocess("gantt\ndateFormat YYYY-MM-DD\nTask A :2022-01-01, 2d\nTask B :2022-01-04, 4d")
+    for width in [requested,360u64,160u64] {
+        let svg=render_gantt_sized(chart,0.0,width.to_f64())
+        assert svg.contains(" width=\"$width\" height=")
+        assert svg.contains("Task B")
+    }
+    let wide=preprocess("gantt\ndateFormat YYYY-MM-DD\nA :2022-01-01, 200d")
+    let svg=render_gantt_sized(wide,0.0,requested.to_f64())
+    assert svg.contains(" width=\"$requested\" height=")
+}

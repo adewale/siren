@@ -1,0 +1,154 @@
+namespace siren
+
+// Pele 1.13.0 ignores Gantt theme settings. Keep the unconfigured drawing
+// unchanged and scope Mermaid's named color roles to this schedule only.
+const GANTT_PAINT_KEYS: str = "background textColor primaryColor primaryTextColor primaryBorderColor secondaryColor tertiaryColor lineColor titleColor sectionBkgColor altSectionBkgColor sectionBkgColor2 excludeBkgColor taskBorderColor taskBkgColor taskTextLightColor taskTextDarkColor taskTextColor taskTextOutsideColor taskTextClickableColor activeTaskBorderColor activeTaskBkgColor gridColor doneTaskBkgColor doneTaskBorderColor critBorderColor critBkgColor todayLineColor vertLineColor"
+
+priv fn gantt_color(value:str) -> bool {
+    if value.is_empty() || value.len()>64 { return false }
+    if value.starts_with("#") { return (value.len()==4 || value.len()==7) && chart_hex(value[1..]) }
+    // seq_paint recognizes CSS names and checks numeric RGB components.
+    // For task contrast use only solid, opaque colors.
+    let (color,ink)=seq_paint(value)
+    !color.is_empty() && !ink.is_empty()
+}
+
+priv fn gantt_ink(color:str) -> str {
+    if !color.starts_with("#") {
+        let (paint,text)=seq_paint(color)
+        return if text.is_empty() { "var(--_fg)" } else { text.clone() }
+    }
+    let rgb=0u64
+    for i in 1..color.len() {
+        let c=std.text.ascii_lower(color.byte(i)).to_u64()
+        let digit=if c>=97 { c-87 } else { c-48 }
+        rgb=rgb*16+digit
+        if color.len()==4 { rgb=rgb*16+digit }
+    }
+    let lum=0.2126*timeline_channel(rgb/65536)+0.7152*timeline_channel(rgb/256%256)+0.0722*timeline_channel(rgb%256)
+    if lum>0.179 { "#000" } else { "#fff" }
+}
+
+// Parse only direct config.theme and config.themeVariables children.
+// Metadata descriptions and settings for other diagrams have no effect.
+priv fn gantt_settings(front:str) -> Map<str,str> {
+    let settings:Map<str,str>=Map.new()
+    let top=std.u64.MAX
+    let root=std.u64.MAX
+    let child=std.u64.MAX
+    let colors=std.u64.MAX
+    let paint_depth=std.u64.MAX
+    let directive=""
+    let names=GANTT_PAINT_KEYS.split(" ")
+    for raw in front.lines() {
+        let line=raw.trim()
+        if line.is_empty() || line.starts_with("#") { continue }
+        if !directive.is_empty() || raw.starts_with("%%{init:") || raw.starts_with("%%{initialize:") {
+            directive.push(line)
+            if !line.ends_with("}%%") { continue }
+            let start=(directive.find(":") ?? 0)+1
+            let data=directive[start..directive.len()-3].clone().replace("'","\"")
+            let config=std.json.decode<std.json.Value>(data) ?? std.json.Value.Null
+            let theme=config.get("theme") ?? std.json.Value.Null
+            if theme.as_str() is .Some(name) { settings.insert("theme",name.clone()) }
+            let vars=config.get("themeVariables") ?? std.json.Value.Null
+            for key in names {
+                let item=vars.get(key) ?? std.json.Value.Null
+                if item.as_str() is .Some(value) { settings.insert(key.clone(),value.clone()) }
+            }
+            directive=""
+            continue
+        }
+        let depth=raw.find(line) ?? 0
+        top=std.num.min(top,depth)
+        if depth<=root {
+            root=if depth==top && line=="config:" { depth } else { std.u64.MAX }
+            child=std.u64.MAX
+            colors=std.u64.MAX
+            continue
+        }
+        if depth<child { child=depth }
+        let colon=line.find(":") ?? line.len()
+        if depth==child {
+            paint_depth=std.u64.MAX
+            colors=if line=="themeVariables:" { depth } else { std.u64.MAX }
+            if !line.starts_with("theme:") { continue }
+        } else {
+            if depth<=colors { continue }
+            if depth<paint_depth { paint_depth=depth }
+            if depth!=paint_depth { continue }
+        }
+        if colon==line.len() { continue }
+        let key=unquote(line[..colon].trim())
+        let token=line[colon+1..].trim()
+        let comment=token.find(" #") ?? token.len()
+        let value=unquote(token[..comment].trim())
+        if (depth==child && key=="theme") || (depth>child && names.contains(key)) {
+            settings.insert(key,value)
+        }
+    }
+    move settings
+}
+
+priv fn gantt_colors(front:str) -> Map<str,str> {
+    let result:Map<str,str>=Map.new()
+    if !front.contains("theme") { return move result }
+    let settings=gantt_settings(front)
+    // Paper, text, alternating band, grid, ordinary, active, done,
+    // critical and today. Choose the label ink for each actual bar below.
+    let palette=match settings.get("theme") ?? "" {
+        "forest" => "#ffffff #173923 #e8f5e9 #85aa8d #287344 #a5d6a7 #d8e6db #a42f38 #b64c16",
+        "dark" | "classic-dark" | "neo-dark" | "redux-dark" => "#181c24 #f1f4fa #242d3b #69788f #8ab4f8 #315989 #39485c #fc8b87 #ffd166",
+        "neutral" => "#ffffff #222222 #f2f2f2 #969696 #525252 #c4c4c4 #dedede #242424 #141414",
+        "base" => "#fffcf6 #332911 #faf0d9 #b1a78b #f4d989 #ffe8b2 #e9e2d2 #ae3441 #b24410",
+        "classic" | "default" => "#ffffff #24223c #efefff #aaa8cd #6763ae #cccbff #dfdfee #b73944 #c55400",
+        "neo" | "redux" => "#ffffff #182433 #eaf0f7 #95a6bb #335e92 #bbd6f5 #d9e1ec #bb3845 #af4b0d",
+        "redux-color" => "#ffffff #152d3b #e1f4f3 #79a7b3 #006c70 #f3ca54 #d0e3e8 #ba3959 #b33718",
+        "redux-dark-color" => "#101f28 #e8f7fb #1b3340 #648c9f #53d1c7 #ffd465 #365267 #ff87a0 #ffd465",
+        _ => ""
+    }
+    if !palette.is_empty() {
+        let keys="background textColor sectionBkgColor gridColor taskBkgColor activeTaskBkgColor doneTaskBkgColor critBkgColor todayLineColor".split(" ")
+        let values=palette.split(" ")
+        for i in 0..keys.len() { result.insert(keys[i].clone(),values[i].clone()) }
+    }
+    for key in settings.keys_view() {
+        let value=settings.get(key) ?? ""
+        if key=="theme" || !gantt_color(value) { continue }
+        let role=match key {
+            "primaryColor" => "taskBkgColor",
+            "primaryBorderColor" => "taskBorderColor", "secondaryColor" => "activeTaskBkgColor",
+            "tertiaryColor" => "sectionBkgColor", "lineColor" => "gridColor",
+            _ => key.clone()
+        }
+        if key!=role && gantt_color(settings.get(role) ?? "") { continue }
+        result.insert(role,value.clone())
+    }
+    move result
+}
+
+// Root variables preserve inheritance for axis ticks and grid lines.
+// Only validated colors get here.
+priv fn gantt_theme_svg(width:u64,height:u64,body:str,colors:Map<str,str>,bound:u64) -> str {
+    // Long section names, labels and the minimum plot size can exceed
+    // the host. Scale the entire viewBox uniformly instead of clipping.
+    let w=if bound>0 && width>bound { bound } else { width }
+    let h=if w<width { std.num.max(1,(height.to_f64()*w.to_f64()/width.to_f64()).round().to_u64()) } else { height }
+    if colors.is_empty() { return svg_viewport("gantt",width,height,w,h,body) }
+    let css=""
+    let content=body.clone()
+    let title=colors.get("titleColor") ?? ""
+    if !title.is_empty() { content=content.replace("class=\"pele-title\"","class=\"pele-title\" fill=\"$title\"") }
+    let background=colors.get("background") ?? ""
+    if !background.is_empty() { css.push(";background-color:$background;--_bg:$background") }
+    let text=colors.get("textColor") ?? ""
+    if !text.is_empty() { css.push(";--_fg:$text;--_m:$text;--_l:$text") }
+    let grid=colors.get("gridColor") ?? ""
+    if !grid.is_empty() { css.push(";--_b:$grid") }
+    let vert=colors.get("vertLineColor") ?? ""
+    if !vert.is_empty() { css.push(";--_l:$vert") }
+    let doc=svg_viewport("gantt",width,height,w,h,content)
+    if css.is_empty() {return move doc}
+    let marker="\" fill=\"var(--_fg)\" role="
+    doc.replace(marker,"$css$marker")
+}

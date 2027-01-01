@@ -118,3 +118,55 @@ for(const options of [{autoDirection:false},{directionBreakpoint:640}]) {
   assert.ok(r.width>800 && r.fits===false);
 }
 assert.equal(render(printChain).fits,undefined);
+
+// Pele #141. Hosts can use the link metadata or the note anchor.
+for (const source of [
+  'stateDiagram-v2\n  state "Test Link" as S1\n  [*] --> S1\n  class S1 internal-link;',
+  'stateDiagram-v2\n  state "Test Link" as S1\n  [*] --> S1:::internal-link',
+  'stateDiagram-v2\n  state "Test Link" as S1\n  [*] --> S1\n  class S1  internal-link; %% note',
+  'flowchart LR\n  S1[Test Link]:::internal-link --> S2'
+]) {
+  const result=render(source);
+  assert.deepEqual(result.links,[{id:'S1',href:'Test Link',internal:true}]);
+  checkSvg(result.svg,result.type);
+  const disabled=render(source,{links:false});
+  assert.deepEqual(disabled.links,[]);
+  assert.doesNotMatch(disabled.svg,/<a /);
+}
+
+// Pele #157. Parsing a header never creates a synthetic link.
+const {parse}=await import('@adewale/siren');
+const dataRows='    Leads,Qualified,50\n    Qualified,Proposal,30\n    Proposal,Won,10\n    Proposal,Lost,20';
+const expectedFlow=render('sankey-beta\n'+dataRows);
+for(const header of ['Source,Target,Value',' source, TARGET ,value','"Source","Target","Value"']){
+  const source='sankey-beta\n    '+header+'\n'+dataRows;
+  assert.deepEqual(render(source),expectedFlow);
+  assert.deepEqual(render(parse(source)),expectedFlow);
+  assert.throws(()=>parse(source+'\n'+header),{code:'syntax'});
+  assert.throws(()=>parse('sankey-beta\n'+header),{code:'syntax'});
+}
+
+// Pele #162. Keep small wedges, suppress only their percentage labels.
+const slices=['pie showData','"Main": 900',...Array.from({length:20},(_,i)=>'"Small '+(i+1)+'": 5')].join('\n');
+for(const donutHole of [0,0.5]){
+  const {svg}=render(slices,{config:{pie:{drawSmallSlices:true,donutHole}}});
+  assert.equal(svg.match(/class="pele-slice"/g)?.length,21);
+  assert.equal(svg.match(/%<\/text>/g)?.length,1);
+  assert.match(svg,/>90%<\/text>/);
+}
+
+assert.equal(parse('treeView-beta\n  /\n    wiki/').root.children[0].name,'/');
+assert.deepEqual(render('stateDiagram-v2\n  [*] --> S1\n  state "prefix S1:::internal-link" as S2').links,[]);
+
+// Pele #121. A theme must not change a schedule's layout or leak into another call.
+const schedule='gantt\ndateFormat YYYY-MM-DD\nTask A :2022-01-01, 2d\nTask B :2022-01-04, 4d';
+for (const maxWidth of [240,360,511,1024]) {
+  const plain=render(schedule,{maxWidth,now});
+  assert.equal(plain.width,maxWidth);
+  assert.equal(plain.fits,true);
+  const themed=render(schedule,{maxWidth,now,config:{theme:'forest',themeVariables:{taskBkgColor:'#123abc'}}});
+  assert.equal(themed.width,plain.width);
+  assert.equal(themed.height,plain.height);
+  assert.match(themed.svg,/fill="#123abc"/);
+  assert.deepEqual(render(schedule,{maxWidth,now}),plain);
+}
