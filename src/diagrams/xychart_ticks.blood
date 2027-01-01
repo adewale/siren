@@ -19,7 +19,7 @@ priv fn xy_decimal(value: f64) -> str {
     if text.ends_with(".0") { return text[..text.len()-2].clone() }
     move text
 }
-priv struct XyMark { at: f64, label: str }
+priv struct XyMark { at: f64, label: FlowLabel }
 @derive(Copy)
 priv struct XyScale { low: f64, high: f64, exact: bool }
 
@@ -53,7 +53,7 @@ priv fn xy_ticks(mut range: XyScale, len: f64, spacing: f64, inset: f64) -> Vec<
     let lo = std.f64.min(range.low, range.high)
     let hi = std.f64.max(range.low, range.high)
     if lo == hi {
-        marks.push(XyMark { at: 0.5, label: xy_decimal(lo) })
+        marks.push(XyMark { at: 0.5, label: xy_rich(xy_decimal(lo),14.0,4000.0,0) })
         return move marks
     }
     let index = xy_index(step, lo).round()
@@ -62,27 +62,22 @@ priv fn xy_ticks(mut range: XyScale, len: f64, spacing: f64, inset: f64) -> Vec<
         let v = xy_value(step, index)
         if !v.is_finite() || v > hi { break }
         let at = inset + ((v - range.low) / (range.high - range.low)) * (1.0 - 2.0 * inset)
-        marks.push(XyMark { at, label: xy_decimal(v) })
+        marks.push(XyMark { at, label: xy_rich(xy_decimal(v),14.0,4000.0,0) })
         index += 1.0
     }
     move marks
 }
 
-priv fn xy_categories(chart: XyChart, len: f64, slot: f64, inset: f64) -> Vec<XyMark> {
+priv fn xy_categories(chart: XyChart, len: f64, slot: f64, inset: f64, categories: Vec<FlowLabel>, need:f64) -> Vec<XyMark> {
     if chart.x.categories.is_empty() {
         let axis = XyScale { low: chart.x.low, high: chart.x.high, exact: true }
         return xy_ticks(mut axis, len, if chart.horizontal { 32.0 } else { 80.0 }, inset)
-    }
-    let need: f64 = if chart.x.labels { 21.0 } else { 8.0 }
-    if !chart.horizontal && chart.x.labels {
-        need = 12.0
-        for text in chart.x.categories { need = std.f64.max(need, measure(text, 14.0, false) + 12.0) }
     }
     let step = std.num.max(1u64, (need / (len * slot)).ceil().to_u64())
     let marks: Vec<XyMark> = []
     let i = 0u64
     while i < chart.x.categories.len() {
-        marks.push(XyMark { at: (i.to_f64() + 0.5) * slot, label: chart.x.categories[i].clone() })
+        marks.push(XyMark { at: (i.to_f64() + 0.5) * slot, label: if categories.is_empty() { FlowLabel {size:14.0} } else { categories[i].clone() } })
         i += step
     }
     move marks

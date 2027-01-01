@@ -75,3 +75,24 @@ test "xychart empty strings emit no token and whitespace can join list lines" {
     assert !render_xychart(preprocess("xychart\nline [1, \n2]")).is_empty()
     assert !render_xychart(preprocess("xychart\nx-axis [1,\"\" \"text\"]\nline [1,2]")).is_empty()
 }
+
+test "xychart each explicit break reserves an extra positioned line" (seed:u64,mut t:std.Tape) {
+    let count=2+t.pick(6)
+    let marks=["<br>","<br/>","<br />","\\n","\n"]
+    let raw="first"
+    for i in 1..count {
+        let mark=marks[t.pick(marks.len())]
+        raw.push("${mark}line$i")
+    }
+    let label=xy_rich(raw,14.0,600.0,0)
+    assert label.lines.len()==count && label.h==18.0*count.to_f64()
+    let out=render_xychart(preprocess("xychart\nx-axis [\"$raw\"]\nbar [5]"))
+    assert out.split("<tspan x=").len()==count+1
+    assert !out.contains("&lt;br")
+}
+
+test "xychart init settings apply within axis and chart scopes" {
+    let source="%%{init: {\"xyChart\":{\"width\":432,\"xAxis\":{\"showAxisLine\":false}}}}%%\nxychart\nbar [1]"
+    let .Some(chart)=xy_parse(preprocess(source)) else { assert false; return }
+    assert chart.width==432.0 && !chart.x.line && chart.y.line
+}

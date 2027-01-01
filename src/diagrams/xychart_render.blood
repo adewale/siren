@@ -53,12 +53,13 @@ priv fn xy_line(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n
         if !visible { continue }
         let (cx,cy) = xy_point(p,c,v)
         if p.span >= 12.0 { dots.push("<circle cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3\"/>") }
-        if !point.label.is_empty() {
+        let caption=xy_rich(point.label,12.0,4000.0,0)
+        if caption.h>0.0 {
             if p.vertical {
-                let half = measure(point.label,12.0,false) / 2.0
+                let half = caption.width / 2.0
                 let x = std.f64.max(std.f64.min(cx,p.left+p.w-half),p.left+half)
-                out.notes.push(xy_label(point.label,x,cy-15.0,12.0,"middle"))
-            } else { out.notes.push(xy_label(point.label,cx+10.0,cy,12.0,"start")) }
+                out.notes.push(xy_aligned(caption,x,cy-6.0-caption.h/2.0,"middle"))
+            } else { out.notes.push(xy_aligned(caption,cx+10.0,cy,"start")) }
         }
     }
     out.lines.push("<g class=\"pele-series pele-line\"$id fill=\"$color\">")
@@ -104,7 +105,7 @@ priv fn xy_series(chart: XyChart, p: XyLayout) -> XyDrawing {
     let out = XyDrawing {}
     let bar = 0u64
     let lx = p.left + p.w + p.reach + 24.0
-    let ly = p.top + std.f64.max(0.0,(p.h - p.legend_count.to_f64() * 27.0) / 2.0)
+    let ly = p.top + std.f64.max(0.0,(p.h - p.legend_h) / 2.0)
     for i in 0..chart.plots.len() {
         let plot = chart.plots[i]
         let color = chart_series(i)
@@ -113,18 +114,21 @@ priv fn xy_series(chart: XyChart, p: XyLayout) -> XyDrawing {
         if !chart.x.categories.is_empty() { n = std.num.min(n, chart.x.categories.len()) }
         if plot.bar { xy_bars(mut out,chart,p,plot,n,color,id,bar); bar += 1 }
         else { xy_line(mut out,chart,p,plot,n,color,id) }
-        if chart.legend && !plot.title.is_empty() && ly + 27.0 <= chart.height {
-            let y = ly + 13.5
+        if chart.legend && !plot.title.is_empty() && ly<chart.height {
+            let label=xy_rich(plot.title,14.0,chart.width*0.3,0)
+            let row=std.f64.max(26.0,label.h+6.0)
+            if ly+row>chart.height { ly=chart.height; continue }
+            let y=ly+row/2.0
             out.legend.push("<g class=\"pele-legend-item\"$id>")
             if plot.bar {
                 out.legend.push("<rect x=\"${num(lx)}\" y=\"${num(y-6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"$color\"/>")
             } else {
                 out.legend.push("<path d=\"M${num(lx)},${num(y)}h12\" stroke=\"$color\" stroke-width=\"2\" stroke-linecap=\"round\"/>")
             }
-            let tx = lx + 20.0 + measure(plot.title,14.0,false) / 2.0
-            out.legend.push(xy_label(plot.title,tx,y,14.0,"middle"))
+            let tx = lx + 20.0 + label.width / 2.0
+            out.legend.push(flow_label_svg(label,tx,y,""))
             out.legend.push("</g>")
-            ly += 27.0
+            ly+=row
         }
     }
     move out
@@ -150,30 +154,28 @@ priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
         if p.vertical { grid.push(xy_rule(p,mark.at)) }
         let y = if p.vertical { bottom - mark.at * p.h } else { p.top + mark.at * p.h }
         if left_axis.tick > 0.0 { axis.push("M$left,${num(y)}h-4") }
-        if left_axis.labels { labels.push(xy_label(mark.label,p.left-left_axis.tick-6.0,y,14.0,"end")) }
+        if left_axis.labels { labels.push(xy_aligned(mark.label,p.left-left_axis.tick-6.0,y,"end")) }
     }
     for mark in p.bottom_marks {
         if !p.vertical { grid.push(xy_rule(p,mark.at)) }
         let x = p.left + mark.at * p.w
         if bottom_axis.tick > 0.0 { axis.push("M${num(x)},${b}v4") }
-        if bottom_axis.labels { labels.push(xy_label(mark.label,x,bottom+bottom_axis.tick+14.5,14.0,"middle")) }
+        if bottom_axis.labels { labels.push(xy_aligned(mark.label,x,bottom+bottom_axis.tick+4.0+mark.label.h/2.0,"middle")) }
     }
     if chart.bars > 0 {
         let base = xy_scale(p,0.0)
         if base > 0.0 && base < 1.0 { axis.push(xy_rule(p,base)) }
     }
-    if !p.left_title.is_empty() {
-        titles.push("<g transform=\"translate(18.5,${num(p.top+p.h/2.0)}) rotate(-90)\">")
-        titles.push(xy_label(p.left_title,0.0,0.0,14.0,"middle"))
+    if p.left_title.h>0.0 {
+        titles.push("<g transform=\"translate(${num(8.0+p.left_title.h/2.0)},${num(p.top+p.h/2.0)}) rotate(-90)\">")
+        titles.push(flow_label_svg(p.left_title,0.0,0.0,""))
         titles.push("</g>")
     }
-    titles.push(xy_label(p.bottom_title,p.left+p.w/2.0,chart.height-18.5,14.0,"middle"))
+    titles.push(flow_label_svg(p.bottom_title,p.left+p.w/2.0,chart.height-8.0-p.bottom_title.h/2.0,""))
     let drawing = xy_series(chart,p)
     let body = chart.metadata.clone()
-    if !chart.title.is_empty() {
-        body.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\">")
-        body.push("<tspan x=\"${num(chart.width/2.0)}\" y=\"25.6\">${esc(chart.title)}</tspan></text>")
-    }
+    let title=flow_label_svg(p.title,chart.width/2.0,8.0+p.title.h/2.0," class=\"pele-title\"")
+    body.push(title.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     if !grid.is_empty() { body.push("<path class=\"pele-grid\" d=\"$grid\" stroke=\"var(--_a)\"/>") }
     body.push("<g class=\"pele-plot\">${drawing.bars}${drawing.lines}</g>")
     if !axis.is_empty() { body.push("<path class=\"pele-axis\" d=\"$axis\" fill=\"none\" stroke=\"var(--_b)\"/>") }
@@ -182,10 +184,9 @@ priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
     xy_group(mut body,"data-labels","font-size=\"12\"",drawing.values)
     xy_group(mut body,"point-labels","font-size=\"12\"",drawing.notes)
     xy_group(mut body,"legend","font-size=\"14\"",drawing.legend)
-    let result = svg("xychart",chart.width.to_u64(),chart.height.to_u64(),body)
-    if chart.palette.is_empty() { return move result }
-    let marker = "\" fill=\"var(--_fg)\" role="
-    result.replace(marker, "${chart.palette}$marker")
+    let result=chart_palette_svg("xychart",chart.width.to_u64(),chart.height.to_u64(),body,chart.palette)
+    if chart.responsive { return move result }
+    result.replace("max-width:100%;height:auto;","")
 }
 
 pub fn render_xychart(source: Source) -> str {
