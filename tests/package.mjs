@@ -141,8 +141,8 @@ try {
     assert.doesNotMatch(path,/^tools\/offline\.|^docs\/examples\/.*\.mmd$|\.html$/);
   dependencies(root);
   const markdown=read(join(root,'README.md'));
-  checkReadme(markdown);
-  checkReadme(read(join(root,'COMPATIBILITY.md')));
+  for(const {path} of archive.files)
+    if(path.endsWith('.md'))checkReadme(read(join(root,path)));
   assert.ok(markdown.includes('npm install /path/to/'+archive.filename));
   const start=markdown.match(/\x60{3}js\n([\s\S]*?)\n\x60{3}/)[1];
   writeFileSync(join(cwd,'diagram.mjs'),start);

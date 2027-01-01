@@ -27,6 +27,15 @@ console.log(suites.length,'suites,',replay.comparisons-differences,'strict match
 const access=load('access');
 assert.equal(access.files['dist/index.js'],moduleHash);
 assert.deepEqual(access.checks,previous('access').checks);
+if(path){
+  // The standalone UI was removed after the timed run. Compare the installed
+  // renderer and its observations separately from the changed CLI and archive.
+  const installed=load('access-compatibility');
+  for(const key of ['checks','diagnostics','corpus','groups','versions'])
+    assert.deepEqual(installed[key],access[key]);
+  assert.deepEqual(Object.keys(access.files).filter(k=>installed.files[k]!==access.files[k]),['js/compile.mjs']);
+  assert.ok(readFileSync('docs/PREVIEW.md','utf8').includes(installed.tarball));
+}
 const times=load('trident-ports'),drawing=load('drawing'),observer=load('observer-replay');
 verifyTimes(times,load('trident-time'),previous('trident-ports'));
 const previousRun=load('previous-trident-ports');
