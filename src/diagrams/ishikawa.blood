@@ -22,7 +22,7 @@ priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, 
             path.push("M${num(x+bone.at-start/2.0)},${num(sign*start)}L${num(px)},${num(y)}")
         }
         let attr = if bone.depth > 2 { " fill=\"var(--_m)\"" } else { "" }
-        texts.push(card_text(bone.label,right-bone.label.width/2.0,y,attr))
+        texts.push(flow_label_svg(bone.label,right-bone.label.width/2.0,y,attr))
         bounds.left = std.f64.min(bounds.left,right-bone.label.width)
     }
     let center = end_y+sign*group.h/2.0
@@ -31,11 +31,11 @@ priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, 
     bounds.top = std.f64.min(bounds.top,center-group.h/2.0)
     bounds.bottom = std.f64.max(bounds.bottom,center+group.h/2.0)
     let node = nodes[group.id]
-    let body = "<g class=\"pele-ishikawa-category\" data-id=\"${esc(node.text)}\">"
+    let body = "<g class=\"pele-ishikawa-category\" data-id=\"${esc(decode_entities(node.text,true))}\">"
     body.push("<path class=\"pele-ishikawa-bones\" d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/>")
     body.push(block_marker(x,0.0,0.5/length,-sign/length))
     body.push(card_rect(end_x-group.w/2.0,center-group.h/2.0,group.w,group.h," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
-    body.push(card_text(node.label,end_x,center," class=\"pele-label\""))
+    body.push(flow_label_svg(node.label,end_x,center," class=\"pele-label\""))
     if !texts.is_empty() { body.push("<g class=\"pele-ishikawa-causes\" font-size=\"14\">$texts</g>") }
     body.push("</g>")
     move body
@@ -43,9 +43,18 @@ priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, 
 
 pub fn render_ishikawa(source: Source) -> str {
     let nodes = fish_parse(source.text)
-    if nodes.is_empty() { return "" }
-    let title = card_lines(source.title,16.0,true,4000.0)
+    let title = xy_rich(source.title,16.0,4000.0,1)
     let title_h = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
+    if nodes.is_empty() {
+        let s=std.text.ascii_lower_str(source.text)
+        let start=if s.starts_with("ishikawa-beta") { 13u64 } else { 8u64 }
+        if !s.starts_with("ishikawa") || s.len()<=start { return "" }
+        for line in s[start..].lines() {
+            if !line.trim().is_empty() && !line.trim().starts_with("%%") { return "" }
+        }
+        let w=(title.width+16.0).ceil()
+        return svg("ishikawa",w.to_u64(),(title_h+16.0).ceil().to_u64(),gantt_title(title,w))
+    }
     let head = nodes[0].label.clone()
     let radius = std.f64.max(head.h+24.0,48.0)/2.0
     let face = head.width+24.0
@@ -73,15 +82,16 @@ pub fn render_ishikawa(source: Source) -> str {
     let h = (bounds.bottom-bounds.top+title_h+16.0).ceil()
     let ox = 8.0+(inner-(bounds.right-bounds.left))/2.0-bounds.left
     let oy = 8.0+title_h-bounds.top
-    let body = card_heading(title,w-16.0)
+    let body = gantt_title(title,w)
     body.push("<g transform=\"translate(${num(ox)},${num(oy)})\">")
     body.push("<path class=\"pele-ishikawa-spine\" d=\"M${num(tail)},0H-7\" fill=\"none\" stroke=\"var(--_l)\"/>")
     body.push(block_marker(0.0,0.0,1.0,0.0))
     body.push(content)
-    body.push("<g class=\"pele-ishikawa-head\" data-id=\"${esc(nodes[0].text)}\">")
+    body.push("<g class=\"pele-ishikawa-head\" data-id=\"${esc(decode_entities(nodes[0].text,true))}\">")
     let r = num(radius)
     body.push("<path d=\"M0,-${r}H${num(face)}A$r,$r 0 0 1 ${num(face)},${r}H0Z\" fill=\"var(--_s)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
-    body.push(card_text(head,12.0+head.width/2.0,0.0," class=\"pele-label\" font-weight=\"var(--_hw)\""))
+    let heading=flow_label_svg(head,12.0+head.width/2.0,0.0," class=\"pele-label\"")
+    body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_hw)\""))
     body.push("</g></g>")
     svg("ishikawa",w.to_u64(),h.to_u64(),body)
 }
@@ -111,4 +121,21 @@ test "fishbone assigns a distinct row to each cause and twig" (seed: u64, mut t:
             assert (a.rise-nodes[j].rise).abs() >= (a.label.h+nodes[j].label.h)/2.0+6.0
         }
     }
+}
+
+test "fishbone requires whitespace or a comment for a blank diagram" (seed:u64,mut t:std.Tape) {
+    let header=if t.pick(2)==0 { "ishikawa" } else { "ishikawa-beta" }
+    let endings=["\n"," ","\t","\n%% no causes"]
+    let tail=endings[t.pick(endings.len())]
+    assert render_ishikawa(preprocess(header)).is_empty()
+    let svg=render_ishikawa(preprocess("${header}$tail"))
+    assert svg.contains("width=\"16\" height=\"16\"") && !svg.contains("pele-ishikawa-head")
+}
+
+test "fishbone wraps explicit breaks in the effect and causes" (seed:u64,mut t:std.Tape) {
+    let count=t.pick(20)
+    let text="ishikawa-beta\nUnclear<br>photo &amp; $count\nCamera\n  Dust<br>on lens"
+    let svg=render_ishikawa(preprocess(text))
+    assert svg.contains(">Unclear</tspan>") && svg.contains(">photo &amp; $count</tspan>")
+    assert svg.contains(">Dust</tspan>") && svg.contains(">on lens</tspan>")
 }

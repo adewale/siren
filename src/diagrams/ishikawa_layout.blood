@@ -3,7 +3,7 @@ namespace siren
 // Pele src/diagrams/ishikawa/{db,render}.ts. The first cause sets the
 // indentation baseline. The effect itself can be indented at any level.
 priv struct FishNode {
-    text: str, label: CardLabel, depth: u64, indent: u64, parent: u64,
+    text: str, label: FlowLabel, depth: u64, indent: u64, parent: u64,
     children: Vec<u64> = [], slot: u64 = 0,
     rise: f64 = 0.0, at: f64 = 0.0, text_end: f64 = 0.0,
 }
@@ -19,7 +19,7 @@ priv fn fish_parse(raw: str) -> Vec<FishNode> {
     let first = true
     for line in raw.lines() {
         let text = js_trim(line).clone()
-        let indent = line.find(text) ?? 0
+        let indent = utf16_len(line[..(line.find(text) ?? 0)])
         if first {
             first = false
             let lower = std.text.ascii_lower_str(text)
@@ -28,7 +28,9 @@ priv fn fish_parse(raw: str) -> Vec<FishNode> {
             text = js_trim(text[size..]).clone()
             indent = 0
         }
-        if text.is_empty() { continue }
+        if text.is_empty() || text.starts_with("%%") { continue }
+        let key=std.text.ascii_lower_str(text)
+        if key.starts_with("ishikawa") && (key.len()==8 || !entity_word(key.byte(8))) { return [] }
         let id = nodes.len()
         if id > 4096 { return [] }
         if id == 1 { base = indent }
@@ -39,7 +41,7 @@ priv fn fish_parse(raw: str) -> Vec<FishNode> {
         let parent = if stack.is_empty() { 0u64 } else { stack[stack.len()-1] }
         let depth = stack.len()
         let size = if depth < 2 { 16.0 } else { 14.0 }
-        let label = card_lines(text,size,id == 0,if depth == 1 { 180.0 } else { 200.0 })
+        let label = xy_rich(text,size,if depth == 1 { 180.0 } else { 200.0 },if id==0 { 1 } else { 0 })
         nodes.push(FishNode { text: text.clone(), label: move label, depth, indent: level, parent })
         if id != 0 { nodes[parent].children.push(id) }
         stack.push(id)
