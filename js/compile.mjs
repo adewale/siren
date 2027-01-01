@@ -2,17 +2,13 @@
 // Both package commands use this entry point. Keep stdout suitable for a pipe.
 import {createReadStream,readFileSync,writeFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
-import {pathToFileURL} from 'node:url';
 
 const help=`Usage: siren [options] [file.mmd | -]
-       siren --editor [file.mmd | -] [-o page.html] [--json]
 
-Render one UTF-8 Mermaid diagram. For rendering, omit the file or use - for stdin.
-Write SVG to stdout unless --output, --check, --editor or --json is selected.
+Render one UTF-8 Mermaid diagram. Omit the file or use - for stdin.
+Write SVG to stdout unless --output, --check or --json is selected.
 
   -o, --output FILE          Write a new file. Never overwrite an existing file.
-      --editor               Create an offline editor (default siren.html).
-                             Omit the file for examples. Use - to embed stdin.
       --check                Render and validate without writing SVG.
       --capabilities         List diagram families and editable model fields.
       --json                 Return a JSON result, or a JSON error on stderr.
@@ -28,7 +24,6 @@ Write SVG to stdout unless --output, --check, --editor or --json is selected.
 
 Examples:
   printf 'flowchart LR\\nA-->B\\n' | siren --check --json
-  siren --editor diagram.mmd -o review.html
   siren diagram.mmd -o diagram.svg
   siren --check --json diagram.mmd
 
@@ -64,7 +59,7 @@ async function readSource(path) {
 async function main() {
   const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
     output:{type:'string',short:'o'},help:{type:'boolean',short:'h'},version:{type:'boolean',short:'v'},
-    editor:{type:'boolean'},capabilities:{type:'boolean'},check:{type:'boolean'},json:{type:'boolean'},now:{type:'string'},
+    capabilities:{type:'boolean'},check:{type:'boolean'},json:{type:'boolean'},now:{type:'string'},
     'no-responsive':{type:'boolean'},'max-width':{type:'string'},'direction-breakpoint':{type:'string'},
     'no-links':{type:'boolean'},'no-images':{type:'boolean'}
   }});
@@ -79,8 +74,6 @@ async function main() {
       console.log(row.type+'\t'+(row.editable.join(', ')||'source edits only'));
     return;
   }
-  if(values.editor && Object.keys(values).some(k=>!['editor','output','json'].includes(k)))
-    fail('usage','--editor accepts only --output and --json with an optional source.',2);
   if(values.help || (!args.length && process.stdin.isTTY))return json?reply({help}):console.log(help);
   if(values.version){
     const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
@@ -90,18 +83,6 @@ async function main() {
   if(positionals[0]==='')fail('usage','The input filename cannot be empty.',2);
   if(values.output==='')fail('usage','--output needs a filename.',2);
   if(values.output && values.check)fail('usage','--check cannot be combined with --output.',2);
-
-  if(values.editor){
-    // A piped draft is opt-in. Creating a page does not execute its renderer.
-    const draft=positionals.length?await readSource(positionals[0]):null;
-    if(draft!==null && draft.length>50000)fail('limit','Diagram source exceeds 50000 UTF-16 code units.');
-    const {editorPage}=await import('../tools/offline.mjs');
-    const output=values.output??'siren.html';
-    writeFileSync(output,editorPage(draft),{flag:'wx',mode:0o600});
-    if(json)return reply({format:'html',output});
-    console.log('Open '+pathToFileURL(output).href+' in a browser.');
-    return;
-  }
 
   const options={links:!values['no-links'],images:!values['no-images']};
   if(values['no-responsive'])options.responsive=false;

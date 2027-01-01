@@ -136,6 +136,9 @@ try {
   assert.deepEqual(pkg.exports,manifest.exports);
   assert.deepEqual(Object.keys(JSON.parse(read(join(cwd,'package-lock.json'))).packages).sort(),['','node_modules/'+manifest.name]);
   assert.ok(!archive.files.some(f=>/\.node$|^dist\/(native\.js|siren\.wasm)$/.test(f.path)));
+  assert.ok(!Object.hasOwn(pkg.scripts,'editor'));
+  for(const path of [...pkg.files,...archive.files.map(f=>f.path)])
+    assert.doesNotMatch(path,/^tools\/offline\.|^docs\/examples\/.*\.mmd$|\.html$/);
   dependencies(root);
   const markdown=read(join(root,'README.md'));
   checkReadme(markdown);
