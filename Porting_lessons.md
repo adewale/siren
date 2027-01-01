@@ -4,7 +4,7 @@ Our original verification command accepted a **blank diagram**. We removed the c
 
 Before assigning a module, write down one claim a stranger can check. For example, “Every connection still reaches its intended service when the renderer avoids an obstacle.” Then break the connection and make sure the release command fails for the right reason.
 
-[Divide the work](#3-give-agents-a-failing-trace-and-disjoint-ownership) · [Check compatibility](#5-make-the-verdict-hard-to-fool) · [Measure performance](#6-find-out-what-got-faster) · [Track upstream](#8-hand-off-a-port-someone-can-update)
+[Divide the work](#3-give-agents-a-failing-trace-and-disjoint-ownership) · [Check compatibility](#5-make-the-verdict-hard-to-fool) · [Measure performance](#6-find-out-what-got-faster) · [Track upstream](#8-hand-off-a-port-someone-can-update) · [Measure completion](#11-separate-the-work-log-from-the-scoreboard) · [Test distribution](#12-install-the-product-twice) · [Remove duplication](#13-deduplicate-after-finding-the-invariant)
 
 ## 1. Send a scout first
 
@@ -156,3 +156,37 @@ Ask one agent to recompute the headline from raw samples, another to challenge t
 - **Name the horizon.** On 522 examples Siren's Node binding beat Ondine by the planned median, 44.1 vs 61.7 ms. On the last pass Ondine led, 40.2 vs 42.5 ms. Even an untimed verification pass warms a process. Publish the first and last passes next to the median, and record how many times each process has seen the inputs.
 - **Separate a changed example from a failing example.** A routing repair moved a label in a second diagram that was already clear. Using that second reference as a mandatory failure broke both test hosts. Keep the real collision as a witness. For the second diagram, check both renderers and deliberately move an edge through the caption to prove the detector works.
 - **Treat observer failure as its own outcome.** A Trident label check exceeded eight seconds during concurrent builds. With the same deadline on a quiet host it passed. The SVG hashes were identical. Retain both results, the deadline and the stage that expired. A timeout does not establish missing content.
+
+## 11. Separate the work log from the scoreboard
+
+We completed 179 planned tasks and missed eight numerical targets. The plan had a row for running each experiment and recording a decision. A rejected experiment satisfied that row. A reader scanning only the completion count could reasonably expect a faster product.
+
+Before splitting a project among agents, write three things next to each goal.
+
+| Record | Example |
+| --- | --- |
+| User operation | Start a new Node process, import the portable module and return the first SVG. |
+| Success condition | Complete the same work in under 49.3 ms with the expected drawing. |
+| Evidence that can change the decision | Fresh processes, a pinned input, the delivered artifact hash, the observed distribution and an interleaved control. |
+
+Keep the target when the machine changes. Rerun the baseline to find out whether the change helped. Report both comparisons. A faster native binding cannot close a portable bundle target. A smaller parser download cannot close a renderer target. List the cost of any binary the loader fetches later.
+
+**Profile inside the target runtime.** In our warm rendering sample, roughly nine tenths of the time was spent inside WebAssembly. Even eliminating all other work could save only about a tenth on that workload. We spent a trial halving calls across the boundary and saw little movement in elapsed time. Count calls and bytes to explain the result, then time the complete operation. Use the profile to decide who should work next.
+
+**Stop the other workers for timing.** Parallelize investigation, correctness checks and independent code review. Record smoke tests under load as smoke tests. Run the final timing jobs one at a time, with a known output digest and a fixed amount of work. A machine shared with several compilers is a poor place to decide whether a change bought two percent.
+
+## 12. Install the product twice
+
+Hand the archive to a clean project outside the source tree. Give an agent the same instructions an ordinary user would receive. Have it render a file, pipe input, capture a diagnostic, try an existing destination, and use each package entry point. Repeat in another supported runtime.
+
+Siren already had a native executable and an npm package. The apparent quick start still required acquiring a compiler or knowing how to make an unpublished archive. A public repository, a local package, a registry package and a downloadable executable are four different ways to reach a user. List which ones work today.
+
+Our [installed Node and Bun comparison](evaluation/access.mjs) checked every returned field, including errors. The runtimes agreed on every successful drawing. A malformed JSON fragment produced different prose in one rejection. Running Pele on both runtimes reproduced the difference. A portable test should keep the language-specific text as evidence, compare the code and location explicitly, and fail on unexplained changes. Removing the entire error message from the comparator would hide new problems.
+
+For command-line tools, exercise two writers racing for a new path. Checking whether the file exists and then opening it creates a window for lost updates. Use exclusive creation and verify that the loser leaves the winner’s bytes alone. Model [what happens after a failed write](verification/CliOutput.md) too. Preventing overwrite does not guarantee atomic publication.
+
+## 13. Deduplicate after finding the invariant
+
+Look for repeated state transitions as well as copied lines. In two Siren layout passes, the caller had already settled the order of the vertices. Each then copied both neighbor lists, sorted them and put them back. One shared operation could take ownership of a list, skip lists shorter than two elements and preserve ties. A property checks both incoming and outgoing lists. In two grammars the accepted direction tokens differ, so we shared only the assignment to the active group and kept validation local.
+
+Run a [small exact-block scan](tools/duplicates.mjs) as a lead generator. Check whether the two copies should always change together, whether one is a generated artifact, and whether they are meant to check each other. Sharing code between a renderer and its independent observer can erase the only test that would have caught a mistake. A zero count says nothing about near-duplicates, common algorithms written differently or redundant work at runtime.

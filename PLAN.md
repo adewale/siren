@@ -236,3 +236,17 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 178 | 175,176,177 | done | Address findings from the final review | docs/FINAL-REVIEW.md |
 | 179 | 178 | done | Run integrated verification from a clean checkout | docs/data/replay-check.json |
 | 180 | * | done | Report evidence against every specification requirement | docs/RELEASE.md |
+
+## Follow-up after ca30294
+
+The original checklist records the experiments. The eight numerical goals are separate acceptance criteria. These follow-up work items track what ships and how to verify it. Step 150 stays excluded.
+
+| ID | Requires | Status | Evidence |
+| --- | --- | --- | --- |
+| F1 | 180 | Complete | [MIT terms](LICENSE), [package and notices](tests/package.mjs) |
+| F2 | F1 | Complete | One [installed command](js/compile.mjs), [offline Node and Bun tests](tests/package-cli.mjs), [writer model](verification/CliOutput.md) |
+| F3 | 180 | Complete | [Duplicate scan](tools/duplicates.mjs), shared adjacency sort, direction handling and semantic failure checks |
+| F4 | F3 | In progress | Profile the renderer, improve allocation and host behavior, compare compiler variants |
+| F5 | F2, F4 | In progress | Replay the full suite and compare hashes against the prior renderer. Exercise installed Bun and Node paths |
+| F6 | F5 | In progress | Repeat the [shared panel](evaluation/ports/resources/current.py), 522-document study, first-use and Trident measurements. Report misses |
+| F7 | F6 | In progress | Regenerate the [README chart](evaluation/scorecard.mjs), update [porting lessons](Porting_lessons.md) and decide on 0.0.1 |
