@@ -22,7 +22,7 @@ priv fn flow_paint(css:str) -> FlowPaint {
         let safe=true
         for i in 0..value.len() {
             let c=value.byte(i)
-            if !flow_word(c) && c!=35 && c!=37 && c!=46 && c!=45 && c!=43 && c!=47 && c!=32 { safe=false; break }
+            if !flow_word(c) && c!=35 && c!=37 && c!=46 && c!=45 && c!=43 && c!=47 && c!=32 && c!='@' && c!=':' && c!='[' && c!=']' { safe=false; break }
         }
         if !safe { continue }
         if !values.lookup(prop).is_some() { keys.push(prop.clone()) }

@@ -52,6 +52,8 @@ priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
         for name in ["fork","join","choice"] {
             if decl.ends_with("[[$name]]") { decl=decl.replace("[[$name]]","<<$name>>"); id=decl.clone() }
         }
+        // AS is only legal following a quoted declaration.
+        if decl.contains(" as ") { return false }
         // Bare COMPOSIT_STATE tokens carry no node until a body opens.
         if !block && !decl.ends_with("<<fork>>") && !decl.ends_with("<<join>>") && !decl.ends_with("<<choice>>") { return true }
         let marker = decl.find("<<") ?? decl.len()
@@ -228,7 +230,15 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             g.nodes[vertex].click=rest[split+1..].trim()
             continue
         }
-        if raw.starts_with("style ") || raw.starts_with("classDef ") || raw.starts_with("class ") || raw.starts_with("class\t") || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
+        if raw.starts_with("classDef ") {
+            let name=raw[9..].trim()
+            for i in 0..name.len() {
+                if name.byte(i)<=32 { break }
+                if !flow_word(name.byte(i)) { return .None }
+            }
+            continue
+        }
+        if raw.starts_with("style ") || raw.starts_with("class ") || raw.starts_with("class\t") || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
         let line=raw.clone()
         if line.starts_with("#") || line.starts_with("hide empty description") || line.starts_with("scale ") { continue }
         if line.contains("direction ") {
@@ -238,9 +248,8 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
                 if rest.starts_with(dir) { line="direction $dir"; break }
             }
         }
-        if line.starts_with("direction ") {
+        if line=="direction LR" || line=="direction RL" || line=="direction TB" || line=="direction BT" {
             let dir = line[10..].trim()
-            if dir != "LR" && dir != "RL" && dir != "TB" && dir != "TD" && dir != "BT" { return .None }
             if g.active.is_empty() {
                 g.horizontal = dir == "LR" || dir == "RL"
                 g.reverse = dir == "RL" || dir == "BT"
@@ -332,7 +341,7 @@ pub fn render_state_source(source: Source) -> str {
             // Split only before a description, outside declaration strings.
             let split=row.find("--") ?? row.len()
             if split<row.len() && !flow_at(row,split,"-->") && row.trim()!="--" &&
-                !row.contains(":") && !row.contains("\"") && !row.trim().starts_with("state ") {
+                !row.contains(":") && !row.contains("\"") && !row.trim().starts_with("state ") && !row.trim().starts_with("classDef ") {
                 joined.push(row[..split])
                 joined.push("\n--\n")
                 let tail=row[split+2..].trim()

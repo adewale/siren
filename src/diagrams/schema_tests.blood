@@ -465,3 +465,39 @@ test "schema class font overrides follow the class lexer boundary" (seed:u64,mut
     let svg=render_class("$subject color:red,font-family:serif")
     assert svg.contains("fill:red;font-family:serif;") && !svg.contains("font-family=\"var(--_fm)\"")
 }
+
+test "schema note resolution neither declares a class nor loses a later target" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let src="classDiagram\nnote for Later$n \"caption\""
+    let unresolved=render_class("$src\nclass Other$n")
+    assert unresolved.contains("caption") && !unresolved.contains("data-id=\"Later$n\"")
+    let resolved=render_class("$src\nclass Lat er$n:::active {\n-    +save$n()\n}\nclassDef active stroke:@")
+    assert resolved.contains("data-id=\"Later$n\"") && resolved.contains("stroke:@;")
+    assert resolved.contains(">- +save$n()</text>") && resolved.contains("edgeNote0")
+    assert render_class("classDiagram\nnote for|Bad$n \"note\"").is_empty()
+    assert render_class("classDiagram\nclass A:::bad/word$n").is_empty()
+}
+
+test "ER numeric tokens and non-ASCII prefixes survive connector parsing" (seed:u64,mut t:std.Tape) {
+    let n=20+t.pick(800)
+    let src="erDiagram\nsubgraph Box\n"
+    let edge="A$n |{--o{ B$n : has"
+    for token in ["地","$n"] {
+        let prefix=if token=="地" { "$token  " } else { token.clone() }
+        let same=render_er("$src$prefix$edge\nend")
+        assert !same.is_empty() && same==render_er("$src$token\n$edge\nend")
+    }
+    assert render_er("${src}A$n end")==render_er("${src}A$n\nend")
+    assert render_er("erDiagram-  A$n")==render_er("erDiagram\n-\nA$n")
+    assert render_er("erDiagram\nX[foo@n$n]").is_empty()
+    let title=render_er("---\ntitle: <b>Example$n\n---\nerDiagram\nA$n")
+    assert title.contains(">Example$n</tspan>") && !title.contains("&lt;b&gt;")
+}
+
+test "schema backtick relation endpoints close independently across lines" (seed:u64,mut t:std.Tape) {
+    let name="Line${t.pick(1024)}\nword"
+    let mark=""
+    mark.push_char(std.text.Char(96))
+    let edge=render_class("classDiagram\n${mark}From Here$mark --> $mark$name$mark")
+    assert edge.contains("data-id=\"From Here\"") && edge.contains("data-id=\"$name\"")
+}

@@ -49,6 +49,7 @@ priv fn schema_vertex(mut g: FlowGraph, token: str, er: bool) -> Option<u64> {
     let bracket = raw.find("[") ?? raw.len()
     if bracket < raw.len() && raw.ends_with("]") {
         name = raw[..bracket].trim()
+        if er && !schema_er_name(raw[bracket+1..raw.len()-1].trim()) { return .None }
         label = flow_label(raw[bracket+1..raw.len()-1])
     }
     let generic=name.find("~") ?? name.len()
@@ -60,6 +61,20 @@ priv fn schema_vertex(mut g: FlowGraph, token: str, er: bool) -> Option<u64> {
         name=name[..generic].clone()
     }
     if er && !schema_er_name(name) { return .None }
+    // Initial numeric tokens are complete entities. A word which
+    // follows starts the next declaration, even without whitespace.
+    if er && !name.is_empty() && entity_digit(name.byte(0)) {
+        let end=1u64
+        while end<name.len() && entity_digit(name.byte(end)) { end+=1 }
+        if end+1<name.len() && name.byte(end)=='.' && entity_digit(name.byte(end+1)) {
+            end+=1
+            while end<name.len() && entity_digit(name.byte(end)) { end+=1 }
+        }
+        if end<name.len() {
+            if schema_vertex(mut g,name[..end],true).is_none() { return .None }
+            name=name[end..].clone()
+        }
+    }
     // ER quoted roles may contain arbitrary words. Entity names use
     // the narrower ENTITY_NAME class from er/lexer.ts.
     if er && name.starts_with("\"") {
@@ -140,6 +155,16 @@ priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: 
         if link.tail.is_empty() || link.tip.is_empty() { return false }
         left=left[..left.len()-a].trim()
         right=right[b..].trim()
+        let cut=0u64
+        for k in 0..left.len() {
+            if left.byte(k)>32 { continue }
+            let part=left[cut..k]
+            if !part.contains("[") && !part.contains("\"") {
+                if !part.is_empty() && schema_vertex(mut g,part,true).is_none() { return false }
+                cut=k+1
+            }
+        }
+        if cut>0 { left=left[cut..].trim() }
     } else {
         for (start,end,kind) in [("<|","|>","triangle"), ("<",">","open"), ("*","*","compose"), ("o","o","aggregate"), ("()","()","circle")] {
             // Aggregation is a standalone token. An identifier ending in
@@ -182,6 +207,7 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
     g.title = heading.clone()
     let notes = 0u64
+    let targets=Vec.new<(u64,str,u64)>()
     let open = false
     let current = 0u64
     let header = false
@@ -309,10 +335,14 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             g.nodes[note].shape = "note"
             g.nodes[note].annotation = "note$notes"
             g.nodes[note].label = move label
-            if raw.starts_with("note for ") && start > 9 {
-                let .Some(to) = schema_vertex(mut g,raw[9..start],false) else { return "" }
-                g.edges.push(FlowEdge { a: note, b: to, link: FlowLink { style: "note", id: "edgeNote$notes" } })
-            }
+            let prefix=raw[..start].trim()
+            if prefix.starts_with("note for ") {
+                let name=prefix[9..].trim()
+                if !schema_class_name(name) { return "" }
+                if name.starts_with("`") { name=name[1..name.len()-1].clone() }
+                else { name=name.replace(" ","").replace("\t","") }
+                targets.push((note,name,notes))
+            } else if prefix!="note" { return "" }
             notes += 1
             continue
         }
@@ -324,7 +354,7 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
                 for item in classes.split(",") { if !schema_er_name(item) { return "" } }
             }
         }
-        let line = schema_strip(raw)
+        let line = schema_strip(raw,er)
         if line.is_empty() { return "" }
         let colon=schema_find(line,':')
         // Inside a class body a colon belongs to the member token.
@@ -393,6 +423,14 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         if !label.is_empty() { schema_member(mut g.nodes[v],label) }
     }
     if !header || !note_lines.is_empty() || !alias.is_empty() || open || !g.active.is_empty() || g.edges.len() > 5000 { return "" }
+    // A note targets a declared class, even if it is declared later.
+    // Unresolved targets leave the note visible without adding a class.
+    for (note,name,n) in targets {
+        if g.ids.lookup(name) is .Some(to) {
+            g.edges.push(FlowEdge { a:note,b:to,link:FlowLink {style:"note",id:"edgeNote$n"} })
+        }
+    }
+    if g.edges.len()>5000 { return "" }
     for node in mut g.nodes { node.annotation = node.annotation.replace("<<","«").replace(">>","»") }
     if er {
         // An endpoint becomes a group reference only after its definition

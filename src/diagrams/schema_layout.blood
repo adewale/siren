@@ -52,7 +52,7 @@ priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut
 
 priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
     let styles=d.styles
-    let title=card_lines(g.title,16.0,true,4000.0)
+    let title=schema_label(g.title,16.0,4000.0,1,false)
     if d.er {
         let inner=std.f64.max(d.w,title.width)
         d.ox+=(inner-d.w)/2.0; d.w=inner
@@ -69,7 +69,7 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
     let body=""
     let titles=""
     let w=(d.w+16.0).ceil(); let h=(d.h+16.0).ceil()
-    if d.er && title.h>0.0 { body.push(card_text(title,w/2.0,8.0+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")) }
+    if d.er && title.h>0.0 { body.push(flow_label_svg(title,w/2.0,8.0+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")) }
     if d.groups>0 {
         body.push("<g class=\"pele-clusters\">")
         for i in 0..d.groups { body.push(schema_cluster(g.nodes[i],d,i,styles[i],mut titles)) }

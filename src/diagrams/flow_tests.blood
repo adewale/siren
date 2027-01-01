@@ -723,3 +723,48 @@ test "flow Mermaid entity codes survive HTML ampersands in labels and media" (se
     assert out.contains("Object&amp;(field$n&amp;)") && out.contains("<title>item # $n</title>")
     assert out.contains("data-icon=\"fa:task#\"")
 }
+
+test "flow compound headers distinguish quoted substrings and complete bracket labels" (seed:u64,mut t:std.Tape) {
+    let id="Unit${t.pick(1000)}"
+    let heading="flowchart LR\nsubgraph $id"
+    let .Some(g)=flow_parse("$heading [Heading $id\n]\nA\nend") else {assert false; return}
+    assert g.groups[0].title=="Heading $id"
+    let .Some(group)=flow_parse("$heading\"Q\nA\nend/next --> Z") else {assert false; return}
+    assert group.groups[0].title=="$id\"Q"
+    assert group.nodes[1].id=="/next"
+    assert flow_parse("$heading direction TB\nA\nend").is_none()
+    assert flow_parse("$heading{broken\nA\nend").is_none()
+}
+
+test "flow named edges and non-group view options never create phantom shapes" (seed:u64,mut t:std.Tape) {
+    let id="edge${t.pick(2048)}"
+    let graph="flowchart LR\nA ${id}@==> B"
+    let expected=render_flowchart(graph)
+    assert !expected.is_empty() && expected==render_flowchart("$graph\n$id{question}")
+    assert render_flowchart("$graph\nC@{ view: collapsed }")==render_flowchart("$graph\nC")
+    assert flow_parse("$graph\nC@{@bad: value}").is_none()
+    assert flow_parse("$graph\nC@{ @bad: value}").is_some()
+}
+
+test "flow split dotted links and parallel statements use separate token boundaries" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let .Some(g)=flow_parse("flowchart LR\nA-. wait$n -.-> B") else {assert false; return}
+    assert g.edges[0].link.label=="wait$n" && g.edges[0].link.style=="dotted"
+    assert flow_parse("flowchart LR\nA-- This\n---\nword$n! ---B").is_some()
+    for bad in ["o--o B","x--x B","A &/bad$n","A:::x地class","B[\\name$n\n]"] {
+        assert flow_parse("flowchart TB\n$bad").is_none()
+    }
+    assert flow_parse("flowchart TB\nA:::x地word & /unit$n").is_some()
+}
+
+test "flow inactive markup keeps physical lines and style fragments stay inert" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let image=render_flowchart("flowchart LR\nA[\"fa:fa-book \nline$n\nnext\"]")
+    assert image.split("<tspan").len()==4 && image.contains("> </tspan>") && image.contains(">line$n</tspan>")
+    let style=flow_paint("stroke:#abcdef[")
+    assert style.stroke=="#abcdef["
+    let .Some(g)=flow_parse("flowchart LR\nA\nstyle A fil\":red,stroke:#abc:-width:${n}px") else {assert false; return}
+    let paint=flow_paint(g.nodes[0].css)
+    assert paint.stroke=="#abc:-width:${n}px" && !paint.filled
+    assert flow_parse("flowchart LR\nA\nclick A \"url\" \"label\" _bad \"url$n\"").is_none()
+}

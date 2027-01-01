@@ -90,6 +90,8 @@ priv fn flow_directive_valid(cmd:str,edges:u64) -> bool {
     if next==rest.len() { return false }
     if cmd.starts_with("click ") {
         let args=rest[next+1..].trim()
+        let end=args.find("\"") ?? args.len()
+        for i in 0..end { if args.byte(i)==0 { return false } }
         // The call-argument lexer consumes quoted parameters before
         // the optional tooltip and target are parsed.
         if args.starts_with("call ") {
@@ -99,7 +101,7 @@ priv fn flow_directive_valid(cmd:str,edges:u64) -> bool {
             args=args[close+1..].trim()
         }
         let parts=args.split("\"")
-        if parts.len()%2==0 { return false }
+        if parts.len()>5 || parts.len()%2==0 || (parts.len()==5 && !parts[2].trim().is_empty()) { return false }
         if parts.len()>1 {
             let target=parts[parts.len()-1].trim()
             if !target.is_empty() && target!="_blank" && target!="_self" &&
@@ -116,7 +118,10 @@ priv fn flow_directive_valid(cmd:str,edges:u64) -> bool {
     } else {
         for i in 0..spec.len() {
             let c=spec.byte(i)
-            if c>=128 || c=='(' || c==')' || c==34 { return false }
+            if c>=128 || c=='(' || c==')' { return false }
+            // Double quotes continue NODE_STRING, but starting a quoted
+            // token where a style fragment is expected is a parse error.
+            if c==34 && (i==0 || spec.byte(i-1)<=32 || spec.byte(i-1)==':' || spec.byte(i-1)==',') { return false }
         }
     }
     if cmd.starts_with("linkStyle ") {
@@ -206,4 +211,16 @@ priv fn flow_color_semicolons(raw:str,keyword:str) -> str {
     }
     out.push(raw[start..])
     move out
+}
+
+// NODE_STRING is ASCII. A Unicode run ends its current token and a
+// subsequent reserved word is lexed as a statement keyword, not a suffix.
+priv fn flow_reserved_class(text:str) -> bool {
+    let end=text.len()
+    while end>0 && flow_word(text.byte(end-1)) { end-=1 }
+    if end>0 && text.byte(end-1)<128 { return false }
+    match text[end..] {
+        "class" | "classDef" | "style" | "end" | "subgraph" | "linkStyle" => true,
+        _ => false
+    }
 }

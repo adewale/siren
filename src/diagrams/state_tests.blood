@@ -331,3 +331,23 @@ test "state explicit dividers are numbered before final regions" (seed:u64,mut t
         assert out.contains("data-id=\"divider-id-${count+i}_start\"")
     }
 }
+
+test "state declaration and style modes span whitespace but not note contents" (seed:u64,mut t:std.Tape) {
+    let name="Head${t.pick(1000)}"
+    let pre="stateDiagram-v2\n"
+    for (start,rest) in [("state","$name {\nC\n}"),("state \"title\" as","$name"),("classDef hot","fill:white\n$name:::hot")] {
+        let single=render_state("$pre$start $rest")
+        assert !single.is_empty() && single==render_state("$pre$start\n$rest")
+    }
+    assert render_state("$pre$name\nclassDef x<b>y color:red").is_empty()
+    assert render_state("${pre}state $name as Name").is_empty()
+    let style="$pre$name\nclassDef hot fill:white\n"
+    assert render_state("${style}Other class $name hot")==render_state("${style}Other\nclass $name hot")
+}
+
+test "state unrecognized directions remain ordinary state tokens" (seed:u64,mut t:std.Tape) {
+    let token="Side${t.pick(1000)}"
+    let image=render_state("stateDiagram\ndirection $token [*] --> A")
+    assert image.contains("data-id=\"direction\"") && image.contains("data-id=\"$token\"")
+    assert image.contains("data-id=\"root_start\"")
+}

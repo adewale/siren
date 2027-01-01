@@ -89,7 +89,13 @@ priv fn flow_plain(raw: str) -> str {
     // Mermaid first protects #word; even inside an HTML entity. Preserve
     // the preceding ampersand rather than consuming it as part of the code.
     let text = if raw.contains("&#") { decode_entities(raw.replace("&#","&amp;#"),true) } else { decode_entities(raw,true) }
-    if !text.contains(":fa-") { return move text }
+    // Resolve unavailable icons after splitting a multiline label. An
+    // icon alone occupies a line even when no glyph can be drawn.
+    if !text.contains(":fa-") || text.contains("\n") || text.contains("\\n") || text.contains("\\N") { return move text }
+    flow_icon_text(text)
+}
+
+priv fn flow_icon_text(text:str) -> str {
     let out=""
     let i=0u64
     let begin=0u64

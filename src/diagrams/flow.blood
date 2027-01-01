@@ -60,11 +60,13 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
     let id = flow_identifier(s,mut i)
     // The flowchart grammar includes dollar signs in node identifiers.
     // A following brace still opens a diamond label.
-    while flow_at(s,i,"$") {
+    while i<s.len() && (s.byte(i)=='$' || s.byte(i)=='!' || s.byte(i)=='?' || s.byte(i)=='%' || s.byte(i)==39 || (s.byte(i)=='&' && i+1<s.len() && s.byte(i+1)>32)) {
+        id.push(s[i..i+1])
         i+=1
-        id.push("$")
         id.push(flow_identifier(s,mut i))
     }
+    // Before a link the isolated o/x token is the tail marker.
+    if (id=="o" || id=="x") && (flow_at(s,i,"--") || flow_at(s,i,"==") || flow_at(s,i,"-.")) { return .None }
     if id.is_empty() || id.byte(0)==34 || !flow_unicode_id(id) { return .None }
     if id=="_self" || id=="_blank" || id=="_top" || id=="_parent" { return .None }
     let after_id=i
@@ -97,6 +99,14 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         let raw = s[start..i].clone()
         i += cl.len()
         if kind == "attrs" {
+            // A second @ in the initial non-space run is recognized
+            // as a link id before the lexer can enter metadata mode.
+            if after_id+2==start {
+                for k in 0..raw.len() {
+                    if raw.byte(k)<=32 || raw.byte(k)==34 { break }
+                    if raw.byte(k)=='@' && !flow_at(raw,k,"@{") && !flow_at(raw,k,"@\"") { return .None }
+                }
+            }
             if !flow_mapping_valid(raw) { return .None }
             let mode="markdown"
             let explicit=false
@@ -105,7 +115,12 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
                 let colon=part.find(":") ?? part.len()
                 if colon+1>=part.len() || (part.byte(colon+1)!=32 && part.byte(colon+1)!=9) { continue }
                 if colon<part.len() { part="${part[..colon].trim_end()}${part[colon..]}" }
-                if part.starts_with("view:") && flow_attr_value(part[5..]) == "collapsed" { shape = "collapsedGroup"; update_shape = true }
+                if part.starts_with("view:") && flow_attr_value(part[5..]) == "collapsed" {
+                    // Only previously closed groups receive view metadata.
+                    for closed in g.closed {
+                        if g.groups[closed].key==id { shape="collapsedGroup"; update_shape=true; break }
+                    }
+                }
                 if part.starts_with("shape:") {
                     shape = flow_attr_value(part[6..])
                     if !flow_valid_shape(shape) { return .None }
@@ -141,6 +156,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
                 trap=true
                 content=raw[1..raw.len()-1].clone()
             }
+            if kind=="rect" && !trap && (raw.starts_with("/") || raw.starts_with("\\")) { return .None }
             let .Some(parsed)=flow_text_token(content,trap,false) else { return .None }
             label=move parsed
         }
@@ -150,7 +166,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
     if flow_at(s,i,":::") {
         i += 3
         classes = flow_identifier(s,mut i)
-        if classes.is_empty() { return .None }
+        if classes.is_empty() || flow_reserved_class(classes) { return .None }
     }
     if g.ids.lookup(id) is .Some(index) {
         if !classes.is_empty() { g.nodes[index].classes.push(" $classes") }
@@ -204,6 +220,8 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         if i == s.len() { return .None }
         // The link-ending token accepts a leading marker even when
         // directly adjacent to unquoted text (e.g. --No-->).
+        // DOTTED_LINK permits a leading hyphen, as in -. label -.->.
+        if link.style=="dotted" && i>text_at && s.byte(i-1)=='-' { i-=1 }
         let prefix=i>text_at && (s.byte(i-1)==111 || s.byte(i-1)==120 || s.byte(i-1)==60)
         let end_text=if prefix { i-1 } else { i }
         let mismatched=prefix && (!link.tail.is_empty() || link.reverse)
@@ -320,9 +338,10 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
             let start = i
             let quoted=false
             let bracket=false
-            while i<source.len() && source.byte(i)!='\n' {
+            while i<source.len() {
                 let c=source.byte(i)
-                if c==34 { quoted=!quoted }
+                if c=='\n' && !bracket { break }
+                if c==34 && (quoted || i==start || source.byte(i-1)<=32 || source.byte(i-1)=='[') { quoted=!quoted }
                 if !quoted {
                     if c==91 { bracket=true }
                     if c==93 { bracket=false }
@@ -337,6 +356,11 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
             let open=if title.starts_with("\"") { title.len() } else { title.find("[") ?? title.len() }
             if !title.starts_with("\"") && (title[..open].contains("{") || title[..open].contains("}")) { return .None }
             if open<title.len() && (title[..open].contains("|") || title[..open].contains("-->")) { return .None }
+            if !title.starts_with("\"") && title[..open].contains("direction ") {
+                for dir in ["TB","BT","LR","RL","TD"] {
+                    if title[..open].contains("direction $dir") { return .None }
+                }
+            }
             let key = flow_label(title[..open])
             let display=flow_label(title)
             if open<title.len() && title.ends_with("]") {
@@ -358,7 +382,7 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
             g.groups[last].key = if open==title.len() && (trailing || key.contains(" ") || key.contains("\t")) { "" } else if flow_markdown(key) { key[1..key.len()-1].clone() } else { key.clone() }
             continue
         }
-        if flow_at(source,i,"end") && (i + 3 == source.len() || flow_at(source,i+3,"\n") || flow_at(source,i+3,";") || flow_at(source,i+3," ")) {
+        if flow_at(source,i,"end") && (i + 3 == source.len() || flow_at(source,i+3,"\n") || flow_at(source,i+3,";") || flow_at(source,i+3," ") || flow_at(source,i+3,"/")) {
             if g.active.is_empty() { return .None }
             let closed = g.active.pop() ?? 0
             if g.groups[closed].key.is_empty() { g.groups[closed].key="subGraph${g.closed.len()}" }
@@ -413,6 +437,18 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
         // Edge metadata belongs to the connector, never a new graph node.
         let probe = i
         let first_id = flow_identifier(source,mut probe)
+        if edge_ids.contains(first_id) && !flow_at(source,probe,"@{") {
+            // Vertex declarations targeting an existing edge are consumed
+            // as updates. No extra node or membership is created.
+            let parsed=FlowGraph {nodes:[],edges:[],ids:Map.new<str,u64>(),horizontal:false,reverse:false}
+            let next=i
+            if flow_node(mut parsed,source,mut next).is_none() { return .None }
+            flow_spaces(source,mut next)
+            if next==source.len() || source.byte(next)=='\n' || source.byte(next)==';' {
+                i=next
+                continue
+            }
+        }
         if edge_ids.contains(first_id) && flow_at(source,probe,"@{") {
             let close = flow_attribute_end(source,probe+2,true)
             if close == source.len() { return .None }
@@ -431,6 +467,7 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
                 flow_spaces(source,mut i)
                 if !flow_at(source,i,"&") { break }
                 i += 1
+                if i==source.len() || (source.byte(i)!=' ' && source.byte(i)!='\t') { return .None }
             }
             if prev.len() * next.len() > 5000 - g.edges.len() { return .None }
             label_bytes += prev.len() * next.len() * (link.label.len()+link.id.len())

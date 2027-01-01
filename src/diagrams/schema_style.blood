@@ -17,7 +17,7 @@ priv fn schema_paint(raw: str, er: bool) -> SchemaStyle {
         for i in 0..value.len() {
             let c = value.byte(i)
             let space = (c == ' ' || c=='[' || c==']') && key == "stroke-dasharray"
-            if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '#' || c == '.' || space) { valid = false }
+            if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '#' || c == '.' || c=='@' || c=='[' || c==']' || c==':' || space) { valid = false }
         }
         // Pele splits CSS declarations on commas before resolving them.
         // Preserve a numeric first component only for recognized colors.
@@ -111,6 +111,14 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
         // An alias can contain spaces or literal class punctuation.
         // Tokenize outside quotes and brackets just as schema_strip does.
         let rest=raw.clone()
+        if !er && raw.starts_with("class ") {
+            let start=raw[6..].trim()
+            let at=schema_find(start,':')
+            if at<start.len() && flow_at(start,at,":::") && !start.starts_with("`") {
+                rest=start[..at].clone().replace(" ","").replace("\t","")
+                rest.push(start[at..])
+            }
+        }
         while !rest.is_empty() {
             let boundary=schema_find(rest,' ')
             let token=rest[..boundary].clone()

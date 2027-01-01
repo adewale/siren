@@ -38,7 +38,7 @@ priv fn schema_class_add(mut classes:Map<str,str>,ids:str,names:str) {
 
 // Only the unquoted part of a declaration can assign a class. Keep quoted
 // punctuation and blank lines as text, including in backtick identifiers.
-priv fn schema_strip(raw:str) -> str {
+priv fn schema_strip(raw:str,er:bool) -> str {
     if !raw.contains(":::") { return raw.clone() }
     let out=""
     let start=0u64
@@ -53,7 +53,9 @@ priv fn schema_strip(raw:str) -> str {
         else if c==':' && flow_at(raw,i,":::") {
             out.push(raw[start..i])
             i+=3
-            if flow_identifier(raw,mut i).is_empty() { return "" }
+            let name=flow_identifier(raw,mut i)
+            if name.is_empty() { return "" }
+            if !er { for k in 0..name.len() { if !flow_word(name.byte(k)) { return "" } } }
             start=i
             continue
         }
@@ -64,8 +66,13 @@ priv fn schema_strip(raw:str) -> str {
 }
 priv fn schema_quoted_id(raw:str) -> bool {
     if !(raw.starts_with("class ") || raw.starts_with("<<") || raw.starts_with("`") || schema_connector(raw,false)<raw.len()) { return false }
-    let at=raw.find("`") ?? raw.len()
-    at<raw.len() && (raw.find_from("`",at+1) ?? raw.len())==raw.len()
+    let quoted=false
+    let alias=false
+    for c in raw.chars() {
+        if !quoted && c==34 { alias= !alias }
+        else if !alias && c==96 { quoted= !quoted }
+    }
+    quoted
 }
 
 // The ER grammar consumes complete attribute tuples. Line breaks are
@@ -189,9 +196,9 @@ priv fn schema_rows(source:str,er:bool) -> Vec<str> {
     }
     let rows=Vec.new<str>()
     let start=0u64
-    if source.starts_with("erDiagram ") || source.starts_with("erDiagram\t") {
+    if source.starts_with("erDiagram") && source.len()>9 && !flow_word(source.byte(9)) {
         rows.push("erDiagram")
-        start=10
+        start=9
     }
     let quote=0u8
     let block=false
@@ -205,9 +212,14 @@ priv fn schema_rows(source:str,er:bool) -> Vec<str> {
             continue
         }
         if c==34 || c==96 { quote=c; continue }
-        if !block && c=='{' && schema_connector(source[start..i],true)==i-start { block=true }
+        // A crow's foot can appear on either side of the connector.
+        if !block && c=='{' && !flow_at(source,i+1,"--") && !flow_at(source,i+1,"..") && !flow_at(source,i+1,"-.") && !flow_at(source,i+1,".-") && schema_connector(source[start..i],true)==i-start { block=true }
         if c=='\n' {
-            rows.push(source[start..i].clone())
+            let line=source[start..i].trim()
+            if !block && line.ends_with(" end") && !line.contains(":") {
+                rows.push(line[..line.len()-4].trim())
+                rows.push("end")
+            } else { rows.push(source[start..i].clone()) }
             start=i+1
         } else if block && c=='}' {
             block=false
@@ -215,6 +227,12 @@ priv fn schema_rows(source:str,er:bool) -> Vec<str> {
             start=i+1
         }
     }
-    if start<source.len() { rows.push(source[start..].clone()) }
+    if start<source.len() {
+        let line=source[start..].trim()
+        if !block && line.ends_with(" end") && !line.contains(":") {
+            rows.push(line[..line.len()-4].trim())
+            rows.push("end")
+        } else { rows.push(source[start..].clone()) }
+    }
     move rows
 }

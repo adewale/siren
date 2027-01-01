@@ -196,7 +196,8 @@ priv fn flow_label_runs(raw:str,size:f64,max_width:f64,base:u32,kind:str,entitie
     let text=if quoted { raw[1..raw.len()-1].trim() } else if kind=="markdown" { raw.clone() } else { raw.trim() }
     let open=FlowFormatting {style:base}
     for part in text.replace("\\n","\n").replace("\\N","\n").replace("<BR/>","\n").replace("<BR>","\n").split("\n") {
-        let spans=flow_inline(part.trim(),markdown,base,mut open)
+        let content=if part.contains(":fa-") { flow_icon_text(part.trim()).trim() } else { part.trim() }
+        let spans=flow_inline(content,markdown,base,mut open)
         if entities {
             for span in mut spans { span.text=decode_entities(span.text,true) }
         }

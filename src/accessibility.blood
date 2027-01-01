@@ -9,10 +9,21 @@ priv fn graph_access(mut source: Source, mut access: GraphAccess) -> bool {
     let leading = true
     let block = false
     let body = ""
+    // State accepts accessibility statements anywhere at the root.
+    // A note, quoted declaration or nested region owns its own rows.
+    let state=source.text.starts_with("stateDiagram")
+    let note=false
+    let quoted=false
+    let depth=0u64
     for row in source.text.lines() {
         let line = row.trim()
         if header { header = false }
-        else if leading {
+        else if state && !block && quoted { quoted=!line.contains("\"") }
+        else if state && !block && state_note_row(line,mut note) {}
+        else if state && !block && (line.starts_with("state \"") || line.starts_with("note \"")) && line.split("\"").len()==2 { quoted=true }
+        else if state && !block && (line.starts_with("state ") || line=="{") && line.ends_with("{") { depth+=1 }
+        else if state && !block && depth>0 && line=="}" { depth-=1 }
+        else if (state && depth==0) || (!state && leading) {
             if block || (line.starts_with("accDescr") && line[8..].trim().starts_with("{")) {
                 if !block {
                     line = line[8..].trim()[1..].trim()
@@ -71,4 +82,14 @@ test "accessibility titles and multiline descriptions decode entities once" (see
     std.text.push_char(mut letter,std.text.Char(code.to_u32()))
     assert access.title == "$letter &gt;"
     assert access.description == "$letter\n#"
+}
+
+test "state root metadata can follow transitions without consuming note or composite content" (seed:u64,mut t:std.Tape) {
+    let id="N${t.pick(512)}"
+    let source=preprocess("stateDiagram-v2\nA-->B\naccTitle: $id\nnote right of B\naccTitle: note\nend note\nstate C {\naccTitle: nested\n}\nstate \"line\naccTitle: alias\" as D\naccDescr: $id")
+    let access=GraphAccess {}
+    assert graph_access(mut source,mut access)
+    assert access.title==id && access.description==id
+    assert source.text.contains("accTitle: note") && source.text.contains("accTitle: nested")
+    assert source.text.contains("accTitle: alias")
 }

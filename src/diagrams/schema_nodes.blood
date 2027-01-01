@@ -26,6 +26,12 @@ priv fn schema_generic(raw: str) -> str {
 
 priv fn schema_member_display(raw: str) -> (str,str) {
     let text = raw.clone()
+    // Pele trims the member ID, preserving one initial space after a
+    // visibility symbol. Interior spacing is part of the member name.
+    if text.len()>1 && (text.byte(0)=='+' || text.byte(0)=='-' || text.byte(0)=='#' || text.byte(0)=='~') && text.byte(1)<=32 {
+        let lead=if text.byte(1)==' ' { " " } else { "" }
+        text="${text[..1]}$lead${text[1..].trim()}"
+    }
     let mark = ""
     if text.ends_with("*") || text.ends_with("$") {
         mark = if text.ends_with("*") { " pele-abstract\" font-style=\"italic" } else { " pele-static\" style=\"text-decoration:underline" }

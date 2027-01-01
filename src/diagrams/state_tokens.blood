@@ -6,7 +6,9 @@ priv fn state_declaration_rows(source:str) -> str {
     let result=""
     let inside=false
     let quoted=false
+    let pending=""
     for row in source.lines() {
+        let line=row.clone()
         let text=row.trim()
         if quoted {
             result.push("\\n")
@@ -14,8 +16,29 @@ priv fn state_declaration_rows(source:str) -> str {
             quoted=!text.contains("\"")
             continue
         }
+        if !pending.is_empty() {
+            if text.is_empty() { continue }
+            text="$pending $text"
+            line=text.clone()
+            pending=""
+        }
         if !result.is_empty() { result.push("\n") }
-        if state_note_row(row,mut inside) { result.push(row); continue }
+        if state_note_row(line,mut inside) { result.push(line); continue }
+        // The state and class definition lexers consume all trailing
+        // whitespace, including physical newlines, before their argument.
+        if text=="state" || (text.starts_with("state \"") && text.ends_with("\" as")) ||
+                (text.starts_with("classDef ") && !text[9..].trim().contains(" ")) {
+            pending=text.clone()
+            continue
+        }
+        // An application can follow a standalone ID on the same line.
+        // Expose the boundary to both the graph and the style pass.
+        if !text.starts_with("class ") && !text.starts_with("state ") && !text.contains(":") && !text.contains("\"") {
+            let at=text.find(" class ") ?? text.len()
+            if at<text.len() {
+                result.push(text[..at]); result.push("\n"); result.push(text[at+1..]); continue
+            }
+        }
         if text.starts_with("state \"") || text.starts_with("note \"") {
             let first=text.find("\"") ?? 0
             quoted=(text.find_from("\"",first+1) ?? text.len())==text.len()
@@ -31,8 +54,9 @@ priv fn state_declaration_rows(source:str) -> str {
                 continue
             }
         }
-        result.push(row)
+        result.push(line)
     }
+    if !pending.is_empty() { result.push(pending) }
     if quoted { "" } else { move result }
 }
 
