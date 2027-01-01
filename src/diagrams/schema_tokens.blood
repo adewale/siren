@@ -87,24 +87,40 @@ priv fn schema_er_token(raw:str,mut pos:u64,keys:bool) -> str {
     raw[start..pos].clone()
 }
 
-priv fn schema_er_fields(mut node:FlowNode,raw:str) {
+priv fn schema_er_fields(mut node:FlowNode,raw:str) -> bool {
     let pos=0u64
     while pos<raw.len() {
         let start=pos
         let kind=schema_er_token(raw,mut pos,false)
         if kind.is_empty() { break }
         let name=schema_er_token(raw,mut pos,false)
+        if !schema_er_attribute(kind,true) || !schema_er_attribute(name,false) { return false }
+        let key=false
+        let comma=false
         while pos<raw.len() {
             let mark=pos
             let token=schema_er_token(raw,mut pos,true)
-            if token.starts_with("\"") || token.is_empty() { break }
-            if token!="PK" && token!="FK" && token!="UK" && token!="," {
+            if token.is_empty() { break }
+            if token.starts_with("\"") {
+                if token.len()<2 || !token.ends_with("\"") { return false }
+                break
+            }
+            if token=="," {
+                if !key || comma { return false }
+                comma=true
+            } else if schema_er_key(token) {
+                if key && !comma { return false }
+                key=true
+                comma=false
+            } else {
                 pos=mark
                 break
             }
         }
+        if comma { return false }
         node.fields.push(raw[start..pos].trim())
     }
+    true
 }
 
 // Pele's direction rule consumes the entire line even when preceding

@@ -33,3 +33,38 @@ priv fn schema_class_action(raw:str) -> bool {
     !call && !raw.starts_with("callback ") &&
         (target=="_blank" || target=="_parent" || target=="_top" || target=="_self")
 }
+
+// Pele src/diagrams/er/lexer.ts treats a role and a plain name as one
+// token. A quoted role accepts punctuation, including spaces and colons.
+priv fn schema_er_name(text:str) -> bool {
+    if text.is_empty() { return false }
+    if text.starts_with("\"") {
+        return text.len()>=2 && (text.find_from("\"",1) ?? text.len())==text.len()-1
+    }
+    for i in 0..text.len() {
+        let c=text.byte(i)
+        if c<128 && !entity_word(c) && c!='-' && c!='*' && c!='.' { return false }
+    }
+    true
+}
+
+priv fn schema_er_key(token:str) -> bool {
+    let key=std.text.ascii_upper_str(token)
+    key=="PK" || key=="FK" || key=="UK"
+}
+
+priv fn schema_er_attribute(raw:str,nullable:bool) -> bool {
+    if raw.is_empty() || schema_er_key(raw) { return false }
+    let end=if nullable && raw.ends_with("?") { raw.len()-1 } else { raw.len() }
+    if end==0 { return false }
+    if raw.byte(0)==96 { return end>2 && raw.byte(end-1)==96 }
+    let generic=raw.find("~") ?? end
+    if generic<end && (raw.find_from("~",generic+1) ?? end)<end { return true }
+    for i in 0..end {
+        let c=raw.byte(i)
+        if c>=128 || c=='*' || c=='_' || (c>='a' && c<='z') || (c>='A' && c<='Z') { continue }
+        if i==0 { return false }
+        if !entity_digit(c) && c!='-' && c!='.' && c!='[' && c!=']' && c!='(' && c!=')' && c!=',' { return false }
+    }
+    true
+}

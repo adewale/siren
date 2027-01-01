@@ -334,3 +334,16 @@ test "schema class syntax keeps style values separate from member declarations" 
         assert render_class("$base$row").is_empty()
     }
 }
+
+test "schema ER attributes require complete tuples and relationships require a role" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let prefix="erDiagram\nA$n ||--|| B : \"an action: step$n\"\n"
+    let good=render_er("${prefix}A$n {\nstring?\nfield$n PK, FK \"note$n\"\n}")
+    assert good.contains("field$n") && good.contains("PK, FK") && good.contains("note$n")
+    for row in ["string","string bad/name","int id PK,","int id PK FK","1table field","str+ing a","string f {"] {
+        assert render_er("${prefix}A$n { $row }").is_empty()
+    }
+    for row in ["A$n ||--|| B","A$n ||--|| B : raw:role","A$n ||--|| B : a+b","A$n ||--|| B : [role]"] {
+        assert render_er("$prefix$row").is_empty()
+    }
+}
