@@ -28,50 +28,65 @@ priv fn seq_badge_width(e: SeqEvent) -> f64 {
     if e.number.is_empty() { 0.0 } else { std.f64.max(16.0,measure(e.number,12.0,false)+8.0) }
 }
 
-// Bind pending declarations to their message exactly once. Reject an
-// overwrite or a reference to a lifeline outside its lifetime.
+// Pele validates the most recent declaration of each kind but draws
+// lifelines by actor. A superseded creation starts at the top. Either
+// endpoint can have a cross, even when both die on the same message.
 priv fn seq_lifetimes(mut d: SeqDiagram) -> bool {
     let absent = d.actors.len()
     let create = absent
-    let destroy = absent
+    let pending = Vec.new<u64>()
+    // The drawing database stores just the last destruction per actor.
+    let remaining=Vec.filled<u64>(absent,0)
+    for e in d.events { if e.kind=="destroy" { remaining[e.a]+=1 } }
+    let last_destroy=absent
     let index = 0u64
     for e in mut d.events {
         e.index = index
         if e.kind == "create" {
-            if create != absent { return false }
+            if create != absent {
+                d.actors[create].created = false
+                d.actors[create].alive = true
+            }
             create = e.a
             continue
         }
         if e.kind == "destroy" {
-            if destroy != absent || !d.actors[e.a].alive { return false }
-            destroy = e.a
+            last_destroy=e.a
+            remaining[e.a]-=1
+            if remaining[e.a]==0 { pending.push(e.a) }
             continue
         }
         if e.style == "box" { continue }
         if e.kind == "message" {
-            if !d.actors[e.a].alive { return false }
             if create != absent {
-                if create != e.b || e.a == e.b { return false }
+                if create != e.b { return false }
                 d.actors[create].alive = true
-                e.create = true
+                e.create = e.a != e.b
                 create = absent
+            } else if last_destroy!=absent {
+                // The validator consumes only one directive per message.
+                if last_destroy!=e.a && last_destroy!=e.b { return false }
+                last_destroy=absent
             }
-            if !d.actors[e.b].alive { return false }
-            if destroy != absent {
-                // A creation takes precedence over a preceding destroy
-                // declaration that does not name either endpoint.
-                if destroy == e.a || destroy == e.b { d.actors[destroy].alive = false }
-                else if !e.create { return false }
-                destroy = absent
+            if !pending.is_empty() {
+                for actor in pending {
+                    if actor==e.a { e.destroy_a=true }
+                    else if actor==e.b { e.destroy_b=true }
+                    else { continue }
+                    d.actors[actor].alive=false
+                }
+                pending.clear()
             }
             if e.from_dot { index += 1 }
             if e.to_dot { index += 1 }
-        } else if e.kind == "activate" || e.kind == "deactivate" {
-            if !d.actors[e.a].alive || !d.actors[e.b].alive { return false }
         }
         index += 1
     }
-    create == absent && destroy == absent
+    if create!=absent {
+        d.actors[create].created=false
+        d.actors[create].alive=true
+    }
+    true
 }
 
 priv fn seq_layout(mut d: SeqDiagram, mut page: SeqPage) {

@@ -26,6 +26,7 @@ priv struct SeqEvent {
     a: u64
     b: u64
     number: str
+    destroy_a: bool = false, destroy_b: bool = false
     create: bool = false, grow: f64 = 0.0, room: f64 = 240.0
     index: u64 = 0
     from_dot: bool

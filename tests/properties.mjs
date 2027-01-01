@@ -73,3 +73,28 @@ for (const kind of ['class','er']) {
     checkSvg(svg,kind);
   });
 }
+
+
+// A declaration can be superseded, can span more than one validation
+// step, or can resolve at EOF. Rendering tracks each actor separately.
+for (const events of [
+  "create participant A\ncreate participant B\nC->>B: only B",
+  "participant A\nparticipant B\ndestroy A\ndestroy B\nC->>B: only B",
+  "participant A\nparticipant B\ndestroy A\ndestroy B\nA->>B: both",
+  "participant A\nparticipant B\ndestroy A\nA->>B: one\ndestroy A\nB->>A: two",
+  "participant A\nparticipant B\ndestroy A\nA->>B: one\ndestroy A",
+  "participant A\ndestroy A\ncreate participant B\nA->>B: in\nC->>B: unrelated",
+  "participant A\ndestroy A\ncreate participant B\nA->>B: in\nC->>A: to A",
+  "create participant A",
+  "create participant A\nA->>A: self",
+  "participant A as Customer\nparticipant B as Customer\nA->>+B: Same\ndestroy B\nB-->>A: Same\nB->>A: Already gone",
+]) {
+  const input='sequenceDiagram\n'+events;
+  let expected;
+  try { expected=reference(input).svg }
+  catch(e) {
+    if(e.code!=='semantic') throw e;
+    expected=null;
+  }
+  assert.equal(siren(input),expected,input);
+}

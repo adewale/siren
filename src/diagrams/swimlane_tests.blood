@@ -25,7 +25,10 @@ test "swimlane preserves accessible labels and rejects unclosed groups" {
 
 test "swimlane class colours are limited to safe hex values" {
     let src = "swimlane-beta LR\nsubgraph Office\nA\nB\nend\nclass A,B hot;\nclassDef hot fill:#abcd,stroke:url(bad),color:#123;"
-    let out = render_swimlane(preprocess(src))
+    // Pele rejects the parentheses in a class declaration. Verify both
+    // the syntax error and the safe declarations independently.
+    assert render_swimlane(preprocess(src)).is_empty()
+    let out = render_swimlane(preprocess(src.replace("stroke:url(bad),","")))
     assert out.split("fill:#abcd;").len() == 3
     assert out.split("fill:#123;").len() == 3
     assert !out.contains("url(bad)")

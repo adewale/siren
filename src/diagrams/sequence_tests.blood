@@ -34,9 +34,16 @@ test "sequence message counts and XML escaping" (seed: u64, mut random: std.Tape
     assert result == render_sequence(source)
 }
 
-test "sequence pending lifecycle events cannot be silently overwritten" {
-    assert render_sequence("sequenceDiagram\ncreate participant A\ncreate participant B\nC->>B: only B").is_empty()
-    assert render_sequence("sequenceDiagram\nparticipant A\nparticipant B\ndestroy A\ndestroy B\nC->>B: only B").is_empty()
+test "sequence declarations preserve all headers and both affected lifelines" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let start=render_sequence("sequenceDiagram\ncreate participant A$n\ncreate participant B$n\nC->>B$n: only B")
+    assert start==render_sequence("sequenceDiagram\nparticipant A$n\ncreate participant B$n\nC->>B$n: only B")
+    assert start.contains(">A$n<")
+    let both="sequenceDiagram\nparticipant A$n\nparticipant B$n\ndestroy A$n\ndestroy B$n"
+    let single=render_sequence("$both\nC->>B$n: only B")
+    assert single.split("class=\"pele-destroy\"").len()==2
+    let pair=render_sequence("$both\nA$n->>B$n: both")
+    assert pair.split("class=\"pele-destroy\"").len()==3
     let normal = render_sequence("sequenceDiagram\ncreate actor A\nC->>A: begin\ndestroy A\nA->>C: end")
     assert normal.contains("pele-destroy")
 }
@@ -47,7 +54,12 @@ test "sequence IDs survive equal display names and destruction ends the lifeline
     assert out.split("pele-actor-footer").len() == 2
     assert out.split("class=\"pele-lifeline\"").len() == 3
     assert out.split(">Same<").len() == 3
-    assert render_sequence("$source\nB->>A: Already gone").is_empty()
+    // The source can still describe messages after the visual lifeline ends.
+    let after=render_sequence("$source\nB->>A: Already gone")
+    assert after.contains(">Already gone<")
+    assert after.split("pele-actor-footer").len()==2
+    let again=render_sequence("$source\ndestroy B\nA->>B: Again")
+    assert again.split("pele-destroy\"").len()==2
 }
 
 test "sequence honors box contrast and keeps invalid rect colors out of styles" {

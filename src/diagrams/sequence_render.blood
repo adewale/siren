@@ -208,8 +208,6 @@ pub fn render_sequence_source(source: Source) -> str {
     let head = page.row + box_top
     for a in mut d.actors { a.top = head - a.h }
     let y = head+6.0
-    let absent = d.actors.len()
-    let destroy = absent
     for i in 0..d.events.len() {
         let e = d.events[i]
         if e.style == "box" { continue }
@@ -219,7 +217,6 @@ pub fn render_sequence_source(source: Source) -> str {
                 if d.actors[e.a].activations.is_empty() { return "" }
                 y = seq_close(mut d.actors[e.a],y,mut page)
             }
-            "destroy" => destroy = e.a
             "frame" => {
                 y += if e.style == "rect" { 8.0 } else { 12.0 }
                 let kind = if e.style == "par_over" { "par" } else { e.style.clone() }
@@ -247,17 +244,14 @@ pub fn render_sequence_source(source: Source) -> str {
                     d.actors[e.b].top = line-h/2.0
                     y += h/2.0-6.0
                 }
-                if destroy != absent && e.create && e.a!=destroy && e.b!=destroy { destroy = absent }
-                if destroy != absent {
+                for endpoint in 0..2 {
+                    if (endpoint==0 && !e.destroy_a) || (endpoint==1 && !e.destroy_b) { continue }
+                    let destroy=if endpoint==0 { e.a } else { e.b }
                     let x = d.actors[destroy].x
                     let cy = line+16.0
-                    while !d.actors[destroy].activations.is_empty() {
-                        seq_close(mut d.actors[destroy],line,mut page)
-                    }
                     d.actors[destroy].end = cy
                     page.crosses.push("<path class=\"pele-destroy\" data-id=\"${esc(d.actors[destroy].id)}\" d=\"M${num(x-6.0)},${num(cy-6.0)}L${num(x+6.0)},${num(cy+6.0)}M${num(x+6.0)},${num(cy-6.0)}L${num(x-6.0)},${num(cy+6.0)}\"/>")
                     y = std.f64.max(y,cy+6.0)
-                    destroy = absent
                 }
             }
             _ => {}
