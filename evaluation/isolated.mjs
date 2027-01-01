@@ -15,10 +15,12 @@ const median=values=>{
 };
 const warmups=4,batches=7,pairs=6;
 if(process.argv[2]==='--worker'){
-  const {file,digest,rows,seed}=JSON.parse(readFileSync(0,'utf8'));
+  const {file,digest,rows,seed,customLimit}=JSON.parse(readFileSync(0,'utf8'));
   assert.equal(hash(readFileSync(file)),digest);
   const {render}=await import(new URL('../'+file,import.meta.url));
-  const options={now:Date.UTC(2026,0,15,12)};
+  // A non-default parser budget deliberately bypasses Siren's validation
+  // map. Both engines receive the same budget and must return the same SVGs.
+  const options={now:Date.UTC(2026,0,15,12),...(customLimit?{limit:50001}:{})};
   let length=0;
   for(const {source,svg,id} of rows){
     const result=render(source,options).svg;
@@ -43,6 +45,7 @@ if(process.argv[2]==='--worker'){
   }
   process.stdout.write(JSON.stringify({times,median:median(times)}));
 }else{
+  const customLimit=process.argv.includes('--custom-limit');
   const {cases,...meta}=(await import('./inputs.mjs')).inputs();
   const files={pele:'node_modules/pele/dist/pele.js',siren:'dist/index.js'};
   const modules={},rounds=[];
@@ -57,14 +60,14 @@ if(process.argv[2]==='--worker'){
     const seed=424242+i,round={seed,order};
     for(const name of order){
       const rows=cases.map(c=>({id:c.id,source:c.source,svg:hash(c[name].svg)}));
-      const input=JSON.stringify({...modules[name],rows,seed});
+      const input=JSON.stringify({...modules[name],rows,seed,customLimit});
       round[name]=JSON.parse(execFileSync(process.execPath,[fileURLToPath(import.meta.url),'--worker'],{input}));
     }
     rounds.push(round);
   }
   const medianMs=Object.fromEntries(Object.keys(files).map(name=>[name,median(rounds.map(r=>r[name].median))]));
-  const report={...meta,platform:platform()+' '+arch(),cpu:cpus()[0].model,modules,cases:cases.length,
+  const report={...meta,options:customLimit?{limit:50001}:{},platform:platform()+' '+arch(),cpu:cpus()[0].model,modules,cases:cases.length,
     different,corpus:hash(JSON.stringify(cases.map(c=>[c.id,c.source]))),warmups,batches,pairs,rounds,medianMs};
-  writeFileSync('dist/isolated.json',JSON.stringify(report,null,2)+'\n');
+  writeFileSync(customLimit?'dist/custom-limit.json':'dist/isolated.json',JSON.stringify(report,null,2)+'\n');
   console.log({medianMs,different});
 }

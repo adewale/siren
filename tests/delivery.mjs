@@ -43,3 +43,17 @@ for (const value of ['0','NaN','Infinity','invalid']){
   assert.equal(run(printSource,'--max-width',value).status,1);
   assert.equal(siren(printSource,'--max-width',value),null);
 }
+
+// The Node compiler reads the raw binary from disk and has the same model
+// and option contract as the self-contained module.
+{
+  const node=await import('@adewale/siren/node');
+  const {documents}=await import('./edits.mjs');
+  const options={now:Date.UTC(2026,0,15,12)};
+  for(const {id,source} of documents()){
+    const expected=render(source,options);
+    assert.deepEqual(node.render(source,options),expected,id);
+    assert.deepEqual(node.render(node.parse(source),options),expected,id);
+  }
+  assert.throws(()=>node.render('info bad'),{code:'syntax'});
+}

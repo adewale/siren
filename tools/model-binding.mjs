@@ -8,6 +8,23 @@ import assert from 'node:assert/strict';
 import {checkout,lock,verifyCheckout} from './checkout.mjs';
 
 verifyCheckout();
+const selected=process.argv[2]==='--subset' ? new Set(process.argv.slice(3)) : null;
+
+// Keep the pinned registry's order. The public name, exported identifier
+// and directory can differ, e.g. class, classDiagram and ./class/index.js.
+function selectedRegistry(path) {
+  const registry=readFileSync(path,'utf8');
+  const providers=new Map();
+  for(const [line,name,file] of registry.matchAll(/^import \{ (\w+) \} from '(\.\/\w+\/index\.js)';$/gm)) {
+    const index=readFileSync(join(dirname(path),file.replace(/\.js$/,'.ts')),'utf8');
+    const type=index.match(/^  type: '(\w+)'/m)?.[1];
+    assert.ok(type,'Missing diagram type in '+file);
+    if(selected.has(type)) providers.set(name,line);
+  }
+  const order=Array.from(registry.matchAll(/^  (\w+),$/gm),m=>m[1]).filter(name=>providers.has(name));
+  assert.ok(selected.size && order.length===selected.size,'Selected diagrams missing from upstream registry');
+  return {loader:'ts',contents:[...providers.values(),'export const all = ['+order.join(',')+'];'].join('\n')};
+}
 const src=resolve(checkout,'src');
 const imports=`
 export {all} from './diagrams/registry.js';
@@ -19,6 +36,7 @@ const result=await build({
   stdin:{contents:imports,resolveDir:src},write:false,platform:'browser',target:'es2022',
   format:'iife',globalName:'modelSyntax',bundle:true,minify:true,metafile:true,
   plugins:[{name:'public-models',setup(builder){
+    if(selected) builder.onLoad({filter:/\/diagrams\/registry\.ts$/},({path})=>selectedRegistry(path));
     builder.onLoad({filter:/\/diagrams\/\w+\/index\.ts$/},({path})=>{
       const original=readFileSync(path,'utf8');
       const body=original.slice(original.indexOf('export const ' + (path.endsWith('/swimlane/index.ts')?'swimlane':'')));
@@ -72,18 +90,22 @@ mkdirSync('dist',{recursive:true});
 writeFileSync('dist/model-syntax.js','// Public model syntax from '+lock.commit+' under LICENSE.pele\n'+script);
 writeFileSync('dist/model-inputs.json',JSON.stringify(sources,null,2)+'\n');
 // Include only declarations reachable from the public model and plugin types.
-assert.equal(JSON.parse(readFileSync('node_modules/pele/package.json')).version,lock.tag);
-const seen=new Set();
-function declarations(name){
-  if(seen.has(name))return;
-  seen.add(name);
-  const original=readFileSync(join('node_modules/pele/dist',name),'utf8');
-  const path=join('dist/model-types',name);
-  mkdirSync(dirname(path),{recursive:true});
-  writeFileSync(path,original);
-  for(const [,dep] of original.matchAll(/(?:from |import\()['"](\.[^'"]+)\.js['"]/g))
-    declarations(join(dirname(name),dep+'.d.ts'));
+if(selected) {
+  console.log('Selected models',sources.length,'sources,',script.length,'JS characters');
+} else {
+  assert.equal(JSON.parse(readFileSync('node_modules/pele/package.json')).version,lock.tag);
+  const seen=new Set();
+  function declarations(name){
+    if(seen.has(name))return;
+    seen.add(name);
+    const original=readFileSync(join('node_modules/pele/dist',name),'utf8');
+    const path=join('dist/model-types',name);
+    mkdirSync(dirname(path),{recursive:true});
+    writeFileSync(path,original);
+    for(const [,dep] of original.matchAll(/(?:from |import\()['"](\.[^'"]+)\.js['"]/g))
+      declarations(join(dirname(name),dep+'.d.ts'));
+  }
+  declarations('models.d.ts');
+  declarations('types.d.ts');
+  console.log('Public models',sources.length,'sources,',script.length,'JS characters,',seen.size,'type files');
 }
-declarations('models.d.ts');
-declarations('types.d.ts');
-console.log('Public models',sources.length,'sources,',script.length,'JS characters,',seen.size,'type files');

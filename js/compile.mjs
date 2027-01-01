@@ -2,7 +2,7 @@
 // Precompile static documents without shipping an interactive renderer.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
-import {render} from '../dist/index.js';
+import {render} from '../dist/node.js';
 
 const {values,positionals}=parseArgs({allowPositionals:true,options:{
   output:{type:'string',short:'o'},help:{type:'boolean',short:'h'},

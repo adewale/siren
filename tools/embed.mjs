@@ -7,8 +7,10 @@ import {unpack} from '../js/unpack.mjs';
 import assert from 'node:assert/strict';
 const bytes=readFileSync('dist/siren-web.wasm');
 const module=new WebAssembly.Module(bytes);
-assert.deepEqual(WebAssembly.Module.imports(module).sort((a,b)=>a.name.localeCompare(b.name)),
-  ['siren_inline','siren_text_width'].map(name=>({module:'env',name,kind:'function'})));
+const subset=process.argv.includes('--subset');
+const imports=WebAssembly.Module.imports(module).sort((a,b)=>a.name.localeCompare(b.name));
+const allowed=['siren_inline','siren_text_width'].map(name=>({module:'env',name,kind:'function'}));
+assert.deepEqual(imports,subset?allowed.filter(e=>imports.some(i=>i.name===e.name)):allowed);
 const js=['siren','browser','dom','model-source','registry'].map(name=>readFileSync('js/'+name+'.mjs','utf8')).join('\n');
 const compressed=deflateRawSync(bytes,{level:9});
 assert.ok(bytes.equals(unpack(compressed,bytes.length)),'Embedded bytes changed');
@@ -19,6 +21,17 @@ const syntax=readFileSync('dist/model-syntax.js','utf8');
 const {code:binding}=await transform(js+'\n'+decoder,{
   target:'es2022',charset:'utf8',minifySyntax:true,minifyWhitespace:true,legalComments:'inline'
 });
+const registry=`
+// Parser-only clients pay no WebAssembly compilation or linear memory cost.
+let engine;
+const lazyNative = {
+  render(source,options,edits) {
+    engine ??= initializeSiren();
+    return engine.render(source,options,edits);
+  }
+};
+export const {parse,register,registered,render,detectType,supports}=createRegistry(lazyNative,modelSyntax);
+`;
 writeFileSync('dist/index.js',binding+syntax+`
 function initializeSiren() {
   const data = "${compressed.toString('base64')}";
@@ -36,13 +49,12 @@ function initializeSiren() {
   const bytes=inflate?inflate(packed,{maxOutputLength:${bytes.length}}):unpack(packed,${bytes.length});
   return createSiren(new WebAssembly.Module(bytes));
 }
-// Parser-only clients pay no WebAssembly compilation or linear memory cost.
-let engine;
-const lazyNative = {
-  render(source,options,edits) {
-    engine ??= initializeSiren();
-    return engine.render(source,options,edits);
-  }
-};
-export const {parse,register,registered,render,detectType,supports}=createRegistry(lazyNative,modelSyntax);
-`);
+`+registry);
+// Node can load the already distributed binary directly, avoiding the
+// base64 string, decompression and an intermediate copy on first render.
+if(!subset)writeFileSync('dist/node.js',`import {readFileSync as readWasm} from 'node:fs';\n`+binding+syntax+`
+function initializeSiren(){
+  const bytes=readWasm(new URL('./siren-web.wasm',import.meta.url));
+  return createSiren(new WebAssembly.Module(bytes));
+}
+`+registry);
