@@ -1,0 +1,33 @@
+namespace siren
+
+test "lightning bolt terminals meet the painted diagonal on each axis" {
+    let b=FlowBox {kind:"bolt",width:36.0,height:56.0}
+    assert flow_box_outline(b).contains("5.4,-28 -18,4.48 -1.8,4.48 -5.4,28 18,-4.48 1.8,-4.48")
+    for side in [false,true] {
+        assert (flow_inset(b,true,side,0.0)-4.48*23.4/32.48).abs()<0.000001
+        assert (flow_inset(b,false,side,0.0)-5.4*32.48/23.4).abs()<0.000001
+    }
+}
+
+test "polygon ports touch an outline segment including off-centre arrivals" (seed:u64,mut t:std.Tape) {
+    let kinds=["bolt","tri","flip-tri","sl-rect","notch-pent","notch-rect","hex","diam","odd","trap-b","trap-t","lean-l","lean-r","hourglass"]
+    let box=FlowBox {kind:kinds[t.pick(kinds.len())].clone(),width:64.0+t.pick(70).to_f64(),height:48.0+t.pick(48).to_f64()}
+    let points=flow_polygon(box)
+    let h=t.pick(2)==0
+    let positive=t.pick(2)==0
+    let depth=if h { box.width } else { box.height }
+    let span=if h { box.height } else { box.width }
+    let u=span*(t.pick(201).to_f64()/200.0-0.5)
+    let a=(depth/2.0-flow_inset(box,h,positive,u))*if positive { 1.0 } else { -1.0 }
+    let x=if h { a } else { u }
+    let y=if h { u } else { a }
+    let hit=false
+    for j in 0..points.len() {
+        let (p,q)=points[j]
+        let (r,s)=points[(j+1)%points.len()]
+        let cross=(r-p)*(y-q)-(s-q)*(x-p)
+        let dot=(p-x)*(r-x)+(q-y)*(s-y)
+        if cross.abs()<0.000001 && dot<0.000001 { hit=true }
+    }
+    assert hit
+}
