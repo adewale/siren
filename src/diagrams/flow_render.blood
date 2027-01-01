@@ -403,14 +403,23 @@ priv fn flow_edits(mut g:FlowGraph,updates:str) -> bool {
         let mode=fields[i+1]
         if mode!="markdown" && mode!="text" { return false }
         let text=fields[i+2].replace("\r\n","\n").replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n")
-        if key=="t" { g.title=move text }
+        if key=="d" {
+            if text!="LR" && text!="RL" && text!="TD" && text!="TB" && text!="BT" { return false }
+            g.horizontal=text=="LR" || text=="RL"
+            g.reverse=text=="RL" || text=="BT"
+        }
+        else if key=="t" { g.title=move text }
         else if key.starts_with("n") {
             let .Some(n)=g.ids.lookup(key[1..key.len()]) else { return false }
             g.nodes[n].label=move text
             g.nodes[n].label_type=mode.clone()
         } else if key.starts_with("e") {
-            let e=std.num.parse_u64(key[1..key.len()]) ?? g.edges.len()
-            if e>=g.edges.len() { return false }
+            // Duplicate user IDs and ambiguous generated IDs are legal.
+            // Require both the original expansion ordinal and the ID.
+            let split=key.find(":") ?? key.len()
+            if split==key.len() { return false }
+            let e=std.num.parse_u64(key[1..split]) ?? g.edges.len()
+            if e>=g.edges.len() || g.edges[e].link.id!=key[split+1..] { return false }
             g.edges[e].link.label=move text
             g.edges[e].link.label_type=mode.clone()
         } else { return false }
@@ -422,9 +431,15 @@ priv fn flow_edits(mut g:FlowGraph,updates:str) -> bool {
 test "an edge edit changes just one expanded label" (seed:u64,mut t:std.Tape) {
     let .Some(g)=flow_parse("flowchart LR\nA & B --> C & D") else { assert false; return }
     let i=t.pick(4)
-    let edit="e$i\x00text\x00A --> Z"
+    let edge_id=g.edges[i].link.id
+    let edit="e$i:$edge_id\x00text\x00A --> Z"
     assert flow_edits(mut g,edit)
     assert g.nodes.len()==4 && g.edges.len()==4
     for j in 0..4 { assert (g.edges[j].link.label=="A --> Z")==(j==i) }
-    assert !flow_edits(mut g,"e4\x00text\x00wrong")
+    assert !flow_edits(mut g,"e4:bad\x00text\x00wrong")
+    assert !flow_edits(mut g,"e$i:bad\x00text\x00wrong")
+    let direction=["LR","BT","RL","TD"][i]
+    assert flow_edits(mut g,"d\x00text\x00$direction")
+    assert g.horizontal==(i==0 || i==2)
+    assert g.reverse==(i==1 || i==2)
 }

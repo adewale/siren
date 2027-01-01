@@ -1,0 +1,114 @@
+// Regenerate after reviewing a provider change with
+//   npm run build:web && node tests/model-capabilities.mjs --write
+// Ordinary invocation verifies the checked-in artifact, independent of any
+// hand-maintained list of supported families.
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+import * as fc from 'fast-check'
+import * as pele from 'pele'
+import * as siren from '@adewale/siren'
+import {documents} from './edits.mjs'
+
+const artifact='docs/data/model-capabilities.json'
+const {commit}=JSON.parse(readFileSync('upstream.lock'))
+const binding=readFileSync('dist/model-syntax.js','utf8')
+assert.ok(binding.startsWith('// Public model syntax from '+commit+' '))
+const source=readFileSync('js/model-source.mjs','utf8')
+const families=JSON.parse(runInNewContext(binding+'\n'+source+'\nJSON.stringify(modelSyntax.all.map(modelDescriptor))'))
+  .sort((a,b)=>a.type<b.type?-1:a.type>b.type?1:0)
+const data=JSON.stringify({commit,unsupportedEdit:'semantic',families},null,2)+'\n'
+if(process.argv[2]==='--write')writeFileSync(artifact,data)
+assert.equal(readFileSync(artifact,'utf8'),data,'Review model contracts and regenerate with --write')
+const samples=new Map(documents().map(({source})=>[siren.detectType(source),source]))
+assert.deepEqual(families.map(x=>x.type),[...samples.keys()].sort())
+function rejected(model){
+  assert.throws(()=>siren.render(model),e=>e instanceof siren.SirenError && e.code==='semantic' && /Unsupported .* model edit/.test(e.message))
+}
+for(const {type} of families){
+  const m=siren.parse(samples.get(type))
+  const original=m.type
+  m.type='unknown'
+  rejected(m)
+  m.type=original
+  const options={now:1768478400000}
+  assert.deepEqual(siren.render(m,options),siren.render(samples.get(type),options))
+}
+
+const flow='flowchart LR\nA & B -->|step| C & D'
+for(const change of [
+  m=>m.edges.reverse(),
+  m=>m.edges.push({...m.edges[0]}),
+  m=>m.edges.splice(1,1),
+  m=>m.edges[0].end='D',
+  m=>m.edges[0].id='other',
+  m=>m.edges[0].labelType='mystery',
+  m=>m.nodes.delete('A'),
+  m=>m.nodes.get('A').shape='circle',
+  m=>m.direction='unknown',
+]){
+  const model=siren.parse(flow)
+  change(model)
+  rejected(model)
+}
+const seq=siren.parse('sequenceDiagram\nA->>B: Old')
+seq.messages[0].message='New'
+rejected(seq)
+
+// Graph labels are tied to the original expansion, even when two distinct
+// pairs generate the same ID. Neither field edits nor their restoration
+// should rewrite matching directives, metadata or comments in the source.
+const samplesGraph=[
+  flow,
+  'flowchart LR\nA_B --> C\nA --> B_C',
+  'flowchart LR\nA & B e1@--> C & D',
+  '---\r\nconfig:\r\n  flowchart:\r\n    rankSpacing: 63\r\n  futureSetting: 42\r\n---\r\n%% flowchart LR\r\nflowchart LR\r\nA-->B-->C',
+]
+await fc.assert(fc.property(fc.constantFrom(...samplesGraph),fc.nat(20),fc.constantFrom('A #124; B','A < B','x & y','"text"','step'),(source,i,text)=>{
+  const a=siren.parse(source),b=pele.parse(source)
+  const index=i%a.edges.length
+  const initial=a.edges[index].text
+  for(const [label,direction] of [[text,'BT'],['step '+i,'RL'],[initial,'LR']]){
+    for(const m of [a,b]){m.edges[index].text=label;m.direction=direction}
+    assert.deepEqual(siren.render(a),pele.render(b))
+  }
+  a.edges.reverse()
+  rejected(a)
+  a.edges.reverse()
+  assert.deepEqual(siren.render(a),pele.render(b))
+}),{seed:724041,numRuns:42})
+console.log(families.length,'authoritative model descriptors, structural edit diagnostics and stable edge identity')
+
+// Count actual validation transitions inside the shipped registry source.
+// A failed draw cannot publish a validation; an outer draw cannot undo a
+// nested provider replacement; a cached record never contains a public model.
+const registry=readFileSync('js/registry.mjs','utf8')
+const makeRegistry=runInNewContext(source+'\n'+registry+'\ncreateRegistry')
+let parses=0
+const provider={type:'sequence',parse(){parses++;return {}}}
+const syntax={
+  all:[provider],
+  preprocess:text=>({text,withComments:text,config:{}}),
+  detectDiagram:()=>({type:'sequence',mermaidType:'sequence'}),
+  encodeEntities:s=>s,locatingIn:(_source,parse)=>parse(),
+}
+const text='sequenceDiagram\nparticipant A'
+const failure=new Error('interrupted draw')
+let stage='failure'
+const replacement={type:'sequence',parse(){return {}},render(){return {svg:'replacement',links:[]}}}
+const api=makeRegistry({render(){
+  if(stage==='failure')throw failure
+  if(stage==='replace')api.register(replacement)
+  return {svg:'original'}
+}},syntax)
+assert.throws(()=>api.render(text),e=>e===failure)
+stage='success'
+api.render(text)
+api.render(text)
+assert.equal(parses,2)
+assert.notEqual(api.parse(text),api.parse(text))
+assert.equal(parses,4)
+stage='replace'
+assert.equal(api.render(text+'\n').svg,'original')
+assert.equal(api.render(text+'\n').svg,'replacement')
+console.log('Interrupted and nested draws cannot publish a stale provider validation')

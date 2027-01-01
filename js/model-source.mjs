@@ -47,28 +47,117 @@ function chartFields({model:m,family},syntax) {
   }
   return fields.join('\0');
 }
-function snapshot(record,syntax) {
-  // Swimlane delegates parsing to flowchart and uses the same node and
-  // expanded edge identities. Keep each family's own header on replay.
-  if(record.family.type==='flowchart' || record.family.type==='swimlane') {
+// Both runtime validation and the machine-readable family table are
+// derived from the registered provider. An empty editable list means
+// that drawing retains the original source and requires a fresh parse.
+function modelDescriptor(provider) {
+  const type=provider.type;
+  const graph=type==='flowchart' || type==='swimlane';
+  const chart=type==='pie' || type==='info';
+  const editable=chart ? ['title','accTitle','accDescr'] : graph ?
+    ['title','direction','nodes.*.text','nodes.*.labelType','edges.*.text','edges.*.labelType'] : [];
+  if(type==='pie')editable.push('sections','showData');
+  return {type,section:provider.section??type,keepComments:provider.keepComments===true,
+    math:!!provider.math,transfer:graph?'graph-edits':chart?'chart-fields':type==='gantt'?'schedule':'source',editable};
+}
+
+// Track the original references and scalar values of source-backed fields.
+// Iterative traversal visits an aliased or cyclic object only once. Comparing
+// Maps in insertion order and retaining separate object references catches
+// structural edits even when a pair of edges has identical labels and IDs.
+function sourceShape(record,descriptor) {
+  const {model}=record;
+  const rootMutable=new Set(descriptor.editable);
+  const graph=descriptor.transfer==='graph-edits';
+  const schedule=descriptor.transfer==='schedule';
+  const labels=graph ? new Set([...model.nodes.values(),...model.edges]) : null;
+  const tasks=schedule ? new Set(model.tasks) : null;
+  if(schedule)for(const name of ['now','work','includeSet','excludeSet','excludedDays','datedTokens'])rootMutable.add(name);
+  const pending=[model],seen=new Set(),shape=[];
+  while(pending.length){
+    const object=pending.pop();
+    if(!object || typeof object!=='object' || seen.has(object))continue;
+    seen.add(object);
+    let keys,values;
+    if(Array.isArray(object))values=object.slice();
+    else if(object instanceof Map) {
+      values=[];
+      for(const [k,v] of object)values.push(k,v);
+    } else if(object instanceof Set)values=[...object];
+    else if(object instanceof Date)values=[+object];
+    else {
+      let ignore;
+      if(object===model)ignore=rootMutable;
+      else if(labels?.has(object))ignore=graphCaptionFields;
+      else if(tasks?.has(object))ignore=scheduleResults;
+      keys=Object.keys(object).filter(key=>!ignore?.has(key));
+      values=keys.map(key=>object[key]);
+      shape.push({object,keys,values,ignore});
+    }
+    if(!keys)shape.push({object,values});
+    for(const value of values)if(value && typeof value==='object')pending.push(value);
+  }
+  return shape;
+}
+const graphCaptionFields=new Set(['text','labelType']);
+const scheduleResults=new Set(['startTime','endTime','renderEndTime','manualEndTime','processed']);
+
+function unchanged({object,keys,values,ignore}) {
+  if(keys){
+    let count=0;
+    for(const key in object)if(Object.hasOwn(object,key) && !ignore?.has(key))count++;
+    if(count!==keys.length)return false;
+    for(let i=0;i<keys.length;i++)
+      if(!Object.hasOwn(object,keys[i]) || !Object.is(object[keys[i]],values[i]))return false;
+  } else if(Array.isArray(object)){
+    if(object.length!==values.length)return false;
+    for(let i=0;i<values.length;i++)if(!Object.is(object[i],values[i]))return false;
+  } else if(object instanceof Map) {
+    if(object.size*2!==values.length)return false;
+    let i=0;
+    for(const [k,v] of object)if(!Object.is(values[i++],k) || !Object.is(values[i++],v))return false;
+  } else if(object instanceof Set){
+    if(object.size!==values.length)return false;
+    let i=0;
+    for(const v of object)if(!Object.is(values[i++],v))return false;
+  } else return Object.is(+object,values[0]);
+  return true;
+}
+
+function unsupportedEdit(family){
+  throw new SirenError('semantic','Unsupported '+family.type+' model edit. Parse the updated source before drawing.',family);
+}
+
+function snapshot(record) {
+  const descriptor=modelDescriptor(record.provider);
+  record.shape=sourceShape(record,descriptor);
+  if(descriptor.transfer==='graph-edits') {
     record.labels = new Map(Array.from(record.model.nodes,([id,v])=>[id,{text:v.text,labelType:v.labelType}]));
     record.direction = record.model.direction;
     record.title = record.model.title;
-    record.edges = record.model.edges.map(({text,labelType})=>({text,labelType}));
+    record.edges = record.model.edges.map(({id,text,labelType})=>({id,text,labelType}));
   }
 }
 
 // Send changed labels separately from Mermaid source. In particular, editing
 // one edge of a Cartesian product must not rename all its siblings. A NUL
-// cannot occur in XML. Strip it before using it as the field delimiter.
+// cannot occur in XML. Reject it instead of silently changing a caption.
 function modelEdits(record,syntax){
   if(record.model && (record.family.type==='info' || record.family.type==='pie'))return chartFields(record,syntax);
   if(!record.labels)return;
   const {model}=record;
   const fields=[];
-  const clean=value=>String(value).replaceAll('\0','');
+  const clean=value=>{
+    if(typeof value!=='string' || value.includes('\0'))unsupportedEdit(record.family);
+    return value;
+  };
   function add(key,kind,text){
+    if(kind!=null && kind!=='text' && kind!=='markdown')unsupportedEdit(record.family);
     fields.push(clean(key),kind==='markdown'?'markdown':'text',syntax.decodeEntities(clean(text??'')));
+  }
+  if(model.direction!==record.direction){
+    if(!/^(LR|RL|TD|TB|BT)$/.test(model.direction))unsupportedEdit(record.family);
+    add('d','text',model.direction);
   }
   if(model.title!==record.title)add('t','text',model.title);
   for(const [id,node] of model.nodes){
@@ -77,29 +166,9 @@ function modelEdits(record,syntax){
   }
   model.edges.forEach((edge,i)=>{
     const old=record.edges[i];
-    if(old && (old.text!==edge.text || old.labelType!==edge.labelType))add('e'+i,edge.labelType,edge.text);
+    if(old && (old.text!==edge.text || old.labelType!==edge.labelType))add('e'+i+':'+old.id,edge.labelType,edge.text);
   });
   if(fields.length)return fields.join('\0');
-}
-
-function drawingSource(record,syntax) {
-  const {model,text}=record;
-  if(record.labels) {
-    let source=text;
-    if(model.direction!==record.direction && /^(LR|RL|TD|TB|BT)$/.test(model.direction)) {
-      // Map the first diagram token to the retained source. A config
-      // key or a line inside a directive can also start with "flowchart".
-      const steps=[];
-      const pre=syntax.preprocess(source,steps);
-      const body=syntax.cleanupComments(pre.withComments,steps);
-      const at=syntax.inputOffset(steps,body.search(/\S/));
-      source=syntax.normalizeLineBreaks(source);
-      source=source.slice(0,at)+source.slice(at).replace(/^(graph|flowchart(?:-elk)?|swimlane-beta)\b(?:[ \t]*(?:(?:LR|RL|TD|TB|BT|BR|v)\b|[<>^]))?/,
-        (_,header)=>header+' '+model.direction);
-    }
-    return source;
-  }
-  return text;
 }
 
 // Several provider contracts defer validation until draw time. Reuse the
