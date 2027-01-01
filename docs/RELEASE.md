@@ -42,6 +42,8 @@ The shared 247 inputs are byte-identical between Siren and Pele, but not across 
 
 The [browser and Node experiments](BENCHMARKS.md) separate startup, fixed batches, warm-up and preview reuse. The [layout trials](LAYOUT-TRIALS.md) retained bounded scratch space and selected indices despite mixed timings for typed paths. The first-visit and full-bundle regressions deserve further work. The parser-only size improvement does not benefit a client that imports the renderer.
 
+See [the independent review](FINAL-REVIEW.md) for the counterexamples, timing checks, installation findings and fixes.
+
 ## Artifact scope
 
 The Trident archive identifies 0711abf. The benchmarked portable module has SHA-256 `3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8`. Subsequent changes include test coverage, documentation, CLI usage errors and richer constructor declarations. Those edits change archive contents. The tested renderer identity is tracked separately from the tarball. An explicit release would require packaging and reviewing the intended distribution.

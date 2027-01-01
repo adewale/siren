@@ -75,7 +75,7 @@ On the wider workload Ondine's median timed pass fell from 124.0 to 57.9 ms. Sir
 
 Ondine sends source through one compiled Rust path and reuses an arena. Siren also runs a public JavaScript grammar on most new inputs to preserve Pele's model and diagnostic behavior. The [grammar experiment](HOST-TRIALS.md#grammar-authority) found that bypassing it changed 2,853 diagnostics and accepted two invalid diagrams. The [earlier isolated controls](https://github.com/adewale/siren/blob/b00c499/docs/BENCHMARKS.md#why-ondine-still-wins-in-the-browser) also put the raw Blood factory behind Ondine, so dropping JS validation alone would not have closed that measured gap.
 
-In the current HTTP samples Ondine loaded fewer bytes, reached the second frame sooner and completed the first distinct-source batch in 87.7 ms against 191.4 ms for portable Siren. Reusing previews cuts calls to Blood when inputs repeat. That cannot explain performance on unique inputs. These measurements do not isolate language, compiler, allocator or code generation as a single cause.
+In the current HTTP samples Ondine loaded fewer bytes, reached the second frame sooner and completed the warm 662-source batch in 87.7 ms against 191.4 ms for portable Siren. Reusing previews cuts calls to Blood when inputs repeat. That cannot explain performance on unique inputs. These measurements do not isolate language, compiler, allocator or code generation as a single cause.
 
 ## Native rendering costs
 
