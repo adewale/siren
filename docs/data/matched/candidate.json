@@ -1,0 +1,343 @@
+{
+  "status": "matched",
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "revision": "9134a70d9b19d9623b2e4f630064312d4d40022c",
+  "moduleHash": "b074dbb5cfaef3df57276f11f1714018391fd680310f72ec1435f013b16fe8b9",
+  "missing": [],
+  "seed": 424242,
+  "suites": {
+    "documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 522,
+      "renderMatch": 522,
+      "rejectedByBoth": 0,
+      "sameErrorCode": 0,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1306,
+      "renderMatch": 1306,
+      "rejectedByBoth": 36,
+      "sameErrorCode": 36,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 126,
+      "renderMatch": 126,
+      "rejectedByBoth": 1,
+      "sameErrorCode": 1,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3680,
+      "renderMatch": 3680,
+      "rejectedByBoth": 119,
+      "sameErrorCode": 119,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "options": {
+      "total": 21,
+      "unique": 14,
+      "pele": 14,
+      "siren": 14,
+      "exact": 14,
+      "renderMatch": 14,
+      "rejectedByBoth": 7,
+      "sameErrorCode": 7,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 522,
+      "renderMatch": 522,
+      "rejectedByBoth": 0,
+      "sameErrorCode": 0,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1306,
+      "renderMatch": 1306,
+      "rejectedByBoth": 36,
+      "sameErrorCode": 36,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 126,
+      "renderMatch": 126,
+      "rejectedByBoth": 1,
+      "sameErrorCode": 1,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3680,
+      "renderMatch": 3680,
+      "rejectedByBoth": 119,
+      "sameErrorCode": 119,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2164,
+      "exact": 2164,
+      "renderMatch": 2164,
+      "rejectedByBoth": 3836,
+      "sameErrorCode": 3836,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium-mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2164,
+      "exact": 2164,
+      "renderMatch": 2164,
+      "rejectedByBoth": 3836,
+      "sameErrorCode": 3836,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium-options": {
+      "total": 21,
+      "unique": 14,
+      "pele": 14,
+      "siren": 14,
+      "exact": 14,
+      "renderMatch": 14,
+      "rejectedByBoth": 7,
+      "sameErrorCode": 7,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "parsed-documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 522,
+      "renderMatch": 522,
+      "rejectedByBoth": 0,
+      "sameErrorCode": 0,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "parsed-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1306,
+      "renderMatch": 1306,
+      "rejectedByBoth": 36,
+      "sameErrorCode": 36,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "parsed-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 126,
+      "renderMatch": 126,
+      "rejectedByBoth": 1,
+      "sameErrorCode": 1,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "parsed-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3680,
+      "renderMatch": 3680,
+      "rejectedByBoth": 119,
+      "sameErrorCode": 119,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "native-documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 522,
+      "renderMatch": 522,
+      "rejectedByBoth": 0,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    },
+    "factory-documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 522,
+      "renderMatch": 522,
+      "rejectedByBoth": 0,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    },
+    "native-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1306,
+      "renderMatch": 1306,
+      "rejectedByBoth": 36,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    },
+    "factory-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1306,
+      "renderMatch": 1306,
+      "rejectedByBoth": 36,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    },
+    "native-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 126,
+      "renderMatch": 126,
+      "rejectedByBoth": 1,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    },
+    "factory-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 126,
+      "renderMatch": 126,
+      "rejectedByBoth": 1,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    },
+    "native-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3680,
+      "renderMatch": 3680,
+      "rejectedByBoth": 119,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    },
+    "factory-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3680,
+      "renderMatch": 3680,
+      "rejectedByBoth": 119,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    },
+    "native-mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2164,
+      "exact": 2164,
+      "renderMatch": 2164,
+      "rejectedByBoth": 3836,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    },
+    "factory-mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2164,
+      "exact": 2164,
+      "renderMatch": 2164,
+      "rejectedByBoth": 3836,
+      "incompatible": 0,
+      "byField": {
+        "acceptance": 0,
+        "svg": 0
+      }
+    }
+  },
+  "directory": "dist/runs/compatibility-38RHwx"
+}

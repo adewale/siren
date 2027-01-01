@@ -1,0 +1,246 @@
+{
+  "pin": "2086904e76c692331e34a45d7cc3bc30860d040e",
+  "controlIdentity": "1c5942a24163ab8064069f69857f4f5840bd1b4b5467afede8e726e47297fdd8",
+  "referenceMode": "pinned-production-source-v1",
+  "environment": {
+    "controller": {
+      "engine": "bun",
+      "version": "1.4.2",
+      "platform": "linux",
+      "architecture": "x64",
+      "kernel": "6.18.64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "parallelism": 4,
+      "memoryBytes": 18882637824,
+      "cgroup": {
+        "cpuMax": "400000 100000",
+        "memoryMax": "17179869184"
+      },
+      "locale": "en-US",
+      "timezone": "UTC",
+      "rendererMemoryGuard": {
+        "limitMb": 2048,
+        "scope": "owned process tree RSS",
+        "pollMs": 1000,
+        "availability": "available",
+        "discovery": "proc process table"
+      }
+    },
+    "runner": {
+      "node": "24.19.0",
+      "v8": "13.6.233.17-node.51",
+      "platform": "linux",
+      "arch": "x64"
+    }
+  },
+  "scoring": {
+    "protocol": "fidelity-scored-population-v3",
+    "scoredAreas": [
+      "packages/mermaid/src/diagrams/",
+      "packages/parser/"
+    ],
+    "scope": "public parse contract: callbacks that test Mermaid internals are inventory",
+    "scopedOut": [
+      "database-api",
+      "parser-protocol",
+      "helper-import",
+      "host-config",
+      "renderer",
+      "pipeline",
+      "internal-import-at-setup",
+      "no-candidate-operation"
+    ],
+    "knownNonpass": [
+      "failed",
+      "verified-refusal",
+      "confirmed-absence"
+    ],
+    "unassessed": [
+      "unsupported",
+      "trident-blocked"
+    ]
+  },
+  "inventory": {
+    "files": 408,
+    "declarations": 4490,
+    "disabledOrTodoDeclarations": 15
+  },
+  "referenceQualifiedCallbacks": 7344,
+  "scoredPopulation": 4844,
+  "inventoryCallbacks": 2500,
+  "selectedFiles": 352,
+  "pele": {
+    "project": "obsidianmd/pele",
+    "version": "1.13.0",
+    "sha256": "3f4fb0ec4d39830a062ae8e143a58009cf26eab52c7132c5194e8e28a3459d08",
+    "counts": {
+      "passed": 3402,
+      "failed": 94,
+      "unsupported": 266,
+      "trident-blocked": 3582,
+      "reference-unqualified": 2,
+      "upstream-skipped": 18,
+      "upstream-expected-failure": 0
+    },
+    "scored": {
+      "passed": 3392,
+      "failed": 94,
+      "unsupported": 243,
+      "trident-blocked": 1115
+    },
+    "missingFiles": [
+      "packages/examples/src/example.spec.ts",
+      "packages/mermaid-example-diagram/src/exampleDiagram.spec.js",
+      "packages/mermaid/src/diagrams/architecture/svgDraw.spec.ts",
+      "packages/mermaid/src/diagrams/common/colorThemeGate.spec.ts",
+      "packages/mermaid/src/diagrams/swimlanes/lanePalette.spec.ts",
+      "packages/mermaid/src/diagrams/xychart/chartBuilder/components/chartTitle.spec.ts",
+      "packages/mermaid/src/diagrams/xychart/chartBuilder/components/legend.spec.ts",
+      "packages/mermaid/src/rendering-util/createGraph.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/hostConfigSync.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/lanes.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupInLane.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupSizing.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/routeTouches.spec.ts",
+      "packages/mermaid/src/rendering-util/render.spec.ts",
+      "packages/mermaid/src/rendering-util/rendering-elements/edgeStepAnimation.spec.ts",
+      "packages/mermaid/src/themes/theme-agentflow-vars.spec.ts",
+      "packages/mermaid/src/themes/theme-redux-color-superset.spec.ts",
+      "packages/mermaid/src/themes/theme-xychart.spec.js",
+      "packages/parser/tests/eventmodeling.test.ts",
+      "packages/parser/tests/treeViewValueConverter.test.ts"
+    ]
+  },
+  "siren": {
+    "project": "adewale/siren",
+    "version": "0.1.0-dev.0",
+    "revision": "9134a70d9b19d9623b2e4f630064312d4d40022c",
+    "sha256": "3f4fb0ec4d39830a062ae8e143a58009cf26eab52c7132c5194e8e28a3459d08",
+    "counts": {
+      "passed": 3402,
+      "failed": 94,
+      "unsupported": 266,
+      "trident-blocked": 3582,
+      "reference-unqualified": 2,
+      "upstream-skipped": 18,
+      "upstream-expected-failure": 0
+    },
+    "scored": {
+      "passed": 3392,
+      "failed": 94,
+      "unsupported": 243,
+      "trident-blocked": 1115
+    },
+    "missingFiles": [
+      "packages/examples/src/example.spec.ts",
+      "packages/mermaid-example-diagram/src/exampleDiagram.spec.js",
+      "packages/mermaid/src/diagrams/architecture/svgDraw.spec.ts",
+      "packages/mermaid/src/diagrams/common/colorThemeGate.spec.ts",
+      "packages/mermaid/src/diagrams/swimlanes/lanePalette.spec.ts",
+      "packages/mermaid/src/diagrams/xychart/chartBuilder/components/chartTitle.spec.ts",
+      "packages/mermaid/src/diagrams/xychart/chartBuilder/components/legend.spec.ts",
+      "packages/mermaid/src/rendering-util/createGraph.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/elk/__tests__/hostConfigSync.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/lanes.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupInLane.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/nestedGroupSizing.spec.ts",
+      "packages/mermaid/src/rendering-util/layout-algorithms/swimlanes/__tests__/routeTouches.spec.ts",
+      "packages/mermaid/src/rendering-util/render.spec.ts",
+      "packages/mermaid/src/rendering-util/rendering-elements/edgeStepAnimation.spec.ts",
+      "packages/mermaid/src/themes/theme-agentflow-vars.spec.ts",
+      "packages/mermaid/src/themes/theme-redux-color-superset.spec.ts",
+      "packages/mermaid/src/themes/theme-xychart.spec.js",
+      "packages/parser/tests/eventmodeling.test.ts",
+      "packages/parser/tests/treeViewValueConverter.test.ts"
+    ]
+  },
+  "paired": 7364,
+  "deltas": [],
+  "diagnostics": [
+    {
+      "key": "[\"packages/mermaid/src/diagrams/agentflow/parser/agentflow-metadata-no-validation.spec.ts\",\"issue #64: parser does not validate metadata (semantics owns it) removed semantic checks no longer fire does not resolve/validate connectorRef\"]#0",
+      "pele": "e006efbd56a3ea66658acf6ea8f88c7ab456e5df407310ff3f263d54547ca6ec",
+      "siren": "89f5bd6a8690b525e554f0a2ed4dfa0a9591db07853006e1e02e97f73733a9a3"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: square brackets + no space before edge id [A[bla]e1@--> B]\"]#0",
+      "pele": "b9016030b498a707e4414c13e7bf61f5c404b29a1ae7fd51a06281f110ddde11",
+      "siren": "16d979108af6e44f9379ed62ee5e4ddad74de50c4cfaa433c81a27af866a5c8e"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: shape data (full) + space before edge id [A@{shape:circle, label: bla} e1@--> B]\"]#0",
+      "pele": "1b66cea424d6cc2deb554e4b312ac843659ebd47604a4c01c9d89de10cc2e947",
+      "siren": "96b931ebd31428837e5c9b7fe153830ff2a70bfa6e2ec8a6f3eecf1791ffd48e"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: shape data, trailing comma [A@{shape:circle,}e1@--> B]\"]#0",
+      "pele": "1afca97dc1cad5afd5ad049319266521bde75cf5c9eb94c62e0f6557f8f9e88e",
+      "siren": "bd498b14d26ea2178b2ccc9e1949824da65d3fa95dcf7014d94a4a176382f7b7"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: shape data, no trailing comma [A@{shape:circle}e1@--> B]\"]#0",
+      "pele": "731bf5395c5b905d74020b26fd7962bcc1b2e1c2e0d2ab50396804aeb08f8077",
+      "siren": "125df3043ff10ff26293fa184be29b2fa014ca00c53b2e3d6153270b855190dc"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: round node + no space before edge id [A(bla)e1@--> B]\"]#0",
+      "pele": "3577a8cf3711ef3f9c8d8974b39f1445527798f8560b01773778d18bb689e44a",
+      "siren": "bcb8ce28b164c6079067bac280ecc4a95b08fa0c792f2b7b35a29fb86a96d832"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: diamond node + no space before edge id [A{bla}e1@--> B]\"]#0",
+      "pele": "e6fc28392a36184e0109fa0f32282f567f92211f68a71f6a36d25ce7f1005a7a",
+      "siren": "4ee616a1b3553997d3922740e8ada681476fff39e8d5fd1f5b6db2e33567c109"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: circle node + no space before edge id [A((bla))e1@--> B]\"]#0",
+      "pele": "ec4e64584720b23afbf3e854171454c6a5b381114343eb93dd6a0939cd0a7943",
+      "siren": "8eb7eede7c401b808f8a17f3414310b57543dc0db0796df1f0ba2b4740a384c0"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: odd node + no space before edge id [A>bla]e1@--> B]\"]#0",
+      "pele": "f62c5a17d9c40c539820cba235200d3f898cd9da0af3489b364910185ccba42d",
+      "siren": "1d37775f31aca472ed232bb252f8966d3030bb1fa307006fd32868085723c92d"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: stadium node + no space before edge id [A([bla])e1@--> B]\"]#0",
+      "pele": "7e5f32887809546a55dbb9e438340d2c0c79b469883ed1ea75162f905152539e",
+      "siren": "9e1f732bfd870ffaf876dada372040d11747e92cc94c2858bcd078f8701bf8e0"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: subroutine node + no space before edge id [A[[bla]]e1@--> B]\"]#0",
+      "pele": "1c9aca41a31509589d6e8f38f1ec807e30c38ac434e695fca850d97f59ac0233",
+      "siren": "23d1600e2ddfaf34a06a4b01e33abadc59a4a90f630d07787660914cc501cfcb"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: cylinder node + no space before edge id [A[(bla)]e1@--> B]\"]#0",
+      "pele": "791b96289f10118752bf1b1b9f21000b24e2c471343cd2a9a76d396453b74e2a",
+      "siren": "75d76e0ced38772dc6f298ad86d42a2835b22a92321dd5690cb81ee4da19d33e"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: hexagon node + no space before edge id [A{{bla}}e1@--> B]\"]#0",
+      "pele": "af729f6b0b4c17f1b4a65f9e7ee8fc6cb3f5012ace5dc8935442cb7fb748c524",
+      "siren": "946ca87ed123bc059b2712cffba6720d4627cf793a88a63a25a3e508a9ba7d2e"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: trapezoid node + no space before edge id [A[/bla/]e1@--> B]\"]#0",
+      "pele": "00c537285baea8ffdb8e53f9e8b2397688d0627e056ba7301174ca8201b6151f",
+      "siren": "19eda6d24b0eac2bfc1ad9f07eb24be01ed1be20d3fcfa8991dc69958aff2263"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should handle a chain of shape data nodes with edge ids\"]#0",
+      "pele": "4185b3fefd5b018f28cde84c4d56b0747d492cd71f134329233487508ca5f695",
+      "siren": "fb50df1c158836f2fcda070dea0f4b9ba32a3caa12406edd547c3f24d714ed40"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should keep the shape data of nodes followed by spaces\"]#0",
+      "pele": "5cbc8a51434349d6df81e4410ec24df613c58e7814e8fa9215e37b227651febd",
+      "siren": "1495008f3a92dbfb59fa648a303e4d2505b8140b83af34de41b72bcb93b84d7d"
+    },
+    {
+      "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-style.spec.js\",\"[Style] when parsing should keep node label text (if already defined) when a style is applied\"]#0",
+      "pele": "78e6dd5c854d5a9ed68811c969b92923baa231ac9aeb848b6a6812e7f397d923",
+      "siren": "be506fa78a9b930f6212f1813cba2f1745d0e7b041c14a569d1b03191bfa2b7d"
+    }
+  ]
+}

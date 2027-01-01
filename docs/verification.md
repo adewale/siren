@@ -1,6 +1,6 @@
 # Verification record
 
-Use `npm run verify` or `npm test` for a fresh comparison with [pinned Pele](../upstream.lock). Both commands run the [same checks](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [historical audit](COMPATIBILITY-AUDIT.md) describes an earlier revision.
+The [current comparison](RESULTS.md) covers all 31 suites, the packaged Trident candidate and its limitations. Use `npm run verify` or `npm test` for a fresh comparison with [pinned Pele](../upstream.lock). Both commands run the [same checks](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [historical audit](COMPATIBILITY-AUDIT.md) describes an earlier revision.
 
 ## Stateful behavior
 

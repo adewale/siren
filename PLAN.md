@@ -27,8 +27,8 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | MODELS | EXPAND | done | Implement public models and provider registration. Compare model data across all pinned corpora and exercise reentrant overrides. | tests/models.mjs |
 | PORTS | MEASURE | done | Compare other ports on equivalent inputs and assess build-time and module delivery options. | docs/PORTS.md |
 | OBSERVERS | DRAWING | done | Submit the Trident integration and observer improvements for review with local regression tests. | evaluation/README.md |
-| BEHAVIOR | EXPAND,MODELS | active | Match external diagrams, generated edits, errors, options and public API behavior. | tests/differential.mjs |
-| PARITY | SVG,BEHAVIOR,DRAWING,FOOTPRINT,PORTS,OBSERVERS | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
+| BEHAVIOR | EXPAND,MODELS | done | Match external diagrams, generated edits, errors, options and public API behavior. | tests/differential.mjs |
+| PARITY | SVG,BEHAVIOR,DRAWING,FOOTPRINT,PORTS,OBSERVERS | done | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
 
 Commit and push the plan, tooling, independent implementation milestones, regression baseline and final evidence separately. Keep benchmarks local. Advance only after prerequisites are met. A completed development plan is distinct from the compatibility release criteria in the specification.
 
@@ -36,13 +36,13 @@ Commit and push the plan, tooling, independent implementation milestones, regres
 
 The [original comparison](docs/COMPARISON.md) measures 45e5527. Its development milestones did not require parity. The [investigation](docs/ROOT-CAUSE.md) explains why. [Trident PR 109](https://github.com/adewale/trident/pull/109) carries the candidate integration and observer changes. All checks run locally.
 
+## Closing the compatibility work
 
-## Remaining compatibility work
+The [historical audit](docs/COMPATIBILITY-AUDIT.md) documented the failures that led to the final two tasks. The [verification record](docs/verification.md) explains what counts as a match and which checks still require independent review.
 
-The [current audit](docs/COMPATIBILITY-AUDIT.md) separates accepted diagrams from equal rejections and compares both JavaScript hosts. All subsequent work depends on keeping the existing exact documentation and DaveBench results. Use the [remaining cases by family](docs/data/audit/families.json) to choose independent fixes.
+1. Align compound routing, label ownership, layer direction, lane spacing and parsing in flowcharts, states, classes and ER diagrams. Keep unequal widths, malformed declarations, quoted boundaries and callbacks under property tests.
+2. Reuse the pinned public grammar for JavaScript model data, parser diagnostics and locations. Compare those values and plugin lifetimes directly. Blood still handles built-in layout and rendering. Standalone errors have their own narrower protocol.
+3. Require the same ordered inputs across Node, Chromium, native, WASI and the raw factory. Recheck the 6,000 seeded edits through every source path. Compare parsed models separately. Reject incomplete traces, missing exports, traps and partial output.
+4. Rerun the visual and Trident checks on the packaged candidate. Preserve shared rejections, unknown observations and shared drawing defects in the results.
 
-1. Finish compound layouts and routing for flowcharts and states, with property tests for unequal widths, lane spacing and edge direction. Recheck the Trident geometry findings on the same case IDs.
-2. Independently close the class and ER grammar differences. Exercise malformed bodies and misplaced declarations in addition to valid inputs.
-3. Carry source positions and token expectations through Blood parsing, including preprocessing edits. Compare diagnostics and minimized mutation failures with Pele.
-4. Specify, implement and test public models, model reuse and extension registration before considering an API release. Include plugin lifecycle, duplicate registration and isolation tests. Merely adding the three missing names cannot certify the contract.
-5. Rerun the complete gate and independent Trident observers. Review any new difference before changing the upstream or test pins.
+Completion means the pinned suites agree with Pele. It does not assert full Mermaid language support, unrestricted built-in model mutation, arbitrary configuration, or equivalent diagnostics on interfaces without source spans. The private build is available for evaluation. Rerun the final check after every upstream change.

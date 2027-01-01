@@ -8,6 +8,31 @@
 | Embedded ES module | `b074dbb5cfaef3df57276f11f1714018391fd680310f72ec1435f013b16fe8b9` |
 | Browser WASM | `22c6e22c4e8a58123d1085c9db9c2bdf627dfa27061974e3e939355310c9f286` |
 
+## What matched
+
+**64,782 of 64,782 comparisons matched across 31 suites.** There were 44,652 byte-identical SVGs, 20,130 matching rejections and zero missing APIs. Counts are executions across hosts and modes. A shared rejection is never a successful drawing.
+
+The [first clean candidate](data/matched/candidate.json) passed 52,992 comparisons in 26 suites. The final [gate](data/matched/compatibility.json) added WASI streams and a mandatory per-input completeness check. The [clean verification checkout](https://github.com/adewale/siren/tree/642013444c81024c3591c0742e817bd81e9aac3b) reproduced the identical npm archive, including the ES module and WASM binary. The only local change during that check was marking the last two plan rows ready for verification. The three missing functions are present on the public module. `parse` produces the model, `register` installs or replaces a provider, and `registered` reports whether a provider exists. The binding retains the provider selected at parse time.
+
+| One pass over source inputs | Records | Drawn by Pele | Rejected by Pele | Unique within set |
+| --- | ---: | ---: | ---: | ---: |
+| Documentation | 522 | 522 | 0 | 522 |
+| DaveBench | 1,342 | 1,306 | 36 | 662 |
+| Trident Drawing Correctness | 127 | 126 | 1 | 127 |
+| Mermaid 13 fixtures | 3,799 | 3,680 | 119 | 3,795 |
+| Generated edits | 6,000 | 2,164 | 3,836 | 5,995 |
+| Options | 21 | 14 | 7 | 14 |
+
+There are 4,585 distinct source hashes across the first four sets, 10,577 including edits and options. An input can recur on different hosts, in more than one corpus, or with different options. Comparing the same drawing in multiple environments catches issues such as browser measurements and stale caches. Those comparisons are not independent examples of syntax.
+
+* Node and Chromium compare source rendering, detection, support, dimensions, ordered links, both type names, complete SVG and detailed JavaScript errors. Both run the option probes. Node also compares parsed-model rendering on the four corpora. Separate tests cover the data structures, extension lifecycle, invalidation, [mount and zoom](data/matched/dom.json).
+* The CLI, WASI and raw WebAssembly factory run the four corpora plus all edits through Blood directly. They compare full SVGs or rejection and detect host failures. Only the JS package promises source-level diagnostics. WASI uses a zero clock on both sides. The other source comparisons use 15 January 2026 at noon UTC, except explicit clock probes.
+* Outside the matrix, 369 native checks passed. All 314 seeded properties also passed at 64 seeds. Another 295 flowchart probes included 196 SVGs and 99 matching rejections. [Everystate](data/matched/models.json) exhausted 34,115 states across 27 bounded models. All 27 broken controls produced the expected counterexamples.
+
+The public JS model grammar, constructors and validation are generated from pinned MIT-licensed Pele sources. Detailed error agreement therefore has a shared implementation. The independent Blood parser checks are essential. Built-in layout and SVG generation run in Blood. Rendering an edited built-in model is supported for pie and info fields, flow direction and ordinary node captions. Edit the source and parse it again for other changes. Arbitrary options, custom measurement injection and unrestricted model edits remain outside this contract.
+
+The [root-cause investigation](ROOT-CAUSE.md) explains how valid XML, a weak baseline and the shared JavaScript grammar each hid different problems. Follow the [verification guide](verification.md) to check a new pin.
+
 ## Visual comparison
 
 The [documentation gallery](comparison.html), [retained Trident drawings](drawing-comparison.html) and [six-engine gallery](ports.html) open locally in a browser. Download the HTML to use the controls.
@@ -36,3 +61,21 @@ The [drawing comparison](data/matched/drawing.json) pairs the same 127 case IDs,
 * **Coverage.** The other structural failures reflect the shared ZenUML rejection. In a separate [layout observer run](data/matched/trident-layout.json), the 13 metrics had between 5 and 67 jointly assessed inputs. All paired values agreed. One crossing was counted on each side across 61 assessed cases. Zero observed differences cannot account for the cases that were never measured.
 
 The PR adds paired coverage counts, explicit empty-route handling, checks for overprinted labels, and a distinction between proven connectors and potential glyph outlines. It records when and where observers time out. Replaying one large retained Pele SVG with a 60-second budget recovered the label observation. Structure remained unassessed even at 180 seconds. Further work on Trident should measure time by structural check and narrow the expensive contour comparisons without changing the original verdicts. Extend the geometry profiles where many cases remain unassessed. Keep the original retained outputs for comparing observer revisions.
+
+## Mermaid Fidelity
+
+Trident ran the original 352 test files using its pinned Mermaid 12.3.0 control. This is separate from the 3,799 Mermaid 13 source fixtures. The [paired run](data/matched/trident-fidelity-fresh.json) checked all 7,364 callback rows by file, full name and occurrence. Siren and Pele agreed on status, calls, rejections, missing files and failure messages. The 17 different complete traces differed only in stack frames.
+
+In the fresh control, 18 callbacks were skipped and two were unqualified. The whitespace-heavy front matter timing check exceeded its ratio threshold and a swimlane layout test ran for 5.11 seconds. Trident also [replayed the same archive against an existing control](data/matched/trident-fidelity.json) with the same verified identity and all 7,346 eligible callbacks. The two additional callbacks were blocked for both ports. The replay returned 3,402 passes, 94 failures, 266 unsupported, 3,584 blocked and 18 upstream skips on each side. All 7,364 dispositions agreed again. The scored population stayed unchanged.
+
+| Trident's scored subset | Pele | Siren |
+| --- | ---: | ---: |
+| Passed | 3,392 | 3,392 |
+| Failed | 94 | 94 |
+| Unsupported | 243 | 243 |
+| Trident blocked | 1,115 | 1,115 |
+| Total | 4,844 | 4,844 |
+
+Identical verdicts do not mean that either implementation passes all Mermaid tests. In the fresh run 56 of the 94 failures included at least one parser rejection. In nine GitGraph cases the eventual error complained about a missing `statements` field after a rejection. Trident could surface the first parser rejection alongside the final assertion. It could also distinguish an unavailable import from a file that did not collect callbacks more prominently. Twenty files had no expanded callbacks on either candidate. This is a measurement gap.
+
+The [comparison script](../evaluation/trident-fidelity.mjs) checks control identity, selected files, reference status, observations and the scores separately. The published JSON omits local executable paths.
