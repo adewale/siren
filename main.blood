@@ -4,18 +4,35 @@ namespace siren
 pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, RenderError } {
     let args = std.os.args()
     if args.len() == 1 && args[0] == "--help" {
-        std.sys.Stdio.write_out("Usage: siren [--detect | --now epoch-milliseconds] < diagram.mmd\n")?
+        std.sys.Stdio.write_out("Usage: siren [--detect | [--now epoch-milliseconds] [--no-responsive] [--max-width px] [--direction-breakpoint px]] < diagram.mmd\n")?
         return
     }
     let input = std.sys.Stdio.read_all_bytes(150001)?.to_str()?
     if args.len() == 1 && args[0] == "--detect" {
         let d = detect(input)
         std.sys.Stdio.write_out("${d.kind}\t${d.mermaid_type}\n")?
-    } else if args.len() == 2 && args[0] == "--now" {
-        let instant = std.num.parse_f64(args[1]) ?? 1.0e17
-        if !instant.is_finite() || instant.abs()>8640000000000000.0 { fail .Invalid }
-        std.sys.Stdio.write_out(render_at(input,instant/1000.0)?)?
-    } else if args.len() == 0 {
-        std.sys.Stdio.write_out(render(input)?)?
-    } else { fail .Invalid }
+        return
+    }
+    let instant=0.0
+    let width=0.0
+    let breakpoint=0.0
+    let responsive=true
+    let i=0u64
+    while i<args.len() {
+        let key=args[i]
+        i+=1
+        if key=="--no-responsive" { responsive=false; continue }
+        if i==args.len() { fail .Invalid }
+        let value=std.num.parse_f64(args[i]) ?? std.f64.NAN
+        if !value.is_finite() { fail .Invalid }
+        if key=="--now" && value.abs()<=8640000000000000.0 { instant=value/1000.0 }
+        else if key=="--max-width" && value>0.0 { width=value }
+        else if key=="--direction-breakpoint" && value>0.0 { breakpoint=value }
+        else { fail .Invalid }
+        i+=1
+    }
+    let turn=width>0.0 && (breakpoint==0.0 || width<breakpoint)
+    let output=render_sized(input,16.0,8.0,width,turn,instant)?
+    if responsive { std.sys.Stdio.write_out(output.drawing)? }
+    else { std.sys.Stdio.write_out(output.drawing.replace("style=\"max-width:100%;height:auto;","style=\""))? }
 }

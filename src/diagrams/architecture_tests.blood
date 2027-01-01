@@ -1,0 +1,81 @@
+namespace siren
+
+test "architecture 138 web page bypasses the new item but still connects directly to storage" {
+    let input="architecture-beta\n  group app(cloud)[Playground]\n  service page(server)[Web page] in app\n  service Item1(server)[New item] in app\n  service store(disk)[localStorage]\n  service api(internet)[Claude API]\n  page:R -- L:api\n  page:B -- T:store"
+    let out=render_architecture(input)
+    assert out.contains("data-id=\"Item1\" transform=\"translate(184,36)\"")
+    assert out.contains("data-id=\"page-api\"><path d=\"M89,60L")
+    assert !out.contains("M89,60L295,60")
+    // The unrelated icon spans y=36..84, with its label down to 112.
+    // The group heading rules out a detour above it.
+    assert out.contains(",124L") && out.contains("L295,60\"")
+    assert out.contains("data-id=\"page-store\"><path d=\"M65,114L65,172\"")
+    assert out.split("class=\"pele-edge\"").len()==3
+}
+
+test "architecture 138 opposite ports clear every service and caption in either direction" (seed:u64,mut t:std.Tape) {
+    let horizontal=t.pick(2)==0
+    let a=FlowNode {id:"a",shape:"service",label:"A"}
+    let b=FlowNode {id:"b",shape:"service",label:"B"}
+    let sites=Vec.new<ArchSite>()
+    let count=1+t.pick(4)
+    let span=(count+1).to_f64()*200.0
+    for j in 0..count+2 {
+        let step=if j==0 { 0.0 } else if j==1 { span } else { (j-1).to_f64()*200.0 }
+        let x=if horizontal { step } else { 0.0 }
+        let y=if horizontal { 0.0 } else { step }
+        let w=52.0+t.pick(72).to_f64()
+        let h=76.0+t.pick(64).to_f64()
+        sites.push(ArchSite {x,y,icon:48.0,w,h,label:FlowLabel {size:16.0,h:h-52.0,width:w}})
+    }
+    let s=arch_port(a,sites[0],if horizontal { "R" } else { "B" })
+    let e=arch_port(b,sites[1],if horizontal { "L" } else { "T" })
+    // Another service can determine the endpoint column width or row
+    // height. Turns must stay clear of that larger footprint as well.
+    sites[0].band_w=140.0
+    sites[0].band_h=148.0
+    sites[1].band_w=140.0
+    let title="caption $seed"
+    let label=state_lines(title,14.0,false,false,160.0)
+    let edge=FlowEdge {a:0,b:1,link:FlowLink {label:title}}
+    let p=Vec.new<ArchPoint>()
+    let q=Vec.new<ArchPoint>()
+    assert arch_detour(s,e,edge,sites,[],mut p)
+    let reverse=FlowEdge {a:1,b:0,link:edge.link.clone()}
+    assert arch_detour(e,s,reverse,sites,[],mut q)
+    assert p.len()==4 && q.len()==4
+    if horizontal { assert p[0].x>70.0 && p[3].x<span-70.0 }
+    else { assert p[0].y>148.0 }
+    for j in 0..4 {
+        assert p[j].x==q[3-j].x && p[j].y==q[3-j].y
+        if j>0 { assert p[j].x==p[j-1].x || p[j].y==p[j-1].y }
+    }
+    for j in 2..sites.len() {
+        let item=sites[j]
+        if horizontal {
+            assert p[1].y+label.h/2.0<item.y || p[1].y-label.h/2.0>item.y+item.h
+            assert p[0].x<item.x-item.w/2.0 && p[3].x>item.x+item.w/2.0
+            sites[j].y+=500.0
+        } else {
+            assert (p[1].x-item.x).abs()>(item.w+label.width+8.0)/2.0
+            assert p[0].y<item.y && p[3].y>item.y+item.h
+            sites[j].x+=500.0
+        }
+    }
+    let clear=Vec.new<ArchPoint>()
+    assert !arch_detour(s,e,edge,sites,[],mut clear) && clear.is_empty()
+}
+
+test "architecture empty group reserves half an icon row without a phantom service" (seed:u64,mut t:std.Tape) {
+    let n=1+t.pick(5)
+    let source="architecture-beta\ngroup g0(cloud)[Test]"
+    for i in 1..n { source.push("\ngroup g$i(cloud)[Test] in g${i-1}") }
+    let out=render_architecture(source)
+    let width=104+40*(n-1)
+    let height=96+56*(n-1)
+    assert out.contains("viewBox=\"0 0 $width $height\"")
+    assert out.split("class=\"pele-cluster\"").len()==n+1 && !out.contains("pele-nodes")
+    assert render_architecture("architecture-beta").contains("viewBox=\"0 0 16 16\"")
+    assert render_architecture("").is_empty()
+    assert render_architecture("$source\nmissing:R --> L:other").is_empty()
+}

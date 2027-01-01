@@ -52,7 +52,7 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
         let id = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
         if edge.link.from_text.ends_with("{group}") { arch_frame(mut a,edge.a,g,groups) }
         if edge.link.to_text.ends_with("{group}") { arch_frame(mut b,edge.b,g,groups) }
-        edges.push(arch_route(a,b,edge.link,id,mut bounds))
+        edges.push(arch_route(a,b,edge,id,sites,groups,mut bounds))
     }
     let body = ""
     if !groups.is_empty() {
@@ -64,7 +64,7 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
         body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$edges</g>")
     }
     if !bounds.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${bounds.labels}</g>") }
-    body.push("<g class=\"pele-nodes\">")
+    if !sites.is_empty() { body.push("<g class=\"pele-nodes\">") }
     let ordered=Vec.new<u64>()
     for junction in [false,true] {
         for i in 0..sites.len() { if (g.nodes[i].shape=="junction")==junction { ordered.push(i) } }
@@ -84,7 +84,7 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
             body.push("</g>")
         }
     }
-    body.push("</g>")
+    if !sites.is_empty() { body.push("</g>") }
     let title = card_lines(g.title,16.0,true,4000.0)
     let gap = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
     let span = bounds.right-bounds.left
@@ -93,6 +93,7 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
     let x = num(((w.to_f64()-span)/2.0-bounds.left).round())
     let y = num((8.0+gap-bounds.top).round())
     let heading = card_heading(title,w.to_f64()-16.0)
+    if body.is_empty() { return svg("architecture",w,h,heading) }
     svg("architecture",w,h,"$heading<g transform=\"translate($x,$y)\">$body</g>")
 }
 

@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {loadSiren} from '@adewale/siren/factory';
 import {render} from '@adewale/siren';
+import {siren} from './runner.mjs';
 
 const source='flowchart LR\nA-->B\nclick B "https://example.org"';
 const dir=mkdtempSync('dist/delivery-');
@@ -28,3 +29,17 @@ for(const mime of ['application/wasm','application/octet-stream']){
 await assert.rejects(loadSiren(new Response(null,{status:404})),/HTTP 404/);
 await assert.rejects(loadSiren(new Response('bad')),WebAssembly.CompileError);
 console.log('Static compilation and both binary delivery paths passed');
+
+// Ondine #16. Match SVG dimensions and omit responsive CSS for print.
+const printSource='flowchart LR\n A[long label] --> B[long label] --> C[long label] --> D[long label]';
+for(const directionBreakpoint of [200,1000]){
+  const args=['--no-responsive','--max-width','400','--direction-breakpoint',String(directionBreakpoint)];
+  const expected=render(printSource,{responsive:false,maxWidth:400,directionBreakpoint}).svg;
+  assert.ok(!expected.includes('max-width:100%'));
+  assert.equal(run(printSource,...args).stdout,expected);
+  assert.equal(siren(printSource,...args,'--now','0'),expected);
+}
+for (const value of ['0','NaN','Infinity','invalid']){
+  assert.equal(run(printSource,'--max-width',value).status,1);
+  assert.equal(siren(printSource,'--max-width',value),null);
+}

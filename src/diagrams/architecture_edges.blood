@@ -100,7 +100,8 @@ priv fn arch_leg(a: ArchPoint,b: ArchPoint) -> f64 {
     ((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)).sqrt()
 }
 
-priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: ArchExtent) -> str {
+priv fn arch_route(a: ArchPort,b: ArchPort,edge: FlowEdge,id: str,sites: Vec<ArchSite>,groups: Vec<ArchGroup>,mut bounds: ArchExtent) -> str {
+    let link=edge.link
     let s = a.clone()
     let e = b.clone()
     if s.x == e.x && s.y == e.y && s.dx == e.dx {
@@ -112,7 +113,8 @@ priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: Ar
     let p = Vec.new<ArchPoint>()
     if s.wire { arch_add(mut p,s.cx,s.cy) }
     arch_add(mut p,s.x,s.y)
-    arch_turns(s,e,mut p)
+    let detour=arch_detour(s,e,edge,sites,groups,mut p)
+    if !detour { arch_turns(s,e,mut p) }
     arch_add(mut p,e.x,e.y)
     if e.wire { arch_add(mut p,e.cx,e.cy) }
     if p.len() < 2 { return "" }
@@ -128,7 +130,7 @@ priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: Ar
             bounds.runs.push(ArchRun { x,top: std.f64.min(y,p[i-1].y),bottom: std.f64.max(y,p[i-1].y) })
         }
     }
-    if !link.label.is_empty() { arch_edge_label(p,id,link.label,mut bounds) }
+    if !link.label.is_empty() { arch_edge_label(p,id,link.label,detour,mut bounds) }
     let markers = ""
     if link.reverse {
         let trim = if s.wire { 0.0 } else { std.f64.min(7.0+s.gap,std.f64.max(0.0,arch_leg(p[0],p[1])-1.0)) }
@@ -162,7 +164,7 @@ priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: Ar
 }
 
 // Prefer a horizontal segment if it can contain the complete caption.
-priv fn arch_edge_label(points: Vec<ArchPoint>,id: str,raw: str,mut bounds: ArchExtent) {
+priv fn arch_edge_label(points: Vec<ArchPoint>,id: str,raw: str,detour:bool,mut bounds: ArchExtent) {
     let label = state_lines(raw,14.0,false,false,160.0)
     let w = label.width+8.0
     let best = 0u64
@@ -174,6 +176,8 @@ priv fn arch_edge_label(points: Vec<ArchPoint>,id: str,raw: str,mut bounds: Arch
         if a.y == b.y && length >= w { length += 10000000.0 }
         if length > score { score = length; best = i }
     }
+    // The central detour lane reserves clearance for the full caption.
+    if detour { best=points.len()/2-1 }
     let x = (points[best].x+points[best+1].x)/2.0
     let y = (points[best].y+points[best+1].y)/2.0
     bounds.left = std.f64.min(bounds.left,x-w/2.0)

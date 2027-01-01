@@ -2,7 +2,7 @@ namespace siren
 
 priv struct ArchSite {
     label: FlowLabel, icon:f64, w: f64, h: f64, x: f64 = 0.0, y: f64 = 0.0
-    col: u64 = 0, row: u64 = 0
+    col: u64 = 0, row: u64 = 0, band_w:f64=0.0, band_h:f64=0.0
 }
 priv struct ArchBand {
     size: f64 = 0.0, gap: f64 = 40.0, before: f64 = 0.0, after: f64 = 0.0, start: f64 = 0.0
@@ -31,6 +31,7 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
         let h = if label.h > 0.0 { label.h+icon+4.0 } else { icon }
         sites.push(ArchSite { label,w,h,icon })
     }
+    if sites.is_empty() && groups.is_empty() { return arch_render(g,groups,sites,0.0,0.0) }
     let (nc,nr) = arch_positions(g,mut sites,mut groups,rows,columns)
     let xs = Vec.filled<ArchBand>(nc,ArchBand {gap:std.f64.max(40.0,(icon*0.75).round())})
     let ys = Vec.filled<ArchBand>(nr,ArchBand {gap:std.f64.max(40.0,(icon*0.75).round())})
@@ -55,7 +56,9 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
     }
     for group in groups {
         xs[group.c0].size = std.f64.max(xs[group.c0].size,icon)
-        ys[group.r0].size = std.f64.max(ys[group.r0].size,icon)
+        // Empty groups reserve a half-icon row. Populated rows already
+        // include the full service icon and any wrapped title beneath it.
+        ys[group.r0].size = std.f64.max(ys[group.r0].size,icon/2.0)
     }
     // Each outer group adds padding only at edges shared with a child.
     for k in 0..groups.len() {
@@ -86,7 +89,12 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
     }
     let width = arch_offsets(mut xs)
     let height = arch_offsets(mut ys)
-    for s in mut sites { s.x = xs[s.col].start+xs[s.col].size/2.0; s.y = ys[s.row].start }
+    for s in mut sites {
+        s.band_w=xs[s.col].size
+        s.band_h=ys[s.row].size
+        s.x=xs[s.col].start+s.band_w/2.0
+        s.y=ys[s.row].start
+    }
     for a in mut groups {
         a.l = xs[a.c0].start-a.l
         a.r += xs[a.c1].start+xs[a.c1].size

@@ -1,0 +1,88 @@
+namespace siren
+
+// A straight port-to-port edge can pass through other cells, even when
+// those cells are in a different group. Work in coordinates along the
+// segment and across it so both orientations and reversals share a route.
+priv fn arch_detour(s:ArchPort,e:ArchPort,edge:FlowEdge,sites:Vec<ArchSite>,groups:Vec<ArchGroup>,mut points:Vec<ArchPoint>) -> bool {
+    if s.dx != -e.dx || s.dy != -e.dy || edge.a==edge.b { return false }
+    let horizontal=s.dx!=0.0
+    let axis=if horizontal { s.y } else { s.x }
+    if (axis-if horizontal { e.y } else { e.x }).abs()>0.01 { return false }
+    let forward=s.dx+s.dy>0.0
+    let before=if forward { s } else { e }
+    let after=if forward { e } else { s }
+    let src=sites[if forward { edge.a } else { edge.b }]
+    let dst=sites[if forward { edge.b } else { edge.a }]
+    // Turn beyond the full grid bands, keeping a straight section for
+    // arrowheads. Service grid bands are separated by at least 40 pixels.
+    let a=if horizontal { std.f64.max(before.right,src.x+src.band_w/2.0)+16.0 }
+        else { std.f64.max(before.bottom,src.y+src.band_h)+16.0 }
+    let b=if horizontal { std.f64.min(after.left,dst.x-dst.band_w/2.0)-16.0 } else { after.top-16.0 }
+    if b<=a { return false }
+    let starts=Vec.new<f64>()
+    let ends=Vec.new<f64>()
+    let blocked=false
+    for i in 0..sites.len() {
+        if i==edge.a || i==edge.b { continue }
+        let n=sites[i]
+        let left=n.x-n.w/2.0
+        let right=n.x+n.w/2.0
+        let bottom=n.y+n.h
+        if horizontal {
+            if left>=b || right<=a { continue }
+            starts.push(n.y); ends.push(bottom)
+            if n.y<=axis && axis<=bottom { blocked=true }
+        } else {
+            if n.y>=b || bottom<=a { continue }
+            starts.push(left); ends.push(right)
+            if left<=axis && axis<=right { blocked=true }
+        }
+    }
+    if !blocked { return false }
+
+    // Include group headings when choosing which side to take. A turn
+    // just above the first service otherwise cuts through its group title.
+    for group in groups {
+        if group.head_w<=0.0 { continue }
+        let right=group.l+10.0+group.head_w
+        let bottom=group.t+12.0+group.head_h
+        if horizontal {
+            if group.l>=b || right+12.0<=a { continue }
+            starts.push(group.t); ends.push(bottom)
+        } else {
+            if group.t>=b || bottom<=a { continue }
+            starts.push(group.l); ends.push(right)
+        }
+    }
+    let gap=12.0
+    if !edge.link.label.is_empty() {
+        let label=state_lines(edge.link.label,14.0,false,false,160.0)
+        gap+=if horizontal { label.h/2.0 } else { label.width/2.0+4.0 }
+    }
+    // Sweep the union of forbidden lanes. Include neighboring bands so
+    // moving past one service cannot shift the line onto another.
+    starts.sort()
+    ends.sort()
+    let lane=axis
+    let lower=starts[0]-gap
+    for i in 0..starts.len() {
+        let upper=ends[i]+gap
+        if i>0 && starts[i]-gap>ends[i-1]+gap { lower=starts[i]-gap }
+        if lower>axis { break }
+        if upper>=axis { lane=if axis-lower<upper-axis { lower } else { upper } }
+    }
+    let first=if forward { a } else { b }
+    let last=if forward { b } else { a }
+    if horizontal {
+        arch_add(mut points,first,axis)
+        arch_add(mut points,first,lane)
+        arch_add(mut points,last,lane)
+        arch_add(mut points,last,axis)
+    } else {
+        arch_add(mut points,axis,first)
+        arch_add(mut points,lane,first)
+        arch_add(mut points,lane,last)
+        arch_add(mut points,axis,last)
+    }
+    true
+}
