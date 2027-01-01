@@ -43,6 +43,7 @@ jobs:
       - run: npm run upstream && git diff --exit-code -- src
       - run: npm test
       - run: npm run corpus
+      - run: node tools/report.mjs && git diff --exit-code -- COMPATIBILITY.md
       - run: npm run web
       - run: node tests/mutations.mjs
       - run: npm run wasm
