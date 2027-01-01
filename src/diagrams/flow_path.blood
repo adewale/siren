@@ -1,0 +1,82 @@
+namespace siren
+
+// A single node, or one node per rank joined in declaration order.
+// There are no siblings to reorder, dummy ranks, loops, border ports
+// or crossing routes. A labelled or extended link needs the full layout.
+priv fn flow_is_path(s:FlowScene,opt:LayerOptions) -> bool {
+    if s.nodes.len()!=s.edges.len()+1 || s.nodes.len()>512 { return false }
+    if s.edges.is_empty() { return true }
+    if opt.tracks || opt.rank_sep<1.0 { return false }
+    for i in 0..s.edges.len() {
+        let e=s.edges[i]
+        if e.src!=i || e.dst!=i+1 || e.minlen!=1 || e.label_w!=0.0 || e.label_h!=0.0 { return false }
+    }
+    true
+}
+
+priv fn flow_place_path(mut s:FlowScene,dir:str,gap:f64) -> (f64,f64) {
+    if s.nodes.len()==1 {
+        let w=s.nodes[0].w
+        let h=s.nodes[0].h
+        s.nodes[0].x=w/2.0
+        s.nodes[0].y=h/2.0
+        return (w,h)
+    }
+    let vertical=compound_vertical(dir)
+    let width=0.0
+    let height=0.0
+    let last=s.nodes.len()-1
+    for i in 0..s.nodes.len() {
+        let n=s.nodes[i]
+        width=std.f64.max(width,if vertical { n.w } else { n.h })
+        height+=(if vertical { n.h } else { n.w })+if i==last { 0.0 } else { gap }
+    }
+    let frame=CompoundFrame { vertical,flip:dir=="RL" || dir=="BT",height,ox:0.0,oy:0.0,w:width,h:height }
+    let x=width/2.0
+    let y=0.0
+    let end=0.0
+    for i in 0..s.nodes.len() {
+        let size=if vertical { s.nodes[i].h } else { s.nodes[i].w }
+        let mid=if i==0 { size-size/2.0 } else if i==last { y+size/2.0 } else { (y+(y+size))/2.0 }
+        let (px,py)=compound_point(frame,x,mid)
+        s.nodes[i].x=px
+        s.nodes[i].y=py
+        if i>0 { s.edges[i-1].route=compound_convert(frame,[x,end,x,mid-size/2.0]) }
+        end=mid+size/2.0
+        y+=size+gap
+    }
+    if vertical { (width,height) } else { (height,width) }
+}
+
+test "simple flow path agrees with the compound solver in all four directions" (seed:u64,mut t:std.Tape) {
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let n=1+t.pick(14)
+    let opt=LayerOptions {rank_sep:1.0+t.pick(100).to_f64()}
+    let scene=FlowScene {}
+    for i in 0..n {
+        let w=32.0+t.pick(1400).to_f64()/11.0
+        let h=32.0+t.pick(1400).to_f64()/11.0
+        scene.nodes.push(CompoundNode {w,h,seq:i,span:std.f64.min(w,h)-20.0})
+        if i>0 { scene.edges.push(CompoundEdge {src:i-1,dst:i}) }
+    }
+    assert flow_is_path(scene,opt)
+    let control=scene.clone()
+    let .Some((w,h))=compound_layout(mut control.nodes,mut control.edges,dir,opt) else {assert false;return}
+    let (pw,ph)=flow_place_path(mut scene,dir,opt.rank_sep)
+    assert (pw-w).abs()<0.000001 && (ph-h).abs()<0.000001
+    for i in 0..n {
+        assert (control.nodes[i].x-scene.nodes[i].x).abs()<0.000001
+        assert (control.nodes[i].y-scene.nodes[i].y).abs()<0.000001
+        if i==0 { continue }
+        let route=control.edges[i-1].route
+        assert route.len()==scene.edges[i-1].route.len()
+        for j in 0..route.len() { assert (scene.edges[i-1].route[j]-route[j]).abs()<0.000001 }
+    }
+    if n>1 {
+        scene.edges[0].label_w=1.0
+        assert !flow_is_path(scene,opt)
+        scene.edges[0].label_w=0.0
+        scene.edges[0].dst=0
+        assert !flow_is_path(scene,opt)
+    }
+}

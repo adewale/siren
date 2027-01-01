@@ -1,3 +1,10 @@
+// Under these conditions Pele's normalize, front matter, HTML, directive,
+// comment and entity passes are identities. Match only the two unambiguous
+// v2 keywords. In particular, flowchart-elk stays on the detector path.
+function plainFlowSource(text) {
+  return typeof text==='string' && /^(?:flowchart|graph)\s/.test(text) && !/[\r<%#]/.test(text);
+}
+
 // A sufficient grammar for source-only renders. Match complete statements,
 // including their boundaries, before omitting construction of a JS model.
 // Blood still parses and validates the original input. On any uncertainty
@@ -125,8 +132,9 @@ function createRegistry(native, syntax) {
     }
     const authored=text;
     const version=generation;
-    const pre = syntax.preprocess(text);
-    const family = syntax.detectDiagram(pre.text);
+    const plain=plainFlowSource(text);
+    const pre=plain?{text,withComments:text,lineOffset:0,config:{}}:syntax.preprocess(text);
+    const family=plain?{type:'flowchart',mermaidType:'flowchart-v2'}:syntax.detectDiagram(pre.text);
     if (!family) throw new SirenError('unsupported-diagram');
     const provider = providers.get(family.type);
     if (!provider) throw new SirenError('unsupported-diagram','Diagram type "'+family.type+'" is not supported yet.',family);
@@ -138,7 +146,7 @@ function createRegistry(native, syntax) {
       return {provider,family,config,text,version,structural:true};
     }
     const keep = provider.keepComments===true;
-    let parsed = syntax.encodeEntities(keep ? pre.withComments : pre.text)+'\n';
+    let parsed = (plain?text:syntax.encodeEntities(keep ? pre.withComments : pre.text))+'\n';
     if (family.type==='sankey' && builtins.has(provider)) {
       // Match Blood's optional CSV heading. Blank the row in place so that
       // syntax errors still refer to the original line and UTF-16 offset.

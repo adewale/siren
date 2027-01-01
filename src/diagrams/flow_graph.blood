@@ -191,8 +191,11 @@ priv fn flow_place_scene(g:FlowGraph,mut s:FlowScene,work:Option<RenderWork> = .
             }
         }
     }
-    let layout=if g.swim { swim_layout(mut s.nodes,mut s.edges,dir,opt,g.tight,work) }
-        else { compound_layout(mut s.nodes,mut s.edges,dir,opt,work) }
+    // Keep checked callers on the general path so work charges agree.
+    let layout:Option<(f64,f64)>=if g.swim { swim_layout(mut s.nodes,mut s.edges,dir,opt,g.tight,work) }
+        else if work.is_none() && !g.agent && g.groups.is_empty() && flow_is_path(s,opt) {
+            .Some(flow_place_path(mut s,dir,opt.rank_sep))
+        } else { compound_layout(mut s.nodes,mut s.edges,dir,opt,work) }
     let .Some((w,h))=layout else { return .None }
     if !g.swim && !g.agent {
         if g.groups.is_empty() {

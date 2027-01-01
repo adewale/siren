@@ -85,12 +85,29 @@ console.log('Source-only grammar checked against Pele',counts);
 // checks may outlive one draw. A failed output or a validation error cannot
 // publish a result, and the caller still gets a fresh model from parse().
 const observed=readFileSync('dist/index.js','utf8')+`
+export {plainFlowSource,modelSyntax};
 export let reads=0;
 for(const provider of modelSyntax.all){
   const parse=provider.parse;
   provider.parse=function(...args){reads++;return parse.apply(this,args)};
 }`;
 const subject=await import('data:text/javascript;base64,'+Buffer.from(observed).toString('base64'));
+// Exercise the identity shortcut directly against the pinned functions.
+// The public provider is still called for arbitrary statements and errors.
+for(const text of ['flowchart-elk LR\nA','flowchart\r\nA','graph LR\nA["<b>"]',
+    'graph\n%% comment','flowchart\nA[#35;]','---\ntitle: a\n---\ngraph LR']){
+  assert.equal(subject.plainFlowSource(text),false);
+}
+fc.assert(fc.property(fc.constantFrom('graph','flowchart'),fc.constantFrom(' ','\n','\t','\u2028'),
+    fc.string({unit:'grapheme',maxLength:128}),(keyword,separator,body)=>{
+      const source=keyword+separator+body.replace(/[\r<%#]/g,' ');
+      assert.ok(subject.plainFlowSource(source));
+      const syntax=subject.modelSyntax;
+      const pre=syntax.preprocess(source);
+      assert.deepEqual(pre,{text:source,withComments:source,config:{},title:undefined,lineOffset:0});
+      assert.equal(syntax.encodeEntities(pre.text),source);
+      assert.deepEqual(syntax.detectDiagram(source),{type:'flowchart',mermaidType:'flowchart-v2'});
+    }),{numRuns:384,seed:93275});
 const fixed={now:1768478400000};
 const checks=[
   ['block-beta\ncolumns 2\nA B',true],
