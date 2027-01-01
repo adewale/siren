@@ -1,0 +1,191 @@
+namespace siren
+
+// Pele src/diagrams/venn/layout.ts. The common area decreases monotonically
+// with separation, so bisection recovers distances without a solver.
+priv fn venn_lens(a: f64,b: f64,d: f64) -> f64 {
+    if d >= a+b { return 0.0 }
+    let r = std.f64.min(a,b)
+    if d <= (a-b).abs() { return std.f64.PI*r*r }
+    let u = a*a*std.f64.acos(((d*d+a*a-b*b)/(2.0*d*a)).clamp(-1.0,1.0))
+    let v = b*b*std.f64.acos(((d*d+b*b-a*a)/(2.0*d*b)).clamp(-1.0,1.0))
+    u+v-0.5*std.f64.max((-d+a+b)*(d+a-b)*(d-a+b)*(d+a+b),0.0).sqrt()
+}
+
+priv fn venn_distance(a: f64,b: f64,area: f64) -> f64 {
+    let lo = (a-b).abs()
+    let hi = a+b
+    if area <= 0.0 { return hi }
+    let r = std.f64.min(a,b)
+    if area >= std.f64.PI*r*r { return lo }
+    for i in 0..48u64 {
+        let mid = (lo+hi)/2.0
+        if venn_lens(a,b,mid) > area { lo = mid } else { hi = mid }
+    }
+    (lo+hi)/2.0
+}
+
+priv fn venn_margin(circles: Vec<VennCircle>, inside: Vec<u64>, outside: Vec<u64>, x: f64, y: f64, floor: f64) -> f64 {
+    let room = std.f64.INFINITY
+    for i in inside {
+        let c = circles[i]
+        let dx = x-c.x
+        let dy = y-c.y
+        room = std.f64.min(room,c.r-(dx*dx+dy*dy).sqrt())
+        if room < floor { return room }
+    }
+    for i in outside {
+        let c = circles[i]
+        let dx = x-c.x
+        let dy = y-c.y
+        room = std.f64.min(room,(dx*dx+dy*dy).sqrt()-c.r)
+        if room < floor { return room }
+    }
+    room
+}
+
+priv fn venn_try(mut best: VennSpot, circles: Vec<VennCircle>, inside: Vec<u64>, outside: Vec<u64>,
+                 x: f64, y: f64, cx: f64, cy: f64, eps: f64) -> bool {
+    let m = venn_margin(circles,inside,outside,x,y,best.margin-eps)
+    if m <= best.margin-eps { return false }
+    let off = std.f64.hypot(x-cx,y-cy)
+    if m > best.margin+eps || off < best.off-eps {
+        best = VennSpot { x,y,margin: m,off }
+        return true
+    }
+    false
+}
+
+// Search a disk grid first, then refine the best spot along eight directions.
+priv fn venn_spot(circles: Vec<VennCircle>, inside: Vec<u64>, outside: Vec<u64>) -> VennSpot {
+    let cx: f64 = 0.0
+    let cy: f64 = 0.0
+    let small = circles[inside[0]]
+    for i in inside {
+        let c = circles[i]
+        cx += c.x/inside.len().to_f64()
+        cy += c.y/inside.len().to_f64()
+        if c.r < small.r { small = c }
+    }
+    let r = small.r
+    let m = venn_margin(circles,inside,outside,cx,cy,std.f64.NEG_INFINITY)
+    let best = VennSpot { x: cx,y: cy,margin: m }
+    if inside.len() == 1 && outside.is_empty() { return best }
+    for j in 0..21u64 {
+        for i in 0..21u64 {
+            let gx = i.to_f64()-10.0
+            let gy = j.to_f64()-10.0
+            if gx*gx+gy*gy > 100.0 { continue }
+            let _ = venn_try(mut best,circles,inside,outside,small.x+gx*r/10.0,small.y+gy*r/10.0,cx,cy,r*1.0e-9)
+        }
+    }
+    let step = r/10.0
+    for round in 0..40u64 {
+        if step <= r*1.0e-6 { break }
+        let changed = false
+        for k in 0..8u64 {
+            let angle = k.to_f64()*std.f64.TAU/8.0
+            let x = best.x+std.f64.cos(angle)*step
+            let y = best.y+std.f64.sin(angle)*step
+            if venn_try(mut best,circles,inside,outside,x,y,cx,cy,r*1.0e-9) { changed = true }
+        }
+        if !changed { step /= 2.0 }
+    }
+    best
+}
+
+priv fn venn_relax(mut circles: Vec<VennCircle>, targets: Map<u64,f64>, gap: f64, widest: f64) {
+    let n = circles.len()
+    let total: f64 = 0.0
+    for c in circles { total += 2.0*c.r+gap }
+    let ring = total/std.f64.TAU
+    let columns = n.to_f64().sqrt().ceil().to_u64()
+    for i in 0..n {
+        if n <= 64 {
+            let angle = i.to_f64()*std.f64.TAU/n.to_f64()-std.f64.HALF_PI
+            circles[i].x = std.f64.cos(angle)*ring
+            circles[i].y = std.f64.sin(angle)*ring
+        } else {
+            circles[i].x = (i%columns).to_f64()*(2.0*widest+gap)
+            circles[i].y = (i/columns).to_f64()*(2.0*widest+gap)
+        }
+    }
+    let rounds = std.num.min(300u64,3000000/(n*n))
+    for k in 0..rounds {
+        let dx = Vec.filled<f64>(n,0.0)
+        let dy = Vec.filled<f64>(n,0.0)
+        let pulls = Vec.filled<f64>(n,0.0)
+        for a in 0..n {
+            for b in a+1..n {
+                let wanted = targets.get(a*n+b) ?? -1.0
+                let apart = circles[a].r+circles[b].r+gap
+                let ux = circles[b].x-circles[a].x
+                let uy = circles[b].y-circles[a].y
+                let len = std.f64.hypot(ux,uy)
+                if wanted < 0.0 && len >= apart { continue }
+                if len < 1.0e-9 {
+                    ux = std.f64.cos((a+b).to_f64())
+                    uy = std.f64.sin((a+b).to_f64())
+                    len = 1.0
+                }
+                let shift = (len - (if wanted >= 0.0 { wanted } else { apart }))/2.0/len
+                dx[a] += ux*shift
+                dy[a] += uy*shift
+                dx[b] -= ux*shift
+                dy[b] -= uy*shift
+                pulls[a] += 1.0
+                pulls[b] += 1.0
+            }
+        }
+        for i in 0..n {
+            if pulls[i] == 0.0 { continue }
+            circles[i].x += dx[i]/pulls[i]
+            circles[i].y += dy[i]/pulls[i]
+        }
+    }
+}
+
+priv fn venn_layout(mut chart: VennChart) -> f64 {
+    let n = chart.circles.len()
+    let largest: f64 = 0.0
+    for c in chart.circles { largest = std.f64.max(largest,c.size) }
+    if largest == 0.0 { largest = 10.0 }
+    let widest = (largest/std.f64.PI).sqrt()
+    for c in mut chart.circles { c.r = std.f64.max((c.size/std.f64.PI).sqrt(),widest*0.3) }
+    if n < 2 { return widest }
+    let wanted: Map<u64,f64> = Map.new()
+    let triple = false
+    for part in chart.regions {
+        let count = part.members.len()
+        if count == 3 { triple = true }
+        for i in 0..count {
+            for j in i+1..count {
+                let a = part.members[i]
+                let b = part.members[j]
+                let key = std.num.min(a,b)*n+std.num.max(a,b)
+                if count > 2 && wanted.contains(key) { continue }
+                let u = chart.circles[a]
+                let v = chart.circles[b]
+                let area = if count == 2 { part.size } else { std.f64.min(u.size,v.size)/4.0 }
+                wanted.insert(key,venn_distance(u.r,v.r,area))
+            }
+        }
+    }
+    let gap = widest*0.15
+    let ab = wanted.get(1) ?? (chart.circles[0].r+chart.circles[1].r+gap)
+    if n == 2 { chart.circles[1].x = ab }
+    else if n == 3 {
+        let ac = wanted.get(2) ?? (chart.circles[0].r+chart.circles[2].r+gap)
+        let bc = wanted.get(5) ?? (chart.circles[1].r+chart.circles[2].r+gap)
+        for j in 0..40u64 {
+            let x = if ab > 0.0 { (ab*ab+ac*ac-bc*bc)/(2.0*ab) } else { 0.0 }
+            chart.circles[1].x = ab
+            chart.circles[2].x = x.clamp(-ac,ac)
+            chart.circles[2].y = std.f64.max(ac*ac-x*x,0.0).sqrt()
+            if !triple || venn_spot(chart.circles,[0,1,2],[]).margin > widest*0.12 { break }
+            ab *= 0.94
+            ac *= 0.94
+            bc *= 0.94
+        }
+    } else { venn_relax(mut chart.circles,wanted,gap,widest) }
+    widest
+}
