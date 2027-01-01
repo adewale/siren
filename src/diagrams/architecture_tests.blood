@@ -150,7 +150,7 @@ test "architecture obstructed elbow and offset routes clear services in both dir
 
 test "architecture spatial obstacle strips match direct checks on both axes" (seed:u64,mut t:std.Tape) {
     let sites=Vec.new<ArchSite>()
-    for i in 0..128 {
+    for i in 0..320 {
         let x=t.pick(1500).to_f64()-300.0
         let y=t.pick(1500).to_f64()-300.0
         sites.push(ArchSite {x,y,icon:48.0,w:84.0,h:72.0,label:FlowLabel {size:16.0}})
@@ -168,4 +168,31 @@ test "architecture spatial obstacle strips match direct checks on both axes" (se
         boxes.rows.active=true
         boxes.cols.active=true
     }
+}
+
+test "architecture bounded alternatives preserve both outside lanes and rollback infeasible paths" (seed:u64,mut t:std.Tape) {
+    let boxes=Vec.new<ArchObstacle>()
+    for j in 0..30+t.pick(120) {
+        let x=t.pick(1200).to_f64()
+        let y=t.pick(1200).to_f64()
+        boxes.push(ArchObstacle {left:x,right:x+56.0,top:y,bottom:y+80.0})
+    }
+    for vertical in [true,false] {
+        let channels=arch_channels(boxes,180.0,420.0,vertical)
+        assert channels.len()<=47
+        for b in boxes {
+            assert channels[0] <= (if vertical { b.left } else { b.top })-14.0
+            assert channels[channels.len()-1] >= (if vertical { b.right } else { b.bottom })+14.0
+        }
+    }
+    // A wall completely contains both port stems. No channel can
+    // satisfy the clearance contract, even by leaving the grid.
+    boxes.push(ArchObstacle {left: -40.0,top: -40.0,right:400.0,bottom:300.0})
+    let obstacles=ArchObstacles {all:move boxes}
+    let p=ArchPort {x:0.0,y:10.0,dx:1.0,dy:0.0,left: -48.0,right:0.0,top:0.0,bottom:48.0}
+    let q=ArchPort {x:240.0,y:10.0,dx: -1.0,dy:0.0,left:240.0,right:288.0,top:0.0,bottom:48.0}
+    let edge=FlowEdge {a:0,b:1,link:FlowLink {}}
+    let path:Vec<ArchPoint>=[ArchPoint {x:0.0,y:10.0},ArchPoint {x:240.0,y:10.0}]
+    assert !arch_avoid(p,q,edge,obstacles,mut path)
+    assert path.len()==2 && path[0].x==0.0 && path[1].x==240.0
 }

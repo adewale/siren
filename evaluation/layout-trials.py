@@ -17,7 +17,7 @@ native = runpy.run_path("evaluation/blood-serialization.py")
 
 
 def examples():
-    for n in (96, 160, 240):
+    for n in (96, 160, 240, 320, 512, 768):
         frames = ["flowchart TB"]
         cards = ["C4Context"]
         arch = ["architecture-beta"]
@@ -29,6 +29,9 @@ def examples():
             frames.append(f"B{i-1} --> A{i}")
             cards.append(f'Rel(N{i-1},N{i},"Relationship {i}")')
             arch.append(f"s{i-1}:R --> L:s{i}" if i % 8 else f"s{i-1}:B --> T:s{i}")
+        if n >= 320:
+            yield ("large_obstacles", "\n".join(arch))
+            continue
         yield ("frames", "\n".join(frames))
         yield ("captions", "\n".join(cards))
         yield ("obstacles", "\n".join(arch))
@@ -36,9 +39,9 @@ def examples():
 
 def compare(binaries, pairs):
     reports = {}
-    for name in ("frames", "captions", "obstacles"):
+    for name in ("frames", "captions", "obstacles", "large_obstacles"):
         docs = [source for case, source in examples() if case == name]
-        reports[name] = native["compare"](binaries, docs, 6, pairs)
+        reports[name] = native["compare"](binaries, docs, 4 if name == "large_obstacles" else 6, pairs)
     return reports
 
 

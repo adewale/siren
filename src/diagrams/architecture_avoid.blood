@@ -20,7 +20,9 @@ priv fn arch_obstacles(sites:Vec<ArchSite>,groups:Vec<ArchGroup>) -> ArchObstacl
         out.push(ArchObstacle {left:g.l,right:g.l+10.0+g.head_w,top:g.t,bottom:g.t+12.0+g.head_h})
     }
     let obstacles=ArchObstacles {all:move out}
-    if obstacles.all.len()>=96 {
+    // Small scenes scan more cheaply than allocating two indices.
+    // See evaluation/layout-trials.py for both sides of this threshold.
+    if obstacles.all.len()>=320 {
         obstacles.rows.active=true
         obstacles.cols.active=true
         for i in 0..obstacles.all.len() {
