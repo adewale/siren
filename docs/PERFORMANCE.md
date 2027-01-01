@@ -49,6 +49,8 @@ Unpacking fell from 12.79 to 9.27 ms, but the embedded import still took 24.87 m
 
 ## First and recurring visits
 
+[Why Ondine wins on new documents](RENDER-PATHS.md) compares the public and raw paths with identical Siren WASM, swaps the two released Ondine binaries and shows when repeated visits recover startup costs.
+
 [This study](data/performance/four/visits.json) starts a new process per engine in each of eight balanced rounds. Each visit shuffles all 522 distinct sources. Import is separate and there is no earlier call to the renderer. Each engine must reproduce its own expected SVGs on every visit. The [driver](../evaluation/visits.mjs) checks all 183,744 results outside the timer. It keeps outputs only until verification and samples process RSS and used JS heap after two forced collections. These figures include inputs and the harness. Peak RSS comes from a separate experiment.
 
 <!-- visits -->
