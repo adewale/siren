@@ -9,7 +9,7 @@ priv fn flow_click(raw: str) -> (str,str) {
         if end>=raw.len() { return ("","") }
         let tip=raw[end+1..].trim()
         if tip.len()>2 && tip.starts_with("\"") && tip.ends_with("\"") {
-            return ("<title>${esc(tip[1..tip.len()-1])}</title>","")
+            return ("<title>${esc(decode_entities(tip[1..tip.len()-1].clone(),false))}</title>","")
         }
         return ("","")
     }
@@ -31,7 +31,7 @@ priv fn flow_click(raw: str) -> (str,str) {
         if parts.len() >= 5 { tooltip = parts[3].clone() }
     } else { tooltip = parts[1].clone() }
     let close = if a.is_empty() { "" } else { "</a>" }
-    if !tooltip.is_empty() { a.push("<title>${esc(tooltip)}</title>") }
+    if !tooltip.is_empty() { a.push("<title>${esc(decode_entities(tooltip,false))}</title>") }
     (move a,move close)
 }
 
@@ -50,7 +50,7 @@ priv fn flow_asset(raw: str) -> FlowAsset {
         let value = flow_attr_value(pair[start+1..])
         match key {
             "img" => asset.image = value.clone(),
-            "icon" => asset.icon = value.clone(),
+            "icon" => asset.icon = decode_entities(value,false),
             "pos" => asset.above = value == "t",
             "constraint" => asset.meet = value == "on",
             "w" => asset.width = std.num.parse_f64(value) ?? 0.0,

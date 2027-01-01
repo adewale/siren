@@ -58,6 +58,13 @@ priv fn flow_identifier(s: str, mut i: u64) -> str {
 priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
     flow_spaces(s,mut i)
     let id = flow_identifier(s,mut i)
+    // The flowchart grammar includes dollar signs in node identifiers.
+    // A following brace still opens a diamond label.
+    while flow_at(s,i,"$") {
+        i+=1
+        id.push("$")
+        id.push(flow_identifier(s,mut i))
+    }
     if id.is_empty() || id.byte(0)==34 || !flow_unicode_id(id) { return .None }
     if id=="_self" || id=="_blank" || id=="_top" || id=="_parent" { return .None }
     let after_id=i
@@ -190,7 +197,10 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
             if close==s.len() { return .None }
             i=close+1
         }
-        while i < s.len() && !flow_at(s,i,"--") && !flow_at(s,i,"==") && !flow_at(s,i,".-") { i += 1 }
+        // Each split edge has its own lexer mode. A delimiter from
+        // another mode is label text, including "==" on normal edges.
+        let stop=if marker=='=' { "==" } else if link.style=="dotted" { ".-" } else { "--" }
+        while i<s.len() && !flow_at(s,i,stop) { i+=1 }
         if i == s.len() { return .None }
         // The link-ending token accepts a leading marker even when
         // directly adjacent to unquoted text (e.g. --No-->).
@@ -205,6 +215,10 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         let tail = i
         while i < s.len() && (s.byte(i) == marker || s.byte(i) == '.') { i += 1 }
         segments = i-tail+if prefix { 1u64 } else { 0u64 }
+        if flow_at(s,i,"o") || flow_at(s,i,"x") {
+            link.tip=if s.byte(i)=='o' { "circle" } else { "cross" }
+            i+=1
+        }
         if mismatched {
             segments=2
             link.reverse=false; link.tail=""
@@ -265,6 +279,14 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
     if keyword != "graph" && keyword != "flowchart" && keyword != "flowchart-elk" { return .None }
     flow_spaces(source,mut i)
     let dir = flow_identifier(source,mut i)
+    if dir=="v" || dir=="BR" { dir="TB" }
+    if dir.is_empty() && i<source.len() {
+        let symbol=source.byte(i)
+        if symbol=='>' || symbol=='<' || symbol=='^' {
+            dir=if symbol=='>' { "LR" } else if symbol=='<' { "RL" } else { "BT" }
+            i+=1
+        }
+    }
     if dir != "TB" && dir != "TD" && dir != "BT" && dir != "LR" && dir != "RL" && !dir.is_empty() { return .None }
     flow_spaces(source,mut i)
     if i<source.len() && !flow_at(source,i,"\n") && !flow_at(source,i,";") && !flow_at(source,i,"%%") { return .None }
@@ -309,9 +331,11 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
                 i+=1
             }
             if bracket || quoted { return .None }
+            let trailing=i>start && source.byte(i-1)<=32
             let title = source[start..i].trim()
             if !title.starts_with("\"") && !title.contains("[") && (title.contains("-->") || title.contains("|")) { return .None }
             let open=if title.starts_with("\"") { title.len() } else { title.find("[") ?? title.len() }
+            if !title.starts_with("\"") && (title[..open].contains("{") || title[..open].contains("}")) { return .None }
             if open<title.len() && (title[..open].contains("|") || title[..open].contains("-->")) { return .None }
             let key = flow_label(title[..open])
             let display=flow_label(title)
@@ -331,7 +355,7 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
             if !flow_begin_group(mut g, display) { return .None }
             let last = g.groups.len()-1
             if flow_markdown(title.trim()) { g.groups[last].label_type="text" }
-            g.groups[last].key = if open==title.len() && (key.contains(" ") || key.contains("\t")) { "" } else if flow_markdown(key) { key[1..key.len()-1].clone() } else { key.clone() }
+            g.groups[last].key = if open==title.len() && (trailing || key.contains(" ") || key.contains("\t")) { "" } else if flow_markdown(key) { key[1..key.len()-1].clone() } else { key.clone() }
             continue
         }
         if flow_at(source,i,"end") && (i + 3 == source.len() || flow_at(source,i+3,"\n") || flow_at(source,i+3,";") || flow_at(source,i+3," ")) {
@@ -361,6 +385,26 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
             } else if !flow_at(source,start,"%%") {
                 let cmd=source[start..i].trim()
                 if !cmd.starts_with("direction ") && !flow_directive_valid(cmd,g.edges.len()) { return .None }
+                if cmd.starts_with("style ") {
+                    let rest=cmd[6..].trim()
+                    let end=rest.find(" ") ?? rest.len()
+                    let id=rest[..end].clone()
+                    // The preprocessor has already removed a color's
+                    // terminator. Remaining #word; tokens are entities
+                    // and cannot be consumed as style declarations.
+                    if i<source.len() && source.byte(i)==';' {
+                        let k=i
+                        while k>start && entity_word(source.byte(k-1)) { k-=1 }
+                        if k<i && k>start && source.byte(k-1)=='#' { return .None }
+                    }
+                    // An unknown style target is declared immediately
+                    // in Pele's DB, without joining a subgraph's members.
+                    if !g.ids.contains(id) && !edge_ids.contains(id) {
+                        if g.nodes.len()>=2048 { return .None }
+                        g.ids.insert(id.clone(),g.nodes.len())
+                        g.nodes.push(FlowNode { id:id.clone(),label:id.clone(),shape:"rect" })
+                    }
+                }
                 commands.push(move cmd)
             }
             continue
@@ -397,7 +441,9 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
                     let count=pair_count.lookup(pair) ?? 0
                     pair_count.insert(pair,count+1)
                     let attr=link.clone()
-                    if attr.id.is_empty() {
+                    // One explicit ID belongs to the chain spine. Other
+                    // pairs and duplicate names receive generated IDs.
+                    if attr.id.is_empty() || a!=prev[prev.len()-1] || b!=next[0] || !edge_ids.insert(attr.id.clone()) {
                         let index=if count==0 { 0u64 } else { count+1 }
                         attr.id="L_${g.nodes[a].id}_${g.nodes[b].id}_$index"
                         label_bytes+=attr.id.len()
@@ -421,7 +467,6 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
             let eid = flow_identifier(source,mut pos)
             let named = !eid.is_empty() && flow_at(source,pos,"@")
             if named {
-                if !edge_ids.insert(eid.clone()) { return .None }
                 i = pos + 1
             }
             let .Some(parsed) = flow_link(source,mut i) else { return .None }

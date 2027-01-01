@@ -656,3 +656,70 @@ test "flow metadata accepts trailing comments outside a quoted value" (seed:u64,
     let s=render_flowchart("flowchart TB\nsubgraph ID[<img src=\"x$n\">]\nA\nend")
     assert s.contains("pele-cluster-label") && s.contains("<tspan x=\"52\"")
 }
+
+test "flow symbolic directions and dollar identifiers preserve ordinary grammar" (seed:u64,mut t:std.Tape) {
+    let (symbol,dir)=[(">","LR"),("<","RL"),("^","BT"),("v","TB")][t.pick(4)]
+    let n=t.pick(100)
+    let raw="node$"
+    raw.push("{choice $n} --> A")
+    let out=render_flowchart("graph $symbol;$raw;")
+    assert out==render_flowchart("graph $dir;$raw;") && out.contains("data-id=\"node$\"")
+    assert out.contains(">choice $n</text>") && out.contains("pele-shape-diam")
+    assert render_flowchart("graph TD\nsubgraph id{choice $n}\nA\nend").is_empty()
+    assert !render_flowchart("graph TD\nsubgraph id[\"choice {$n}\"]\nA\nend").is_empty()
+}
+
+test "flow an unnamed group title with trailing whitespace uses closure order" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(100)
+    let indent=" "
+    for j in 0..t.pick(4) { indent.push(" ") }
+    let anon=render_flowchart("flowchart LR\nsubgraph G$id$indent\nA\nend")
+    assert anon.contains("data-id=\"subGraph0\"") && anon.contains(">G$id</text>")
+    let named=render_flowchart("flowchart LR\nsubgraph G$id\nA\nend")
+    assert named.contains("data-id=\"G$id\"")
+}
+
+test "flow a style statement declares its target before subsequent node references" (seed:u64,mut t:std.Tape) {
+    let name="Target${t.pick(100)}"
+    let style="style $name fill:#fff"
+    let graph="graph TD\n$style\nA --> $name"
+    let .Some(g)=flow_parse(graph) else { assert false; return }
+    assert g.nodes.len()==2 && g.nodes[0].id==name && g.edges[0].b==0
+    assert render_flowchart("graph TD;$style;").contains("data-id=\"$name\"")
+    assert render_flowchart("graph TD;style $name fill: #fff;").is_empty()
+}
+
+test "flow fan links retain one explicit ID and rename duplicates" (seed:u64,mut t:std.Tape) {
+    let id="edge${t.pick(100)}"
+    let source="flowchart TD\nA & B $id@--> C & D\nX $id@--> Y\nX $id@--> Y"
+    let .Some(g)=flow_parse(source) else { assert false; return }
+    assert g.edges.len()==6 && g.edges[2].link.id==id
+    assert g.edges[0].link.id=="L_A_C_0" && g.edges[3].link.id=="L_B_D_0"
+    assert g.edges[4].link.id=="L_X_Y_0" && g.edges[5].link.id=="L_X_Y_2"
+    assert render_flowchart(source).split("data-id=\"$id\"").len()==2
+}
+
+test "flow split edge labels respect delimiter mode and terminal markers" (seed:u64,mut t:std.Tape) {
+    let (start,stop)=[("--","--"),("-."," .-")][t.pick(2)]
+    let text="step ${t.pick(100)} == done"
+    let (end,tip)=[("x","cross"),("o","circle")][t.pick(2)]
+    let .Some(g)=flow_parse("graph TD;A$start $text $stop${end}B;") else {assert false; return}
+    assert g.edges.len()==1 && g.edges[0].link.tip==tip && g.edges[0].link.label==text
+    assert g.nodes[1].id=="B"
+}
+
+test "flow YAML block labels end at the next metadata key" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let marker=if t.pick(2)==0 { "|" } else { ">" }
+    let .Some(g)=flow_parse("flowchart TB\nA@{\n  label: $marker\n    this is $n\n    the next line\n  shape: circle\n}") else {assert false; return}
+    assert g.nodes[0].shape=="circle"
+    let sep=if marker=="|" { "\n" } else { " " }
+    assert g.nodes[0].label=="this is $n${sep}the next line"
+}
+
+test "flow Mermaid entity codes survive HTML ampersands in labels and media" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let out=render_flowchart("flowchart LR\nA[Object&#40;field$n&#41;]\nclick A \"https://example.org\" \"item #35; $n\"\nB@{icon: \"fa:task#35;\", label: \"Task\"}")
+    assert out.contains("Object&amp;(field$n&amp;)") && out.contains("<title>item # $n</title>")
+    assert out.contains("data-icon=\"fa:task#\"")
+}

@@ -86,7 +86,9 @@ priv fn flow_valid_shape(shape: str) -> bool {
 }
 
 priv fn flow_plain(raw: str) -> str {
-    let text = decode_entities(raw,true)
+    // Mermaid first protects #word; even inside an HTML entity. Preserve
+    // the preceding ampersand rather than consuming it as part of the code.
+    let text = if raw.contains("&#") { decode_entities(raw.replace("&#","&amp;#"),true) } else { decode_entities(raw,true) }
     if !text.contains(":fa-") { return move text }
     let out=""
     let i=0u64
@@ -225,7 +227,10 @@ priv fn flow_mapping(raw:str) -> Vec<str> {
     lines.push(raw[start..].clone())
     let result=Vec.new<str>()
     let base=std.u64.MAX
-    for line in lines {
+    let cursor=0u64
+    while cursor<lines.len() {
+        let line=lines[cursor]
+        cursor+=1
         let part=line.trim()
         if part.is_empty() || part.starts_with("#") || part=="---" { continue }
         let indent=line.len()-line.trim_start().len()
@@ -233,7 +238,25 @@ priv fn flow_mapping(raw:str) -> Vec<str> {
         if indent!=base { continue }
         let colon=part.find(":") ?? part.len()
         if colon==part.len() || part[..colon].contains(",") { break }
-        result.push(part.clone())
+        let marker=part[colon+1..].trim()
+        if marker=="|" || marker=="|-" || marker=="|+" || marker==">" || marker==">-" || marker==">+" {
+            // A block scalar consumes indented lines up to the next key.
+            // Fold only ordinary line breaks. Keep paragraph boundaries.
+            let value=""
+            let blank=false
+            while cursor<lines.len() {
+                let row=lines[cursor]
+                let empty=row.trim().is_empty()
+                if !empty && row.len()-row.trim_start().len()<=base { break }
+                if !value.is_empty() {
+                    value.push(if marker.starts_with(">") && !empty && !blank { " " } else { "\n" })
+                }
+                blank=empty
+                value.push(row.trim())
+                cursor+=1
+            }
+            result.push("${part[..colon]}: ${value.trim_end()}")
+        } else { result.push(part.clone()) }
     }
     move result
 }
