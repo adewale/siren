@@ -65,6 +65,8 @@ function diagnostic({id,source},reference,candidate) {
     if(!isDeepStrictEqual(reference[method],candidate[method])) differences.push(method);
   }
   if(a.svg && b.svg && !row.exact){
+    row.expected=hash(a.svg);
+    row.actual=hash(b.svg);
     let i=0;
     while(a.svg[i]===b.svg[i]) i++;
     row.firstDifference={offset:i,pele:a.svg.slice(i,i+70),siren:b.svg.slice(i,i+70)};

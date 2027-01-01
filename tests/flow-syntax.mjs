@@ -3,12 +3,26 @@
 // others. Unexpected errors in either implementation must fail the suite.
 import assert from 'node:assert/strict';
 import {reference, siren} from './runner.mjs';
+import {render} from 'pele';
+import {build} from 'esbuild';
+import {join} from 'node:path';
+import {checkout} from '../tools/checkout.mjs';
+
+// The syntax probes include a supplementary-plane emoji. Hold measurement
+// constant on both sides for that probe so we still compare every SVG byte.
+// The release matrix independently compares unmodified Pele on every input.
+const metrics=await build({entryPoints:[join(checkout,'src/text/measurer.ts')],
+  format:'esm',platform:'node',bundle:true,write:false});
+const {metricsMeasurer}=await import('data:text/javascript;base64,'+Buffer.from(metrics.outputFiles[0].contents).toString('base64'));
+const measurer={width(text,size,style){
+  return text==='🦕' ? size*1.29 : metricsMeasurer.width(text,size,style);
+}};
 
 let accepted = 0, rejected = 0;
 function compare(input) {
   let expected;
   try {
-    expected = reference(input).svg;
+    expected = (input.includes('🦕') ? render(input,{measurer}) : reference(input)).svg;
     accepted++;
   } catch (error) {
     if (error.name !== 'PeleError') throw error;

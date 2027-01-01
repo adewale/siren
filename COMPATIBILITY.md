@@ -23,7 +23,7 @@ A successful render can still omit labels, relationships or styling. This corpus
 | ishikawa | 1 | 1 | 1 | 1 | 1 |
 | journey | 1 | 1 | 1 | 1 | 1 |
 | kanban | 3 | 3 | 3 | 3 | 3 |
-| mindmap | 13 | 13 | 13 | 13 | 13 |
+| mindmap | 13 | 13 | 13 | 12 | 12 |
 | packet | 4 | 4 | 4 | 4 | 4 |
 | pie | 2 | 2 | 2 | 2 | 2 |
 | quadrantChart | 3 | 3 | 3 | 3 | 3 |
@@ -36,9 +36,9 @@ A successful render can still omit labels, relationships or styling. This corpus
 | swimlane | 13 | 13 | 13 | 13 | 13 |
 | timeline | 14 | 14 | 14 | 14 | 14 |
 | treemap | 8 | 8 | 8 | 8 | 8 |
-| treeView | 13 | 13 | 13 | 13 | 13 |
+| treeView | 13 | 13 | 13 | 12 | 12 |
 | usecase | 24 | 24 | 24 | 24 | 24 |
 | venn | 8 | 8 | 8 | 8 | 8 |
 | wardley | 19 | 19 | 19 | 19 | 19 |
 | xychart | 8 | 8 | 8 | 8 | 8 |
-| **Total** | **522** | **522** | **522** | **522** | **522** |
+| **Total** | **522** | **522** | **522** | **520** | **520** |
