@@ -2,8 +2,9 @@
 // includes the visible drawing after an edit fails and the next recovery.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
+import {verifyZoom} from './dom-zoom.mjs';
 import {chromium} from 'playwright-core';
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM??'/usr/bin/chromium'});
+const browser=await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars'],headless:true,executablePath:process.env.CHROMIUM??'/usr/bin/chromium'});
 try {
   const trace=async file=>{
     const page=await browser.newPage();
@@ -56,9 +57,8 @@ try {
         sample('recovered');
         lib.forgetTextWidths();
         app.refresh();
-        const first=app;
         app=lib.mount(div,'info',{zoom:false,onRender:options.onRender});
-        first.update('info\ntitle ignored',options);
+        app.update('info\ntitle New',{zoom:false,onRender:options.onRender});
         sample('replace');
         app.destroy();
         app.destroy();
@@ -69,13 +69,24 @@ try {
         zoom.reset();
         zoom.destroy();
         events.push(['remainingControls',div.querySelectorAll('button').length]);
-        return events;
+        // Compare the disposed-handle behavior separately. The pinned
+        // host allowed a superseded mount to replace the new drawing.
+        const old=lib.mount(div,'info',{zoom:true});
+        const current=lib.mount(div,'info\ntitle Current',{zoom:false});
+        old.update('info\ntitle Stale',{zoom:true});
+        const disposed={overwritten:div.textContent.includes('Stale'),buttons:div.querySelectorAll('button').length};
+        current.destroy();
+        return {events,disposed};
       },readFileSync(file,'utf8'));
     } finally { await page.close() }
   };
-  const pele=await trace('node_modules/pele/dist/pele.js');
-  const siren=await trace('dist/index.js');
+  const {events:pele,disposed:prior}=await trace('node_modules/pele/dist/pele.js');
+  const {events:siren,disposed:current}=await trace('dist/index.js');
+  writeFileSync('dist/dom-disposed.json',JSON.stringify({pele:prior,siren:current},null,2)+'\n');
+  assert.deepEqual(prior,{overwritten:true,buttons:3},'Revisit the stale-mount patch when upgrading Pele');
+  assert.deepEqual(current,{overwritten:false,buttons:0});
   writeFileSync('dist/dom.json',JSON.stringify({pele,siren},null,2)+'\n');
   assert.deepEqual(siren,pele);
   console.log('Chromium DOM lifecycle and zoom matched',siren.length,'events');
+  await verifyZoom(browser);
 } finally { await browser.close() }

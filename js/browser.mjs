@@ -1,4 +1,4 @@
-// Generated from Pele 3a2f075ee0c3d914f0fad3545fc0f193693975ac under LICENSE.pele. See tools/browser-host.mjs.
+// Generated from Pele 3a2f075ee0c3d914f0fad3545fc0f193693975ac under LICENSE.pele. See tools/browser-host.mjs and tools/browser-zoom.patch.
 
 function windowOf(element) {
     return element.ownerDocument?.defaultView ?? globalThis;
@@ -40,9 +40,12 @@ export function enableZoom(element, options = {}) {
 function zoomWith(element, options, observe) {
     let svg = null;
     let natural = {
+        x: 0,
+        y: 0,
         width: 0,
         height: 0
     };
+    let displayed = null;
     let rest = {
         width: 0,
         height: 0
@@ -64,7 +67,8 @@ function zoomWith(element, options, observe) {
     let scale = 0;
     let x = 0;
     let y = 0;
-    let watched = 0;
+    let watched = '';
+    let disposed = false;
     const view = ()=>windowOf(element);
     const fit = ()=>natural.width > 0 && rest.width > 0 ? rest.width / natural.width : 1;
     const most = ()=>Math.max(fit(), options.maxScale ?? 3);
@@ -76,23 +80,68 @@ function zoomWith(element, options, observe) {
             width: at.width,
             height: at.height
         };
+        const style = view().getComputedStyle(element);
+        const padding = [
+            'top',
+            'right',
+            'bottom',
+            'left'
+        ].map((side)=>parseFloat(style.getPropertyValue(`padding-${side}`)) || 0);
         box = {
-            width: Math.max(rest.width, element.clientWidth),
-            height: Math.max(rest.height, element.clientHeight)
+            width: Math.max(rest.width + padding[1] + padding[3], element.clientWidth),
+            height: Math.max(rest.height + padding[0] + padding[2], element.clientHeight)
         };
         roomy = box.width > rest.width + 1 || box.height > rest.height + 1;
         if (!roomy) box = rest;
-        const style = view().getComputedStyle(element);
-        bleed = [
-            'Top',
-            'Right',
-            'Bottom',
-            'Left'
-        ].map((side)=>`${-(parseFloat(style.getPropertyValue(`padding-${side.toLowerCase()}`)) || 0)}px`).join(' ');
+        bleed = padding.map((value)=>`${-value}px`).join(' ');
     };
     let bar;
     const buttons = {};
     let positioned = false;
+    let following;
+    const dock = ()=>{
+        if (!bar || !following) return;
+        if (!element.isConnected) {
+            follow(false);
+            return;
+        }
+        bar.style.translate = '';
+        const viewport = following.visualViewport;
+        let top = viewport?.offsetTop ?? 0;
+        let bottom = top + (viewport?.height ?? following.innerHeight);
+        const bounds = element.getBoundingClientRect();
+        const k = bounds.height / element.offsetHeight;
+        if (!(k > 0) || !Number.isFinite(k)) return;
+        for(let node = element; node; node = node.parentElement){
+            if (!node.offsetHeight || node !== element && following.getComputedStyle(node).overflowY === 'visible') continue;
+            const rect = node.getBoundingClientRect();
+            const factor = rect.height / node.offsetHeight;
+            const edge = rect.top + node.clientTop * factor;
+            top = Math.max(top, edge);
+            bottom = Math.min(bottom, edge + node.clientHeight * factor);
+        }
+        const at = bar.getBoundingClientRect();
+        if (bottom - top < at.height) return;
+        const gap = Math.min(8 * k, (bottom - top - at.height) / 2);
+        const target = Math.max(top + gap, Math.min(at.top, bottom - at.height - gap));
+        if (target !== at.top) bar.style.translate = `0 ${(target - at.top) / k}px`;
+    };
+    const follow = (active)=>{
+        const next = active ? view() : undefined;
+        if (following !== next) {
+            following?.removeEventListener('scroll', dock, true);
+            following?.removeEventListener('resize', dock);
+            following?.visualViewport?.removeEventListener('scroll', dock);
+            following?.visualViewport?.removeEventListener('resize', dock);
+            following = next;
+            following?.addEventListener('scroll', dock, true);
+            following?.addEventListener('resize', dock);
+            following?.visualViewport?.addEventListener('scroll', dock);
+            following?.visualViewport?.addEventListener('resize', dock);
+        }
+        if (active) dock();
+        else if (bar) bar.style.translate = '';
+    };
     const offer = ()=>{
         if (options.controls === false) return;
         const can = zoomable();
@@ -130,6 +179,14 @@ function zoomWith(element, options, observe) {
             positioned = true;
         }
         if (can && bar.parentNode !== element) element.append(bar);
+        const focused = bar.querySelector('button:focus');
+        const short = element.clientHeight < 90;
+        bar.style.flexDirection = short ? 'row' : 'column';
+        bar.style.top = short ? 'var(--pele-zoom-top,clamp(0px,100% - 30px,8px))' : 'var(--pele-zoom-top,8px)';
+        bar.style.maxHeight = '100%';
+        bar.style.maxWidth = '100%';
+        bar.style.boxSizing = 'border-box';
+        bar.style.overflow = 'clip';
         bar.hidden = !can;
         bar.style.display = can ? 'flex' : 'none';
         const dim = (button, off)=>{
@@ -141,6 +198,16 @@ function zoomWith(element, options, observe) {
         dim(buttons.zoomIn, (scale || fit()) >= most() * 0.999);
         dim(buttons.zoomOut, scale === 0);
         if (buttons.reset) buttons.reset.style.display = scale === 0 ? 'none' : 'grid';
+        follow(can && scale !== 0);
+        if (can && focused && (focused.disabled || focused.style.display === 'none')) {
+            const target = [
+                buttons.zoomIn,
+                buttons.zoomOut
+            ].find((button)=>button && !button.disabled);
+            (target ?? svg)?.focus({
+                preventScroll: true
+            });
+        }
     };
     const ours = (event)=>bar !== undefined && event.target instanceof view().Node && bar.contains(event.target);
     const restore = ()=>{
@@ -156,7 +223,8 @@ function zoomWith(element, options, observe) {
         if (!svg) return;
         restore();
         scale = 0;
-        svg.setAttribute('viewBox', `0 0 ${natural.width} ${natural.height}`);
+        svg.setAttribute('viewBox', `${natural.x} ${natural.y} ${natural.width} ${natural.height}`);
+        displayed = null;
         svg.style.cursor = '';
         svg.style.userSelect = '';
         measure();
@@ -241,14 +309,17 @@ function zoomWith(element, options, observe) {
         const shown = frame(natural, box, scale, toX, toY);
         x = shown.x;
         y = shown.y;
-        svg.setAttribute('viewBox', `${x} ${y} ${shown.width} ${shown.height}`);
+        displayed = `${natural.x + x} ${natural.y + y} ${shown.width} ${shown.height}`;
+        svg.setAttribute('viewBox', displayed);
     };
     const move = (dx, dy)=>{
         if (scale !== 0) place(x - dx / scale, y - dy / scale);
     };
     const resized = ()=>{
+        if (disposed) return;
         watch();
-        const size = element.clientWidth + element.clientHeight;
+        if (scale !== 0 && bar && !bar.hidden && following !== view()) follow(true);
+        const size = `${element.clientWidth}x${element.clientHeight}`;
         if (size === watched) return;
         watched = size;
         settle();
@@ -265,21 +336,37 @@ function zoomWith(element, options, observe) {
         observer?.observe(element);
     };
     const refresh = ()=>{
+        if (disposed) return;
+        pointers.clear();
+        dragged = false;
+        pinch = travelled = gesture = 0;
         watch();
         if (scale !== 0) restore();
         else unclear();
         const first = element.firstElementChild;
+        const ownCrop = svg === first && displayed !== null && svg?.getAttribute('viewBox') === displayed;
         svg = first && first.localName === 'svg' ? first : null;
         scale = 0;
         if (!svg) {
+            follow(false);
             bar?.remove();
             take(false);
             return;
         }
-        natural = {
-            width: Number(svg.getAttribute('width')) || 0,
-            height: Number(svg.getAttribute('height')) || 0
-        };
+        if (!ownCrop) {
+            const box = svg.viewBox?.baseVal;
+            natural = box && box.width > 0 && box.height > 0 ? {
+                x: box.x,
+                y: box.y,
+                width: box.width,
+                height: box.height
+            } : {
+                x: 0,
+                y: 0,
+                width: Number(svg.getAttribute('width')) || 0,
+                height: Number(svg.getAttribute('height')) || 0
+            };
+        }
         restStyle = {
             width: svg.style.width,
             height: svg.style.height,
@@ -315,7 +402,8 @@ function zoomWith(element, options, observe) {
         travelled = 0;
         if (pointers.size === 2) pinch = spread().distance;
         if (pointers.size === 2 || scale !== 0) {
-            element.setPointerCapture?.(event.pointerId);
+            const target = event.target instanceof view().Element && svg?.contains(event.target) ? event.target : element;
+            target.setPointerCapture?.(event.pointerId);
             if (svg) svg.style.cursor = 'grabbing';
         }
     };
@@ -490,7 +578,7 @@ function zoomWith(element, options, observe) {
         }
         if (!on) gesture = 0;
     }
-    watched = element.clientWidth + element.clientHeight;
+    watched = `${element.clientWidth}x${element.clientHeight}`;
     refresh();
     return {
         get scale () {
@@ -509,12 +597,16 @@ function zoomWith(element, options, observe) {
         refresh,
         resized,
         destroy () {
+            if (disposed) return;
+            disposed = true;
+            pointers.clear();
             settle();
             unclear();
             if (svg) {
                 svg.style.touchAction = '';
                 svg.removeAttribute('tabindex');
             }
+            svg = null;
             bar?.remove();
             if (positioned) element.style.position = '';
             observer?.disconnect();
@@ -603,6 +695,13 @@ function mountWith(engine, element, text, options = {}) {
         }
         const available = settings.maxWidth ?? room(element, style);
         drawnFor = available;
+        if (natural.type === 'gantt' && available > 0 && available !== natural.width) {
+            adapts = true;
+            return engine.render(model, {
+                ...base,
+                maxWidth: available
+            });
+        }
         if (available > 0 && available < natural.width) {
             adapts ??= engine.render(model, {
                 ...base,
@@ -722,6 +821,7 @@ function mountWith(engine, element, text, options = {}) {
     let zoomer;
     let zooming = false;
     const zoom = ()=>{
+        if (destroyed) return;
         const wanted = settings.zoom ?? 'auto';
         if (wanted === zooming) return;
         zoomer?.destroy();
@@ -795,6 +895,7 @@ function mountWith(engine, element, text, options = {}) {
             return zoomer;
         },
         update (next, nextOptions = settings) {
+            if (destroyed) return;
             const reparse = !current || next !== source || nextOptions.limit !== settings.limit || nextOptions.maxEdges !== settings.maxEdges || nextOptions.config !== settings.config;
             source = next;
             settings = nextOptions;

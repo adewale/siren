@@ -1,0 +1,271 @@
+--- a/zoom.ts
++++ b/zoom.ts
+@@ -81,7 +81,8 @@
+
+ export function zoomWith(element: HTMLElement, options: ZoomOptions, observe: boolean): Zoom & { resized(): void } {
+   let svg: SVGSVGElement | null = null;
+-  let natural = { width: 0, height: 0 };
++  let natural = { x: 0, y: 0, width: 0, height: 0 };
++  let displayed: string | null = null;
+   let rest = { width: 0, height: 0 };
+   // The box an enlarged drawing is shown in: the room its element already has, padding and
+   // all, where that is more than the drawing takes at rest, as in a panel of a fixed height.
+@@ -94,7 +95,8 @@
+   let scale = 0;
+   let x = 0;
+   let y = 0;
+-  let watched = 0;
++  let watched = '';
++  let disposed = false;
+
+   const view = (): typeof globalThis => windowOf(element);
+   const fit = (): number => (natural.width > 0 && rest.width > 0 ? rest.width / natural.width : 1);
+@@ -105,21 +107,72 @@
+     if (!svg || scale !== 0) return;
+     const at = svg.getBoundingClientRect();
+     rest = { width: at.width, height: at.height };
+-    box = { width: Math.max(rest.width, element.clientWidth), height: Math.max(rest.height, element.clientHeight) };
++    // The client size includes padding. Count it on the drawing side too:
++    // the negative margins below otherwise remove it from a scrollable view.
++    const style = view().getComputedStyle(element);
++    const padding = ['top', 'right', 'bottom', 'left'].map(side => parseFloat(style.getPropertyValue(`padding-${side}`)) || 0);
++    box = {
++      width: Math.max(rest.width + padding[1] + padding[3], element.clientWidth),
++      height: Math.max(rest.height + padding[0] + padding[2], element.clientHeight),
++    };
+     roomy = box.width > rest.width + 1 || box.height > rest.height + 1;
+     if (!roomy) box = rest;
+-    // Padding keeps a drawing at rest off the element's edges. An enlarged one is a view, which
+-    // reaches them: margins of the opposite size carry it over the padding.
+-    const style = view().getComputedStyle(element);
+-    bleed = ['Top', 'Right', 'Bottom', 'Left']
+-      .map((side) => `${-(parseFloat(style.getPropertyValue(`padding-${side.toLowerCase()}`)) || 0)}px`)
+-      .join(' ');
++    bleed = padding.map(value => `${-value}px`).join(' ');
+   };
+
+   let bar: HTMLElement | undefined;
+   const buttons: Partial<Record<keyof typeof ICONS, HTMLButtonElement>> = {};
+   let positioned = false;
+
++  // Keep Reset reachable when the page, a scroll pane or the host itself
++  // scrolls over a tall drawing. Work in viewport pixels until the final
++  // translation. A transform never changes the layout of the host.
++  let following: typeof globalThis | undefined;
++  const dock = (): void => {
++    if (!bar || !following) return;
++    if (!element.isConnected) {
++      follow(false);
++      return;
++    }
++    bar.style.translate = '';
++    const viewport = following.visualViewport;
++    let top = viewport?.offsetTop ?? 0;
++    let bottom = top + (viewport?.height ?? following.innerHeight);
++    const bounds = element.getBoundingClientRect();
++    const k = bounds.height / element.offsetHeight;
++    if (!(k > 0) || !Number.isFinite(k)) return;
++    // The host's client rect excludes its border and scrollbars.
++    for (let node: HTMLElement | null = element; node; node = node.parentElement) {
++      if (!node.offsetHeight || (node !== element && following.getComputedStyle(node).overflowY === 'visible')) continue;
++      const rect = node.getBoundingClientRect();
++      const factor = rect.height / node.offsetHeight;
++      const edge = rect.top + node.clientTop * factor;
++      top = Math.max(top, edge);
++      bottom = Math.min(bottom, edge + node.clientHeight * factor);
++    }
++    const at = bar.getBoundingClientRect();
++    if (bottom - top < at.height) return;
++    const gap = Math.min(8 * k, (bottom - top - at.height) / 2);
++    const target = Math.max(top + gap, Math.min(at.top, bottom - at.height - gap));
++    if (target !== at.top) bar.style.translate = `0 ${(target - at.top) / k}px`;
++  };
++  const follow = (active: boolean): void => {
++    const next = active ? view() : undefined;
++    if (following !== next) {
++      following?.removeEventListener('scroll', dock, true);
++      following?.removeEventListener('resize', dock);
++      following?.visualViewport?.removeEventListener('scroll', dock);
++      following?.visualViewport?.removeEventListener('resize', dock);
++      following = next;
++      following?.addEventListener('scroll', dock, true);
++      following?.addEventListener('resize', dock);
++      following?.visualViewport?.addEventListener('scroll', dock);
++      following?.visualViewport?.addEventListener('resize', dock);
++    }
++    if (active) dock();
++    else if (bar) bar.style.translate = '';
++  };
++
+   const offer = (): void => {
+     if (options.controls === false) return;
+     const can = zoomable();
+@@ -150,6 +203,16 @@
+       positioned = true;
+     }
+     if (can && bar.parentNode !== element) element.append(bar);
++    const focused = bar.querySelector<HTMLButtonElement>('button:focus');
++    // Reserve enough room for the third control before zooming. Short
++    // diagrams use a single row, avoiding a scrollbar during the click.
++    const short = element.clientHeight < 90;
++    bar.style.flexDirection = short ? 'row' : 'column';
++    bar.style.top = short ? 'var(--pele-zoom-top,clamp(0px,100% - 30px,8px))' : 'var(--pele-zoom-top,8px)';
++    bar.style.maxHeight = '100%';
++    bar.style.maxWidth = '100%';
++    bar.style.boxSizing = 'border-box';
++    bar.style.overflow = 'clip';
+     bar.hidden = !can;
+     bar.style.display = can ? 'flex' : 'none';
+     const dim = (button: HTMLButtonElement | undefined, off: boolean): void => {
+@@ -161,6 +224,11 @@
+     dim(buttons.zoomIn, (scale || fit()) >= most() * 0.999);
+     dim(buttons.zoomOut, scale === 0);
+     if (buttons.reset) buttons.reset.style.display = scale === 0 ? 'none' : 'grid';
++    follow(can && scale !== 0);
++    if (can && focused && (focused.disabled || focused.style.display === 'none')) {
++      const target = [buttons.zoomIn, buttons.zoomOut].find(button => button && !button.disabled);
++      (target ?? svg)?.focus({ preventScroll: true });
++    }
+   };
+   const ours = (event: Event): boolean => bar !== undefined && event.target instanceof view().Node && bar.contains(event.target as Node);
+
+@@ -178,7 +246,8 @@
+     if (!svg) return;
+     restore();
+     scale = 0;
+-    svg.setAttribute('viewBox', `0 0 ${natural.width} ${natural.height}`);
++    svg.setAttribute('viewBox', `${natural.x} ${natural.y} ${natural.width} ${natural.height}`);
++    displayed = null;
+     svg.style.cursor = '';
+     svg.style.userSelect = '';
+     measure();
+@@ -263,7 +332,8 @@
+     const shown = frame(natural, box, scale, toX, toY);
+     x = shown.x;
+     y = shown.y;
+-    svg.setAttribute('viewBox', `${x} ${y} ${shown.width} ${shown.height}`);
++    displayed = `${natural.x + x} ${natural.y + y} ${shown.width} ${shown.height}`;
++    svg.setAttribute('viewBox', displayed);
+   };
+
+   const move = (dx: number, dy: number): void => {
+@@ -271,8 +341,10 @@
+   };
+
+   const resized = (): void => {
++    if (disposed) return;
+     watch();
+-    const size = element.clientWidth + element.clientHeight;
++    if (scale !== 0 && bar && !bar.hidden && following !== view()) follow(true);
++    const size = `${element.clientWidth}x${element.clientHeight}`;
+     if (size === watched) return;
+     watched = size;
+     settle();
+@@ -290,18 +362,35 @@
+   };
+
+   const refresh = (): void => {
++    if (disposed) return;
++    // A replacement SVG can detach the captured target before pointerup.
++    // Never interpret the next contact as the second finger of that drag.
++    pointers.clear();
++    dragged = false;
++    pinch = travelled = gesture = 0;
+     watch();
+     if (scale !== 0) restore();
+     else unclear();
+     const first = element.firstElementChild;
++    // A refresh of this same zoomed SVG must restore its full coordinates,
++    // never adopt the crop we last wrote as a new natural size.
++    const ownCrop = svg === first && displayed !== null && svg?.getAttribute('viewBox') === displayed;
+     svg = first && first.localName === 'svg' ? (first as SVGSVGElement) : null;
+     scale = 0;
+     if (!svg) {
++      follow(false);
+       bar?.remove();
+       take(false);
+       return;
+     }
+-    natural = { width: Number(svg.getAttribute('width')) || 0, height: Number(svg.getAttribute('height')) || 0 };
++    if (!ownCrop) {
++      // A constrained chart can have a smaller physical viewport than its
++      // layout. Zoom in layout units, preserving the viewBox on reset.
++      const box = svg.viewBox?.baseVal;
++      natural = box && box.width > 0 && box.height > 0
++        ? { x: box.x, y: box.y, width: box.width, height: box.height }
++        : { x: 0, y: 0, width: Number(svg.getAttribute('width')) || 0, height: Number(svg.getAttribute('height')) || 0 };
++    }
+     restStyle = { width: svg.style.width, height: svg.style.height, maxWidth: svg.style.maxWidth, margin: svg.style.margin, display: svg.style.display };
+     settle();
+   };
+@@ -327,7 +416,10 @@
+     travelled = 0;
+     if (pointers.size === 2) pinch = spread().distance;
+     if (pointers.size === 2 || scale !== 0) {
+-      element.setPointerCapture?.(event.pointerId);
++      // Capturing on the container retargets even a stationary click away
++      // from an SVG anchor. Keep the pressed element as the event target.
++      const target = event.target instanceof view().Element && svg?.contains(event.target) ? event.target : element;
++      target.setPointerCapture?.(event.pointerId);
+       if (svg) svg.style.cursor = 'grabbing';
+     }
+   };
+@@ -459,7 +551,7 @@
+     if (!on) gesture = 0;
+   }
+
+-  watched = element.clientWidth + element.clientHeight;
++  watched = `${element.clientWidth}x${element.clientHeight}`;
+   refresh();
+
+   return {
+@@ -479,12 +571,16 @@
+     refresh,
+     resized,
+     destroy() {
++      if (disposed) return;
++      disposed = true;
++      pointers.clear();
+       settle();
+       unclear();
+       if (svg) {
+         svg.style.touchAction = '';
+         svg.removeAttribute('tabindex');
+       }
++      svg = null;
+       bar?.remove();
+       if (positioned) element.style.position = '';
+       observer?.disconnect();
+--- a/mount.ts
++++ b/mount.ts
+@@ -162,6 +162,12 @@
+     }
+     const available = settings.maxWidth ?? room(element, style);
+     drawnFor = available;
++    // Reflow a schedule across the note when it grows as well as when
++    // it shrinks. The renderer still owns any explicit gantt.useWidth.
++    if (natural.type === 'gantt' && available > 0 && available !== natural.width) {
++      adapts = true;
++      return engine.render(model!, { ...base, maxWidth: available });
++    }
+     if (available > 0 && available < natural.width) {
+       // Drawn for no room at all, a diagram that the width can change comes out differently.
+       adapts ??= engine.render(model!, { ...base, maxWidth: 1 }).svg !== natural.svg;
+@@ -277,6 +283,7 @@
+   let zoomer: ReturnType<typeof zoomWith> | undefined;
+   let zooming: MountOptions['zoom'] = false;
+   const zoom = (): void => {
++    if (destroyed) return;
+     const wanted = settings.zoom ?? 'auto';
+     if (wanted === zooming) return;
+     zoomer?.destroy();
+@@ -362,6 +369,9 @@
+       return zoomer;
+     },
+     update(next, nextOptions = settings) {
++      // A replacement mount owns the element. A late update through the
++      // old handle must not overwrite it or resurrect its controls.
++      if (destroyed) return;
+       const reparse =
+         !current ||
+         next !== source ||
