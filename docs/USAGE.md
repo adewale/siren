@@ -2,7 +2,7 @@
 
 Already have the npm tarball? Use the [installed CLI, Bun and agent guide](ACCESS.md) to start without the compiler.
 
-Use Blood 0.0.29 with Clang 16+ for native Linux builds. For the JavaScript module add LLD (including `wasm-ld`), Git and Node 24.4 or newer in the Node 24 series. Install [Blood v0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and put its extracted directory on PATH. The SHA-256 for `blood-0.0.29-linux-x86_64.tar.gz` is `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`. Generated files are checked in. Native builds do not require Node or a Pele checkout.
+Use Blood 0.0.30 with Clang 16+ on Linux x86-64. Non-Windows arm64 targets require Clang 18+ or Apple Clang 17+. For the JavaScript module add LLD (including `wasm-ld`), Git and Node 24.4 or newer in the Node 24 series. Install [Blood v0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and put its extracted directory on PATH. The SHA-256 for `blood-0.0.30-linux-x86_64.tar.gz` is `634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab`. Generated files are checked in. Native builds do not require Node or a Pele checkout.
 
 ```sh
 blood build siren.main -o siren
@@ -28,7 +28,7 @@ The private npm archive contains the JavaScript entry points, the browser WebAss
 | Raw WebAssembly | `@adewale/siren/factory` and the `@adewale/siren/siren.wasm` package export | Load the browser binary with your own host. It is distinct from the WASI command. |
 | Linux Node addon | `dist/native.js` and its matching hashed `.node` and `.wasm` files | Build locally for the target machine using the instructions below. |
 
-Keep [Pele](../LICENSE.pele), [Blood](../LICENSE.blood.txt) and [Unicode](../UNICODE-LICENSE.txt) notices alongside redistributed code. The embedded build includes the [zstddec and Zstandard notices](../LICENSE.zstddec). The [dependency review](PORTS.md) describes the generated source and test dependencies.
+Keep the [Siren MIT license](../LICENSE), [Pele](../LICENSE.pele), [Blood](../LICENSE.blood.txt) and [Unicode](../UNICODE-LICENSE.txt) notices alongside redistributed code. The embedded build includes the [zstddec and Zstandard notices](../LICENSE.zstddec). The [dependency review](PORTS.md) describes the generated source and test dependencies.
 
 ## Browser and Node
 

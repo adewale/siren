@@ -2,7 +2,7 @@
 
 ## 0.1.0-dev.0 · private development candidate
 
-Targets Pele 1.13.0. No registry release is enabled.
+Targets Pele 1.13.0 and uses Blood 0.0.30. No registry release is enabled.
 
 - Draw all 33 pinned families using Blood, with native, WASI, browser and Node entry points. The optional Linux addon is built locally.
 - Preserve authored chart text, typed numeric edits, accessibility captions and expanded edge identity. Unsupported structural edits fail explicitly. See [editable fields](docs/data/model-capabilities.json).

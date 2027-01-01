@@ -12,7 +12,7 @@ Give one agent the upstream checkout and the user’s workflow. Keep it independ
 
 > Find the entry points people actually use, examples outside the test directory, release fixtures, saved failures, performance workloads and outstanding bugs. For each, give the exact command, inputs, expected observation and exclusions. Flag any part shared with the port.
 
-Start with `git ls-files`, release notes, generated fixtures, inline test literals and scripts that synthesize data. Pin the source commit, package lock, installed version and toolchain. Check the installed package against the checkout. Record OS, architecture, timezone, clock, fonts and seeds. Read the language skill shipped with that compiler. Here we used the [Blood 0.0.29 distribution](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and its `share/skill/SKILL.md`.
+Start with `git ls-files`, release notes, generated fixtures, inline test literals and scripts that synthesize data. Pin the source commit, package lock, installed version and toolchain. Check the installed package against the checkout. Record OS, architecture, timezone, clock, fonts and seeds. Read the language skill shipped with that compiler. Here we used the [Blood 0.0.30 distribution](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and its `share/skill/SKILL.md`.
 
 Use the inventory to write a small contract table. Assign an observer to each row.
 

@@ -31,7 +31,7 @@ function dependencies(root) {
     ['LICENSE.pele','node_modules/pele/LICENSE'],
     ['LICENSE.zstddec','node_modules/zstddec/LICENSE'],
   ]) assert.equal(read(join(root,name)),read(original),name);
-  // The standalone Blood 0.0.29 distribution supplies these two files.
+  // The standalone Blood 0.0.30 distribution supplies these two files.
   for(const [file,sha] of [
     ['LICENSE.blood.txt','b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021'],
     ['UNICODE-LICENSE.txt','e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96'],

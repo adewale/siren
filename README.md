@@ -33,7 +33,7 @@ For a browser, import `@adewale/siren` with a bundler or copy the self-contained
 
 ## Build from source
 
-From a checkout with [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and Clang 16+ on your path, render the [flowchart above](https://github.com/adewale/siren/blob/main/docs/examples/review.mmd).
+From a checkout with [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and [Clang for your platform](https://github.com/adewale/siren/blob/main/docs/USAGE.md) on your path, render the [flowchart above](https://github.com/adewale/siren/blob/main/docs/examples/review.mmd).
 
 ```sh
 blood build siren.main -o siren
