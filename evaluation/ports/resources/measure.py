@@ -146,17 +146,26 @@ def framed(docs,indices):
     return b''.join(NUMBER.pack(len(docs[i][2]))+docs[i][2] for i in indices)
 
 
-def verify(command,docs,indices,expected):
+def verified_outputs(command,docs,indices):
+    hashes=[]
     data=subprocess.check_output([*command,'--verify'],input=framed(docs,indices),timeout=120)
     offset=total=0
     for i in indices:
         size,=NUMBER.unpack_from(data,offset)
         offset+=4
         svg=data[offset:offset+size]
-        assert len(svg)==size and svg.startswith(b'<svg') and digest(svg)==expected[i],(command,docs[i][0],digest(svg),expected[i])
+        assert len(svg)==size and svg.startswith(b'<svg'),(command,docs[i][0])
+        hashes.append(digest(svg))
         offset+=size
         total+=size
     assert offset==len(data)
+    return total,hashes
+
+
+def verify(command,docs,indices,expected):
+    total,hashes=verified_outputs(command,docs,indices)
+    for i,sha in zip(indices,hashes,strict=True):
+        assert sha==expected[i],(command,docs[i][0],sha,expected[i])
     return total
 
 
@@ -169,6 +178,39 @@ def sample(peak,command,payload,total):
     match=re.fullmatch(rb'peakKiB=(\d+)\n',p.stderr)
     assert match,(command,p.stderr[:800])
     return {'timesMs':result['times'],'peakKiB':int(match[1])}
+
+
+def measure_panel(programs,meta,docs,common,peak,paired):
+    order=list(programs)
+    count=len(order)
+    rounds=[]
+    # Original panels use a complete rotation. For the larger panel,
+    # balance position within each pair by reversing a seeded permutation.
+    num_rounds=8 if paired else count
+    for r in range(num_rounds):
+        if paired:
+            run=shuffled(order,2*SEED+r//2)
+            if r%2: run.reverse()
+        else:
+            shift=r if count%2 else r-r%2
+            run=order[shift:]+order[:shift]
+            if not count%2 and r%2: run.reverse()
+        ids=shuffled(common,SEED+r)
+        payload=framed(docs,ids)
+        start=time.monotonic()
+        row={'seed':SEED+r,'order':run,'inputSha256':digest(payload),'samples':{}}
+        for name in run:
+            row['samples'][name]=sample(peak,programs[name],payload,meta[name]['svgBytes'])
+        rounds.append(row)
+        print('round',r+1,'of',num_rounds,'elapsed',round(time.monotonic()-start,2),flush=True)
+    for name in programs:
+        assert sum(r['order'].index(name) for r in rounds)*2==(count-1)*num_rounds
+        obs=[r['samples'][name] for r in rounds]
+        medians=[statistics.median(o['timesMs']) for o in obs]
+        meta[name].update(medianMs=statistics.median(medians),rangeMs=[min(medians),max(medians)],
+                         peakKiB=statistics.median(o['peakKiB'] for o in obs))
+        print(name,round(meta[name]['medianMs'],2),meta[name]['peakKiB'],meta[name]['gzip9'])
+    return rounds
 
 
 def main():
@@ -206,35 +248,7 @@ def main():
         print('verified', name,len(common),total,flush=True)
     if args.check is not None:
         return
-    order=list(programs)
-    count=len(order)
-    rounds=[]
-    # Original panels use a complete rotation. For the larger panel,
-    # balance position within each pair by reversing a seeded permutation.
-    num_rounds=8 if args.all else count
-    for r in range(num_rounds):
-        if args.all:
-            run=shuffled(order,2*SEED+r//2)
-            if r%2: run.reverse()
-        else:
-            shift=r if count%2 else r-r%2
-            run=order[shift:]+order[:shift]
-            if not count%2 and r%2: run.reverse()
-        ids=shuffled(common,SEED+r)
-        payload=framed(docs,ids)
-        start=time.monotonic()
-        row={'seed':SEED+r,'order':run,'inputSha256':digest(payload),'samples':{}}
-        for name in run:
-            row['samples'][name]=sample(args.bin/'peak',programs[name],payload,meta[name]['svgBytes'])
-        rounds.append(row)
-        print('round',r+1,'of',num_rounds,'elapsed',round(time.monotonic()-start,2),flush=True)
-    for name in programs:
-        assert sum(r['order'].index(name) for r in rounds)*2==(count-1)*num_rounds
-        obs=[r['samples'][name] for r in rounds]
-        medians=[statistics.median(o['timesMs']) for o in obs]
-        meta[name].update(medianMs=statistics.median(medians),rangeMs=[min(medians),max(medians)],
-                         peakKiB=statistics.median(o['peakKiB'] for o in obs))
-        print(name,round(meta[name]['medianMs'],2),meta[name]['peakKiB'],meta[name]['gzip9'])
+    rounds=measure_panel(programs,meta,docs,common,args.bin/'peak',args.all)
     _,after=adapters(args,ports,extra)
     assert after.keys()==meta.keys()
     for name,v in after.items():
