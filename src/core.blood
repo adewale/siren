@@ -11,6 +11,9 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "state" { render_state(source.text) }
         else if kind == "agentflow" { render_agentflow(source.text) }
         else if kind == "architecture" { render_architecture(source.text) }
+        else if kind == "kanban" { render_kanban(source) }
+        else if kind == "ishikawa" { render_ishikawa(source) }
+        else if kind == "requirement" { render_requirement(source.text) }
         else if kind == "c4" { render_c4(source.text) }
         else if kind == "xychart" { render_xychart(source) }
         else if kind == "mindmap" { render_mindmap(source) }

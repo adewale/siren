@@ -1,0 +1,48 @@
+namespace siren
+
+pub fn render_kanban(source: Source) -> str {
+    let rows = branches(source,"kanban")
+    if rows.len() < 2 || rows[0].children.len() > 100 { return "" }
+    let body = ""
+    let w = 4 + rows[0].children.len() * 252
+    let title = card_lines(source.title,16.0,true,w.to_f64()-16.0)
+    let top = 8.0 + if title.h > 0.0 { title.h + 12.0 } else { 0.0 }
+    let h = top
+    let x = 8.0
+    for id in rows[0].children {
+        let col = rows[id]
+        let label = card_lines(col.name,16.0,true,208.0)
+        let y = top+label.h+22.0
+        body.push(card_text(label,x+120.0,top+label.h/2.0+8.0," class=\"pele-heading\" font-weight=\"var(--_hw)\""))
+        for child in col.children {
+            let r = rows[child]
+            if !r.children.is_empty() { return "" }
+            let name = card_lines(r.name,16.0,false,196.0)
+            let extra = card_lines(r.detail,13.0,false,196.0)
+            let height = name.h + extra.h + 24.0
+            body.push("<g class=\"pele-node\" data-id=\"${child}\">")
+            body.push(card_rect(x+10.0,y,220.0,height," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
+            body.push(card_text(name,x+120.0,y+10.0+name.h/2.0,""))
+            body.push(card_text(extra,x+120.0,y+14.0+name.h+extra.h/2.0," font-size=\"13\" fill=\"var(--_m)\""))
+            body.push("</g>")
+            y += height + 10.0
+        }
+        h = std.f64.max(h,y)
+        x += 252.0
+    }
+    let bg = card_heading(title,w.to_f64()-16.0)
+    for i in 0..rows[0].children.len() {
+        bg.push(card_rect(8.0+i.to_f64()*252.0,top,240.0,h-top," class=\"pele-column\" fill=\"var(--_s)\""))
+    }
+    bg.push(body)
+    svg("kanban",w,h.ceil().to_u64()+8,bg)
+}
+
+test "Kanban cards belong to one column even with repeated names" (seed: u64, mut t: std.Tape) {
+    let n = 1+t.pick(12)
+    let s = "kanban\n"
+    for i in 0..n { s.push("c$i[Column]\n  task[Card $i]\n") }
+    let doc = render_kanban(preprocess(s))
+    assert doc.split("pele-column").len() == n+1
+    assert doc.split("pele-node").len() == n+1
+}

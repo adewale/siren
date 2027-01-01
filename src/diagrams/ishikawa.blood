@@ -1,0 +1,58 @@
+namespace siren
+
+// Alternate cause groups above and below the central spine. Nested causes
+// are indented under the branch on which they were declared.
+pub fn render_ishikawa(source: Source) -> str {
+    let rows = branches(source,"ishikawa")
+    if rows.len() < 2 || rows[0].children.len() < 2 { return "" }
+    let effect = rows[1].name.clone()
+    let count = rows[0].children.len()-1
+    let end = 30 + ((count+1)/2)*350
+    let half = 80u64
+    let labels = Vec.new<CardLabel>()
+    let used = 0u64
+    for i in 2..rows.len() {
+        if rows[i].parent == 0 { used = 0 }
+        let label = card_lines(rows[i].name,16.0,rows[i].parent == 0,200.0)
+        used += label.h.to_u64()+14
+        half = std.num.max(half,used+50)
+        labels.push(move label)
+    }
+    let head = card_lines(effect,16.0,true,156.0)
+    half = std.num.max(half,head.h.to_u64()+24)
+    let body = "<g stroke=\"var(--_l)\" fill=\"none\" stroke-width=\"2\"><path d=\"M12 ${half}H$end\"/></g>"
+    body.push(card_rect(end.to_f64(),half.to_f64()-head.h/2.0-12.0,180.0,head.h+24.0," stroke=\"var(--_b)\" fill=\"var(--_s)\""))
+    body.push(card_text(head,end.to_f64()+90.0,half.to_f64()," font-weight=\"var(--_hw)\""))
+    let index = 0u64
+    let x: f64 = 0.0
+    let d: f64 = 1.0
+    let offset: f64 = 0.0
+    for i in 2..rows.len() {
+        let r = rows[i]
+        let label = labels[i-2]
+        if r.parent == 0 {
+            x = 340.0 + (index/2).to_f64()*350.0
+            d = if index%2 == 0 { -1.0 } else { 1.0 }
+            index += 1
+            let y = half.to_f64() + d*(half.to_f64()-label.h-22.0)
+            body.push("<path d=\"M${num(x)} ${half}L${num(x-64.0)} ${num(y)}\" stroke=\"var(--_b)\"/>")
+            offset = label.h+22.0
+            body.push(card_text(label,x-110.0,y+d*(label.h/2.0+8.0)," font-weight=\"var(--_hw)\""))
+        } else {
+            let y = half.to_f64()+d*(half.to_f64()-offset-label.h/2.0-12.0)
+            let pad = if rows[r.parent].parent == 0 { 0.0 } else { 22.0 }
+            let line_end = x-64.0*(y-half.to_f64()).abs()/(half.to_f64()-labels[rows[0].children[index]-2].h-22.0)
+            body.push("<path d=\"M${num(x-96.0+pad)} ${num(y)}H${num(line_end)}\" stroke=\"var(--_b)\"/>")
+            body.push(card_text(label,x-204.0+pad,y,""))
+            offset += label.h+14.0
+        }
+    }
+    svg("ishikawa",end+192,half*2,body)
+}
+
+test "fishbone keeps each numbered cause" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(8)+1
+    let s = "ishikawa-beta\nEffect\n"
+    for i in 0..n { s.push("Group $i\n  Reason $i\n") }
+    assert render_ishikawa(preprocess(s)).split("Reason ").len() == n+1
+}
