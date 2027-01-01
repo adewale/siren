@@ -1,0 +1,4419 @@
+{
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "referenceRowsSha256": "d094cae12ccc84301d3695a87df83bb98fe90656cf2d04c08c59d6bf135c6b63",
+  "node": "v24.19.0",
+  "linux": "6.18.64",
+  "arch": "x86_64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "clockMs": 1768478400000,
+  "warmups": 3,
+  "batches": 7,
+  "cases": 247,
+  "families": {
+    "class": 38,
+    "er": 25,
+    "flowchart": 112,
+    "gantt": 10,
+    "pie": 2,
+    "quadrant": 3,
+    "sequence": 35,
+    "state": 22
+  },
+  "ids": [
+    "class-0-01f53b9e79db",
+    "class-1-6fc2474e125b",
+    "class-2-686bace011d6",
+    "class-3-2f728b32041c",
+    "class-4-498d9363ba8e",
+    "class-5-cb3671b844c3",
+    "class-6-01f18827962a",
+    "class-7-53b5bb9ec41a",
+    "class-8-e8b9c18297d1",
+    "class-9-f0aa236caedf",
+    "class-10-ae91d8c13908",
+    "class-11-dffcdd8fa5f1",
+    "class-12-d6b3d7c2435f",
+    "class-13-029e13c779cc",
+    "class-14-534a9ea547b5",
+    "class-15-bc06236e060f",
+    "class-16-b06c5b3c3155",
+    "class-17-570ea6adde22",
+    "class-18-09461b572f3e",
+    "class-19-0d65c6d0a5ad",
+    "class-20-f609930d3f25",
+    "class-21-6ae0bb98620e",
+    "class-22-389b20dbb0e5",
+    "class-23-ffa1285b52b9",
+    "class-24-463be631e2f8",
+    "class-25-0b4ddacac0cf",
+    "class-26-3efc2c903a0e",
+    "class-27-0a59646c6c1d",
+    "class-28-594dbbe914ff",
+    "class-29-2d2e70a6d4d7",
+    "class-30-500154a2ebe2",
+    "class-31-73500fcfdc6b",
+    "class-32-35072ea89024",
+    "class-33-f91449deb555",
+    "class-34-b748773195c4",
+    "class-35-4fa704092066",
+    "class-36-8b617777a9ad",
+    "class-37-d8142d901771",
+    "er-0-973dfeffadbe",
+    "er-1-421f7b70668e",
+    "er-2-97d409b3f28f",
+    "er-3-28d45c074134",
+    "er-4-99e1dfb4c158",
+    "er-5-d5199c122039",
+    "er-6-719e355f1c64",
+    "er-7-fff06d91b2ed",
+    "er-8-38d6e4a4399d",
+    "er-9-64765bbdf654",
+    "er-10-48baec41314c",
+    "er-11-0bce57d423be",
+    "er-12-84744d9ec428",
+    "er-13-4accb2527f09",
+    "er-14-7b827b95e884",
+    "er-15-33d261ba8ae1",
+    "er-16-13b0f9ca3d85",
+    "er-17-aef1ac587e4a",
+    "er-18-cb5e089f3dc8",
+    "er-19-3bffcd114da1",
+    "er-20-2090df217424",
+    "er-21-685e5730a5e7",
+    "er-22-cd17cfb2345a",
+    "er-23-1838b7a479e5",
+    "er-24-59995f5cd6f4",
+    "flowchart-0-ff9a1774bb7e",
+    "flowchart-1-f4db835df6af",
+    "flowchart-2-f70aed641f74",
+    "flowchart-3-c73fdea4fca4",
+    "flowchart-4-6686c2010c31",
+    "flowchart-5-9221e419f59c",
+    "flowchart-6-db4aa3083cae",
+    "flowchart-7-80b86f15a9c2",
+    "flowchart-8-c8329226c700",
+    "flowchart-9-848620f02e99",
+    "flowchart-10-fe5831e23895",
+    "flowchart-11-c57732f4dea6",
+    "flowchart-12-6b39e85e8e60",
+    "flowchart-13-bb15e35a3998",
+    "flowchart-14-306e952eea6e",
+    "flowchart-15-dcf721a3f4be",
+    "flowchart-16-832a1ec82f99",
+    "flowchart-17-a51d852be5d3",
+    "flowchart-18-6b1ad0dda6c6",
+    "flowchart-19-2f0bf28294a3",
+    "flowchart-20-2d81e8b9d03f",
+    "flowchart-21-8f6bee2432ba",
+    "flowchart-22-cfb3b33ba4ec",
+    "flowchart-23-520a982ac547",
+    "flowchart-24-26d721957df8",
+    "flowchart-25-4a2ae373f0d2",
+    "flowchart-26-c63dbcd17538",
+    "flowchart-27-7b261343fbfa",
+    "flowchart-28-a4bed0a9c19d",
+    "flowchart-29-753ca710b1ac",
+    "flowchart-30-6f8583b8b0e2",
+    "flowchart-31-b920fc09d3e7",
+    "flowchart-32-89a471241f40",
+    "flowchart-33-d47a9e81b902",
+    "flowchart-34-b153dad4f8ca",
+    "flowchart-35-de84549bf410",
+    "flowchart-36-a60f1b1f561a",
+    "flowchart-37-82e0f657dc5d",
+    "flowchart-38-85b0a8dd09d1",
+    "flowchart-39-50674ff2e836",
+    "flowchart-40-eefd96427a77",
+    "flowchart-41-839363fa35f7",
+    "flowchart-42-62c7e909d6f6",
+    "flowchart-43-2406ad02ae72",
+    "flowchart-44-bf6938b0951c",
+    "flowchart-45-1f8f0a5158f1",
+    "flowchart-46-77b6694cfcf5",
+    "flowchart-47-7634b95b0a83",
+    "flowchart-48-a2ce1eed42a8",
+    "flowchart-49-3a814849f81b",
+    "flowchart-50-ca8d8066bf48",
+    "flowchart-51-4638fffcd951",
+    "flowchart-52-07f75620ccb9",
+    "flowchart-53-06e5dd637144",
+    "flowchart-54-9fde480c3c89",
+    "flowchart-55-9256ec439537",
+    "flowchart-56-f67ac6d59308",
+    "flowchart-57-59f0daf62794",
+    "flowchart-58-8106d06596bb",
+    "flowchart-59-df37b14d183f",
+    "flowchart-60-b59575731946",
+    "flowchart-61-12a1109775b5",
+    "flowchart-62-4a6522e28377",
+    "flowchart-63-12232e66b8e5",
+    "flowchart-64-022e2327ceea",
+    "flowchart-65-4dc7b8e96f70",
+    "flowchart-66-d42a5304c164",
+    "flowchart-67-d6fe11246059",
+    "flowchart-70-85a2f8b3229e",
+    "flowchart-71-9733d593d7c5",
+    "flowchart-72-39f13d6306c2",
+    "flowchart-73-d2f58af55ba2",
+    "flowchart-74-d5d4d42882de",
+    "flowchart-75-6a86b6e0b7cb",
+    "flowchart-76-1bb084024e89",
+    "flowchart-77-3dcfb621c760",
+    "flowchart-78-2b838b9975e2",
+    "flowchart-79-235e40b72637",
+    "flowchart-80-30e40d14fabf",
+    "flowchart-81-9806df4622bb",
+    "flowchart-82-583da5e48ac9",
+    "flowchart-83-daedeeb47874",
+    "flowchart-84-69cadca59319",
+    "flowchart-85-e1068d449040",
+    "flowchart-86-fa9615071968",
+    "flowchart-87-4d814bb7de2a",
+    "flowchart-88-b03ea11e4f02",
+    "flowchart-89-fab31634d01a",
+    "flowchart-90-217131610d97",
+    "flowchart-91-cf2bb1f7c453",
+    "flowchart-92-49d932458429",
+    "flowchart-93-96d66977bb25",
+    "flowchart-94-0b5f81881322",
+    "flowchart-95-1991365e32c8",
+    "flowchart-96-b9675066f5fb",
+    "flowchart-97-8af2741f77e4",
+    "flowchart-98-1c231ae5c629",
+    "flowchart-99-6897cf10b879",
+    "flowchart-100-4b7f53d8caa0",
+    "flowchart-101-011362669b93",
+    "flowchart-102-14571e1d9741",
+    "flowchart-103-91b6b817ef71",
+    "flowchart-104-708f9d59a147",
+    "flowchart-105-d4a0fe2fb1e2",
+    "flowchart-106-9ed74c540b8e",
+    "flowchart-107-f4ddc73bd88b",
+    "flowchart-108-f76e6573d220",
+    "flowchart-109-2f558b7a3d58",
+    "flowchart-110-53bb4045f74d",
+    "flowchart-111-e5ab6951896e",
+    "flowchart-112-a18dbc06d261",
+    "flowchart-113-46c4d04542ff",
+    "gantt-0-9994b276372d",
+    "gantt-1-b854a6f49b60",
+    "gantt-2-c79e89c00972",
+    "gantt-3-908a1947f25e",
+    "gantt-4-4cd3811ad968",
+    "gantt-5-9bf761ee7c35",
+    "gantt-6-b651c090529b",
+    "gantt-7-c4f89c3ee413",
+    "gantt-8-caed15f5cf49",
+    "gantt-9-eb63c5df30e4",
+    "pie-0-f41484cd94dd",
+    "pie-1-0618966cc9f6",
+    "quadrant-0-19ab9ebf1e76",
+    "quadrant-1-ba45a7442b75",
+    "quadrant-2-cb0348713c17",
+    "sequence-0-b2066a62d878",
+    "sequence-1-b46ca8f030ae",
+    "sequence-2-ab0098ce21b8",
+    "sequence-3-469a26df510d",
+    "sequence-4-2ae466706c78",
+    "sequence-5-09a6b5bea481",
+    "sequence-6-969bb3ce6412",
+    "sequence-7-c1a1ef0597c2",
+    "sequence-8-f158c3d82a5b",
+    "sequence-9-bbb78a10baa2",
+    "sequence-10-c7329c9b4aba",
+    "sequence-11-b833048175d5",
+    "sequence-12-be26e07607d4",
+    "sequence-13-ed25c7aa66b7",
+    "sequence-14-1371ae9ae607",
+    "sequence-15-5fa9f1e6f236",
+    "sequence-16-93d3c0ff3d5d",
+    "sequence-18-4a26f3e25a18",
+    "sequence-19-028189a67587",
+    "sequence-20-8a0283b4e38a",
+    "sequence-21-592325d67537",
+    "sequence-22-a9915542fa20",
+    "sequence-23-c68e948fd003",
+    "sequence-24-40a5ae34a089",
+    "sequence-25-d042768225fc",
+    "sequence-26-5ba07f36cdf0",
+    "sequence-27-6c0cb8e242cb",
+    "sequence-28-af802c7e61fb",
+    "sequence-29-201a0912328e",
+    "sequence-30-a74c5de6ef55",
+    "sequence-31-07788f7e3ced",
+    "sequence-32-5556fca9fd13",
+    "sequence-33-c404e4ed538f",
+    "sequence-34-942c34f9cb6c",
+    "sequence-35-df13c1b9dfa7",
+    "state-0-fc35188de9f9",
+    "state-1-39acf723262a",
+    "state-2-1e1b107393ba",
+    "state-3-992102202223",
+    "state-4-bd780a3a2d16",
+    "state-5-31acb54a9927",
+    "state-6-e7475df8ff02",
+    "state-7-ad45017122ef",
+    "state-8-ad6754c39467",
+    "state-9-f6ff1530a8fe",
+    "state-10-885c8b1b173c",
+    "state-11-8375051aace4",
+    "state-12-d637094dd39a",
+    "state-13-8b4cf7c3adaa",
+    "state-14-9e139d5ea847",
+    "state-15-14b527de1978",
+    "state-16-17d68bbfe398",
+    "state-17-e98ccbbe271e",
+    "state-18-19213af7efba",
+    "state-19-186122eccfe5",
+    "state-20-592b1439148e",
+    "state-21-7b7ab5b3a5f9"
+  ],
+  "engines": {
+    "Pele": {
+      "files": [
+        {
+          "file": "pele.js",
+          "sha256": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+          "bytes": 729332,
+          "gzip9": 273485
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 729332,
+      "gzip9": 273485,
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 47.0720395,
+      "rangeMs": [
+        44.460026,
+        58.025292
+      ],
+      "peakKiB": 95738.0
+    },
+    "Siren": {
+      "files": [
+        {
+          "file": "index.js",
+          "sha256": "4000f47de878dd0ec3fc1c6fab017c8eb07a8543e628e0aed40297dc308b2e14",
+          "bytes": 1478794,
+          "gzip9": 938599
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 1478794,
+      "gzip9": 938599,
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 34.886902500000005,
+      "rangeMs": [
+        32.322991,
+        40.341411
+      ],
+      "peakKiB": 84146.0
+    },
+    "Addon": {
+      "files": [
+        {
+          "file": "native.js",
+          "sha256": "faf65d5fd64841ddc577bf0f830df43c5401a6fae336f162f89b780546bcef07",
+          "bytes": 376152,
+          "gzip9": 129636
+        },
+        {
+          "file": "siren-c0fcb3709c4b6bbbfb23c28765afb2b96ecf90c897459f0726ac31309baadb48.node",
+          "sha256": "c0fcb3709c4b6bbbfb23c28765afb2b96ecf90c897459f0726ac31309baadb48",
+          "bytes": 4184440,
+          "gzip9": 2014480
+        },
+        {
+          "file": "siren-5d6bb4c1336ea13aa7c51ab4b98f7e0e24c01780db74f2d29aad2b3ff9412f34.wasm",
+          "sha256": "5d6bb4c1336ea13aa7c51ab4b98f7e0e24c01780db74f2d29aad2b3ff9412f34",
+          "bytes": 2363495,
+          "gzip9": 922343
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 6924087,
+      "gzip9": 3066459,
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 16.521168000000003,
+      "rangeMs": [
+        14.704321,
+        21.528604
+      ],
+      "peakKiB": 52116.0
+    },
+    "Ondine": {
+      "files": [
+        {
+          "file": "index.js",
+          "sha256": "57edf049d726b8f4dd86443c75e0a18eff7fc18c3b3655d1fbb9fc5bb788834b",
+          "bytes": 882,
+          "gzip9": 488
+        },
+        {
+          "file": "Render.js",
+          "sha256": "0a2d66d69ac46a668b72a943b2fac4da23628c819803ac1608d60b82d99f194a",
+          "bytes": 3354,
+          "gzip9": 1329
+        },
+        {
+          "file": "Wasm.js",
+          "sha256": "995ed2b121d5395320f230435b6d236cc88f85a2a9d04bf504c390fab5f9e791",
+          "bytes": 3709,
+          "gzip9": 1382
+        },
+        {
+          "file": "all.fast.generated.wasm",
+          "sha256": "90f5295b063318d9c22458dfac147ffd95ff1c402d4910dba448e82c7cdd7494",
+          "bytes": 3678935,
+          "gzip9": 1265581
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 3686880,
+      "gzip9": 1268780,
+      "svgBytes": 732422,
+      "outputHashes": "4b983b088d85aedfb8ad1b83d4ea13504f83a3e747fda4c2f55e5c3a290353be",
+      "medianMs": 38.687691,
+      "rangeMs": [
+        25.537068,
+        48.348887
+      ],
+      "peakKiB": 128678.0
+    },
+    "Bezel": {
+      "files": [
+        {
+          "file": "bezel.js",
+          "sha256": "5a2ea66dc75db98c34d9075b73d76955475caeadf67d01b01d84adbfc3009055",
+          "bytes": 6339416,
+          "gzip9": 2048636
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 6339416,
+      "gzip9": 2048636,
+      "svgBytes": 642324,
+      "outputHashes": "6f31185f052453ab638968b9c4b5647d904127cde8d53b7760c9e7001e7ca6a0",
+      "medianMs": 44.6340965,
+      "rangeMs": [
+        28.496725,
+        47.677765
+      ],
+      "peakKiB": 322478.0
+    },
+    "MoonBit": {
+      "files": [
+        {
+          "file": "plugin.wasm",
+          "sha256": "4c574ec0cf068db066b8e9b54dc3d8ffac722189654dbb6e43a117a590835974",
+          "bytes": 2279091,
+          "gzip9": 924913
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 2279091,
+      "gzip9": 924913,
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 93.145037,
+      "rangeMs": [
+        90.701838,
+        97.030979
+      ],
+      "peakKiB": 126618.0
+    },
+    "Nimaki": {
+      "files": [
+        {
+          "file": "nimaki.js",
+          "sha256": "15d4889f1ceeeb851100da73e243926d95a15c00e3a04cd6a3492f38d0d44b76",
+          "bytes": 3167715,
+          "gzip9": 700441
+        }
+      ],
+      "runtime": "Node",
+      "bytes": 3167715,
+      "gzip9": 700441,
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 428.3379315,
+      "rangeMs": [
+        409.131243,
+        456.444296
+      ],
+      "peakKiB": 170226.0
+    },
+    "Blood": {
+      "files": [
+        {
+          "file": "siren",
+          "sha256": "0193a40b53737d0bb45e7b9c0dace5c8e920a5a8988d3212597329cada1d31c6",
+          "bytes": 4104888,
+          "gzip9": 1984666
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4104888,
+      "gzip9": 1984666,
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 9.849523999999999,
+      "rangeMs": [
+        8.857946,
+        13.191511
+      ],
+      "peakKiB": 3732.0
+    },
+    "Go": {
+      "files": [
+        {
+          "file": "go",
+          "sha256": "1bc393dea8972832a8b21bbead9cc50ac8776ea4386282cf76bd7ab315264d60",
+          "bytes": 8319136,
+          "gzip9": 3428044
+        }
+      ],
+      "runtime": "native",
+      "bytes": 8319136,
+      "gzip9": 3428044,
+      "svgBytes": 633641,
+      "outputHashes": "d20598542b25d8362243638704fffe63e8415436ec0d14b476d1c8b5180da2ac",
+      "medianMs": 23.755785,
+      "rangeMs": [
+        22.305601,
+        25.773938
+      ],
+      "peakKiB": 15124.0
+    },
+    "Rust": {
+      "files": [
+        {
+          "file": "rust",
+          "sha256": "635caa0502d419b7a0d720f1753ada142fbd675768463c4551c8bfa6cd399262",
+          "bytes": 4227592,
+          "gzip9": 1684895
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4227592,
+      "gzip9": 1684895,
+      "svgBytes": 542066,
+      "outputHashes": "d6d60a4f389f171a635faf8719c80939248c9c181c5a4665eff38fb9aa564405",
+      "medianMs": 18.691370499999998,
+      "rangeMs": [
+        17.250773,
+        19.851994
+      ],
+      "peakKiB": 6194.0
+    },
+    "Hexuria": {
+      "files": [
+        {
+          "file": "hexuria",
+          "sha256": "6a75e3e22aff58087f2290c1f55eb34b6de1e6f354f07dff2993292ed1e844ac",
+          "bytes": 4751432,
+          "gzip9": 1992464
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4751432,
+      "gzip9": 1992464,
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 19.6523655,
+      "rangeMs": [
+        18.420642,
+        22.525544
+      ],
+      "peakKiB": 5666.0
+    },
+    "PelagoRaw": {
+      "files": [
+        {
+          "file": "pelago",
+          "sha256": "1545a47f8bfdb34059ea0ea291ddb3b96503e7704458d296da473bb3c97c6a8f",
+          "bytes": 4926544,
+          "gzip9": 2060883
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4926544,
+      "gzip9": 2060883,
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 17.619479,
+      "rangeMs": [
+        16.371878,
+        22.938436
+      ],
+      "peakKiB": 5540.0
+    },
+    "Pelers": {
+      "files": [
+        {
+          "file": "pelers",
+          "sha256": "9f3d1a0200d66227c09a0b0c960fb8cedb22a038b3a875181786fed2573b1ce1",
+          "bytes": 7047160,
+          "gzip9": 2843851
+        }
+      ],
+      "runtime": "native",
+      "bytes": 7047160,
+      "gzip9": 2843851,
+      "svgBytes": 653154,
+      "outputHashes": "4e13aca4ed95c1619b440ce405b2d78be69b64396b84f9caa80fe3d9474b5c41",
+      "medianMs": 17.089044,
+      "rangeMs": [
+        15.681977,
+        18.266859999999998
+      ],
+      "peakKiB": 8740.0
+    },
+    "Dart": {
+      "files": [
+        {
+          "file": "dart",
+          "sha256": "4869f949b952c002990d9ee8351bf25fb0690491fbd82944bfbe9a3d3a02769c",
+          "bytes": 10421144,
+          "gzip9": 4139973
+        }
+      ],
+      "runtime": "native",
+      "bytes": 10421144,
+      "gzip9": 4139973,
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 22.134673,
+      "rangeMs": [
+        20.828257,
+        26.653186
+      ],
+      "peakKiB": 20530.0
+    },
+    "limu": {
+      "files": [
+        {
+          "file": "limu",
+          "sha256": "eb7a6956040e7cdefc4674c91052747ab796d7aad6354f80559071f1a8d236ea",
+          "bytes": 8753312,
+          "gzip9": 3527664
+        }
+      ],
+      "runtime": "native",
+      "bytes": 8753312,
+      "gzip9": 3527664,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 0,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3680,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5634,
+        "exactSvg": 0,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 0,
+        "bothRejected": 156
+      },
+      "rowsSha256": "a38a962cecf6df5ebc568ab4a3f9cd4423090d12a4b4390b12f05bc2e285812a",
+      "faults": {},
+      "svgBytes": 702900,
+      "outputHashes": "f7dc5b3cd357870e6b4b70b8bc4a5f9392f944c634700b40686d16836044cadc",
+      "medianMs": 24.9699585,
+      "rangeMs": [
+        21.316107,
+        29.880866
+      ],
+      "peakKiB": 15540.0
+    },
+    "elvis": {
+      "files": [
+        {
+          "file": "elvis",
+          "sha256": "d3aa195ae2067328c783169c29070575c7b2af6dbd595dc22fb323b7de980824",
+          "bytes": 8667296,
+          "gzip9": 3568673
+        }
+      ],
+      "runtime": "native",
+      "bytes": 8667296,
+      "gzip9": 3568673,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 522,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1304,
+          "exactSvg": 1304,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 2,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3677,
+          "exactSvg": 3676,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 3,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5629,
+        "exactSvg": 5628,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 5,
+        "bothRejected": 156
+      },
+      "rowsSha256": "686ec0a0f5cfcae6850590d2be965f9e84794ea50d22e3b88acafb97631686bf",
+      "faults": {},
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 22.7876305,
+      "rangeMs": [
+        19.192792,
+        31.183505
+      ],
+      "peakKiB": 16078.0
+    },
+    "imuxin": {
+      "files": [
+        {
+          "file": "imuxin",
+          "sha256": "7bec69e510009ab28fb31abce8ea9a0e80a8cc1654e7aa61d45527c61daf0282",
+          "bytes": 7233696,
+          "gzip9": 3036808
+        }
+      ],
+      "runtime": "native",
+      "bytes": 7233696,
+      "gzip9": 3036808,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 0,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1304,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 2,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3649,
+          "exactSvg": 0,
+          "onlyCandidate": 7,
+          "faults": 0,
+          "onlyPele": 38,
+          "bothRejected": 112
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5601,
+        "exactSvg": 0,
+        "onlyCandidate": 7,
+        "faults": 0,
+        "onlyPele": 40,
+        "bothRejected": 149
+      },
+      "rowsSha256": "3581d9cacf5528e99f15e796ea03d78b15598268e116fe9f63556e66ca1042a1",
+      "faults": {},
+      "svgBytes": 893368,
+      "outputHashes": "c5a9e2db03a2403be38af8f1d9177d84bb9d3b804e97b1f42eed9e74cf526931",
+      "medianMs": 33.2456175,
+      "rangeMs": [
+        31.162791,
+        43.591026
+      ],
+      "peakKiB": 14754.0
+    },
+    "limurs": {
+      "files": [
+        {
+          "file": "limurs",
+          "sha256": "2bffe419e5341d618db0b27e6187832a83c14c381f25deb38691a49fa26d733f",
+          "bytes": 5203752,
+          "gzip9": 2175278
+        }
+      ],
+      "runtime": "native",
+      "bytes": 5203752,
+      "gzip9": 2175278,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 0,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3680,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5634,
+        "exactSvg": 0,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 0,
+        "bothRejected": 156
+      },
+      "rowsSha256": "554a05146fb0eda5e12b466a7d624b5880f4978f09413464a19548197c52669e",
+      "faults": {},
+      "svgBytes": 694723,
+      "outputHashes": "51a0025d06274be16ede9fa3cb06b79dd8ed6c8954c1bdb02e17e1d01f788a64",
+      "medianMs": 15.933225499999999,
+      "rangeMs": [
+        14.948378,
+        17.221374
+      ],
+      "peakKiB": 5974.0
+    },
+    "fermaid": {
+      "files": [
+        {
+          "file": "fermaid",
+          "sha256": "933170469972bcb6af4060e7fb052c9acec4e92bf83c8768e7d7da7e060f50e5",
+          "bytes": 4598816,
+          "gzip9": 1942159
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4598816,
+      "gzip9": 1942159,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 0,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 0,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3679,
+          "exactSvg": 0,
+          "onlyCandidate": 1,
+          "faults": 0,
+          "onlyPele": 2,
+          "bothRejected": 118
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5633,
+        "exactSvg": 0,
+        "onlyCandidate": 1,
+        "faults": 0,
+        "onlyPele": 2,
+        "bothRejected": 155
+      },
+      "rowsSha256": "12a8893f4a6c17254a72e40345d9ac24106fb2dda98222cb6cd839afc99888bf",
+      "faults": {},
+      "svgBytes": 659612,
+      "outputHashes": "7c6026860fdf0794860df13af9a9cc5a39499913f56bdd21c36e9152497f39f8",
+      "medianMs": 16.1158775,
+      "rangeMs": [
+        14.982262,
+        16.854003
+      ],
+      "peakKiB": 5262.0
+    },
+    "nexmoe": {
+      "files": [
+        {
+          "file": "nexmoe",
+          "sha256": "f169e2ec9b3db7d5c4ed8a796fa8eb91a55056c37b857357a4f77f4424bc2adf",
+          "bytes": 4840264,
+          "gzip9": 2050215
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4840264,
+      "gzip9": 2050215,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 504,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 118,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 1260,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3679,
+          "exactSvg": 3488,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 1,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5633,
+        "exactSvg": 5370,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 1,
+        "bothRejected": 156
+      },
+      "rowsSha256": "561cd62e0a452d4daa9caab4959f2407d53de7c0aec9ef39fc51c15fbc949068",
+      "faults": {},
+      "svgBytes": 635806,
+      "outputHashes": "f48ab3bd25c0afe98017d112c2c5eb38df38fb1cec2711ebec2834155cf14266",
+      "medianMs": 16.970337,
+      "rangeMs": [
+        15.979424999999999,
+        18.983866
+      ],
+      "peakKiB": 5494.0
+    },
+    "rune": {
+      "files": [
+        {
+          "file": "rune",
+          "sha256": "c13e2e712d7c1a766443a46aa3e1012ac5a64c8cc1ffab35d11080b516f72c0f",
+          "bytes": 5827624,
+          "gzip9": 2405449
+        }
+      ],
+      "runtime": "native",
+      "bytes": 5827624,
+      "gzip9": 2405449,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 522,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 1306,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3680,
+          "exactSvg": 3680,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5634,
+        "exactSvg": 5634,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 0,
+        "bothRejected": 156
+      },
+      "rowsSha256": "0227eb5edff8d05adf4749ef8aeb21008ddf25edf1d5e810f81ec218cf0ac455",
+      "faults": {},
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 23.791704,
+      "rangeMs": [
+        21.486579,
+        32.731842
+      ],
+      "peakKiB": 6726.0
+    },
+    "typst": {
+      "files": [
+        {
+          "file": "typst",
+          "sha256": "d8d5b3ff9f31a82138712889aea8e76854a329c7c19078fcf3eade29ce35e744",
+          "bytes": 8595952,
+          "gzip9": 2853587
+        }
+      ],
+      "runtime": "native",
+      "bytes": 8595952,
+      "gzip9": 2853587,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 516,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 1294,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3680,
+          "exactSvg": 3631,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5634,
+        "exactSvg": 5567,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 0,
+        "bothRejected": 156
+      },
+      "rowsSha256": "7e51e208b988267053fd7b1e85157b8c041138353b0983cd27ac79a8041af411",
+      "faults": {},
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 24.059009500000002,
+      "rangeMs": [
+        22.434046,
+        24.982287999999997
+      ],
+      "peakKiB": 11544.0
+    },
+    "zebra": {
+      "files": [
+        {
+          "file": "zebra",
+          "sha256": "bbe5a4ec110ff46d9f61ec00477ede2b600c15be85b34a4e12d2dc13b9990e96",
+          "bytes": 10093864,
+          "gzip9": 4043558
+        }
+      ],
+      "runtime": "native",
+      "bytes": 10093864,
+      "gzip9": 4043558,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 522,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 1302,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3680,
+          "exactSvg": 3670,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5634,
+        "exactSvg": 5620,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 0,
+        "bothRejected": 156
+      },
+      "rowsSha256": "2eabc5c4380a799aa518c736610ea27b5cf688cb4bbe1c7936dd94b4558a72d3",
+      "faults": {},
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 13.4414225,
+      "rangeMs": [
+        12.792006,
+        17.339904
+      ],
+      "peakKiB": 8162.0
+    },
+    "zig": {
+      "files": [
+        {
+          "file": "zig",
+          "sha256": "bdfff8656dd0af8c04b50d2c6cbe42ded47acd45b3066ffb30e6432af7df52e2",
+          "bytes": 2430640,
+          "gzip9": 1154954
+        }
+      ],
+      "runtime": "native",
+      "bytes": 2430640,
+      "gzip9": 1154954,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 522,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 112,
+          "exactSvg": 97,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 14,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1266,
+          "exactSvg": 1243,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 40,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "faults": 0,
+          "onlyPele": 2463,
+          "bothRejected": 119,
+          "drawn": 1217,
+          "exactSvg": 1015,
+          "onlyCandidate": 0
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 3117,
+        "exactSvg": 2877,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 2517,
+        "bothRejected": 156
+      },
+      "rowsSha256": "2c78e9cc185a4b0b14d9ece747a3170b37a239efc830c084c5a119b3f14c1b62",
+      "faults": {},
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 8.9444445,
+      "rangeMs": [
+        8.368564,
+        9.578434
+      ],
+      "peakKiB": 2562.0
+    },
+    "tnorbye": {
+      "files": [
+        {
+          "file": "renderer.jar",
+          "sha256": "e536ba705b866429ef79554ae9c56b660ff7333b7082eae3acb3a7116c376188",
+          "bytes": 2501224,
+          "gzip9": 2398044
+        },
+        {
+          "file": "kotlin-stdlib.jar",
+          "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+          "bytes": 1853315,
+          "gzip9": 1731851
+        }
+      ],
+      "runtime": "JVM",
+      "bytes": 4354539,
+      "gzip9": 4129895,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 522,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 1306,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3680,
+          "exactSvg": 3680,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5634,
+        "exactSvg": 5634,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 0,
+        "bothRejected": 156
+      },
+      "rowsSha256": "0227eb5edff8d05adf4749ef8aeb21008ddf25edf1d5e810f81ec218cf0ac455",
+      "faults": {},
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 172.7235705,
+      "rangeMs": [
+        127.887751,
+        184.139977
+      ],
+      "peakKiB": 317506.0
+    },
+    "reaziii": {
+      "files": [
+        {
+          "file": "renderer.jar",
+          "sha256": "06b60a6ba23f1da90eb2358b2959e338ba8e369d82d5c623476b5a993ae80f24",
+          "bytes": 2442779,
+          "gzip9": 2336615
+        },
+        {
+          "file": "kotlin-stdlib.jar",
+          "sha256": "9c67cc79efd6b9215b49d2a4308f5f3433537376c7c88e89bdd6729bd096e61a",
+          "bytes": 1750374,
+          "gzip9": 1630767
+        }
+      ],
+      "runtime": "JVM",
+      "bytes": 4193153,
+      "gzip9": 3967382,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 522,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 126,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 1306,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3678,
+          "exactSvg": 3673,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 2,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5632,
+        "exactSvg": 5627,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 2,
+        "bothRejected": 156
+      },
+      "rowsSha256": "53770f33959d08b789d438a65c69e6a334b8e8aa6c835e979e3befdf69125f3c",
+      "faults": {},
+      "svgBytes": 635712,
+      "outputHashes": "bd84a4ffa095559d1c5f8fdd54b8cce4098140d94707b7f86ec887082f6670a8",
+      "medianMs": 139.3106995,
+      "rangeMs": [
+        91.781468,
+        199.673725
+      ],
+      "peakKiB": 258290.0
+    },
+    "vijay": {
+      "files": [
+        {
+          "file": "vijay",
+          "sha256": "5165cc82a0c5d1bb8d39840334f1c915a16a4b82bb1799dfc1031052c83b938d",
+          "bytes": 7789840,
+          "gzip9": 3094905
+        }
+      ],
+      "runtime": "native",
+      "bytes": 7789840,
+      "gzip9": 3094905,
+      "suites": {
+        "documents": {
+          "total": 522,
+          "accepted": 522,
+          "drawn": 522,
+          "exactSvg": 460,
+          "onlyCandidate": 0
+        },
+        "drawing": {
+          "total": 127,
+          "accepted": 126,
+          "drawn": 126,
+          "exactSvg": 111,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 1
+        },
+        "trident": {
+          "total": 1342,
+          "accepted": 1306,
+          "drawn": 1306,
+          "exactSvg": 1131,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 36
+        },
+        "mermaid13": {
+          "total": 3799,
+          "accepted": 3680,
+          "drawn": 3680,
+          "exactSvg": 2850,
+          "onlyCandidate": 0,
+          "faults": 0,
+          "onlyPele": 0,
+          "bothRejected": 119
+        }
+      },
+      "total": {
+        "total": 5790,
+        "accepted": 5634,
+        "drawn": 5634,
+        "exactSvg": 4552,
+        "onlyCandidate": 0,
+        "faults": 0,
+        "onlyPele": 0,
+        "bothRejected": 156
+      },
+      "rowsSha256": "bb13e16ff655dcd72c5558620d103fa604c745b2d1dd32172ae32f24abe32cea",
+      "faults": {},
+      "svgBytes": 633667,
+      "outputHashes": "6a28ebf1a78664f9fc57cdf1070ceea5b9c93097ca6b888b4f16df667d33b68a",
+      "medianMs": 19.090287000000004,
+      "rangeMs": [
+        18.105685,
+        20.362610999999998
+      ],
+      "peakKiB": 9738.0
+    }
+  },
+  "rounds": [
+    {
+      "seed": 424242,
+      "order": [
+        "fermaid",
+        "vijay",
+        "nexmoe",
+        "Go",
+        "Pele",
+        "Bezel",
+        "Rust",
+        "Dart",
+        "Addon",
+        "MoonBit",
+        "Nimaki",
+        "Hexuria",
+        "tnorbye",
+        "imuxin",
+        "zig",
+        "limu",
+        "limurs",
+        "Pelers",
+        "Ondine",
+        "elvis",
+        "typst",
+        "zebra",
+        "Blood",
+        "PelagoRaw",
+        "rune",
+        "reaziii",
+        "Siren"
+      ],
+      "inputSha256": "3a5d78b5b6480882774e2d7f8f615b95c0734bb69033eaf7613d7c5210d9af10",
+      "samples": {
+        "fermaid": {
+          "timesMs": [
+            14.68413,
+            14.621832,
+            14.857854999999999,
+            15.914724000000001,
+            16.648487,
+            18.277959,
+            14.982262
+          ],
+          "peakKiB": 5384
+        },
+        "vijay": {
+          "timesMs": [
+            18.684248,
+            18.219749,
+            17.707212,
+            17.362205,
+            19.120562,
+            20.398963,
+            17.475194
+          ],
+          "peakKiB": 9868
+        },
+        "nexmoe": {
+          "timesMs": [
+            17.450052,
+            17.432799999999997,
+            16.106720000000003,
+            15.192014,
+            15.298681,
+            15.879933999999999,
+            16.459149999999998
+          ],
+          "peakKiB": 5768
+        },
+        "Go": {
+          "timesMs": [
+            25.602991,
+            25.051763,
+            22.928684,
+            24.655403,
+            23.388385,
+            23.275163,
+            22.482067
+          ],
+          "peakKiB": 15524
+        },
+        "Pele": {
+          "timesMs": [
+            55.16659,
+            45.070892,
+            45.120591,
+            40.124743,
+            48.598145,
+            42.782179,
+            36.15582
+          ],
+          "peakKiB": 95540
+        },
+        "Bezel": {
+          "timesMs": [
+            66.075446,
+            45.371365,
+            67.271146,
+            42.209676,
+            77.821002,
+            31.766054,
+            34.094757
+          ],
+          "peakKiB": 399784
+        },
+        "Rust": {
+          "timesMs": [
+            18.172119000000002,
+            18.01291,
+            17.930594000000003,
+            19.003745,
+            17.797028,
+            18.703389,
+            19.144105000000003
+          ],
+          "peakKiB": 6124
+        },
+        "Dart": {
+          "timesMs": [
+            20.045209,
+            22.771066,
+            24.351679,
+            23.521813,
+            24.739545,
+            23.469012,
+            37.485596
+          ],
+          "peakKiB": 20972
+        },
+        "Addon": {
+          "timesMs": [
+            29.8425,
+            28.31459,
+            18.824032,
+            20.31061,
+            22.427212,
+            21.528604,
+            19.487423
+          ],
+          "peakKiB": 53192
+        },
+        "MoonBit": {
+          "timesMs": [
+            100.462987,
+            97.700954,
+            90.966402,
+            90.369949,
+            88.223177,
+            89.466774,
+            94.276382
+          ],
+          "peakKiB": 126856
+        },
+        "Nimaki": {
+          "timesMs": [
+            444.021019,
+            488.530886,
+            483.470415,
+            441.056619,
+            456.444296,
+            432.844838,
+            474.543261
+          ],
+          "peakKiB": 168760
+        },
+        "Hexuria": {
+          "timesMs": [
+            17.768694,
+            18.110879,
+            18.053651000000002,
+            19.442677,
+            18.894153,
+            22.671216,
+            20.824887
+          ],
+          "peakKiB": 5732
+        },
+        "tnorbye": {
+          "timesMs": [
+            150.114547,
+            146.814771,
+            178.903752,
+            213.218815,
+            130.745469,
+            132.146468,
+            122.636283
+          ],
+          "peakKiB": 318580
+        },
+        "imuxin": {
+          "timesMs": [
+            32.621723,
+            30.933878,
+            33.065672,
+            32.109228,
+            32.296682,
+            28.777761,
+            34.168253
+          ],
+          "peakKiB": 14416
+        },
+        "zig": {
+          "timesMs": [
+            8.566394,
+            8.487615,
+            8.590968,
+            8.486531,
+            8.737835,
+            8.966731,
+            9.891207
+          ],
+          "peakKiB": 2636
+        },
+        "limu": {
+          "timesMs": [
+            22.254647,
+            26.257138,
+            29.014158,
+            47.788231,
+            36.819718,
+            38.539586,
+            27.349148
+          ],
+          "peakKiB": 15256
+        },
+        "limurs": {
+          "timesMs": [
+            15.493075000000001,
+            15.408705999999999,
+            17.901947,
+            16.642463,
+            15.587965,
+            14.807602,
+            16.985402999999998
+          ],
+          "peakKiB": 6052
+        },
+        "Pelers": {
+          "timesMs": [
+            17.815068,
+            18.082713000000002,
+            17.269425000000002,
+            18.316132999999997,
+            17.004871,
+            16.521713000000002,
+            17.226671999999997
+          ],
+          "peakKiB": 8668
+        },
+        "Ondine": {
+          "timesMs": [
+            64.836302,
+            37.822074,
+            56.804643,
+            34.602327,
+            56.973539,
+            33.95051,
+            27.996493
+          ],
+          "peakKiB": 130964
+        },
+        "elvis": {
+          "timesMs": [
+            62.829306,
+            34.645269,
+            19.823492,
+            25.621616,
+            20.782902,
+            22.414169,
+            29.919689
+          ],
+          "peakKiB": 15676
+        },
+        "typst": {
+          "timesMs": [
+            24.185599,
+            24.600517999999997,
+            23.922516,
+            26.551775,
+            40.199116,
+            24.988905,
+            24.982287999999997
+          ],
+          "peakKiB": 11524
+        },
+        "zebra": {
+          "timesMs": [
+            15.665201999999999,
+            15.031391,
+            16.206780000000002,
+            14.758704,
+            13.533656,
+            14.397158000000001,
+            12.767812
+          ],
+          "peakKiB": 8292
+        },
+        "Blood": {
+          "timesMs": [
+            10.078421,
+            10.077636,
+            10.821585,
+            10.124057,
+            11.137124,
+            9.672437,
+            10.421178
+          ],
+          "peakKiB": 3836
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            19.763132,
+            17.510924,
+            17.354185,
+            24.466628,
+            22.938436,
+            26.560909000000002,
+            35.054761
+          ],
+          "peakKiB": 5680
+        },
+        "rune": {
+          "timesMs": [
+            29.617223000000003,
+            23.699621,
+            21.893071,
+            24.465801,
+            23.610712,
+            23.464164999999998,
+            23.256684
+          ],
+          "peakKiB": 6860
+        },
+        "reaziii": {
+          "timesMs": [
+            197.604527,
+            236.912817,
+            105.928912,
+            100.198744,
+            114.860203,
+            95.432097,
+            105.558488
+          ],
+          "peakKiB": 248160
+        },
+        "Siren": {
+          "timesMs": [
+            45.427522,
+            38.081908,
+            41.35629,
+            33.087558,
+            33.801768,
+            31.915886,
+            29.274854
+          ],
+          "peakKiB": 88548
+        }
+      }
+    },
+    {
+      "seed": 424243,
+      "order": [
+        "Siren",
+        "reaziii",
+        "rune",
+        "PelagoRaw",
+        "Blood",
+        "zebra",
+        "typst",
+        "elvis",
+        "Ondine",
+        "Pelers",
+        "limurs",
+        "limu",
+        "zig",
+        "imuxin",
+        "tnorbye",
+        "Hexuria",
+        "Nimaki",
+        "MoonBit",
+        "Addon",
+        "Dart",
+        "Rust",
+        "Bezel",
+        "Pele",
+        "Go",
+        "nexmoe",
+        "vijay",
+        "fermaid"
+      ],
+      "inputSha256": "71d36d9e0101b3b95b2692fccf96e6479a26ec768fbd7525c4cdb1e31a14e638",
+      "samples": {
+        "Siren": {
+          "timesMs": [
+            34.424857,
+            36.772077,
+            33.701774,
+            31.311724,
+            32.687233,
+            32.440998,
+            37.46376
+          ],
+          "peakKiB": 84436
+        },
+        "reaziii": {
+          "timesMs": [
+            210.35459,
+            183.302877,
+            215.019299,
+            492.446345,
+            199.673725,
+            150.880305,
+            150.399077
+          ],
+          "peakKiB": 249616
+        },
+        "rune": {
+          "timesMs": [
+            23.656608,
+            21.669275000000003,
+            21.480201,
+            21.579973,
+            22.099062,
+            22.695782,
+            21.449896
+          ],
+          "peakKiB": 6796
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            16.862624,
+            18.893176,
+            16.548389,
+            15.929823999999998,
+            17.527037,
+            16.243814,
+            16.445361
+          ],
+          "peakKiB": 5592
+        },
+        "Blood": {
+          "timesMs": [
+            9.616154,
+            9.056475,
+            10.399155,
+            11.259653,
+            12.202198,
+            9.577165,
+            9.731073
+          ],
+          "peakKiB": 3708
+        },
+        "zebra": {
+          "timesMs": [
+            15.758626000000001,
+            13.210681000000001,
+            12.314151,
+            12.887030000000001,
+            12.951778000000001,
+            12.648943,
+            19.445536999999998
+          ],
+          "peakKiB": 8040
+        },
+        "typst": {
+          "timesMs": [
+            23.522539,
+            24.782429,
+            22.553312,
+            23.837987000000002,
+            23.378302,
+            28.566979999999997,
+            23.673418
+          ],
+          "peakKiB": 11656
+        },
+        "elvis": {
+          "timesMs": [
+            31.183505,
+            24.470097,
+            24.127534,
+            21.278064,
+            108.784149,
+            116.127208,
+            67.853003
+          ],
+          "peakKiB": 16964
+        },
+        "Ondine": {
+          "timesMs": [
+            39.607191,
+            40.75363,
+            41.690968,
+            37.851964,
+            39.553308,
+            32.818167,
+            33.931467
+          ],
+          "peakKiB": 124088
+        },
+        "Pelers": {
+          "timesMs": [
+            17.669189,
+            16.020272,
+            16.515231,
+            16.055426,
+            18.259643,
+            17.244893,
+            24.870255
+          ],
+          "peakKiB": 8848
+        },
+        "limurs": {
+          "timesMs": [
+            18.491017,
+            16.607121,
+            15.11881,
+            15.561465,
+            16.059006,
+            16.085377,
+            15.775619
+          ],
+          "peakKiB": 5840
+        },
+        "limu": {
+          "timesMs": [
+            32.150964,
+            25.175986,
+            23.847448,
+            27.97501,
+            30.806687,
+            28.864417,
+            34.954243
+          ],
+          "peakKiB": 17008
+        },
+        "zig": {
+          "timesMs": [
+            8.853948,
+            8.24492,
+            7.8255,
+            9.407693,
+            8.040259,
+            9.258988,
+            9.417912
+          ],
+          "peakKiB": 2500
+        },
+        "imuxin": {
+          "timesMs": [
+            44.471269,
+            45.221924,
+            39.415116,
+            36.501377,
+            46.11167,
+            43.591026,
+            37.00352
+          ],
+          "peakKiB": 16284
+        },
+        "tnorbye": {
+          "timesMs": [
+            371.136805,
+            304.811526,
+            202.483118,
+            178.969776,
+            160.360345,
+            150.479667,
+            142.933043
+          ],
+          "peakKiB": 307104
+        },
+        "Hexuria": {
+          "timesMs": [
+            21.822249,
+            19.967533999999997,
+            18.865103,
+            18.692563999999997,
+            20.947578,
+            21.432486,
+            20.410577999999997
+          ],
+          "peakKiB": 5748
+        },
+        "Nimaki": {
+          "timesMs": [
+            447.201045,
+            430.994609,
+            532.935734,
+            483.5007,
+            470.162395,
+            406.783947,
+            420.23917
+          ],
+          "peakKiB": 171284
+        },
+        "MoonBit": {
+          "timesMs": [
+            99.039604,
+            106.137991,
+            91.505329,
+            87.214608,
+            92.727041,
+            96.885827,
+            88.387996
+          ],
+          "peakKiB": 139980
+        },
+        "Addon": {
+          "timesMs": [
+            16.274702,
+            16.918958,
+            14.679157,
+            17.658197,
+            18.59772,
+            17.126908,
+            15.46165
+          ],
+          "peakKiB": 51708
+        },
+        "Dart": {
+          "timesMs": [
+            21.676313,
+            24.062491,
+            26.653186,
+            26.842265,
+            25.394161,
+            87.438301,
+            45.669284
+          ],
+          "peakKiB": 20652
+        },
+        "Rust": {
+          "timesMs": [
+            17.571203,
+            18.194868,
+            17.902452,
+            17.636281,
+            21.065295000000003,
+            21.59242,
+            18.742228
+          ],
+          "peakKiB": 6120
+        },
+        "Bezel": {
+          "timesMs": [
+            78.363519,
+            63.990651,
+            57.695459,
+            33.026267,
+            33.767943,
+            32.054817,
+            46.482929
+          ],
+          "peakKiB": 322028
+        },
+        "Pele": {
+          "timesMs": [
+            53.256073,
+            54.265679,
+            50.08816,
+            50.793466,
+            41.723578,
+            38.62865,
+            39.615216
+          ],
+          "peakKiB": 96752
+        },
+        "Go": {
+          "timesMs": [
+            27.927591,
+            26.234013,
+            23.930934,
+            23.932812,
+            25.233462,
+            24.123185,
+            22.983977
+          ],
+          "peakKiB": 15168
+        },
+        "nexmoe": {
+          "timesMs": [
+            15.635981000000001,
+            16.363444,
+            15.977686000000002,
+            16.724747,
+            15.979424999999999,
+            17.070711999999997,
+            15.825518
+          ],
+          "peakKiB": 5504
+        },
+        "vijay": {
+          "timesMs": [
+            17.690231,
+            18.253863,
+            18.451497,
+            19.131121,
+            17.543429,
+            18.105685,
+            17.496627
+          ],
+          "peakKiB": 9732
+        },
+        "fermaid": {
+          "timesMs": [
+            16.532346,
+            15.995116,
+            14.774816,
+            16.034887,
+            15.586319,
+            15.825534,
+            14.386902
+          ],
+          "peakKiB": 5328
+        }
+      }
+    },
+    {
+      "seed": 424244,
+      "order": [
+        "typst",
+        "Bezel",
+        "zebra",
+        "limurs",
+        "Blood",
+        "Addon",
+        "zig",
+        "Nimaki",
+        "elvis",
+        "MoonBit",
+        "Go",
+        "rune",
+        "limu",
+        "fermaid",
+        "Hexuria",
+        "Rust",
+        "Ondine",
+        "nexmoe",
+        "tnorbye",
+        "Dart",
+        "imuxin",
+        "reaziii",
+        "Pele",
+        "PelagoRaw",
+        "Pelers",
+        "vijay",
+        "Siren"
+      ],
+      "inputSha256": "dcb60f5a219ecf844b5b7ab2f84ef25cacc7a5ed562235ca9bf8db78b24769d7",
+      "samples": {
+        "typst": {
+          "timesMs": [
+            21.885368999999997,
+            23.797781,
+            23.528638,
+            26.084064,
+            26.946356,
+            22.949574000000002,
+            34.599804999999996
+          ],
+          "peakKiB": 11532
+        },
+        "Bezel": {
+          "timesMs": [
+            91.529647,
+            45.706361,
+            28.496725,
+            25.30323,
+            30.706876,
+            25.801507,
+            25.466429
+          ],
+          "peakKiB": 322244
+        },
+        "zebra": {
+          "timesMs": [
+            12.792006,
+            14.05344,
+            12.492881,
+            12.83651,
+            13.587718,
+            11.847758,
+            11.629997
+          ],
+          "peakKiB": 7748
+        },
+        "limurs": {
+          "timesMs": [
+            28.275244,
+            25.706865,
+            19.838696,
+            16.424357,
+            16.426123,
+            16.442333,
+            16.356534
+          ],
+          "peakKiB": 6004
+        },
+        "Blood": {
+          "timesMs": [
+            9.180697,
+            9.515148,
+            10.425092,
+            9.340645,
+            9.092035,
+            9.327162,
+            10.779531
+          ],
+          "peakKiB": 3688
+        },
+        "Addon": {
+          "timesMs": [
+            16.270796,
+            19.61511,
+            16.655595,
+            17.047448,
+            15.845286,
+            15.991927,
+            16.309546
+          ],
+          "peakKiB": 50920
+        },
+        "zig": {
+          "timesMs": [
+            7.85079,
+            12.779296,
+            9.390375,
+            11.472807,
+            8.282073,
+            8.368564,
+            8.117758
+          ],
+          "peakKiB": 2564
+        },
+        "Nimaki": {
+          "timesMs": [
+            434.803453,
+            428.168825,
+            473.763017,
+            444.993087,
+            400.056224,
+            419.169795,
+            408.223898
+          ],
+          "peakKiB": 172424
+        },
+        "elvis": {
+          "timesMs": [
+            19.419651,
+            19.800983,
+            19.351682,
+            19.677489,
+            19.582632,
+            26.122335,
+            19.61675
+          ],
+          "peakKiB": 16032
+        },
+        "MoonBit": {
+          "timesMs": [
+            93.619728,
+            117.779906,
+            90.195556,
+            173.18312,
+            89.839459,
+            90.905041,
+            92.199442
+          ],
+          "peakKiB": 136656
+        },
+        "Go": {
+          "timesMs": [
+            24.115649,
+            23.095223,
+            24.387675,
+            21.53235,
+            26.795601,
+            26.765498,
+            24.588927
+          ],
+          "peakKiB": 15452
+        },
+        "rune": {
+          "timesMs": [
+            25.027846999999998,
+            23.872766,
+            21.320566999999997,
+            23.111764,
+            26.434727000000002,
+            24.782152,
+            21.937935
+          ],
+          "peakKiB": 6752
+        },
+        "limu": {
+          "timesMs": [
+            20.337393,
+            19.629256,
+            22.86642,
+            24.498055,
+            29.967214,
+            54.403127,
+            27.057379
+          ],
+          "peakKiB": 15620
+        },
+        "fermaid": {
+          "timesMs": [
+            16.202923000000002,
+            15.626162999999998,
+            15.361939999999999,
+            15.25257,
+            15.992688000000001,
+            15.537854,
+            16.785154
+          ],
+          "peakKiB": 5252
+        },
+        "Hexuria": {
+          "timesMs": [
+            17.837022,
+            19.495057,
+            19.407978999999997,
+            18.50127,
+            18.6125,
+            18.644823000000002,
+            19.009661
+          ],
+          "peakKiB": 5712
+        },
+        "Rust": {
+          "timesMs": [
+            18.927072,
+            19.473091,
+            18.216247000000003,
+            19.718073,
+            21.019218,
+            17.374739,
+            19.597228
+          ],
+          "peakKiB": 6400
+        },
+        "Ondine": {
+          "timesMs": [
+            33.822563,
+            58.690491,
+            34.046977,
+            56.646332,
+            36.929803,
+            32.464202,
+            61.203585
+          ],
+          "peakKiB": 128636
+        },
+        "nexmoe": {
+          "timesMs": [
+            67.62564,
+            16.495886000000002,
+            18.332003999999998,
+            18.466861,
+            18.751891999999998,
+            18.321312,
+            17.737618
+          ],
+          "peakKiB": 5444
+        },
+        "tnorbye": {
+          "timesMs": [
+            238.649668,
+            193.67871,
+            210.703126,
+            155.829828,
+            152.911772,
+            136.995786,
+            115.071125
+          ],
+          "peakKiB": 311560
+        },
+        "Dart": {
+          "timesMs": [
+            20.367989,
+            22.561603,
+            21.992897,
+            20.433793,
+            20.828257,
+            19.946103,
+            23.191017
+          ],
+          "peakKiB": 20520
+        },
+        "imuxin": {
+          "timesMs": [
+            29.995751,
+            31.884722,
+            30.593876,
+            31.333302,
+            29.785599,
+            34.494152,
+            31.763896
+          ],
+          "peakKiB": 14176
+        },
+        "reaziii": {
+          "timesMs": [
+            206.132231,
+            164.418686,
+            167.851337,
+            149.529816,
+            114.305334,
+            95.374598,
+            85.925796
+          ],
+          "peakKiB": 294072
+        },
+        "Pele": {
+          "timesMs": [
+            50.00534,
+            47.862087,
+            41.621542,
+            38.639356,
+            47.048166,
+            43.581371,
+            49.475498
+          ],
+          "peakKiB": 95196
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            17.224797,
+            17.454812999999998,
+            16.774485,
+            16.628301,
+            16.016472,
+            17.897607,
+            18.746878000000002
+          ],
+          "peakKiB": 5556
+        },
+        "Pelers": {
+          "timesMs": [
+            17.281018,
+            16.668996,
+            16.61674,
+            18.295185,
+            15.868407000000001,
+            16.933195,
+            17.223737
+          ],
+          "peakKiB": 8772
+        },
+        "vijay": {
+          "timesMs": [
+            22.035123,
+            19.284459000000002,
+            19.027851,
+            19.452474000000002,
+            22.157716,
+            21.736919,
+            19.22428
+          ],
+          "peakKiB": 9744
+        },
+        "Siren": {
+          "timesMs": [
+            42.025538,
+            41.379762,
+            40.341411,
+            36.514633,
+            34.035609,
+            36.668725,
+            90.920827
+          ],
+          "peakKiB": 81328
+        }
+      }
+    },
+    {
+      "seed": 424245,
+      "order": [
+        "Siren",
+        "vijay",
+        "Pelers",
+        "PelagoRaw",
+        "Pele",
+        "reaziii",
+        "imuxin",
+        "Dart",
+        "tnorbye",
+        "nexmoe",
+        "Ondine",
+        "Rust",
+        "Hexuria",
+        "fermaid",
+        "limu",
+        "rune",
+        "Go",
+        "MoonBit",
+        "elvis",
+        "Nimaki",
+        "zig",
+        "Addon",
+        "Blood",
+        "limurs",
+        "zebra",
+        "Bezel",
+        "typst"
+      ],
+      "inputSha256": "4e6d2d8801d4847161d6baee1e0f59de89d2c257176e5cc14becd4d49540a746",
+      "samples": {
+        "Siren": {
+          "timesMs": [
+            42.529194,
+            36.811961,
+            40.195615,
+            37.982623,
+            36.896851,
+            34.78873,
+            34.031033
+          ],
+          "peakKiB": 86368
+        },
+        "vijay": {
+          "timesMs": [
+            20.947968,
+            18.888543000000002,
+            19.500784,
+            18.7281,
+            17.430233,
+            18.624858,
+            17.675027999999998
+          ],
+          "peakKiB": 9800
+        },
+        "Pelers": {
+          "timesMs": [
+            17.328504000000002,
+            20.49834,
+            17.055806999999998,
+            18.544429,
+            17.740441999999998,
+            18.266859999999998,
+            19.352051
+          ],
+          "peakKiB": 8592
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            16.131337,
+            16.038678,
+            16.371878,
+            15.453536999999999,
+            17.494848,
+            16.829106,
+            17.475388000000002
+          ],
+          "peakKiB": 5476
+        },
+        "Pele": {
+          "timesMs": [
+            56.912561,
+            60.053072,
+            81.973204,
+            58.025292,
+            92.654292,
+            57.636491,
+            42.589935
+          ],
+          "peakKiB": 92216
+        },
+        "reaziii": {
+          "timesMs": [
+            181.609283,
+            194.05027,
+            148.786507,
+            180.937976,
+            127.527267,
+            124.853929,
+            112.8625
+          ],
+          "peakKiB": 253616
+        },
+        "imuxin": {
+          "timesMs": [
+            33.06119,
+            29.965142,
+            30.855381,
+            31.162791,
+            29.852588,
+            33.855846,
+            31.725888
+          ],
+          "peakKiB": 14532
+        },
+        "Dart": {
+          "timesMs": [
+            21.353132,
+            20.340514,
+            20.982284,
+            22.487359,
+            20.355374,
+            23.535498,
+            22.325458
+          ],
+          "peakKiB": 20320
+        },
+        "tnorbye": {
+          "timesMs": [
+            244.911644,
+            177.838847,
+            193.989821,
+            157.594069,
+            165.436882,
+            194.057456,
+            168.860358
+          ],
+          "peakKiB": 317136
+        },
+        "nexmoe": {
+          "timesMs": [
+            19.703886999999998,
+            17.010179,
+            17.345949,
+            16.267957,
+            17.426562,
+            18.138609,
+            19.440122000000002
+          ],
+          "peakKiB": 5596
+        },
+        "Ondine": {
+          "timesMs": [
+            48.348887,
+            38.333311,
+            60.062551,
+            38.256681,
+            70.038208,
+            40.720548,
+            55.976021
+          ],
+          "peakKiB": 123924
+        },
+        "Rust": {
+          "timesMs": [
+            20.133201,
+            18.741496,
+            19.851994,
+            18.612054999999998,
+            20.083220999999998,
+            21.785165,
+            18.210693
+          ],
+          "peakKiB": 6180
+        },
+        "Hexuria": {
+          "timesMs": [
+            18.883269000000002,
+            21.669123,
+            22.855674,
+            21.113929,
+            18.518977,
+            19.100762,
+            22.037873
+          ],
+          "peakKiB": 5668
+        },
+        "fermaid": {
+          "timesMs": [
+            15.264006,
+            17.479372,
+            18.301539,
+            16.474877,
+            16.849488,
+            15.936376,
+            16.456588
+          ],
+          "peakKiB": 5240
+        },
+        "limu": {
+          "timesMs": [
+            20.020109,
+            21.019934,
+            43.350349,
+            35.438949,
+            29.880866,
+            40.363708,
+            29.021553
+          ],
+          "peakKiB": 15712
+        },
+        "rune": {
+          "timesMs": [
+            36.875842,
+            32.731842,
+            54.88772,
+            40.36618,
+            22.220014,
+            20.867179999999998,
+            22.295157
+          ],
+          "peakKiB": 6616
+        },
+        "Go": {
+          "timesMs": [
+            28.127938,
+            34.006201,
+            24.727812,
+            25.725742,
+            23.642037,
+            24.93782,
+            25.042848
+          ],
+          "peakKiB": 15080
+        },
+        "MoonBit": {
+          "timesMs": [
+            88.95003,
+            95.864904,
+            90.126824,
+            89.653599,
+            127.259119,
+            102.992518,
+            97.864634
+          ],
+          "peakKiB": 123500
+        },
+        "elvis": {
+          "timesMs": [
+            25.701503,
+            20.617066,
+            26.415593,
+            23.902172,
+            28.037908,
+            21.436525,
+            25.92471
+          ],
+          "peakKiB": 16764
+        },
+        "Nimaki": {
+          "timesMs": [
+            467.202547,
+            417.696166,
+            405.866361,
+            398.825502,
+            431.332487,
+            409.131243,
+            391.098663
+          ],
+          "peakKiB": 173708
+        },
+        "zig": {
+          "timesMs": [
+            9.816467,
+            8.425976,
+            8.056185,
+            8.877867,
+            10.82425,
+            8.826351,
+            7.78192
+          ],
+          "peakKiB": 2500
+        },
+        "Addon": {
+          "timesMs": [
+            14.041449,
+            17.245826,
+            16.991752,
+            14.923231,
+            14.638337,
+            13.495507,
+            14.704321
+          ],
+          "peakKiB": 52144
+        },
+        "Blood": {
+          "timesMs": [
+            9.490686,
+            10.195202,
+            9.611877,
+            8.937476,
+            9.739548,
+            9.987813,
+            10.414702
+          ],
+          "peakKiB": 3836
+        },
+        "limurs": {
+          "timesMs": [
+            14.580821,
+            15.203541,
+            15.009949,
+            18.341565,
+            15.507504,
+            15.907200999999999,
+            17.295676
+          ],
+          "peakKiB": 5848
+        },
+        "zebra": {
+          "timesMs": [
+            12.996199,
+            17.900042000000003,
+            13.904805,
+            12.416617,
+            12.491209,
+            13.22829,
+            13.620166
+          ],
+          "peakKiB": 8248
+        },
+        "Bezel": {
+          "timesMs": [
+            83.451751,
+            38.985444,
+            66.00758,
+            41.805361,
+            70.36526,
+            35.136155,
+            25.377583
+          ],
+          "peakKiB": 403100
+        },
+        "typst": {
+          "timesMs": [
+            23.887421,
+            22.908715,
+            22.758711,
+            21.625671999999998,
+            21.721435,
+            22.852783000000002,
+            23.322822
+          ],
+          "peakKiB": 11532
+        }
+      }
+    },
+    {
+      "seed": 424246,
+      "order": [
+        "Pele",
+        "typst",
+        "Nimaki",
+        "zebra",
+        "Addon",
+        "Blood",
+        "vijay",
+        "Dart",
+        "Go",
+        "tnorbye",
+        "limurs",
+        "Rust",
+        "nexmoe",
+        "imuxin",
+        "Hexuria",
+        "rune",
+        "PelagoRaw",
+        "limu",
+        "reaziii",
+        "zig",
+        "Bezel",
+        "fermaid",
+        "elvis",
+        "Pelers",
+        "MoonBit",
+        "Ondine",
+        "Siren"
+      ],
+      "inputSha256": "ef12a37b221415f549e86f14c6fc0d900db797fe2b0d8e0b795b960d915227aa",
+      "samples": {
+        "Pele": {
+          "timesMs": [
+            52.492154,
+            50.004279,
+            41.162774,
+            49.067454,
+            43.018517,
+            39.30309,
+            44.460026
+          ],
+          "peakKiB": 95876
+        },
+        "typst": {
+          "timesMs": [
+            22.434046,
+            22.738432,
+            25.981533000000002,
+            21.551791,
+            21.57437,
+            21.587961999999997,
+            24.333983
+          ],
+          "peakKiB": 11532
+        },
+        "Nimaki": {
+          "timesMs": [
+            422.717288,
+            425.776083,
+            470.545168,
+            432.203914,
+            399.670013,
+            404.52256,
+            413.121072
+          ],
+          "peakKiB": 168700
+        },
+        "zebra": {
+          "timesMs": [
+            17.339904,
+            13.908158,
+            18.051732,
+            18.427827,
+            12.920053000000001,
+            16.407432999999997,
+            27.330587
+          ],
+          "peakKiB": 8312
+        },
+        "Addon": {
+          "timesMs": [
+            16.73279,
+            15.350894,
+            15.759233,
+            67.481309,
+            23.201756,
+            17.02178,
+            16.362874
+          ],
+          "peakKiB": 51820
+        },
+        "Blood": {
+          "timesMs": [
+            9.921247,
+            9.473082,
+            8.857946,
+            8.845572,
+            8.795376,
+            8.821855,
+            9.631404
+          ],
+          "peakKiB": 3700
+        },
+        "vijay": {
+          "timesMs": [
+            20.176665,
+            21.953642,
+            19.818398000000002,
+            20.408811999999998,
+            19.536855999999997,
+            19.027058999999998,
+            20.348832
+          ],
+          "peakKiB": 9712
+        },
+        "Dart": {
+          "timesMs": [
+            21.112984,
+            23.263895,
+            24.550642,
+            21.927843,
+            20.483679,
+            22.543288,
+            23.144791
+          ],
+          "peakKiB": 20608
+        },
+        "Go": {
+          "timesMs": [
+            24.739755,
+            23.775619,
+            24.649775,
+            22.518123,
+            23.165688,
+            22.135572,
+            20.802019
+          ],
+          "peakKiB": 15072
+        },
+        "tnorbye": {
+          "timesMs": [
+            217.24612,
+            196.436403,
+            127.887751,
+            123.591935,
+            112.84561,
+            106.960627,
+            144.977085
+          ],
+          "peakKiB": 317876
+        },
+        "limurs": {
+          "timesMs": [
+            14.968793,
+            15.807445,
+            15.359950000000001,
+            18.106023,
+            17.759858,
+            18.300837,
+            15.057398
+          ],
+          "peakKiB": 6068
+        },
+        "Rust": {
+          "timesMs": [
+            16.749263,
+            16.904579,
+            18.643614,
+            17.110754,
+            18.380246999999997,
+            17.250773,
+            19.992036000000002
+          ],
+          "peakKiB": 6284
+        },
+        "nexmoe": {
+          "timesMs": [
+            16.514112,
+            16.554445,
+            17.743442,
+            16.391574,
+            17.599281,
+            15.632004000000002,
+            15.666697000000001
+          ],
+          "peakKiB": 5560
+        },
+        "imuxin": {
+          "timesMs": [
+            33.320138,
+            28.506505,
+            30.958455,
+            34.265699,
+            33.708663,
+            31.457109,
+            34.151124
+          ],
+          "peakKiB": 14348
+        },
+        "Hexuria": {
+          "timesMs": [
+            54.973180000000006,
+            45.603444,
+            22.525544,
+            23.037102,
+            18.434543,
+            20.261559,
+            18.834467
+          ],
+          "peakKiB": 5632
+        },
+        "rune": {
+          "timesMs": [
+            24.733784,
+            23.878404,
+            26.028281,
+            21.387962,
+            28.19131,
+            24.299164,
+            22.156113
+          ],
+          "peakKiB": 6700
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            17.929637,
+            21.044503,
+            16.375033000000002,
+            15.585927,
+            19.986977,
+            17.486246,
+            19.596077
+          ],
+          "peakKiB": 5540
+        },
+        "limu": {
+          "timesMs": [
+            21.900184,
+            18.696628,
+            18.836004,
+            24.873207,
+            29.453439,
+            24.248797,
+            21.33613
+          ],
+          "peakKiB": 15460
+        },
+        "reaziii": {
+          "timesMs": [
+            131.075825,
+            125.302047,
+            147.132912,
+            143.447493,
+            152.239764,
+            83.000077,
+            84.419281
+          ],
+          "peakKiB": 284312
+        },
+        "zig": {
+          "timesMs": [
+            9.613575,
+            8.863216,
+            9.034941,
+            10.1731,
+            8.783247,
+            9.188789,
+            8.093788
+          ],
+          "peakKiB": 2560
+        },
+        "Bezel": {
+          "timesMs": [
+            43.896828,
+            66.761001,
+            54.51849,
+            71.761288,
+            33.665605,
+            33.205753,
+            23.396145
+          ],
+          "peakKiB": 321996
+        },
+        "fermaid": {
+          "timesMs": [
+            17.315417,
+            16.315383999999998,
+            18.44711,
+            16.012252,
+            17.705605,
+            15.647208999999998,
+            15.2186
+          ],
+          "peakKiB": 5208
+        },
+        "elvis": {
+          "timesMs": [
+            20.054931,
+            19.192792,
+            21.621362,
+            19.189679,
+            18.649565,
+            20.991398,
+            18.720506
+          ],
+          "peakKiB": 15592
+        },
+        "Pelers": {
+          "timesMs": [
+            17.920921999999997,
+            16.455323,
+            17.208795,
+            16.064789,
+            16.572695,
+            15.506915,
+            15.893267
+          ],
+          "peakKiB": 8540
+        },
+        "MoonBit": {
+          "timesMs": [
+            142.082698,
+            99.654658,
+            99.182736,
+            93.524949,
+            90.177802,
+            94.754986,
+            86.889667
+          ],
+          "peakKiB": 126380
+        },
+        "Ondine": {
+          "timesMs": [
+            67.306231,
+            37.072786,
+            51.911054,
+            34.031447,
+            64.561386,
+            34.402844,
+            22.365666
+          ],
+          "peakKiB": 134732
+        },
+        "Siren": {
+          "timesMs": [
+            34.403525,
+            35.898387,
+            37.728327,
+            32.243698,
+            32.322991,
+            31.0336,
+            28.327073
+          ],
+          "peakKiB": 83856
+        }
+      }
+    },
+    {
+      "seed": 424247,
+      "order": [
+        "Siren",
+        "Ondine",
+        "MoonBit",
+        "Pelers",
+        "elvis",
+        "fermaid",
+        "Bezel",
+        "zig",
+        "reaziii",
+        "limu",
+        "PelagoRaw",
+        "rune",
+        "Hexuria",
+        "imuxin",
+        "nexmoe",
+        "Rust",
+        "limurs",
+        "tnorbye",
+        "Go",
+        "Dart",
+        "vijay",
+        "Blood",
+        "Addon",
+        "zebra",
+        "Nimaki",
+        "typst",
+        "Pele"
+      ],
+      "inputSha256": "1a9d6284c386bf8889d654f684753408ed04c499bc2912159a99b0fc73da5995",
+      "samples": {
+        "Siren": {
+          "timesMs": [
+            37.013516,
+            35.628694,
+            40.394692,
+            32.877047,
+            32.79183,
+            33.319851,
+            28.620156
+          ],
+          "peakKiB": 82696
+        },
+        "Ondine": {
+          "timesMs": [
+            39.78645,
+            66.145526,
+            38.553775,
+            51.975673,
+            37.945079,
+            54.91358,
+            20.969767
+          ],
+          "peakKiB": 125800
+        },
+        "MoonBit": {
+          "timesMs": [
+            95.793112,
+            103.681869,
+            97.493748,
+            93.563033,
+            90.54593,
+            84.628374,
+            87.399276
+          ],
+          "peakKiB": 121380
+        },
+        "Pelers": {
+          "timesMs": [
+            16.213819,
+            16.885027,
+            16.332991,
+            18.294048,
+            17.683093,
+            16.945028,
+            16.196729
+          ],
+          "peakKiB": 8868
+        },
+        "elvis": {
+          "timesMs": [
+            18.002103,
+            19.722313,
+            22.807924,
+            19.819356,
+            19.581324,
+            20.254604,
+            19.303126
+          ],
+          "peakKiB": 15692
+        },
+        "fermaid": {
+          "timesMs": [
+            16.078255,
+            15.930149000000002,
+            15.325658,
+            15.969128,
+            15.306426,
+            16.154446,
+            16.350562999999998
+          ],
+          "peakKiB": 5356
+        },
+        "Bezel": {
+          "timesMs": [
+            58.957065,
+            46.37691,
+            58.640534,
+            43.665392,
+            63.926741,
+            28.784774,
+            26.111692
+          ],
+          "peakKiB": 322712
+        },
+        "zig": {
+          "timesMs": [
+            10.275973,
+            8.472642,
+            8.787186,
+            10.073309,
+            9.146456,
+            8.307327,
+            10.099295
+          ],
+          "peakKiB": 2560
+        },
+        "reaziii": {
+          "timesMs": [
+            171.87118,
+            138.030009,
+            98.130591,
+            88.741732,
+            90.91228,
+            79.346978,
+            91.781468
+          ],
+          "peakKiB": 262964
+        },
+        "limu": {
+          "timesMs": [
+            23.377187,
+            19.509901,
+            18.025743,
+            21.443727,
+            21.65898,
+            21.316107,
+            20.801482
+          ],
+          "peakKiB": 15052
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            16.304917,
+            16.400683,
+            17.309321,
+            16.829361000000002,
+            17.452034,
+            30.305605,
+            26.437851
+          ],
+          "peakKiB": 5516
+        },
+        "rune": {
+          "timesMs": [
+            27.059344999999997,
+            26.782446,
+            23.534471,
+            23.181542999999998,
+            23.710642,
+            24.622657,
+            23.601622
+          ],
+          "peakKiB": 6624
+        },
+        "Hexuria": {
+          "timesMs": [
+            22.502821,
+            19.932923000000002,
+            19.548665,
+            21.055500000000002,
+            23.255264,
+            21.271189,
+            17.976161
+          ],
+          "peakKiB": 5572
+        },
+        "imuxin": {
+          "timesMs": [
+            33.171097,
+            35.486744,
+            30.949768,
+            28.739069,
+            34.983001,
+            34.425907,
+            31.70991
+          ],
+          "peakKiB": 15040
+        },
+        "nexmoe": {
+          "timesMs": [
+            16.617354000000002,
+            16.219504999999998,
+            17.706238,
+            16.490086,
+            16.418088,
+            15.742125999999999,
+            15.384719
+          ],
+          "peakKiB": 5404
+        },
+        "Rust": {
+          "timesMs": [
+            20.739672000000002,
+            18.035663,
+            18.0951,
+            20.82525,
+            17.595138,
+            19.831316,
+            19.187873
+          ],
+          "peakKiB": 6064
+        },
+        "limurs": {
+          "timesMs": [
+            15.875645,
+            14.375816,
+            14.622288000000001,
+            14.948378,
+            17.713684999999998,
+            15.755816,
+            14.706871
+          ],
+          "peakKiB": 5920
+        },
+        "tnorbye": {
+          "timesMs": [
+            230.96757,
+            238.878803,
+            167.608294,
+            165.388097,
+            152.758957,
+            140.94289,
+            210.069203
+          ],
+          "peakKiB": 328460
+        },
+        "Go": {
+          "timesMs": [
+            22.022475,
+            22.177764,
+            21.942916,
+            25.76921,
+            23.843792,
+            23.550614,
+            22.305601
+          ],
+          "peakKiB": 15012
+        },
+        "Dart": {
+          "timesMs": [
+            20.181139,
+            23.388074,
+            21.396529,
+            20.226215,
+            20.931227,
+            23.880444,
+            23.739992
+          ],
+          "peakKiB": 20400
+        },
+        "vijay": {
+          "timesMs": [
+            20.101183000000002,
+            19.328299,
+            17.529499,
+            17.996278,
+            17.362397,
+            18.692622999999998,
+            19.014960000000002
+          ],
+          "peakKiB": 9704
+        },
+        "Blood": {
+          "timesMs": [
+            10.440108,
+            9.656128,
+            9.675386,
+            10.058334,
+            10.286448,
+            10.963135,
+            10.587915
+          ],
+          "peakKiB": 3756
+        },
+        "Addon": {
+          "timesMs": [
+            14.739011,
+            16.552307,
+            14.413657,
+            15.33947,
+            15.528524,
+            16.159092,
+            14.748789
+          ],
+          "peakKiB": 52088
+        },
+        "zebra": {
+          "timesMs": [
+            15.133341999999999,
+            13.493615,
+            13.274313,
+            12.919212,
+            12.837803,
+            12.890754000000001,
+            13.653979999999999
+          ],
+          "peakKiB": 8112
+        },
+        "Nimaki": {
+          "timesMs": [
+            428.507038,
+            459.726332,
+            470.86255,
+            400.958181,
+            423.85732,
+            418.037426,
+            430.998279
+          ],
+          "peakKiB": 169168
+        },
+        "typst": {
+          "timesMs": [
+            25.297315,
+            24.245876,
+            24.320238,
+            23.577451999999997,
+            25.496069,
+            23.514996,
+            25.580721
+          ],
+          "peakKiB": 11636
+        },
+        "Pele": {
+          "timesMs": [
+            59.002495,
+            60.073455,
+            43.3748,
+            44.387495,
+            47.291607,
+            46.055419,
+            40.885362
+          ],
+          "peakKiB": 95600
+        }
+      }
+    },
+    {
+      "seed": 424248,
+      "order": [
+        "reaziii",
+        "tnorbye",
+        "Go",
+        "PelagoRaw",
+        "fermaid",
+        "typst",
+        "Rust",
+        "Bezel",
+        "imuxin",
+        "MoonBit",
+        "Pele",
+        "Ondine",
+        "Addon",
+        "limu",
+        "nexmoe",
+        "limurs",
+        "vijay",
+        "elvis",
+        "rune",
+        "Hexuria",
+        "zig",
+        "Pelers",
+        "Blood",
+        "Dart",
+        "zebra",
+        "Nimaki",
+        "Siren"
+      ],
+      "inputSha256": "0269148459decc3ab6eed348a753c6512beb258660d4886638fc85531ec0cce8",
+      "samples": {
+        "reaziii": {
+          "timesMs": [
+            149.440924,
+            183.013076,
+            190.151623,
+            101.215891,
+            105.470501,
+            85.862665,
+            85.526111
+          ],
+          "peakKiB": 248936
+        },
+        "tnorbye": {
+          "timesMs": [
+            214.844968,
+            236.702968,
+            227.40941,
+            176.926649,
+            179.432556,
+            174.97747,
+            142.496041
+          ],
+          "peakKiB": 306224
+        },
+        "Go": {
+          "timesMs": [
+            21.904068,
+            22.19536,
+            29.411303,
+            32.952944,
+            26.155856,
+            22.921111,
+            25.773938
+          ],
+          "peakKiB": 15556
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            18.783157000000003,
+            18.712785,
+            20.893058,
+            18.102193999999997,
+            16.514713,
+            16.966103999999998,
+            19.023904
+          ],
+          "peakKiB": 5540
+        },
+        "fermaid": {
+          "timesMs": [
+            15.394309,
+            19.753109000000002,
+            16.925193,
+            17.518403,
+            16.854003,
+            16.251014,
+            15.770472
+          ],
+          "peakKiB": 5272
+        },
+        "typst": {
+          "timesMs": [
+            26.844992,
+            25.720740999999997,
+            28.179683,
+            24.742252,
+            23.409939,
+            23.392986,
+            24.482831
+          ],
+          "peakKiB": 11556
+        },
+        "Rust": {
+          "timesMs": [
+            20.073318,
+            17.873147999999997,
+            20.142242,
+            18.097965000000002,
+            17.159985,
+            17.863865,
+            17.517883
+          ],
+          "peakKiB": 6440
+        },
+        "Bezel": {
+          "timesMs": [
+            54.893095,
+            86.485026,
+            36.393758,
+            36.128157,
+            32.630825,
+            26.423493,
+            24.364123
+          ],
+          "peakKiB": 321964
+        },
+        "imuxin": {
+          "timesMs": [
+            37.630268,
+            77.137723,
+            36.697947,
+            43.909209,
+            49.262786,
+            31.916026,
+            37.524031
+          ],
+          "peakKiB": 15860
+        },
+        "MoonBit": {
+          "timesMs": [
+            100.516802,
+            137.502156,
+            98.426616,
+            97.030979,
+            93.790435,
+            88.564479,
+            91.587543
+          ],
+          "peakKiB": 145040
+        },
+        "Pele": {
+          "timesMs": [
+            50.360209,
+            48.561922,
+            43.823882,
+            46.693952,
+            51.526529,
+            46.47583,
+            47.095913
+          ],
+          "peakKiB": 98668
+        },
+        "Ondine": {
+          "timesMs": [
+            24.535971,
+            25.537068,
+            46.119777,
+            23.616713,
+            24.782244,
+            50.976312,
+            27.238832
+          ],
+          "peakKiB": 128720
+        },
+        "Addon": {
+          "timesMs": [
+            24.652627,
+            25.340404,
+            25.855023,
+            18.567516,
+            20.387214,
+            14.638503,
+            16.413755
+          ],
+          "peakKiB": 52296
+        },
+        "limu": {
+          "timesMs": [
+            23.680631,
+            25.441862,
+            22.207853,
+            26.086285,
+            25.909418,
+            29.402603,
+            22.670995
+          ],
+          "peakKiB": 16240
+        },
+        "nexmoe": {
+          "timesMs": [
+            19.407121,
+            19.632393,
+            18.368745999999998,
+            19.241172000000002,
+            16.910128999999998,
+            18.983866,
+            18.003525999999997
+          ],
+          "peakKiB": 5460
+        },
+        "limurs": {
+          "timesMs": [
+            17.527079,
+            15.889131,
+            17.843463,
+            17.357879999999998,
+            16.233452999999997,
+            17.221374,
+            14.77631
+          ],
+          "peakKiB": 5944
+        },
+        "vijay": {
+          "timesMs": [
+            18.931172,
+            19.50367,
+            19.145421,
+            20.030893000000003,
+            19.825829,
+            20.823253,
+            19.845367999999997
+          ],
+          "peakKiB": 9836
+        },
+        "elvis": {
+          "timesMs": [
+            19.980461,
+            27.599648,
+            19.402458,
+            20.407152,
+            21.916786,
+            23.959397,
+            20.326033
+          ],
+          "peakKiB": 16380
+        },
+        "rune": {
+          "timesMs": [
+            21.486579,
+            20.782573,
+            21.010294,
+            22.195241,
+            21.38101,
+            21.960315,
+            21.578317
+          ],
+          "peakKiB": 6640
+        },
+        "Hexuria": {
+          "timesMs": [
+            18.420642,
+            17.423733,
+            17.382822,
+            19.731218,
+            18.569948,
+            18.122449999999997,
+            18.773699
+          ],
+          "peakKiB": 5664
+        },
+        "zig": {
+          "timesMs": [
+            8.7857,
+            8.05655,
+            9.45475,
+            9.107325,
+            8.379526,
+            9.371788,
+            9.251404
+          ],
+          "peakKiB": 2624
+        },
+        "Pelers": {
+          "timesMs": [
+            17.053797999999997,
+            15.808810999999999,
+            15.244921,
+            15.922875,
+            15.681977,
+            15.529883,
+            15.669303999999999
+          ],
+          "peakKiB": 8916
+        },
+        "Blood": {
+          "timesMs": [
+            9.9676,
+            15.272561,
+            12.918384,
+            13.191511,
+            13.278358,
+            20.152445,
+            10.443054
+          ],
+          "peakKiB": 3700
+        },
+        "Dart": {
+          "timesMs": [
+            21.544923,
+            22.390355,
+            21.630622,
+            21.965235,
+            22.352143,
+            21.726058,
+            21.31443
+          ],
+          "peakKiB": 20392
+        },
+        "zebra": {
+          "timesMs": [
+            13.924227,
+            13.793506,
+            12.566753,
+            12.997353,
+            13.509628,
+            16.608452,
+            14.49539
+          ],
+          "peakKiB": 8048
+        },
+        "Nimaki": {
+          "timesMs": [
+            434.110611,
+            415.437673,
+            457.979557,
+            425.670949,
+            488.760399,
+            409.836899,
+            414.681861
+          ],
+          "peakKiB": 167688
+        },
+        "Siren": {
+          "timesMs": [
+            36.75288,
+            35.972037,
+            34.507837,
+            37.847154,
+            33.084731,
+            32.839261,
+            36.717577
+          ],
+          "peakKiB": 83608
+        }
+      }
+    },
+    {
+      "seed": 424249,
+      "order": [
+        "Siren",
+        "Nimaki",
+        "zebra",
+        "Dart",
+        "Blood",
+        "Pelers",
+        "zig",
+        "Hexuria",
+        "rune",
+        "elvis",
+        "vijay",
+        "limurs",
+        "nexmoe",
+        "limu",
+        "Addon",
+        "Ondine",
+        "Pele",
+        "MoonBit",
+        "imuxin",
+        "Bezel",
+        "Rust",
+        "typst",
+        "fermaid",
+        "PelagoRaw",
+        "Go",
+        "tnorbye",
+        "reaziii"
+      ],
+      "inputSha256": "b2c3d544bbb511c8b88c1a85aab4ff2d52480ebf5e8de9bcf4ba5415dcb509d9",
+      "samples": {
+        "Siren": {
+          "timesMs": [
+            43.872508,
+            34.575942,
+            37.272996,
+            40.319661,
+            41.229091,
+            37.260867,
+            36.333485
+          ],
+          "peakKiB": 87544
+        },
+        "Nimaki": {
+          "timesMs": [
+            466.154136,
+            440.779926,
+            511.408631,
+            431.680722,
+            393.444264,
+            400.823523,
+            413.170675
+          ],
+          "peakKiB": 176012
+        },
+        "zebra": {
+          "timesMs": [
+            14.017489,
+            13.608532,
+            12.842535,
+            12.555649,
+            11.695908,
+            14.938474,
+            14.49164
+          ],
+          "peakKiB": 8212
+        },
+        "Dart": {
+          "timesMs": [
+            21.653463,
+            22.84855,
+            24.924313,
+            24.876859,
+            22.402101,
+            23.489157,
+            24.201652
+          ],
+          "peakKiB": 20540
+        },
+        "Blood": {
+          "timesMs": [
+            10.389651,
+            10.997493,
+            9.746711,
+            9.9595,
+            9.610558,
+            11.046253,
+            8.959368
+          ],
+          "peakKiB": 3816
+        },
+        "Pelers": {
+          "timesMs": [
+            19.583864,
+            17.18236,
+            16.794701,
+            17.451802999999998,
+            17.920161,
+            36.27944,
+            20.990050999999998
+          ],
+          "peakKiB": 8708
+        },
+        "zig": {
+          "timesMs": [
+            8.30813,
+            8.7719,
+            10.2268,
+            8.838921,
+            9.578434,
+            9.812976,
+            10.395447
+          ],
+          "peakKiB": 2564
+        },
+        "Hexuria": {
+          "timesMs": [
+            19.731408,
+            18.831675999999998,
+            17.76086,
+            18.009413,
+            17.907619999999998,
+            22.255437999999998,
+            19.696118
+          ],
+          "peakKiB": 5640
+        },
+        "rune": {
+          "timesMs": [
+            24.649016,
+            23.59584,
+            24.919969000000002,
+            24.594715,
+            24.6908,
+            22.620932,
+            22.656696
+          ],
+          "peakKiB": 6796
+        },
+        "elvis": {
+          "timesMs": [
+            25.168109,
+            22.322209,
+            30.162262,
+            27.80041,
+            27.408748,
+            17.73289,
+            25.09814
+          ],
+          "peakKiB": 16124
+        },
+        "vijay": {
+          "timesMs": [
+            22.447796,
+            20.362610999999998,
+            19.096983,
+            19.023069,
+            22.785723,
+            20.820376000000003,
+            19.158286999999998
+          ],
+          "peakKiB": 9584
+        },
+        "limurs": {
+          "timesMs": [
+            16.554396,
+            15.463125,
+            15.687935,
+            17.046315,
+            15.323079,
+            16.242933,
+            16.995134
+          ],
+          "peakKiB": 6116
+        },
+        "nexmoe": {
+          "timesMs": [
+            31.647682000000003,
+            29.127582999999998,
+            27.541684,
+            18.825138000000003,
+            17.758824,
+            18.570143,
+            18.333740000000002
+          ],
+          "peakKiB": 5484
+        },
+        "limu": {
+          "timesMs": [
+            19.39535,
+            23.001955,
+            22.162094,
+            21.611176,
+            30.486944,
+            29.912001,
+            23.583787
+          ],
+          "peakKiB": 14856
+        },
+        "Addon": {
+          "timesMs": [
+            16.60017,
+            14.917417,
+            15.946842,
+            16.121952,
+            17.138726,
+            14.821616,
+            18.374796
+          ],
+          "peakKiB": 55836
+        },
+        "Ondine": {
+          "timesMs": [
+            37.861953,
+            62.415635,
+            38.773901,
+            60.377942,
+            40.119508,
+            47.874103,
+            30.394288
+          ],
+          "peakKiB": 129536
+        },
+        "Pele": {
+          "timesMs": [
+            48.487227,
+            46.339173,
+            45.959422,
+            66.065858,
+            47.995778,
+            54.546425,
+            42.416724
+          ],
+          "peakKiB": 122272
+        },
+        "MoonBit": {
+          "timesMs": [
+            93.103665,
+            90.73539,
+            90.701838,
+            84.595725,
+            85.044717,
+            86.428489,
+            92.54111
+          ],
+          "peakKiB": 114644
+        },
+        "imuxin": {
+          "timesMs": [
+            34.161911,
+            32.8092,
+            36.288414,
+            40.245689,
+            31.285001,
+            35.896579,
+            36.439892
+          ],
+          "peakKiB": 14976
+        },
+        "Bezel": {
+          "timesMs": [
+            56.729993,
+            81.089059,
+            75.56926,
+            47.677765,
+            44.967079,
+            25.419861,
+            21.172256
+          ],
+          "peakKiB": 396220
+        },
+        "Rust": {
+          "timesMs": [
+            19.988689,
+            19.547885,
+            19.422911000000003,
+            19.2805,
+            19.491211,
+            20.358296000000003,
+            19.06727
+          ],
+          "peakKiB": 6208
+        },
+        "typst": {
+          "timesMs": [
+            25.206005,
+            21.879485,
+            21.220075,
+            25.592207,
+            22.108814000000002,
+            24.973648,
+            30.073204
+          ],
+          "peakKiB": 11652
+        },
+        "fermaid": {
+          "timesMs": [
+            15.333332,
+            18.041405,
+            18.126847,
+            16.262627000000002,
+            14.365473,
+            15.408273,
+            16.534406
+          ],
+          "peakKiB": 5216
+        },
+        "PelagoRaw": {
+          "timesMs": [
+            18.857779,
+            17.532956,
+            19.873162,
+            17.98136,
+            17.582777,
+            18.310745,
+            17.899024999999998
+          ],
+          "peakKiB": 5412
+        },
+        "Go": {
+          "timesMs": [
+            24.006358,
+            23.881189,
+            22.762607,
+            21.428867,
+            22.925944,
+            22.553083,
+            22.57592
+          ],
+          "peakKiB": 14572
+        },
+        "tnorbye": {
+          "timesMs": [
+            299.862132,
+            295.687836,
+            249.394925,
+            172.511435,
+            184.139977,
+            183.956649,
+            180.379721
+          ],
+          "peakKiB": 331368
+        },
+        "reaziii": {
+          "timesMs": [
+            141.85006,
+            125.680638,
+            190.537641,
+            198.823133,
+            152.218869,
+            147.545574,
+            119.253405
+          ],
+          "peakKiB": 282324
+        }
+      }
+    }
+  ]
+}

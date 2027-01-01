@@ -50,7 +50,7 @@ def run(folder, key, docs, base, suites):
         report = json.loads(line)
         index = report['index']
         assert 0 <= index < len(docs) and index not in faults and report['fault']
-        faults[index] = docs[index][0]
+        faults[index] = {'id': docs[index][0], 'error': report['fault']}
     data = obs.stdout
     rows, good = [], []
     tally = {name: Counter() for name in SUITES}
@@ -75,7 +75,7 @@ def run(folder, key, docs, base, suites):
         else:
             value = 'fault' if i in faults else 'rejected'
             count['faults'] += i in faults
-            count['onlyPele'] += accepted
+            count['onlyPele'] += accepted and i not in faults
             count['bothRejected'] += not accepted and i not in faults
         rows.append([*ref, value])
     assert pos == len(data)
@@ -86,6 +86,7 @@ def run(folder, key, docs, base, suites):
                for item in meta['files'])
     totals = Counter()
     for counts in tally.values():
+        assert counts['drawn'] + counts['bothRejected'] + counts['onlyPele'] + counts['faults'] == counts['total']
         totals.update(counts)
     assert totals['total'] == 5790 and totals['accepted'] == 5634
     encoded = canonical(rows)

@@ -4,9 +4,33 @@
 
 We tested [Siren 7446825](https://github.com/adewale/siren/tree/7446825) locally on Linux x64, Xeon Platinum 8573C, Node 24.19.0 and Chromium 154. The default module has the same digest in [Trident](data/performance/trident-ports.json), the [port comparison](data/performance/ports.json) and the [43-suite replay](data/replay.json). The [previous build](https://github.com/adewale/siren/tree/26cbe31) has the same digest as the earlier verified 00594e2. [Reproduction commands](../evaluation/README.md)
 
+The [full comparison](../README.md#headless-rendering) covers headless calls, process memory, runnable file sizes and render decisions across 25 renderers. Use the [resource report](data/performance/resources-all.json) for per-process samples, artifact hashes and the IDs of the shared diagrams. The [port inventory](PORTS.md#which-implementations-count) explains platform exclusions and release differences.
+
+On the 247 shared diagrams, pele-zig had the lowest median time and process peak (8.94 ms, 2.5 MiB). It drew 3,117 of the full 5,790. Among the builds that agreed with Pele on every acceptance decision, native Siren had the lowest median time and peak (9.85 ms, 3.6 MiB). The two timing ranges overlap. Native Siren's executable was 4,009 KiB raw, including the worker. Standard Siren had the smaller downloadable artifact of those two Siren builds. The table measures the Node build of Ondine and the Trident adapter for Bezel. Neither size predicts a minimum browser download.
+
 ## How warm-up affects the comparison
 
 The [eight-family sample](data/performance/resources.json) measures a common set of 247 documentation examples. The [33-family sample](data/performance/resources-wide.json) drops one subset renderer and measures 521. The [resource harness](../evaluation/ports/resources/README.md) discards three passes, then takes the median of seven timed batches in each fresh process. Process peak RSS includes initialization. The output hash check runs in a separate process.
+
+The wider panel has thirteen builds. Each appears once in each position across thirteen rounds. The middle two columns report timed passes 1 and 7 after the initial three warm-ups. Their medians are taken across processes. The batch column uses all seven timed passes, taking the median per process first. All times are milliseconds for 521 draws.
+
+<!-- wide -->
+| Renderer | Build | Pass 1 | Pass 7 | Batch | Peak RSS MiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **Siren** | Node · WASM | 100.5 | 79.9 | 89.7 | 99.4 |
+| Pele 1.13 | Node · JS | 154.2 | 111.0 | 117.0 | 121.1 |
+| **Siren** | Node-API | 45.4 | 42.0 | 43.2 | 64.5 |
+| Ondine | Node · fast WASM | 109.7 | 49.1 | 103.9 | 139.1 |
+| Bezel | Node · Trident adapter | 127.2 | 63.1 | 74.5 | 316.0 |
+| pele.mbt | Node · WASM | 229.9 | 219.3 | 226.9 | 135.2 |
+| Nimaki | Node · JS | 1149.4 | 1099.5 | 1099.5 | 234.4 |
+| **Siren** | Native Blood | 27.3 | 26.9 | 27.2 | 4.9 |
+| pele-go (Broderick-Westrope) | Go | 64.2 | 67.0 | 63.5 | 15.9 |
+| pele_dart | Dart AOT | 62.2 | 60.5 | 62.0 | 21.1 |
+| Pelago (themeable) | Rust | 46.5 | 46.3 | 46.5 | 5.9 |
+| Pelers | Rust | 42.9 | 43.5 | 42.9 | 8.9 |
+| pele-rs (Hexuria) | Rust | 57.3 | 56.8 | 56.9 | 6.0 |
+<!-- /wide -->
 
 Warm-up still matters. In the 521-case experiment, Ondine's median across processes fell from 110 ms on the first timed pass to 49 ms on the seventh. Siren fell from 100 to 80 ms. Reporting only the median over all seven passes would hide that reversal. The separate experiment below verifies every result inside the worker, gives it four more warm-up passes, shuffles each pass and consumes JS string lengths instead of counting UTF-8 bytes. Use that experiment for sustained Node performance and [Trident](TRIDENT.md) for browser exports.
 

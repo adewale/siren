@@ -1,8 +1,41 @@
 # What the other ports taught us
 
+The [README comparison](../README.md#how-siren-compares) covers 25 renderers we could exercise on Linux, including Pele 1.13 and Siren. All 27 builds have timing, peak RSS, payload size and correctness results. The [raw report](data/performance/resources-all.json) preserves each process sample. [Engineering notes](ENGINEERING.md) describe upstream defects, local invariants and changes worth testing.
+
+## Which implementations count?
+
+We included independently implemented Mermaid-to-SVG engines that identify Pele as a reference or port, plus the original. The study covers the public projects we identified. A different implementation can target an older Pele release or a subset of the grammar. It still faces the same 1.13 reference. The results describe the specified builds, including the selected theme, library and host.
+
+The original panel covered twelve renderers. The [additional adapters](../evaluation/ports/resources/README.md#all-measured-ports) cover thirteen more implementations.
+
+| Sources and pinned builds | What ran |
+| --- | --- |
+| [Go](../evaluation/ports/resources/go/README.md) | firede/Limu, elvis972602/pele-go, imuxin/pele-go |
+| [Rust](../evaluation/ports/resources/rust/README.md) | firede/limu-rs, tenyi/Fermaid, nexmoe/pele-rs, osmelmora/Rune and vini-fda/pele_typst. We used the native libraries, excluding the Rune UI and Typst host. |
+| [Rust, Pele 1.6 baseline](../evaluation/ports/resources/vijay/README.md) | vijayksingh/pele-rs with its built-in engine |
+| [Zebra](../evaluation/ports/resources/rust/zebra.sh) and [Zig](../evaluation/ports/resources/zig/build.sh) | entropysniper-app/zebra-mermaid and DivyanshGolyan/pele-zig |
+| [Kotlin](../evaluation/ports/resources/kotlin/README.md) | tnorbye/pele and Reaziii/pele_kotlin on OpenJDK 21 |
+
+Check the extra fields in the raw report before interpreting totals. For example, imuxin drew 5,601, including seven inputs Pele rejected, and missed 40 that Pele drew. That gives 47 disagreements. The two Limu implementations matched every acceptance decision but use different SVG representations. The tnorbye and Rune builds matched all 5,634 SVGs. We did not score error wording or browser fidelity for these additional adapters.
+
+The [repository review](UPSTREAM-ISSUES.md) also turned up copies, older forks and wrappers. We counted 4o4E/pele with tnorbye, douglance/pele-rs with vijayksingh, tmnd1991/nimaki with pietroppeter, norman-abramovitz/pele-go with Broderick-Westrope and BiwaAnalytics/pelers with its original project. Packages that run Pele's JS, embed its SVG or supply an editor integration do not add a new layout engine.
+
+## Platform-specific ports
+
+These numbers come from their authors. Neither project ran in our Linux panel. A dash means no comparable result.
+
+| Project | Time | Peak RSS | Payload | Correctness |
+| --- | --- | --- | --- | --- |
+| [Graphite-Note/MermaidDiagrams](https://github.com/Graphite-Note/MermaidDiagrams/blob/3e7f487acedcc5001b31937756ca507737bbf605/Package.swift#L14-L22) · Swift | [3.82 µs median with SVG vs 21.23 µs for Pele](https://github.com/Graphite-Note/MermaidDiagrams/blob/3e7f487acedcc5001b31937756ca507737bbf605/docs/Benchmarks.md#L40-L44), 114 examples, M5 Max, 0.8.0 | — | — | [22 known differences across 825 scene checks](https://github.com/Graphite-Note/MermaidDiagrams/blob/3e7f487acedcc5001b31937756ca507737bbf605/docs/Tests.md#L8) |
+| [hougaard/AL-Mermaid](https://github.com/hougaard/AL-Mermaid/tree/5477ed765775dfb70e293a63ad7bb963870bd253) · AL | — | — | — | — |
+
+Swift requires Apple frameworks. Its scene check considers dimensions, text and edge counts, and its retained layout heap is a different quantity from peak process RSS. AL requires a Business Central server. No Linux value was inferred for either port.
+
+## Original twelve renderers
+
 We tested Pele 1.13, Siren and ten other ports against the same 5,790 inputs. The [reproduction guide](../evaluation/ports/README.md) covers the first seven engines, [two release artifacts](../evaluation/ports/portable.md) and [three more Rust ports](../evaluation/ports/extra-README.md). The [source notes](PORT-NOTES.md) distinguish release builds from source snapshots. None of the other ports ships with Siren.
 
-## Compatibility has several meanings
+### Compatibility has several meanings
 
 Pele drew 5,634 inputs and rejected 156. Each suite column counts exact SVG strings out of Pele's successful draws. The final column counts identical error codes out of 156. The error column in this study is less strict than Siren’s own gate, which checks diagnostics, positions, metadata, browser measurement and generated edits separately. The repeated DaveBench inputs retain their original weights.
 

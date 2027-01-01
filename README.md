@@ -37,30 +37,74 @@ const { svg } = render('flowchart LR\n  Draft --> Review --> Publish')
 
 Siren renders all [522 examples](COMPATIBILITY.md) from [Pele 1.13.0](upstream.lock). In Node, 520 SVGs match byte for byte. Two reserve more room for emoji. Across [2,125 additional inputs](tests/corpora/README.md#pele-render-tests), both renderers accept 1,512 and reject 613. One SVG differs because Siren reroutes two connections around services.
 
-[Bug fixes](docs/PORTS.md#visual-review) change some drawings. On [Trident](docs/TRIDENT.md), Siren passed 126 of 127 label checks. ZenUML is unsupported. See [verification and model editing limits](docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
+[Bug fixes](docs/PORTS.md#visual-review) change some drawings. ZenUML is unsupported. See [verification and model editing limits](docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
 
 ## How Siren compares
 
-The [12-engine study](docs/PORTS.md) uses the same 5,790 inputs. Pele drew 5,634. Exact counts compare raw SVG bytes. A different CSS prefix alone can take that count to zero. [Trident](docs/TRIDENT.md) separately checks visible labels on 127 diagrams and times 1,342 browser exports. Times are three-run medians. A dash means unmeasured.
+**Siren passed 126 of 127 Trident label checks. Ondine was fastest of the four browser engines at SVG export.** In a [longer Node 24 benchmark](docs/BENCHMARKS.md#the-522-documentation-examples) on 522 repeated diagrams, the [Linux binding](docs/USAGE.md) took 42.8 ms, Ondine 48.3 ms, standard Siren 80.0 ms and Pele 111.9 ms. Pele’s first draw beat standard Siren’s (49.3 vs 69.0 ms) and its bundle was smaller.
 
-| Renderer | Drawn | Exact SVG | Labels | SVG | PNG |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **Siren** | 5,634 | 5,545 | **126** | 799 ms | 10.85 s |
-| Pele 1.13 | 5,634 | 5,634 | 125 | 873 ms | 11.05 s |
-| Ondine | 5,634 | 0 | 124 | 402 ms | 10.22 s |
-| Bezel | 5,634 | 0 | 125 | 509 ms | 10.06 s |
-| pele.mbt | 5,634 | 5,634 | — | — | — |
-| Nimaki | 5,634 | 5,633 | — | — | — |
-| pele-go | 5,634 | 5,276 | — | — | — |
-| Pelers | 5,634 | 0 | — | — | — |
-| pele-rs (Hexuria) | 5,631 | 5,564 | — | — | — |
-| pele_dart | 5,626 | 5,622 | — | — | — |
-| Pelago, themeable | 5,258 | 5,255 | — | — | — |
-| pele-rs (autistic-computer) | 2,731 | 0 | — | — | — |
+### Browser exports
 
-All four timed engines completed the same 1,306 exports. On 522 repeated inputs in Node 24, Siren’s optional [Linux binding](docs/USAGE.md) took **42.8 ms**, Ondine 48.3 ms, standard Siren 80.0 ms and Pele 111.9 ms. Pele starts faster and ships a smaller browser module than standard Siren.
+[Trident](docs/TRIDENT.md) measured visible labels separately from export time. All four engines completed the same 1,306 of 1,342 exports. Times are medians of three Chromium runs.
 
-[Benchmarks and memory](docs/BENCHMARKS.md) · [Gallery](docs/PORTS.md#visual-review) · [Versions and methods](evaluation/ports/README.md)
+<!-- browser -->
+| Renderer | Label checks passed / 127 | SVG / batch | PNG / batch |
+| --- | ---: | ---: | ---: |
+| **Siren** | 126 | 799 ms | 10.85 s |
+| Pele 1.13 | 125 | 873 ms | 11.05 s |
+| Ondine | 124 | 402 ms | 10.22 s |
+| Bezel | 125 | 509 ms | 10.06 s |
+<!-- /browser -->
+
+### Headless rendering
+
+The [study](docs/PORTS.md) covers 25 renderers and measures Siren in three builds. We timed the same 247 diagrams across 8 families that **every** build drew. The eight-family Rust port limits this sample, which includes 112 flowcharts. See the [33-family results](docs/BENCHMARKS.md#how-warm-up-affects-the-comparison) for the broader workload. Times cover one batch, with three warm-ups and seven timed passes in each of eight fresh processes.
+
+**RSS** is median peak process memory, including startup. **Raw / gzip** counts the JS or WASM bundle, native executable with driver, or Kotlin JARs. Node and the JVM are excluded from file size. Compare sizes within a host.
+
+**Correctness** uses all 5,790 inputs. **Drawn** counts returned SVGs. **Disagree** counts different accept or reject decisions and faults. **Exact SVG** counts byte matches against Pele’s 5,634 drawings. Changing a CSS prefix can bring that count to zero.
+
+<!-- resources -->
+**Standard Siren took 26% less time and used 12% less peak memory than Pele** on this batch. Its gzip bundle was 3.4× as large.
+
+| Renderer | Build | ms | RSS MiB | Raw / gzip KiB | Drawn | Disagree | Exact SVG |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Siren** | Node · WASM | 34.89 | 82.2 | 1,444 / 917 | 5,634 | 0 | 5,545 |
+| Pele 1.13 | Node · JS | 47.07 | 93.5 | 712 / 267 | 5,634 | 0 | 5,634 |
+| **Siren** | Node-API | 16.52 | 50.9 | 6,762 / 2,995 | 5,634 | 0 | 5,545 |
+| Ondine | Node · fast WASM | 38.69 | 125.7 | 3,600 / 1,239 | 5,634 | 0 | 0 |
+| Bezel | Node · Trident adapter | 44.63 | 314.9 | 6,191 / 2,001 | 5,634 | 0 | 0 |
+| pele.mbt | Node · WASM | 93.15 | 123.7 | 2,226 / 903 | 5,634 | 0 | 5,634 |
+| Nimaki | Node · JS | 428.34 | 166.2 | 3,093 / 684 | 5,634 | 0 | 5,633 |
+| **Siren** | Native Blood | 9.85 | 3.6 | 4,009 / 1,938 | 5,634 | 0 | 5,545 |
+| pele-go (Broderick-Westrope) | Go | 23.76 | 14.8 | 8,124 / 3,348 | 5,634 | 0 | 5,276 |
+| pele-go (elvis972602) | Go | 22.79 | 15.7 | 8,464 / 3,485 | 5,629 | 5 | 5,628 |
+| pele-go (imuxin) | Go | 33.25 | 14.4 | 7,064 / 2,966 | 5,601 | 47 | 0 |
+| Limu | Go | 24.97 | 15.2 | 8,548 / 3,445 | 5,634 | 0 | 0 |
+| pele_dart | Dart AOT | 22.13 | 20.0 | 10,177 / 4,043 | 5,626 | 8 | 5,622 |
+| pele-zig | Zig | 8.94 | 2.5 | 2,374 / 1,128 | 3,117 | 2,517 | 2,877 |
+| Fermaid | Rust | 16.12 | 5.1 | 4,491 / 1,897 | 5,633 | 3 | 0 |
+| limu-rs | Rust | 15.93 | 5.8 | 5,082 / 2,124 | 5,634 | 0 | 0 |
+| Pelago (themeable) | Rust | 17.62 | 5.4 | 4,811 / 2,013 | 5,258 | 376 | 5,255 |
+| Pelers | Rust | 17.09 | 8.5 | 6,882 / 2,777 | 5,634 | 0 | 0 |
+| pele-rs (autistic-computer) | Rust | 18.69 | 6.0 | 4,129 / 1,645 | 2,731 | 2,907 | 0 |
+| pele-rs (Hexuria) | Rust | 19.65 | 5.5 | 4,640 / 1,946 | 5,631 | 3 | 5,564 |
+| pele-rs (nexmoe) | Rust | 16.97 | 5.4 | 4,727 / 2,002 | 5,633 | 1 | 5,370 |
+| pele-rs (vijayksingh) | Rust | 19.09 | 9.5 | 7,607 / 3,022 | 5,634 | 0 | 4,552 |
+| pele_typst (core) | Rust | 24.06 | 11.3 | 8,394 / 2,787 | 5,634 | 0 | 5,567 |
+| Rune (core) | Rust | 23.79 | 6.6 | 5,691 / 2,349 | 5,634 | 0 | 5,634 |
+| Zebra Mermaid | Rust | 13.44 | 8.0 | 9,857 / 3,949 | 5,634 | 0 | 5,620 |
+| pele (tnorbye) | Kotlin/JVM | 172.72 | 310.1 | 4,252 / 4,033 | 5,634 | 0 | 5,634 |
+| pele_kotlin (Reaziii) | Kotlin/JVM | 139.31 | 252.2 | 4,095 / 3,874 | 5,632 | 2 | 5,627 |
+<!-- /resources -->
+
+[Swift and Business Central](docs/PORTS.md#platform-specific-ports) require other hosts. [Raw samples](docs/data/performance/resources-all.json) · [Versions and reproduction](evaluation/ports/resources/README.md) · [Gallery](docs/PORTS.md#visual-review)
+
+### What the numbers miss
+
+Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links through unrelated services in [three examples](docs/ENGINEERING.md#three-bugs-in-pele-1130). Siren assigns crowded self-loops on the same node to separate bands before routing. That prevents those captions from sharing a slot by construction. [Geometry tests](tests/loop-clearance.mjs) check the result.
+
+[Next experiments](docs/ENGINEERING.md#what-to-try-next) include merging wide ranks as Limu does, indexing label candidates like imuxin and borrowing [Mermaid 13’s flat adjacency arrays and geometry checks](docs/ENGINEERING.md#what-to-borrow-from-mermaid-13). The browser priorities are reducing duplicate parsing and loading less code on first draw.
 
 ## Ideas we borrowed
 
