@@ -1,15 +1,17 @@
 // Generate a small reviewable report from the pinned corpus run only.
 import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {checkRegression} from '../tests/contract.mjs';
 import {lock} from './checkout.mjs';
 
 const report=JSON.parse(readFileSync('dist/corpus.json'));
 assert.equal(report.ref,lock.commit);
 assert.equal(report.candidate,lock.commit);
 const baseline=JSON.parse(readFileSync('tests/coverage.json'));
-for (const r of report.records) {
-  assert.ok(r.detected && r.actual);
-  assert.equal(baseline[r.id],r.exact?'exact':'actual','Review and record the updated baseline first');
+checkRegression(report.records,baseline);
+if(process.argv.includes('--promote')) {
+  for(const row of report.records) if(row.exact) baseline[row.id]='exact';
+  writeFileSync('tests/coverage.json',JSON.stringify(baseline,null,2)+'\n');
 }
 const fields=['cases','detected','svg','dimensions','exact'];
 const rows=Object.entries(report.summary);

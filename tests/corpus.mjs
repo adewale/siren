@@ -1,7 +1,7 @@
 import {readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
+import {checkRegression,enforce,exactDocument,hash} from './contract.mjs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {siren,checkSvg,reference} from './runner.mjs';
@@ -10,9 +10,10 @@ const read = file => JSON.parse(readFileSync(file));
 const rev = root => execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 verifyCheckout();
 assert.equal(read('node_modules/pele/package.json').version,lock.tag);
-const candidate = process.argv[2];
+const reportOnly=process.argv[2]==='--report';
+const candidate = reportOnly ? undefined : process.argv[2];
 const next = candidate && (await import(pathToFileURL(join(candidate,'dist/pele.js'))));
-const hash = s => createHash('sha256').update(s).digest('hex');
+
 const records = [];
 const inputs = new Map();
 for(const root of candidate ? [checkout,candidate] : [checkout]) {
@@ -60,15 +61,8 @@ const report={ref:lock.commit,candidate:candidate?rev(candidate):lock.commit,sum
 writeFileSync(candidate ? 'dist/candidate.json' : 'dist/corpus.json',JSON.stringify(report,null,2)+'\n');
 const total=records.length;
 console.log({total,detected:records.filter(r=>r.detected).length,rendered:records.filter(r=>r.actual).length,exact:records.filter(r=>r.exact).length,failures});
-const baseline='tests/coverage.json';
-if(process.env.RECORD==='1' && !candidate && !failures){
-  assert.ok(records.length && records.every(r=>r.detected && r.actual),'Refusing to record missing coverage');
-  writeFileSync(baseline,JSON.stringify(Object.fromEntries(records.map(r=>[r.id,r.exact?'exact':'actual'])),null,2)+'\n');
-}
+assert.equal(failures,0,'Invalid output, inspect the per-case report');
 if (!candidate) {
-  const expected=read(baseline);
-  assert.deepEqual(Object.keys(expected),records.map(r=>r.id),'Check new, missing or changed cases');
-  for(const r of records) assert.ok(r.detected && r[expected[r.id]],'Regressed '+r.id+' expected '+expected[r.id]);
+  if(!reportOnly) enforce('Pele documentation',records,exactDocument);
+  checkRegression(records,read('tests/coverage.json'));
 }
-assert.equal(failures,0,'See dist/corpus.json for individual failures');
-if(process.env.STRICT==='1') assert.ok(records.every(r=>r.exact && r.detected));
