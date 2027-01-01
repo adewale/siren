@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export TZ=UTC
-export PELE=${PELE:-.cache/pele}
+PELE=$(node tools/checkout.mjs)
+export PELE
 npm run upstream
 git diff --exit-code -- src/detect.blood src/text/metrics.blood src/version.blood
 npm test

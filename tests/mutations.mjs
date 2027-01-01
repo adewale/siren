@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import {render,SirenError} from '@adewale/siren';
 import {checkSvg} from './runner.mjs';
 
-const path=join(process.env.PELE || '.cache/pele','tests/corpus');
+import {checkout} from '../tools/checkout.mjs';
+const path=join(checkout,'tests/corpus');
 const examples=readdirSync(path).filter(f=>f.endsWith('-docs.json')).sort()
   .flatMap(f=>JSON.parse(readFileSync(join(path,f))));
 const canary=render('info');

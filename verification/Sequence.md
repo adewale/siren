@@ -11,7 +11,7 @@ Checked `src/diagrams/sequence.blood` at f1d6ebc.
 
 ## Reproduced lost update
 
-Before the guards, creating A and then B before the first message overwrote A's pending slot. A message from C to B let the renderer finish without ever placing A's header. The analogous overwrite lost a destroy event. I reproduced both on the native implementation during development. Pele 1.13.0 accepts both inputs. Siren deliberately rejects these ambiguous cases in `seq_draw`. The regression test also checks a valid create and destroy sequence.
+Before the guards, creating A and then B before the first message overwrote A's pending slot. A message from C to B let the renderer finish without ever placing A's header. The analogous overwrite lost a destroy event. I reproduced both on the native implementation during development. Pele 1.13.0 accepts both inputs. Siren deliberately rejects these ambiguous cases in `seq_lifetimes` in `src/diagrams/sequence_layout.blood`. The regression test also checks a valid create and destroy sequence.
 
 ## Bounded verification
 
