@@ -77,7 +77,7 @@ priv fn agent_border(s:FlowScene,src:u64,dst:u64,out:bool,dir:str,careful:bool) 
 
 // Project the visible graph in Pele's model order. Container entries come
 // first in reverse closing order, followed by tasks in declaration order.
-priv fn agent_layout(mut g:AgentGraph,title:FlowLabel) -> (u64,u64) {
+priv fn agent_layout(mut g:AgentGraph,title:FlowLabel,work:Option<RenderWork> = .None) -> (u64,u64) {
     agent_prepare(mut g)
     let s=FlowScene {}
     let p=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),agent:true,font_size:g.font_size,horizontal:g.horizontal,reverse:g.reverse }
@@ -147,7 +147,7 @@ priv fn agent_layout(mut g:AgentGraph,title:FlowLabel) -> (u64,u64) {
         p.edges.push(FlowEdge {a,b,link})
     }
     let options=LayerOptions {node_sep:g.node_sep,rank_sep:g.rank_sep,head_room:0.0}
-    let .Some((w,h))=compound_layout(mut s.nodes,mut s.edges,dir,options) else { return (0,0) }
+    let .Some((w,h))=compound_layout(mut s.nodes,mut s.edges,dir,options,work) else { return (0,0) }
     let room=if title.h==0.0 { 0.0 } else { title.h+12.0 }
     let inner=std.f64.max(w,title.width)
     let ox=g.pad+(inner-w)/2.0

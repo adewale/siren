@@ -40,10 +40,17 @@ priv fn seq_split_long(mut label:CardLabel,style:u32,room:f64) {
     label.lines=move rows
 }
 
+// Each speculative replacement of the page revisits actors and events.
+priv fn seq_reposition(mut d:SeqDiagram,mut page:SeqPage,work:Option<RenderWork>,gap:Vec<f64>) -> bool {
+    if !work_layout(work,d.actors.len()+d.events.len()) { return false }
+    seq_place(mut d,mut page,gap)
+    true
+}
+
 // A tight drawing can still have room for a wider message. Try splitting
 // the spare room evenly and then by demand. Retain a redistribution only
 // if it saves lines without making any message worse than the even split.
-priv fn seq_spread(mut d:SeqDiagram,mut page:SeqPage,gap:Vec<f64>,available:f64) {
+priv fn seq_spread(mut d:SeqDiagram,mut page:SeqPage,gap:Vec<f64>,available:f64,work:Option<RenderWork> = .None) {
     let spare=available.floor()-(page.r-page.l+2.0*d.pad).ceil()
     if spare<=0.0 || gap.len()<2 { return }
     let selected=Vec.new<u64>()
@@ -84,7 +91,7 @@ priv fn seq_spread(mut d:SeqDiagram,mut page:SeqPage,gap:Vec<f64>,available:f64)
             if demand[i]>even[i] { uneven=true }
         }
     }
-    seq_place(mut d,mut page,even)
+    if !seq_reposition(mut d,mut page,work,even) { return }
     let counts=Vec.new<u64>()
     let used=0u64
     for i in selected {
@@ -93,7 +100,7 @@ priv fn seq_spread(mut d:SeqDiagram,mut page:SeqPage,gap:Vec<f64>,available:f64)
         used+=n
     }
     if uneven && crossed>1.0 {
-        seq_place(mut d,mut page,demand)
+        if !seq_reposition(mut d,mut page,work,demand) { return }
         let lines=0u64
         let better=true
         for j in 0..selected.len() {
@@ -102,7 +109,7 @@ priv fn seq_spread(mut d:SeqDiagram,mut page:SeqPage,gap:Vec<f64>,available:f64)
             lines+=n
         }
         if better && lines<used { used=lines }
-        else if used<total { seq_place(mut d,mut page,even) }
+        else if used<total { if !seq_reposition(mut d,mut page,work,even) { return } }
     }
-    if used>=total { seq_place(mut d,mut page,gap) }
+    if used>=total { if !seq_reposition(mut d,mut page,work,gap) { return } }
 }

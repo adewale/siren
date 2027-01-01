@@ -127,6 +127,7 @@ priv fn layered(mut nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>,opt:LayerOptio
     if nodes.is_empty() { return .Some((0.0,0.0)) }
     let step=layer_step(nodes.len(),edges)
     if !layer_orient(nodes,mut edges) || !layer_rank(mut nodes,edges,step) { return .None }
+    if !layer_span_budget(nodes,edges,work) { return .None }
     let g=layer_graph(nodes,edges,step,opt)
     layer_initial(mut g)
     layer_reduce(mut g,work)

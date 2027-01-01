@@ -7,7 +7,7 @@ test "work is shared across cloned trials and exhaustion is sticky" (seed:u64,mu
     let cells:Vec<std.cell.Cell<BudgetState>>=[]
     cells.push(std.cell.Cell.new(state))
     let work:Option<RenderWork> = .Some(RenderWork {cells:cells.view_of()})
-    let nested=work.clone()
+    let nested=work
     assert work_layout(work,a/2)
     assert work_layout(nested,a-a/2)
     assert work_routing(nested,b)

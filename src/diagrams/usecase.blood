@@ -150,7 +150,7 @@ priv fn uc_note(mut g: FlowGraph, line: str, number: u64) -> bool {
 
 priv fn render_usecase(text: str) -> str { render_usecase_source(preprocess(text)) }
 
-pub fn render_usecase_source(input: Source) -> str {
+pub fn render_usecase_source(input: Source,work:Option<RenderWork> = .None) -> str {
     let source = input.text
     let styles = BlockStyles {}
     let groups = Vec.new<UcBoundary>()
@@ -302,15 +302,15 @@ pub fn render_usecase_source(input: Source) -> str {
         // aliases and positions in place, including package title offsets.
         let down=g.clone()
         let bounds=groups.clone()
-        let wide=uc_draw(mut g,mut groups,styles,resolved,opts)
+        let wide=uc_draw(mut g,mut groups,styles,resolved,opts,work)
         if flow_width(wide)<=input.max_width { return move wide }
         down.horizontal=false
         down.reverse=false
-        let narrow=uc_draw(mut down,mut bounds,styles,resolved,opts)
+        let narrow=uc_draw(mut down,mut bounds,styles,resolved,opts,work)
         if !narrow.is_empty() && flow_width(narrow)<flow_width(wide) { return move narrow }
         return move wide
     }
-    uc_draw(mut g,mut groups,styles,resolved,opts)
+    uc_draw(mut g,mut groups,styles,resolved,opts,work)
 }
 
 test "use cases preserve actor aliases and include dependencies" (seed: u64, mut tape: std.Tape) {

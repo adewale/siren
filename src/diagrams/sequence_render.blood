@@ -197,25 +197,34 @@ priv fn seq_layer(mut out: str,kind: str,attrs: str,content: str) {
     if !content.is_empty() { out.push("<g class=\"pele-$kind\"$attrs>$content</g>") }
 }
 
-pub fn render_sequence_source(source: Source) -> str {
-    seq_document(source,host_inline("messages",0.0,4)>0.0)
+pub fn render_sequence_source(source: Source,work:Option<RenderWork> = .None) -> str {
+    seq_document(source,host_inline("messages",0.0,4)>0.0,work)
 }
 
-priv fn seq_document(source:Source,mono:bool) -> str {
+priv fn seq_document(source:Source,mono:bool,work:Option<RenderWork> = .None) -> str {
     let d = seq_options(source)
     if mono { d.message_style=4 }
     if !seq_parse(mut d,source.text) || !seq_lifetimes(mut d) { return "" }
-    if source.max_width<=0.0 { return seq_scene(mut d,0.0,false) }
+    if source.max_width<=0.0 { return seq_scene(mut d,0.0,false,work) }
     let natural=d.clone()
-    let wide=seq_scene(mut natural,source.max_width,false)
-    if flow_width(wide)<=source.max_width { return move wide }
-    let tight=seq_scene(mut d,source.max_width,true)
+    let wide=seq_scene(mut natural,source.max_width,false,work)
+    if work_failed(work) || flow_width(wide)<=source.max_width { return move wide }
+    let tight=seq_scene(mut d,source.max_width,true,work)
     if !tight.is_empty() && flow_width(tight)<flow_width(wide) { return move tight }
     move wide
 }
 
-priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool) -> str {
+priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool,work:Option<RenderWork> = .None) -> str {
 
+    if work.is_some() {
+        if !work_layout(work,d.events.len()+d.actors.len()) { return "" }
+        for e in d.events {
+            if e.kind=="message" || e.kind=="note" {
+                let span=std.num.max(e.a,e.b)-std.num.min(e.a,e.b)
+                if !work_routing(work,span+1) { return "" }
+            }
+        }
+    }
     if tight {
         d.tight=true
         d.margin=std.f64.min(d.margin,8.0)
@@ -231,7 +240,8 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool) -> str {
     let box_top = seq_box_inks(mut d)
     let gap=seq_layout(mut d,mut page)
     seq_place(mut d,mut page,gap)
-    if tight { seq_spread(mut d,mut page,gap,available) }
+    if tight { seq_spread(mut d,mut page,gap,available,work) }
+    if work_failed(work) { return "" }
     let stack: Vec<SeqFrame> = []
     let head = page.row + box_top
     for a in mut d.actors { a.top = head - a.h }
@@ -239,6 +249,7 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool) -> str {
     for i in 0..d.events.len() {
         let e = d.events[i]
         if e.style == "box" { continue }
+        if !stack.is_empty() && !work_layout(work,stack.len()) { return "" }
         match e.kind {
             "activate" => d.actors[e.a].activations.push(y)
             "deactivate" => {

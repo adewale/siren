@@ -32,6 +32,7 @@ priv fn compound_preview(mut tree:CompoundTree,nodes:Vec<CompoundNode>,edges:Vec
     if flat.is_empty() { return .None }
     let step=layer_step(flat.len(),arcs)
     if !layer_orient(flat,mut arcs) || !layer_rank(mut flat,arcs,step) { return .None }
+    if !layer_span_budget(flat,arcs,work) { return .None }
     let g=layer_graph(flat,arcs,step,opt)
     for i in 0..arcs.len() {
         let group=layer_ancestor(groups,groups.of[arcs[i].tail],groups.of[arcs[i].head])

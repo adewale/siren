@@ -193,7 +193,7 @@ priv fn state_number(mut draw:StateDrawing) {
     }
 }
 
-priv fn state_drawing(mut g:FlowGraph,front:str) -> str {
+priv fn state_drawing(mut g:FlowGraph,front:str,work:Option<RenderWork> = .None) -> str {
     let config=chart_options(front,"state")
     let curve=chart_options(front,"flowchart").lookup("curve") ?? ""
     let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
@@ -204,7 +204,7 @@ priv fn state_drawing(mut g:FlowGraph,front:str) -> str {
     if !state_shapes(g,mut draw) { return "" }
     state_transitions(g,mut draw)
     state_number(mut draw)
-    let .Some(size)=compound_layout(mut draw.nodes,mut draw.edges,draw.dir,draw.options) else { return "" }
+    let .Some(size)=compound_layout(mut draw.nodes,mut draw.edges,draw.dir,draw.options,work) else { return "" }
     let (w,h)=size
     state_output(g,mut draw,w+2.0*g.pad,h+2.0*g.pad)
 }

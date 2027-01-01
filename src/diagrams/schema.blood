@@ -203,7 +203,7 @@ priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: 
     true
 }
 
-priv fn schema_render(input:Source,er:bool) -> str {
+priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> str {
     let source=input.text
     let front=input.front
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
@@ -452,11 +452,11 @@ priv fn schema_render(input:Source,er:bool) -> str {
         }
         g.groups=move groups
     }
-    let across=schema_fit(g,er,styles,front,input.max_width)
+    let across=schema_fit(g,er,styles,front,input.max_width,work)
     if g.horizontal && input.auto_direction && input.max_width>0.0 && flow_width(across)>input.max_width {
         g.horizontal=false
         g.reverse=false
-        let down=schema_fit(g,er,styles,front,input.max_width)
+        let down=schema_fit(g,er,styles,front,input.max_width,work)
         if !down.is_empty() && flow_width(down)<flow_width(across) { return move down }
     }
     move across
@@ -464,12 +464,12 @@ priv fn schema_render(input:Source,er:bool) -> str {
 
 // Tightening a class diagram only releases spare namespace title room.
 // Evaluate that choice independently in each orientation.
-priv fn schema_fit(g:FlowGraph,er:bool,styles:str,front:str,available:f64) -> str {
-    let loose=schema_draw_graph(g,er,styles,front,available)
+priv fn schema_fit(g:FlowGraph,er:bool,styles:str,front:str,available:f64,work:Option<RenderWork> = .None) -> str {
+    let loose=schema_draw_graph(g,er,styles,front,available,work)
     if !er && available>0.0 && flow_width(loose)>available {
         let graph=g.clone()
         graph.tight=true
-        let tight=schema_draw_graph(graph,er,styles,front,available)
+        let tight=schema_draw_graph(graph,er,styles,front,available,work)
         if !tight.is_empty() && flow_width(tight)<flow_width(loose) { return move tight }
     }
     move loose
