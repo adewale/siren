@@ -1,0 +1,112 @@
+namespace siren
+
+priv fn req_field(mut node: FlowNode, line: str) -> bool {
+    let colon = line.find(":") ?? line.len()
+    if colon == line.len() { return false }
+    let key = std.text.ascii_lower_str(line[..colon].trim())
+    let value = flow_label(line[colon+1..])
+    if value.is_empty() { return false }
+    let lower = std.text.ascii_lower_str(value)
+    if node.annotation == "«element»" {
+        if key != "type" && key != "docref" { return false }
+    } else if key == "risk" {
+        if lower != "low" && lower != "medium" && lower != "high" { return false }
+    } else if key == "verifymethod" {
+        if lower != "analysis" && lower != "inspection" && lower != "test" && lower != "demonstration" { return false }
+    } else if key != "text" && key != "id" { return false }
+    node.fields.push("${line[..colon].trim()}: $value")
+    true
+}
+
+priv fn req_declaration(mut g: FlowGraph, line: str) -> Option<u64> {
+    let pos = line.find(" ") ?? line.len()
+    if pos >= line.len()-1 { return .None }
+    let kind = line[..pos].clone()
+    let name = flow_label(line[pos+1..line.len()-1])
+    if name.is_empty() || g.ids.contains(name) { return .None }
+    match std.text.ascii_lower_str(kind) {
+        "requirement" | "functionalrequirement" | "performancerequirement" | "interfacerequirement" | "physicalrequirement" | "designconstraint" | "element" => {},
+        _ => return .None
+    }
+    let index = g.nodes.len()
+    if index >= 2048 { return .None }
+    g.ids.insert(name.clone(),index)
+    let annotation = if std.text.ascii_lower_str(kind) == "element" { "«element»" } else { "«$kind»" }
+    g.nodes.push(FlowNode { id: name.clone(), label: name, annotation, shape: "entity" })
+    .Some(index)
+}
+
+priv fn req_relation(mut g: FlowGraph, line: str) -> bool {
+    let first = line.find(" <- ") ?? line.len()
+    let reverse = first < line.len()
+    let start = if reverse { first } else { line.find(" - ") ?? line.len() }
+    if start == line.len() { return false }
+    let after = start + if reverse { 4u64 } else { 3u64 }
+    let end = line.find_from(if reverse { " - " } else { " -> " },after) ?? line.len()
+    if end == line.len() { return false }
+    let offset = end + if reverse { 3u64 } else { 4u64 }
+    let .Some(a) = g.ids.lookup(flow_label(line[..start])) else { return false }
+    let .Some(b) = g.ids.lookup(flow_label(line[offset..])) else { return false }
+    let kind = std.text.ascii_lower_str(line[after..end].trim())
+    match kind {
+        "satisfies" | "contains" | "verifies" | "derives" | "refines" | "traces" | "copies" => {},
+        _ => return false
+    }
+    let link = if kind == "contains" {
+        FlowLink { label: "«$kind»", tail: "circle" }
+    } else {
+        FlowLink { label: "«$kind»", tip: "open", style: "dotted" }
+    }
+    if g.edges.len() >= 5000 { return false }
+    g.edges.push(FlowEdge { a: if reverse { b } else { a }, b: if reverse { a } else { b }, link })
+    true
+}
+
+pub fn render_requirement(source: str) -> str {
+    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
+    let started = false
+    let open = false
+    let current = 0u64
+    let links = Vec.new<str>()
+    for raw in source.lines() {
+        let row = raw.trim()
+        if row.is_empty() || row.starts_with("%%") { continue }
+        if !started {
+            if std.text.ascii_lower_str(row) != "requirementdiagram" { return "" }
+            started = true
+            continue
+        }
+        if open {
+            if row == "}" { open = false }
+            else if !req_field(mut g.nodes[current],row) { return "" }
+            continue
+        }
+        if row.starts_with("style ") || row.starts_with("classDef ") || row.starts_with("class ") { continue }
+        if row.starts_with("direction ") {
+            let dir = row[10..].trim()
+            if dir != "LR" && dir != "RL" && dir != "BT" && dir != "TB" && dir != "TD" { return "" }
+            g.horizontal = dir == "LR" || dir == "RL"
+            g.reverse = dir == "BT" || dir == "RL"
+            continue
+        }
+        let line = state_strip_classes(row)
+        if line.ends_with("{") {
+            let .Some(index) = req_declaration(mut g,line) else { return "" }
+            current = index
+            open = true
+        } else { links.push(move line) }
+    }
+    if open || g.nodes.is_empty() { return "" }
+    for link in links { if !req_relation(mut g,link) { return "" } }
+    flow_document(mut g,"requirement")
+}
+
+test "requirement links resolve forward references and equivalent reverse arrows" (seed: u64, mut tape: std.Tape) {
+    let id = tape.pick(999)
+    let declarations = "requirement r {\n id: $id\n text: <safe>\n risk: high\n}\nelement e {\n type: code\n}"
+    let result = render_requirement("requirementDiagram\n$declarations\ne - satisfies -> r")
+    assert result.contains("&lt;safe&gt;")
+    assert result == render_requirement("requirementDiagram\nr <- satisfies - e\n$declarations")
+    assert render_requirement("requirementDiagram\n$declarations\nx - satisfies -> r").is_empty()
+    assert render_requirement("requirementDiagram\n${declarations.replace("high","never")}").is_empty()
+}
