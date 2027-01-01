@@ -18,8 +18,7 @@ fn boundary(s: str, i: u64, mode: u64) -> bool {
     js_space(std.text.decode_char(s,i).c) || (mode == 3 && c == 58)
 }
 
-pub fn detect_clean(s: str) -> Detected {
-    let lower = std.text.ascii_lower_str(s)`];
+pub fn detect_clean(s: str) -> Detected {`];
 for(const line of detectors) {
   const [,kind,type,re,flags] = line.trim().match(/^\['(\w+)', '([\w-]+)', \/\^\\s\*(.+)\/(i?)\],$/) ?? [];
   if(!kind) throw Error(line);
@@ -31,7 +30,12 @@ for(const line of detectors) {
     prefix.endsWith('(-beta)?') ? [prefix.slice(0,-8), prefix.slice(0,-8)+'-beta'] : [prefix];
   for(const p of choices) {
     if (!/^[\w-]+$/.test(p)) throw Error(line);
-    out.push(`    if ${flags?'lower':'s'}.starts_with("${p}") && boundary(s, ${p.length}, ${mode}) { return Detected { kind: "${kind}", mermaid_type: "${type}" } }`);
+    // Check ASCII bytes directly. Input can end halfway through a candidate
+    // prefix or contain a multibyte character at any position.
+    const starts=flags
+      ? `s.len() >= ${p.length} && std.bytes.eq_ignore_ascii_case(s,0,${p.length},"${p}")`
+      : `s.starts_with("${p}")`;
+    out.push(`    if ${starts} && boundary(s, ${p.length}, ${mode}) { return Detected { kind: "${kind}", mermaid_type: "${type}" } }`);
   }
 }
 out.push('    Detected { kind: "", mermaid_type: "" }','}', '', 'pub fn detect(text: str) -> Detected { detect_clean(preprocess(text).text) }','');

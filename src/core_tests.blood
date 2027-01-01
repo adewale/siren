@@ -114,3 +114,15 @@ test "a final Wardley comment needs content before its first line break" (seed:u
     assert preprocess("$base\n").text==base
     assert preprocess("$base \n").text=="$base "
 }
+
+test "case folding compares only complete ASCII detector prefixes" (seed:u64,mut t:std.Tape) {
+    let names=["ishikawa","wardley-beta","railroad-ebnf-beta","railroad-abnf-beta","railroad-peg-beta"]
+    let name=names[t.pick(names.len())]
+    let upper=std.text.ascii_upper_str(name)
+    let tail="運行 🚊"
+    assert !detect_clean(name).kind.is_empty()
+    assert detect_clean("$upper $tail").kind==detect_clean(name).kind
+    let i=t.pick(name.len())
+    assert detect_clean("${upper[..i]}$tail").kind.is_empty()
+    assert detect_clean("ISHIKAWA0").kind.is_empty()
+}

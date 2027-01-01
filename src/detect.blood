@@ -13,7 +13,6 @@ fn boundary(s: str, i: u64, mode: u64) -> bool {
 }
 
 pub fn detect_clean(s: str) -> Detected {
-    let lower = std.text.ascii_lower_str(s)
     if s.starts_with("flowchart-elk") && boundary(s, 13, 0) { return Detected { kind: "flowchart", mermaid_type: "flowchart-elk" } }
     if s.starts_with("mindmap") && boundary(s, 7, 0) { return Detected { kind: "mindmap", mermaid_type: "mindmap" } }
     if s.starts_with("architecture") && boundary(s, 12, 0) { return Detected { kind: "architecture", mermaid_type: "architecture" } }
@@ -46,15 +45,15 @@ pub fn detect_clean(s: str) -> Detected {
     if s.starts_with("eventmodeling") && boundary(s, 13, 0) { return Detected { kind: "eventmodeling", mermaid_type: "eventmodeling" } }
     if s.starts_with("treeView-beta") && boundary(s, 13, 0) { return Detected { kind: "treeView", mermaid_type: "treeView" } }
     if s.starts_with("radar-beta") && boundary(s, 10, 0) { return Detected { kind: "radar", mermaid_type: "radar" } }
-    if lower.starts_with("ishikawa") && boundary(s, 8, 1) { return Detected { kind: "ishikawa", mermaid_type: "ishikawa" } }
-    if lower.starts_with("ishikawa-beta") && boundary(s, 13, 1) { return Detected { kind: "ishikawa", mermaid_type: "ishikawa" } }
+    if s.len() >= 8 && std.bytes.eq_ignore_ascii_case(s,0,8,"ishikawa") && boundary(s, 8, 1) { return Detected { kind: "ishikawa", mermaid_type: "ishikawa" } }
+    if s.len() >= 13 && std.bytes.eq_ignore_ascii_case(s,0,13,"ishikawa-beta") && boundary(s, 13, 1) { return Detected { kind: "ishikawa", mermaid_type: "ishikawa" } }
     if s.starts_with("treemap") && boundary(s, 7, 0) { return Detected { kind: "treemap", mermaid_type: "treemap" } }
-    if lower.starts_with("railroad-beta") && boundary(s, 13, 0) { return Detected { kind: "railroad", mermaid_type: "railroad" } }
-    if lower.starts_with("railroad-ebnf-beta") && boundary(s, 18, 0) { return Detected { kind: "railroad", mermaid_type: "railroadEbnf" } }
-    if lower.starts_with("railroad-abnf-beta") && boundary(s, 18, 0) { return Detected { kind: "railroad", mermaid_type: "railroadAbnf" } }
-    if lower.starts_with("railroad-peg-beta") && boundary(s, 17, 0) { return Detected { kind: "railroad", mermaid_type: "railroadPeg" } }
+    if s.len() >= 13 && std.bytes.eq_ignore_ascii_case(s,0,13,"railroad-beta") && boundary(s, 13, 0) { return Detected { kind: "railroad", mermaid_type: "railroad" } }
+    if s.len() >= 18 && std.bytes.eq_ignore_ascii_case(s,0,18,"railroad-ebnf-beta") && boundary(s, 18, 0) { return Detected { kind: "railroad", mermaid_type: "railroadEbnf" } }
+    if s.len() >= 18 && std.bytes.eq_ignore_ascii_case(s,0,18,"railroad-abnf-beta") && boundary(s, 18, 0) { return Detected { kind: "railroad", mermaid_type: "railroadAbnf" } }
+    if s.len() >= 17 && std.bytes.eq_ignore_ascii_case(s,0,17,"railroad-peg-beta") && boundary(s, 17, 0) { return Detected { kind: "railroad", mermaid_type: "railroadPeg" } }
     if s.starts_with("venn-beta") && boundary(s, 9, 0) { return Detected { kind: "venn", mermaid_type: "venn" } }
-    if lower.starts_with("wardley-beta") && boundary(s, 12, 0) { return Detected { kind: "wardley", mermaid_type: "wardley" } }
+    if s.len() >= 12 && std.bytes.eq_ignore_ascii_case(s,0,12,"wardley-beta") && boundary(s, 12, 0) { return Detected { kind: "wardley", mermaid_type: "wardley" } }
     if s.starts_with("cynefin-beta") && boundary(s, 12, 3) { return Detected { kind: "cynefin", mermaid_type: "cynefin" } }
     if s.starts_with("usecase-beta") && boundary(s, 12, 2) { return Detected { kind: "usecase", mermaid_type: "usecase" } }
     Detected { kind: "", mermaid_type: "" }
