@@ -17,7 +17,7 @@ priv struct GanttDiagram {
     date: str = "", axis: str = "", interval: str = "", weekday: str = "sunday",
     now: f64 = 0.0, marker: str = "", label_size:f64=13.0, section_size:f64=0.0,
     bar_h:f64=0.0, gap:f64= -1.0, row_h:f64=30.0, grid:f64=0.0,
-    left_pad:f64= -1.0, top_pad:f64=0.0, grid_pad:f64= -1.0,
+    outer:f64=8.0, left_pad:f64= -1.0, top_pad:f64=0.0, grid_pad:f64= -1.0,
     compact: bool = false, upper: bool = false, styles: u64 = 4,
     start: f64 = 1.0e15, stop: f64 = -1.0e15, width: f64 = 800.0,
     fixed_width: bool=false, left: f64 = 0.0, right: f64 = 0.0, pad: f64 = -1.0,

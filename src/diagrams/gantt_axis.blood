@@ -20,7 +20,7 @@ priv fn gantt_tick_label(fmt: str, t: f64) -> str {
 }
 
 priv fn gantt_plot_width(d: GanttDiagram) -> f64 {
-    std.f64.max(240.0,d.width - d.left - d.pad - 8.0)
+    std.f64.max(240.0,d.width - d.left - d.pad - d.outer)
 }
 
 priv fn gantt_x(d: GanttDiagram, t: f64) -> f64 {

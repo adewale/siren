@@ -1,6 +1,6 @@
 namespace siren
 
-// Pele src/diagrams/gantt/render.ts, default bar and font metrics.
+// Pele src/diagrams/gantt/render.ts, bar and font metrics.
 priv fn gantt_rich(raw:str,size:f64,room:f64,base:u32) -> FlowLabel {
     let text=seq_icons(raw).replace("<br\t/>","\n").replace("<br>","\n").replace("<br/>","\n").replace("<br />","\n")
     let label=flow_typed_label(text,size,room,base,"text")
@@ -33,7 +33,11 @@ priv fn gantt_one_line(raw:str,size:f64) -> FlowLabel {
 }
 
 priv fn gantt_title(title:FlowLabel,w:f64) -> str {
-    let content=flow_label_svg(title,w/2.0,8.0+title.h/2.0," class=\"pele-title\"")
+    gantt_title_at(title,w,8.0)
+}
+
+priv fn gantt_title_at(title:FlowLabel,w:f64,pad:f64) -> str {
+    let content=flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"pele-title\"")
     content.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
 }
 
@@ -159,7 +163,7 @@ priv fn gantt_bands(d: GanttDiagram, width: u64, colors:Map<str,str>, mut labels
             bands.push("<rect class=\"pele-section pele-section-$idx\" x=\"0\" y=\"${num(y)}\" width=\"$width\" height=\"${num(h)}\" fill=\"$fill\"/>")
         }
         let label=gantt_rich(section,d.section_size,180.0,0)
-        labels.push(flow_label_svg(label,16.0 + label.width / 2.0,y + h / 2.0," class=\"pele-section-label\" data-id=\"${esc(decode_entities(section,true))}\""))
+        labels.push(flow_label_svg(label,d.outer + 8.0 + label.width / 2.0,y + h / 2.0," class=\"pele-section-label\" data-id=\"${esc(decode_entities(section,true))}\""))
         row = end
     }
     if bands.is_empty() { "" } else { "<g class=\"pele-sections\">$bands</g>" }
@@ -175,28 +179,35 @@ pub fn render_gantt_at(source: Source, now:f64) -> str {
 
 priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
     let .Some(rows) = chart_rows(source.text,"gantt") else { return "" }
-    let d = GanttDiagram { now,tasks: [], by_id: Map.new(), rows: [], categories: Map.new(), excludes: [], includes: [] }
+    let size=source.font_size
+    let pad=source.padding
+    let tick=(size*0.75).round()
+    let tick_h=(tick*1.75).round()
+    // Font and padding are host options. Gantt overrides affect bars and
+    // sections only. Title and axis metrics still follow the host font.
+    let d = GanttDiagram { now,outer:pad,label_size:(size*0.8125).round(),tasks: [], by_id: Map.new(), rows: [], categories: Map.new(), excludes: [], includes: [] }
     // Fit the schedule to the host before choosing ticks and placing bars.
     // Explicit gantt.useWidth in the document takes precedence.
     if max_width>0.0 { d.width=max_width.floor().clamp(100.0,20000.0) }
     if !gantt_parse(mut d,rows,source.front) || !gantt_schedule(mut d) { return "" }
-    let title=gantt_rich(if rows.title.is_empty() { source.title } else { rows.title },16.0,4000.0,1)
+    let title=gantt_rich(if rows.title.is_empty() { source.title } else { rows.title },size,4000.0,1)
     let colors=gantt_colors(source.front)
     let bound=if max_width>0.0 && !d.fixed_width { max_width.floor().clamp(1.0,20000.0).to_u64() } else { 0u64 }
     let body = chart_accessible(rows.acc_title,rows.description)
     if d.stop < d.start {
-        let w = std.f64.max(title.width,1.0).ceil()
-        body.push(gantt_title(title,w+16.0))
-        return gantt_theme_svg(w.to_u64()+16,std.f64.max(1.0,title.h).to_u64()+16,body,colors,bound)
+        let w=(std.f64.max(title.width,1.0)+2.0*pad).ceil()
+        let h=(std.f64.max(title.h,1.0)+2.0*pad).ceil()
+        body.push(gantt_title_at(title,w,pad))
+        return gantt_theme_svg(w.to_u64(),h.to_u64(),body,colors,bound,size)
     }
     gantt_pack(mut d)
-    let sample = std.f64.max(measure(gantt_tick_label(d.axis,d.start),12.0,false),measure(gantt_tick_label(d.axis,d.stop),12.0,false))
-    d.left = 8.0 + std.f64.max(sample / 2.0, if d.section_w > 0.0 { d.section_w + 24.0 } else { 0.0 })
-    if d.left_pad>=0.0 { d.left=8.0+d.left_pad }
+    let sample = std.f64.max(measure(gantt_tick_label(d.axis,d.start),tick,false),measure(gantt_tick_label(d.axis,d.stop),tick,false))
+    d.left = pad + std.f64.max(sample / 2.0, if d.section_w > 0.0 { d.section_w + 24.0 } else { 0.0 })
+    if d.left_pad>=0.0 { d.left=pad+d.left_pad }
     if d.pad < 0.0 { d.pad = std.f64.max(16.0,sample/2.0) }
     d.right = d.left + gantt_plot_width(d)
-    d.top = 8.0 + (if title.h > 0.0 { title.h + 16.0 } else { 0.0 })
-    if d.upper { d.top += 21.0 }
+    d.top = pad + (if title.h > 0.0 { title.h + 16.0 } else { 0.0 })
+    if d.upper { d.top += tick_h }
     let heading=d.top
     d.top=std.f64.max(d.top,d.top_pad)
     d.grid=if d.grid_pad>=0.0 { d.grid_pad.clamp(heading,d.top) } else { d.top }
@@ -211,14 +222,14 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
         let x = gantt_x(d,t)
         grid.push("M${num(x)},${num(d.grid)}V${num(d.bottom)}")
         let label = gantt_tick_label(d.axis,t)
-        let w = measure(label,12.0,false)
+        let w = measure(label,tick,false)
         if x - w / 2.0 < last + 8.0 || previous == label { continue }
         previous = label.clone()
         last = x + w / 2.0
         extent = std.f64.max(extent,last)
         let tail = "text-anchor=\"middle\">${esc(label)}</text>"
-        axis.push("<text x=\"${num(x)}\" y=\"${num(d.bottom+16.7)}\" $tail")
-        if d.upper { upper.push("<text x=\"${num(x)}\" y=\"${num(d.grid-8.3)}\" $tail") }
+        axis.push("<text x=\"${num(x)}\" y=\"${num(d.bottom+tick_h/2.0+2.0+tick*0.35)}\" $tail")
+        if d.upper { upper.push("<text x=\"${num(x)}\" y=\"${num(d.grid-tick_h/2.0-2.0+tick*0.35)}\" $tail") }
     }
     let bars = ""
     let vert = ""
@@ -230,23 +241,23 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
         if !task.scheduled { continue }
         let x = gantt_x(d,task.start)
         let label=gantt_one_line(task.name,d.label_size)
-        let cx = std.f64.max(8.0 + label.width / 2.0,x)
+        let cx = std.f64.max(pad + label.width / 2.0,x)
         let row = 0u64
         while row < ends.len() && cx - label.width / 2.0 < ends[row] + 8.0 { row += 1 }
         if row == ends.len() { ends.push(0.0) }
         ends[row] = cx + label.width / 2.0
         extent = std.f64.max(extent,ends[row])
         vert.push("<path class=\"pele-vert\" data-id=\"${esc(task.id)}\" d=\"M${num(x)},${num(d.grid)}V${num(d.bottom)}\"/>")
-        notes.push(flow_label_svg(label,cx,d.bottom+25.0+(row.to_f64()+0.5)*vert_line," class=\"pele-vert-label\" data-id=\"${esc(task.id)}\""))
+        notes.push(flow_label_svg(label,cx,d.bottom+tick_h+4.0+(row.to_f64()+0.5)*vert_line," class=\"pele-vert-label\" data-id=\"${esc(task.id)}\""))
     }
     // Tick projection can add a few ulps. Avoid rounding an exact fit
     // up to the next pixel while preserving the unconstrained Pele width.
-    let span=std.f64.max(extent,8.0+title.width)+8.0
+    let span=std.f64.max(extent,pad+title.width)+pad
     if max_width>0.0 && (span-d.width).abs()<1.0e-7 { span=d.width }
     let width=span.ceil().to_u64()
-    let height = d.bottom.ceil().to_u64() + 29
+    let height = (d.bottom+tick_h+pad).ceil().to_u64()
     if !ends.is_empty() { height += 4 + vert_line.to_u64() * ends.len() }
-    body.push(gantt_title(title,width.to_f64()))
+    body.push(gantt_title_at(title,width.to_f64(),pad))
     let labels = ""
     body.push(gantt_bands(d,width,colors,mut labels))
     let excluded=gantt_exclusions(d)
@@ -263,7 +274,7 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
         body.push("<path d=\"M${num(x-4.0)},${num(d.grid-5.0)}H${num(x+4.0)}L${num(x)},${num(d.grid+1.0)}Z\" fill=\"$marker\"/></g>")
     }
     body.push("<g class=\"pele-tasks\" font-size=\"${num(d.label_size)}\">$bars</g><g class=\"pele-section-labels\" font-size=\"${num(d.section_size)}\">$labels</g>")
-    body.push("<g class=\"pele-axis\" font-size=\"12\" fill=\"var(--_m)\">$axis$upper</g>")
+    body.push("<g class=\"pele-axis\" font-size=\"${num(tick)}\" fill=\"var(--_m)\">$axis$upper</g>")
     if !notes.is_empty() { body.push("<g class=\"pele-vert-labels\" font-size=\"${num(d.label_size)}\">$notes</g>") }
-    gantt_theme_svg(width,height,body,colors,bound)
+    gantt_theme_svg(width,height,body,colors,bound,size)
 }

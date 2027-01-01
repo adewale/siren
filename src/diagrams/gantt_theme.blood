@@ -129,12 +129,12 @@ priv fn gantt_colors(front:str) -> Map<str,str> {
 
 // Root variables preserve inheritance for axis ticks and grid lines.
 // Only validated colors get here.
-priv fn gantt_theme_svg(width:u64,height:u64,body:str,colors:Map<str,str>,bound:u64) -> str {
+priv fn gantt_theme_svg(width:u64,height:u64,body:str,colors:Map<str,str>,bound:u64,size:f64) -> str {
     // Long section names, labels and the minimum plot size can exceed
     // the host. Scale the entire viewBox uniformly instead of clipping.
     let w=if bound>0 && width>bound { bound } else { width }
     let h=if w<width { std.num.max(1,(height.to_f64()*w.to_f64()/width.to_f64()).round().to_u64()) } else { height }
-    if colors.is_empty() { return svg_viewport("gantt",width,height,w,h,body) }
+    if colors.is_empty() { return svg_viewport_sized("gantt",width,height,w,h,body,size) }
     let css=""
     let content=body.clone()
     let title=colors.get("titleColor") ?? ""
@@ -147,7 +147,7 @@ priv fn gantt_theme_svg(width:u64,height:u64,body:str,colors:Map<str,str>,bound:
     if !grid.is_empty() { css.push(";--_b:$grid") }
     let vert=colors.get("vertLineColor") ?? ""
     if !vert.is_empty() { css.push(";--_l:$vert") }
-    let doc=svg_viewport("gantt",width,height,w,h,content)
+    let doc=svg_viewport_sized("gantt",width,height,w,h,content,size)
     if css.is_empty() {return move doc}
     let marker="\" fill=\"var(--_fg)\" role="
     doc.replace(marker,"$css$marker")

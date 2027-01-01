@@ -182,3 +182,49 @@ test "gantt separates task text from data at the first colon and requires a data
     let inline=render_gantt(preprocess("$header$keyword $value$chart"))
     assert !inline.is_empty() && inline==render_gantt(preprocess("$header$keyword\n$value$chart"))
 }
+
+test "Gantt host font drives tasks, ticks and row heights before padding" (seed:u64,mut t:std.Tape) {
+    let size=(9+t.pick(24)).to_f64()
+    let pad=t.pick(25).to_f64()+0.25
+    let doc=preprocess("gantt\nsection A\nA :2025-01-01, 7d")
+    doc.font_size=size
+    doc.padding=pad
+    let label=(size*0.8125).round()
+    let tick=(size*0.75).round()
+    let bar=(label*1.85).round()
+    let h=(pad*2.0+bar+(bar/4.0).round()+(tick*1.75).round()).ceil().to_u64()
+    let svg=render_gantt(doc)
+    let px=num(size)
+    let label_px=num(label)
+    let tick_px=num(tick)
+    assert svg.contains("font:${px}px sans-serif")
+    assert svg.contains("height=\"$h\" style=")
+    assert svg.contains("class=\"pele-tasks\" font-size=\"$label_px\"")
+    assert svg.contains("class=\"pele-section-labels\" font-size=\"$label_px\"")
+    assert svg.contains("class=\"pele-axis\" font-size=\"$tick_px\"")
+}
+
+test "Gantt document bar settings retain host axes and viewport" (seed:u64,mut t:std.Tape) {
+    let doc=preprocess("---\nconfig:\n  gantt:\n    topAxis: true\n    fontSize: 11\n    sectionFontSize: 14\n    barHeight: 18\n    barGap: 6\n---\ngantt\nsection Plan\nWork :2025-02-01, 5d")
+    doc.font_size=(17+t.pick(20)).to_f64()
+    doc.padding=t.pick(25).to_f64()
+    let tick=(doc.font_size*0.75).round()
+    let h=(2.0*(doc.padding+(tick*1.75).round())+24.0).to_u64()
+    let svg=render_gantt(doc)
+    assert svg.contains("height=\"$h\" style=")
+    assert svg.contains("class=\"pele-tasks\" font-size=\"11\"")
+    assert svg.contains("class=\"pele-section-labels\" font-size=\"14\"")
+    let small=render_gantt_sized(doc,0.0,160.0)
+    assert small.contains("width=\"160\" height=") && small.contains("Work")
+}
+
+test "Gantt empty plots round the padded dimensions once" (seed:u64,mut t:std.Tape) {
+    let doc=preprocess("gantt\ntitle X")
+    doc.padding=t.pick(35).to_f64()+0.125
+    doc.font_size=(10+t.pick(20)).to_f64()
+    let label=gantt_rich("X",doc.font_size,4000.0,1)
+    let w=(label.width+2.0*doc.padding).ceil().to_u64()
+    let h=(label.h+2.0*doc.padding).ceil().to_u64()
+    let svg=render_gantt(doc)
+    assert svg.contains("width=\"$w\" height=\"$h\"")
+}
