@@ -151,10 +151,12 @@ if(supplied!==null){
 }
 example.selectedIndex=supplied===null?0:drafts.length-1
 input.value=drafts[example.selectedIndex]
+// Keep the embedded text recoverable even if WebAssembly cannot start.
+byId('saveSource').disabled=false
 try{
   render=(await import('@@module@@')).render
   render(sources[0],{links:false,images:false})
-  input.disabled=example.disabled=byId('saveSource').disabled=false
+  input.disabled=example.disabled=false
   show()
 }catch{
   clearDrawing()

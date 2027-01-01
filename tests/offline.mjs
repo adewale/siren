@@ -29,8 +29,8 @@ try {
   const input=page.locator('#source'),select=page.locator('#example');
   const save=page.locator('#saveSvg'),status=page.locator('#status');
   const ready=()=>page.waitForSelector('#saveSvg:enabled');
-  const download=async id=>{
-    const [file]=await Promise.all([page.waitForEvent('download'),page.locator('#'+id).click()]);
+  const download=async (id,target=page)=>{
+    const [file]=await Promise.all([target.waitForEvent('download'),target.locator('#'+id).click()]);
     return read(await file.path());
   };
   for(const [i,name] of ['review','cache','power'].entries()){
@@ -100,6 +100,10 @@ try {
     if(process.argv.includes('--file'))await page.goto(pathToFileURL(file).href);
     else await page.setContent(read(file));
     await page.waitForSelector('output.bad');
+    await unavailable.setContent(read(file));
+    await unavailable.getByText('Renderer unavailable').waitFor({timeout:5000});
+    assert.ok(await unavailable.locator('#saveSvg').isDisabled());
+    assert.equal(await download('saveSource',unavailable),original);
     assert.equal(await input.inputValue(),original);
     assert.equal(await select.inputValue(),'Your draft');
     assert.ok(await save.isDisabled());
