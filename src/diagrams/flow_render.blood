@@ -1,0 +1,133 @@
+namespace siren
+
+// Geometry is local to the node center. Keep all source strings out of the
+// geometry and paint attributes, even for unrecognized shape names.
+priv fn flow_outline(n: FlowNode) -> str {
+    let x = n.w / 2
+    let y = n.h / 2
+    let w = x * 2
+    let h = y * 2
+    let inset = 14u64
+    if n.shape == "text" { return "" }
+    let path = match n.shape {
+        "diamond" | "decision" | "diam" => "M$x 0L$w $y $x $h 0 $y Z",
+        "hex" | "hexagon" => "M$inset 0H${w-inset}L$w $y ${w-inset} $h H$inset L0 $y Z",
+        "lean-r" => "M$inset 0H$w L${w-inset} $h H0Z",
+        "lean-l" => "M0 0H${w-inset}L$w $h H$inset Z",
+        "trap-b" => "M$inset 0H${w-inset}L$w $h H0Z",
+        "trap-t" => "M0 0H$w L${w-inset} $h H$inset Z",
+        "odd" => "M0 0H$w V$h H0L$inset $y Z",
+        "tri" => "M$x 0L$w $h H0Z",
+        "flip-tri" => "M0 0H$w L$x $h Z",
+        "cyl" | "database" | "datastore" => "M0 8A$x 8 0 0 1 $w 8V${h-8}A$x 8 0 0 1 0 ${h-8}Z M0 8A$x 8 0 0 0 $w 8",
+        _ => ""
+    }
+    if !path.is_empty() { return "<path d=\"$path\"/>" }
+    if n.shape == "circle" || n.shape == "dbl-circ" || n.shape == "cross-circ" {
+        let circle = "<circle cx=\"$x\" cy=\"$y\" r=\"$x\"/>"
+        if n.shape == "dbl-circ" { circle.push("<circle cx=\"$x\" cy=\"$y\" r=\"${x-5}\"/>") }
+        if n.shape == "cross-circ" { circle.push("<path d=\"M0 $y H$w M$x 0V$h\"/>") }
+        return move circle
+    }
+    let radius = if n.shape == "stadium" { y } else if n.shape == "rounded" { 10u64 } else { 4u64 }
+    let rect = "<rect width=\"$w\" height=\"$h\" rx=\"$radius\"/>"
+    if n.shape == "subproc" { rect.push("<path d=\"M8 0V$h M${w-8} 0V$h\"/>") }
+    move rect
+}
+
+priv fn flow_draw_node(n: FlowNode, mut body: str) {
+    let x = n.w/2
+    let y = n.h/2
+    let id = esc(n.id)
+    body.push("<g class=\"node\" data-id=\"$id\" transform=\"translate(${n.x-x} ${n.y-y})\">")
+    body.push("<g fill=\"var(--_s)\" stroke=\"var(--_b)\">${flow_outline(n)}</g>")
+    let lines = n.label.split("\n")
+    let base_y = y - (lines.len() - 1) * 10 + 5
+    for k in 0..lines.len() {
+        body.push("<text x=\"$x\" y=\"${base_y + k*20}\">${esc(lines[k])}</text>")
+    }
+    body.push("</g>")
+}
+
+priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, mut body: str) {
+    if link.style == "invisible" { return }
+    let mx = (a.x + b.x)/2
+    let my = (a.y + b.y)/2
+    let path = ""
+    let head = ""
+    let start = ""
+    if a.id == b.id {
+        let x = a.x + a.w/2
+        let y = a.y
+        path = "M$x ${y-10} C${x+45} ${y-35} ${x+45} ${y+35} $x ${y+10}"
+        head = "M$x ${y+10}l10 1 -4 7Z"
+        mx = x + 20
+        my = y - 30
+    } else if b.rank < a.rank {
+        // Feedback goes around the side instead of retracing the forward path.
+        if lateral {
+            let ya = a.y + a.h/2
+            let yb = b.y + b.h/2
+            my = std.num.max(ya,yb) + 26
+            path = "M${a.x} $ya V$my H${b.x} V$yb"
+            head = "M${b.x} $yb l-4 9h8Z"
+            start = "M${a.x} $ya l-4 9h8Z"
+        } else {
+            let xa = a.x + a.w/2
+            let xb = b.x + b.w/2
+            mx = std.num.max(xa,xb) + 26
+            path = "M$xa ${a.y} H$mx V${b.y} H$xb"
+            head = "M$xb ${b.y} l9 -4v8Z"
+            start = "M$xa ${a.y} l9 -4v8Z"
+        }
+    } else if lateral {
+        let forward = b.x > a.x
+        let xa = if forward { a.x + a.w/2 } else { a.x - a.w/2 }
+        let xb = if forward { b.x - b.w/2 } else { b.x + b.w/2 }
+        mx = (xa + xb)/2
+        path = "M$xa ${a.y} C$mx ${a.y} $mx ${b.y} $xb ${b.y}"
+        let end_dx = if forward { "-9" } else { "9" }
+        let start_dx = if forward { "9" } else { "-9" }
+        head = "M$xb ${b.y} l$end_dx -4v8Z"
+        start = "M$xa ${a.y} l$start_dx -4v8Z"
+    } else {
+        let forward = b.y > a.y
+        let ya = if forward { a.y + a.h/2 } else { a.y - a.h/2 }
+        let yb = if forward { b.y - b.h/2 } else { b.y + b.h/2 }
+        my = (ya + yb)/2
+        path = "M${a.x} $ya C${a.x} $my ${b.x} $my ${b.x} $yb"
+        let end_dy = if forward { "-9" } else { "9" }
+        let start_dy = if forward { "9" } else { "-9" }
+        head = "M${b.x} $yb l-4 $end_dy h8Z"
+        start = "M${a.x} $ya l-4 $start_dy h8Z"
+    }
+    let style = match link.style {
+        "thick" => " stroke-width=\"3\"",
+        "dotted" => " stroke-dasharray=\"4 4\"",
+        _ => " stroke-width=\"1.5\""
+    }
+    body.push("<g class=\"edge\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"$style/>")
+    if link.arrow { body.push("<path fill=\"var(--_l)\" d=\"$head\"/>") }
+    if link.reverse && !start.is_empty() { body.push("<path fill=\"var(--_l)\" d=\"$start\"/>") }
+    if !link.label.is_empty() {
+        let label = esc(link.label)
+        body.push("<text x=\"$mx\" y=\"${my+5}\" font-size=\"14\" stroke=\"var(--_bg)\" stroke-width=\"5\" paint-order=\"stroke\">$label</text>")
+    }
+    body.push("</g>")
+}
+
+pub fn render_flowchart(source: str) -> str {
+    let .Some(g) = flow_parse(source) else { return "" }
+    let (width,height) = flow_layout(mut g)
+    let body = "<g text-anchor=\"middle\">"
+    for edge in g.edges {
+        flow_draw_edge(g.nodes[edge.a], g.nodes[edge.b], edge.link, g.horizontal, mut body)
+        if body.len() > 4000000 { return "" }
+    }
+    for node in g.nodes {
+        flow_draw_node(node, mut body)
+        if body.len() > 4000000 { return "" }
+    }
+    body.push("</g>")
+    svg("flowchart", width, height, body)
+}

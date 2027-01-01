@@ -50,3 +50,26 @@ test "flow chain layout follows direction even with repeated back edges" (seed: 
         }
     }
 }
+
+test "flow output escapes both node and edge label text" {
+    let s = render_flowchart("graph LR; A[<x>] -->|<yes>| B{Go?}; B ==> A; B -.-> B")
+    assert s.contains("&lt;x&gt;")
+    assert s.contains("&lt;yes&gt;")
+    assert s.contains("stroke-dasharray")
+    assert !s.contains("<x>")
+    assert !s.contains("<yes>")
+    assert !render_flowchart("graph TB; X[\"\"]").is_empty()
+}
+
+test "flow branch expansion preserves exact number of edges and nodes" (seed: u64, mut tape: std.Tape) {
+    let n = tape.pick(6) + 1
+    let m = tape.pick(6) + 1
+    let s = "graph TD; L0"
+    for k in 1..n { s.push(" & L$k") }
+    s.push(" --> R0")
+    for k in 1..m { s.push(" & R$k") }
+    let output = render_flowchart(s)
+    assert output.split("class=\"edge\"").len() == n*m+1
+    assert output.split("class=\"node\"").len() == n+m+1
+    assert render_flowchart(s) == output
+}
