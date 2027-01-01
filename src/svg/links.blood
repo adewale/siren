@@ -3,7 +3,11 @@ namespace siren
 // The Blood renderer emits references only. No file or network I/O.
 // Limit remote references to explicit web origins and reject control
 // characters, credentials, malformed ports and ambiguous delimiters.
-priv fn safe_web_url(url: str) -> bool {
+priv fn safe_web_url(url: str) -> bool { web_location(url,false) }
+
+// Navigation permits literal braces in an HTTP(S) host, as URL does.
+// Keep the stricter host alphabet for image loads.
+priv fn web_location(url:str,anchor:bool) -> bool {
     let start = if url.starts_with("https://") { 8u64 } else if url.starts_with("http://") { 7u64 } else { return false }
     if start >= url.len() || url.len()>8192 { return false }
     let host = true
@@ -27,7 +31,8 @@ priv fn safe_web_url(url: str) -> bool {
             digits += 1
         } else if c=='-' || c=='.' {
             if last==0 || last=='.' || (last=='-' && c=='.') { return false }
-        } else if !(c>='a' && c<='z') && !(c>='A' && c<='Z') && !(c>='0' && c<='9') { return false }
+        } else if anchor && (c==123 || c==125) { last=c; continue }
+        else if !(c>='a' && c<='z') && !(c>='A' && c<='Z') && !(c>='0' && c<='9') { return false }
         last=c
     }
     if host && (last=='-' || last=='.') { return false }
@@ -36,6 +41,10 @@ priv fn safe_web_url(url: str) -> bool {
 
 priv fn web_href(url: str) -> str {
     if !safe_web_url(url) { return "" }
+    normalized_web_location(url)
+}
+
+priv fn normalized_web_location(url:str) -> str {
     let start = if url.starts_with("https://") { 8u64 } else { 7u64 }
     for i in start..url.len() {
         if url.byte(i)=='/' { return url.clone() }
@@ -58,7 +67,10 @@ test "web references preserve queries and refuse ambiguous origins" (seed:u64, m
 // address or a phone number. Reject ambiguous separators, encoded schemes
 // and network paths. This deliberately leaves image origins unchanged.
 priv fn anchor_href(url:str) -> str {
-    if url.starts_with("https://") || url.starts_with("http://") { return web_href(url) }
+    if url.starts_with("https://") || url.starts_with("http://") {
+        if !web_location(url,true) { return "" }
+        return normalized_web_location(url)
+    }
     if url.is_empty() || url.len()>8192 || url.starts_with("//") { return "" }
     let start = if url.starts_with("mailto:") { 7u64 } else if url.starts_with("tel:") { 4u64 } else { 0u64 }
     if start>=url.len() { return "" }
@@ -78,4 +90,11 @@ test "anchors retain bounded document paths without changing image policy" (seed
     for link in ["//host/$n","\\host","app:abc","data:abc","https://a@b","file:///x","bad%3Athing","bad&colon;x"] {
         assert anchor_href(link).is_empty()
     }
+}
+
+test "anchor host punctuation is independent of external image validation" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(999)
+    let url="https://www{example$n"
+    assert anchor_href(url)=="$url/" && web_href(url).is_empty()
+    assert anchor_href("https://user@$url").is_empty()
 }

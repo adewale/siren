@@ -49,3 +49,11 @@ test "pie parser validates duplicates before keeping the first" (seed: u64, mut 
     assert found.sum == value.to_f64()
     assert pie_parse("$source-$dup").is_none()
 }
+
+test "pie line breaks and entities keep source IDs separate from displayed spans" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(26)+65
+    let out=render_pie("pie title One<br/>Two\n\"Cats<br>#$n;\" : 5")
+    assert out.contains(">One</tspan>") && out.contains(">Two</tspan>")
+    assert out.contains("data-id=\"Cats&lt;br&gt;")
+    assert out.contains(">Cats</tspan>")
+}
