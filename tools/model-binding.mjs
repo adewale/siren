@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,dirname,resolve,relative} from 'node:path';
 import assert from 'node:assert/strict';
 import {checkout,lock,verifyCheckout} from './checkout.mjs';
+import {verifyCapabilities} from './model-capabilities.mjs';
 
 verifyCheckout();
 const selected=process.argv[2]==='--subset' ? new Set(process.argv.slice(3)) : null;
@@ -126,6 +127,7 @@ if(selected || process.argv[2]==='--speed') {
   console.log('Selected models',sources.length,'sources,',script.length,'JS characters');
 } else {
   assert.equal(JSON.parse(readFileSync('node_modules/pele/package.json')).version,lock.tag);
+  verifyCapabilities({write:process.argv[2]==='--write-capabilities'});
   const seen=new Set();
   function declarations(name){
     if(seen.has(name))return;

@@ -1,25 +1,31 @@
 // Regenerate after reviewing a provider change with
-//   npm run build:web && node tests/model-capabilities.mjs --write
+//   node tools/model-binding.mjs --write-capabilities
 // Ordinary invocation verifies the checked-in artifact, independent of any
 // hand-maintained list of supported families.
 import assert from 'node:assert/strict'
-import {readFileSync,writeFileSync} from 'node:fs'
+import {mkdtempDisposableSync,readFileSync,writeFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {verifyCapabilities} from '../tools/model-capabilities.mjs'
 import * as fc from 'fast-check'
 import * as pele from 'pele'
 import * as siren from '@adewale/siren'
 import {documents} from './edits.mjs'
 
-const artifact='docs/data/model-capabilities.json'
-const {commit}=JSON.parse(readFileSync('upstream.lock'))
-const binding=readFileSync('dist/model-syntax.js','utf8')
-assert.ok(binding.startsWith('// Public model syntax from '+commit+' '))
+const families=verifyCapabilities({write:process.argv[2]==='--write'})
+// An old but valid descriptor must fail the quick build without being rewritten.
+const temp=mkdtempDisposableSync(join(tmpdir(),'siren-capabilities-'))
+try {
+  const path=join(temp.path,'stale.json')
+  const stale=JSON.parse(readFileSync('docs/data/model-capabilities.json','utf8'))
+  stale.families.pop()
+  const before=JSON.stringify(stale,null,2)+'\n'
+  writeFileSync(path,before)
+  assert.throws(()=>verifyCapabilities({path}),/Stale CLI capabilities/)
+  assert.equal(readFileSync(path,'utf8'),before)
+} finally {temp.remove()}
 const source=readFileSync('js/model-source.mjs','utf8')
-const families=JSON.parse(runInNewContext(binding+'\n'+source+'\nJSON.stringify(modelSyntax.all.map(modelDescriptor))'))
-  .sort((a,b)=>a.type<b.type?-1:a.type>b.type?1:0)
-const data=JSON.stringify({commit,unsupportedEdit:'semantic',families},null,2)+'\n'
-if(process.argv[2]==='--write')writeFileSync(artifact,data)
-assert.equal(readFileSync(artifact,'utf8'),data,'Review model contracts and regenerate with --write')
 const samples=new Map(documents().map(({source})=>[siren.detectType(source),source]))
 assert.deepEqual(families.map(x=>x.type),[...samples.keys()].sort())
 function rejected(model){

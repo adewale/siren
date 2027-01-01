@@ -32,7 +32,9 @@ export async function installedCli(cwd,run,bun,version,source,svg) {
   const capabilities=JSON.parse(readFileSync('docs/data/model-capabilities.json','utf8'));
   assert.deepEqual(json(['--capabilities']),{ok:true,...capabilities});
   assert.equal(command(['--capabilities']).trim().split('\n').length,capabilities.families.length);
-  reject(['--capabilities','--check'],'','usage',2);
+  for(const flag of ['--check','--help','-h'])reject(['--capabilities',flag],'','usage',2);
+  // Passing an empty shell variable must never consume a different diagram.
+  reject(['--check',''],source,'usage',2);
   assert.equal(command([],source),svg);
   assert.equal(command(['-'],source,'siren-compile'),svg);
   assert.equal(command(['--check'],source),'');
