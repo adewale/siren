@@ -58,10 +58,24 @@ export function createSiren(bytes) {
     const [type,mermaidType] = call('siren_detect',text).split('\t');
     return type ? {type,mermaidType} : null;
   }
-  function render(text) {
-    const svg = call('siren_render',text);
-    const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);
-    return {...detect(text),width:Number(width),height:Number(height),svg};
+  function detectType(text) {
+    return detect(text)?.type ?? null;
   }
-  return {render,detectType:text=>detect(text)?.type ?? null};
+  function supports(text) {
+    try { return detectType(text) !== null; }
+    catch (error) {
+      if (error instanceof SirenError || error instanceof TypeError) return false;
+      throw error;
+    }
+  }
+  function render(text, options = {}) {
+    if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
+    if (text.length > (options.limit ?? 50000)) throw new SirenError('limit');
+    let svg = call('siren_render',text);
+    if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');
+    if (svg.length > (options.outputLimit ?? 4000000)) throw new SirenError('limit');
+    const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);
+    return {...detect(text),width:Number(width),height:Number(height),links:[],svg};
+  }
+  return {render,detectType,supports};
 }

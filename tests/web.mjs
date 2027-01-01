@@ -1,4 +1,4 @@
-import {render,detectType,SirenError} from '@adewale/siren';
+import {render,detectType,supports,SirenError} from '@adewale/siren';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -9,6 +9,14 @@ const example = 'pie\n"violet":3\n"橙":1';
 const first = render(example);
 assert.equal(first.svg,siren(example));
 assert.equal(first.type,'pie');
+assert.equal(supports(example),true);
+assert.equal(supports('unknown'),false);
+assert.equal(supports('info bad'),true); // detection is independent of validity
+assert.deepEqual(first.links,[]);
+assert.equal(render(example,{responsive:false}).svg,first.svg.replace('max-width:100%;height:auto;',''));
+assert.throws(()=>render(example,{limit:example.length-1}),{code:'limit'});
+assert.throws(()=>render(example,{outputLimit:first.svg.length-1}),{code:'limit'});
+assert.deepEqual(render(example,{limit:example.length,outputLimit:first.svg.length}),first);
 assert.equal(detectType('unknown'),null);
 assert.throws(()=>render('unknown'),SirenError);
 assert.throws(()=>render('info bad'),{code:'syntax'});
