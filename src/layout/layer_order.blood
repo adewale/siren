@@ -74,12 +74,11 @@ priv fn layer_between(g:LayerGraph,a:u64,b:u64) -> u64 {
     count
 }
 
-priv fn layer_sweep(mut g:LayerGraph,down:bool,right:bool) {
-    let bary=Vec.filled<f64>(g.nodes.len(),-1.0)
+priv fn layer_sweep(mut g:LayerGraph,down:bool,right:bool,mut bary:Vec<f64>,mut moving:Vec<u64>) {
     for s in 1..g.rows.len() {
         let r=if down { s } else { g.rows.len()-1-s }
         if g.fixed[r] || g.rows[r].len()<2 { continue }
-        let moving=Vec.new<u64>()
+        moving.clear()
         for v in g.rows[r] {
             let pin=g.nodes[v].pin
             if pin!=0 { bary[v]=pin.to_f64()*1.0e9 }
@@ -89,14 +88,14 @@ priv fn layer_sweep(mut g:LayerGraph,down:bool,right:bool) {
                     if !g.groups.of.is_empty() {
                         let across=if down { g.rows[r-1].len() } else { g.rows[r+1].len() }
                         bary[v]=g.pos[v].to_f64()*across.to_f64()/g.rows[r].len().to_f64()
-                    }
+                    } else { bary[v]= -1.0 }
                     continue
                 }
                 let sum=0.0
                 for i in neighbors { sum+=layer_at(g,i,down) }
                 bary[v]=sum/neighbors.len().to_f64()
             }
-            moving.push(v)
+            if g.groups.of.is_empty() { moving.push(v) }
         }
         if !g.groups.of.is_empty() { layer_arrange(mut g,r,bary); continue }
         if !layer_sort(mut moving,bary,right) { continue }
@@ -139,16 +138,34 @@ priv fn layer_inversions(g:LayerGraph) -> u64 {
     count
 }
 
+// Sweeps permute nodes within each rank without changing rank sizes.
+// Save only their order and restore into the same row allocations.
+priv fn layer_snapshot(rows:Vec<Vec<u64>>,mut order:Vec<u64>) {
+    order.clear()
+    for row in rows { for v in row { order.push(v) } }
+}
+
+priv fn layer_restore(mut g:LayerGraph,order:Vec<u64>) {
+    let cursor=0u64
+    for row in mut g.rows {
+        for i in 0..row.len() {
+            let v=order[cursor]
+            row[i]=v
+            g.pos[v]=i
+            cursor+=1
+        }
+    }
+}
+
 priv fn layer_reduce(mut g:LayerGraph,work:Option<RenderWork> = .None) {
     if g.seg.is_empty() { return }
-    let us=Vec.new<f64>()
-    let vs=Vec.new<f64>()
-    let offsets=false
-    for seg in g.seg {
-        us.push(seg.u); vs.push(seg.v)
-        if seg.u!=0.0 || seg.v!=0.0 { offsets=true }
-    }
+    let offsets=for seg in g.seg {
+        if seg.u!=0.0 || seg.v!=0.0 { break true }
+    } else { false }
     if offsets {
+        let us=Vec.with_capacity<f64>(g.seg.len())
+        let vs=Vec.with_capacity<f64>(g.seg.len())
+        for seg in g.seg { us.push(seg.u); vs.push(seg.v) }
         for v in 0..g.real {
             layer_order_neighbors(mut g.pred,v,vs)
             layer_order_neighbors(mut g.succ,v,us)
@@ -166,31 +183,36 @@ priv fn layer_reduce(mut g:LayerGraph,work:Option<RenderWork> = .None) {
         if grouped==0 { return }
         start=std.num.min(start,grouped)
     } else if start==0 { return }
-    let initial=g.rows.clone()
-    let chosen=g.rows.clone()
+    let n=g.nodes.len()
+    let initial=Vec.with_capacity<u64>(n)
+    let chosen=Vec.with_capacity<u64>(n)
+    let rows=Vec.with_capacity<u64>(n)
+    let bary=Vec.filled<f64>(n,-1.0)
+    let moving=Vec.new<u64>()
+    layer_snapshot(g.rows,mut initial)
     let best=start
     let out=std.u64.MAX
     let small=g.nodes.len()<=600
     for attempt in 0..2 {
         if attempt==1 {
             if !small { break }
-            g.rows=initial.clone(); layer_positions(mut g)
+            layer_restore(mut g,initial)
         }
         let found=start
-        let rows=initial.clone()
+        layer_snapshot(g.rows,mut rows)
         let stale=0u64
         for i in 0..24 {
             if stale>=4 { break }
             if !work_layout(work,g.nodes.len()+g.seg.len()) { return }
-            layer_sweep(mut g,(i+attempt)%2==0,i%4>=2)
+            layer_sweep(mut g,(i+attempt)%2==0,i%4>=2,mut bary,mut moving)
             let count=layer_crossings(g,mut scratch)
             if count<found {
-                found=count; rows=g.rows.clone(); stale=0
+                found=count; layer_snapshot(g.rows,mut rows); stale=0
                 if count==0 { break }
             }
             stale+=1
         }
-        g.rows=move rows; layer_positions(mut g)
+        layer_restore(mut g,rows)
         if small && found>0 {
             if !work_layout(work,g.nodes.len()+g.seg.len()) { return }
             layer_transpose(mut g)
@@ -198,16 +220,16 @@ priv fn layer_reduce(mut g:LayerGraph,work:Option<RenderWork> = .None) {
         }
         let order=if small { layer_inversions(g) } else { 0u64 }
         if attempt==0 || found<best || (found==best && order<out) {
-            best=found; chosen=g.rows.clone(); out=order
+            best=found; layer_snapshot(g.rows,mut chosen); out=order
         }
     }
-    g.rows=chosen.clone(); layer_positions(mut g)
+    layer_restore(mut g,chosen)
     if !g.groups.of.is_empty() { best=layer_crossings(g,mut scratch) }
     g.crossings=best
     if !small || out==0 || g.pinned || g.fixed[0] || g.fixed[g.fixed.len()-1] { return }
     for r in 0..g.rows.len() { g.rows[r].reverse() }
     layer_positions(mut g)
     if layer_crossings(g,mut scratch)>best || layer_inversions(g)>=out {
-        g.rows=move chosen; layer_positions(mut g)
+        layer_restore(mut g,chosen)
     }
 }

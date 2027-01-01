@@ -123,8 +123,10 @@ test "layer medians preserve position order and declaration ties in both directi
     let edges=Vec.new<FlowSegment>()
     for i in 0..t.pick(128) { edges.push(FlowSegment { a:t.pick(n),b:t.pick(n) }) }
     let middle=Vec.filled<LayerMedians>(n,LayerMedians {})
-    for up in [false,true] {
-        layer_medians(pos,edges,up,mut middle)
+    let first=Vec.filled<u64>(n,t.pick(n))
+    let next=Vec.filled<u64>(edges.len(),std.u64.MAX)
+    for up in [false,true,false] {
+        layer_medians(pos,edges,up,mut middle,mut first,mut next)
         for v in 0..n {
             let expected=Vec.new<u64>()
             for i in 0..edges.len() {
@@ -207,4 +209,40 @@ test "centred single ports retain incidence without reserving adjustable lanes" 
     g.seg[selected].u=2.0
     let shifted=layer_spread(mut g)
     assert shifted.sides.len()==1 && shifted.sides[0].ids[0]==selected
+}
+
+test "saved rank orders survive repeated sweeps and restore inverse positions" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(24)+4
+    let nodes=Vec.new<LayerNode>()
+    let edges=Vec.new<LayerEdge>()
+    let split=n/2
+    for i in 0..n {
+        nodes.push(LayerNode { w:30.0,h:16.0 })
+        if i<split { edges.push(LayerEdge { tail:i,head:n-i-1 }) }
+    }
+    assert layer_rank(mut nodes,edges,2)
+    let g=layer_graph(nodes,edges,2,LayerOptions {})
+    layer_initial(mut g)
+    let original=g.rows.clone()
+    let snapshot=Vec.new<u64>()
+    let bary=Vec.filled<f64>(g.nodes.len(),997.0)
+    let moving=Vec.filled<u64>(n,std.u64.MAX)
+    for i in 0..6 {
+        layer_snapshot(g.rows,mut snapshot)
+        assert snapshot.len()==g.nodes.len()
+        layer_sweep(mut g,t.pick(2)==0,t.pick(2)==0,mut bary,mut moving)
+        // Another graph may run while this attempt's snapshot is live.
+        if i==1 {
+            let other=layer_graph(nodes,edges,2,LayerOptions {})
+            layer_initial(mut other)
+            layer_reduce(mut other)
+        }
+        layer_restore(mut g,snapshot)
+        for r in 0..original.len() {
+            for j in 0..original[r].len() {
+                let id=original[r][j]
+                assert g.rows[r][j]==id && g.pos[id]==j
+            }
+        }
+    }
 }

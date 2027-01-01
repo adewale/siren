@@ -10,9 +10,9 @@ priv struct FlowSegment { a:u64, b:u64, u:f64=0.0, v:f64=0.0 }
 // neighbors on one side of a vertex belong to the same adjacent rank.
 @derive(Copy)
 priv struct LayerMedians { count:u64=0, seen:u64=0, lo:u64=0, hi:u64=0 }
-priv fn layer_medians(pos:Vec<u64>,links:Vec<FlowSegment>,up:bool,mut middle:Vec<LayerMedians>) {
-    let first=Vec.filled<u64>(pos.len(),links.len())
-    let next=Vec.filled<u64>(links.len(),0)
+priv fn layer_medians(pos:Vec<u64>,links:Vec<FlowSegment>,up:bool,mut middle:Vec<LayerMedians>,
+                      mut first:Vec<u64>,mut next:Vec<u64>) {
+    for index in mut first { index=links.len() }
     for m in mut middle { m.count=0; m.seen=0 }
     let i=links.len()
     while i>0 {
@@ -67,14 +67,17 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
     let pending=Vec.filled<u64>(n,0)
     let x=Vec.filled<f64>(n,0.0)
     let queue=Vec.with_capacity<u64>(n)
-    let low = Vec.new<f64>()
-    let high = Vec.new<f64>()
+    let low:[f64;4]=[0.0;4]
+    let high:[f64;4]=[0.0;4]
+    let next_link=Vec.filled<u64>(links.len(),0)
     let best = 0u64
     for variant in 0..4 {
         let up = variant<2
         let right = variant%2==1
         let sign = if right { -1.0 } else { 1.0 }
-        if !right { layer_medians(pos,links,up,mut middle) }
+        // The median buckets and constraint lists never coexist. Each
+        // rebuilds all its heads before following any links.
+        if !right { layer_medians(pos,links,up,mut middle,mut head,mut next_link) }
         blocks.clear()
         queue.clear()
         for i in 0..n {
@@ -156,13 +159,13 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
             lo=std.f64.min(lo,center-widths[i]/2.0)
             hi=std.f64.max(hi,center+widths[i]/2.0)
         }
-        low.push(lo)
-        high.push(hi)
+        low[variant]=lo
+        high[variant]=hi
         if hi-lo<high[best]-low[best] { best=variant }
     }
     // Align each solution with the narrowest one, then average the middle
     // two coordinates, independently for each node.
-    let result=Vec.with_capacity<f64>(n)
+    // The final values can reuse the exhausted constraint solver scratch.
     for i in 0..n {
         let a = layouts[i]+(low[best]-low[0])
         let b = layouts[n+i]+(high[best]-high[1])
@@ -170,9 +173,9 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
         let d = layouts[3*n+i]+(high[best]-high[3])
         let left = std.f64.max(std.f64.min(a,b),std.f64.min(c,d))
         let right = std.f64.min(std.f64.max(a,b),std.f64.max(c,d))
-        result.push((left+right)/2.0)
+        x[i]=(left+right)/2.0
     }
-    .Some(move result)
+    .Some(move x)
 }
 
 priv fn layer_room(g:LayerGraph,v:u64) -> f64 {
