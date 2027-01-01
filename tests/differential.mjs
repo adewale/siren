@@ -46,7 +46,7 @@ export function probe({id,source,options={},parsed=false}) {
     assert.equal(siren.render('info').type,'info','Failed to recover from a trap');
   }
   const differences=compare(a,b);
-  const row={id,sourceHash:hash(source),
+  const row={id,sourceHash:hash(source),...(Object.keys(options).length?{optionsHash:hash(JSON.stringify(opt))}:{}),
     ...(!source.isWellFormed()?{utf16:hash(Buffer.from(source,'utf16le'))}:{}),type:a.type??null,peleError:a.error,sirenError:b.error,
     exact:a.svg!==undefined && a.svg===b.svg,differences};
   if(trap){ row.trap=trap; differences.push("trap") }
@@ -89,7 +89,7 @@ export function record(name,rows,reportOnly,directory="dist") {
     incompatible:count(r=>r.differences.length),byField
   };
   console.log(name,summary);
-  writeFileSync(directory+'/'+name+'.json',JSON.stringify({summary,rows},null,2)+'\n');
+  writeFileSync(directory+'/'+name+'.json',JSON.stringify({suite:name,summary,rows},null,2)+'\n');
   if (!reportOnly) enforce(name,rows,r=>r.differences.length===0);
   return summary;
 }

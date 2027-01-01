@@ -70,6 +70,10 @@ const seed=424242;
 // 6,000 as their own group. A changed generator must not replace the holdout.
 const generated=await edits(docs,Math.max(12000,runs),seed);
 const mutations=generated.slice(0,6000);
+assert.equal(hash(JSON.stringify(mutations.map(r=>{
+  const {id,source}=replayEdit(docs,r);
+  return [id,source];
+}))), '078482dc6625088f551a9610676983e064c0a28c6540d1c4bc1014c73743db2e');
 const extension=generated.slice(6000);
 const more=extension.map(r=>replayEdit(docs,r));
 // JSON escapes lone surrogates before hashing. UTF-8 conversion of the
@@ -94,7 +98,7 @@ const groups={documentation:docs,trident:readFixtures('trident'),
   extension:more,mutations:mutations.map(r=>replayEdit(docs,r))};
 Object.assign(suites,standalone(groups,directory));
 const comparisons=verifyMatrix({...groups,options:cases},suites,
-  name=>JSON.parse(readFileSync(directory+'/'+name+'.json')).rows);
+  name=>JSON.parse(readFileSync(directory+'/'+name+'.json')));
 assert.equal(hash(readFileSync('dist/index.js')),moduleHash,'Module changed during verification');
 const result={reference:lock.commit,revision,moduleHash,missing,seed,comparisons,suites};
 

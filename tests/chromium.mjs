@@ -41,12 +41,13 @@ function observe(api,batch) {
   });
 }
 
-function diagnostic({id,source},reference,candidate) {
+function diagnostic({id,source,options={}},reference,candidate) {
   assert.equal(reference.id,id);
   assert.equal(candidate.id,id);
   const a=reference.result,b=candidate.result;
   const differences=compare(a,b);
   const row={id,sourceHash:hash(source),
+    ...(Object.keys(options).length?{optionsHash:hash(JSON.stringify({now:Date.UTC(2026,0,15,12),...options}))}:{}),
     ...(!source.isWellFormed()?{utf16:hash(Buffer.from(source,'utf16le'))}:{}),type:a.type??null,peleError:a.error,sirenError:b.error,
     exact:a.svg!==undefined && a.svg===b.svg,differences};
   if(reference.trap || candidate.trap) {

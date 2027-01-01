@@ -80,7 +80,7 @@ function compare(groups,directory,wasi,wasiDigest){
       assert.equal(summary.total,summary.exact+summary.rejectedByBoth+summary.incompatible);
       results[key]=summary;
       const artifact=artifacts[target],clock=target==='wasi'?0:now;
-      writeFileSync(directory+'/'+key+'.json',JSON.stringify({artifact,clock,summary,rows:observations})+'\n');
+      writeFileSync(directory+'/'+key+'.json',JSON.stringify({suite:key,artifact,clock,summary,rows:observations})+'\n');
       console.log(key,summary);
     }
   }

@@ -63,14 +63,17 @@ test('a green subset, corrupt row or stale mismatch count cannot certify the mat
   }
   const suites=Object.fromEntries(names.map(name=>[name,{total:1,incompatible:0}]));
   const row={id:'one',sourceHash:hash('info'),differences:[]};
-  const read=()=>[row];
+  const read=suite=>({suite,rows:[row]});
   assert.equal(verifyMatrix(inputs,suites,read),43);
-  assert.throws(()=>verifyMatrix(inputs,suites,()=>[{...row,sourceHash:hash('pie')}]),/input 0/);
-  assert.throws(()=>verifyMatrix(inputs,suites,()=>[{...row,differences:['svg']}]),/Stale/);
+  assert.throws(()=>verifyMatrix(inputs,suites,suite=>({suite,rows:[{...row,sourceHash:hash('pie')}]})),/input 0/);
+  assert.throws(()=>verifyMatrix(inputs,suites,suite=>({suite,rows:[{...row,differences:['svg']}]})),/Stale/);
+  assert.throws(()=>verifyMatrix(inputs,suites,()=>read('documentation')),/Wrong trace/);
+  const altered={...inputs,options:[{...inputs.options[0],options:{padding:32}}]};
+  assert.throws(()=>verifyMatrix(altered,suites,read),/options 0/);
   const surrogate={id:'one',source:'\ud83d'};
   const lost={...row,sourceHash:hash('\ufffd')};
   assert.equal(lost.sourceHash,hash(surrogate.source));
-  assert.throws(()=>verifyMatrix({...inputs,documentation:[surrogate]},suites,()=>[lost]),/code units/);
+  assert.throws(()=>verifyMatrix({...inputs,documentation:[surrogate]},suites,suite=>({suite,rows:[lost]})),/code units/);
   delete suites['wasi-mermaid13'];
   assert.throws(()=>verifyMatrix(inputs,suites,read),/incomplete wasi-mermaid13/);
 });

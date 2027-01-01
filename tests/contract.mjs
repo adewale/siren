@@ -61,11 +61,14 @@ export function verifyMatrix(inputs,suites,readRows) {
     for(const host of hosts){
       required.add(host);
       assert.equal(suites[host]?.total,fixtures.length,'Missing or incomplete '+host);
-      const rows=readRows(host);
+      const {suite,rows}=readRows(host);
+      assert.equal(suite,host,'Wrong trace for '+host);
       assert.equal(rows.length,fixtures.length,'Incomplete trace '+host);
       for(const [i,row] of rows.entries()){
         assert.deepEqual([row.id,row.sourceHash],expected[i],host+' input '+i);
-        const {source}=fixtures[i];
+        const {source,options={}}=fixtures[i];
+        const expectedOptions=Object.keys(options).length?hash(JSON.stringify({now:Date.UTC(2026,0,15,12),...options})):undefined;
+        assert.equal(row.optionsHash,expectedOptions,host+' options '+i);
         if(!source.isWellFormed())assert.equal(row.utf16,hash(Buffer.from(source,'utf16le')),host+' code units '+i);
       }
       assert.equal(suites[host].incompatible,rows.filter(row=>row.differences.length).length,'Stale '+host);
