@@ -2,7 +2,7 @@ namespace siren
 
 // Plain and Markdown labels share the same baseline and wrapping rules.
 // Keep emphasis in separate spans so that markup never enters the SVG raw.
-priv struct RelRun { text: str, bold: bool, italic: bool }
+priv struct RelRun { text: str, bold: bool, italic: bool, extra:u32=0 }
 priv struct RelText {
     lines: Vec<Vec<RelRun>> = [], width: f64 = 0.0, h: f64 = 0.0
     bold: bool = true, italic: bool = true, size: f64
@@ -75,6 +75,7 @@ priv fn rel_svg(label: RelText,x: f64,y: f64,attrs: str,left: bool) -> str {
             if first { out.push(" x=\"$pos\" y=\"${num(at)}\""); first = false }
             if run.bold && !label.bold { out.push(" font-weight=\"var(--_w)\"") }
             if run.italic && !label.italic { out.push(" font-style=\"italic\"") }
+            if run.extra!=0 { out.push(flow_span_style(run.extra)) }
             out.push(">${esc(run.text)}</tspan>")
         }
         at += step
@@ -93,7 +94,7 @@ priv fn rel_label(id: str, label: RelText,x: f64,y: f64,attrs: str) -> str {
 priv struct RelInk {
     cls: str = "", shape: str = "", line: str = "", text: str = ""
     color: str = "", muted: str = " fill=\"var(--_m)\"", bold: bool = false
-    stroke: str = "var(--_l)"
+    stroke: str = "var(--_l)", font_size:f64=0.0
 }
 priv fn rel_ink(styles: BlockStyles,id: str) -> RelInk {
     let ink = RelInk {}
@@ -121,22 +122,34 @@ priv fn rel_ink(styles: BlockStyles,id: str) -> RelInk {
     }
     let resolved = ""
     let font = ""
+    let dash=""
+    let first_text=""
     for key in order {
         let value = css.get(key) ?? ""
         if key == "font-weight" && value == "bold" {
-            font = "font-weight:bold;"
+            font.push("font-weight:bold;")
             ink.bold = true
+        }
+        if key=="font-size" && value.ends_with("px") {
+            let number=std.num.parse_u64(value[..value.len()-2]) ?? 0
+            if number>0 && number<=512 { ink.font_size=number.to_f64(); font.push("font-size:${number}px;") }
+        }
+        if (key=="color" || !font.is_empty()) && first_text.is_empty() { first_text=key.clone() }
+        if key=="stroke-dasharray" {
+            let digits=value.replace(" ","")
+            let n=std.num.parse_u64(digits) ?? 0
+            if "$n"==digits { dash="stroke-dasharray:$digits;" }
         }
         resolved.push("$key:$value;")
     }
     let base = tm_style(resolved)
-    ink.shape = base.shape.clone()
+    ink.shape = "$dash${base.shape}"
     for prop in ink.shape.split(";") {
         if prop.starts_with("stroke") { ink.line.push("$prop;") }
         if prop.starts_with("stroke:") { ink.stroke = prop[7..].clone() }
     }
     ink.line = block_style(ink.line)
-    ink.text = if base.text.is_empty() { block_style(font) } else { base.text.replace("style=\"","style=\"$font") }
+    ink.text = if base.text.is_empty() { block_style(font) } else if first_text=="color" { base.text.replace(";\"",";$font\"") } else { base.text.replace("style=\"","style=\"$font") }
     ink.color = base.ink.clone()
     if !ink.color.is_empty() { ink.muted = ink.color.clone() }
     move ink
@@ -167,4 +180,27 @@ priv fn rel_round(x: f64,y: f64,w: f64,h: f64,ink: RelInk) -> str {
     let rect = card_rect(x,y,w,h," fill=\"var(--_s)\" stroke=\"var(--_b)\"")
     if ink.shape.is_empty() { return move rect }
     rect.replace("rx:var(--_r)","rx:var(--_r);${ink.shape}")
+}
+
+// Requirement labels are wrapped in their original style. The card's
+// weight applies after wrapping and the widths are measured a second time.
+priv fn req_text(raw:str,size:f64,bold:bool,markup:bool,room:f64) -> RelText {
+    let measured=flow_typed_label(flow_label(raw),size,room,0,if markup { "markdown" } else { "plain" })
+    let result=RelText { size,h:measured.h }
+    for line in measured.lines {
+        let runs=Vec.new<RelRun>()
+        let w=0.0
+        for span in line {
+            let style=if bold { span.style | 1 } else { span.style }
+            let strong=(style & 1)!=0
+            let italic=(style & 2)!=0
+            if !strong { result.bold=false }
+            if !italic { result.italic=false }
+            w+=flow_run_width(span.text,size,style)
+            runs.push(RelRun { text:span.text.clone(),bold:strong,italic,extra:style & 60 })
+        }
+        result.width=std.f64.max(result.width,w)
+        result.lines.push(move runs)
+    }
+    move result
 }

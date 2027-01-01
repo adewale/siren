@@ -9,8 +9,10 @@ priv struct ReqCard {
 
 priv fn req_card(node: FlowNode,styles: BlockStyles) -> ReqCard {
     let ink = rel_ink(styles,node.id)
-    let heading = rel_text(node.annotation,14.0,ink.bold,false,4000.0)
-    let name = rel_text(node.label,16.0,true,true,280.0)
+    let small=if ink.font_size>0.0 { ink.font_size } else { 14.0 }
+    let large=if ink.font_size>0.0 { ink.font_size } else { 16.0 }
+    let heading = req_text(node.annotation,small,ink.bold,false,4000.0)
+    let name = req_text(node.label,large,true,true,280.0)
     let head = heading.h+name.h+20.0
     let w = std.f64.max(120.0,std.f64.max(heading.width,name.width)+28.0)
     let card = ReqCard { heading,name,ink,head,w,h: head }
@@ -21,8 +23,8 @@ priv fn req_card(node: FlowNode,styles: BlockStyles) -> ReqCard {
             if entry.starts_with("$field: ") { text = entry[field.len()+2..].clone() }
         }
         if text.is_empty() { continue }
-        let key = rel_text(field,14.0,card.ink.bold,false,4000.0)
-        let value = rel_text(text,14.0,card.ink.bold,true,240.0)
+        let key = req_text(field,small,card.ink.bold,false,4000.0)
+        let value = req_text(text,small,card.ink.bold,true,240.0)
         let height = std.f64.max(key.h,value.h)
         card.keys = std.f64.max(card.keys,key.width)
         values = std.f64.max(values,value.width)
@@ -43,11 +45,11 @@ priv fn req_node(node: FlowNode,c: ReqCard,at: str) -> str {
     let left = -c.w/2.0
     let top = -c.h/2.0
     out.push(rel_round(left,top,c.w,c.h,ink))
-    out.push(rel_svg(c.heading,0.0,top+10.0+c.heading.h/2.0," class=\"pele-stereotype\" font-size=\"14\"${ink.muted}${ink.text}",false))
-    out.push(rel_svg(c.name,0.0,top+10.0+c.heading.h+c.name.h/2.0," class=\"pele-label\" font-size=\"16\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
+    out.push(rel_svg(c.heading,0.0,top+10.0+c.heading.h/2.0," class=\"pele-stereotype\" font-size=\"${num(c.heading.size)}\"${ink.muted}${ink.text}",false))
+    out.push(rel_svg(c.name,0.0,top+10.0+c.heading.h+c.name.h/2.0," class=\"pele-label\" font-size=\"${num(c.name.size)}\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
     if !c.fields.is_empty() {
         let y = top+c.head
-        out.push("<path class=\"pele-divider\" d=\"M${num(left)},${num(y)}H${num(-left)}\" stroke=\"var(--_b)\"${ink.line}/><g class=\"pele-fields\" font-size=\"14\">")
+        out.push("<path class=\"pele-divider\" d=\"M${num(left)},${num(y)}H${num(-left)}\" stroke=\"var(--_b)\"${ink.line}/><g class=\"pele-fields\" font-size=\"${num(c.heading.size)}\">")
         y += 10.0
         for f in c.fields {
             out.push(rel_svg(f.key,left+14.0,y+f.key.h/2.0," class=\"pele-field\"${ink.muted}${ink.text}",true))
@@ -93,7 +95,7 @@ priv fn rel_curve(side: bool,a: f64,u: f64,b: f64,v: f64) -> str {
     "C${flow_point(side,m,u)} ${flow_point(side,m,v)} ${flow_point(side,b,v)}"
 }
 
-priv fn req_edge(l: RelLayout,line: UcPath,k: u64,id: str,contains: bool,mut labels: str) -> str {
+priv fn req_edge(l: RelLayout,cards:Vec<ReqCard>,line: UcPath,k: u64,id: str,contains: bool,mut labels: str) -> str {
     let arc = l.arcs[k]
     let a = l.v[arc.a]
     let b = l.v[arc.b]
@@ -106,8 +108,8 @@ priv fn req_edge(l: RelLayout,line: UcPath,k: u64,id: str,contains: bool,mut lab
     let x = line.label.at
     let y = line.label.cross
     if !arc.via.is_empty() {
-        u += rel_port(l,arc.a,arc.via[0],a.rank < b.rank,28.0,a.span-28.0)
-        v += rel_port(l,arc.b,arc.via[arc.via.len()-1],a.rank > b.rank,28.0,b.span-28.0)
+        u += rel_port(l,arc.a,arc.via[0],a.rank < b.rank,28.0,(if side { cards[arc.a].h } else { cards[arc.a].w })-28.0)
+        v += rel_port(l,arc.b,arc.via[arc.via.len()-1],a.rank > b.rank,28.0,(if side { cards[arc.b].h } else { cards[arc.b].w })-28.0)
     }
     let path = uc_route(side,line,start,u,end,v,if contains { 12.0 } else { 0.0 },0.0)
     labels.push(rel_label(id,arc.label,if side { x } else { y },if side { y } else { x },""))
@@ -186,7 +188,7 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
             if e.a == e.b {
                 body.push(req_loop(l,cards[e.a],k,loops[e.a],id,e.link.tail=="circle",mut labels))
                 loops[e.a] += 1
-            } else { body.push(req_edge(l,lines[k],k,id,e.link.tail=="circle",mut labels)) }
+            } else { body.push(req_edge(l,cards,lines[k],k,id,e.link.tail=="circle",mut labels)) }
         }
         body.push("</g><g class=\"pele-edge-labels\" font-size=\"14\" fill=\"var(--_m)\">$labels</g>")
     }

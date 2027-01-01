@@ -32,7 +32,7 @@ priv fn req_declaration(mut g: FlowGraph, line: str) -> Option<u64> {
     let pos = line.find(" ") ?? line.len()
     if pos >= line.len()-1 { return .None }
     let kind = line[..pos].clone()
-    let name = flow_label(line[pos+1..line.len()-1])
+    let name = unquote(line[pos+1..line.len()-1].trim())
     if name.is_empty() { return .None }
     let title = match std.text.ascii_lower_str(kind) {
         "requirement" => "Requirement", "element" => "Element",
@@ -67,8 +67,8 @@ priv fn req_relation(mut g: FlowGraph, line: str) -> bool {
     }
     // Missing endpoints are retained as unresolved relations by Pele;
     // they have no drawn edge. Validate the relationship type first.
-    let .Some(a) = g.ids.lookup(flow_label(line[..start])) else { return true }
-    let .Some(b) = g.ids.lookup(flow_label(line[offset..])) else { return true }
+    let .Some(a) = g.ids.lookup(unquote(line[..start].trim())) else { return true }
+    let .Some(b) = g.ids.lookup(unquote(line[offset..].trim())) else { return true }
     let link = if kind == "contains" {
         FlowLink { label: "«$kind»", tail: "circle" }
     } else {
@@ -82,7 +82,7 @@ priv fn req_relation(mut g: FlowGraph, line: str) -> bool {
 pub fn render_requirement(text: str) -> str { render_requirement_source(preprocess(text)) }
 
 pub fn render_requirement_source(input: Source) -> str {
-    let source = input.text
+    let source = input.text.replace("requirement \n","requirement ").replace("element \n","element ")
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
     let styles = BlockStyles {}
     let started = false
@@ -95,7 +95,7 @@ pub fn render_requirement_source(input: Source) -> str {
         let piece = raw.trim()
         if !quoted && (piece.is_empty() || piece.starts_with("#") || piece.starts_with("%")) { continue }
         if !joined.is_empty() { joined.push("\n") }
-        joined.push(piece)
+        joined.push(if quoted { raw } else { piece })
         for c in piece.chars() { if c == 34 { quoted = !quoted } }
         if quoted { continue }
         let row = joined.clone()
@@ -113,7 +113,7 @@ pub fn render_requirement_source(input: Source) -> str {
             else if !req_field(mut g.nodes[current],row) { return "" }
             continue
         }
-        if row.starts_with("style ") || row.starts_with("classDef ") || row.starts_with("class ") { rel_declare(mut styles,row); continue }
+        if row.starts_with("style ") || row.starts_with("classDef ") || row.starts_with("class ") { req_style(mut styles,g,row); continue }
         if row.starts_with("direction ") {
             let dir = row[10..].trim()
             if dir != "LR" && dir != "RL" && dir != "BT" && dir != "TB" && dir != "TD" { return "" }
@@ -127,13 +127,13 @@ pub fn render_requirement_source(input: Source) -> str {
             if row.contains(":::") {
                 let start = (row.find(":::") ?? row.len())+3
                 let class_id = row[start..row.len()-1].trim()
-                styles.classes.insert(g.nodes[index].id.clone(),class_id)
+                req_style(mut styles,g,"class ${g.nodes[index].id} $class_id")
             }
             current = index
             open = true
         } else if row.contains(":::") && !row.contains(" -> ") && !row.contains(" <- ") {
             let at = row.find(":::") ?? row.len()
-            rel_declare(mut styles,"class ${row[..at]} ${row[at+3..]}")
+            req_style(mut styles,g,"class ${row[..at]} ${row[at+3..]}")
         } else { links.push(move line) }
     }
     if quoted || open || g.nodes.is_empty() { return "" }
@@ -151,6 +151,13 @@ pub fn render_requirement_source(input: Source) -> str {
     }
     g.nodes = move nodes
     g.title = input.title.clone()
+    if g.title.contains("<") {
+        let title=flow_typed_label(input.title,16.0,4000.0,0,"plain")
+        g.title=""
+        for line in title.lines { for run in line { g.title.push(run.text) } }
+    }
+    // The style log has already incorporated class assignments in order.
+    styles.defs=Map.new<str,str>()
     for link in links { if !req_relation(mut g,link) { return "" } }
     req_draw(mut g,styles)
 }
@@ -199,4 +206,57 @@ test "requirement loops retain distinct labels in all four directions" (seed: u6
     assert result.split("class=\"pele-marker\"").len() == n+1
     assert result.contains("Read &amp; verify")
     assert !result.contains("NaN")
+}
+
+// Class definitions immediately update existing members, including the
+// implicit default class. Unknown style targets stop a list, whereas an
+// unknown class target is simply skipped.
+priv fn req_style(mut styles:BlockStyles,g:FlowGraph,line:str) {
+    let fields=line[(line.find(" ") ?? 0)+1..].trim()
+    let k=fields.find(" ") ?? fields.len()
+    if k==fields.len() { return }
+    let value=fields[k+1..].trim()
+    for key in fields[..k].clone().split(",") {
+        if line.starts_with("classDef ") {
+            let prior=styles.defs.get(key) ?? ""
+            styles.defs.insert(key.clone(),"$prior;$value")
+            for n in g.nodes {
+                let classes=styles.classes.get(n.id) ?? ""
+                if key=="default" || classes.split(" ").contains(key) {
+                    let old=styles.inline.get(n.id) ?? ""
+                    styles.inline.insert(n.id.clone(),"$old;$value")
+                }
+            }
+        } else if line.starts_with("class ") {
+            if g.ids.lookup(key).is_none() { continue }
+            for name in value.replace(","," ").replace(";","").split(" ") {
+                if name.is_empty() { continue }
+                let prior=styles.classes.get(key) ?? ""
+                styles.classes.insert(key.clone(),"$prior $name")
+                let old=styles.inline.get(key) ?? ""
+                let applied=styles.defs.get(name) ?? ""
+                styles.inline.insert(key.clone(),"$old;$applied")
+            }
+        } else {
+            if g.ids.lookup(key).is_none() { return }
+            let old=styles.inline.get(key) ?? ""
+            styles.inline.insert(key.clone(),"$old;$value")
+        }
+    }
+}
+
+test "requirement class resolution respects statement order and measured font size" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(20)+12
+    let base="requirementDiagram\nstyle Future fill:#aaa\nrequirement Future {\nid: $n\n}\n"
+    let result=render_requirement("${base}class Future emphasized\nclassDef emphasized color:blue,font-size:${n}px,font-weight:bold")
+    assert result.contains("font-size=\"$n\"")
+    assert result.contains("style=\"fill:blue;font-size:${n}px;font-weight:bold;\"")
+    assert !result.contains("fill:#aaa;")
+}
+
+test "requirement names retain raw markup in ids and wrap their rendered labels" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let output=render_requirement("requirementDiagram\nrequirement \"a$n<br>b<sub>2</sub>\" {\nid: $n\n}")
+    assert output.contains("data-id=\"a$n&lt;br&gt;b&lt;sub&gt;2&lt;/sub&gt;\"")
+    assert output.contains("baseline-shift=\"sub\"")
 }
