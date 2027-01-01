@@ -65,6 +65,20 @@ export function summarize(data){
       pixels+=proof[3]*proof[4];
     }
   }
+  // Classify by source encounters, never by an assumed cache hit. Every
+  // mode warms the first 30 inputs in the same order before the full pass.
+  const seen=new Set(inputs.slice(0,data.warmup).map(row=>row.source));
+  const groups={first:[],adjacent:[],later:[]};
+  for(const [i,{source}] of inputs.entries()){
+    const group=inputs[i-1]?.source===source?'adjacent':seen.has(source)?'later':'first';
+    if(!failed.has(i))groups[group].push(i);
+    seen.add(source);
+  }
+  const encounters={};
+  for(const [group,indices] of Object.entries(groups)){
+    const times=data.rounds.filter(r=>r.mode==='profile').map(r=>sum(indices.map(i=>r.times[i][0])));
+    encounters[group]={count:indices.length,svgMs:rounded(median(times))};
+  }
   const modes=['profile','replay','readback'];
   assert.ok(data.rounds.length>1 && (data.rounds.length-1)%3===0);
   const totals=data.rounds.map(({mode,digest:actual,elapsed,times},r)=>{
@@ -95,7 +109,7 @@ export function summarize(data){
     summary[mode]=Object.fromEntries(values.map(k=>[k,rounded(median(rows.map(r=>r[k])))]));
   }
   const attempts=inputs.length;
-  return {attempts,completed:attempts-failed.size,failed:failed.size,pngBytes,pixels,digest,summary,
+  return {attempts,completed:attempts-failed.size,failed:failed.size,pngBytes,pixels,digest,encounters,summary,
     rounds:totals.map(row=>Object.fromEntries(Object.entries(row).map(([k,v])=>[k,k==='mode'?v:rounded(v)])))};
 }
 

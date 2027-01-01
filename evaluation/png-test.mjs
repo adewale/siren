@@ -5,7 +5,8 @@ import {load,summarize} from './png-report.mjs';
 const data=load(process.argv[2]??'docs/data/png-profile.json.gz');
 const check=summarize(data);
 assert.deepEqual([check.attempts,check.completed,check.failed],[1342,1306,36]);
-assert.ok(check.pngBytes>0 && check.pixels>0);
+assert.deepEqual([check.pngBytes,check.pixels],[30837653,207435485]);
+assert.deepEqual(Object.values(check.encounters).map(g=>g.count),[627,650,29]);
 assert.equal(check.digest,'511d16d8e781c26e8551880c21206b796a1ae59bbcf9735e18902f6821ae1ff1');
 assert.equal(data.rounds.length,10);
 for(const [reason,change] of [
