@@ -78,3 +78,13 @@ The first [12 rounds](data/performance/compact/compact.json) compared the pre-tr
 [DaveBench](data/performance/compact/trident-ports.json) reported 675.5 ms SVG and 10.04 s PNG, compared with 653.8 ms and 9.67 s for [37a6143 rerun here](data/performance/compact/previous-trident-ports.json). Both ranges overlapped. The [browser control](data/performance/compact/flow-browser.json) measured 681.65 ms for the new build, 672.15 ms with projection disabled, and 653.10 ms for 37a6143. The older historical result of 802 ms overstated the apparent benefit. These results do not establish a browser speedup.
 
 Run `node evaluation/shared-model.mjs --compact` to check the archived reports.
+
+## Reducing work on fresh input
+
+The [next build](https://github.com/adewale/siren/tree/c6e16ac411917cc78f51a5e135014ab6ee1c5b56) keeps the same transfer rules. On the 114 documentation examples, 65 have exactly one node and no edges. The old code still constructed a containment tree, allocated a graph for ranking, reduced crossings and joined routes. The [direct layout](../src/diagrams/flow_path.blood) centers a single box. For an unlabelled chain with one forward edge per rank, it uses the widest cross section and the configured rank spacing. Groups, loops, edge labels, long links, ports that need compound routing, explicit work budgets and ambiguous cases still use the full solver.
+
+Two parser changes reduce redundant string scans. The [registry](../js/registry.mjs) recognizes literal v2 flowchart headers when preprocessing cannot change the input. The [provider](../tools/model-binding.mjs) handles a narrow two-field shape declaration whose label is an unescaped quoted string. Other forms go through the pinned YAML reader. A change to that reader’s fingerprint stops the build for review. Both changes keep the public grammar and error mapping.
+
+* [500 generated layouts](../src/diagrams/flow_path.blood) matched the compound solver's geometry within a millionth of a pixel. [2,000 generated drawings](data/performance/path/path-control.json) matched the entire previous public result, including fits, Unicode, custom text measurements and all four directions.
+* The [normalization test](../tests/public-source.mjs) checked 384 generated inputs against the pinned preprocessor, detector and entity encoder. The [metadata comparison](../tests/flow-metadata.mjs) checked 810 inputs against Pele, including malformed shapes, escapes, edits and fallback behavior.
+* The [fresh transfer counts](data/performance/path/flow-wire.json) and [memory high-water marks](data/performance/path/flow-memory.json) were unchanged from the first compact build. The embedded module is now 1,467,305 bytes, 953,402 with gzip level 9. The external WebAssembly file is 2,409,404 bytes.
