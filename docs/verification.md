@@ -2,7 +2,7 @@
 
 The target is [Pele 1.13.0](../upstream.lock). `npm run verify:fixes` checks reviewed corrections. `npm run verify` compares against the original bytes and exits nonzero on deliberate repairs. Both use the [same local runner](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [31-suite comparison](RESULTS.md), [historical audit](COMPATIBILITY-AUDIT.md) and [first issue review](UPSTREAM-ISSUES.md#verification) describe earlier revisions.
 
-The [Agentic Mermaid review](AGENTIC-MERMAID.md) documents counterexamples outside these checks, including small numeric model edits, accessibility descriptions, alpha colors and identical SVGs with incorrect geometry. The pinned results below describe only the inputs and assertions that were run.
+The [Agentic Mermaid review](AGENTIC-MERMAID.md) now guards small numeric model edits, accessibility descriptions, alpha colors and identical SVGs with incorrect geometry. The pinned results below describe only the inputs and assertions that were run.
 
 ## Pinned replay
 
@@ -42,19 +42,20 @@ The [broader option audit](../evaluation/feature-matrix.mjs) checks nine setting
 
 | Setting | Match when effective | Match across all 522 |
 | --- | ---: | ---: |
-| `fontFamily: 'Serif'` | 520 / 522 | 520 |
-| `fontSize: 20` | 520 / 522 | 520 |
-| `padding: 32` | 520 / 522 | 520 |
-| `responsive: false` | 519 / 521 | 520 |
-| `idPrefix: 'probe-'` | 16 / 16 | 520 |
-| `maxWidth: 90` with automatic direction | 331 / 342 | 508 |
-| `config.theme: 'dark'` | no change in Pele | 509 |
-| `config.pie.textPosition: 0.25` | 1 / 1 | 520 |
-| Monospace for files, members, messages and attributes | 81 / 82 | 520 |
+| `fontFamily: 'Serif'` | 519 / 522 | 519 |
+| `fontSize: 20` | 519 / 522 | 519 |
+| `padding: 32` | 519 / 522 | 519 |
+| `responsive: false` | 518 / 521 | 519 |
+| `idPrefix: 'probe-'` | 15 / 16 | 519 |
+| `maxWidth: 90` with automatic direction | 330 / 342 | 507 |
+| `config.theme: 'dark'` | no change in Pele | 508 |
+| `config.pie.textPosition: 0.25` | 1 / 1 | 519 |
+| Monospace for files, members, messages and attributes | 81 / 82 | 519 |
 
-All 4,698 calls rendered. [4,657 matched and 41 differed](data/feature-matrix.json), down from 1,117 differences at [ca8cb60](https://github.com/adewale/siren/tree/ca8cb60). No previously matching combination regressed. The [independent controls](../tests/option-controls.mjs) check each difference on the same source, with the actual and reference hashes from the sweep.
+All 4,698 calls rendered. [4,648 matched and 50 differed](data/feature-matrix.json), down from 1,117 differences at [ca8cb60](https://github.com/adewale/siren/tree/ca8cb60). The nine added differences are Sankey corrections. The [independent controls](../tests/option-controls.mjs) check each difference on the same source, with the actual and reference hashes from the sweep.
 
 * Restoring Pele's headless advances reproduces its complete result on 17 emoji observations.
+* All nine settings preserve the 68 Sankey links and keep the ribbons within their bars. Pele's output fails the independent endpoint check.
 * Eleven Gantt diagrams use the requested dark palette. Removing only the paint differences restores the same geometry, captions and layers.
 * Nine Gantt charts use the requested viewport and one keeps an explicit `useWidth`. Three Cynefin diagrams shrink unused space before scaling. Rendering the equivalent plot in Pele and changing only the outer dimensions reproduces those three SVGs exactly.
 
@@ -68,9 +69,9 @@ The optional [Linux Node-API check](../tests/addon.mjs) compares against Siren�
 
 ## Appearance
 
-The [earlier raster check](data/replay-visual.json) rendered both headless SVGs independently at the same scale in Chromium 154. Pixels matched on 520 of 522 examples. The two changed layouts were `mindmap-12` and `treeview-11`, both with emoji. All 7,331 normalized word and number tokens from Pele’s text elements were retained. One Gantt input sets a tick interval and weekday without any tasks. Both outputs are blank. The [gallery](comparison.html) lets you inspect the drawings side by side after downloading the file.
+The [candidate raster check](data/replay-visual.json) rendered both headless SVGs independently at the same scale in Chromium 154. Pixels matched on 519 of 522 examples. In the [paired review](examples/comparison.png), the sequence lifelines, numbered messages and simple node typography are identical. Emoji layouts grew from 758 to 762 pixels in `mindmap-12` and from 152 to 157 in `treeview-11`. The largest visible change is `sankey-0`. Fitting narrow flows moves several groups and improves separation at the bars. Small labels still compete with the colored bands at reduced scale. All 7,331 normalized word and number tokens from Pele’s text elements were retained. One Gantt input sets a tick interval and weekday without any tasks. Both outputs are blank. The [gallery](comparison.html) lets you inspect the drawings side by side after downloading the file.
 
-The [seven-engine gallery](PORTS.md#visual-review) shows a visible effect of the latest changes. The [Trident study](TRIDENT.md) checks label visibility, topology and layout separately.
+The [seven-engine gallery](PORTS.md#visual-review) documents a separate historical comparison. The [Trident study](TRIDENT.md) checks label visibility, topology and layout separately.
 
 The [README examples](examples/) use the same SVG renderer with responsive sizing disabled. A surrounding SVG provides a pale background and CSS variables so the text stays legible on dark GitHub pages. [Regenerate or check them](../evaluation/readme.mjs) with `node evaluation/readme.mjs --write` or omit `--write` for verification.
 

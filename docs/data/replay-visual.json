@@ -1,24 +1,24 @@
 {
-  "revision": "5b3b4db32a9feab3acf2c5ed26c02029b8df9c32",
+  "revision": "0711abfa2145df35a96c5cb02c936ec080789085",
   "lock": {
     "repository": "https://github.com/obsidianmd/pele.git",
     "tag": "1.13.0",
     "commit": "3a2f075ee0c3d914f0fad3545fc0f193693975ac"
   },
   "node": "v24.19.0",
-  "jsSha256": "abfea37a61fb1b02996b299614d800bb33cb1d038fd3602d0786a62569117f83",
+  "jsSha256": "3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8",
   "name": "visual",
   "gallery": "comparison",
   "chromium": "154.0.8037.57",
   "summary": {
     "count": 522,
-    "exact": 520,
-    "rasterExact": 520,
+    "exact": 519,
+    "rasterExact": 519,
     "allTokens": 522,
     "retained": 7331,
     "tokens": 7331,
-    "ink": 22140858,
-    "changed": 13748,
+    "ink": 22176972,
+    "changed": 112393,
     "blank": 1
   },
   "byType": {
@@ -266,13 +266,13 @@
     },
     "sankey": {
       "count": 8,
-      "exact": 8,
-      "rasterExact": 8,
+      "exact": 7,
+      "rasterExact": 7,
       "allTokens": 8,
       "retained": 184,
       "tokens": 184,
-      "ink": 1653124,
-      "changed": 0,
+      "ink": 1689238,
+      "changed": 98645,
       "blank": 0
     },
     "sequence": {
@@ -7331,7 +7331,7 @@
       "id": "sankey-0-c6739c6a8302",
       "type": "sankey",
       "index": 0,
-      "exact": true,
+      "exact": false,
       "pele": [
         616,
         424
@@ -7340,9 +7340,9 @@
         616,
         424
       ],
-      "ink": 114405,
-      "changed": 0,
-      "different": 0,
+      "ink": 150519,
+      "changed": 98645,
+      "different": 108312,
       "referenceTokens": 88,
       "sirenTokens": 88,
       "retained": 88

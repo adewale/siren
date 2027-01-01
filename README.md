@@ -49,11 +49,13 @@ npm pack --ignore-scripts
 
 ## Compatibility
 
-Siren renders all [522 examples](https://github.com/adewale/siren/blob/main/COMPATIBILITY.md) from [Pele 1.13.0](https://github.com/adewale/siren/blob/main/upstream.lock). In Node, 520 SVGs match byte for byte. Two reserve more room for emoji. Across [2,125 additional inputs](https://github.com/adewale/siren/blob/main/tests/corpora/README.md#pele-render-tests), both renderers accept 1,512 and reject 613. One SVG differs because Siren reroutes two connections around services.
+Siren renders all [522 examples](https://github.com/adewale/siren/blob/main/COMPATIBILITY.md) from [Pele 1.13.0](https://github.com/adewale/siren/blob/main/upstream.lock). In Node, 519 SVGs match byte for byte. Two reserve more room for emoji and one keeps Sankey ribbons inside their bars. Across [2,125 additional inputs](https://github.com/adewale/siren/blob/main/tests/corpora/README.md#pele-render-tests), both renderers accept 1,512 and reject 613. Two drawings differ. Siren routes around services and fits the Sankey bands.
 
 [Bug fixes](https://github.com/adewale/siren/blob/main/docs/PORTS.md#visual-review) change some drawings. ZenUML is unsupported. See [verification and model editing limits](https://github.com/adewale/siren/blob/main/docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
 
 ## How Siren compares
+
+The tables below describe the [previous measured build](https://github.com/adewale/siren/tree/7446825) while the new comparison runs.
 
 **Siren passed 126 of 127 Trident label checks. Ondine was fastest of the four browser engines at SVG export.** In a [longer Node 24 benchmark](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#the-522-documentation-examples) on 522 repeated diagrams, the [Linux binding](https://github.com/adewale/siren/blob/main/docs/USAGE.md) took 42.8 ms, Ondine 48.3 ms, standard Siren 80.0 ms and Pele 111.9 ms. Pele’s first draw beat standard Siren’s (49.3 vs 69.0 ms) and its bundle was smaller.
 
@@ -116,7 +118,7 @@ The [study](https://github.com/adewale/siren/blob/main/docs/PORTS.md) covers 25 
 
 ### What the numbers miss
 
-The [Agentic Mermaid review](https://github.com/adewale/siren/blob/main/docs/AGENTIC-MERMAID.md) found editing and contrast gaps in Siren and four drawing errors shared with Pele. In the original Trident order, Siren reused 634 previews. Separating identical neighbors preserved every result and reduced preview hits to zero.
+The [Agentic Mermaid review](https://github.com/adewale/siren/blob/main/docs/AGENTIC-MERMAID.md) led to fixes for model edits, contrast and four shared drawing errors. In the original Trident order, Siren reused 634 previews. Separating identical neighbors preserved every result and reduced preview hits to zero.
 
 Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links through unrelated services in [three examples](https://github.com/adewale/siren/blob/main/docs/ENGINEERING.md#three-bugs-in-pele-1130). Siren assigns crowded self-loops on the same node to separate bands before routing. That prevents those captions from sharing a slot by construction. [Geometry tests](https://github.com/adewale/siren/blob/main/tests/loop-clearance.mjs) check the result.
 

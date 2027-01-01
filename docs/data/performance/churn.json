@@ -1,0 +1,90 @@
+{
+  "node": "v24.19.0",
+  "module": "3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8",
+  "stages": {
+    "baseline": {
+      "rss": 33292288,
+      "external": 2251979,
+      "heapUsed": 4757512,
+      "arrayBuffers": 143611,
+      "linear": 0,
+      "maxRSS": 33292288,
+      "instances": 0
+    },
+    "first": {
+      "rss": 49913856,
+      "external": 5816959,
+      "heapUsed": 6833696,
+      "arrayBuffers": 147796,
+      "linear": 524288,
+      "maxRSS": 51314688,
+      "instances": 1
+    },
+    "unique1": {
+      "rss": 73236480,
+      "external": 5816959,
+      "heapUsed": 7148176,
+      "arrayBuffers": 147796,
+      "linear": 524288,
+      "maxRSS": 73236480,
+      "instances": 1
+    },
+    "unique2": {
+      "rss": 73236480,
+      "external": 5816959,
+      "heapUsed": 7122432,
+      "arrayBuffers": 147796,
+      "linear": 524288,
+      "maxRSS": 73236480,
+      "instances": 1
+    },
+    "unique3": {
+      "rss": 73236480,
+      "external": 5816959,
+      "heapUsed": 7129376,
+      "arrayBuffers": 147796,
+      "linear": 524288,
+      "maxRSS": 73236480,
+      "instances": 1
+    },
+    "unique4": {
+      "rss": 73367552,
+      "external": 5816959,
+      "heapUsed": 7129576,
+      "arrayBuffers": 147796,
+      "linear": 524288,
+      "maxRSS": 73367552,
+      "instances": 1
+    },
+    "recovered": {
+      "rss": 76713984,
+      "external": 8665214,
+      "heapUsed": 7308248,
+      "arrayBuffers": 147796,
+      "linear": 3342336,
+      "maxRSS": 77692928,
+      "instances": 1
+    },
+    "control": {
+      "rss": 83660800,
+      "external": 8665214,
+      "heapUsed": 11037416,
+      "arrayBuffers": 147796,
+      "linear": 3342336,
+      "maxRSS": 83660800,
+      "instances": 1
+    },
+    "released": {
+      "rss": 83791872,
+      "external": 8665214,
+      "heapUsed": 7348952,
+      "arrayBuffers": 147796,
+      "linear": 3342336,
+      "maxRSS": 83791872,
+      "instances": 1
+    }
+  },
+  "consumed": 19485960,
+  "controlHeapBytes": 3688464,
+  "steadyHeapDelta": 7144
+}
