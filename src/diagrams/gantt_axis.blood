@@ -80,7 +80,7 @@ priv fn gantt_ticks(d: GanttDiagram, sample: f64) -> Vec<f64> {
     let count = std.f64.max(2.0, std.f64.min(10.0, ((d.right - d.left) / (sample + 24.0)).floor()))
     let step = gantt_step((d.stop - d.start) / count, d.interval)
     let out: Vec<f64> = []
-    if step<1.0 {
+    if step<1.0 || d.interval.ends_with("millisecond") {
         // Iterate in integral milliseconds to avoid losing the final tick
         // after cumulative rounding at modern epoch timestamps.
         let delta=(step*1000.0).round()
@@ -101,7 +101,14 @@ priv fn gantt_ticks(d: GanttDiagram, sample: f64) -> Vec<f64> {
         while tick<=d.stop && out.len()<256 && budget>0 {
             let clock=gantt_wall(tick)
             let day=clock-(clock/86400.0).floor()*86400.0
-            if day.round().to_u64()%cycle%step.to_u64()==0 { out.push(tick) }
+            let boundary=(day/unit).floor()*unit
+            if boundary.to_u64()%cycle%step.to_u64()==0 {
+                // d3 floors each offset result. A half-hour DST jump
+                // may change the next local hour's minute component.
+                tick-=day-boundary
+                if !out.is_empty() && tick<=out[out.len()-1] { break }
+                out.push(tick)
+            }
             tick+=unit
             budget-=1
         }
@@ -164,4 +171,13 @@ priv fn gantt_exclusions(d: GanttDiagram) -> str {
         if x1 > x0 { out.push("<rect x=\"${num(x0)}\" y=\"${num(d.top)}\" width=\"${num(x1-x0)}\" height=\"${num(d.bottom-d.top)}\"/>") }
     }
     if out.is_empty() { "" } else { "<g class=\"pele-excluded\" fill=\"var(--_a)\">$out</g>" }
+}
+
+test "Gantt retains integral millisecond intervals above one second" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(20)+1
+    let interval=1000+n
+    let d=GanttDiagram { tasks:[],rows:[],by_id:Map.new(),categories:Map.new(),excludes:[],includes:[],
+        start:0.0,stop:5.0,interval:"${interval}millisecond",right:400.0 }
+    let times=gantt_ticks(d,20.0)
+    assert times.len()==5 && times[1]==interval.to_f64()/1000.0
 }

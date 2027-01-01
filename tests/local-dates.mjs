@@ -21,11 +21,16 @@ try {
     process.env.TZ=zone
     check('gantt\nTask:1d',instants)
     check('gantt\naxisFormat %m-%d %H:%M %Z\nTask:1d',instants)
+    check('gantt\ndateFormat YYYY-MM-DD\naxisFormat %H:%M:%S.%L\ntickInterval 1500millisecond\nTask:2026-01-01,6s',instants)
     check('gantt\nexcludes weekends\nTask:5d',instants)
     for(const day of ['2026-03-08','2026-11-01']){
       check('gantt\naxisFormat %H:%M %Z\ntickInterval 1hour\nShift:a,'+day+',1d',[instants[1]])
       check('gantt\ntickInterval 1day\nFirst:a,'+day+',1d\nSecond:after a,1d',[instants[2]])
     }
+  }
+  process.env.TZ='Australia/Lord_Howe'
+  for(const day of ['2026-04-05','2026-10-04']){
+    check('gantt\ndateFormat YYYY-MM-DD\naxisFormat %H:%M\ntickInterval 1hour\nTask:'+day+',5h',[instants[0]])
   }
   await fc.assert(fc.property(fc.constantFrom(...zones),fc.integer({min:0,max:365*24-1}),fc.integer({min:1,max:7}),(zone,hours,days)=>{
     process.env.TZ=zone
