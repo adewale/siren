@@ -35,3 +35,15 @@ test "JS whitespace trims document edges while preserving labels" (seed: u64, mu
     assert preprocess(padding).text.is_empty()
     assert detect("\u{85}pie").kind.is_empty()
 }
+
+test "graph descriptions preserve lines and bind to the root only" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(10)+1
+    let desc = ""
+    for i in 0..n { desc.push("   <&> $i\n") }
+    let input = "graph LR\naccTitle: A & B\naccDescr {\n${desc}}\nA --> B"
+    let result = render(input)?
+    assert result.contains(" aria-labelledby=\"pele-title\" aria-describedby=\"pele-desc\"><title id=\"pele-title\">A &amp; B</title>")
+    assert result.split("&lt;&amp;&gt;").len() == n+1
+    assert result.split("id=\"pele-desc\"").len() == 2
+    assert (try render("graph LR\naccDescr {\nA --> B")) is .Err(_)
+}

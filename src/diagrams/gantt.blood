@@ -101,7 +101,7 @@ priv fn gantt_time(raw: str, fmt: str, start: bool) -> Option<f64> {
         if h >= 24 || m >= 60 || s >= 60 { return .None }
         return .Some((h * 3600 + m * 60 + s).to_f64())
     }
-    let iso = if fmt == "YYYY" { "$raw-01-01" } else if fmt == "YYYY-MM" { "$raw-01" } else { raw.clone() }
+    let iso = if fmt == "YYYY" || (fmt == "YYYY-MM-DD" && raw.len() == 4) { "$raw-01-01" } else if fmt == "YYYY-MM" { "$raw-01" } else { raw.clone() }
     let date = std.time.parse_date(iso) catch { std.Malformed { .. } => return .None }
     .Some(std.time.days_from_civil(date).to_f64() * 86400.0)
 }

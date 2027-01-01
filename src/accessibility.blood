@@ -1,0 +1,52 @@
+namespace siren
+
+// Keep graph syntax (including its header and indentation) intact while
+// consuming the accessibility declarations that follow the header.
+priv struct GraphAccess { title: str = "", description: str = "" }
+
+priv fn graph_access(mut source: Source, mut access: GraphAccess) -> bool {
+    let header = true
+    let leading = true
+    let block = false
+    let body = ""
+    for row in source.text.lines() {
+        let line = row.trim()
+        if header { header = false }
+        else if leading {
+            if block || (line.starts_with("accDescr") && line[8..].trim().starts_with("{")) {
+                if !block {
+                    line = line[8..].trim()[1..].trim()
+                    access.description = ""
+                }
+                let end = line.find("}") ?? line.len()
+                block = end == line.len()
+                if !block && !chart_uncomment(line[end+1..]).is_empty() { return false }
+                let part = line[..end].trim()
+                if !part.is_empty() {
+                    if !access.description.is_empty() { access.description.push("\n") }
+                    access.description.push(part)
+                }
+                continue
+            } else if (line.starts_with("accTitle") || line.starts_with("accDescr")) && line[8..].trim().starts_with(":") {
+                let value = line[8..].trim()[1..].trim()
+                if line.starts_with("accTitle") { access.title = value.clone() }
+                else { access.description = value.clone() }
+                continue
+            } else if !line.is_empty() { leading = false }
+        }
+        body.push(row)
+        body.push("\n")
+    }
+    source.text = body.trim()
+    !block
+}
+
+priv fn graph_aria(result: str, access: GraphAccess) -> str {
+    let end = result.find(">") ?? result.len()
+    if end == result.len() { return "" }
+    let attrs = ""
+    if !access.title.is_empty() { attrs.push(" aria-labelledby=\"pele-title\"") }
+    if !access.description.is_empty() { attrs.push(" aria-describedby=\"pele-desc\"") }
+    let prefix = chart_accessible(access.title,access.description)
+    "${result[..end]}${attrs}>${prefix}${result[end+1..]}"
+}

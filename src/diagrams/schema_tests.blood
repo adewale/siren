@@ -28,3 +28,11 @@ test "class and ER diagrams reject dangling members and relations" {
     assert render_er("erDiagram\nA ||-- B : invalid").is_empty()
     assert render_class("classDiagram\nA -->").is_empty()
 }
+
+test "a multiline class note retains every line or rejects a missing closing quote" (seed: u64, mut t: std.Tape) {
+    let input = "classDiagram\nclass A\nnote for A \"first"
+    let n = t.pick(8)+1
+    for i in 0..n { input.push("\nmore $i") }
+    assert render_class(input).is_empty()
+    assert render_class("$input\"").split("more ").len() == n+1
+}

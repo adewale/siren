@@ -20,3 +20,10 @@ test "gantt after and until resolve forward references" (seed: u64, mut t: std.T
     assert d.tasks[1].start == d.tasks[2].end
     assert d.tasks[0].end - d.tasks[0].start == n.to_f64() * 86400.0
 }
+
+test "year-only Gantt dates default to 1 January" (seed: u64, mut t: std.Tape) {
+    let y = 1900 + t.pick(200)
+    let result = render_gantt(preprocess("gantt\nTask : $y, 3y"))
+    assert !result.is_empty()
+    assert result == render_gantt(preprocess("gantt\nTask : $y-01-01, 3y"))
+}
