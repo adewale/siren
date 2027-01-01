@@ -18,6 +18,7 @@ node evaluation/profile.mjs
 node evaluation/memory.mjs
 node evaluation/browser-profile.mjs
 node evaluation/browser-profile.mjs --trident
+node evaluation/browser-start.mjs
 npm run bench
 ```
 
@@ -51,3 +52,6 @@ node evaluation/visual.mjs "$P/draw" "$S/draw"
 node evaluation/gallery.mjs "$P/draw" "$S/draw"
 node evaluation/gallery-test.mjs --drawing
 ```
+
+
+The additional browser-start control uses six pairs of fresh offline pages in alternating order. Module import is outside the timer. Each page sees the first 30 sources, then all 1,342 inputs in fixed order three times. The test checks the exact set of rejected indices and total SVG lengths on every pass. The separate differential test is the authority for byte equality. The control is designed to vary warm-up without changing adapter or corpus order.
