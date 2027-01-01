@@ -53,3 +53,9 @@ test "packet wraps the heading and leaves fields literal" (seed:u64,mut t:std.Ta
     assert result.contains(">Left$n</tspan>") && result.contains(">Right</tspan>")
     assert result.contains(">A&lt;br&gt;B</text>")
 }
+
+test "packet decodes a field before fitting width" (seed:u64,mut t:std.Tape) {
+    let bits=t.pick(16)+1
+    let header="packet\n+$bits: "
+    assert render_packet(preprocess("$header'X #amp; Y'")) == render_packet(preprocess("$header'X & Y'"))
+}

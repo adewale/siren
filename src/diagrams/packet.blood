@@ -70,7 +70,7 @@ priv fn packet_fields(lines: Vec<str>, bits: u64) -> Option<Vec<PacketField>> {
             if dash < span.len() { end = packet_int(span[dash+1..]) }
             if end < cursor || end >= limit { return .None }
         }
-        fields.push(PacketField { start: cursor, end, label: label.trim() })
+        fields.push(PacketField { start: cursor, end, label: decode_entities(label,true).trim() })
         cursor = end + 1
     }
     .Some(move fields)
