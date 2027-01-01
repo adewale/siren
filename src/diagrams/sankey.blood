@@ -25,9 +25,29 @@ priv fn sankey_id(mut ids: Map<str,u64>, name: str) -> u64 {
     idx
 }
 
+// Mermaid reads each value with parseFloat. Only consume an exponent
+// after seeing its first digit, so "7e-" still contributes seven.
+priv fn sankey_number(field:str) -> f64 {
+    let s=field.trim()
+    if s.is_empty() { return std.f64.NAN }
+    let i=xy_decimal_end(s,0)
+    if i==0 { return std.f64.NAN }
+    let decimal=i<s.len() && s.byte(i)=='.' && !s[..i].contains(".")
+    let e=if decimal {i+1} else {i}
+    if e<s.len() && (s.byte(e)=='E' || s.byte(e)=='e') {
+        let j=e+1
+        if j<s.len() && (s.byte(j)=='+' || s.byte(j)=='-') { j+=1 }
+        if xy_digit(s,j) {
+            while xy_digit(s,j) {j+=1}
+            return std.num.parse_f64(s[..j].clone().replace(".e","e").replace(".E","E")) ?? std.f64.NAN
+        }
+    }
+    std.num.parse_f64(s[..i]) ?? std.f64.NAN
+}
+
 priv fn sankey_record(mut g: Sankey, mut ids: Map<str,u64>, row: Vec<str>) -> bool {
     if row.len() != 3 { return false }
-    let value = std.num.parse_f64(row[2]) ?? std.f64.NAN
+    let value = sankey_number(row[2])
     if !value.is_finite() { return false }
     let a = sankey_id(mut ids,row[0])
     let b = sankey_id(mut ids,row[1])

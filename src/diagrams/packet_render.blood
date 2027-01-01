@@ -55,7 +55,8 @@ pub fn render_packet(source: Source) -> str {
     let opts = packet_options(source.front)
     let .Some(fields) = packet_fields(rows.fields, opts.bits) else { return "" }
     let title = if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() }
-    let title_width = measure(title, 16.0, true)
+    let heading=flow_typed_label(state_label_value(title),16.0,4000.0,1,"plain")
+    let title_width=heading.width
     let width = if fields.is_empty() { 0.0 } else { opts.bits.to_f64() * opts.width - opts.pad_x }
     let left = 8.0 + std.f64.max(0.0, (title_width - width) / 2.0)
     let numbers: f64 = if opts.numbers { 14.0 } else { 0.0 }
@@ -88,17 +89,14 @@ pub fn render_packet(source: Source) -> str {
         }
     }
     let h = if count == 0 { 0.0 } else { stride * count.to_f64() - opts.pad_y }
-    if !title.is_empty() { h += if count == 0 { 24.0 } else { 36.0 } }
+    if heading.h>0.0 { h += heading.h + if count == 0 { 0.0 } else { 12.0 } }
     let total_w = std.f64.ceil(std.f64.max(width, title_width) + 16.0).to_u64()
     let total_h = std.f64.ceil(h + 16.0).to_u64()
     let body = chart_accessible(rows.acc_title, rows.description)
     if !boxes.is_empty() { body.push("<g class=\"pele-packet-fields\" font-size=\"14\" text-anchor=\"middle\">$boxes</g>") }
     if !bits.is_empty() { body.push("<g class=\"pele-packet-bits\" font-size=\"10\" fill=\"var(--_m)\">$bits</g>") }
-    if !title.is_empty() {
-        let tx = num(total_w.to_f64() / 2.0)
-        let ty = num(total_h.to_f64() - 14.4)
-        body.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\">")
-        body.push("<tspan x=\"$tx\" y=\"$ty\">${esc(title)}</tspan></text>")
-    }
+    let ty=total_h.to_f64()-8.0-heading.h/2.0
+    let title_svg=flow_label_svg(heading,total_w.to_f64()/2.0,ty," class=\"pele-title\"")
+    body.push(title_svg.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     svg("packet", total_w, total_h, body)
 }

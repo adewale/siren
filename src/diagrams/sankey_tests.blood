@@ -35,3 +35,11 @@ test "sankey assigns every output band a distinct interval" (seed: u64, mut t: s
     }
     assert (end-g.nodes[0].height).abs() < 1.0e-7
 }
+
+test "Sankey numeric prefixes and literal paint follow separate grammars" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(600)+1
+    for suffix in [".-","e+","kg"] { assert sankey_number("$n$suffix")==n.to_f64() }
+    assert sankey_number("${n}e2")==n.to_f64()*100.0
+    assert sankey_fill("color$n")==" style=\"fill:color$n;\""
+    assert sankey_fill("url(#$n)").is_empty()
+}

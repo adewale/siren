@@ -50,8 +50,10 @@ priv fn sankey_place(g: Sankey, mut labels: Vec<SankeyLabel>, i: u64, area: Sank
 }
 
 priv fn sankey_fill(color: str) -> str {
-    if color.starts_with("#") && chart_hex(color[1..]) { return " style=\"fill:$color;\"" }
-    ""
+    if color.is_empty() || color.contains(",") { return "" }
+    let paint=flow_paint("fill:$color")
+    if paint.shape.is_empty() { return "" }
+    " style=\"${paint.shape[1..]}\""
 }
 
 priv fn sankey_path(g: Sankey, e: SankeyLink, paint: str, value: str) -> str {
@@ -80,7 +82,7 @@ pub fn render_sankey(source: Source) -> str {
     let suffix = esc(g.opts.get("suffix") ?? "")
     let outlined = (g.opts.get("labelStyle") ?? "") == "outlined"
     let link_color = g.opts.get("linkColor") ?? ""
-    let fixed = sankey_fill(link_color)
+    let fixed = match link_color { "source" | "target" | "gradient" => "", _ => sankey_fill(link_color) }
     let central = 0u64
     let most: f64 = 0.0
     for node in g.nodes {

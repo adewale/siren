@@ -46,3 +46,10 @@ test "packet row segments exactly cover the original field" (seed: u64, mut tape
         assert out.contains("data-id=\"$start-$end\"")
     }
 }
+
+test "packet wraps the heading and leaves fields literal" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(200)
+    let result=render_packet(preprocess("packet\ntitle Left$n<br>Right\n0-31: 'A<br>B'"))
+    assert result.contains(">Left$n</tspan>") && result.contains(">Right</tspan>")
+    assert result.contains(">A&lt;br&gt;B</text>")
+}
