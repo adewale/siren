@@ -17,7 +17,7 @@ The scope is finite. Read each model's assumptions before applying a result to r
 
 ## Port maintenance
 
-The baseline is keyed by family, position and a source hash. It rejects missing cases, lost type matches, invalid SVG and any previously exact SVG that stops matching. For non-exact cases this is a structural floor. A change that loses a label without breaking XML can still cross that floor. Use the label counts and the gallery when reviewing changes.
+The baseline is keyed by family, position and a source hash. It rejects missing cases, lost type matches, invalid SVG and any previously exact SVG that stops matching. A changed non-exact hash requires review. The [strict comparison](ROOT-CAUSE.md) independently requires exact matches, including metadata and rejection details. The records below relate to the original build.
 
 A local trial built Pele 1.12.0 beside the pinned 1.13.0 reference. Nineteen paths changed in the monitored trees. Six documentation examples had different oracle output hashes. A separate candidate report protects the current baseline. Run `npm run upstream -- latest` on demand to detect a new release. No branch or scheduled task is needed.
 

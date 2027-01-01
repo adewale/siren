@@ -7,21 +7,21 @@ const numRuns = Number(process.env.RUNS || 100);
 const label = fc.array(fc.constantFrom('Z','&','<','>',"'",'8','🌱','ญ','水','é'),{minLength:1,maxLength:16}).map(a=>a.join(''));
 const values = fc.array(fc.integer({min:1,max:500}),{minLength:1,maxLength:12});
 
-function property(name,...args) {
+async function property(name,...args) {
   console.log(name,{seed,numRuns});
-  fc.assert(fc.property(...args), {seed,numRuns,verbose:true});
+  await fc.assert(fc.property(...args), {seed,numRuns,verbose:true});
 }
-property('pie rendering agrees byte for byte with Pele',values,fc.boolean(),(ns,show) => {
+await property('pie rendering agrees byte for byte with Pele',values,fc.boolean(),(ns,show) => {
   const input = ['pie'+(show?' showData':''),...ns.map((n,i)=>`"slice${i}" : ${n}`)].join('\n');
   assert.equal(siren(input),reference(input).svg);
 });
-property('info preserves inert plain titles across newline styles', label, name => {
+await property('info preserves inert plain titles across newline styles', label, name => {
   const input = 'info\ntitle '+name;
   const svg = siren(input);
   assert.equal(siren('%% test\r\n'+input.replaceAll('\n','\r\n')),svg);
   assert.ok(checkSvg(svg,'info').documentElement.textContent.includes(name));
 });
-property('generated flowchart chains match Pele SVG and preserve node identity', values,fc.constantFrom('LR','RL','TD','BT'),(ns,direction) => {
+await property('generated flowchart chains match Pele SVG and preserve node identity', values,fc.constantFrom('LR','RL','TD','BT'),(ns,direction) => {
   const input = ['flowchart '+direction,...ns.map((n,i)=>`id${i}["N${n}"] --> id${i+1}`)].join('\n');
   const svg = siren(input);
   assert.equal(siren(input),svg);
@@ -31,25 +31,25 @@ property('generated flowchart chains match Pele SVG and preserve node identity',
     .map(g=>g.getAttribute('data-id'));
   assert.deepEqual(ids.sort(),Array.from({length:ns.length+1},(_,i)=>'id'+i).sort());
 });
-property('sequence messages survive source order and repeats',values,ns => {
+await property('sequence messages survive source order and repeats',values,ns => {
   const input = ['sequenceDiagram',...ns.map(n=>'A->>B: msg'+n+'!')].join('\n');
   const doc = checkSvg(siren(input),'sequence');
   assert.deepEqual(doc.documentElement.textContent.match(/msg\d+!/g),ns.map(n=>'msg'+n+'!'));
 });
-property('bad input never produces partial XML or a crash',fc.constantFrom('pie','info','flowchart LR','sequenceDiagram'),fc.string({maxLength:80}), (head,tail) => {
+await property('bad input never produces partial XML or a crash',fc.constantFrom('pie','info','flowchart LR','sequenceDiagram'),fc.string({maxLength:80}), (head,tail) => {
   const input = head+'\n'+tail;
   const svg = siren(input);
   if (svg !== null) checkSvg(svg,siren(input,'--detect').split('\t')[0]);
 });
 assert.equal(siren('info'+'🌏'.repeat(24999)),null);
-property('state transitions match Pele in all four directions',values,fc.constantFrom('LR','RL','TB','BT'),fc.boolean(),(ns,direction,labels) => {
+await property('state transitions match Pele in all four directions',values,fc.constantFrom('LR','RL','TB','BT'),fc.boolean(),(ns,direction,labels) => {
   const transitions = ns.map((n,i)=>`N${i} --> N${i+1}` + (labels ? ': Go to '+n : ''));
   const input = ['stateDiagram-v2','direction '+direction,'[*] --> N0',...transitions,'N'+ns.length+' --> [*]'].join('\n');
   const svg = siren(input);
   assert.equal(svg,reference(input).svg);
   checkSvg(svg,'state');
 });
-property('small parallel state regions match Pele',fc.constantFrom('LR','RL','TB','BT'),fc.integer({min:2,max:4}),(direction,n) => {
+await property('small parallel state regions match Pele',fc.constantFrom('LR','RL','TB','BT'),fc.integer({min:2,max:4}),(direction,n) => {
   const branches = Array.from({length:n},(_,i)=>`Fork --> S${i}\nS${i} --> Join`);
   const input = ['stateDiagram-v2','direction '+direction,'state Fork <<fork>>','state Join <<join>>','[*] --> Fork',...branches,'Join --> [*]'].join('\n');
   assert.equal(siren(input),reference(input).svg);
@@ -63,7 +63,7 @@ const entityRelation = fc.tuple(
 ).map(parts => parts.join(''));
 for (const kind of ['class','er']) {
   const relations = fc.array(kind === 'er' ? entityRelation : classRelation, {minLength:1,maxLength:8});
-  property(kind+' markers and cardinalities match Pele across orientations',relations,fc.constantFrom('LR','RL','TB','BT'),fc.boolean(),(edges,direction,cards) => {
+  await property(kind+' markers and cardinalities match Pele across orientations',relations,fc.constantFrom('LR','RL','TB','BT'),fc.boolean(),(edges,direction,cards) => {
     const marked = kind === 'class' && cards;
     const chain = edges.map((edge,i) => `S${i} ${marked?'"1" ':''}${edge} ${marked?'"*" ':''}S${i+1} : label${i}`);
     const input = [kind+'Diagram','direction '+direction,...chain].join('\n');

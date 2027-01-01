@@ -1,5 +1,6 @@
 import {existsSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 const tasks=new Map();
 for (const row of readFileSync('PLAN.md','utf8').split('\n').filter(r=>/^\| [A-Z][A-Z-]* \|/.test(r) && !r.startsWith('| ID |'))) {
   const [id,depends,state,goal,evidence]=row.split('|').slice(1,-1).map(s=>s.trim());
@@ -24,9 +25,14 @@ function visit(id) {
   stack.delete(id);
   visited.add(id);
 }
-visit('REPORT');
-assert.equal(visited.size,tasks.size,'Every task must feed the report');
+visit('PARITY');
+assert.equal(visited.size,tasks.size,'Every task must feed compatibility');
 for(const [id,{state,deps}] of tasks) {
   const waiting=deps.filter(d=>tasks.get(d).state!=='done');
   console.log(id,state,waiting.length?'waiting for '+waiting.join(', '):'');
+}
+
+// A checked box or a stale report alone cannot certify the port.
+if(process.argv.includes('--complete') || tasks.get('PARITY').state==='done') {
+  execFileSync('npm',['run','verify'],{stdio:'inherit'});
 }

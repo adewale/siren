@@ -1,6 +1,6 @@
 # Siren port plan
 
-The table tracks work against the [specification](SPEC.md). The first milestones record the implementation already present at `f9b739b`. New work starts from 522 valid documents and 279 exact SVGs. The three diagram work packages run independently. Use `node tools/plan.mjs` to check dependencies, or add `--complete` to reject unfinished work. Evidence links are relative to the repository unless a commit is named.
+The table tracks work against the [specification](SPEC.md). The first milestones record the implementation already present at `f9b739b`. New work starts from 522 valid documents and 279 exact SVGs. The three diagram work packages run independently. Use `node tools/plan.mjs` to check dependencies. Completion additionally requires a fresh successful run of `npm run verify`. Evidence links are relative to the repository unless a commit is named.
 
 | ID | Depends on | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
@@ -18,9 +18,14 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | VERIFY | WP-G,WP-H,WP-B,WP-C,AUDIT,SYNC,MEASURE | done | Check the integrated port, protect exact cases and validate the public clone and packaged API. | docs/verification.md |
 | TRIDENT | VERIFY | done | Compare the full external documentation corpus and run the opt-in candidate in Chromium. | docs/data/browser.json |
 | REPORT | MEASURE,TRIDENT | done | Publish comparison data, a visual review, known differences and a release recommendation. | docs/COMPARISON.md |
+| GATE | REPORT | done | Reproduce the false pass, require independent comparison and enforce a one-way baseline. | tests/contract.test.mjs |
+| EXPAND | GATE | done | Pin the Trident and Mermaid 13 sources. Compare generated edits, options, rejection details and the exports of both packages. | tests/compatibility.mjs |
+| SVG | EXPAND | active | Resolve documented renderer differences and protect each improvement. | COMPATIBILITY.md |
+| BEHAVIOR | EXPAND | active | Match external diagrams, generated edits, errors, options and public API behavior. | tests/differential.mjs |
+| PARITY | SVG,BEHAVIOR | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
 
 Commit and push the plan, tooling, independent implementation milestones, regression baseline and final evidence separately. Keep benchmarks local. Advance only after prerequisites are met. A completed development plan is distinct from the compatibility release criteria in the specification.
 
-## Outcome
+## Status
 
-All tracked development tasks are complete. The [comparison report](docs/COMPARISON.md) describes the measured build at [45e5527](https://github.com/adewale/siren/commit/45e5527eacb23b91d01f0da7181608640b9d73a9). Subsequent commits record evidence and documentation. The compatibility release gate remains open because 145 of 522 reference SVGs still differ at the byte level. The Trident integration was tested as a local candidate patch. Trident’s existing push workflow was left untouched.
+The [original comparison](docs/COMPARISON.md) measures 45e5527. Its development milestones did not require parity. The [investigation](docs/ROOT-CAUSE.md) explains why. The original Trident integration remains a local candidate patch. Its existing push workflow was left untouched.

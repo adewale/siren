@@ -2,7 +2,7 @@
 
 Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. Pele is used in development for comparison only.
 
-**Development preview.** All 33 families produce SVG on the pinned documentation examples. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, DOM mounting, zoom, plugin registration, custom fonts, links or image loading. Do not assume drop-in compatibility.
+**Development preview.** All 33 families produce SVG on the pinned documentation examples. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, DOM mounting, zoom, plugin registration, custom fonts or arbitrary link schemes. Do not assume drop-in compatibility.
 
 [Measured results and visual review](docs/COMPARISON.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
 
@@ -41,7 +41,7 @@ if (supports(source)) {
 }
 ```
 
-`supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, with an empty links array. `SirenError.code` is `unsupported-diagram`, `syntax` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. Other Pele options have no effect. Hostile input still warrants host-side resource limits and an SVG sanitizer.
+`supports` checks the diagram header. Invalid syntax may still fail to render. `detectType` returns the family or `null`. `render` returns `{svg, width, height, type, mermaidType, links}`, including validated HTTP(S) links in supported diagrams. Use `links: false` and `images: false` to suppress external references. Embedded images can cause requests when a host displays the SVG. `SirenError.code` is `unsupported-diagram`, `syntax` or `limit`. Limits are 50,000 UTF-16 code units in and 4,000,000 out. The options `limit` and `outputLimit` can lower those bounds. The binding also supports `responsive: false`. Hostile input still warrants host-side resource limits and an SVG sanitizer.
 
 The ES module embeds the import-free WebAssembly binary. A host that loads it separately can use `createSiren(bytes)` from `@adewale/siren/factory` with `dist/siren-web.wasm`. For a stream-oriented WASI preview 1 program, use `npm run wasm` after the native build. The resulting `dist/siren.wasm` reads stdin and writes stdout.
 
@@ -54,11 +54,12 @@ npm run verify
 
 All checks run locally. The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
 
-- `npm test` runs native Blood tests, generated differential tests with fast-check and the [Everystate models](verification/). Each deliberately broken model must produce a counterexample.
+- `npm test` and `npm run verify` require parity. **Both currently fail.** See the [investigation](docs/ROOT-CAUSE.md) for the cause, the controlled reproduction and the outstanding work.
+- `npm run regression` checks the native snapshots and reports the remaining differences in `dist/compatibility.json`. `npm run unit` runs Blood properties, the negative controls, generated comparisons and the [Everystate models](verification/).
 - `blood test --engine native --seeds 64` runs the seeded properties with a larger sample. Run the plain test suite too, since this flag skips unseeded cases.
-- `npm run corpus` checks each example against [the recorded baseline](tests/coverage.json). `STRICT=1 npm run corpus` requires byte equality for every SVG and currently fails. Details are written to `dist/corpus.json`.
+- `npm run corpus` requires every native SVG to match Pele byte for byte. `node tests/corpus.mjs --report` checks the [reviewed regression baseline](tests/coverage.json). Details are written to `dist/corpus.json`.
 - `MUTATIONS=6000 SEED=424242 node tests/mutations.mjs` mutates real examples and tests recovery after failed renders. The fast-check failure log includes the seed and shrunk example.
-- `npm run examples -- examples.json` compares the built module with Pele on a JSON array of `{id, source}` objects. It checks acceptance and diagram type, reports exact equality separately and writes `dist/examples.json`.
+- `npm run examples -- examples.json` compares the built module with Pele on a JSON array of `{id, source}` objects. It requires matching results and rejection details and writes `dist/examples.json`. Pass `mermaid13` or `trident` in place of the file to compare [pinned external examples](tests/corpora/).
 
 ## Compare rendering and speed
 
@@ -78,10 +79,10 @@ This imports Trident’s input extractor and checks each example against the two
 
 ## Track Pele
 
-1. Start with a green verification run. For a trial comparison, run `npm run upstream -- 1.12.0` or substitute a newer stable release number. This builds the candidate in a separate checkout and compares the union of the two documentation corpora. Run `npm run upstream -- latest` locally to check for a newer npm release and compare it if the version differs. Nothing runs on a schedule or on push.
+1. Start by saving the current regression and compatibility reports. For a trial comparison, run `npm run upstream -- 1.12.0` or substitute a newer stable release number. This builds the candidate in a separate checkout and compares the union of the two documentation corpora. Run `npm run upstream -- latest` locally to check for a newer npm release and compare it if the version differs. Nothing runs on a schedule or on push.
 2. Review `dist/upstream.diff`, `dist/impact.json` and `dist/candidate.json`. They list changed files, likely Blood modules to inspect and per-example output hashes. The impact map is a starting point. Review shared code, changed tests and new syntax manually.
 3. To adopt a release, update the tag and commit in `upstream.lock` and use `npm install --save-dev --save-exact --ignore-scripts pele@VERSION`. Regenerate with `npm run upstream`. Port behavior changes in small commits with properties and minimized regressions.
-4. Rebuild, compare the old and new reports and investigate losses. After review, run `RECORD=1 npm run corpus` and `node tools/report.mjs`. Inspect the baseline diff, commit it alongside the pin and rerun `npm run verify`. A candidate comparison cannot replace the pinned baseline.
+4. Rebuild, compare the old and new reports and investigate losses. Review changed identifiers and non-exact hashes individually. Run `node tests/corpus.mjs --report` then `node tools/report.mjs --promote` to promote newly exact examples. Inspect the baseline diff, commit it alongside the pin and rerun `npm run verify`. A candidate comparison cannot replace the pinned baseline.
 
 For changes to stateful code, follow [the independent audit procedure](AGENTS.md). The bounded models cover specific transitions and invariants. They cannot prove that all possible inputs are handled correctly.
 
