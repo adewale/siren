@@ -1,0 +1,85 @@
+namespace siren
+
+// A width trial owns one positioned graph. Retain the measured captions
+// and marker clearances with it so writing the winner cannot reenter the
+// host or discover that the route needs the legacy layout.
+priv struct FlowCaptions {
+    groups:Vec<FlowLabel>=[]
+    nodes:Vec<Option<FlowLabel>>=[]
+}
+priv struct PlacedFlow {
+    graph:FlowGraph, scene:FlowScene, frame:FlowFrame
+    captions:FlowCaptions, reach:Vec<f64>
+}
+priv struct FlowChoice {
+    width:f64, placed:Option<PlacedFlow>=.None, drawn:str=""
+}
+
+// Formulas and icons can cause extra host calls during inline_draw, even
+// for a cluster halo. Keep those attempts eager, including failed attempts.
+// Inspect parsed labels after model edits and entity decoding.
+priv fn flow_inline_candidate(text:str) -> bool {
+    text.contains("$$$$") || text.contains(":fa-")
+}
+
+priv fn flow_can_place(g:FlowGraph) -> bool {
+    if g.swim || g.agent || flow_inline_candidate(g.title) { return false }
+    for n in g.nodes {
+        if n.shape=="collapsedGroup" || flow_inline_candidate(n.label) { return false }
+    }
+    for group in g.groups { if flow_inline_candidate(group.title) { return false } }
+    for edge in g.edges { if flow_inline_candidate(edge.link.label) { return false } }
+    true
+}
+
+// Measure in scene order. Group headers precede nodes, and an ordinary
+// single-line label still performs its original paint-time width check.
+priv fn flow_capture(g:FlowGraph,s:FlowScene) -> FlowCaptions {
+    let count=g.groups.len()
+    let labels=FlowCaptions {groups:Vec.with_capacity<FlowLabel>(count),
+        nodes:Vec.with_capacity<Option<FlowLabel>>(s.nodes.len()-count)}
+    for i in 0..count {
+        let group=g.groups[s.order[i]]
+        let style=flow_sized_paint(group.css,g.font_size)
+        labels.groups.push(flow_typed_label(group.title,style.size,group.wrap,style.base,group.label_type))
+    }
+    for i in count..s.nodes.len() {
+        let n=g.nodes[s.order[i]]
+        let style=flow_sized_paint(n.css,g.font_size)
+        labels.nodes.push(flow_caption(n,s.boxes[i],style))
+    }
+    move labels
+}
+
+priv fn flow_attempt(move g:FlowGraph,place:bool) -> FlowChoice {
+    if place {
+        if flow_scene(g) is .Some(s) {
+            if flow_positioned(g,mut s) is .Some(frame) {
+                let captions=flow_capture(g,s)
+                if flow_marker_reach(g,s) is .Some(reach) {
+                    let width=frame.width.to_f64()
+                    let view=PlacedFlow {graph:move g,scene:move s,frame:move frame,captions:move captions,reach:move reach}
+                    return FlowChoice {width,placed:.Some(move view)}
+                }
+            }
+        }
+    }
+    // Do not rebuild a failed compound scene. That would measure it twice.
+    let svg=if place { flow_draw_fallback(mut g) } else { flow_draw(mut g) }
+    FlowChoice {width:flow_width(svg),drawn:move svg}
+}
+
+priv fn flow_paint_placed(p:PlacedFlow) -> str {
+    let parts=flow_scene_parts(p.graph,p.scene,p.frame,p.captions)
+    let svg=flow_join_scene(p.graph,p.scene,p.frame,p.reach,move parts)
+    flow_with_access(p.graph,move svg)
+}
+
+priv fn flow_chosen(move choice:FlowChoice) -> str {
+    if choice.placed is .Some(view) { return flow_paint_placed(view) }
+    move choice.drawn
+}
+
+priv fn flow_prefer(next:FlowChoice,current:FlowChoice) -> bool {
+    (next.placed.is_some() || !next.drawn.is_empty()) && next.width<current.width
+}
