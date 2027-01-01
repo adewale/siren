@@ -270,6 +270,18 @@ function bindSiren(module,accelerator) {
       overflow=decoder.decode(new Uint8Array(instance.memory.buffer,ptr>>>0,n>>>0));
       return 1;
     }
+    // Gantt Date instants cross the interface in seconds. The host
+    // supplies only the system time-zone offset, including historic DST.
+    // Field 6 maps instants to local calendar time. Field 7 resolves
+    // a local calendar time with Date's fold and gap disambiguation.
+    if(field===6)return -new Date(Math.round(size*1000)).getTimezoneOffset()*60;
+    if(field===7){
+      const wall=new Date(Math.round(size*1000));
+      const local=new Date(0);
+      local.setFullYear(wall.getUTCFullYear(),wall.getUTCMonth(),wall.getUTCDate());
+      local.setHours(wall.getUTCHours(),wall.getUTCMinutes(),wall.getUTCSeconds(),wall.getUTCMilliseconds());
+      return (local-wall)/1000;
+    }
     if(!inline)return 0;
     const text=decoder.decode(new Uint8Array(instance.memory.buffer,ptr>>>0,n>>>0));
     return inline.get(text,size,field);
@@ -280,7 +292,11 @@ function bindSiren(module,accelerator) {
     // TextEncoder silently changes lone UTF-16 surrogates into U+FFFD.
     // Drop those invalid XML scalars, preserving real replacement glyphs.
     if(!text.isWellFormed?.())text=text.replace(/[\ud800-\udfff]/gu,'');
-    if(accelerator && !inline && host.headless() && symbol.startsWith('siren_render')){
+    if(accelerator && !inline && host.headless() && symbol.startsWith('siren_render') &&
+        // Native renders are deterministic UTC. Only a local Gantt
+        // schedule needs the time-zone callbacks in the WebAssembly path.
+        (!(params[3]&16) || !idPrefix?.startsWith('gantt\0') ||
+          globalThis.Intl?.DateTimeFormat?.().resolvedOptions().timeZone==='UTC')){
       const result=idPrefix===undefined?accelerator.draw(text,...params):accelerator.draw(text,...params,idPrefix);
       if(typeof result==='string')return result;
       if(result!==-2)throw new SirenError(result===-1?'unsupported-diagram':'limit');
