@@ -1,0 +1,87 @@
+namespace siren
+
+// Only tools/web-target.mjs exports these functions. The pair (instance
+// owner, generation-tagged slot) identifies an immutable decoded graph.
+// The host must supply a new nonzero owner when replacing an instance,
+// even when a new instance's first slot has the same numeric handle.
+priv struct HeldFlow { owner:u64, graph:Option<FlowGraph> }
+
+// A short style definition may be expanded onto many nodes or edges.
+// Keep these secondary costs bounded independently of the packet limit.
+priv fn flow_holdable(g:FlowGraph,bytes:u64) -> bool {
+    let css=0u64
+    let members=0u64
+    for n in g.nodes { css+=n.css.len() }
+    for e in g.edges { css+=e.link.css.len() }
+    for group in g.groups { css+=group.css.len(); members+=group.members.len() }
+    members<=1024 && css<=std.num.min(8192u64,4*bytes)
+}
+
+// Declining retention is not a parse error. The caller can still use the
+// ordinary single-use flow packet and apply its own rendering options.
+priv fn flow_handle_prepare(input:[u8],owner:u64) -> u64 {
+    if owner==0 || input.len()>24576 { return 0 }
+    let text=std.text.from_utf8_slice(input) ?? ""
+    if text.contains("\x01") { return 0 }
+    let .Some(g)=flow_model(text,5000,256) else { return 0 }
+    if !flow_holdable(g,input.len()) { return 0 }
+    let cell=HeldFlow {owner,graph:.Some(move g)}
+    let .Ok(raw)=std.hot.try_box_new(move cell) else { return 0 }
+    raw
+}
+
+// try_box_take excludes nested use while Canvas calls out to the host.
+// Restore the lease on every normal return, including failed edits and
+// insufficient output buffers. A host exception discards the instance.
+priv fn flow_handle_render(raw:u64,owner:u64,input:[u8],mut out:[u8],size:f64,padding:f64,
+                           width:f64,turn:i32,now:f64,edits:[u8]) -> i32 {
+    let .Some(cell)=std.hot.try_box_take<HeldFlow>(raw) else { return -4 }
+    let status=if cell.owner!=owner { -4 }
+        else if !edits.is_empty() && (turn & 16)==0 { -2 }
+        else if edits.is_empty() { render_document_buffer(input,mut out,size,padding,width,turn,now,.None,cell.graph) }
+        else if (try std.text.from_utf8_slice(edits)) is .Ok(text) {
+            render_document_buffer(input,mut out,size,padding,width,turn,now,.Some(move text),cell.graph)
+        } else { -2 }
+    if std.hot.try_box_put(raw,move cell).is_some() { return -4 }
+    status
+}
+
+// The type and generation are checked again at drop. No callback or
+// thread handoff occurs between the owner check and release.
+priv fn flow_handle_release(raw:u64,owner:u64) -> i32 {
+    let mine=std.hot.try_with_box<HeldFlow,bool>(raw) { cell => cell.owner==owner } ?? false
+    if mine && std.hot.try_box_drop<HeldFlow>(raw) { 1 } else { 0 }
+}
+
+test "flow handles reject invalid owners, active leases and retired generations" (seed:u64,mut t:std.Tape) {
+    // A single implicit-label node. No edge or group fields.
+    let wire="flow/2\x00\x02\x03\x02\x02\x04\x03\x00A"
+    let owner=1+t.pick(100000)
+    assert flow_handle_prepare(wire,0)==0
+    assert flow_handle_prepare(wire[..t.pick(wire.len())],owner)==0
+    let raw=flow_handle_prepare(wire,owner)
+    assert raw!=0 && flow_handle_release(raw,owner+1)==0
+    let .Some(cell)=std.hot.try_box_take<HeldFlow>(raw) else { assert false; return }
+    assert cell.owner==owner && cell.graph.is_some()
+    assert flow_handle_release(raw,owner)==0
+    assert std.hot.try_box_take<HeldFlow>(raw).is_none()
+    assert std.hot.try_box_put(raw,move cell).is_none()
+    assert flow_handle_release(raw,owner)==1
+    let next=flow_handle_prepare(wire,owner)
+    assert next!=0 && next!=raw
+    assert flow_handle_release(raw,owner)==0
+    assert flow_handle_release(next,owner)==1
+}
+
+test "flow handles bound expanded styles independently of packet bytes" (seed:u64,mut t:std.Tape) {
+    let n=1+t.pick(64)
+    let text="fill:#0d0;"
+    let node=FlowNode {id:"n",label:"n",shape:"rect",css:text.clone()}
+    let g=FlowGraph {nodes:Vec.filled<FlowNode>(n,move node),edges:[],ids:Map.new<str,u64>(),
+        horizontal:true,reverse:false}
+    let size=(text.len()*n+3)/4
+    assert flow_holdable(g,size)
+    assert !flow_holdable(g,size-1)
+    g.nodes[0].css=std.text.repeat(text,820)
+    assert !flow_holdable(g,24576)
+}

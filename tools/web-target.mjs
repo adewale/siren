@@ -35,6 +35,10 @@ try {
     .replace('symbols: [','common: Link { ld_flags: ["--allow-undefined"] }, symbols: ["siren_text_width", "siren_inline", ')
     .replace('    entry: "siren.main"','');
   const omitCounter=selected && !selected.has('flowchart');
+  // Only the web binding owns an instance-scoped graph cache. The raw
+  // library, addon and non-flowchart subsets keep their existing ABI.
+  const handles=omitCounter?[]:['prepare','render','release'];
+  for(const op of handles)pkg=pkg.replace('symbols: [','symbols: ["siren_flow_'+op+'", ');
   if(omitCounter) pkg=pkg.replace('"siren_edge_count", ','');
   writeFileSync(join(cwd,'package.blood'),pkg);
   const files=readdirSync('src',{recursive:true}).filter(f=>f.endsWith('.blood') && f!=='wasi.blood');
@@ -42,6 +46,13 @@ try {
   for(const file of files) {
     let src=readFileSync(join('src',file),'utf8');
     if(selected && file==='core.blood') src=selectDispatch(src);
+    if(file==='diagrams/flow_handles.blood'){
+      for(const op of handles){
+        const fn='fn flow_handle_'+op+'(';
+        assert.equal(src.split('priv '+fn).length,2);
+        src=src.replace('priv '+fn,'@export("siren_flow_'+op+'")\npub '+fn);
+      }
+    }
     if(omitCounter && file==='exports.blood') {
       // Exporting the flowchart edge counter would retain its entire parser.
       const counter='@export("siren_edge_count")';

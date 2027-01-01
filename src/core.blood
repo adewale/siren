@@ -19,7 +19,7 @@ priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:
     render_sized_prefixed(text,size,padding,max_width,auto_direction,now,.None,max_width>=640.0,padding!=8.0,false,0)?
 }
 
-priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64,id_prefix:Option<str>,wide_graph_only:bool,padding_set:bool,edited_model:bool,budget:i32=0,work:Option<RenderWork> = .None) -> RenderedDocument fails { RenderError } {
+priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64,id_prefix:Option<str>,wide_graph_only:bool,padding_set:bool,edited_model:bool,budget:i32=0,work:Option<RenderWork> = .None,prepared:Option<FlowGraph> = .None) -> RenderedDocument fails { RenderError } {
     // UTF-16 units never exceed the UTF-8 byte count. Scan only ambiguous inputs.
     if (budget & 64)==0 && (text.len() > 150000 || (text.len()>50000 && utf16_len(text) > 50000)) { fail .Limit }
     let source = preprocess(text)
@@ -34,6 +34,7 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
     source.extended_output=(budget & 128)!=0
     let detected = detect_clean(source.text)
     let kind = detected.kind
+    if prepared.is_some() && kind!="flowchart" { fail .Invalid }
     if edited_model {
         if kind!="flowchart" && kind!="swimlane" && kind!="pie" && kind!="info" && kind!="gantt" { fail .Invalid }
         source.model_edits=(id_prefix ?? "").clone()
@@ -44,7 +45,7 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
         if !graph_access(mut source,mut access) { fail .Invalid }
     }
     let result = if kind == "info" { info_options(source,size,padding) }
-        else if kind == "flowchart" { render_flow_options(source,padding,max_width,auto_direction,work) }
+        else if kind == "flowchart" { render_flow_prepared(source,padding,max_width,auto_direction,work,prepared) }
         else if kind == "state" { render_state_source(source,work) }
         else if kind == "agentflow" { render_agentflow_options(source,padding,max_width,source.auto_direction,work) }
         else if kind == "architecture" { render_architecture_source(source) }

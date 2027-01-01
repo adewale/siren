@@ -11,7 +11,7 @@ const config=(name,body)=>writeFileSync(join(cwd,name),body+'\n');
 rmSync(cwd,{recursive:true,force:true});
 mkdirSync(join(cwd,'consumer'),{recursive:true});
 cpSync('src',join(root,'src'),{recursive:true,filter:path=>{
-  if(['exports.blood','wasi.blood'].includes(basename(path)))return false;
+  if(['exports.blood','wasi.blood','flow_handles.blood'].includes(basename(path)))return false;
   if(path.endsWith('.blood'))assert.doesNotMatch(readFileSync(path,'utf8'),/^\s*(?:extern |@export\(|unsafe \{)| needs\s*\{/m,path);
   return true;
 }});

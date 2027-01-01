@@ -33,7 +33,7 @@ pub fn render_prefixed_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_w
     render_document_buffer(input,mut out,size,padding,max_width,turn,now,.Some(id))
 }
 
-priv fn render_document_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_width:f64,turn:i32,now:f64,id_prefix:Option<str>) -> i32 {
+priv fn render_document_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_width:f64,turn:i32,now:f64,id_prefix:Option<str>,prepared:Option<FlowGraph> = .None) -> i32 {
     let text = std.text.from_utf8_slice(input) ?? ""
     if !now.is_finite() || !size.is_finite() || !padding.is_finite() || !max_width.is_finite() ||
         size<=0.0 || size>10000.0 || padding<0.0 || padding>100000.0 {return -3}
@@ -45,7 +45,7 @@ priv fn render_document_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_
     // caller-checked larger input and output budgets respectively.
     // Bits 8..30 carry a raised edge budget (zero keeps the default).
     if turn<0 { return -3 }
-    match try render_sized_prefixed(text,size,padding,max_width,turn%2!=0,now,id_prefix,(turn & 4)!=0,(turn & 8)!=0,(turn & 16)!=0,turn) {
+    match try render_sized_prefixed(text,size,padding,max_width,turn%2!=0,now,id_prefix,(turn & 4)!=0,(turn & 8)!=0,(turn & 16)!=0,turn,.None,prepared) {
         .Ok(value) => {
             if turn<2 { return transfer(value.drawing,mut out) }
             // The JS binding requests both type names and the SVG in one
