@@ -299,6 +299,6 @@ Keep step 150 excluded. Retain the pinned grammar for diagnostics and the unfilt
 | --- | --- | --- | --- |
 | F21 | F20 | In progress | Pass ordered validated flowcharts to the same Blood model used by native layout. Test source, parsed, edited, rejected and repeated calls. |
 | F22 | F20 | In progress | Compare scoped Blood arenas with the current placement and ranking buffers. |
-| F23 | F20 | In progress | Pre-size the SVG root writer and avoid duplicating the completed body. |
+| F23 | F20 | Complete | [Write SVG layers into a pre-sized document](evaluation/writer-trial/README.md). |
 | F24 | F21, F22, F23 | In progress | Check the complete replay against 35b6d48, measure the resulting build and rerun Trident. |
-| F25 | F20 | In progress | Compare the offline editor with Blood By Example’s Mermaid workbench. |
+| F25 | F20 | Complete | [Compare offline editing and the Blood By Example workbench](docs/EDITOR.md). |
