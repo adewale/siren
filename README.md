@@ -81,6 +81,21 @@ Across [43 suites](https://github.com/adewale/siren/blob/main/docs/verification.
 
 ## How Siren compares
 
+[Latest flowchart and Trident results](https://github.com/adewale/siren/blob/main/docs/COMPACT.md#final-comparison) for [c6e16ac](https://github.com/adewale/siren/tree/c6e16ac). On 114 flowcharts in Node, fresh renders took 12.38 ms, parsed redraws 7.41 ms and edits 8.56 ms. Across five corpora the compact format cut input traffic by 26%. Retaining graphs cost 320 KiB more WebAssembly capacity in the eviction test.
+
+| Trident | Correct labels / 127 | SVG ms | PNG s |
+| --- | ---: | ---: | ---: |
+| Siren | 126 | 641.3 | 10.12 |
+| Ondine | 124 | 381.3 | 9.49 |
+| Bezel | 125 | 535.0 | 9.90 |
+| Pele | 125 | 946.1 | 10.12 |
+
+All four finished the same 1,306 of 1,342 Chromium inputs. Times are medians of three runs. Siren and Pele tied for SVG rank under Trident’s overlap rule. In a [separate browser comparison](https://github.com/adewale/siren/blob/main/docs/COMPACT.md#trident-browser-exports), flowcharts improved in 9 of 12 rounds. The all-diagram medians differed by 0.15 ms.
+
+### Earlier cross-platform study
+
+The charts and figures below use the [35b6d48 measurements](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md) for a consistent comparison across memory, size and speed.
+
 **Siren beat Ondine on repeated Node renders. Ondine was faster on new documents.** On 522 diagrams across 33 families, a warm Node pass took **9.25 ms** for portable Siren, 49.57 ms for Ondine and 115.44 ms for Pele. Siren’s optional Linux addon took 8.60 ms.
 
 On a [first pass after import](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md#first-and-recurring-visits) the same 522 documents took 481 ms for Siren, 301 ms for Ondine and 445 ms for Pele. Siren can reuse successful validation and retain drawings after a repeat. The cache helps an editor revisiting diagrams more than a batch of new files.

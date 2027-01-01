@@ -312,5 +312,5 @@ Keep the 43-suite observation digests fixed. Report the previous two implementat
 | F26 | F25 | Complete | [Package the standalone editor](docs/ACCESS.md) and test the [agent contract](docs/AGENTS.md) in [installed packages](tests/package-cli.mjs). |
 | F27 | F21 | Complete | Encode [offsets and ordinal endpoints](js/model-source.mjs), validate them in [Blood](src/diagrams/flow_model.blood) and [compare both paths](tests/flow-model.mjs). |
 | F28 | F27 | Complete | Keep [immutable Blood graphs](verification/FlowHandles.md) for repeat draws and [test edits, callbacks, eviction and traps](tests/flow-reuse.mjs). |
-| F29 | F27, F28 | In progress | Measure fresh, parsed and edited renders against both earlier releases. Address regressions at their source. |
+| F29 | F27, F28 | Complete | [Measure all three renderers](docs/data/performance/path/compact.json), remove redundant work on [simple paths](src/diagrams/flow_path.blood) and [compare fresh draws and edits](docs/COMPACT.md#node). |
 | F30 | F26, F29 | In progress | Verify full compatibility, rerun Trident and report browser, package and editor evidence. |

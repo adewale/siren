@@ -94,3 +94,57 @@ Two parser changes reduce redundant string scans. The [registry](../js/registry.
 The [final renderer](https://github.com/adewale/siren/tree/c6e16ac411917cc78f51a5e135014ab6ee1c5b56) passed **639 native tests**. Its two clean builds reproduced [all 43 suite totals](data/performance/path/replay.json) and [every observation digest](data/performance/path/replay-check.json). The [package](data/performance/path/access.json) matched across Node and Bun except for the previously observed JSON diagnostic wording. It has no npm runtime dependencies. The build still uses the pinned Pele model grammar. The parser and renderer are distributed with the package.
 
 [Trident drawings](data/performance/path/drawing.json) reproduced all 126 previous SVGs. The [layout](data/performance/path/trident-layout.json) and [visibility](data/performance/path/trident-visibility.json) observations were also unchanged. The large flowchart still timed out during [structural analysis](data/performance/path/observer-replay.json).
+
+### Node
+
+The [matched comparison](data/performance/path/compact.json) uses 114 flowcharts and 12 rounds. Each worker checks every SVG outside the timer, including alternating edits. It discards three warm-ups, keeps eight batches, and reports the median of the 12 process medians. The last column counts rounds beating 37a6143 in the same round and document order. A non-default input limit forces a full public parse on each fresh draw. Parsed draws retain the model and still execute layout.
+
+| Milliseconds per batch | Before transfer 35b6d48 | First transfer 37a6143 | Final c6e16ac | Wins / 12 |
+| --- | ---: | ---: | ---: | ---: |
+| Parse only | 5.33 | 5.48 | 4.85 | 9 |
+| Fresh source | 12.55 | 14.01 | 12.38 | 11 |
+| Parsed redraw | 8.97 | 8.13 | 7.41 | 10 |
+| Title change | 10.32 | 9.17 | 8.56 | 11 |
+
+Pairing the times within each round before taking the median gives 14.5%, 9.0%, 9.6% and 9.4% lower times respectively than 37a6143. Fresh draws were effectively level with 35b6d48 (0.5% lower paired time and seven wins). Redraws and edits won eleven and twelve rounds against that build. These measurements cover the changes together. They cannot assign a separate speedup to each optimization.
+
+The [warm package test](data/performance/path/access.json) covers a different workload. Repeating the same 522 diagrams with completed-drawing reuse took 9.04 ms in Node and 8.73 ms in Bun for the external binary. The embedded versions took 7.76 ms and 8.07 ms. These figures exclude import and first draw.
+
+### Trident browser exports
+
+All four completed the same 1,306 of 1,342 inputs in each timed pass, with no invalid XML among successful SVGs. [DaveBench](data/performance/path/trident-ports.json) ran each format three times. Entries show median and range. The 127-case drawing test is separate.
+
+| Engine | Correct labels | SVG ms | PNG seconds |
+| --- | ---: | ---: | ---: |
+| Siren | 126 | 641.3 (583.8–973.4) | 10.12 (9.47–12.02) |
+| Ondine | 124 | 381.3 (378.0–393.5) | 9.49 (8.99–9.71) |
+| Bezel | 125 | 535.0 (520.7–567.7) | 9.90 (9.89–11.22) |
+| Pele | 125 | 946.1 (777.7–967.9) | 10.12 (9.56–10.86) |
+
+Under Trident’s adjacent-range rule Ondine ranks first in both formats. Bezel ranks second for SVG. Siren and Pele share third on SVG. Bezel, Siren and Pele share second for PNG.
+
+The [alternating Chromium comparison](data/performance/path/flow-browser.json) cycled all six execution orders twice. It compared complete result digests in a fresh page for each arm. It measures calls to the renderer without the rest of the export harness. Across the 287 flowchart inputs the median fell from 76.30 ms to 70.95 ms, with nine wins out of twelve against 37a6143. The all-diagram median was effectively flat (679.50 versus 679.65 ms, five wins). Disabling projection in the final build gave a flowchart median of 70.50 ms. **The browser measurements do not isolate a speedup from the compact transfer itself.** The direct layout also benefits the source path.
+
+The [previous build rerun in DaveBench](data/performance/path/previous-trident-ports.json) took 725.9 ms SVG (719.4–878.9) and 10.08 s PNG (9.84–10.67). The final SVG median is 11.7% lower. Both ranges overlap. No reliable improvement in PNG or in overall browser rendering follows from these runs.
+
+## Reproduce the checks
+
+To check both archives from the repository root without rerunning the benchmarks, use Node 24.
+
+```sh
+node evaluation/shared-model.mjs --compact
+node evaluation/shared-model.mjs --path
+```
+
+For new samples build 35b6d48, 37a6143, a954931 and c6e16ac in separate directories with the [pinned toolchain](USAGE.md). Run `npm ci --ignore-scripts`, `npm run upstream` and `npm test` in each checkout. Keep the same Pele checkout and UTC time zone. For the extra control scripts, use the reporting checkout with the c6e16ac runtime. Set `OLD`, `FIRST` and `OFFSET` to the paths of the first three builds’ `dist/index.js` files, respectively.
+
+```sh
+export TZ=UTC
+node tests/flow-model.mjs "$FIRST"
+node evaluation/path-control.mjs "$OFFSET"
+node evaluation/flow-memory.mjs "$FIRST"
+node evaluation/compact.mjs "$OLD" "$FIRST"
+node evaluation/flow-browser.mjs "$FIRST"
+```
+
+The [Trident instructions](TRIDENT.md) cover local tarball preparation and the official commands. The two archives use the same 0.1.0-dev.0 version. Identify a run by revision and archive SHA-256. Repacking after a README change can change the digest without changing the browser code.
