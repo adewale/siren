@@ -1,41 +1,112 @@
 namespace siren
 
+// Pele src/diagrams/kanban/render.ts. Measure the shared title band before
+// stacking cards. A tall card grows its own column and all peer backgrounds.
+priv struct KanbanCard {
+    label: CardLabel, ticket: CardLabel, assigned: CardLabel, meta: f64, height: f64
+}
+
+priv fn kanban_measure(r: Branch, room: f64) -> KanbanCard {
+    let label = card_lines(r.name,14.0,false,room)
+    let ticket = card_lines(r.ticket,14.0,false,room)
+    let assigned = card_lines(r.assigned,14.0,false,room)
+    let meta = if ticket.width+assigned.width+8.0 > room { ticket.h+assigned.h }
+        else { std.f64.max(ticket.h,assigned.h) }
+    let height = 20.0+std.f64.max(label.h,21.0)+if meta > 0.0 { 4.0+meta } else { 0.0 }
+    KanbanCard { label: move label, ticket: move ticket, assigned: move assigned, meta, height }
+}
+
+priv fn kanban_text(label: CardLabel, x: f64, top: f64, attrs: str, end: bool) -> str {
+    if label.lines.is_empty() { return "" }
+    let out = ""
+    let step = label.h/label.lines.len().to_f64()
+    let y = top+step/2.0+label.size*0.35
+    let anchor = if end { " text-anchor=\"end\"" } else { "" }
+    for line in label.lines {
+        out.push("<text$attrs x=\"${num(x)}\" y=\"${num(y)}\"$anchor>${esc(line)}</text>")
+        y += step
+    }
+    move out
+}
+
+priv fn kanban_card(r: Branch, card: KanbanCard, w: f64, y: f64, accent: bool) -> str {
+    let p = std.text.ascii_lower_str(r.priority.trim())
+    let color = match p {
+        "high" => "stroke=\"var(--pele-critical,#e45756)\" opacity=\"0.5\""
+        "very high" => "stroke=\"var(--pele-critical,#e45756)\""
+        "low" => "stroke=\"var(--_m)\" opacity=\"0.5\""
+        "very low" => "stroke=\"var(--_m)\""
+        _ => ""
+    }
+    let cls = ""
+    if !color.is_empty() { cls.push(" pele-priority-${p.replace(" ","-")}") }
+    if !r.classes.is_empty() { cls.push(" ${r.classes}") }
+    let out = "<g class=\"pele-node pele-card$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(8,${num(y)})\" font-size=\"14\">"
+    out.push("<rect width=\"${num(w)}\" height=\"${num(card.height)}\" fill=\"var(--_bg)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
+    if !color.is_empty() {
+        out.push("<path class=\"pele-priority\" d=\"M2.5,5V${num(card.height-5.0)}\" fill=\"none\" $color stroke-width=\"3\" stroke-linecap=\"round\"/>")
+    }
+    out.push(kanban_text(card.label,10.0,10.0," class=\"pele-label\"",false))
+    let bottom = card.height-10.0
+    // Static SVG keeps the ticket and its theme color without an external link.
+    let ink = if accent { "var(--_c)" } else { "var(--_m)" }
+    out.push(kanban_text(card.ticket,10.0,bottom-card.meta," class=\"pele-ticket\" fill=\"$ink\"",false))
+    out.push(kanban_text(card.assigned,w-10.0,bottom-card.assigned.h," class=\"pele-assigned\" fill=\"var(--_m)\"",true))
+    out.push("</g>")
+    move out
+}
+
 pub fn render_kanban(source: Source) -> str {
     let rows = branches(source,"kanban")
     if rows.len() < 2 || rows[0].children.len() > 100 { return "" }
-    let body = ""
-    let w = 4 + rows[0].children.len() * 252
-    let title = card_lines(source.title,16.0,true,w.to_f64()-16.0)
-    let top = 8.0 + if title.h > 0.0 { title.h + 12.0 } else { 0.0 }
-    let h = top
-    let x = 8.0
+    let opts = chart_options(source.front,"kanban")
+    let section = chart_length(opts,"sectionWidth",200.0,2000.0)
+    let col_w = if section == 0.0 { 200.0 } else { std.f64.max(section,80.0) }
+    let accent = (opts.get("ticketBaseUrl") ?? "").starts_with("https://")
+    let headings: Vec<CardLabel> = []
+    let cards: Vec<KanbanCard> = []
+    let header = 24.0
+    let tallest = 8.0
     for id in rows[0].children {
         let col = rows[id]
-        let label = card_lines(col.name,16.0,true,208.0)
-        let y = top+label.h+22.0
-        body.push(card_text(label,x+120.0,top+label.h/2.0+8.0," class=\"pele-heading\" font-weight=\"var(--_hw)\""))
-        for child in col.children {
-            let r = rows[child]
-            if !r.children.is_empty() { return "" }
-            let name = card_lines(r.name,16.0,false,196.0)
-            let extra = card_lines(r.detail,13.0,false,196.0)
-            let height = name.h + extra.h + 24.0
-            body.push("<g class=\"pele-node\" data-id=\"${child}\">")
-            body.push(card_rect(x+10.0,y,220.0,height," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
-            body.push(card_text(name,x+120.0,y+10.0+name.h/2.0,""))
-            body.push(card_text(extra,x+120.0,y+14.0+name.h+extra.h/2.0," font-size=\"13\" fill=\"var(--_m)\""))
-            body.push("</g>")
-            y += height + 10.0
+        let reserved = measure("${col.children.len()}",14.0,false)
+        let label = card_lines(col.name,16.0,true,col_w-36.0-reserved)
+        header = std.f64.max(header,label.h)
+        headings.push(move label)
+        let height: f64 = 0.0
+        for c in col.children {
+            let card = kanban_measure(rows[c],col_w-36.0)
+            height += card.height+8.0
+            cards.push(move card)
         }
-        h = std.f64.max(h,y)
-        x += 252.0
+        tallest = std.f64.max(height,tallest)
     }
-    let bg = card_heading(title,w.to_f64()-16.0)
-    for i in 0..rows[0].children.len() {
-        bg.push(card_rect(8.0+i.to_f64()*252.0,top,240.0,h-top," class=\"pele-column\" fill=\"var(--_s)\""))
+    header += 16.0
+    let board = rows[0].children.len().to_f64()*(col_w+12.0)-12.0
+    let title = card_lines(source.title,16.0,true,4000.0)
+    let top = if title.h > 0.0 { 24.0+title.h } else { 8.0 }
+    let width = std.f64.max(title.width,board)
+    let left = 8.0+(width-board)/2.0
+    let total = (width+16.0).ceil()
+    let body = card_heading(title,total-16.0)
+    let k = 0u64
+    for i in 0..headings.len() {
+        let col = rows[rows[0].children[i]]
+        let x = left+i.to_f64()*(col_w+12.0)
+        let cls = if col.classes.is_empty() { "" } else { " ${col.classes}" }
+        body.push("<g class=\"pele-cluster pele-column$cls\" data-id=\"${esc(col.node_id)}\" transform=\"translate(${num(x)},${num(top)})\">")
+        body.push("<rect width=\"${num(col_w)}\" height=\"${num(header+tallest)}\" fill=\"var(--_s)\" style=\"rx:var(--_r)\"/>")
+        body.push(kanban_text(headings[i],12.0,8.0," class=\"pele-cluster-label\" font-weight=\"var(--_hw)\"",false))
+        body.push("<text class=\"pele-count\" x=\"${num(col_w-12.0)}\" y=\"24.9\" text-anchor=\"end\" font-size=\"14\" fill=\"var(--_m)\">${col.children.len()}</text>")
+        let y = header
+        for c in col.children {
+            body.push(kanban_card(rows[c],cards[k],col_w-16.0,y,accent))
+            y += cards[k].height+8.0
+            k += 1
+        }
+        body.push("</g>")
     }
-    bg.push(body)
-    svg("kanban",w,h.ceil().to_u64()+8,bg)
+    svg("kanban",total.to_u64(),(top+header+tallest+8.0).ceil().to_u64(),body)
 }
 
 test "Kanban cards belong to one column even with repeated names" (seed: u64, mut t: std.Tape) {
@@ -45,4 +116,19 @@ test "Kanban cards belong to one column even with repeated names" (seed: u64, mu
     let doc = render_kanban(preprocess(s))
     assert doc.split("pele-column").len() == n+1
     assert doc.split("pele-node").len() == n+1
+}
+
+test "Kanban metadata stacks when it cannot share a row" (seed: u64, mut t: std.Tape) {
+    let room = 60.0+t.pick(240).to_f64()
+    let rows = branches(preprocess("kanban\nA\n  T[Demo]@{ticket: Issue-12345, assigned: Alexandra, priority: High}"),"kanban")
+    let card = kanban_measure(rows[2],room)
+    let wide = card.ticket.width+card.assigned.width+8.0 <= room
+    assert card.meta == if wide { 21.0 } else { card.ticket.h+card.assigned.h }
+    let body = kanban_card(rows[2],card,room+20.0,8.0,true)
+    assert body.contains("pele-priority-high")
+    assert body.split("pele-ticket").len() == card.ticket.lines.len()+1
+    assert body.split("pele-assigned").len() == card.assigned.lines.len()+1
+    for text in card.ticket.lines { assert body.contains(text) }
+    for text in card.assigned.lines { assert body.contains(text) }
+    assert !body.contains("href=")
 }
