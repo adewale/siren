@@ -32,12 +32,20 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | REPLAY | UPSTREAM | done | Run the next 6,000 seeded edits through six interfaces, retaining exact code units. | tests/compatibility.mjs |
 | REPAIRS | REPLAY | done | Protect issue fixes with geometry and text measurement controls. | tests/measure-control.mjs |
 | OPTIONS | UPSTREAM | done | Probe all public option names and report effects across documentation examples. | evaluation/feature-matrix.mjs |
+| SVG-WRITER | REPAIRS,FOOTPRINT | done | Append coordinates, shapes and labels directly and avoid copying route interiors. | docs/data/performance/serialization.json |
+| LARGE-OUTPUT | REPLAY,FOOTPRINT | done | Transfer oversized SVG without replaying layout or user callbacks. | verification/WebOutput.md |
+| PREVIEW | MODELS,LARGE-OUTPUT | done | Reuse one eligible preview with font invalidation and separate mutable results. | tests/repeat.mjs |
+| PARSE-COST | MODELS,OPTIONS | done | Skip duplicate model construction on proven simple input and index token starts. | tests/public-source.mjs |
+| DELIVERY | BROWSER,FOOTPRINT | done | Reduce full transfer size and support a separate streaming entry. | tests/browser-delivery.mjs |
+| PERF-CHECK | SVG-WRITER,LARGE-OUTPUT,PREVIEW,PARSE-COST,DELIVERY,OBSERVERS,PORTS | done | Check all previous observations and measure Siren against Ondine and the other ports. | docs/BENCHMARKS.md |
 | FAMILIES | OPTIONS | active | Align non-default sizes, padding, width behavior and editable models across families. | docs/verification.md |
-| PARITY | SVG,BEHAVIOR,DRAWING,FOOTPRINT,PORTS,OBSERVERS,REPAIRS,FAMILIES | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
+| PARITY | SVG,BEHAVIOR,DRAWING,FOOTPRINT,PORTS,OBSERVERS,REPAIRS,FAMILIES,PERF-CHECK | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
 
 Commit and push the plan, tooling, independent implementation milestones, regression baseline and final evidence separately. Keep benchmarks local. Advance only after prerequisites are met. A completed development plan is distinct from the compatibility release criteria in the specification.
 
 ## Status
+
+The five performance changes preserved the [previous replay](docs/data/replay-check.json). The optional native binding beat Ondine on repeated Node batches. The [browser target](docs/TRIDENT.md#davebench) remains open. Siren still took 1.99 times as long as Ondine for SVG. The next comparison should isolate first visits on unique inputs, since preview reuse explains much of the gain on the original order.
 
 The [original comparison](docs/COMPARISON.md) measures 45e5527. Its development milestones did not require parity. The [investigation](docs/ROOT-CAUSE.md) explains why. [Trident PR 109](https://github.com/adewale/trident/pull/109) carries the candidate integration and observer changes. All checks run locally.
 

@@ -53,9 +53,23 @@ Three drawings explain the different verdicts. One is a timeout in the benchmark
 
 Trident’s [separate geometry measurements](data/performance/trident-layout.json) agree on every jointly assessed value for 13 metrics. Their coverage varies from five drawings for label–marker overlap to 67 for node overlap. The retry diagram falls outside the paired label-overlap sample. A zero count in that sample cannot establish that every diagram is legible.
 
-### Two improvements for Trident
+## Mermaid Fidelity
+
+The stock Trident registry knows the earlier Siren archive. It marked **all 7,344 qualified callbacks unassessed** for this new build. We preserved the [original verdict and archive identity](data/performance/trident-archive.json). The following table comes from a **separate local review**. It is not a published Trident score.
+
+Both candidates ran all 352 original test files again using the same verified Mermaid 12.3.0 control. We checked the packaged module against [7,915 public parser outcomes](../tests/models.mjs) and confirmed the readers still apply to all 33 model families. The [local entry](../evaluation/ports/trident-model-review.patch) adds only this exact archive and source revision. Trident’s own offline scorer ran on a copy. [Evidence checks](../evaluation/trident-archive.mjs) required identical candidate receipts, Vitest results, calls, rejections, control, scoring definition and all Pele outcomes. The original checkout was restored.
+
+| Scored subset | Passed | Failed | Unsupported | Trident blocked | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pele 1.13 | 3,392 | 94 | 243 | 1,115 | 4,844 |
+| Siren 7446825, local review | 3,392 | 94 | 243 | 1,115 | 4,844 |
+
+Across [7,364 paired callback rows](data/performance/trident-fidelity.json), there were zero differences in status, calls, rejections or failure text before stack frames. Full traces differed in 17 rows. The population includes 18 upstream skips, two unqualified controls and 2,500 inventory rows outside the scored subset. Agreement includes shared failures. This suite exercises model behavior and differs from the separate Mermaid 13 drawing fixtures.
+
+## Three improvements for Trident
 
 1. The structure observer exceeded its eight-second budget for both renderers on `drawing:dbc553f665d05c10`, a 100-node graph with 195 edges. The two SVGs were identical. Even the 60-second replay timed out for both. A report should separate timeouts from unsupported checks and identify the slow stage. The [Siren summary](../evaluation/trident-drawing.mjs) now carries the case, stage, budget and elapsed time.
 2. Include the retry and dotted-arrow fixtures in clearance and marker checks even when label extraction is uncertain. Keep the source-based obligations independent of whether a renderer emitted a label or marker. A missing mark should still be counted.
+3. Record the original Trident source root with the run and use its verified identity for offline error attribution. [The classifier](https://github.com/adewale/trident/blob/48e9604f91ea99b296dce11acb1d8a0a6d36d927/unified/mermaid-fidelity.ts#L78-L87) checks the first stack frame against the **current** checkout path. Rescoring exactly the same files from another path changed a missing `style` adapter field to a renderer failure on a collapsed-subgraph test, taking both failure counts from 94 to 95. Our Pele control caught this. [Reproduction](../evaluation/README.md#local-review-of-the-siren-archive)
 
-These are observations about the benchmark. No new Trident changes were needed to run this study. The existing [Siren integration](https://github.com/adewale/trident/pull/109) was used throughout.
+The existing [Siren integration](https://github.com/adewale/trident/pull/109) was used throughout. No scoring or adapter changes were submitted to Trident.

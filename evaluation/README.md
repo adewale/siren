@@ -51,7 +51,7 @@ The untimed draw-work check counts calls across the WASM boundary and actual Can
 
 Build the regular web and native targets first. `npm run build:speed` stages a second all-family module in `dist/speed/index.js` using `--opt 3`. Run `node tests/speed.mjs` and `node tests/loop-clearance.mjs dist/speed/index.js` from the standard checkout. Both commands leave the standard module in place.
 
-To reproduce the [paired experiment](../docs/BENCHMARKS.md#optional-speed-build), set `BASE` to an absolute path to the fully built standard checkout. From a separate, verified checkout with the same source and toolchain, run the following commands. The isolated checkout lets the speed build occupy the primary entry point required by the profiler and Trident. Use its tarball only for the second timing study.
+To reproduce the [earlier paired experiment](https://github.com/adewale/siren/blob/26cbe31/docs/BENCHMARKS.md#optional-speed-build), set `BASE` to an absolute path to the fully built standard checkout. From a separate, verified checkout with the same source and toolchain, run the following commands. The isolated checkout lets the speed build occupy the primary entry point required by the profiler and Trident. Use its tarball only for the second timing study.
 
 ```sh
 export TZ=UTC
@@ -131,3 +131,37 @@ for root in "$P" "$S"; do
   done
 done
 ```
+
+### Local review of the Siren archive
+
+Run [Trident’s collection](https://github.com/adewale/trident/blob/48e9604f91ea99b296dce11acb1d8a0a6d36d927/unified/mermaid-fidelity.ts) unchanged first. The reported candidate was packed from [7446825](https://github.com/adewale/siren/tree/7446825). We used the same four-worker jsdom control for Mermaid 12.3.0 at `2086904e76c692331e34a45d7cc3bc30860d040e` as the [prior study](../docs/data/matched/trident-fidelity-fresh.json). The runner checked its receipt before executing both candidates again. Use the documented prepared manifests for the two candidates, the Siren catalog and `--projects adewale/siren,obsidianmd/pele --workers 4 --reuse-reference "$CONTROL"`. Keep that control and the resulting directory `RUN` intact.
+
+The [stock registry](https://github.com/adewale/trident/blob/48e9604f91ea99b296dce11acb1d8a0a6d36d927/unified/mermaid-fidelity/views/reviewed-versions.mjs#L24-L33) only covers the earlier Siren candidate. The [local review](ports/trident-model-review.patch) identifies **one** additional archive. It applies to that exact digest and source revision. Before applying it we compared the public model fields with Pele’s across all 33 families, checked errors and the identity and ordering of nested objects on 7,915 records and verified that the module inside the archive matches the tested build. The public `parse` entry never takes the simple-source shortcut. This review changes no reader or scoring rule.
+
+Use a clean, dedicated Trident checkout `REVIEW` at `48e9604` in the **same location as the original collection** with locked dependencies, the original archive `PACKAGE` and absolute paths. Set `S` to the Siren checkout with the evaluation scripts. Run `tests/models.mjs` in the candidate checkout. Keep the packaged module and manifests accessible for the final hash checks. All paths below are local.
+
+```sh
+set -eu
+printf '%s  %s\n' 9fd374d2157ce90f48d82f13068db92d47a024bef3db445d90a4c26124a0af15 "$PACKAGE" | sha256sum -c -
+tar -xOf "$PACKAGE" package/dist/index.js | cmp - dist/index.js
+node tests/models.mjs
+copy=$(mktemp -d)
+cp -R "$RUN/." "$copy/"
+cd "$REVIEW"
+patch="$S/evaluation/ports/trident-model-review.patch"
+git diff --exit-code HEAD -- unified/mermaid-fidelity/views/reviewed-versions.mjs
+(
+  git apply "$patch"
+  trap 'git apply -R "$patch"' EXIT
+  bun test ./tests/rescore-fidelity.test.ts ./tests/siren-candidate.test.ts
+  bun scripts/rescore-fidelity.ts "$copy" --reference-run "$CONTROL"
+)
+git diff --exit-code HEAD -- unified/mermaid-fidelity/views/reviewed-versions.mjs
+cd "$S"
+node evaluation/trident-archive.mjs "$RUN" "$copy"
+node evaluation/trident-fidelity.mjs "$copy"
+```
+
+Publish the stock verdict and the local reclassification separately. A rebuild with different bytes needs its own review. The [archive check](trident-archive.mjs) refuses different job receipts, audits, environment logs, Vitest results, candidate operations, control or Pele rows. The [paired check](trident-fidelity.mjs) compares the resulting candidate outcomes including failures.
+
+To reproduce the [path-sensitive classification](../docs/TRIDENT.md#mermaid-fidelity), repeat only the local reclassification on another copy of the observations with the same patch in a different checkout. Pass the second copy as an optional third argument to `trident-archive.mjs`. Use the original-path result for reporting.

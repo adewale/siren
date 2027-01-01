@@ -1,0 +1,12 @@
+--- a/unified/mermaid-fidelity/views/reviewed-versions.mjs
++++ b/unified/mermaid-fidelity/views/reviewed-versions.mjs
+@@ -25,4 +25,8 @@
+     '0.1.0-dev.0': {
+-      note: 'Siren shares the published 1.13.0 model grammar. Only the verified local archive below is reviewed.',
++      note: 'Siren shares the published 1.13.0 model grammar. Only the verified archives listed below are reviewed.',
+       archives: {
++        '9fd374d2157ce90f48d82f13068db92d47a024bef3db445d90a4c26124a0af15': {
++          revision: '7446825e7a53526cb611a39fa77fe6c59bc1a566',
++          note: 'Archive index.js 4000f47d matches the verified build. Siren tests/models.mjs checked 7,915 inputs against Pele 1.13.0 across all 33 families, including ordered Maps and Sets, Dates, aliases, undefined and rejection details. The source-only shortcuts do not enter parse().',
++        },
+         'e23be98c5f0e2c051a3c30d5ab095e56c75402ec451bc9de23a61be1fef1614b': {

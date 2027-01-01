@@ -61,6 +61,8 @@ for(const [key,a] of pele.rows){
   if(a.reason!==b.reason)diagnostics.push({key,pele:hash(a.reason??''),siren:hash(b.reason??'')});
 }
 Object.assign(report,{pele:pele.summary,siren:siren.summary,paired:pele.rows.size,deltas,diagnostics});
+// Compare the full environments above. Omit the host installation path.
+if(report.environment?.controller)delete report.environment.controller.executable;
 writeFileSync('dist/trident-fidelity.json',JSON.stringify(report,null,2)+'\n');
 console.log({paired:report.paired,deltas:deltas.length,fullTraceDifferences:diagnostics.length});
 assert.deepEqual(pele.summary.missingFiles,siren.summary.missingFiles);
