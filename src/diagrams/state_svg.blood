@@ -1,11 +1,16 @@
 namespace siren
 
+priv fn state_font(node:FlowNode,size:f64) -> f64 {
+    if !node.css.contains("font-size") { return size }
+    flow_sized_paint(node.css,size).size
+}
+
 // Keep state-specific geometry in one place. The two diagram types share
 // rank placement, text metrics, transition labels and arrow artwork.
 priv fn state_box(node: FlowNode, horizontal: bool, degree: u64) -> Option<FlowBox> {
-    state_box_wrap(node,horizontal,degree,200.0)
+    state_box_wrap(node,horizontal,degree,200.0,16.0)
 }
-priv fn state_box_wrap(node:FlowNode,horizontal:bool,degree:u64,wrap:f64) -> Option<FlowBox> {
+priv fn state_box_wrap(node:FlowNode,horizontal:bool,degree:u64,wrap:f64,size:f64) -> Option<FlowBox> {
     let kind = node.shape.clone()
     let width: f64 = 0.0
     let height: f64 = 0.0
@@ -19,13 +24,13 @@ priv fn state_box_wrap(node:FlowNode,horizontal:bool,degree:u64,wrap:f64) -> Opt
             height = if horizontal { span } else { 8.0 }
         },
         _ => {
-            let label = state_lines(node.label,16.0,node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),wrap)
+            let label = state_lines(node.label,state_font(node,size),node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),wrap)
             width = label.width
-            height = std.f64.max(24.0,label.h)+20.0
+            height = label.h+20.0
             if !node.fields.is_empty() {
                 height += 14.0
                 for field in node.fields {
-                    let line=state_lines(if field.is_empty() { " " } else { field },14.0,node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),wrap)
+                    let line=state_lines(if field.is_empty() { " " } else { field },(size*0.875+0.5).floor(),node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),wrap)
                     width = std.f64.max(width,line.width)
                     height += line.h
                 }
@@ -45,9 +50,9 @@ priv fn state_port(box: FlowBox, neighbor: FlowBox, horizontal: bool, offset: f6
 }
 
 priv fn state_box_svg(node: FlowNode, box: FlowBox, mut body: str) {
-    state_box_paint(node,box,200.0,mut body)
+    state_box_paint(node,box,200.0,16.0,mut body)
 }
-priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,mut body:str) {
+priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,size:f64,mut body:str) {
     let suffix = match node.shape {
         "initial" => "-start", "final" => "-end", "diamond" => "-choice",
         "fork" => "-fork", "join" => "-join", _ => ""
@@ -75,7 +80,7 @@ priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,mut body:str) {
             let top = -box.height/2.0
             let bold=node.css.contains("font-weight:bold")
             let italic=node.css.contains("font-style:italic")
-            let text=state_lines(node.label,16.0,bold,italic,wrap)
+            let text=state_lines(node.label,state_font(node,size),bold,italic,wrap)
             let at=top+10.0+text.h
             if !node.fields.is_empty() {
                 body.push("<path d=\"M$left,${num(at+6.0)}H$x\" fill=\"none\" stroke=\"var(--_b)\"/>")
@@ -87,8 +92,8 @@ priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,mut body:str) {
             body.push(end)
             at+=14.0
             for field in node.fields {
-                let line=state_lines(if field.is_empty() { " " } else { field },14.0,bold,italic,wrap)
-                body.push(flow_label_svg(line,0.0,at+line.h/2.0," class=\"pele-state-description\" font-size=\"14\"$attrs"))
+                let line=state_lines(if field.is_empty() { " " } else { field },(size*0.875+0.5).floor(),bold,italic,wrap)
+                body.push(flow_label_svg(line,0.0,at+line.h/2.0," class=\"pele-state-description\" font-size=\"${num(line.size)}\"$attrs"))
                 at+=line.h
             }
         }

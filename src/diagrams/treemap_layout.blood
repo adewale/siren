@@ -84,6 +84,9 @@ priv fn tm_place(mut tree: TreeMap, id: u64) {
 }
 
 priv fn tm_layout(rows: Vec<Branch>, opts: Map<str,str>) -> TreeMap {
+    tm_layout_width(rows,opts,0.0,8.0)
+}
+priv fn tm_layout_width(rows:Vec<Branch>,opts:Map<str,str>,available:f64,pad:f64) -> TreeMap {
     let boxes: Vec<TreeBox> = []
     let leaves: f64 = 0.0
     for b in rows {
@@ -94,6 +97,7 @@ priv fn tm_layout(rows: Vec<Branch>, opts: Map<str,str>) -> TreeMap {
     let height = (chart_length(opts,"nodeHeight",40.0,400.0)*10.0).round()
     if width < 10.0 { width = 640.0 }
     if height < 10.0 { height = 400.0 }
+    if available>0.0 { width=std.num.clamp(available-2.0*pad,std.f64.min(width,200.0),width).round() }
     let crowd = std.f64.min(1.0,std.f64.max(0.0,std.f64.log10(width*height/std.f64.max(1.0,leaves)/800.0)))
     let gap = chart_length(opts,"padding",(2.0+2.0*crowd).round(),200.0)
     let tree = TreeMap { rows: rows.clone(), boxes: move boxes, order: [0], gap, side: (3.0+3.0*crowd).round() }

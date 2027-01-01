@@ -70,3 +70,27 @@ test "git inline directives apply a renamed branch before the first commit" (see
     let out=render_git(preprocess("$init\n$body"))
     assert out.contains("data-id=\"$name\"") && out==render_git(preprocess("$yaml\n$body"))
 }
+
+test "git host typography and padding survive a direction retry" (seed:u64,mut t:std.Tape) {
+    let size=(10+t.pick(18)).to_f64()
+    let pad=t.pick(25).to_f64()
+    let src="gitGraph LR:\ncommit tag: \"release\"\ncommit\ncommit\ncommit\ncommit"
+    let doc=preprocess(src)
+    doc.font_size=size
+    doc.padding=pad
+    let before=render_git(doc)
+    let tag=num((size*0.75).round())
+    let branch=num((size*0.875).round())
+    assert before.contains("pele-commits\" font-size=\"$tag\"")
+    assert before.contains("pele-branches\" fill=\"none\" font-size=\"$branch\"")
+    doc.max_width=100.0
+    doc.auto_direction=false
+    assert render_git(doc)==before
+    doc.auto_direction=true
+    let result=render_git(doc)
+    doc.text=doc.text.replace(" LR:"," TB:")
+    let down=render_git(doc)
+    assert result==if flow_width(down)<flow_width(before) { down } else { before }
+    doc.padding+=5.0
+    assert flow_width(render_git(doc))==flow_width(down)+10.0
+}

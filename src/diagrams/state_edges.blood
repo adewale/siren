@@ -155,6 +155,6 @@ priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> str {
     }
     let result=""
     if !paths.is_empty() { result.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
-    if !labels.is_empty() { result.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    if !labels.is_empty() { result.push("<g class=\"pele-edge-labels\" font-size=\"${num(flow_edge_size(g))}\">$labels</g>") }
     move result
 }

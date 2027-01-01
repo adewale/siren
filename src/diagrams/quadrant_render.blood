@@ -78,11 +78,11 @@ priv fn quad_place(mut boxes: Vec<QuadBox>, frame: QuadBox, dot: QuadDot, label:
     flow_label_svg(label,tx,ty," class=\"pele-label\"")
 }
 
-priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame: QuadBox) {
+priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame: QuadBox, base:f64) {
     if c.points.is_empty() { return }
     let radius = chart_length(c.opts,"pointRadius",5.0,200.0)
     let pad = chart_length(c.opts,"pointTextPadding",5.0,200.0)
-    let size = std.f64.max(4.0,chart_length(c.opts,"pointLabelFontSize",12.0,72.0))
+    let size = std.f64.max(4.0,chart_length(c.opts,"pointLabelFontSize",(base*0.75).round(),72.0))
     let fill = chart_series(0)
     let visible=Vec.new<u64>()
     for i in 0..c.points.len() {
@@ -136,17 +136,19 @@ priv fn quad_turn(text: FlowLabel, x: f64, y: f64, base:f64) -> str {
 
 pub fn render_quadrant(source: Source) -> str {
     let .Some(c) = quad_parse(source) else { return "" }
-    let width = std.f64.max(100.0,chart_length(c.opts,"chartWidth",500.0,4000.0)).round()
-    let height = std.f64.max(100.0,chart_length(c.opts,"chartHeight",500.0,4000.0)).round()
-    let pad = chart_length(c.opts,"quadrantPadding",8.0,200.0)
+    let base=source.font_size
+    let natural = std.f64.max(100.0,chart_length(c.opts,"chartWidth",500.0,4000.0)).round()
+    let width=if source.max_width>0.0 { std.num.clamp(source.max_width,std.f64.min(natural,280.0),natural).round() } else { natural }
+    let height = (std.f64.max(100.0,chart_length(c.opts,"chartHeight",500.0,4000.0))*width/natural).round()
+    let pad = chart_length(c.opts,"quadrantPadding",source.padding,200.0)
     let xp = chart_length(c.opts,"xAxisLabelPadding",5.0,200.0)
     let yp = chart_length(c.opts,"yAxisLabelPadding",5.0,200.0)
     let tp = chart_length(c.opts,"titlePadding",10.0,200.0)
     let qp = chart_length(c.opts,"quadrantTextTopPadding",5.0,200.0)
-    let ts=std.f64.max(4.0,chart_length(c.opts,"titleFontSize",16.0,72.0))
-    let qs=std.f64.max(4.0,chart_length(c.opts,"quadrantLabelFontSize",16.0,72.0))
-    let xf=std.f64.max(4.0,chart_length(c.opts,"xAxisLabelFontSize",14.0,72.0))
-    let yf=std.f64.max(4.0,chart_length(c.opts,"yAxisLabelFontSize",14.0,72.0))
+    let ts=std.f64.max(4.0,chart_length(c.opts,"titleFontSize",base,72.0))
+    let qs=std.f64.max(4.0,chart_length(c.opts,"quadrantLabelFontSize",base,72.0))
+    let xf=std.f64.max(4.0,chart_length(c.opts,"xAxisLabelFontSize",(base*0.875).round(),72.0))
+    let yf=std.f64.max(4.0,chart_length(c.opts,"yAxisLabelFontSize",(base*0.875).round(),72.0))
     let side=width-2.0*pad
     let title=flow_typed_label(decode_entities(c.title,true),ts,std.f64.max(side,40.0),1,"text")
     let title_space = if title.h==0.0 { 0.0 } else { title.h+tp }
@@ -172,7 +174,7 @@ pub fn render_quadrant(source: Source) -> str {
         QuadBox { x: left, y: top+th, right: left+w, bottom: top+h-th },
     ]
     let body = c.metadata.clone()
-    let heading=flow_label_svg(title,width/2.0,(tp+title.h)/2.0," class=\"pele-title\"${quad_font(ts,16.0)}")
+    let heading=flow_label_svg(title,width/2.0,(tp+title.h)/2.0," class=\"pele-title\"${quad_font(ts,base)}")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     body.push("<g class=\"pele-quadrants\" fill=\"var(--_s)\" stroke=\"var(--_b)\">")
     for i in 0..4u64 {
@@ -185,7 +187,7 @@ pub fn render_quadrant(source: Source) -> str {
         boxes.push(quad_box(cx,cy,text.width/2.0,half))
         body.push("<g class=\"pele-quadrant\" data-id=\"${i+1}\">")
         body.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(tw)}\" height=\"${num(th)}\" style=\"rx:var(--_r)\"/>")
-        body.push(flow_label_svg(text,cx,cy," class=\"pele-label\"${quad_font(qs,16.0)} fill=\"var(--_fg)\" stroke=\"none\""))
+        body.push(flow_label_svg(text,cx,cy," class=\"pele-label\"${quad_font(qs,base)} fill=\"var(--_fg)\" stroke=\"none\""))
         body.push("</g>")
     }
     body.push("</g>")
@@ -201,6 +203,6 @@ pub fn render_quadrant(source: Source) -> str {
         body.push(quad_turn(yt,x,top+h/4.0,xf))
         body.push("</g>")
     }
-    quad_points(mut body,c,mut boxes,QuadBox { x: left,y: top,right: left+w,bottom: top+h })
-    svg("quadrantChart",width.to_u64(),height.to_u64(),body)
+    quad_points(mut body,c,mut boxes,QuadBox { x: left,y: top,right: left+w,bottom: top+h },base)
+    svg_sized("quadrantChart",width.to_u64(),height.to_u64(),body,base)
 }

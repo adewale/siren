@@ -351,3 +351,26 @@ test "state unrecognized directions remain ordinary state tokens" (seed:u64,mut 
     assert image.contains("data-id=\"direction\"") && image.contains("data-id=\"$token\"")
     assert image.contains("data-id=\"root_start\"")
 }
+
+test "host layout respects state text, padding and direction on repeated draws" (seed:u64,mut tape:std.Tape) {
+    let src="stateDiagram-v2\ndirection LR\nA --> B: event\nnote right of A: waiting"
+    let input=preprocess(src)
+    let size=10+tape.pick(18)
+    let pad=tape.pick(30)
+    input.font_size=size.to_f64()
+    input.padding=0.0
+    let plain=render_state_source(input)
+    assert plain.contains(";font:${size}px sans-serif;")
+    input.padding=pad.to_f64()
+    let wide=render_state_source(input)
+    assert flow_width(wide)==flow_width(plain)+2.0*input.padding
+    let down=input.clone()
+    down.text=src.replace("direction LR","direction TB")
+    let vertical=render_state_source(down)
+    input.max_width=1.0
+    input.auto_direction=true
+    let fit=render_state_source(input)
+    assert fit==if flow_width(vertical)<flow_width(wide) { vertical } else { wide }
+    input.auto_direction=false
+    assert render_state_source(input)==wide
+}

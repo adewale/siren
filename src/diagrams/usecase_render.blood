@@ -41,16 +41,16 @@ priv fn uc_node(v: UcView,id: str) -> str {
     let shape = block_style(ink.shape)
     if v.kind == "use-actor" {
         out.push("<g class=\"pele-actor-figure\" transform=\"translate(0,${num(30.0-h)})\">${uc_figure(v)}</g>")
-        out.push(rel_svg(v.tag,0.0,66.0-h+v.tag.h/2.0," class=\"pele-stereotype\" font-size=\"13\" fill=\"var(--_m)\"",false))
+        out.push(rel_svg(v.tag,0.0,66.0-h+v.tag.h/2.0," class=\"pele-stereotype\" font-size=\"${num(v.tag.size)}\" fill=\"var(--_m)\"",false))
         out.push(rel_svg(v.label,0.0,h-v.label.h/2.0," class=\"pele-label\"${ink.text}",false))
     } else if v.kind == "entity" {
         out.push(rel_round(-w,-h,v.w,v.h,ink))
-        let line = "M${num(-w)},${num(32.0-h)}H${num(w)}"
-        if v.keys > 0.0 { line.push("M${num(v.keys-w)},${num(32.0-h)}V${num(h)}") }
+        let line = "M${num(-w)},${num(v.head-h)}H${num(w)}"
+        if v.keys > 0.0 { line.push("M${num(v.keys-w)},${num(v.head-h)}V${num(h)}") }
         out.push("<path class=\"pele-json-lines\" d=\"$line\" fill=\"none\" stroke=\"var(--_b)\"${ink.line}/>")
-        out.push(rel_svg(v.label,0.0,16.0-h," class=\"pele-label\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
-        out.push("<g font-size=\"14\">")
-        let y = 32.0-h
+        out.push(rel_svg(v.label,0.0,v.head/2.0-h," class=\"pele-label\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
+        out.push("<g font-size=\"${num(v.small)}\">")
+        let y = v.head-h
         for f in v.rows {
             out.push(rel_svg(f.key,10.0-w+f.key.width/2.0,y+f.height/2.0," class=\"pele-json-key\"${ink.muted}",false))
             out.push(rel_svg(f.value,10.0-w+v.keys+f.value.width/2.0,y+f.height/2.0," class=\"pele-json-value\"${ink.color}${ink.text}",false))
@@ -71,8 +71,8 @@ priv fn uc_node(v: UcView,id: str) -> str {
             out.push("<path d=\"$d\" fill=\"var(--_a)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"$shape/>")
             out.push("<path d=\"M${num(w-9.0)},${num(-h)}V${num(9.0-h)}H${num(w)}\" fill=\"none\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"${ink.line}/>")
         } else { out.push(rel_round(-w,-h,v.w,v.h,ink)) }
-        let small = if v.kind == "note" { " font-size=\"14\"" } else { "" }
-        out.push(rel_svg(v.tag,0.0,-v.label.h/2.0," class=\"pele-stereotype\" font-size=\"13\"${ink.muted}",false))
+        let small = if v.kind == "note" { " font-size=\"${num(v.small)}\"" } else { "" }
+        out.push(rel_svg(v.tag,0.0,-v.label.h/2.0," class=\"pele-stereotype\" font-size=\"${num(v.tag.size)}\"${ink.muted}",false))
         out.push(rel_svg(v.label,0.0,v.tag.h/2.0," class=\"pele-label\"$small${ink.color}${ink.text}",false))
     }
     out.push("</g>")

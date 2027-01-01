@@ -10,6 +10,8 @@ pub struct Source {
     font_size:f64=16.0
     padding:f64=8.0
     max_width:f64=0.0
+    auto_direction:bool=true
+    padding_set:bool=false
 }
 
 pub fn utf16_len(text: str) -> u64 {

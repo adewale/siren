@@ -106,3 +106,26 @@ test "use cases validate every style and boundary suffix" (seed:u64,mut t:std.Ta
     assert !render_usecase("$start\n$id\nend").is_empty()
     assert render_usecase("$start stray\n$id\nend").is_empty()
 }
+
+test "host layout respects usecase text, padding and direction on repeated draws" (seed:u64,mut tape:std.Tape) {
+    let src="usecase-beta\ndirection LR\nactor A(\"Customer\")\nsystemBoundary \"Store\"\nB(\"Pay\")\nend\nA --> B"
+    let input=preprocess(src)
+    let size=10+tape.pick(18)
+    let pad=tape.pick(30)
+    input.font_size=size.to_f64()
+    input.padding=0.0
+    let plain=render_usecase_source(input)
+    assert plain.contains(";font:${size}px sans-serif;")
+    input.padding=pad.to_f64()
+    let wide=render_usecase_source(input)
+    assert flow_width(wide)==flow_width(plain)+2.0*input.padding
+    let down=input.clone()
+    down.text=src.replace("direction LR","direction TB")
+    let vertical=render_usecase_source(down)
+    input.max_width=1.0
+    input.auto_direction=true
+    let fit=render_usecase_source(input)
+    assert fit==if flow_width(vertical)<flow_width(wide) { vertical } else { wide }
+    input.auto_direction=false
+    assert render_usecase_source(input)==wide
+}

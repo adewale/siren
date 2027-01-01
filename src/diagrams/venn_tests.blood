@@ -68,3 +68,15 @@ test "venn styles preserve intersections, override color, and reject injected de
     assert svg.contains("class=\"pele-venn-overlap\"") && svg.contains("fill:rgb($red, 0, 0);stroke-width:4 px;")
     assert !svg.contains("stroke:black") && !svg.contains("fill:blue")
 }
+
+test "venn padding shifts the bounds without changing the sets" (seed:u64,mut t:std.Tape) {
+    let s=preprocess("venn-beta\nset A\nset B")
+    s.font_size=10.0+t.pick(15).to_f64()
+    let natural=render_venn(s)
+    let gap=1.0+t.pick(20).to_f64()
+    s.padding+=gap
+    let output=render_venn(s)
+    assert flow_width(output)==flow_width(natural)+2.0*gap
+    assert output.contains("font:${num(s.font_size)}px")
+    assert output.split("pele-venn-set\"").len()==3
+}

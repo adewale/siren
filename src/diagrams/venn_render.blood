@@ -2,7 +2,8 @@ namespace siren
 
 // Pele src/diagrams/venn/render.ts. Reserve room for all labels before
 // transforming the geometry into SVG coordinates.
-priv fn venn_prepare(mut chart: VennChart) -> f64 {
+priv fn venn_prepare(mut chart: VennChart,base:f64) -> f64 {
+    let tiny=(base*0.8125).round()
     let widest = venn_layout(mut chart)
     let scale = 100.0/widest
     let growth: f64 = 1.0
@@ -27,14 +28,14 @@ priv fn venn_prepare(mut chart: VennChart) -> f64 {
             part.spot = venn_spot(chart.circles,part.members,[])
         }
         if !part.label.is_empty() {
-            let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
+            let size: f64 = if part.members.len() == 1 { base } else { (base*0.875).round() }
             let heading=xy_rich(part.label,size,4000.0,part.paint.base)
             part.width=heading.width
             part.height=heading.h
         }
         let widest_line = part.width
         for i in 0..part.texts.len() {
-            let detail=xy_rich(part.texts[i].text,13.0,4000.0,0)
+            let detail=xy_rich(part.texts[i].text,tiny,4000.0,0)
             widest_line=std.f64.max(widest_line,detail.width)
             part.height+=detail.h
         }
@@ -49,12 +50,12 @@ priv fn venn_prepare(mut chart: VennChart) -> f64 {
     scale *= growth
     for part in mut chart.regions {
         let room = std.f64.max(part.spot.margin*scale*1.8,72.0)
-        let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
+        let size: f64 = if part.members.len() == 1 { base } else { (base*0.875).round() }
         let label = xy_rich(part.label,size,room,part.paint.base)
         let w = label.width
         let h = label.h
         for j in 0..part.texts.len() {
-            let text = xy_rich(part.texts[j].text,13.0,room,0)
+            let text = xy_rich(part.texts[j].text,tiny,room,0)
             w = std.f64.max(w,text.width)
             h += text.h
         }
@@ -64,7 +65,8 @@ priv fn venn_prepare(mut chart: VennChart) -> f64 {
     scale
 }
 
-priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64) -> str {
+priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64,base:f64) -> str {
+    let tiny=(base*0.8125).round()
     let out = ""
     for part in c.regions {
         if part.height == 0.0 { continue }
@@ -74,8 +76,8 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64) -> str {
         let y = part.spot.y*scale+oy-part.height/2.0
         out.push("<g class=\"pele-venn-region\" data-id=\"${esc(decode_entities(part.key,false))}\">")
         if !part.label.is_empty() {
-            let size: f64 = if part.members.len() == 1 { 16.0 } else { 14.0 }
-            let attr = if size == 16.0 { "" } else { " font-size=\"14\"" }
+            let size: f64 = if part.members.len() == 1 { base } else { (base*0.875).round() }
+            let attr = if size == base { "" } else { " font-size=\"${num(size)}\"" }
             let color=part.paint.text.clone()
             if !ink.is_empty() && !color.contains("fill:") { color=" fill=\"$ink\"$color" }
             let label = xy_rich(part.label,size,room,part.paint.base)
@@ -85,8 +87,8 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64) -> str {
         for line in part.texts {
             let style=venn_paint(c,venn_key([line.id.clone()])).text
             let fill=if ink.is_empty() || style.contains("fill:") { "var(--_m)" } else { ink.clone() }
-            let attr = " class=\"pele-venn-text\" data-id=\"${esc(decode_entities(line.id,false))}\" font-size=\"13\" fill=\"$fill\"$style"
-            let text = xy_rich(line.text,13.0,room,0)
+            let attr = " class=\"pele-venn-text\" data-id=\"${esc(decode_entities(line.id,false))}\" font-size=\"${num(tiny)}\" fill=\"$fill\"$style"
+            let text = xy_rich(line.text,tiny,room,0)
             out.push(flow_label_svg(text,x,y+text.h/2.0,attr))
             y += text.h
         }
@@ -97,7 +99,9 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64) -> str {
 
 pub fn render_venn(source: Source) -> str {
     let .Some(c) = venn_parse(source) else { return "" }
-    let scale = venn_prepare(mut c)
+    let base=source.font_size
+    let pad=source.padding
+    let scale = venn_prepare(mut c,base)
     if !scale.is_finite() { return "" }
     let x0 = std.f64.INFINITY
     let y0 = std.f64.INFINITY
@@ -116,14 +120,14 @@ pub fn render_venn(source: Source) -> str {
         y1 = std.f64.max(y1,part.spot.y*scale+part.height/2.0)
     }
     if c.circles.is_empty() { x0 = 0.0; x1 = 0.0; y0 = 0.0; y1 = 0.0 }
-    let title=xy_rich(c.title,16.0,4000.0,1)
+    let title=xy_rich(c.title,base,4000.0,1)
     let title_h=if title.h>0.0 { title.h+12.0 } else { 0.0 }
     let inner = std.f64.max(x1-x0,title.width)
-    let ox = 8.0+(inner-(x1-x0))/2.0-x0
-    let oy = 8.0+title_h-y0
-    let width = (inner+16.0).ceil().to_u64()
-    let height = (y1-y0+title_h+16.0).ceil().to_u64()
-    let body = gantt_title(title,width.to_f64())
+    let ox = pad+(inner-(x1-x0))/2.0-x0
+    let oy = pad+title_h-y0
+    let width = (inner+2.0*pad).ceil().to_u64()
+    let height = (y1-y0+title_h+2.0*pad).ceil().to_u64()
+    let body = gantt_title_at(title,width.to_f64(),pad)
     body.push("<g class=\"pele-venn-sets\">")
     for i in 0..c.circles.len() {
         let circle = c.circles[i]
@@ -138,7 +142,7 @@ pub fn render_venn(source: Source) -> str {
     }
     body.push("</g>")
     body.push(venn_overlaps(c,scale,ox,oy))
-    let labels = venn_labels(c,scale,ox,oy)
+    let labels = venn_labels(c,scale,ox,oy,base)
     if !labels.is_empty() { body.push("<g class=\"pele-venn-labels\">$labels</g>") }
-    svg("venn",width,height,body)
+    svg_sized("venn",width,height,body,base)
 }

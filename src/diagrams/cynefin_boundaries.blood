@@ -79,13 +79,14 @@ priv fn cy_regions(frame: CyFrame,seed: u64,amp: f64) -> str {
     let right = x+frame.w
     let bottom = y+frame.h
     let f = cy_wave(top,y,x,seed,amp,true,false)
-    let w = cy_wave(8.0,x,y,seed+100,amp,false,false)
+    let pad=x-frame.w
+    let w = cy_wave(pad,x,y,seed+100,amp,false,false)
     let e = cy_wave(x,right,y,seed+200,amp,false,true)
     let d = cy_cliff(x,y,bottom-y,frame.w*2.0*0.03)
     let areas = [
-        "M8,${num(top)}L${f.start}${f.forward}${w.backward}Z",
+        "M${num(pad)},${num(top)}L${f.start}${f.forward}${w.backward}Z",
         "M${f.start}L${num(right)},${num(top)}L${e.end}${e.backward}${f.backward}Z",
-        "M${w.start}${w.forward}${d.forward}L8,${num(bottom)}Z",
+        "M${w.start}${w.forward}${d.forward}L${num(pad)},${num(bottom)}Z",
         "M${e.start}${e.forward}L${num(right)},${num(bottom)}L${d.end}${d.backward}Z",
     ]
     let fills = "<g class=\"pele-cynefin-regions\">"

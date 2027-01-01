@@ -299,12 +299,15 @@ export function createSiren(bytes) {
     const labels=icons || math || monospace?inlineHost({icons,math,monospace}):undefined;
     let svg,kind,available;
     try {
-      const size=Number(options.fontSize??16), pad=Number(options.padding??8), width=Number(options.maxWidth??0);
+      const padding=options.padding;
+      const size=Number(options.fontSize??16), pad=Number(padding??8), width=Number(options.maxWidth??0);
       const now=Number(options.now??Date.now())/1000;
       // A wide print column can still overflow. Restrict automatic turning
       // to a breakpoint only if the caller actually supplied one.
       available=width;
-      const turn=options.autoDirection!==false && width<(options.directionBreakpoint??Infinity);
+      const breakpoint=options.directionBreakpoint;
+      const turn=options.autoDirection!==false && (!(breakpoint>0) || width<breakpoint);
+      const flags=2 | Number(turn) | (!(breakpoint>0) && width>=640?4:0) | (padding!=null?8:0);
       // Resolve host getters and coercions before selecting the font. A
       // nested render in a getter must not change this call's metrics.
       const measurer=options.measurer;
@@ -313,7 +316,7 @@ export function createSiren(bytes) {
       let result;
       inline=labels;
       measuring=true;
-      try {result=call(idPrefix===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,2+Number(turn),now],idPrefix)}
+      try {result=call(idPrefix===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,flags,now],idPrefix)}
       finally {measuring=false;inline=undefined;host.measureWith(undefined)}
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');

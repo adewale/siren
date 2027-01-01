@@ -78,6 +78,26 @@ pub fn render_radar(source: Source) -> str {
     let height = chart_length(c.opts,"height",320.0,4000.0)
     if width < 1.0 { width = 320.0 }
     if height < 1.0 { height = 320.0 }
+    let drawing=radar_draw(c,source,width,height,false)
+    let available=source.max_width
+    if available<=0.0 || flow_width(drawing)<=available { return move drawing }
+    // Pele common/fit-width.ts. Place the legend underneath first. Then
+    // shrink the plot alone, recalculating labels and extents each time.
+    let plot=width
+    let least=std.f64.min(160.0,width)
+    for round in 0..4 {
+        drawing=radar_draw(c,source,plot,height*plot/width,true)
+        let excess=flow_width(drawing)-available
+        if excess<=0.0 || plot<=least || round==3 { break }
+        plot=std.f64.max(least,plot-excess)
+    }
+    move drawing
+}
+
+priv fn radar_draw(c:RadarChart,source:Source,width:f64,height:f64,tight:bool) -> str {
+    let size=source.font_size
+    let pad=source.padding
+    let small=(size*0.875).round()
     let radius = std.f64.min(width,height)/2.0
     let reach = radius * chart_length(c.opts,"axisScaleFactor",1.0,10.0)
     let distance = radius * chart_length(c.opts,"axisLabelFactor",1.05,10.0) + 6.0
@@ -95,7 +115,7 @@ pub fn render_radar(source: Source) -> str {
         unit.push(RadarPoint { x,y })
         spokes.push("M0,0L${radar_xy(x*reach,y*reach)}")
         let axis = c.axes[i]
-        let label=xy_rich(axis.label,14.0,4000.0,0)
+        let label=xy_rich(axis.label,small,4000.0,0)
         let w=label.width
         let h=label.h
         let cx = x*distance + radar_offset(x,w)
@@ -119,13 +139,27 @@ pub fn render_radar(source: Source) -> str {
     if c.legend && !c.curves.is_empty() {
         let lx = x1 + 24.0
         let half = c.curves.len().to_f64()*13.0
-        y0 = std.f64.min(y0,-half)
-        y1 = std.f64.max(y1,half)
+        let top=-half
+        if tight {
+            let widest=0.0
+            for curve in c.curves {
+                let label=xy_rich(curve.name.label,small,4000.0,0)
+                widest=std.f64.max(widest,label.width)
+            }
+            lx=-(20.0+widest)/2.0
+            top=y1+12.0
+            x0=std.f64.min(x0,lx)
+            x1=std.f64.max(x1,-lx)
+            y1=top+2.0*half
+        } else {
+            y0 = std.f64.min(y0,-half)
+            y1 = std.f64.max(y1,half)
+        }
         for i in 0..c.curves.len() {
-            let y = -half+i.to_f64()*26.0+13.0
+            let y = top+i.to_f64()*26.0+13.0
             let color = chart_series(i)
             let name = c.curves[i].name
-            let label=xy_rich(name.label,14.0,4000.0,0)
+            let label=xy_rich(name.label,small,4000.0,0)
             let w=label.width
             x1 = std.f64.max(x1,lx+20.0+w)
             legend.push("<g class=\"pele-legend-item\" data-id=\"${esc(name.id)}\">")
@@ -134,21 +168,22 @@ pub fn render_radar(source: Source) -> str {
             legend.push("</g>")
         }
     }
-    let title=xy_rich(c.title,16.0,4000.0,1)
+    let room=if source.max_width>0.0 { std.f64.max(80.0,source.max_width-2.0*pad) } else { 4000.0 }
+    let title=xy_rich(c.title,size,room,1)
     let title_h=if title.h==0.0 { 0.0 } else { title.h+8.0 }
     let extent = std.f64.max(x1-x0,title.width)
-    let total_w = (extent+16.0).ceil().to_u64()
-    let total_h = (y1-y0+title_h+16.0).ceil().to_u64()
-    let origin = radar_xy(8.0+(extent-(x1-x0))/2.0-x0,8.0+title_h-y0)
+    let total_w = (extent+2.0*pad).ceil().to_u64()
+    let total_h = (y1-y0+title_h+2.0*pad).ceil().to_u64()
+    let origin = radar_xy(pad+(extent-(x1-x0))/2.0-x0,pad+title_h-y0)
     let body = c.metadata.clone()
-    let heading=flow_label_svg(title,total_w.to_f64()/2.0,8.0+title.h/2.0," class=\"pele-title\"")
+    let heading=flow_label_svg(title,total_w.to_f64()/2.0,pad+title.h/2.0," class=\"pele-title\"")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     body.push("<g transform=\"translate($origin)\">")
     if !grid.is_empty() { body.push("<g class=\"pele-graticule\" fill=\"none\" stroke=\"var(--_a)\">$grid</g>") }
     if !spokes.is_empty() { body.push("<path class=\"pele-axes\" d=\"$spokes\" fill=\"none\" stroke=\"var(--_b)\"/>") }
     if !shapes.is_empty() { body.push("<g class=\"pele-curves\" fill-opacity=\"0.2\" stroke-width=\"1.5\" stroke-linejoin=\"round\">$shapes</g>") }
-    if !labels.is_empty() { body.push("<g class=\"pele-axis-labels\" font-size=\"14\">$labels</g>") }
-    if !legend.is_empty() { body.push("<g class=\"pele-legend\" font-size=\"14\">$legend</g>") }
+    if !labels.is_empty() { body.push("<g class=\"pele-axis-labels\" font-size=\"${num(small)}\">$labels</g>") }
+    if !legend.is_empty() { body.push("<g class=\"pele-legend\" font-size=\"${num(small)}\">$legend</g>") }
     body.push("</g>")
-    chart_palette_svg("radar",total_w,total_h,body,radar_palette(radar_config(source.front)))
+    chart_palette_sized("radar",total_w,total_h,body,radar_palette(radar_config(source.front)),size)
 }

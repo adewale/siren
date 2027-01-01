@@ -71,3 +71,16 @@ test "radar init settings use the same numeric bounds and palette as front matte
     assert actual.contains("--pele-series-1:#ee9933")
     assert actual==render_radar(preprocess("$yaml\n$body"))
 }
+
+test "radar moves the legend for narrow hosts and stops at the plot floor" (seed:u64,mut t:std.Tape) {
+    let s=preprocess("radar-beta\naxis A, B, C\ncurve line{1,2,3}")
+    s.font_size=11.0+t.pick(10).to_f64()
+    s.padding=t.pick(22).to_f64()
+    let wide=render_radar(s)
+    s.max_width=1.0+t.pick(140).to_f64()
+    let tight=render_radar(s)
+    assert flow_width(tight)<flow_width(wide)
+    assert tight.contains("pele-legend\" font-size=\"${num((s.font_size*0.875).round())}\"")
+    s.max_width=1.0
+    assert tight==render_radar(s)
+}

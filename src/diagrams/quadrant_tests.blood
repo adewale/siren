@@ -95,3 +95,14 @@ test "quadrant keywords consume optional spaces and the full axis dash run" (see
     std.text.push_char(mut bad,std.text.Char(t.pick(8).to_u32()))
     assert render_quadrant(preprocess("quadrantChart\nA${bad}B: [0.1, 0.2]")).is_empty()
 }
+
+test "quadrant viewport preserves aspect ratio and scales point labels" (seed:u64,mut t:std.Tape) {
+    let s=preprocess("quadrantChart\nA: [0.5,0.5]")
+    s.max_width=t.pick(650).to_f64()+1.0
+    s.font_size=12.0+t.pick(15).to_f64()
+    s.padding=t.pick(40).to_f64()
+    let width=num(std.num.clamp(s.max_width,280.0,500.0))
+    let output=render_quadrant(s)
+    assert output.contains("width=\"$width\" height=\"$width\"")
+    assert output.contains("pele-point-labels\" font-size=\"${num((s.font_size*0.75).round())}\"")
+}

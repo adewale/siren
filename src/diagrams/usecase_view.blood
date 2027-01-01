@@ -8,6 +8,7 @@ priv struct UcView {
     kind: str, label: RelText, tag: RelText, ink: RelInk
     w: f64 = 0.0, h: f64 = 0.0, actor: str = "normal", icon: str = "", business: bool = false
     x: f64 = 0.0,y: f64 = 0.0
+    head:f64=0.0,small:f64=14.0
     rows: Vec<ReqField> = [], keys: f64 = 0.0
 }
 
@@ -19,15 +20,17 @@ priv fn uc_class(mut styles: BlockStyles,raw: str,key: str) {
     if !cls.is_empty() { rel_declare(mut styles,"class $key $cls") }
 }
 
-priv fn uc_view(n: FlowNode,styles: BlockStyles,resolved:Map<str,str>) -> UcView {
+priv fn uc_view(n: FlowNode,styles: BlockStyles,resolved:Map<str,str>,root:f64) -> UcView {
     let ink = uc_ink(styles,n.id)
     let room = if n.shape == "use-actor" { 140.0 } else if n.shape == "entity" { 4000.0 } else { 180.0 }
-    let size = if n.shape == "note" { 14.0 } else { 16.0 }
+    let small=(root*0.875+0.5).floor()
+    let tiny=(root*0.8125+0.5).floor()
+    let size = if n.shape=="note" { small } else if ink.font_size>0.0 { ink.font_size } else { root }
     let label = uc_label(n.label,size,ink.bold || n.shape=="entity",room,n.label_type)
-    let tag = rel_text(n.annotation,13.0,ink.bold,false,200.0)
+    let tag = rel_text(n.annotation,tiny,ink.bold,false,200.0)
     let tw = std.f64.max(label.width,tag.width)
     let th = label.h+tag.h
-    let v = UcView { kind: n.shape.clone(),label,tag,ink }
+    let v = UcView { kind: n.shape.clone(),label,tag,ink,small }
     v.icon=resolved.get("${n.id}:icon") ?? ""
     v.actor=if v.icon.is_empty() { resolved.get("${n.id}:type") ?? "normal" } else { "icon" }
     v.business=(resolved.get("${n.id}:business") ?? "")=="true"
@@ -42,13 +45,14 @@ priv fn uc_view(n: FlowNode,styles: BlockStyles,resolved:Map<str,str>) -> UcView
         v.h = th+18.0
     } else if n.shape == "entity" {
         let values = 0.0
-        v.h = 32.0
+        v.head=std.f64.max(v.label.h,(size*1.5+0.5).floor())+8.0
+        v.h=v.head
         for field in n.fields {
             let p = field.find("\n") ?? field.len()
             if p == field.len() { continue }
-            let key = rel_text(field[..p],14.0,false,false,4000.0)
-            let value = rel_text(field[p+1..],14.0,false,false,260.0)
-            let height = std.f64.max(21.0,std.f64.max(key.h,value.h))+8.0
+            let key = rel_text(field[..p],small,v.ink.bold,false,4000.0)
+            let value = rel_text(field[p+1..],small,v.ink.bold,false,260.0)
+            let height = std.f64.max((small*1.5+0.5).floor(),std.f64.max(key.h,value.h))+8.0
             v.keys = std.f64.max(v.keys,key.width)
             values = std.f64.max(values,value.width)
             v.h += height

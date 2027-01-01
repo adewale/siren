@@ -1,7 +1,10 @@
 namespace siren
 
 // Pele src/diagrams/treemap/render.ts. Draw all sections before leaves.
-priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value: str, path:str) -> str {
+priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value: str, path:str,base_size:f64) -> str {
+    let least=(base_size*0.5625).round()
+    let small=(base_size*0.875).round()
+    let detail=(base_size*0.75).round()
     let leaf = r.children.is_empty()
     let color = chart_series(box.series)
     let kind = if leaf { "leaf" } else { "section" }
@@ -21,15 +24,15 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
     if leaf {
         content.push("$rect fill=\"$color\"$shape")
         let room = r.w-8.0
-        let min=if fixed { style.size } else { 9.0 }
-        let max=if !fixed { std.f64.min(16.0,((r.h-4.0)/1.25).floor()) }
+        let min=if fixed { style.size } else { least }
+        let max=if !fixed { std.f64.min(base_size,((r.h-4.0)/1.25).floor()) }
             else if style.size*1.25<=r.h-4.0 { style.size } else { 0.0 }
         let (label,size) = tm_fit(name,room,max,min,style.base)
         drawn = label.clone()
         if !label.is_empty() {
             let cx = num(x+r.w/2.0)
             let cy = y+r.h/2.0
-            let tiny = if fixed { size } else { std.f64.max(9.0,(size*0.8).round()) }
+            let tiny = if fixed { size } else { std.f64.max(least,(size*0.8).round()) }
             let lines = (size+tiny)*1.25
             let show = !value.is_empty() && lines <= r.h-4.0 && styled_width(value,tiny,style.base) <= room
             let first = if show { cy-lines/2.0+size*1.25/2.0 } else { cy }
@@ -46,8 +49,8 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
         content.push("$rect fill=\"$color\"$tint stroke=\"$color\"$shape")
         let room = r.w-16.0
         let short = box.header < 28.0
-        let size = if fixed { style.size } else if short { 12.0 } else { 14.0 }
-        let tiny=if fixed { size } else { 12.0 }
+        let size = if fixed { style.size } else if short { detail } else { small }
+        let tiny=if fixed { size } else { detail }
         let width = styled_width(value,tiny,style.base)
         let show = !short && width > 0.0 && room-width-12.0 >= 3.0*size
         let (label,_) = tm_fit(name,if show { room-width-12.0 } else { room },size,size,style.base | 1)
@@ -60,7 +63,7 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
         }
         if show && tiny*1.25<=28.0 {
             let paint = if ink.is_empty() { " fill=\"var(--_m)\"" } else { ink }
-            content.push("<text class=\"pele-value\" x=\"${num(x+r.w-8.0)}\" y=\"${num(base+tiny*0.35)}\" font-size=\"12\" text-anchor=\"end\"$paint$css>${esc(value)}</text>")
+            content.push("<text class=\"pele-value\" x=\"${num(x+r.w-8.0)}\" y=\"${num(base+tiny*0.35)}\" font-size=\"${num(detail)}\" text-anchor=\"end\"$paint$css>${esc(value)}</text>")
         }
     }
     let full=if name.is_empty() { path.clone() } else if path.is_empty() { name.clone() } else { "$path › $name" }
@@ -75,13 +78,16 @@ pub fn render_treemap(source: Source) -> str {
     let front=timeline_config(source.front)
     let opts=chart_options(front,"treemap")
     let palette=chart_palette(front,"cScale")
-    let pad=chart_length(opts,"diagramPadding",8.0,2000.0)
+    let base=source.font_size
+    let small=(base*0.875).round()
+    let pad=if !source.padding_set && source.padding==8.0 { chart_length(opts,"diagramPadding",8.0,2000.0) } else { source.padding }
+    let room=if source.max_width>0.0 { std.f64.max(80.0,source.max_width-2.0*source.padding) } else { 4000.0 }
     let fmt=opts.get("valueFormat") ?? ","
     let show=(opts.get("showValues") ?? "true")!="false"
-    let tree=tm_layout(m.rows,opts)
+    let tree=tm_layout_width(m.rows,opts,source.max_width,pad)
     let width=tree.rows[0].w
     let height=tree.rows[0].h
-    let title=xy_rich(m.title,16.0,4000.0,1)
+    let title=xy_rich(m.title,base,room,1)
     let title_h=if title.h>0.0 { title.h+8.0 } else { 0.0 }
     let left=pad+std.f64.max(0.0,(title.width-width)/2.0)
     let sections=""
@@ -100,14 +106,14 @@ pub fn render_treemap(source: Source) -> str {
             if !part.is_empty() { path=if path.is_empty() { part.clone() } else { "$part › $path" } }
             parent=tree.rows[parent].parent
         }
-        let item=tm_draw(b,tree.boxes[i],b.x+left,b.y+pad+title_h,style,value,path)
+        let item=tm_draw(b,tree.boxes[i],b.x+left,b.y+pad+title_h,style,value,path,base)
         if b.children.is_empty() { leaves.push(item) } else { sections.push(item) }
     }
     let w=(std.f64.max(width,title.width)+2.0*pad).ceil()
     let body=chart_accessible(m.access,m.description)
     let heading=flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"pele-title\"")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
-    if !sections.is_empty() { body.push("<g class=\"pele-sections\" font-size=\"14\">$sections</g>") }
+    if !sections.is_empty() { body.push("<g class=\"pele-sections\" font-size=\"${num(small)}\">$sections</g>") }
     if !leaves.is_empty() { body.push("<g class=\"pele-leaves\" text-anchor=\"middle\" fill=\"var(--_bg)\">$leaves</g>") }
-    chart_palette_svg("treemap",w.to_u64(),(height+title_h+2.0*pad).ceil().to_u64(),body,palette.style)
+    chart_palette_sized("treemap",w.to_u64(),(height+title_h+2.0*pad).ceil().to_u64(),body,palette.style,base)
 }

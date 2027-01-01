@@ -246,13 +246,25 @@ pub fn render_requirement_source(input: Source) -> str {
     g.nodes = move nodes
     g.title = input.title.clone()
     if g.title.contains("<") {
-        let title=flow_typed_label(input.title,16.0,4000.0,0,"plain")
+        let title=flow_typed_label(input.title,input.font_size,4000.0,0,"plain")
         g.title=""
         for line in title.lines { for run in line { g.title.push(run.text) } }
     }
     // The style log has already incorporated class assignments in order.
     styles.defs=Map.new<str,str>()
     for link in links { if !req_relation(mut g,link) { return "" } }
+    g.font_size=input.font_size
+    g.pad=input.padding
+    if g.horizontal && input.auto_direction && input.max_width>0.0 {
+        let down=g.clone()
+        let wide=req_draw(mut g,styles)
+        if flow_width(wide)<=input.max_width { return move wide }
+        down.horizontal=false
+        down.reverse=false
+        let narrow=req_draw(mut down,styles)
+        if !narrow.is_empty() && flow_width(narrow)<flow_width(wide) { return move narrow }
+        return move wide
+    }
     req_draw(mut g,styles)
 }
 
@@ -421,4 +433,27 @@ test "requirement quotes inside a bare string do not absorb later rows" (seed:u6
     let reserved=["test","Risk","VERIFIES","Element"][t.pick(4)]
     assert render_requirement("requirementDiagram\nrequirement ${reserved}地 {\n}").is_empty()
     assert !render_requirement("requirementDiagram\nrequirement ${reserved}_ok {\n}").is_empty()
+}
+
+test "host layout respects requirement text, padding and direction on repeated draws" (seed:u64,mut tape:std.Tape) {
+    let src="requirementDiagram\ndirection LR\nrequirement r {\ntext: safely\n}\nelement e {\ntype: simulation\n}\ne - satisfies -> r"
+    let input=preprocess(src)
+    let size=10+tape.pick(18)
+    let pad=tape.pick(30)
+    input.font_size=size.to_f64()
+    input.padding=0.0
+    let plain=render_requirement_source(input)
+    assert plain.contains(";font:${size}px sans-serif;")
+    input.padding=pad.to_f64()
+    let wide=render_requirement_source(input)
+    assert flow_width(wide)==flow_width(plain)+2.0*input.padding
+    let down=input.clone()
+    down.text=src.replace("direction LR","direction TB")
+    let vertical=render_requirement_source(down)
+    input.max_width=1.0
+    input.auto_direction=true
+    let fit=render_requirement_source(input)
+    assert fit==if flow_width(vertical)<flow_width(wide) { vertical } else { wide }
+    input.auto_direction=false
+    assert render_requirement_source(input)==wide
 }

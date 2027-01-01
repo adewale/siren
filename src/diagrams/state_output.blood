@@ -57,7 +57,7 @@ priv fn state_cluster(draw:StateDrawing,node:FlowNode,i:u64,children:Vec<u64>,mu
     let left=c.x+draw.pad-c.w/2.0
     let top=c.y+draw.pad-c.h/2.0
     let title_h=draw.shapes[i].title_h
-    let label=state_lines(node.label,16.0,false,false,4000.0)
+    let label=state_lines(node.label,state_font(node,draw.size),node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),4000.0)
     let x=state_title_x(draw,c,label.width)+draw.pad
     let (shape,attrs)=state_paint(node.css)
     let stroke=schema_paint(node.css,false).line
@@ -78,14 +78,14 @@ priv fn state_cluster(draw:StateDrawing,node:FlowNode,i:u64,children:Vec<u64>,mu
     move result
 }
 
-priv fn state_note_svg(node:FlowNode,box:FlowBox,wrap:f64) -> str {
+priv fn state_note_svg(node:FlowNode,box:FlowBox,wrap:f64,small:f64) -> str {
     let w=num(box.width/2.0)
     let h=num(box.height/2.0)
     let fold=num(box.width/2.0-8.0)
     let turn=num(8.0-box.height/2.0)
     let body="<g class=\"pele-note\" data-id=\"${esc(node.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">"
     body.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\"/>")
-    body.push(flow_label_svg(state_lines(node.label,14.0,false,false,std.f64.max(wrap,320.0)),0.0,0.0," class=\"pele-label\" font-size=\"14\" fill=\"var(--_m)\""))
+    body.push(flow_label_svg(state_lines(node.label,small,false,false,std.f64.max(wrap,320.0)),0.0,0.0," class=\"pele-label\" font-size=\"${num(small)}\" fill=\"var(--_m)\""))
     body.push("</g>")
     move body
 }
@@ -110,13 +110,24 @@ priv fn state_output(g:FlowGraph,mut draw:StateDrawing,w:f64,h:f64) -> str {
         if c.is_group { clusters.push(state_cluster(draw,node,i,children[i],mut dividers)); continue }
         let box=draw.shapes[i].box.clone()
         box.x=c.x+draw.pad; box.y=c.y+draw.pad
-        if node.shape=="note" { notes.push(state_note_svg(node,box,draw.wrap)) }
-        else { state_box_paint(node,box,draw.wrap,mut nodes) }
+        if node.shape=="note" { notes.push(state_note_svg(node,box,draw.wrap,flow_edge_size(g))) }
+        else { state_box_paint(node,box,draw.wrap,draw.size,mut nodes) }
     }
     let body=""
     if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
     if !dividers.is_empty() { body.push("<g class=\"pele-dividers\" stroke-dasharray=\"4 4\" fill=\"none\" stroke=\"var(--_b)\">$dividers</g>") }
     body.push(state_draw_edges(g,mut draw))
     body.push("<g class=\"pele-nodes\">$nodes$notes</g>")
-    flow_titled_svg("state",g.title,w,h,body)
+    let title=card_lines(g.title,g.font_size,true,4000.0)
+    let width=w.ceil()
+    let height=h.ceil()
+    if title.h>0.0 {
+        let full=std.f64.max(width,(title.width+2.0*g.pad).ceil())
+        let shift=title.h+12.0
+        let header=card_text(title,full/2.0,g.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
+        body="$header<g transform=\"translate(${num((full-width)/2.0)},${num(shift)})\">$body</g>"
+        width=full
+        height+=shift
+    }
+    svg_sized("state",width.to_u64(),height.ceil().to_u64(),body,g.font_size)
 }

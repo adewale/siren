@@ -17,6 +17,7 @@ priv struct GitDiagram {
     lanes: Vec<GitLane>, commits: Vec<GitCommit>, by_id: Map<str,u64>,
     current: u64 = 0, vertical: bool = false, flip: bool = false,
     branches: bool = true, labels: bool = true, rotate: bool = true,
+    small:f64=12.0, medium:f64=14.0,
     parallel: bool = false, last: f64 = 0.0
 }
 
@@ -84,7 +85,7 @@ priv fn git_statement(mut d: GitDiagram, raw: str) -> bool {
                 for i in 0..digits.len() { if !entity_digit(digits.byte(i)) { return false } }
                 order = std.num.parse_u64(digits) ?? std.u64.MAX
             }
-            let lane = GitLane { name: name.clone(), order, head: head.clone(), label: card_lines(name, 14.0, false, 4000.0) }
+            let lane = GitLane { name: name.clone(), order, head: head.clone(), label: card_lines(name, d.medium, false, 4000.0) }
             d.lanes.push(move lane)
             d.current = i
             return true
@@ -240,7 +241,7 @@ priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
             }
         }
     }
-    d.lanes.push(GitLane { name: name.clone(), order, label: card_lines(name, 14.0, false, 4000.0) })
+    d.lanes.push(GitLane { name: name.clone(), order, label: card_lines(name, d.medium, false, 4000.0) })
     for line in rows.fields {
         if !git_statement(mut d, line) { return .None }
     }

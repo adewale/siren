@@ -27,15 +27,16 @@ priv fn git_layout(mut d: GitDiagram) {
         let along: f64 = 0.0
         for tag in c.tags {
             if tag.is_empty() { continue }
-            let w = card_lines(tag.trim(),12.0,false,4000.0).width + 17.0
-            side += if vertical { w + 4.0 } else { 21.0 }
-            along = std.f64.max(along, if vertical { 18.0 } else { w })
+            let label=card_lines(tag.trim(),d.small,false,4000.0)
+            let w=label.width+17.0
+            side += if vertical { w + 4.0 } else { label.h+3.0 }
+            along = std.f64.max(along, if vertical { label.h } else { w })
         }
         let tag_half = along / 2.0
         let tag_side = if side > 0.0 { side + 13.0 } else { 7.0 }
         let label_side: f64 = 7.0
         if c.label {
-            let label=card_lines(c.id.trim(),12.0,false,4000.0)
+            let label=card_lines(c.id.trim(),d.small,false,4000.0)
             let w=label.width
             if d.rotate { label_side += 3.0 + 0.7071067811865476 * (w + label.h) }
             else {
@@ -88,7 +89,7 @@ priv fn git_point(d: GitDiagram, m: f64, c: f64) -> str {
 
 priv fn git_branches(d: GitDiagram, palette: CardPalette, mut bounds: GitBounds) -> str {
     if !d.branches { return "" }
-    let out = "<g class=\"pele-branches\" fill=\"none\" font-size=\"14\">"
+    let out = "<g class=\"pele-branches\" fill=\"none\" font-size=\"${num(d.medium)}\">"
     for i in 0..d.lanes.len() {
         let lane = d.lanes[i]
         let color = chart_series(i)
@@ -198,7 +199,7 @@ priv fn git_commit_svg(d: GitDiagram, c: GitCommit, mut bounds: GitBounds, mut o
     if !c.message.is_empty() { out.push("<title>${esc(c.message)}</title>") }
     out.push(git_symbol(c.mode, x, y, chart_series(c.lane)))
     if c.label {
-        let label = card_lines(c.id.trim(), 12.0, false, 4000.0)
+        let label = card_lines(c.id.trim(), d.small, false, 4000.0)
         let w = label.width
         let h = label.h
         let cx = if d.vertical { x - 13.0 - w / 2.0 } else { x }
@@ -225,7 +226,7 @@ priv fn git_commit_svg(d: GitDiagram, c: GitCommit, mut bounds: GitBounds, mut o
     for i in 0..c.tags.len() {
         let k = if d.vertical { i } else { c.tags.len() - 1 - i }
         if c.tags[k].is_empty() { continue }
-        let tag = card_lines(c.tags[k].trim(), 12.0, false, 4000.0)
+        let tag = card_lines(c.tags[k].trim(), d.small, false, 4000.0)
         let w = tag.width + 17.0
         let h = tag.h
         let left = if d.vertical { x + offset } else { x - w / 2.0 }
@@ -241,28 +242,43 @@ priv fn git_commit_svg(d: GitDiagram, c: GitCommit, mut bounds: GitBounds, mut o
 }
 
 pub fn render_git(source: Source) -> str {
-    let d = GitDiagram { lanes: [], commits: [], by_id: Map.new() }
-    let .Some(rows) = git_parse(mut d, source) else { return "" }
+    let size=source.font_size
+    let d=GitDiagram { lanes:[], commits:[], by_id:Map.new(), small:(size*0.75).round(), medium:(size*0.875).round() }
+    let .Some(rows)=git_parse(mut d,source) else { return "" }
+    // Pele common/fit-width.ts turnToFit. The second layout starts from
+    // the parsed graph, without inherited lane distances or commit bounds.
+    if d.vertical || !source.auto_direction || source.max_width<=0.0 { return git_draw(mut d,rows,source) }
+    let across=d.clone()
+    let wide=git_draw(mut across,rows,source)
+    let width=flow_width(wide)
+    if width<=source.max_width { return move wide }
+    d.vertical=true
+    let down=git_draw(mut d,rows,source)
+    if flow_width(down)<width { move down } else { move wide }
+}
+
+priv fn git_draw(mut d:GitDiagram,rows:ChartRows,source:Source) -> str {
+    let pad=source.padding
     git_layout(mut d)
     let b = GitBounds {}
     let palette = chart_palette(source.front, "git")
     let out = git_branches(d, palette, mut b)
     out.push(git_edges(d))
     if !d.commits.is_empty() {
-        out.push("<g class=\"pele-commits\" font-size=\"12\" fill=\"var(--_m)\">")
+        out.push("<g class=\"pele-commits\" font-size=\"${num(d.small)}\" fill=\"var(--_m)\">")
         for c in d.commits { git_commit_svg(d,c,mut b,mut out) }
         out.push("</g>")
     }
     if b.l > b.r { git_grow(mut b, 0.0, 0.0, 0.0, 0.0) }
-    let title = card_lines(if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() }, 16.0, true, 4000.0)
+    let title = card_lines(if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() }, source.font_size, true, 4000.0)
     let th = if title.h > 0.0 { title.h + 16.0 } else { 0.0 }
     let inner = std.f64.max(b.r - b.l, title.width)
-    let width = (inner + 16.0).ceil()
-    let height = (b.b - b.t + th + 16.0).ceil()
-    let dx = 8.0 - b.l + (inner - (b.r - b.l)) / 2.0
-    let dy = 8.0 + th - b.t
+    let width = (inner + 2.0*pad).ceil()
+    let height = (b.b - b.t + th + 2.0*pad).ceil()
+    let dx = pad - b.l + (inner - (b.r - b.l)) / 2.0
+    let dy = pad + th - b.t
     let head = chart_accessible(rows.acc_title, rows.description)
-    head.push(card_heading(title, width - 16.0))
-    let doc = svg("gitGraph", width.to_u64(), height.to_u64(), "$head<g transform=\"translate(${num(dx)},${num(dy)})\">$out</g>")
+    head.push(card_text(title,width/2.0,pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    let doc = svg_sized("gitGraph", width.to_u64(), height.to_u64(), "$head<g transform=\"translate(${num(dx)},${num(dy)})\">$out</g>",source.font_size)
     chart_apply_palette(doc,palette)
 }

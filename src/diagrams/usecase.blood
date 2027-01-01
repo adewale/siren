@@ -293,9 +293,23 @@ pub fn render_usecase_source(input: Source) -> str {
     // styles and metadata only after all edge and boundary IDs exist.
     if !uc_relationships(mut symbols,g) || !uc_apply(symbols,g,mut groups,mut resolved) { return "" }
     for i in 0..symbols.notes.len() { if !uc_note(mut g,symbols.notes[i],i) { return "" } }
-    if g.nodes.is_empty() { return svg("usecase",16,16,"<g class=\"pele-nodes\"></g>") }
+    g.font_size=input.font_size
+    g.pad=input.padding
     g.title = input.title.clone()
     let opts = chart_options(input.front,"usecase")
+    if g.horizontal && input.auto_direction && input.max_width>0.0 {
+        // Keep the original groups for the second pass. Layout resolves
+        // aliases and positions in place, including package title offsets.
+        let down=g.clone()
+        let bounds=groups.clone()
+        let wide=uc_draw(mut g,mut groups,styles,resolved,opts)
+        if flow_width(wide)<=input.max_width { return move wide }
+        down.horizontal=false
+        down.reverse=false
+        let narrow=uc_draw(mut down,mut bounds,styles,resolved,opts)
+        if !narrow.is_empty() && flow_width(narrow)<flow_width(wide) { return move narrow }
+        return move wide
+    }
     uc_draw(mut g,mut groups,styles,resolved,opts)
 }
 

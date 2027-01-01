@@ -80,3 +80,13 @@ test "treemap 147 CJK leaves carry labels and values in each group" (seed:u64,mu
         assert part.contains("class=\"pele-value\"") && part.contains(">${values[i]}</text>")
     }
 }
+
+test "treemap fits the plot after reserving explicit padding" (seed:u64,mut t:std.Tape) {
+    let s=preprocess("treemap-beta\n\"Outer\"\n  \"One\": 2\n  \"Two\": 1")
+    s.padding=t.pick(30).to_f64()
+    s.font_size=10.0+t.pick(15).to_f64()
+    s.max_width=t.pick(700).to_f64()+1.0
+    let output=render_treemap(s)
+    assert flow_width(output)==std.num.clamp(s.max_width-2.0*s.padding,200.0,640.0)+2.0*s.padding
+    assert output.contains("pele-sections\" font-size=\"${num((s.font_size*0.875).round())}\"")
+}

@@ -11,7 +11,7 @@ priv struct StateShape {
 priv struct StateDrawing {
     nodes:Vec<CompoundNode> = [],edges:Vec<CompoundEdge> = [],shapes:Vec<StateShape> = []
     anchors:Vec<u64> = [],labels:Vec<FlowLabel> = []
-    dir:str,curve:str,wrap:f64,pad:f64,options:LayerOptions
+    dir:str,curve:str,wrap:f64,pad:f64,size:f64,options:LayerOptions
 }
 
 priv fn state_add_notes(mut g:FlowGraph) {
@@ -91,17 +91,17 @@ priv fn state_shapes(g:FlowGraph,mut draw:StateDrawing) -> bool {
             if s.is_region {
                 c.pad_x=10.0; c.pad_top=10.0; c.pad_bottom=10.0
             } else {
-                let label=state_lines(node.label,16.0,false,false,4000.0)
+                let label=state_lines(node.label,state_font(node,draw.size),node.css.contains("font-weight:bold"),node.css.contains("font-style:italic"),4000.0)
                 if label.h>0.0 { s.title_h=label.h+12.0 }
                 c.pad_x=16.0; c.pad_top=s.title_h+16.0; c.pad_bottom=16.0
                 c.min_w=label.width+32.0
             }
         } else if node.shape=="note" {
-            let label=state_lines(node.label,14.0,false,false,std.f64.max(draw.wrap,320.0))
+            let label=state_lines(node.label,flow_edge_size(g),false,false,std.f64.max(draw.wrap,320.0))
             c.w=label.width+24.0; c.h=label.h+16.0
             s.box.width=c.w; s.box.height=c.h; s.owner=node.rank-1
         } else {
-            let .Some(box)=state_box_wrap(node,!across,std.num.max(incoming[i],outgoing[i]),draw.wrap) else { return false }
+            let .Some(box)=state_box_wrap(node,!across,std.num.max(incoming[i],outgoing[i]),draw.wrap,draw.size) else { return false }
             c.w=box.width; c.h=box.height
             if node.shape=="rounded" { c.span=(if across { c.w } else { c.h })-24.0 }
             s.box=move box
@@ -123,7 +123,7 @@ priv fn state_encloses(nodes:Vec<CompoundNode>,group:u64,item:u64) -> bool {
 }
 priv fn state_transitions(g:FlowGraph,mut draw:StateDrawing) {
     for e in g.edges {
-        let label=state_lines(e.link.label,14.0,false,false,draw.wrap)
+        let label=state_lines(e.link.label,flow_edge_size(g),false,false,draw.wrap)
         let w=if label.width>0.0 { label.width+12.0 } else { 0.0 }
         let h=if label.h>0.0 { label.h+4.0 } else { 0.0 }
         let src=e.a
@@ -199,7 +199,7 @@ priv fn state_drawing(mut g:FlowGraph,front:str) -> str {
     let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
     let options=LayerOptions { node_sep:chart_length(config,"nodeSpacing",40.0,2000.0),rank_sep:chart_length(config,"rankSpacing",44.0,2000.0),
         tracks:curve=="step" || curve=="stepBefore" || curve=="stepAfter",straight:curve=="linear" }
-    let draw=StateDrawing { dir,curve,wrap:chart_length(config,"wrappingWidth",200.0,2000.0),pad:8.0,options }
+    let draw=StateDrawing { dir,curve,wrap:chart_length(config,"wrappingWidth",200.0,2000.0),pad:g.pad,size:g.font_size,options }
     state_add_notes(mut g)
     if !state_shapes(g,mut draw) { return "" }
     state_transitions(g,mut draw)

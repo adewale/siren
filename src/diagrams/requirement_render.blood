@@ -7,12 +7,12 @@ priv struct ReqCard {
     w: f64, h: f64, head: f64
 }
 
-priv fn req_card(node: FlowNode,styles: BlockStyles) -> ReqCard {
+priv fn req_card(node: FlowNode,styles: BlockStyles,size:f64) -> ReqCard {
     let ink = rel_ink(styles,node.asset)
     let names=styles.classes.get(node.asset) ?? ""
     if !names.is_empty() { ink.cls=esc(names) }
-    let small=if ink.font_size>0.0 { ink.font_size } else { 14.0 }
-    let large=if ink.font_size>0.0 { ink.font_size } else { 16.0 }
+    let small=if ink.font_size>0.0 { ink.font_size } else { (size*0.875+0.5).floor() }
+    let large=if ink.font_size>0.0 { ink.font_size } else { size }
     let heading = req_text(node.annotation,small,ink.bold,false,4000.0)
     let name = req_text(node.label,large,true,true,280.0)
     let head = heading.h+name.h+20.0
@@ -145,12 +145,12 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
     let l = RelLayout { side: g.horizontal,reverse: g.reverse,sep: 40.0,gap: 56.0 }
     let cards = Vec.new<ReqCard>()
     for n in g.nodes {
-        let card = req_card(n,styles)
+        let card = req_card(n,styles,g.font_size)
         l.v.push(rel_vertex(card.w,card.h,l.side))
         cards.push(move card)
     }
     for edge in g.edges {
-        let label = rel_text(edge.link.label,14.0,false,false,4000.0)
+        let label = rel_text(edge.link.label,flow_edge_size(g),false,false,4000.0)
         if edge.a == edge.b {
             l.v[edge.a].span += 2.0*(26.0 + if l.side { label.h+8.0 } else { label.width+12.0 })
         }
@@ -166,10 +166,10 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
     }
     let width = if level.l.side { level.l.length } else { level.l.breadth }
     let height = if level.l.side { level.l.breadth } else { level.l.length }
-    let title = card_lines(g.title,16.0,true,4000.0)
+    let title = card_lines(g.title,g.font_size,true,4000.0)
     let page = std.f64.max(width,title.width)
-    let ox = 8.0+(page-width)/2.0
-    let oy = 8.0+if title.h > 0.0 { title.h+12.0 } else { 0.0 }
+    let ox = g.pad+(page-width)/2.0
+    let oy = g.pad+if title.h > 0.0 { title.h+12.0 } else { 0.0 }
     let origin = if level.l.side { UcPoint { at:ox,cross:oy } } else { UcPoint { at:oy,cross:ox } }
     let lines = Vec.new<UcPath>()
     for i in 0..level.l.arcs.len() {
@@ -178,10 +178,10 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
         lines.push(move line)
     }
     l = move level.l
-    l.w = (page+16.0).ceil().to_u64()
-    l.h = (height+oy+8.0).ceil().to_u64()
+    l.w = (page+2.0*g.pad).ceil().to_u64()
+    l.h = (height+oy+g.pad).ceil().to_u64()
     for v in mut l.v { v.along += origin.at; v.cross += origin.cross }
-    let body = flow_heading(g.title,l.w)
+    let body = card_text(title,l.w.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
     let labels = ""
     if !g.edges.is_empty() {
         body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
@@ -194,12 +194,12 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
                 loops[e.a] += 1
             } else { body.push(req_edge(l,cards,lines[k],k,id,e.link.tail=="circle",mut labels)) }
         }
-        body.push("</g><g class=\"pele-edge-labels\" font-size=\"14\" fill=\"var(--_m)\">$labels</g>")
+        body.push("</g><g class=\"pele-edge-labels\" font-size=\"${num(flow_edge_size(g))}\" fill=\"var(--_m)\">$labels</g>")
     }
     body.push("<g class=\"pele-nodes\">")
     for i in 0..cards.len() {
         body.push(req_node(g.nodes[i],cards[i],flow_point(l.side,l.v[i].along,l.v[i].cross)))
     }
     body.push("</g>")
-    svg("requirement",l.w,l.h,body)
+    svg_sized("requirement",l.w,l.h,body,g.font_size)
 }

@@ -14,10 +14,10 @@ test "Cynefin quadrants avoid confusion badges" (seed: u64, mut t: std.Tape) {
     for i in 0..5 {
         let items = Vec.new<str>()
         for k in 0..t.pick(9) { items.push("Long label to wrap for item $k in a domain") }
-        blocks.push(cy_block(i,items,true))
+        blocks.push(cy_block(i,items,true,16.0))
         if i==4 && items.len()>3 { assert blocks[4].badges.len()==4 && blocks[4].badges[3].overflow }
     }
-    let f = cy_layout(mut blocks,Map.new<str,str>(),8.0)
+    let f = cy_layout(mut blocks,Map.new<str,str>(),8.0,8.0)
     for i in 0..4 {
         let dx = (f.w-blocks[i].w)/2.0/(f.rx+10.0)
         let dy = (f.h-blocks[i].h)/2.0/(f.ry+10.0)
@@ -81,4 +81,15 @@ test "Cynefin uses UTF-16 prefix seeds unless a configured seed wins" (seed:u64,
     assert cynefin_prefixed(doc,0.0,"pele")==render_cynefin(doc)
     assert cynefin_prefixed(doc,0.0,prefix)!=render_cynefin(doc)
     assert cynefin_prefixed(configured,0.0,prefix)==render_cynefin(configured)
+}
+
+test "Cynefin fits by scaling a fully measured chart" (seed:u64,mut t:std.Tape) {
+    let s=preprocess("cynefin-beta\ncomplex \"One\"")
+    s.font_size=12.0+t.pick(14).to_f64()
+    s.padding=t.pick(24).to_f64()
+    let width=t.pick(120).to_f64()+40.0
+    let output=cynefin_prefixed(s,width,"pele")
+    assert flow_width(output)==width
+    assert output.contains("class=\"pele-label\" font-size=\"${num((s.font_size*0.875).round())}\"")
+    assert output.contains("font:${num(s.font_size)}px")
 }

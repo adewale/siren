@@ -49,13 +49,13 @@ priv fn kanban_fit(raw:str,size:f64,room:f64,base:u32,markdown:bool) -> FlowLabe
     move result
 }
 
-priv fn kanban_measure(r: Branch, room: f64) -> KanbanCard {
-    let label = kanban_fit(r.name,14.0,room,0,true)
-    let ticket = kanban_fit(r.ticket,14.0,room,0,false)
-    let assigned = kanban_fit(r.assigned,14.0,room,0,false)
+priv fn kanban_measure(r: Branch, room: f64, size:f64) -> KanbanCard {
+    let label = kanban_fit(r.name,size,room,0,true)
+    let ticket = kanban_fit(r.ticket,size,room,0,false)
+    let assigned = kanban_fit(r.assigned,size,room,0,false)
     let meta = if ticket.width+assigned.width+8.0 > room { ticket.h+assigned.h }
         else { std.f64.max(ticket.h,assigned.h) }
-    let height = 20.0+std.f64.max(label.h,21.0)+if meta > 0.0 { 4.0+meta } else { 0.0 }
+    let height = 20.0+std.f64.max(label.h,(size*1.5).round())+if meta > 0.0 { 4.0+meta } else { 0.0 }
     KanbanCard { label: move label, ticket: move ticket, assigned: move assigned, meta, height }
 }
 
@@ -103,7 +103,7 @@ priv fn kanban_card(r: Branch, card: KanbanCard, w: f64, y: f64, base: str) -> s
     let cls = ""
     if !color.is_empty() { cls.push(" pele-priority-${p.replace(" ","-")}") }
     if !r.classes.is_empty() { cls.push(" ${r.classes}") }
-    let out = "<g class=\"pele-node pele-card$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(8,${num(y)})\" font-size=\"14\">"
+    let out = "<g class=\"pele-node pele-card$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(8,${num(y)})\" font-size=\"${num(card.label.size)}\">"
     out.push("<rect width=\"${num(w)}\" height=\"${num(card.height)}\" fill=\"var(--_bg)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
     if !color.is_empty() {
         out.push("<path class=\"pele-priority\" d=\"M2.5,5V${num(card.height-5.0)}\" fill=\"none\" $color stroke-width=\"3\" stroke-linecap=\"round\"/>")
@@ -126,47 +126,63 @@ pub fn render_kanban(source: Source) -> str {
     let opts = chart_options(source.front,"kanban")
     let section = chart_length(opts,"sectionWidth",200.0,2000.0)
     let col_w = if section == 0.0 { 200.0 } else { std.f64.max(section,80.0) }
+    // Pele kanban/render.ts folds columns into rows before measuring
+    // card contents. A short final row keeps the same column width.
+    let size=source.font_size
+    let small=(size*0.875).round()
+    let line=(size*1.5).round()
+    let pad=source.padding
+    let count=rows[0].children.len()
+    let per=std.num.max(1,count)
+    let room=if source.max_width>0.0 { source.max_width-2.0*pad } else { 4000.0 }
+    if source.max_width>0.0 && count.to_f64()*(col_w+12.0)-12.0>room {
+        per=std.f64.max(1.0,((room+12.0)/(col_w+12.0)).floor()).to_u64()
+        let space=((room+12.0)/per.to_f64()).floor()-12.0
+        col_w=std.f64.max(0.0,std.f64.max(std.f64.min(room,col_w),std.f64.min(space,col_w*2.0)))
+    }
     let base = opts.get("ticketBaseUrl") ?? ""
     let headings: Vec<FlowLabel> = []
     let cards: Vec<KanbanCard> = []
-    let header = 24.0
-    let tallest = 8.0
+    let header = line
+    let heights=Vec.new<f64>()
     for id in rows[0].children {
         let col = rows[id]
-        let reserved = measure("${col.children.len()}",14.0,false)
-        let label = kanban_fit(col.name,16.0,col_w-36.0-reserved,1,true)
+        let reserved = measure("${col.children.len()}",small,false)
+        let label = kanban_fit(col.name,size,col_w-36.0-reserved,1,true)
         header = std.f64.max(header,label.h)
         headings.push(move label)
         let height: f64 = 0.0
         for c in col.children {
-            let card = kanban_measure(rows[c],col_w-36.0)
+            let card = kanban_measure(rows[c],col_w-36.0,small)
             height += card.height+8.0
             cards.push(move card)
         }
-        tallest = std.f64.max(height,tallest)
+        heights.push(height)
     }
     header += 16.0
-    let board = rows[0].children.len().to_f64()*(col_w+12.0)-12.0
-    let title = card_lines(source.title,16.0,true,4000.0)
-    if rows.len()==1 {
-        let width=(title.width+16.0).ceil()
-        let h=if title.h>0.0 { title.h+32.0 } else { 16.0 }
-        return svg("kanban",width.to_u64(),h.to_u64(),card_heading(title,width-16.0))
-    }
-    let top = if title.h > 0.0 { 24.0+title.h } else { 8.0 }
-    let width = std.f64.max(title.width,board)
-    let left = 8.0+(width-board)/2.0
-    let total = (width+16.0).ceil()
-    let body = card_heading(title,total-16.0)
+    let board=std.f64.max(0.0,std.num.min(count,per).to_f64()*(col_w+12.0)-12.0)
+    let title=flow_layout_label(flow_label(source.title),size,std.f64.max(room,80.0),1)
+    let top=pad+if title.h>0.0 { title.h+16.0 } else { 0.0 }
+    let width=std.f64.max(title.width,board)
+    let left=pad+(width-board)/2.0
+    let total=(width+2.0*pad).ceil()
+    let body=gantt_title_at(title,total,pad)
+    let y_row=top
+    let tallest=0.0
     let k = 0u64
     for i in 0..headings.len() {
         let col = rows[rows[0].children[i]]
-        let x = left+i.to_f64()*(col_w+12.0)
+        if i%per==0 {
+            if i>0 { y_row+=header+tallest+12.0 }
+            tallest=8.0
+            for j in i..std.num.min(i+per,count) { tallest=std.f64.max(tallest,heights[j]) }
+        }
+        let x = left+(i%per).to_f64()*(col_w+12.0)
         let cls = if col.classes.is_empty() { "" } else { " ${col.classes}" }
-        body.push("<g class=\"pele-cluster pele-column$cls\" data-id=\"${esc(col.node_id)}\" transform=\"translate(${num(x)},${num(top)})\">")
+        body.push("<g class=\"pele-cluster pele-column$cls\" data-id=\"${esc(col.node_id)}\" transform=\"translate(${num(x)},${num(y_row)})\">")
         body.push("<rect width=\"${num(col_w)}\" height=\"${num(header+tallest)}\" fill=\"var(--_s)\" style=\"rx:var(--_r)\"/>")
         body.push(kanban_text(headings[i],12.0,8.0," class=\"pele-cluster-label\" font-weight=\"var(--_hw)\"",false))
-        body.push("<text class=\"pele-count\" x=\"${num(col_w-12.0)}\" y=\"24.9\" text-anchor=\"end\" font-size=\"14\" fill=\"var(--_m)\">${col.children.len()}</text>")
+        body.push("<text class=\"pele-count\" x=\"${num(col_w-12.0)}\" y=\"${num(8.0+line/2.0+small*0.35)}\" text-anchor=\"end\" font-size=\"${num(small)}\" fill=\"var(--_m)\">${col.children.len()}</text>")
         let y = header
         for c in col.children {
             body.push(kanban_card(rows[c],cards[k],col_w-16.0,y,base))
@@ -175,7 +191,8 @@ pub fn render_kanban(source: Source) -> str {
         }
         body.push("</g>")
     }
-    svg("kanban",total.to_u64(),(top+header+tallest+8.0).ceil().to_u64(),body)
+    let bottom=if count>0 { y_row+header+tallest } else { top }
+    svg_sized("kanban",total.to_u64(),(bottom+pad).ceil().to_u64(),body,size)
 }
 
 test "Kanban cards belong to one column even with repeated names" (seed: u64, mut t: std.Tape) {
@@ -190,7 +207,7 @@ test "Kanban cards belong to one column even with repeated names" (seed: u64, mu
 test "Kanban metadata stacks when it cannot share a row" (seed: u64, mut t: std.Tape) {
     let room = 60.0+t.pick(240).to_f64()
     let rows = branches(preprocess("kanban\nA\n  T[Demo]@{ticket: Issue-12345, assigned: Alexandra, priority: High}"),"kanban")
-    let card = kanban_measure(rows[2],room)
+    let card = kanban_measure(rows[2],room,14.0)
     let wide = card.ticket.width+card.assigned.width+8.0 <= room
     assert card.meta == if wide { 21.0 } else { card.ticket.h+card.assigned.h }
     let body = kanban_card(rows[2],card,room+20.0,8.0,"")
@@ -226,4 +243,20 @@ test "Kanban wraps long words by character without losing styled text" (seed:u64
     let src="kanban\nTodo\n  item[First\nsecond]@{ticket: \"<b class=\"x\">T-1</b>\", assigned: Alex}"
     let doc=render_kanban(preprocess(src))
     assert doc.contains(">T-1</text>") && doc.contains(">Alex</text>") && doc.contains(">second</text>")
+}
+
+test "Kanban folded rows keep every card and the correct count size" (seed:u64,mut t:std.Tape) {
+    let src=preprocess("kanban\nA\n  B\n  C\nD\n  E\nF\n  G")
+    src.font_size=(12+t.pick(14)).to_f64()
+    src.padding=t.pick(20).to_f64()
+    let label=num((src.font_size*0.875).round())
+    let wide=render_kanban(src)
+    src.max_width=220.0+2.0*src.padding
+    let narrow=render_kanban(src)
+    assert flow_width(narrow)==src.max_width && flow_width(narrow)<flow_width(wide)
+    assert narrow.split("pele-cluster pele-column").len()==4
+    assert narrow.split("pele-node pele-card").len()==5
+    assert narrow.split("font-size=\"$label\"").len()==8
+    src.max_width=0.0
+    assert render_kanban(src)==wide
 }

@@ -69,14 +69,14 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,re
     let labels=Vec.new<RelText>()
     let n=g.nodes.len()
     for v in g.nodes {
-        let view=uc_view(v,styles,resolved)
+        let view=uc_view(v,styles,resolved,g.font_size)
         nodes.push(CompoundNode { w:view.w,h:view.h,seq:views.len() })
         views.push(move view)
     }
     for i in 0..groups.len() {
         let b=g.groups[i]
         let ink=uc_ink(styles,groups[i].id)
-        let size=if ink.font_size>0.0 {ink.font_size} else {16.0}
+        let size=if ink.font_size>0.0 {ink.font_size} else {g.font_size}
         let label=uc_label(b.title,size,ink.bold,4000.0,b.label_type)
         let pad=if groups[i].package {label.h+28.0} else if label.h>0.0 {label.h+16.0} else {20.0}
         nodes.push(CompoundNode { w:0.0,h:0.0,seq:n+i,is_group:true,pad_x:20.0,pad_bottom:20.0,pad_top:pad,min_w:label.width+40.0 })
@@ -84,7 +84,7 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,re
         for j in b.members { nodes[j].parent=n+i }
     }
     for e in g.edges {
-        let label=uc_label(e.link.label,14.0,false,200.0,e.link.label_type)
+        let label=uc_label(e.link.label,flow_edge_size(g),false,200.0,e.link.label_type)
         let minlen=std.num.parse_u64(e.link.to_text) ?? 1
         let w=if label.width>0.0 {label.width+12.0} else {0.0}
         let h=if label.h>0.0 {label.h+4.0} else {0.0}
@@ -97,17 +97,17 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,re
     }
     let .Some(extent)=compound_layout(mut nodes,mut edges,dir,opt) else { return "" }
     let (w,h)=extent
-    let title=card_lines(g.title,16.0,true,4000.0)
+    let title=card_lines(g.title,g.font_size,true,4000.0)
     let inner=std.f64.max(w,title.width)
-    let ox=8.0+(inner-w)/2.0; let oy=if title.h>0.0 {20.0+title.h} else {8.0}
-    let width=(inner+16.0).ceil(); let height=(h+oy+8.0).ceil()
+    let ox=g.pad+(inner-w)/2.0; let oy=g.pad+if title.h>0.0 {12.0+title.h} else {0.0}
+    let width=(inner+2.0*g.pad).ceil(); let height=(h+oy+g.pad).ceil()
     for c in mut nodes { c.x+=ox; c.y+=oy }
     for v in 0..n { views[v].x=nodes[v].x; views[v].y=nodes[v].y }
     for e in mut edges {
         e.label_x+=ox; e.label_y+=oy
         for j in 0..e.route.len()/3 { e.route[3*j]+=ox; e.route[3*j+1]+=oy }
     }
-    let body=card_text(title,width/2.0,8.0+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
+    let body=card_text(title,width/2.0,g.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
     let fills=Vec.new<FlowFill>()
     if !groups.is_empty() {
         body.push("<g class=\"pele-clusters\">")
@@ -138,11 +138,11 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,re
     }
     if !layers.casings.is_empty() { body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">${layers.casings}</g>") }
     if !layers.edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
-    if !layers.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${layers.labels}</g>") }
+    if !layers.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(flow_edge_size(g))}\">${layers.labels}</g>") }
     body.push("<g class=\"pele-nodes\">")
     for i in 0..n { body.push(uc_node(views[i],g.nodes[i].id)) }
     body.push("</g>")
-    let result=svg("usecase",width.to_u64(),height.to_u64(),body)
+    let result=svg_sized("usecase",width.to_u64(),height.to_u64(),body,g.font_size)
     if (opts.get("useMaxWidth") ?? "")=="false" { return result.replace("max-width:100%;height:auto;","") }
     move result
 }

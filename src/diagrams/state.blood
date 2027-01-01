@@ -361,6 +361,20 @@ pub fn render_state_source(source: Source) -> str {
     for edge in mut g.edges { edge.link.label=state_label_value(edge.link.label) }
     g.title = source.title.clone()
     state_styles(mut g,text)
+    g.font_size=source.font_size
+    g.pad=source.padding
+    if g.horizontal && source.auto_direction && source.max_width>0.0 {
+        // The first draw inserts note nodes. Keep the parsed graph for a
+        // second pass so each note has exactly one node and connector.
+        let down=g.clone()
+        let wide=state_drawing(mut g,source.front)
+        if flow_width(wide)<=source.max_width { return move wide }
+        down.horizontal=false
+        down.reverse=false
+        let narrow=state_drawing(mut down,source.front)
+        if !narrow.is_empty() && flow_width(narrow)<flow_width(wide) { return move narrow }
+        return move wide
+    }
     state_drawing(mut g,source.front)
 }
 

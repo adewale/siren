@@ -66,7 +66,7 @@ priv fn state_paint(css: str) -> (str,str) {
     let outer = ""
     for prop in css.split(",") {
         let raw = prop.trim()
-        if raw.starts_with("font-style:") || raw.starts_with("font-weight:") || raw.starts_with("font-family:") {
+        if raw.starts_with("font-size:") || raw.starts_with("font-style:") || raw.starts_with("font-weight:") || raw.starts_with("font-family:") {
             let value=raw[(raw.find(":") ?? 0)+1..].trim()
             let valid=!value.is_empty()
             for i in 0..value.len() { if !entity_word(value.byte(i)) { valid=false; break } }

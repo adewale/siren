@@ -23,16 +23,18 @@ priv fn cy_option(opts: Map<str,str>, key: str, fallback: f64, lo: f64, hi: f64)
     if n >= lo && n <= hi { n } else { fallback }
 }
 
-priv fn cy_block(i: u64, items: Vec<str>, descriptions: bool) -> CyBlock {
+priv fn cy_block(i: u64, items: Vec<str>, descriptions: bool,size:f64) -> CyBlock {
+    let small=(size*0.8125).round()
+    let item=(size*0.875).round()
     let names = ["Complex","Complicated","Chaotic","Clear","Confusion"]
     let policies = ["Probe → Sense → Respond","Sense → Analyse → Respond","Act → Sense → Respond","Sense → Categorise → Respond",""]
     let practice = ["Emergent Practices","Good Practices","Novel Practices","Best Practices","Disorder"]
-    let title = card_lines(names[i],16.0,true,4000.0)
+    let title = card_lines(names[i],size,true,4000.0)
     let group = CyBlock { w:title.width, h:title.h, title:move title, subs:[], badges:[], center:i==4 }
     if descriptions {
         for text in [policies[i].clone(),practice[i].clone()] {
             if text.is_empty() { continue }
-            let label = card_lines(text,13.0,false,4000.0)
+            let label = card_lines(text,small,false,4000.0)
             // Italic subtitles use regular metrics but serialize as styled spans.
             label.bold = true
             group.w = std.f64.max(group.w,label.width)
@@ -44,9 +46,9 @@ priv fn cy_block(i: u64, items: Vec<str>, descriptions: bool) -> CyBlock {
     for j in 0..items.len() {
         let overflow = i == 4 && j >= 3
         let name = if overflow { "+${items.len()-3} more" } else { items[j].clone() }
-        let label = xy_rich(name,14.0,200.0,0)
+        let label = xy_rich(name,item,200.0,0)
         let w = label.width+20.0
-        let h = std.f64.max(label.h,21.0)+8.0
+        let h = std.f64.max(label.h,(item*1.5).round())+8.0
         group.w = std.f64.max(group.w,w)
         group.h += h+6.0
         group.badges.push(CyBadge { label:move label, name:move name, overflow,w,h })
@@ -55,7 +57,7 @@ priv fn cy_block(i: u64, items: Vec<str>, descriptions: bool) -> CyBlock {
     move group
 }
 
-priv fn cy_layout(mut blocks: Vec<CyBlock>,opts: Map<str,str>, top: f64) -> CyFrame {
+priv fn cy_layout(mut blocks: Vec<CyBlock>,opts: Map<str,str>, top: f64,pad:f64) -> CyFrame {
     let rx = std.f64.max(88.0,blocks[4].w*0.71+8.0)
     let ry = std.f64.max(64.0,blocks[4].h*0.71+6.0)
     let w = cy_option(opts,"width",640.0,100.0,10000.0)/2.0
@@ -75,21 +77,21 @@ priv fn cy_layout(mut blocks: Vec<CyBlock>,opts: Map<str,str>, top: f64) -> CyFr
         else { h = std.f64.max(h,tall) }
     }
     for i in 0..4 {
-        blocks[i].x = 8.0+w*((i%2).to_f64()+0.5)
+        blocks[i].x = pad+w*((i%2).to_f64()+0.5)
         blocks[i].y = top+h*((i/2).to_f64()+0.5)
     }
-    blocks[4].x = 8.0+w
+    blocks[4].x = pad+w
     blocks[4].y = top+h
-    CyFrame { w,h,rx,ry,cx:8.0+w,cy:top+h }
+    CyFrame { w,h,rx,ry,cx:pad+w,cy:top+h }
 }
 
-priv fn cy_body(i: u64,b: CyBlock) -> str {
+priv fn cy_body(i: u64,b: CyBlock,size:f64) -> str {
     let out = "<g class=\"pele-cynefin-domain\" data-id=\"${cy_name(i)}\">"
     let y = b.y-b.h/2.0
     out.push(card_text(b.title,b.x,y+b.title.h/2.0," class=\"pele-label\" font-weight=\"var(--_hw)\""))
     y += b.title.h
     for s in b.subs {
-        out.push(card_text(s,b.x,y+s.h/2.0," class=\"pele-cynefin-subtitle\" font-size=\"13\" font-style=\"italic\" fill=\"var(--_m)\""))
+        out.push(card_text(s,b.x,y+s.h/2.0," class=\"pele-cynefin-subtitle\" font-size=\"${num((size*0.8125).round())}\" font-style=\"italic\" fill=\"var(--_m)\""))
         y += s.h
     }
     y += 4.0
@@ -100,7 +102,7 @@ priv fn cy_body(i: u64,b: CyBlock) -> str {
         let muted = if badge.overflow { " fill=\"var(--_m)\"" } else { "" }
         out.push("<g class=\"pele-node$cls>")
         out.push(card_rect(b.x-badge.w/2.0,y,badge.w,badge.h," fill=\"var(--_bg)\" stroke=\"var(--_b)\"$dash"))
-        out.push(flow_label_svg(badge.label,b.x,y+badge.h/2.0," class=\"pele-label\" font-size=\"14\"$muted"))
+        out.push(flow_label_svg(badge.label,b.x,y+badge.h/2.0," class=\"pele-label\" font-size=\"${num(badge.label.size)}\"$muted"))
         out.push("</g>")
         y += badge.h
     }
@@ -174,37 +176,39 @@ priv fn cynefin_prefixed(source:Source,max_width:f64,id_prefix:str) -> str {
         }
     }
     let .Some(chart)=chart_rows(metadata,"cynefin-beta") else { return "" }
-    let title = xy_rich(if chart.title.is_empty() { source.title } else { chart.title },16.0,4000.0,1)
-    let top = if title.h > 0.0 { title.h+20.0 } else { 8.0 }
+    let size=source.font_size
+    let pad=source.padding
+    let title = xy_rich(if chart.title.is_empty() { source.title } else { chart.title },size,4000.0,1)
+    let top = pad+if title.h > 0.0 { title.h+12.0 } else { 0.0 }
     let blocks = Vec.new<CyBlock>()
-    for i in 0..5 { blocks.push(cy_block(i,items[i],desc)) }
+    for i in 0..5 { blocks.push(cy_block(i,items[i],desc,size)) }
     // Reduce free space first. cy_layout still reserves the minimum
     // geometry for the center badge and all four surrounding domains.
-    if max_width>0.0 && max_width<cy_option(opts,"width",640.0,100.0,10000.0)+16.0 {
-        let room=std.f64.max(100.0,max_width.floor()-16.0).to_u64()
+    if max_width>0.0 && max_width<cy_option(opts,"width",640.0,100.0,10000.0)+2.0*pad {
+        let room=std.f64.max(100.0,max_width.floor()-2.0*pad).to_u64()
         opts.insert("width","$room")
     }
-    let frame = cy_layout(mut blocks,opts,top)
+    let frame = cy_layout(mut blocks,opts,top,pad)
     let body = chart_accessible(chart.acc_title,chart.description)
-    body.push(gantt_title(title,frame.w*2.0+16.0))
+    body.push(gantt_title_at(title,frame.w*2.0+2.0*pad,pad))
     body.push(cy_regions(frame,seed,amp))
-    for i in 0..5 { body.push(cy_body(i,blocks[i])) }
+    for i in 0..5 { body.push(cy_body(i,blocks[i],size)) }
     let edges = ""
     let seen = Vec.filled<u64>(25,0)
     for (a,z,text) in links {
         let key = std.num.min(a,z)*5+std.num.max(a,z)
-        edges.push(cy_edge(a,z,blocks[a],blocks[z],frame,seen[key],text))
+        edges.push(cy_edge(a,z,blocks[a],blocks[z],frame,seen[key],text,(size*0.8125).round()))
         seen[key] += 1
     }
     if !edges.is_empty() { body.push("<g class=\"pele-edges\">$edges</g>") }
-    let w=(std.f64.max(frame.w*2.0,title.width)+16.0).ceil().to_u64()
-    let h=(frame.h*2.0+top+8.0).ceil().to_u64()
+    let w=(std.f64.max(frame.w*2.0,title.width)+2.0*pad).ceil().to_u64()
+    let h=(frame.h*2.0+top+pad).ceil().to_u64()
     if max_width>0.0 && max_width<w.to_f64() {
         let width=std.f64.max(1.0,max_width.floor()).to_u64()
         let height=std.num.max(1u64,(width.to_f64()*h.to_f64()/w.to_f64()).round().to_u64())
-        return svg_viewport("cynefin",w,h,width,height,body)
+        return svg_viewport_sized("cynefin",w,h,width,height,body,size)
     }
-    svg("cynefin",w,h,body)
+    svg_sized("cynefin",w,h,body,size)
 }
 
 // Common STRING tokens may cross physical lines. Escape only those
