@@ -178,7 +178,7 @@ function inlineHost({math,icons,monospace}) {
       const valid=value && Number.isFinite(value.width) && value.width>0 &&
         Number.isFinite(value.height) && value.height>0 &&
         typeof ('svg' in value?value.svg:value.html)==='string';
-      formulas.set(key,valid?slots.push({value,size}):0);
+      formulas.set(key,valid?slots.push({value:{...value},size}):0);
     }
     const slot=formulas.get(key);
     return field===0 || !slot?slot:slots[slot-1].value[field===1?'width':'height'];
@@ -213,6 +213,9 @@ export function createSiren(bytes) {
   function call(symbol, text, params=[]) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     if (text.length > 50000) throw new SirenError('limit');
+    // TextEncoder silently changes lone UTF-16 surrogates into U+FFFD.
+    // Drop those invalid XML scalars, preserving real replacement glyphs.
+    if(!text.isWellFormed?.())text=text.replace(/[\ud800-\udfff]/gu,'');
     if (!instance) {
       const fresh = new WebAssembly.Instance(module,{env:{siren_text_width:host.width,siren_inline:inlineValue}}).exports;
       fresh.__wasm_call_ctors?.();
@@ -310,7 +313,7 @@ export function createSiren(bytes) {
       svg=result.slice(end+1);
     }
     catch(e) {
-      if(e instanceof SirenError && e.code==='syntax') throw syntaxDiagnostic(text,detect(text));
+      if(instance && e instanceof SirenError && e.code==='syntax') throw syntaxDiagnostic(text,detect(text));
       throw e;
     }
     if (options.links===false) {

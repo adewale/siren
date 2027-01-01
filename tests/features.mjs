@@ -29,14 +29,14 @@ const cases={
   images:[image,false],imageSchemes:[image,[]],
   icons:['architecture-beta\nservice api(server)[API]',()=>'<circle r="6"/>'],
   math:['flowchart LR\nA["Speed $$v$$"]',()=>({width:26,height:30,svg:'<g/>'})],
+  monospace:['treeView-beta\n  src/\n    index.js',['files']],
   measurer:[flow,{width:text=>text.length*18}],
   config:['pie\n"A":2\n"B":1',{pie:{textPosition:0.3}}],
   now:['gantt\nA: 2d\nB: 1d',Date.UTC(2024,6,1)]
 };
 const typed=readFileSync(join(checkout,'src/types.ts'),'utf8').split('interface RenderOptions {')[1].split('}')[0];
 const options=Array.from(typed.matchAll(/^  (\w+)\?:/gm),m=>m[1]);
-const remaining=['monospace'];
-assert.deepEqual([...Object.keys(cases),...remaining].sort(),options.sort(),'Review new RenderOptions');
+assert.deepEqual(Object.keys(cases).sort(),options.sort(),'Review new RenderOptions');
 function observe(api,source,options,parsed=false){
   try {return api.render(parsed?api.parse(source,options):source,options)}
   catch(e){
@@ -93,3 +93,31 @@ for(const source of ['flowchart LR\nA["fa:fa-book Read"]','flowchart LR\nA@{icon
     assert.deepEqual(siren.render(source,{icons}),pele.render(source,{icons}));
   }
 }
+
+for(const [part,source] of [
+  ['members','classDiagram\nclass Post {\n+String title\n}'],
+  ['attributes','erDiagram\nPOST { string title }'],
+  ['messages','sequenceDiagram\nA->>B: save settings'],
+]){
+  const options={monospace:[part]};
+  const expected=pele.render(source,options);
+  assert.notDeepEqual(expected,pele.render(source));
+  assert.deepEqual(siren.render(source,options),expected,part);
+  assert.deepEqual(siren.render(siren.parse(source),options),expected,part);
+}
+const nestedFailure=()=>siren.render('flowchart LR\nA[');
+for(const options of [{math:nestedFailure},{measurer:{width:nestedFailure}}]){
+  let expected;
+  try {nestedFailure()}catch(e){expected=e}
+  assert.throws(()=>siren.render('flowchart LR\nA["$$x$$"]',options),
+    {message:expected.message,code:'syntax',snippet:expected.snippet});
+}
+const shared={width:30,height:20,svg:''};
+const rendered=siren.render('flowchart LR\nA["$$x$$ and $$y$$"]',{math:tex=>{
+  shared.svg='<text>'+tex+'</text>';
+  return shared;
+}});
+for(const letter of ['x','y'])assert.ok(rendered.svg.includes('<text>'+letter+'</text>'));
+const damaged='treeView-beta\n  \ud83d地';
+assert.ok(!siren.render(damaged).svg.includes('\ufffd'));
+assert.ok(siren.render(damaged.toWellFormed()).svg.includes('\ufffd'));

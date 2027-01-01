@@ -35,7 +35,7 @@ priv fn inline_objects(spans:Vec<FlowSpan>,size:f64) -> Vec<FlowSpan> {
         while i<s.len() {
             if flow_at(s,i,"$$$$") {
                 let end=s.find_from("$$$$",i+2) ?? s.len()
-                if end==s.len() { break }
+                if end==s.len() { i+=2; continue }
                 if end==i+2 { i+=1; continue }
                 let tex=s[i+2..end].clone()
                 let slot=host_inline(tex,size,0).to_u64()
