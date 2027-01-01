@@ -279,6 +279,9 @@ priv fn git_draw(mut d:GitDiagram,rows:ChartRows,source:Source) -> str {
     let dy = pad + th - b.t
     let head = chart_accessible(rows.acc_title, rows.description)
     head.push(card_text(title,width/2.0,pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
-    let doc = svg_sized("gitGraph", width.to_u64(), height.to_u64(), "$head<g transform=\"translate(${num(dx)},${num(dy)})\">$out</g>",source.font_size)
-    chart_apply_palette(doc,palette)
+    std.text.reserve(mut head,out.len()+80)
+    head.push("<g transform=\"translate(${num(dx)},${num(dy)})\">")
+    head.push(out)
+    head.push("</g>")
+    chart_palette_sized("gitGraph",width.to_u64(),height.to_u64(),head,palette.style,source.font_size)
 }

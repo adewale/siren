@@ -189,8 +189,8 @@ priv fn flow_typed_label(raw:str,size:f64,max_width:f64,base:u32,kind:str) -> Fl
 // captions. Keep the same width, wrapping and measurement callback path.
 priv fn flow_simple_text(text:str,markdown:bool) -> bool {
     if text.is_empty() { return false }
-    for i in 0..text.len() {
-        let c=text.byte(i)
+    let bytes:[u8]=text
+    for c in bytes {
         if c<32 || c==60 || c==92 || c==36 || c==58 || c==38 || c==35 ||
             (markdown && (c==42 || c==95)) { return false }
     }
@@ -205,72 +205,82 @@ priv fn flow_label_runs(raw:str,size:f64,max_width:f64,base:u32,kind:str,entitie
     let quoted=kind.is_empty() && flow_markdown(raw)
     let markdown=quoted || kind=="markdown"
     let text=if quoted { raw[1..raw.len()-1].trim() } else if kind=="markdown" { raw.clone() } else { raw.trim() }
-    let open=FlowFormatting {style:base}
-    let simple=kind!="markdown" && !entities && flow_simple_text(text,markdown)
-    let parts:Vec<str>=if simple { [text.clone()] }
-        else { text.replace("\\n","\n").replace("\\N","\n").replace("<BR/>","\n").replace("<BR>","\n").split("\n") }
-    for part in parts {
-        let spans:Vec<FlowSpan>=if simple { [FlowSpan {text:part.clone(),style:base}] }
-        else {
-            let content=if part.contains(":fa-") { flow_icon_text(part.trim()).trim() } else { part.trim() }
-            flow_inline(content,markdown,base,mut open)
-        }
-        if entities {
-            for span in mut spans { span.text=decode_entities(span.text,true) }
-        }
-        if !simple && (part.contains("$$$$") || part.contains(":fa-")) { spans=inline_objects(spans,size) }
-        let width=0.0
-        for span in spans { width+=inline_width(span,size) }
-        if width<=max_width {
-            label.width=std.f64.max(label.width,width)
-            label.lines.push(move spans)
-            continue
-        }
-        if spans.len()==1 && spans[0].slot==0 && cjk_uniform(spans[0].text) {
-            let style=spans[0].style
-            for row in cjk_lines(spans[0].text,size,max_width,style) {
-                label.width=std.f64.max(label.width,flow_run_width(row,size,style))
-                label.lines.push([FlowSpan {text:row.clone(),style}])
+    if kind!="markdown" && !entities && flow_simple_text(text,markdown) {
+        // The plain run owns its trimmed text. A temporary list of parts
+        // and two copies of the same label are unnecessary here.
+        let spans=Vec.with_capacity<FlowSpan>(1)
+        spans.push(FlowSpan {text:move text,style:base})
+        label.lines=Vec.with_capacity<Vec<FlowSpan>>(1)
+        flow_wrap_spans(mut label,move spans,max_width)
+    } else {
+        let open=FlowFormatting {style:base}
+        let parts=text.replace("\\n","\n").replace("\\N","\n").replace("<BR/>","\n").replace("<BR>","\n").split("\n")
+        for part in parts {
+            let icons=part.contains(":fa-")
+            let content=if icons { flow_icon_text(part.trim()).trim() } else { part.trim() }
+            let spans=flow_inline(content,markdown,base,mut open)
+            if entities {
+                for span in mut spans { span.text=decode_entities(span.text,true) }
             }
-            continue
+            if icons || part.contains("$$$$") { spans=inline_objects(spans,size) }
+            flow_wrap_spans(mut label,move spans,max_width)
         }
-        let line=Vec.new<FlowSpan>()
-        width=0.0
-        for span in spans {
-            if span.slot!=0 {
-                if width>0.0 && width+span.advance>max_width {
-                    flow_finish_line(mut label,mut line)
-                    width=0.0
-                }
-                line.push(span.clone())
-                width+=span.advance
-                continue
-            }
-            let start=0u64
-            while start<span.text.len() {
-                let end=flow_break_end(span.text,start)
-                let piece=span.text[start..end]
-                let w=flow_run_width(piece.trim_end(),size,span.style)
-                if width>0.0 && width+w>max_width {
-                    if !line.is_empty() {
-                        let last=line.len()-1
-                        let tail=line[last].text.trim_end()
-                        line[last].text=move tail
-                    }
-                    flow_finish_line(mut label,mut line)
-                    width=0.0
-                }
-                let fragment=if width==0.0 { piece.trim_start() } else { piece.clone() }
-                flow_push_text(mut line,fragment,span.style)
-                width+=flow_run_width(fragment,size,span.style)
-                start=end
-            }
-        }
-        flow_finish_line(mut label,mut line)
     }
     label.step=(size*(if label.lines.len()>1 { 1.3 } else { 1.5 })+0.5).floor()
     for line in label.lines { label.h+=inline_height(line,label.step,size) }
     move label
+}
+
+priv fn flow_wrap_spans(mut label:FlowLabel,move spans:Vec<FlowSpan>,max_width:f64) {
+    let size=label.size
+    let width=0.0
+    for span in spans { width+=inline_width(span,size) }
+    if width<=max_width {
+        label.width=std.f64.max(label.width,width)
+        label.lines.push(move spans)
+        return
+    }
+    if spans.len()==1 && spans[0].slot==0 && cjk_uniform(spans[0].text) {
+        let style=spans[0].style
+        for row in cjk_lines(spans[0].text,size,max_width,style) {
+            label.width=std.f64.max(label.width,flow_run_width(row,size,style))
+            label.lines.push([FlowSpan {text:row.clone(),style}])
+        }
+        return
+    }
+    let line=Vec.new<FlowSpan>()
+    width=0.0
+    for span in spans {
+        if span.slot!=0 {
+            if width>0.0 && width+span.advance>max_width {
+                flow_finish_line(mut label,mut line)
+                width=0.0
+            }
+            line.push(span.clone())
+            width+=span.advance
+            continue
+        }
+        let start=0u64
+        while start<span.text.len() {
+            let end=flow_break_end(span.text,start)
+            let piece=span.text[start..end]
+            let w=flow_run_width(piece.trim_end(),size,span.style)
+            if width>0.0 && width+w>max_width {
+                if !line.is_empty() {
+                    let last=line.len()-1
+                    let tail=line[last].text.trim_end()
+                    line[last].text=move tail
+                }
+                flow_finish_line(mut label,mut line)
+                width=0.0
+            }
+            let fragment=if width==0.0 { piece.trim_start() } else { piece.clone() }
+            flow_push_text(mut line,fragment,span.style)
+            width+=flow_run_width(fragment,size,span.style)
+            start=end
+        }
+    }
+    flow_finish_line(mut label,mut line)
 }
 
 priv fn flow_span_style(style:u32) -> str {
