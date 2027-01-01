@@ -2,9 +2,65 @@
 
 Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. The default JS module also includes the public model grammar, model constructors, DOM and zoom adapters generated from pinned MIT sources. The raw WASM factory, native command and WASI have independent Blood parsers. The finished module has no package dependency on Pele.
 
-**Development build.** The [first matched public build](https://github.com/adewale/siren/tree/ef112364275b861a05efe071b7796ba96843bd1c) matched Pele on all 29,412 checks across 16 suites. This covers 522 examples, 1,342 DaveBench inputs, 127 Trident drawings, 3,799 Mermaid 13 fixtures, 6,000 generated edits and 21 option probes. We exercised Node and Chromium as well as rendering parsed models. A match includes a shared rejection with matching diagnostics. Some sources repeat across suites. This measures parity with the pinned Pele release, including its limitations. Custom measurers, arbitrary link schemes and unrestricted mutation of built-in models remain outside the supported contract.
+**Development build.** Siren matched Pele on all 522 documentation examples, down to the rendered pixels. Additional tests found missing links, dropped nodes and valid diagrams that Siren rejects. Check your diagrams and options before switching.
 
-[Verification and scope](docs/verification.md) · [Port comparison and dependencies](docs/PORTS.md) · [Why the old gate passed](docs/ROOT-CAUSE.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
+[Render a diagram](#render-a-diagram) · [Benchmarks](#benchmarks) · [Verification and scope](docs/verification.md) · [Port comparison and dependencies](docs/PORTS.md) · [Why the old gate passed](docs/ROOT-CAUSE.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/)
+
+## Benchmarks
+
+[Siren 9134a70](https://github.com/adewale/siren/tree/9134a70) used less JavaScript heap than Pele 1.13.0, but its compressed module was 3.34× as large and its peak process memory was slightly higher. Pele was faster in every paired Chromium round. Node results depended on how the benchmarks ran.
+
+### Rendering time and footprint
+
+We measured the public JavaScript APIs on Linux x64 (Xeon Platinum 8573C) with Node 24.19.0 and Chromium 154. Each warm batch rendered the same 522 documentation examples in a shuffled order. Times are medians unless marked p95. The first render includes module import and excludes Node startup.
+
+| Measurement | Pele 1.13.0 | Siren |
+| --- | ---: | ---: |
+| [Node, first render](docs/data/matched/memory.json) | 50.75 ms | 101.16 ms |
+| [Node, warm batch in separate processes](docs/data/benchmark-review.json) | 113.41 ms | 137.17 ms |
+| [Node, warm batch in one shared process](docs/data/matched/timing.json) | 155.91 ms | 146.21 ms |
+| [Node, single call in the shared process](docs/data/matched/timing.json) | 199 µs | 216 µs |
+| [Node, single call p95 in the shared process](docs/data/matched/timing.json) | 903 µs | 696 µs |
+| [Chromium, warm batch](docs/data/matched/browser-profile.json) | 108.15 ms | 201.50 ms |
+| [Trident DaveBench, SVG export of 1,342 inputs](docs/data/matched/trident-time.json) | 897.0 ms | 1,075.4 ms |
+| [Full JS module, gzip level 9](docs/data/matched/timing.json) | 276,067 B | 922,038 B |
+| [Retained JS heap increase](docs/data/matched/memory.json) | 13.66 MiB | 7.20 MiB |
+| [Peak Node process RSS](docs/data/matched/memory.json) | 93.66 MiB | 95.69 MiB |
+
+Siren was faster in 6 of 10 shared-process rounds, which timed individual calls as well as batches. Pele was faster in all six pairs when each engine ran in a fresh process and we timed only whole batches. For that experiment, we took the median of seven batches after four warm-ups in each process, then the median across processes.
+
+DaveBench measured three complete passes per engine. Both engines completed 1,306 SVGs per pass and failed on the same 36 inputs.
+
+Siren’s full module includes WebAssembly. Its memory use extends beyond the JS heap. For [static pages](#static-pages-and-streaming), precompile the SVG to avoid shipping a renderer.
+
+### Compatibility and visual results
+
+The [31 pinned suites](docs/data/matched/compatibility.json) recorded 44,652 byte-identical SVGs and 20,130 matching rejections across 10,577 distinct source texts. Chromium produced identical pixels for [522 documentation pairs](docs/data/matched/visual.json) and [126 Trident drawing pairs](docs/data/matched/drawing-visual.json). Both engines rejected the remaining Trident drawing.
+
+The [follow-up review](docs/data/benchmark-review.json) found differences outside those suites. Counts below are per interface. The same failure can occur on several interfaces.
+
+| Additional inputs | Public JS disagreements | CLI, WASI or raw WASM disagreements |
+| --- | ---: | ---: |
+| 2,125 distinct sources from Pele’s own tests | 146 | 158 |
+| Generated edits 6,001–12,000, seed `424242` | 77 | 111 |
+
+Of the 1,512 additional upstream inputs Pele rendered, Siren rejected 76 and drew 40 differently. The JS package shares Pele’s grammar, and its tests compare detailed errors. The CLI, WASI and raw factory use independent Blood parsers. Their tests compare SVG output or rejection.
+
+On [Trident Mermaid Fidelity](docs/data/benchmark-review.json), both engines passed 3,287 of 3,496 scored callbacks. The [official scoring step](https://github.com/adewale/trident/blob/48e9604/results/release/README.md#L124-L125) excluded 1,348 of the 4,844 callbacks in the initial report. Each engine had 85 failures, 120 unsupported cases and 4 blocked by Trident.
+
+### Other Pele ports
+
+Pele rendered 5,634 of [5,790 inputs](docs/data/matched/ports.json). The table covers those 5,634 successful renders. Styling and serialization affect byte equality, so use the [gallery](docs/ports.html) to judge appearance.
+
+| Port | Rendered out of 5,634 | Byte-identical SVGs |
+| --- | ---: | ---: |
+| Siren | 5,634 | 5,634 |
+| Ondine 0.0.3 | 5,634 | 0 |
+| pele-go | 5,634 | 5,276 |
+| pele_dart | 5,626 | 5,622 |
+| pele-rs | 2,729 | 0 |
+
+Ondine uses its own visual style, Go targets Pele 1.10.0, Dart ran in CSS variable mode and Rust supports eight families. See the [six-engine comparison](docs/PORTS.md) for versions and examples.
 
 ## Render a diagram
 
@@ -82,7 +138,9 @@ All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM
 
 ## Compare rendering and speed
 
-After verification, use `npm run bench` for ten paired timing rounds and module sizes. Use `npm run visual` with locally installed Chromium to build `dist/comparison.html`. Open it in a current browser to switch families, step through cases, isolate differences and zoom in. The gallery contains its source examples and both SVGs. A [prebuilt gallery](docs/comparison.html) accompanies the measurement. The [Trident gallery](docs/drawing-comparison.html) compares the 126 independently collected browser pairs. Download the HTML file and open it in a current browser. The [method and controls](evaluation/README.md) explain how to interpret pixel differences, text retention and timing.
+After verification, run `npm run bench` for the shared-process Node benchmark and module sizes, `node evaluation/browser-profile.mjs` for Chromium and `node evaluation/memory.mjs` for first render and memory. See the [measurement guide](evaluation/README.md) for workload definitions and controls.
+
+Run `npm run visual` with local Chromium to build `dist/comparison.html`, or download the [documentation gallery](docs/comparison.html) and [Trident gallery](docs/drawing-comparison.html). Open the HTML locally to compare source text, zoom in and inspect both SVGs.
 
 Use `npm run plan` to see dependencies and `npm run plan -- --complete` to check final evidence.
 

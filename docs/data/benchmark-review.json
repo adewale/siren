@@ -1,0 +1,281 @@
+{
+  "candidate": "9134a70d9b19d9623b2e4f630064312d4d40022c",
+  "reference": {
+    "repository": "https://github.com/obsidianmd/pele.git",
+    "tag": "1.13.0",
+    "commit": "3a2f075ee0c3d914f0fad3545fc0f193693975ac"
+  },
+  "modulesSha256": {
+    "pele": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+    "siren": "b074dbb5cfaef3df57276f11f1714018391fd680310f72ec1435f013b16fe8b9"
+  },
+  "isolatedNode": {
+    "node": "v24.19.0",
+    "documentsPerBatch": 522,
+    "now": 1768478400000,
+    "method": "Each engine ran in a separate process. A correctness pass preceded four warm-up batches and seven timed batches per process. Each pair used the same shuffled inputs, alternating process order between pairs. Each timed batch summed SVG lengths without individual call timers.",
+    "resultSha256": "bce4662b1cad03b2b6924ac924750fb50cab6d617dc792eb4be9a97e9ee5af15",
+    "pairs": [
+      {
+        "order": [
+          "pele",
+          "siren"
+        ],
+        "peleMs": [
+          129.55071699999985,
+          113.25072900000009,
+          148.82826599999999,
+          97.54275599999983,
+          137.09579500000018,
+          92.0145309999998,
+          91.52903500000002
+        ],
+        "sirenMs": [
+          135.13645600000018,
+          141.68174999999997,
+          151.69761900000003,
+          156.735367,
+          137.62137099999995,
+          125.1873999999998,
+          123.79462199999989
+        ]
+      },
+      {
+        "order": [
+          "siren",
+          "pele"
+        ],
+        "peleMs": [
+          100.50142500000015,
+          92.03925700000013,
+          91.47592299999997,
+          87.90382,
+          87.303494,
+          84.33285300000011,
+          104.61259499999983
+        ],
+        "sirenMs": [
+          136.7134470000001,
+          143.9292230000001,
+          152.13747799999987,
+          127.25027,
+          140.66939600000023,
+          127.7155560000001,
+          126.09720199999992
+        ]
+      },
+      {
+        "order": [
+          "pele",
+          "siren"
+        ],
+        "peleMs": [
+          115.42718200000013,
+          111.36433000000011,
+          103.6305460000001,
+          101.45984399999998,
+          113.400893,
+          120.89989100000003,
+          102.3429520000002
+        ],
+        "sirenMs": [
+          137.99705900000004,
+          141.85790500000007,
+          138.344198,
+          130.44411400000013,
+          176.9165330000003,
+          130.72402200000033,
+          126.20365600000014
+        ]
+      },
+      {
+        "order": [
+          "siren",
+          "pele"
+        ],
+        "peleMs": [
+          117.9398940000001,
+          119.3588769999999,
+          120.08364400000005,
+          125.76209199999994,
+          130.44884899999988,
+          125.52592499999992,
+          103.21033800000009
+        ],
+        "sirenMs": [
+          147.64025800000013,
+          132.75791500000014,
+          130.22845299999994,
+          124.41415099999995,
+          137.94036000000006,
+          118.97089600000004,
+          126.17969600000015
+        ]
+      },
+      {
+        "order": [
+          "pele",
+          "siren"
+        ],
+        "peleMs": [
+          118.97392600000012,
+          112.56651600000009,
+          111.11144400000012,
+          115.93216099999995,
+          112.33711200000016,
+          129.3692470000001,
+          113.56180099999983
+        ],
+        "sirenMs": [
+          135.28977200000008,
+          138.151251,
+          128.399046,
+          148.40113299999985,
+          149.56283800000006,
+          153.44572900000003,
+          134.94228500000008
+        ]
+      },
+      {
+        "order": [
+          "siren",
+          "pele"
+        ],
+        "peleMs": [
+          118.449881,
+          124.40712300000018,
+          125.56820800000014,
+          109.32115399999998,
+          111.12350000000015,
+          127.49107099999992,
+          113.8414459999999
+        ],
+        "sirenMs": [
+          134.74763600000006,
+          138.79749500000003,
+          132.5090009999999,
+          142.909809,
+          143.50324499999988,
+          122.90333799999962,
+          125.49467499999992
+        ]
+      }
+    ],
+    "medianOfProcessMediansMs": {
+      "pele": 113.40626499999996,
+      "siren": 137.16740900000002
+    }
+  },
+  "compatibility": {
+    "pinnedRuns": {
+      "revision": "642013444c81024c3591c0742e817bd81e9aac3b",
+      "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+      "moduleHash": "b074dbb5cfaef3df57276f11f1714018391fd680310f72ec1435f013b16fe8b9",
+      "suites": 31,
+      "executions": 64782,
+      "unique": 10577,
+      "exact": 44652,
+      "rejected": 20130,
+      "incompatible": 0
+    },
+    "fields": "Counts are per path. Public JS compares source rendering in Node and Chromium and rendering a parsed model in Node. Standalone covers the native CLI, WASI and raw factory. Each group had identical disagreement IDs across its three paths. A row can differ in several fields.",
+    "upstream": {
+      "method": "Deduplicated Pele test corpus inputs from tests/support/corpus.ts and static string arguments to render calls in tests/render, excluding previously pinned source hashes. The comparison used default options with fixed clocks, independent of the original test assertions.",
+      "publicJS": {
+        "total": 2125,
+        "unique": 2125,
+        "pele": 1512,
+        "siren": 1436,
+        "exact": 1396,
+        "rejectedByBoth": 613,
+        "incompatible": 146,
+        "byField": {
+          "height": 18,
+          "svg": 40,
+          "width": 16,
+          "acceptance": 76,
+          "errorCode": 30,
+          "error.message": 30,
+          "links": 2
+        }
+      },
+      "standalone": {
+        "total": 2125,
+        "unique": 2125,
+        "pele": 1512,
+        "siren": 1478,
+        "exact": 1396,
+        "rejectedByBoth": 571,
+        "incompatible": 158,
+        "byField": {
+          "acceptance": 118,
+          "svg": 40
+        }
+      }
+    },
+    "edits": {
+      "generator": "tests/edits.mjs",
+      "seed": 424242,
+      "firstTrial": 6001,
+      "lastTrial": 12000,
+      "firstDisagreement": 6046,
+      "wellFormed": 5999,
+      "publicJS": {
+        "total": 6000,
+        "unique": 5997,
+        "pele": 2180,
+        "siren": 2139,
+        "exact": 2103,
+        "rejectedByBoth": 3820,
+        "incompatible": 77,
+        "byField": {
+          "height": 7,
+          "svg": 36,
+          "links": 4,
+          "acceptance": 41,
+          "width": 8,
+          "invalidSVG": 1
+        }
+      },
+      "standalone": {
+        "total": 6000,
+        "unique": 5997,
+        "pele": 2180,
+        "siren": 2173,
+        "exact": 2103,
+        "rejectedByBoth": 3786,
+        "incompatible": 111,
+        "byField": {
+          "acceptance": 75,
+          "svg": 36
+        }
+      }
+    }
+  },
+  "tridentFidelity": {
+    "tridentRevision": "48e9604f91ea99b296dce11acb1d8a0a6d36d927",
+    "method": "Verified refusals and merged with assessment reviews for the two-engine cohort. The fresh campaign and control replay returned the same scored dispositions. Capability reviews cover more of Pele's unsupported cases, so these counts do not imply equal ranking.",
+    "pin": "2086904e76c692331e34a45d7cc3bc30860d040e",
+    "referenceVersion": "12.3.0",
+    "controlIdentity": "1c5942a24163ab8064069f69857f4f5840bd1b4b5467afede8e726e47297fdd8",
+    "protocol": "fidelity-scored-population-v3",
+    "expandedCallbacks": 7364,
+    "areaCallbacks": 4844,
+    "excluded": 1348,
+    "scoredPopulation": 3496,
+    "byProject": {
+      "adewale/siren": {
+        "passed": 3287,
+        "failed": 85,
+        "unsupported": 120,
+        "trident-blocked": 4
+      },
+      "obsidianmd/pele": {
+        "passed": 3287,
+        "failed": 85,
+        "unsupported": 120,
+        "trident-blocked": 4
+      }
+    }
+  }
+}
