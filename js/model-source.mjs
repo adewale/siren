@@ -82,9 +82,14 @@ function drawingSource(record,syntax) {
   if(record.labels) {
     let source=text;
     if(model.direction!==record.direction && /^(LR|RL|TD|TB|BT)$/.test(model.direction)) {
-      // Match the graph header as a whole, including ELK and the
-      // single-character direction aliases accepted by the lexer.
-      source=source.replace(/^([ \t]*(?:graph|flowchart(?:-elk)?|swimlane-beta))\b(?:[ \t]*(?:(?:LR|RL|TD|TB|BT|BR|v)\b|[<>^]))?/m,
+      // Map the first diagram token to the retained source. A config
+      // key or a line inside a directive can also start with "flowchart".
+      const steps=[];
+      const pre=syntax.preprocess(source,steps);
+      const body=syntax.cleanupComments(pre.withComments,steps);
+      const at=syntax.inputOffset(steps,body.search(/\S/));
+      source=syntax.normalizeLineBreaks(source);
+      source=source.slice(0,at)+source.slice(at).replace(/^(graph|flowchart(?:-elk)?|swimlane-beta)\b(?:[ \t]*(?:(?:LR|RL|TD|TB|BT|BR|v)\b|[<>^]))?/,
         (_,header)=>header+' '+model.direction);
     }
     return source;

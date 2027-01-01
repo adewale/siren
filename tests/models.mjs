@@ -258,6 +258,14 @@ fc.assert(fc.property(fc.integer({min:0,max:3}),fc.constantFrom("",...editedLabe
   console.log(checked,'swimlane edits matched Pele');
 }
 
+// Earlier matching text in front matter must not consume the update.
+for(const family of ['flowchart','swimlane-beta']) {
+  const source='---\r\nconfig:\r\n  flowchart:\r\n    rankSpacing: 50\r\n---\r\n%% flowchart LR\r\n'+family+' LR\r\nA-->B';
+  const a=candidate.parse(source),b=reference.parse(source);
+  a.direction=b.direction='TB';
+  assert.deepEqual(candidate.render(a),reference.render(b));
+}
+
 // A caption containing Mermaid syntax stays text. Only the selected
 // expanded edge changes, and a later edit starts from the original graph.
 fc.assert(fc.property(fc.constantFrom(...editedLabels),fc.nat(3),(text,i)=>{
