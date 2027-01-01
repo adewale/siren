@@ -17,11 +17,11 @@ function configuration(config, indent='  ', stack=new Set()) {
   return lines;
 }
 
-function configuredText(pre, config) {
+function configuredText(pre, config, keepComments=false) {
   const settings=configuration(config);
   const title=pre.title ? 'title: '+pre.title.replace(/[\r\n]/g,' ')+'\n' : '';
   const header=title+(settings?'config:\n'+settings:'');
-  return (header?'---\n'+header+'---\n':'')+pre.text;
+  return (header?'---\n'+header+'---\n':'')+(keepComments?pre.withComments:pre.text);
 }
 
 function editableSource({model:m,family,config}, syntax) {

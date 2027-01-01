@@ -138,7 +138,9 @@ function createRegistry(native, syntax) {
       ()=>provider.parse(parsed,config,pre.title,pre.lineOffset,{maxEdges})),family);
     // Send explicit configuration through the native front matter reader.
     // For an extended parse budget discard consumed comments before the ABI.
-    if (builtins.has(provider) && (extra || text.length>50000)) text=configuredText(pre,config);
+    if (builtins.has(provider) && (text.length>50000 || extra && Object.keys(extra).some(key=>!Object.hasOwn(pre.config,key)))) {
+      text=configuredText(pre,config,keep);
+    }
     // Leave dynamic validation and Sankey error reconstruction on their
     // ordinary path. Models returned by parse() are always independent.
     if(eligible && builtins.has(provider) && !deferred.has(family.type) && !validated.has(text)){

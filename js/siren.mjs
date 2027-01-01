@@ -114,6 +114,25 @@ function collectLinks(svg) {
 let fontGeneration=0;
 const observedFonts=new WeakSet();
 function fontsChanged(){fontGeneration++}
+// Pele src/svg/theme.ts. Resolve the same family list for measurement
+// and SVG. Unknown CSS falls back to the generic face on both paths.
+const FAMILY = String.raw`(?:"[^"'\\\n<>{}();:@]*"|'[^"'\\\n<>{}();:@]*'|[\p{L}\p{N}_-][\p{L}\p{N}_ .-]*)`;
+const RE_FAMILIES = new RegExp(String.raw`^\s*${FAMILY}(?:\s*,\s*${FAMILY})*\s*$`, 'u');
+function validFont(list) {return typeof list==='string' && RE_FAMILIES.test(list)}
+
+// A FontFace can change its family, coverage or metrics without being
+// removed or raising a loading event. Retain values, not mutable descriptors.
+const faceFields=['family','style','weight','stretch','unicodeRange','variant',
+  'featureSettings','variationSettings','display','ascentOverride','descentOverride',
+  'lineGapOverride','sizeAdjust','status'];
+function snapshotFaces(fonts) {
+  const snapshot=[];
+  for(const face of fonts){
+    snapshot.push(face);
+    for(const key of faceFields)snapshot.push(face[key]);
+  }
+  return snapshot;
+}
 function canvasHost(decoder,getMemory) {
   let context=null;
   // A document canvas resolves system fonts against the page. Firefox on
@@ -133,13 +152,12 @@ function canvasHost(decoder,getMemory) {
   const families=new Map();
   let current='',generation=fontGeneration,faces=fonts?.size,status=fonts?.status,entries=0;
   let family='sans-serif',mono='monospace';
-  const validFont=name=>typeof name==='string' && /^[\p{L}\p{N}_ .,-]+$/u.test(name) && name.trim();
   let epoch=0,stable=false,knownFaces=[];
   function select(name,monoName) {
     // An already loaded face can be replaced without any loading event
     // or size change. Compare identities in resolution order as well.
     const enumerable=fonts?.[Symbol.iterator];
-    const next=fonts?.size && enumerable ? Array.from(fonts) : [];
+    const next=fonts?.size && enumerable ? snapshotFaces(fonts) : [];
     const replaced=knownFaces.length!==next.length || next.some((face,i)=>face!==knownFaces[i]);
     knownFaces=next;
     // Custom faces can also change descriptors in place. Only reuse a
@@ -147,7 +165,7 @@ function canvasHost(decoder,getMemory) {
     stable=!context || (fonts?.size===0 && fonts.status==='loaded');
     mono=validFont(monoName)?monoName:'monospace';
     family=validFont(name)?name:'sans-serif';
-    if(replaced || generation!==fontGeneration || faces!==fonts?.size || status!==fonts?.status){
+    if(replaced || (fonts?.size && !enumerable) || generation!==fontGeneration || faces!==fonts?.size || status!==fonts?.status){
       epoch++;
       generation=fontGeneration;
       faces=fonts?.size;
@@ -423,11 +441,10 @@ function bindSiren(module,accelerator) {
     else if(options.imageSchemes)svg=svg.replace(/<image href="([^"]*)"[^>]*\/>/g,
       (tag,href)=>permittedScheme(href,options.imageSchemes)?tag:'');
     if (options.responsive === true) svg=svg.replace('style="--_bg:', 'style="max-width:100%;height:auto;--_bg:');
-    // Family names are CSS tokens. Restrict punctuation and never copy
-    // arbitrary host input to an XML attribute.
+    // A quoted family is CSS data. Escape it before writing its XML attribute.
     if(family || mono) for (const [value,variable,fallback] of [[family,'font','sans-serif'],[mono,'font-mono','monospace']]) {
-      if(typeof value==='string' && /^[\p{L}\p{N}_ .,-]+$/u.test(value) && value.trim()) {
-        svg=svg.replace('var(--pele-'+variable+','+fallback+')','var(--pele-'+variable+','+value+')');
+      if(validFont(value)) {
+        svg=svg.replace('var(--pele-'+variable+','+fallback+')',()=>'var(--pele-'+variable+','+escapeAttribute(value)+')');
       }
     }
     if (idPrefix!==undefined) {
