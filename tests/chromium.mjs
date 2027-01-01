@@ -7,6 +7,7 @@ import {chromium} from 'playwright-core';
 import {outcomes,compare,hash} from './contract.mjs';
 import {record} from './differential.mjs';
 import {checkSvg} from './runner.mjs';
+import {canvasChecks} from './canvas-checks.mjs';
 import {verifyBands} from './bands.mjs';
 
 async function load(context,name) {
@@ -81,16 +82,23 @@ async function collect(browser,docs) {
   const context=await browser.newContext({timezoneId:'UTC',offline:true,serviceWorkers:'block'});
   await context.route('**/*',route=>route.abort());
   const packages=await Promise.all(['pele','@adewale/siren'].map(name=>load(context,name)));
-  const rows=[];
+  const rows=[],verified=new Set();
   for(let i=0;i<docs.length;i+=16) {
     const batch=docs.slice(i,i+16);
     const [pele,siren]=await Promise.all(packages.map(api=>api.evaluate(observe,batch)));
-    rows.push(...batch.map((input,j)=>diagnostic(input,pele[j],siren[j])));
+    for(const [j,input] of batch.entries()){
+      rows.push(diagnostic(input,pele[j],siren[j]));
+      const check=canvasChecks.get(input.id);
+      if(check){
+        check(input.source,pele[j].result,siren[j].result);
+        verified.add(input.id);
+      }
+    }
   }
-  return rows;
+  return {rows,verified};
 }
 
-export async function browserDocs(docs,directory,name='chromium') {
+export async function browserDocs(docs,directory,name='chromium',required=[]) {
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM??'/usr/bin/chromium',timeout:30000});
   let timer;
   try {
@@ -98,8 +106,9 @@ export async function browserDocs(docs,directory,name='chromium') {
     const deadline=new Promise((_,reject)=>{
       timer=setTimeout(()=>reject(Error('Chromium documentation run exceeded 120 seconds')),120000);
     });
-    const rows=await Promise.race([collect(browser,docs),deadline]);
+    const {rows,verified}=await Promise.race([collect(browser,docs),deadline]);
     assert.equal(rows.length,docs.length);
+    for(const id of required)assert.ok(verified.has(id),'missing Canvas control for '+id);
     return record(name,rows,true,directory);
   } finally {
     clearTimeout(timer);
