@@ -9,21 +9,21 @@ A successful render can still omit labels, relationships or styling. This corpus
 | Family | Examples | Detection | Valid SVG | Matching dimensions | Exact SVG |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | agentflow | 12 | 12 | 12 | 0 | 0 |
-| architecture | 6 | 6 | 6 | 0 | 0 |
-| block | 30 | 30 | 30 | 0 | 0 |
+| architecture | 6 | 6 | 6 | 6 | 6 |
+| block | 30 | 30 | 30 | 30 | 30 |
 | c4 | 6 | 6 | 6 | 0 | 0 |
-| class | 38 | 38 | 38 | 0 | 0 |
+| class | 38 | 38 | 38 | 32 | 29 |
 | cynefin | 3 | 3 | 3 | 0 | 0 |
-| er | 25 | 25 | 25 | 0 | 0 |
+| er | 25 | 25 | 25 | 16 | 16 |
 | eventmodeling | 12 | 12 | 12 | 12 | 12 |
-| flowchart | 114 | 114 | 114 | 97 | 88 |
+| flowchart | 114 | 114 | 114 | 98 | 89 |
 | gantt | 11 | 11 | 11 | 11 | 11 |
 | gitGraph | 35 | 35 | 35 | 35 | 35 |
 | info | 2 | 2 | 2 | 2 | 2 |
-| ishikawa | 1 | 1 | 1 | 0 | 0 |
+| ishikawa | 1 | 1 | 1 | 1 | 1 |
 | journey | 1 | 1 | 1 | 1 | 1 |
-| kanban | 3 | 3 | 3 | 0 | 0 |
-| mindmap | 13 | 13 | 13 | 0 | 0 |
+| kanban | 3 | 3 | 3 | 3 | 2 |
+| mindmap | 13 | 13 | 13 | 13 | 13 |
 | packet | 4 | 4 | 4 | 4 | 4 |
 | pie | 2 | 2 | 2 | 2 | 2 |
 | quadrantChart | 3 | 3 | 3 | 3 | 3 |
@@ -41,4 +41,4 @@ A successful render can still omit labels, relationships or styling. This corpus
 | venn | 8 | 8 | 8 | 8 | 8 |
 | wardley | 19 | 19 | 19 | 0 | 0 |
 | xychart | 8 | 8 | 8 | 8 | 8 |
-| **Total** | **522** | **522** | **522** | **288** | **279** |
+| **Total** | **522** | **522** | **522** | **390** | **377** |
