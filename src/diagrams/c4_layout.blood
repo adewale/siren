@@ -1,0 +1,144 @@
+namespace siren
+
+// Pele src/diagrams/c4/layout.ts. Measure child frames before positioning
+// their parents. Frame indices are stable and parents always precede children.
+priv struct C4Frame {
+    parent: u64 = 0, label: str = "", detail: str = "", deployment: bool = false
+    shapes: Vec<u64> = [], children: Vec<u64> = []
+    x: u64 = 0, y: u64 = 0, w: u64 = 0, h: u64 = 0
+}
+priv struct C4Card {
+    labels: Vec<CardLabel> = [], person: bool = false, db: bool = false, content: u64 = 0
+}
+
+priv fn c4_card(kind: str, args: Vec<str>, mut node: FlowNode) -> C4Card {
+    let stem = kind.replace("_Ext","")
+    let name = std.text.ascii_lower_str(stem.replace("Db"," db").replace("Queue"," queue"))
+    let person = stem == "Person"
+    let stereotype = if kind.ends_with("_Ext") { "external $name" } else { name.clone() }
+    let typed = name.starts_with("container") || name.starts_with("component")
+    let tech = if typed && args.len()>2 && !args[2].starts_with("$$") && !args[2].is_empty() { "[${args[2]}]" } else { "" }
+    let at = if typed { 3u64 } else { 2u64 }
+    let desc = if args.len()>at && !args[at].starts_with("$$") { args[at].clone() } else { "" }
+    let card = C4Card { person, db: stem.ends_with("Db") }
+    card.labels.push(card_lines("«$stereotype»",13.0,false,188.0))
+    card.labels.push(card_lines(args[1],16.0,true,188.0))
+    card.labels.push(card_lines(tech,14.0,false,188.0))
+    card.labels.push(card_lines(desc,14.0,false,188.0))
+    node.w = 216
+    for line in card.labels {
+        node.w = std.num.max(node.w,line.width.ceil().to_u64()+28)
+        card.content += line.h.ceil().to_u64()
+    }
+    if !desc.is_empty() { card.content += 4 }
+    node.h = std.num.max(64u64,card.content+24+(if person {26u64} else if card.db {24u64} else {0u64}))
+    move card
+}
+
+priv fn c4_rows(mut frames: Vec<C4Frame>, mut g: FlowGraph, shapes: u64, groups: u64) {
+    let i = frames.len()
+    while i>0 {
+        i -= 1
+        let pad = if i == 0 { 0u64 } else { 28u64 }
+        let top = if i == 0 { 0u64 } else if frames[i].detail.is_empty() { 58u64 } else { 76u64 }
+        let width = if i == 0 { 0u64 } else {
+            std.num.max(measure(frames[i].label,16.0,true),measure(frames[i].detail,14.0,false)).ceil().to_u64()+32
+        }
+        let kids = frames[i].children.clone()
+        let nodes = frames[i].shapes.clone()
+        let j = 0u64
+        while j < nodes.len() {
+            let end = std.num.min(j+shapes,nodes.len())
+            let h = 0u64
+            for k in j..end { h = std.num.max(h,g.nodes[nodes[k]].h) }
+            let x = pad
+            for k in j..end {
+                let n = nodes[k]
+                g.nodes[n].h = h
+                g.nodes[n].x = x+g.nodes[n].w/2
+                g.nodes[n].y = top+h/2
+                x += g.nodes[n].w+120
+            }
+            width = std.num.max(width,x-120+pad)
+            top += h
+            if end < nodes.len() { top += 88 }
+            j = end
+        }
+        if !nodes.is_empty() && !kids.is_empty() { top += 48 }
+        j = 0
+        while j < kids.len() {
+            let end = std.num.min(j+groups,kids.len())
+            let x = pad
+            let h = 0u64
+            for k in j..end {
+                let child = kids[k]
+                frames[child].x = x
+                frames[child].y = top
+                x += frames[child].w+48
+                h = std.num.max(h,frames[child].h)
+            }
+            width = std.num.max(width,x-48+pad)
+            top += h
+            if end < kids.len() { top += 48 }
+            j = end
+        }
+        frames[i].w = width
+        frames[i].h = top+pad
+    }
+}
+
+priv fn c4_draw(mut frames: Vec<C4Frame>, mut g: FlowGraph, cards: Vec<C4Card>, title: str) -> str {
+    let w = std.num.max(frames[0].w,measure(title,16.0,true).ceil().to_u64())+16
+    frames[0].x = (w-frames[0].w)/2
+    frames[0].y = if title.is_empty() { 8 } else { 44 }
+    let body = if title.is_empty() { "" } else { flow_heading(title,w) }
+    for i in 0..frames.len() {
+        if i>0 {
+            let parent = frames[i].parent
+            let left = frames[parent].x
+            let top = frames[parent].y
+            frames[i].x += left
+            frames[i].y += top
+        }
+        let f = frames[i]
+        if i>0 {
+            let stroke = if f.deployment { "" } else { " stroke-dasharray=\"6 4\"" }
+            body.push("<g class=\"pele-cluster\"><rect x=\"${f.x}\" y=\"${f.y}\" width=\"${f.w}\" height=\"${f.h}\" rx=\"6\" fill=\"none\" stroke=\"var(--_b)\"$stroke/>")
+            body.push("<text x=\"${f.x+16}\" y=\"${f.y+26}\" font-weight=\"var(--_hw)\">${esc(f.label)}</text>")
+            if !f.detail.is_empty() { body.push("<text x=\"${f.x+16}\" y=\"${f.y+46}\" fill=\"var(--_m)\" font-size=\"14\">${esc(f.detail)}</text>") }
+            body.push("</g>")
+        }
+        for n in f.shapes { g.nodes[n].x += f.x; g.nodes[n].y += f.y }
+    }
+    body.push("<g text-anchor=\"middle\">")
+    for edge in g.edges {
+        let a = g.nodes[edge.a]
+        let b = g.nodes[edge.b]
+        let across = a.x+a.w/2 < b.x-b.w/2 || b.x+b.w/2 < a.x-a.w/2
+        flow_draw_edge(a,b,edge.link,across,mut body)
+        if body.len()>4000000 { return "" }
+    }
+    for i in 0..cards.len() {
+        let card = cards[i]
+        let n = g.nodes[i]
+        let x = n.x-n.w/2
+        let top = n.y-n.h/2
+        let extra = if card.person {26u64} else {0u64}
+        let radius = if card.person {18u64} else if card.db {12u64} else {4u64}
+        body.push("<g class=\"pele-node\" data-id=\"${esc(n.id)}\" stroke=\"var(--_b)\" fill=\"var(--_s)\">")
+        body.push("<rect x=\"$x\" y=\"${top+extra}\" width=\"${n.w}\" height=\"${n.h-extra}\" rx=\"$radius\"/>")
+        if card.person { body.push("<circle cx=\"${n.x}\" cy=\"${top+16}\" r=\"16\"/>") }
+        if card.db { body.push("<ellipse cx=\"${n.x}\" cy=\"${top+12}\" rx=\"${n.w/2}\" ry=\"12\"/>") }
+        body.push("</g>")
+        let y = n.y.to_f64()+(extra.to_f64()-card.content.to_f64())/2.0
+        for k in 0..card.labels.len() {
+            if k==3 { y += 4.0 }
+            let label = card.labels[k]
+            let attrs = if k==1 { " font-weight=\"var(--_hw)\"" } else if k==0 { " fill=\"var(--_m)\" font-size=\"13\"" } else { " font-size=\"14\"" }
+            body.push(card_text(label,n.x.to_f64(),y+label.h/2.0,attrs))
+            y += label.h
+        }
+    }
+    body.push("</g>")
+    svg("c4",w,frames[0].h+frames[0].y+8,body)
+}

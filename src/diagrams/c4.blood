@@ -17,21 +17,6 @@ priv fn c4_arguments(input: str) -> Vec<str> {
     move parts
 }
 
-priv fn c4_field(mut node: FlowNode, text: str) {
-    for line in text.split("\n") {
-        let row = ""
-        for word in line.split(" ") {
-            if !row.is_empty() && row.len() + word.len() > 40 {
-                node.fields.push(move row)
-                row = ""
-            }
-            if !row.is_empty() { row.push(" ") }
-            row.push(word)
-        }
-        if !row.is_empty() { node.fields.push(move row) }
-    }
-}
-
 priv fn c4_element(kind: str) -> bool {
     let canonical = kind.replace("_Ext","").replace("Db","").replace("Queue","")
     canonical == "Person" || canonical == "System" || canonical == "Container" || canonical == "Component"
@@ -39,6 +24,13 @@ priv fn c4_element(kind: str) -> bool {
 
 pub fn render_c4(source: str) -> str {
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
+    let frames = Vec.new<C4Frame>()
+    frames.push(C4Frame {})
+    let current = 0u64
+    let depth = 0u64
+    let shapes = 4u64
+    let groups = 2u64
+    let cards = Vec.new<C4Card>()
     let started = false
     let dynamic = false
     let title = ""
@@ -53,8 +45,9 @@ pub fn render_c4(source: str) -> str {
         }
         if line.starts_with("title ") { title = line[6..].trim(); continue }
         if line == "}" {
-            if g.active.is_empty() { return "" }
-            let closed = g.active.pop() ?? 0
+            if current == 0 { return "" }
+            current = frames[current].parent
+            depth -= 1
             continue
         }
         let open = line.find("(") ?? line.len()
@@ -64,11 +57,35 @@ pub fn render_c4(source: str) -> str {
         let kind = call[..open].trim()
         let args = c4_arguments(call[open+1..call.len()-1])
         if args.is_empty() || args[0].is_empty() { return "" }
-        if kind == "UpdateLayoutConfig" || kind == "UpdateElementStyle" || kind == "UpdateRelStyle" { continue }
+        if kind == "UpdateLayoutConfig" {
+            for option in args {
+                let eq = option.find("=") ?? option.len()
+                if eq == option.len() { continue }
+                let n = std.num.parse_u64(unquote(option[eq+1..].trim())) ?? 0
+                if n < 1 || n > 2048 { continue }
+                if option.starts_with("$$c4ShapeInRow") { shapes = n }
+                if option.starts_with("$$c4BoundaryInRow") { groups = n }
+            }
+            continue
+        }
+        if kind == "UpdateElementStyle" || kind == "UpdateRelStyle" { continue }
         if args.len() < 2 || args[1].is_empty() { return "" }
         if scope {
             if !kind.ends_with("Boundary") && kind != "Deployment_Node" && kind != "Node" && kind != "Node_L" && kind != "Node_R" { return "" }
-            if !flow_begin_group(mut g,args[1]) { return "" }
+            if depth >= 32 || frames.len()>512 { return "" }
+            let deployment = !kind.ends_with("Boundary")
+            let tag = match kind {
+                "Enterprise_Boundary" => "ENTERPRISE"
+                "System_Boundary" => "SYSTEM"
+                "Container_Boundary" => "CONTAINER"
+                _ => if args.len()>2 {args[2].replace("\n"," ")} else if deployment {"node"} else {"system"}
+            }
+            let detail = if tag.is_empty() { "" } else { "[$tag]" }
+            let next = frames.len()
+            frames[current].children.push(next)
+            frames.push(C4Frame { parent:current, label:args[1].clone(), detail, deployment })
+            current = next
+            depth += 1
             continue
         }
         if kind == "Rel" || kind.starts_with("Rel_") || kind == "BiRel" {
@@ -83,21 +100,12 @@ pub fn render_c4(source: str) -> str {
         }
         if !c4_element(kind) || g.ids.contains(args[0]) { return "" }
         let .Some(index) = schema_vertex(mut g,args[0],true) else { return "" }
-        g.nodes[index].label = args[1].clone()
-        g.nodes[index].annotation = "[${kind.replace("_"," ")}]"
-        for k in 2..args.len() {
-            if !args[k].starts_with("$$") { c4_field(mut g.nodes[index],args[k]) }
-        }
+        frames[current].shapes.push(index)
+        cards.push(c4_card(kind,args,mut g.nodes[index]))
     }
-    if !g.active.is_empty() || g.nodes.is_empty() { return "" }
-    if !title.is_empty() {
-        for group in mut g.groups { group.depth += 1 }
-        g.depth += 1
-        let members = Vec.new<u64>()
-        for i in 0..g.nodes.len() { members.push(i) }
-        g.groups.push(FlowGroup { title, members, depth: 1 })
-    }
-    flow_document(mut g,"c4")
+    if current != 0 || g.nodes.is_empty() { return "" }
+    c4_rows(mut frames,mut g,shapes,groups)
+    c4_draw(mut frames,mut g,cards,title)
 }
 
 test "C4 dynamics number each relation in input order" (seed: u64, mut tape: std.Tape) {
@@ -109,4 +117,32 @@ test "C4 dynamics number each relation in input order" (seed: u64, mut tape: std
     for i in 1..=count { assert result.contains("$i. &lt;send&gt;") }
     assert result.split("class=\"edge\"").len() == count+1
     assert render_c4("C4Context\nPerson(a,\"User\")\nRel(a,b,\"send\")").is_empty()
+}
+
+test "nested deployment frames preserve metadata and every shape in document order" (seed: u64, mut t: std.Tape) {
+    let depth = t.pick(8)+1
+    let source = "C4Deployment\n"
+    for i in 0..depth {
+        source.push("Deployment_Node(d$i,\"Site $i\",\"Host $i & OS\"){\nContainer(a$i,\"Service $i\",\"Engine $i\",\"Runs tasks\")\n")
+    }
+    assert render_c4(source).is_empty()
+    for i in 0..depth { source.push("}\n") }
+    let result = render_c4(source)
+    assert result.split("class=\"pele-cluster\"").len()==depth+1
+    for i in 0..depth {
+        assert result.contains("[Host $i &amp; OS]")
+        assert result.contains("[Engine $i]")
+        assert result.contains("data-id=\"a$i\"")
+    }
+}
+
+test "C4 grouped layouts honor the requested row size" (seed: u64, mut t: std.Tape) {
+    let count = 2+t.pick(5)
+    let source = "C4Context\n"
+    for i in 0..count { source.push("Person(p$i,\"A\")\n") }
+    let wide = render_c4(source)
+    source.push("UpdateLayoutConfig($$c4ShapeInRow=\"1\")\n")
+    let narrow = render_c4(source)
+    assert narrow.contains("width=\"232\"")
+    assert wide != narrow
 }
