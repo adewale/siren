@@ -103,14 +103,27 @@ function attr(tag,key) {
   const value=start+key.length+3;
   return tag.slice(value,tag.indexOf('"',value));
 }
-function projectSvg(svg,options,idPrefix,links) {
+function projectSvg(svg,options,idPrefix,links,hasAnchors) {
   const groups=[],anchors=[];
   const rel=options.linkRel;
   const id=idPrefix===undefined?undefined:escapeAttribute(idPrefix);
+  // Only links need the group stack. Even with links disabled a Kanban
+  // ticket can change colour. Keep all rewrites on the full tokenizer.
+  const simple=id===undefined && !hasAnchors && !svg.includes('class="pele-ticket"');
   let start=0,out='',pos=0;
   while((pos=svg.indexOf('<',pos))!==-1){
     const end=svg.indexOf('>',pos+1)+1;
     if(!end)throw Error('Unterminated SVG element');
+    if(simple){
+      // An image or unmatched </a> can still require rewriting. Preserve
+      // tag boundaries, malformed-output errors and per-tag getter reads.
+      const head=svg.charCodeAt(pos+1); // i (105), / (47), a (97)
+      if(head!==105 && !(head===47 && svg.charCodeAt(pos+2)===97)){
+        void options.links;
+        pos=end;
+        continue;
+      }
+    }
     const tag=svg.slice(pos,end);
     let next=tag;
     if(tag==='<g>' || tag.startsWith('<g ')){
@@ -593,9 +606,10 @@ function bindSiren(module,accelerator) {
       throw e;
     }
     const links=[];
-    if(svg.includes('<a ') || options.links===false || idPrefix!==undefined ||
+    const hasAnchors=svg.includes('<a ');
+    if(hasAnchors || options.links===false || idPrefix!==undefined ||
         options.images===false || options.imageSchemes)
-      svg=projectSvg(svg,options,idPrefix,links);
+      svg=projectSvg(svg,options,idPrefix,links,hasAnchors);
     if (options.responsive === true) svg=svg.replace('style="--_bg:', 'style="max-width:100%;height:auto;--_bg:');
     // A quoted family is CSS data. Escape it before writing its XML attribute.
     if(family || mono) for (const [value,variable,fallback] of [[family,'font','sans-serif'],[mono,'font-mono','monospace']]) {
