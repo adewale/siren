@@ -168,6 +168,10 @@ pub fn render_flowchart(source: str) -> str {
 
 priv fn flow_document(mut g: FlowGraph, kind: str) -> str {
     let (width,height) = flow_layout(mut g)
+    flow_emit(g,kind,width,height)
+}
+
+priv fn flow_emit(g: FlowGraph, kind: str, width: u64, height: u64) -> str {
     let body = "<g text-anchor=\"middle\">"
     for group in g.groups {
         if group.members.is_empty() { continue }
@@ -187,7 +191,8 @@ priv fn flow_document(mut g: FlowGraph, kind: str) -> str {
         body.push("<text x=\"${(x+right)/2}\" y=\"${y+20}\" font-size=\"14\">${esc(group.title)}</text></g>")
     }
     for edge in g.edges {
-        flow_draw_edge(g.nodes[edge.a], g.nodes[edge.b], edge.link, g.horizontal, mut body)
+        let across = if kind == "architecture" { g.nodes[edge.a].x != g.nodes[edge.b].x } else { g.horizontal }
+        flow_draw_edge(g.nodes[edge.a], g.nodes[edge.b], edge.link, across, mut body)
         if body.len() > 4000000 { return "" }
     }
     for node in g.nodes {

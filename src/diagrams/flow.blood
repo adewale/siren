@@ -11,7 +11,7 @@ priv struct FlowLink {
     tail: str = "", tip: str = "", from_text: str = "", to_text: str = ""
 }
 priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
-priv struct FlowGroup { title: str, members: Vec<u64>, depth: u64 }
+priv struct FlowGroup { title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
 priv struct FlowGraph {
     groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
     nodes: Vec<FlowNode>, edges: Vec<FlowEdge>, ids: Map<str, u64>
