@@ -68,7 +68,7 @@ priv fn c4_boundary(e: C4Element) -> str {
             let pos = num(y+step/2.0+l.size*0.35)
             let content=""
             for span in line {
-                let own=flow_span_style(span.style & (63^shared))
+                let own=flow_span_style(span.style & (FLOW_STYLE_BITS^shared))
                 if own.is_empty() { content.push(esc(span.text)) }
                 else { content.push("<tspan$own>${esc(span.text)}</tspan>") }
             }

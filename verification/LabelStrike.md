@@ -1,0 +1,7 @@
+# Inline deletion state
+
+In `src/diagrams/flow_label.blood`, opening `s`, `del` or `strike` increments a common depth. Closing one decrements positive depth. Text emission and explicit breaks retain the outer formatting. Underline and strike are independent, and a new label starts with its own formatting state. Measurements and output consume the same spans. There is no shared mutable state between render calls.
+
+The finite model considers up to three open deletion tags, one underline flag, and emission before or after a line break. It abstracts away attributes, malformed markup, tag matching by name, font measurement and XML serialization. `NoLostStrike` compares emitted decorations with the nonempty tag history and current underline state. Everystate visited 320 distinct states. The negative control clears strike on the first close. Its four-step trace opens two tags, closes one and emits without the outer strike. The Blood property in `src/text/label_tests.blood` exercises nested synonyms, explicit breaks and combined decorations.
+
+The adjacent width scan carries emoji presentation, a pending joiner and regional indicator parity across scalars. Ordinary text resets those flags. The CJK scan first constructs nonempty break units, then fits from the right and commits a strictly advancing break from the left. These scans are covered by native properties and independent review, outside the deletion model.

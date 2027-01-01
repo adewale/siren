@@ -3,11 +3,12 @@ namespace siren
 // Inline flowchart labels, following text/label.ts and svg/builder.ts.
 // An HTML style may span explicit line breaks. Markdown closes at the
 // end of its own line. Store only text and style bits, never raw tags.
+const FLOW_STYLE_BITS: u32 = 127
 priv struct FlowSpan { text:str, style:u32 }
 priv struct FlowLabel {
     lines:Vec<Vec<FlowSpan>>=[], width:f64=0.0, h:f64=0.0, step:f64=0.0, size:f64
 }
-priv struct FlowFormatting { style:u32=0, shifts:Vec<u32>=[] }
+priv struct FlowFormatting { style:u32=0, shifts:Vec<u32>=[], strikes:u64=0 }
 
 priv fn flow_push_text(mut line:Vec<FlowSpan>,text:str,style:u32) {
     if text.is_empty() { return }
@@ -23,6 +24,7 @@ priv fn flow_tag_style(name:str) -> u32 {
         "code" | "kbd" | "samp" | "tt" => 4,
         "sub" => 8, "sup" => 16,
         "u" | "ins" => 32,
+        "s" | "del" | "strike" => 64,
         _ => 0
     }
 }
@@ -37,6 +39,10 @@ priv fn flow_word(c:u8) -> bool {
 }
 
 priv fn flow_inline(source:str,markdown:bool,base:u32,mut open:FlowFormatting) -> Vec<FlowSpan> {
+    flow_inline_runs(source,markdown,base,mut open,false)
+}
+
+priv fn flow_inline_runs(source:str,markdown:bool,base:u32,mut open:FlowFormatting,sequence:bool) -> Vec<FlowSpan> {
     let line=Vec.new<FlowSpan>()
     let style=open.style
     let marked=0u32
@@ -53,7 +59,9 @@ priv fn flow_inline(source:str,markdown:bool,base:u32,mut open:FlowFormatting) -
             while j<n && (flow_word(source.byte(j)) || source.byte(j)==45) { j+=1 }
             if j>begin && j<n && (source.byte(j)==62 || source.byte(j)==32 || source.byte(j)==47 || source.byte(j)==9) {
                 let name=std.text.ascii_lower_str(source[begin..j].clone())
-                if flow_html_tag(name) {
+                // Sequence messages decode entities before styling. An
+                // encoded break is literal text rather than a second break.
+                if flow_html_tag(name) && (!sequence || flow_tag_style(name)!=0) {
                     while j<n && source.byte(j)!=60 && source.byte(j)!=62 { j+=1 }
                     if j<n && source.byte(j)==62 {
                         let bit=flow_tag_style(name)
@@ -71,9 +79,21 @@ priv fn flow_inline(source:str,markdown:bool,base:u32,mut open:FlowFormatting) -
                                 }
                             }
                             shift=if open.shifts.is_empty() { 0u32 } else { open.shifts[open.shifts.len()-1] }
+                        } else if bit==64 {
+                            // A nested deletion ending must not cancel its
+                            // surrounding strikeout, even across a line break.
+                            if !closing { open.strikes+=1 }
+                            else if open.strikes>0 { open.strikes-=1 }
+                            if open.strikes>0 || (base & bit)!=0 {
+                                open.style=open.style | bit
+                                style=style | bit
+                            } else {
+                                open.style=open.style & (FLOW_STYLE_BITS^bit)
+                                style=style & (FLOW_STYLE_BITS^bit)
+                            }
                         } else if closing {
-                            open.style=(open.style & (63^bit)) | (base & bit)
-                            style=(style & (63^bit)) | (base & bit)
+                            open.style=(open.style & (FLOW_STYLE_BITS^bit)) | (base & bit)
+                            style=(style & (FLOW_STYLE_BITS^bit)) | (base & bit)
                         } else { open.style=open.style | bit; style=style | bit }
                         i=j+1
                         start=i
@@ -92,7 +112,7 @@ priv fn flow_inline(source:str,markdown:bool,base:u32,mut open:FlowFormatting) -
             if valid && !(c==95 && flow_word(prev) && flow_word(next)) {
                 flow_push_text(mut line,source[start..i].clone(),style | shift)
                 marked=marked^bit
-                style=if opening { style | bit } else { (style & (63^bit)) | (base & bit) }
+                style=if opening { style | bit } else { (style & (FLOW_STYLE_BITS^bit)) | (base & bit) }
                 i=end
                 start=i
                 continue
@@ -109,7 +129,8 @@ priv fn flow_run_width(text:str,size:f64,style:u32) -> f64 {
 }
 
 priv fn flow_cjk(c:u32) -> bool {
-    (c>=11904 && c<=40959) || (c>=63744 && c<=64255) || (c>=65280 && c<=65376)
+    (c>=11904 && c<=40959) || (c>=63744 && c<=64255) || (c>=65280 && c<=65376) ||
+        (c>=0x20000 && c<=0x2fa1f) || (c>=0x30000 && c<=0x3347f)
 }
 
 priv fn flow_break_end(text:str,start:u64) -> u64 {
@@ -184,6 +205,14 @@ priv fn flow_label_runs(raw:str,size:f64,max_width:f64,base:u32,kind:str,entitie
             label.lines.push(move spans)
             continue
         }
+        if spans.len()==1 && cjk_uniform(spans[0].text) {
+            let style=spans[0].style
+            for row in cjk_lines(spans[0].text,size,max_width,style) {
+                label.width=std.f64.max(label.width,flow_run_width(row,size,style))
+                label.lines.push([FlowSpan {text:row.clone(),style}])
+            }
+            continue
+        }
         let line=Vec.new<FlowSpan>()
         width=0.0
         for span in spans {
@@ -219,7 +248,9 @@ priv fn flow_span_style(style:u32) -> str {
     if (style & 1)!=0 { attrs.push(" font-weight=\"var(--_w)\"") }
     if (style & 2)!=0 { attrs.push(" font-style=\"italic\"") }
     if (style & 4)!=0 { attrs.push(" font-family=\"var(--_fm)\"") }
-    if (style & 32)!=0 { attrs.push(" text-decoration=\"underline\"") }
+    if (style & 96)==96 { attrs.push(" text-decoration=\"underline line-through\"") }
+    else if (style & 64)!=0 { attrs.push(" text-decoration=\"line-through\"") }
+    else if (style & 32)!=0 { attrs.push(" text-decoration=\"underline\"") }
     if (style & 8)!=0 { attrs.push(" baseline-shift=\"sub\" font-size=\"smaller\"") }
     if (style & 16)!=0 { attrs.push(" baseline-shift=\"super\" font-size=\"smaller\"") }
     move attrs
@@ -241,7 +272,7 @@ priv fn flow_label_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
         let pos=" x=\"${num(x)}\" y=\"${num(top+label.step/2.0+shift)}\""
         if line.is_empty() { body.push("<tspan$pos> </tspan>") }
         for span in line {
-            body.push("<tspan$pos${flow_span_style(span.style & (63^shared))}>${esc(span.text)}</tspan>")
+            body.push("<tspan$pos${flow_span_style(span.style & (FLOW_STYLE_BITS^shared))}>${esc(span.text)}</tspan>")
             pos=""
         }
         top+=label.step

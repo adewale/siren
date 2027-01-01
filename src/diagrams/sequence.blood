@@ -91,24 +91,34 @@ priv fn seq_label(raw: str,size: f64,wrap: bool,room: f64) -> CardLabel {
         pos += 1
     }
     plain.push(text[start..])
+    let open=FlowFormatting {}
     for row in plain.replace("\\n","\n").split("\n") {
         let label = decode_entities(row.trim(),true)
-        if label.is_empty() { result.lines.push(" "); continue }
-        if !enabled || seq_rich(label) || measure(label,size,false)<=room { result.lines.push(move label); continue }
+        if label.is_empty() { label=" " }
+        if seq_rich(label) || open.style!=0 || !open.shifts.is_empty() {
+            let w=seq_inline(label,size,0.0,0.0,mut open).1
+            result.width=std.f64.max(result.width,w)
+            result.lines.push(move label)
+            continue
+        }
+        let width=measure(label,size,false)
+        if !enabled || width<=room {
+            result.width=std.f64.max(result.width,width)
+            result.lines.push(move label)
+            continue
+        }
         let line = ""
         for word in label.split(" ") {
             if !line.is_empty() && measure("$line $word",size,false)>room {
+                result.width=std.f64.max(result.width,measure(line,size,false))
                 result.lines.push(line.clone())
                 line = ""
             }
             if !line.is_empty() { line.push(" ") }
             line.push(word)
         }
+        result.width=std.f64.max(result.width,measure(line,size,false))
         result.lines.push(move line)
-    }
-    for line in result.lines {
-        let w = if seq_rich(line) { seq_inline(line,size,0.0,0.0).1 } else { measure(line,size,false) }
-        result.width = std.f64.max(result.width,w)
     }
     result.h = result.lines.len().to_f64()*(if result.lines.len()>1 { (size*1.3).round() } else { (size*1.5).round() })
     move result

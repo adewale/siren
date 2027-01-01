@@ -1,0 +1,57 @@
+/* Optional for inline SVG. Import "@adewale/siren/contrast.css" once.
+   Use the actual chip color in supporting browsers. The fallback assumes
+   the default opaque palette. Each --siren-on-* override takes priority. */
+.pele rect[fill^="var(--pele-series-1,"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--pele-series-1, #4c78a8);
+  --siren-default-ink: white;
+  --siren-ink: var(--siren-on-series-1);
+}
+.pele rect[fill^="var(--pele-series-2,"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--pele-series-2, #f58518);
+  --siren-ink: var(--siren-on-series-2);
+}
+.pele rect[fill^="var(--pele-series-3,"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--pele-series-3, #54a24b);
+  --siren-ink: var(--siren-on-series-3);
+}
+.pele rect[fill^="var(--pele-series-4,"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--pele-series-4, #e45756);
+  --siren-ink: var(--siren-on-series-4);
+}
+.pele rect[fill^="var(--pele-series-5,"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--pele-series-5, #72b7b2);
+  --siren-ink: var(--siren-on-series-5);
+}
+.pele rect[fill^="var(--pele-series-6,"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--pele-series-6, #eeca3b);
+  --siren-ink: var(--siren-on-series-6);
+}
+.pele rect[fill^="var(--pele-series-7,"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--pele-series-7, #b279a2);
+  --siren-ink: var(--siren-on-series-7);
+}
+.pele rect[fill^="var(--pele-series-8,"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--pele-series-8, #9d755d);
+  --siren-ink: var(--siren-on-series-8);
+}
+.pele .pele-task rect[fill="var(--_c)"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--_c);
+  --siren-ink: var(--siren-on-accent);
+}
+.pele .pele-task rect[fill^="var(--pele-critical,"] + text[fill="var(--_bg)"] {
+  --siren-chip: var(--pele-critical, #e45756);
+  --siren-ink: var(--siren-on-critical);
+}
+.pele .pele-sequence-number rect + text[fill="var(--_bg)"] {
+  --siren-chip: var(--_l);
+  --siren-default-ink: white;
+  --siren-ink: var(--siren-on-line);
+}
+.pele :is(.pele-branch, .pele-section, .pele-period, .pele-task, .pele-sequence-number) rect + text[fill="var(--_bg)"] {
+  fill: var(--siren-ink, var(--siren-default-ink, black));
+}
+@supports (color: contrast-color(white)) {
+  .pele :is(.pele-branch, .pele-section, .pele-period, .pele-task, .pele-sequence-number) rect + text[fill="var(--_bg)"] {
+    fill: var(--siren-ink, contrast-color(var(--siren-chip)));
+  }
+}

@@ -1,0 +1,77 @@
+namespace siren
+
+// Balance unspaced CJK labels without guessing a language or requiring a
+// dictionary on the host. Keep Latin words and line-start punctuation in
+// their existing break units. Bind open brackets to the following unit.
+priv fn cjk_opener(text:str, at:u64) -> bool {
+    if at >= text.len() || text.byte(at)<128 { return false }
+    let ch=std.text.decode_char(text,at)
+    "（［｛「『【〔〈《〘〖".contains(text[at..at+ch.len])
+}
+
+priv fn cjk_boundary(text:str, at:u64) -> bool {
+    if cjk_opener(text,at) { return true }
+    if at<3 || text.byte(at-3)<224 || text.byte(at-3)>=240 { return false }
+    "，。、：；！？".contains(text[at-3..at])
+}
+
+priv fn cjk_uniform(text:str) -> bool {
+    let found=false
+    for c in text.chars() {
+        if c<=32 { return false }
+        if flow_cjk(c) { found=true }
+    }
+    found
+}
+
+// First pack from the right to determine the fewest lines and the
+// earliest feasible break on each. Then scan forward toward the average,
+// preferring punctuation and keeping at least two glyphs on each side
+// when possible. Even a single overwide unit always advances the cursor.
+priv fn cjk_lines(text:str,size:f64,limit:f64,style:u32) -> Vec<str> {
+    let offsets:Vec<u64>=[0]
+    let widths:Vec<f64>=[0.0]
+    let pos=0u64
+    let total=0.0
+    while pos<text.len() {
+        let start=pos
+        while cjk_opener(text,pos) { pos+=std.text.decode_char(text,pos).len }
+        if pos<text.len() { pos=flow_break_end(text,pos) }
+        total+=flow_run_width(text[start..pos],size,style)
+        offsets.push(pos)
+        widths.push(total)
+    }
+    let n=offsets.len()-1
+    let from_right=Vec.new<u64>()
+    let k=n
+    while k>0 {
+        let end=k
+        k-=1
+        while k>0 && widths[end]-widths[k-1]<=limit { k-=1 }
+        from_right.push(k)
+    }
+    let lines=Vec.new<str>()
+    let start=0u64
+    let left=from_right.len()
+    while left>1 {
+        let goal=(total-widths[start])/left.to_f64()
+        let best=start+1
+        let score=1.0e30
+        let end=from_right[left-2]
+        if end<=start { end=start+1 }
+        while end<n {
+            let width=widths[end]-widths[start]
+            if width>limit && end>start+1 { break }
+            let cost=(width-goal).abs()
+            if width<size*1.5 || total-widths[end]<size*1.5 { cost+=limit }
+            else if cjk_boundary(text,offsets[end]) { cost-=limit }
+            if cost<=score { score=cost; best=end }
+            end+=1
+        }
+        lines.push(text[offsets[start]..offsets[best]].clone())
+        start=best
+        left-=1
+    }
+    if start<n { lines.push(text[offsets[start]..].clone()) }
+    move lines
+}

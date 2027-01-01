@@ -65,8 +65,8 @@ priv fn kanban_text(label:FlowLabel,x:f64,top:f64,attrs:str,end:bool) -> str {
     let cy=top+label.step/2.0
     for line in label.lines {
         let base=if attrs.contains(" font-weight=") { 1u32 } else { 0u32 }
-        if line.len()==1 && (line[0].style & 56)==0 {
-            let extra=flow_span_style(line[0].style & (63^base))
+        if line.len()==1 && (line[0].style & 120)==0 {
+            let extra=flow_span_style(line[0].style & (FLOW_STYLE_BITS^base))
             out.push("<text$attrs$extra x=\"${num(x)}\" y=\"${num(cy+label.size*0.35)}\"$anchor>${esc(line[0].text)}</text>")
         } else {
             let width=0.0

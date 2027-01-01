@@ -38,7 +38,7 @@ priv fn ward_start(l:FlowLabel,x:f64,y:f64,attrs:str) -> str {
     for line in l.lines {
         let pos=" x=\"${num(x)}\" y=\"${num(cy)}\""
         for span in line {
-            body.push("<tspan$pos${flow_span_style(span.style & (63^shared))}>${esc(span.text)}</tspan>")
+            body.push("<tspan$pos${flow_span_style(span.style & (FLOW_STYLE_BITS^shared))}>${esc(span.text)}</tspan>")
             pos=""
         }
         cy+=l.step

@@ -27,55 +27,30 @@ priv fn seq_icons(raw: str) -> str {
     out.trim()
 }
 
-// Only recognize the inline tags supported by the label renderer.
-// Attribute values are constant strings and every text span is escaped.
-priv fn seq_inline(line: str,size: f64,x: f64,y: f64) -> (str,f64) {
-    let bold = false
-    let italic = false
-    let underline = false
-    let shift = ""
+// Use the same style transitions when measuring and emitting. Keep
+// formatting alive across explicit breaks in a sequence label.
+priv fn seq_inline(line: str,size: f64,x: f64,y: f64,mut open:FlowFormatting) -> (str,f64) {
     let out = ""
-    let start = 0u64
-    let i = 0u64
     let width = 0.0
-    while i<=line.len() {
-        let tag = ""
-        if i<line.len() {
-            if line.byte(i)!='<' { i += 1; continue }
-            for name in ["b","/b","strong","/strong","i","/i","em","/em","u","/u","sup","/sup","sub","/sub"] {
-                if flow_at(line,i,"<$name>") { tag = name.clone(); break }
-            }
-            if tag.is_empty() { i += 1; continue }
-        }
-        if i>start {
-            let part = line[start..i].clone()
-            let attr = if out.is_empty() { " x=\"${num(x)}\" y=\"${num(y)}\"" } else { "" }
-            if bold { attr.push(" font-weight=\"var(--_w)\"") }
-            if italic { attr.push(" font-style=\"italic\"") }
-            if underline { attr.push(" text-decoration=\"underline\"") }
-            if !shift.is_empty() { attr.push(" baseline-shift=\"$shift\" font-size=\"smaller\"") }
-            width += measure(part,if shift.is_empty() { size } else { size/1.2 },bold)
-            out.push("<tspan$attr>${esc(part)}</tspan>")
-        }
-        if i==line.len() { break }
-        match tag {
-            "b" | "strong" => bold = true
-            "/b" | "/strong" => bold = false
-            "i" | "em" => italic = true
-            "/i" | "/em" => italic = false
-            "u" => underline = true
-            "/u" => underline = false
-            "sup" => shift = "super"
-            "sub" => shift = "sub"
-            _ => shift = ""
-        }
-        i += tag.len()+2
-        start = i
+    for span in flow_inline_runs(line,false,0,mut open,true) {
+        let pos = if out.is_empty() { " x=\"${num(x)}\" y=\"${num(y)}\"" } else { "" }
+        width += flow_run_width(span.text,size,span.style)
+        out.push("<tspan$pos${flow_span_style(span.style)}>${esc(span.text)}</tspan>")
     }
     (move out,width)
 }
 
 priv fn seq_rich(line: str) -> bool {
+    if !line.contains("<") { return false }
+    for i in 0..line.len() {
+        if line.byte(i)!='<' { continue }
+        let start=i+1
+        if start<line.len() && line.byte(start)=='/' { start+=1 }
+        let j=start
+        while j<line.len() && flow_word(line.byte(j)) { j+=1 }
+        if j==start || j==line.len() || (line.byte(j)!='>' && line.byte(j)!=' ' && line.byte(j)!=9) { continue }
+        if flow_tag_style(std.text.ascii_lower_str(line[start..j].clone()))==64 { return true }
+    }
     line.contains("<b>") || line.contains("<i>") || line.contains("<u>") || line.contains("<sub>") ||
         line.contains("<sup>") || line.contains("<em>") || line.contains("<strong>")
 }
@@ -87,8 +62,9 @@ priv fn seq_text(label: CardLabel, x: f64, y: f64, attrs: str) -> str {
     let out = "<text$attrs text-anchor=\"middle\" xml:space=\"preserve\">"
     let step = label.h/label.lines.len().to_f64()
     let cy = y+label.size*0.35-(label.h-step)/2.0
+    let open=FlowFormatting {}
     for line in label.lines {
-        let (content,_) = seq_inline(line,label.size,x,cy)
+        let (content,_) = seq_inline(line,label.size,x,cy,mut open)
         out.push(content)
         cy += step
     }

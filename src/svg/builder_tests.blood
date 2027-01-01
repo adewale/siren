@@ -1,7 +1,7 @@
 namespace siren
 
 test "escaped labels cannot change element boundaries" (seed: u64, mut t: std.Tape) {
-    let chars = ["<", ">", "&", "\"", "🧭", "地", "a", "\n"]
+    let chars = ["<", ">", "&", "\"", "🧭", "📝", "𠀀", "𝄞", "地", "a", "\n"]
     let label = ""
     for i in 0..t.pick(70) { label.push(chars[t.pick(chars.len())]) }
     let safe = esc(label)
@@ -23,5 +23,5 @@ test "text widths are additive in thousandths of an em" (seed: u64, mut t: std.T
     let b = words[t.pick(words.len())]
     let bold = t.pick(2) == 1
     assert measure("${a}${b}", 1000.0, bold) == measure(a, 1000.0, bold) + measure(b, 1000.0, bold)
-    assert measure("🍉", 16.0, bold) == 16.0
+    assert measure("🍉", 16.0, bold) == 20.64
 }

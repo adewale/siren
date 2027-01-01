@@ -16,7 +16,7 @@
     "test": "bash tools/check.sh",
     "corpus": "node tests/corpus.mjs",
     "upstream": "bash tools/upstream.sh",
-    "web": "mkdir -p dist && node tools/web-target.mjs && node tools/model-binding.mjs && node tools/embed.mjs && node tests/web.mjs && node tests/fonts.mjs && node tests/models.mjs && node tests/delivery.mjs",
+    "web": "mkdir -p dist && node tools/web-target.mjs && node tools/model-binding.mjs && node tools/embed.mjs && node tests/web.mjs && node tests/fonts.mjs && node tests/models.mjs && node tests/delivery.mjs && node tests/text-labels.mjs && node tests/contrast.mjs",
     "examples": "node tests/examples.mjs",
     "verify": "bash tools/check.sh",
     "trident": "bash tools/trident.sh",
@@ -33,7 +33,8 @@
       "default": "./dist/index.js"
     },
     "./factory": "./js/siren.mjs",
-    "./siren.wasm": "./dist/siren-web.wasm"
+    "./siren.wasm": "./dist/siren-web.wasm",
+    "./contrast.css": "./css/contrast.css"
   },
   "files": [
     "js/siren.mjs",
@@ -47,7 +48,8 @@
     "upstream.lock",
     "LICENSE.blood.txt",
     "UNICODE-LICENSE.txt",
-    "js/compile.mjs"
+    "js/compile.mjs",
+    "css/contrast.css"
   ],
   "main": "./dist/index.js",
   "bin": {

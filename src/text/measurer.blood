@@ -4,8 +4,8 @@ fn digit36(n: u8) -> u64 {
     if n < 58 { n.to_u64() - 48 } else { n.to_u64() - 87 }
 }
 
-// Pele's headless metrics. A non-BMP scalar replaces a wide high surrogate
-// followed by a zero-width low surrogate in the TypeScript implementation.
+// Headless metrics use Pele’s advances except for color emoji. Reserve
+// 1.29 em per emoji cluster to accommodate typical 12–16px fallback fonts.
 pub fn measure(text: str, size: f64, bold: bool) -> f64 {
     styled_width(text,size,if bold { 1 } else { 0 })
 }
@@ -17,8 +17,38 @@ priv fn styled_width(text:str,size:f64,style:u32) -> f64 {
     let table = if style%2 == 1 { BOLD } else { REGULAR }
     let mono = style >= 4
     let units = 0u64
-    for ch in text.chars() {
-        let c: u32 = ch
+    let emoji = false
+    let joined = false
+    let regional = false
+    let pos = 0u64
+    while pos < text.len() {
+        let ch = std.text.decode_char(text,pos)
+        let c: u32 = ch.c
+        pos += ch.len
+        // Variation selectors, skin tone and tag characters belong to the
+        // preceding glyph. A ZWJ only joins adjacent emoji, never plain text.
+        if c == 0x200d { joined = emoji; continue }
+        if c == 0xfe0f || c == 0xfe0e { continue }
+        if emoji && ((c >= 0x1f3fb && c <= 0x1f3ff) || c == 0x20e3 ||
+                     (c >= 0xe0020 && c <= 0xe007f)) { continue }
+        let flag = c >= 0x1f1e6 && c <= 0x1f1ff
+        let variant = pos < text.len() && text.byte(pos) == 0xef
+        let pictograph = variant && std.text.decode_char(text,pos).c == 0xfe0f
+        let literal = variant && std.text.decode_char(text,pos).c == 0xfe0e
+        let symbol = c == 0xa9 || c == 0xae || (c >= 0x203c && c <= 0x3299) ||
+                     (c >= 0x1f000 && c <= 0x1faff)
+        let keycap = (c == 35 || c == 42 || (c >= 48 && c <= 57)) &&
+                     pos < text.len() && ((text.byte(pos) == 0xe2 && std.text.decode_char(text,pos).c == 0x20e3) ||
+                     (pictograph && pos+3 < text.len() && std.text.decode_char(text,pos+3).c == 0x20e3))
+        emoji = keycap || (symbol && (pictograph || (!literal && emoji_default(c))))
+        if emoji {
+            if !joined && !(flag && regional) { units += 1290 }
+            regional = flag && !regional
+            joined = false
+            continue
+        }
+        regional = false
+        joined = false
         if c < 32 { continue }
         if c < 127 {
             let i = (c.to_u64() - 32) * 2

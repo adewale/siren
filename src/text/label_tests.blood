@@ -1,0 +1,65 @@
+namespace siren
+
+test "text emoji clusters use one conservative color font advance" (seed:u64,mut tape:std.Tape) {
+    let choices=["✅","🚀","⚠️","⏳","❌","1️⃣","👩🏽‍💻","🏳️‍🌈","🇯🇵"]
+    let repeated=""
+    let n=1+tape.pick(20)
+    let size=(12+tape.pick(14)).to_f64()
+    let bold=tape.pick(2)==0
+    for i in 0..n { repeated.push(choices[tape.pick(choices.len())]) }
+    assert measure(repeated,size,bold)==1290.0*n.to_f64()*size/1000.0
+    assert measure("✅ ⚠️",1000.0,false)==2858.0
+    assert measure("⚠⚙✓",1000.0,false)==1740.0
+    assert measure("𠀀𝄞",1000.0,false)==2000.0
+    assert measure("👨‍A",1000.0,false)==1290.0+measure("A",1000.0,false)
+}
+
+test "text astral scalars survive SVG emission on both escape paths" (seed:u64,mut tape:std.Tape) {
+    let samples=["📝","𠀀","𝄞","🔀","👩🏽‍💻"]
+    let mixed="📝"
+    for i in 0..tape.pick(9) { mixed.push(samples[tape.pick(samples.len())]) }
+    assert esc(mixed)==mixed
+    assert esc("<$mixed&\"$mixed>")=="&lt;$mixed&amp;&quot;$mixed&gt;"
+    let svg=render_flowchart("flowchart LR\nA[\"$mixed\"]-->B")
+    assert svg.contains(mixed)
+}
+
+test "text deletion survives nesting and newlines without changing width" (seed:u64,mut tape:std.Tape) {
+    let tags=["s","strike","del","DEL"]
+    let outer=tags[tape.pick(tags.len())]
+    let inner=tags[tape.pick(tags.len())]
+    let label=flow_layout_label("<$outer>a<$inner><u>b</u></$inner>\nc</$outer>d",16.0,200.0,0)
+    assert label.width==flow_layout_label("ab\ncd",16.0,200.0,0).width
+    let svg=flow_label_svg(label,0.0,0.0,"")
+    assert svg.contains("text-decoration=\"line-through\">a</tspan>")
+    assert svg.contains("text-decoration=\"underline line-through\">b</tspan>")
+    assert svg.contains("text-decoration=\"line-through\">c</tspan><tspan>d</tspan>")
+    let card=flow_layout_label("<$outer>removed</$outer>",16.0,200.0,0)
+    assert kanban_text(card,0.0,0.0,"",false).contains("line-through")
+    let note=seq_label("<$outer class='old'>before<br>after text</$outer>",16.0,true,24.0)
+    assert seq_text(note,0.0,0.0,"").split("line-through").len()==3
+}
+
+test "text CJK wraps prefer punctuation and balanced lines" (seed:u64,mut tape:std.Tape) {
+    let left=["主人读草稿后采纳","站点在建立会话","把贴文原文贴进笔记，","用户在设置里关掉同步"]
+    let right=["（成为新版本）","之前就结束了。","核对时用","（默认开启）"]
+    for i in 0..left.len() {
+        let label=flow_layout_label("${left[i]}${right[i]}",16.0,200.0,0)
+        assert label.lines.len()==2
+        assert label.lines[0][0].text==left[i] && label.lines[1][0].text==right[i]
+    }
+    let width=3+tape.pick(16)
+    let n=width+1+tape.pick(60)
+    let input=""
+    for i in 0..n { input.push(if tape.pick(2)==0 { "漢" } else { "𠀀" }) }
+    let label=flow_layout_label(input,16.0,width.to_f64()*16.0,0)
+    assert label.lines.len()==(n+width-1)/width
+    let joined=""
+    for line in label.lines {
+        assert line.len()==1
+        joined.push(line[0].text)
+        let size=measure(line[0].text,16.0,false)
+        assert size>=32.0 && size<=width.to_f64()*16.0
+    }
+    assert joined==input
+}
