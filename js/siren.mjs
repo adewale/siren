@@ -94,18 +94,53 @@ function permittedScheme(href,schemes) {
   const scheme=/^([a-z][a-z0-9+.-]*):/i.exec(attribute(href));
   return !scheme || !schemes || schemes.includes(scheme[1].toLowerCase());
 }
-function collectLinks(svg) {
-  if (!svg.includes('<a ')) return [];
-  const links=[], groups=[];
-  for (const [tag] of svg.matchAll(/<g [^>]*>|<\/g>|<a [^>]*>/g)) {
-    if (tag==='</g>') groups.pop();
-    else if (tag.startsWith('<g ')) groups.push(tag.match(/ data-id="([^"]*)"/)?.[1] ?? groups.at(-1) ?? '');
-    else {
-      const href=attribute(tag.match(/ href="([^"]*)"/)[1]);
-      links.push({id:attribute(groups.at(-1)??''),href,internal:tag.includes(' class="internal-link"')});
+// Blood emits double-quoted attributes with escaped values. Patch only
+// generated element tokens, before trusted callback markup is inserted.
+// Untouched ranges keep their byte representation and attribute order.
+function attr(tag,key) {
+  const start=tag.indexOf(' '+key+'="');
+  if(start<0)return;
+  const value=start+key.length+3;
+  return tag.slice(value,tag.indexOf('"',value));
+}
+function projectSvg(svg,options,idPrefix,links) {
+  const groups=[],anchors=[];
+  const rel=options.linkRel;
+  const id=idPrefix===undefined?undefined:escapeAttribute(idPrefix);
+  let start=0,out='',pos=0;
+  while((pos=svg.indexOf('<',pos))!==-1){
+    const end=svg.indexOf('>',pos+1)+1;
+    if(!end)throw Error('Unterminated SVG element');
+    const tag=svg.slice(pos,end);
+    let next=tag;
+    if(tag==='<g>' || tag.startsWith('<g ')){
+      if(!tag.endsWith('/>'))groups.push(attr(tag,'data-id')??groups.at(-1)??'');
+    }else if(tag==='</g>')groups.pop();
+    else if(tag.startsWith('<a ')){
+      const value=attr(tag,'href');
+      const keep=options.links!==false && value!==undefined && permittedScheme(value,options.linkSchemes);
+      anchors.push(keep);
+      if(!keep)next='';
+      else {
+        links.push({id:attribute(groups.at(-1)??''),href:attribute(value),internal:attr(tag,'class')==='internal-link'});
+        if(rel!=null)next=tag.replace(' rel="noopener"',()=>rel?' rel="'+escapeAttribute(rel)+'"':'');
+      }
+    }else if(tag==='</a>'){
+      if(!anchors.pop())next='';
+    }else if(tag.startsWith('<image ')){
+      if(options.images===false || !permittedScheme(attr(tag,'href')??'',options.imageSchemes))next='';
+    }else if(id!==undefined && (tag.startsWith('<svg ') || tag.startsWith('<title ') || tag.startsWith('<desc '))){
+      for(const [key,role] of [['aria-labelledby','title'],['aria-describedby','desc'],['id','title'],['id','desc']]){
+        if(attr(tag,key)==='pele-'+role)
+          next=next.replace(' '+key+'="pele-'+role+'"',()=>' '+key+'="'+id+'-'+role+'"');
+      }
     }
+    if(options.links===false && tag.includes('class="pele-ticket"'))
+      next=next.replace('fill="var(--_c)"','fill="var(--_m)"');
+    if(next!==tag){out+=svg.slice(start,pos)+next;start=end}
+    pos=end;
   }
-  return links;
+  return start?out+svg.slice(start):svg;
 }
 
 // A negative result selects the same deterministic metrics as native and
@@ -395,7 +430,7 @@ function bindSiren(module,accelerator) {
     const suppliedPrefix=options.idPrefix;
     const idPrefix=suppliedPrefix==null?undefined:String(suppliedPrefix);
     const labels=icons || math || monospace?inlineHost({icons,math,monospace}):undefined;
-    let svg,kind,available;
+    let svg,kind,available,pending;
     try {
       const padding=options.padding;
       const size=Number(options.fontSize??16), pad=Number(padding??8), width=Number(options.maxWidth??0);
@@ -431,7 +466,7 @@ function bindSiren(module,accelerator) {
           previous=undefined;
           result=call(extra===undefined?'siren_render_at':'siren_render_prefixed',text,[size,pad,width,flags,now],extra);
           if(epoch>=0 && epoch===host.currentEpoch() && text.length+result.length<=65536)
-            previous={text,result,epoch};
+            pending={text,result,epoch};
         }
       } finally {measuring=false;inline=undefined;host.measureWith(undefined)}
       const end=result.indexOf('\n');
@@ -444,23 +479,10 @@ function bindSiren(module,accelerator) {
       if(instance && e instanceof SirenError && e.code==='syntax') throw syntaxDiagnostic(text,detect(text));
       throw e;
     }
-    if (options.links===false) {
-      svg=svg.replace(/<\/?a\b[^>]*>/g,'')
-        .replaceAll('class="pele-ticket" fill="var(--_c)"','class="pele-ticket" fill="var(--_m)"');
-    }
-    else if(options.linkSchemes || options.linkRel!=null){
-      // Scheme lists may narrow the built-in policy. Never restore a URL
-      // that Blood rejected. Escape rel as an attribute, including quotes.
-      const rel=options.linkRel;
-      svg=svg.replace(/(<a href="([^"]*)"[^>]*>)([\s\S]*?)<\/a>/g,(all,open,href,body)=>{
-        if(!permittedScheme(href,options.linkSchemes))return body;
-        if(rel==null)return all;
-        return open.replace(' rel="noopener"',()=>rel?' rel="'+escapeAttribute(rel)+'"':'')+body+'</a>';
-      });
-    }
-    if (options.images===false) svg=svg.replace(/<image [^>]*\/>/g,'');
-    else if(options.imageSchemes)svg=svg.replace(/<image href="([^"]*)"[^>]*\/>/g,
-      (tag,href)=>permittedScheme(href,options.imageSchemes)?tag:'');
+    const links=[];
+    if(svg.includes('<a ') || options.links===false || idPrefix!==undefined ||
+        options.images===false || options.imageSchemes)
+      svg=projectSvg(svg,options,idPrefix,links);
     if (options.responsive === true) svg=svg.replace('style="--_bg:', 'style="max-width:100%;height:auto;--_bg:');
     // A quoted family is CSS data. Escape it before writing its XML attribute.
     if(family || mono) for (const [value,variable,fallback] of [[family,'font','sans-serif'],[mono,'font-mono','monospace']]) {
@@ -468,17 +490,14 @@ function bindSiren(module,accelerator) {
         svg=svg.replace('var(--pele-'+variable+','+fallback+')',()=>'var(--pele-'+variable+','+escapeAttribute(value)+')');
       }
     }
-    if (idPrefix!==undefined) {
-      const id=escapeAttribute(idPrefix);
-      svg=svg.replace(/( (?:aria-labelledby|aria-describedby|id)=")pele-(title|desc)"/g,(_,attr,role)=>attr+id+'-'+role+'"');
-    }
     if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');
-    const links=collectLinks(svg);
     if(labels)svg=labels.fill(svg);
     if (svg.length > outputLimit) throw new SirenError('limit',`Diagram output is longer than the limit of ${outputLimit} characters.`,kind);
-    const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);
+    const head=svg.slice(0,svg.indexOf('>'));
+    const width=attr(head,'width'),height=attr(head,'height');
     const result={...kind,width:Number(width),height:Number(height),links,svg};
     if (available>0) result.fits=result.width<=available;
+    if(pending && pending.epoch===host.currentEpoch() && !previous)previous=pending;
     return result;
   }
   return {render,detectType,supports,forgetTextWidths(){fontGeneration++}};
