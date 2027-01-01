@@ -1,6 +1,10 @@
 // Run the actual one-file build in an empty browser context without a server.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {mkdtempDisposableSync,readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
 
 const read=name=>readFileSync(name,'utf8');
@@ -86,7 +90,30 @@ try {
   await unavailable.setContent(html);
   await unavailable.getByText('Renderer unavailable').waitFor({timeout:5000});
   assert.ok(await unavailable.locator('#saveSvg').isDisabled());
+  // The generated page must keep a broken draft editable. Use --file to
+  // test direct navigation where browser policy allows local file URLs.
+  const temp=mkdtempDisposableSync(join(tmpdir(),'siren-editor-'));
+  try {
+    const file=join(temp.path,'my draft.html');
+    const original='%% </script> @@module@@ $& 🧭\nflowchart LR\nA -->';
+    execFileSync(process.execPath,['js/compile.mjs','--editor','-','-o',file],{input:original});
+    if(process.argv.includes('--file'))await page.goto(pathToFileURL(file).href);
+    else await page.setContent(read(file));
+    await page.waitForSelector('output.bad');
+    assert.equal(await input.inputValue(),original);
+    assert.equal(await select.inputValue(),'Your draft');
+    assert.ok(await save.isDisabled());
+    assert.equal(await download('saveSource'),original);
+    await input.fill(draft);
+    await ready();
+    await select.selectOption({index:0});
+    await ready();
+    await select.selectOption({label:'Your draft'});
+    await ready();
+    assert.equal(await input.inputValue(),draft);
+    assert.match(await download('saveSvg'),/Second/);
+  } finally {temp.remove()}
   assert.deepEqual(requests,[]);
   assert.deepEqual(errors,[]);
-  console.log('Offline examples, downloads, drafts, stale decode, limits, recovery and narrow layout passed.');
+  console.log('Offline files, examples, downloads, drafts, stale decode, limits, recovery and narrow layout passed.');
 } finally {await browser.close()}

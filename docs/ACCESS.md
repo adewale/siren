@@ -4,17 +4,27 @@ Siren turns one Mermaid document into SVG. Use the installed `siren` command for
 
 ## Try Siren without installing anything
 
-Open a prepared `siren.html` in a browser with JavaScript and WebAssembly. Try the approval flow, cache lookup or power grid. Edit the source or paste a diagram, then use **Save SVG** or **Save .mmd**. The editor keeps each example’s draft in memory until you leave the page. Save changes before closing or reloading.
+Open a prepared `siren.html` in a browser with JavaScript and WebAssembly. Try the approval flow, cache lookup or power grid, then edit the source or paste a diagram. **Save .mmd** keeps the editable text, including invalid drafts. **Save SVG** becomes available once the preview has loaded. Save before leaving the page. Drafts live in memory, and edits never change the original file.
 
-The page embeds the same browser module as the npm package, the examples and all notices. Links and external images are disabled. Use trusted inputs. Rendering runs on the page’s main thread. The page is a development artifact and has no hosted service or persistence.
+### Create a page
 
-For saved drafts, syntax highlighting and zoom, [compare the standalone page with Blood By Example’s workbench](EDITOR.md).
+With the [local package installed](#start-with-a-local-archive), choose one command.
 
-To prepare it for someone else, run `node tools/offline.mjs` after `npm run build:web` in a checkout. Give them just `dist/siren.html`. The [offline Chromium test](../tests/offline.mjs) loads the complete HTML document into an offline context and exercises both downloads, errors and recovery. Browser or device policies may restrict opening local HTML files.
+```sh
+./node_modules/.bin/siren --editor
+./node_modules/.bin/siren --editor diagram.mmd -o review.html
+printf 'flowchart LR\n  Read --> Ship\n' | ./node_modules/.bin/siren --editor - -o handoff.html
+```
+
+The first command creates `siren.html` with the examples. A filename or explicit `-` adds **Your draft** and selects it. Without `-`, editor mode never reads stdin. Creating a page embeds the text without validating it. For validation, use [`--check --json`](#script-the-command). Editor mode accepts `-o` and `--json` and refuses to replace existing files. It prints a local file URL or a single record such as `{"ok":true,"format":"html","output":"review.html"}`.
+
+From a built checkout run `npm run editor` to regenerate `dist/siren.html`. Give a recipient just the HTML file. It embeds the browser module, three examples, notices and any supplied draft. Check the source before sharing it. The page makes no uploads and disables links and external images. Use trusted inputs because rendering runs on the main thread. The [workbench comparison](EDITOR.md) covers persistent drafts, highlighting and zoom.
+
+Browser policy can block local files. The [offline Chromium test](../tests/offline.mjs) loads the generated HTML into an offline context and checks downloads, edits and error recovery. Where local file navigation is permitted, run `node tests/offline.mjs --file` after regenerating the page to exercise a local file URL too.
 
 ## Start with a local archive
 
-`@adewale/siren` is private and unpublished. If you already have the tarball, skip the build. Otherwise follow the [build prerequisites](USAGE.md) in a Siren checkout and run the following commands.
+`@adewale/siren` is private and unpublished. There is no GitHub release download yet. If you already have a trusted tarball, skip the build. Otherwise follow the [build prerequisites](USAGE.md) in a Siren checkout and run the following commands.
 
 ```sh
 npm ci --ignore-scripts
@@ -45,6 +55,8 @@ bun --bun ./node_modules/.bin/siren --check --json chart.mmd
 
 `--bun` forces the Bun runtime even though the executable has a Node shebang. The Bun installation, file render, check and JS import also ran with only Bun on PATH. In npm scripts the local executable is available as `siren`. Avoid `npx siren` and `bunx siren` on a fresh machine. They can fetch an unrelated unscoped package. Use `./-name.mmd` for filenames beginning with a dash.
 
+Use `./node_modules/.bin/siren --version --json` to check the installed npm version and `--help` to check for `--editor`. Earlier development archives may share a version. Compare their SHA-256 digests to identify the exact file. If editor mode is absent, use a freshly built archive.
+
 Both checks print the following record on the tested build.
 
 ```json
@@ -53,7 +65,7 @@ Both checks print the following record on the tested build.
 
 ## Script the command
 
-Omit the input path or pass `-` to read one UTF-8 document from stdin. Run `./node_modules/.bin/siren --help` for all flags. The older `siren-compile` name invokes the [same implementation](../js/compile.mjs).
+For rendering and validation, omit the input path or pass `-` to read one UTF-8 document from stdin. Run `./node_modules/.bin/siren --help` for all flags. The older `siren-compile` name invokes the [same implementation](../js/compile.mjs).
 
 | Options | Successful stdout | File created |
 | --- | --- | --- |
@@ -75,7 +87,7 @@ Use `-o` to protect existing files. It validates before exclusive creation. A di
 
 For discovery, use `./node_modules/.bin/siren --capabilities --json` or `bun --bun ./node_modules/.bin/siren --capabilities --json`. The executable prints all 33 families with their public model fields, comment handling and unsupported-edit error code. The fields describe JavaScript model edits. An empty list means the caller should edit the source. Discovery reads the [checked descriptor](data/model-capabilities.json) without starting WebAssembly or consuming stdin.
 
-For agents, keep the Mermaid source and run `--check --json` after each edit. Read stdout on exit 0 and stderr on a failure. Exit 1 covers bad numeric values, input, render and I/O failures. Exit 2 covers command usage errors such as `--check` with `-o`. With `--json`, failures emit one `{ok:false,error:{code,message,...}}` record. Branch on `code` and use `line`, `column` and `snippet` when present. Human wording can vary across runtimes. File errors include codes such as `ENOENT` and `EEXIST`.
+For agents, follow the [CLI contract](AGENTS.md), also installed as `node_modules/@adewale/siren/docs/AGENTS.md`. Keep the Mermaid source and run `--check --json` after each edit. Read stdout on exit 0 and stderr on a failure. Exit 1 covers bad numeric values, input, render and I/O failures. Exit 2 covers command usage errors such as `--check` with `-o`. With `--json`, failures emit one `{ok:false,error:{code,message,...}}` record. Branch on `code` and use `line`, `column` and `snippet` when present. Human wording can vary across runtimes. File errors include codes such as `ENOENT` and `EEXIST`.
 
 The CLI accepts at most 50,000 UTF-16 code units and limits SVG output to 4,000,000. For untrusted diagrams, disable external references, bound the process resources and sanitize the SVG before display. Diagnostic text can include the input.
 
@@ -102,7 +114,7 @@ The comparison below describes the linked versions' interfaces. It makes no spee
 | --- | --- | --- |
 | [Pele 1.13.0](https://github.com/obsidianmd/pele/blob/3a2f075ee0c3d914f0fad3545fc0f193693975ac/README.md#L9-L58) | `npm install pele@1.13.0`, browser global via CDN, per-family registration or lazy imports. [No runtime dependencies or package CLI](https://github.com/obsidianmd/pele/blob/3a2f075ee0c3d914f0fad3545fc0f193693975ac/package.json). | A web application that wants SVG, responsive mounting and the reference parser. |
 | [Agentic Mermaid](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/README.md#L43-L68) | `npm install agentic-mermaid` or `bun add agentic-mermaid`. Its guide specifies Node 22+ or Bun 1.4.0+. [Six direct dependencies](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/package.json#L273-L280) include `@resvg/resvg-js`. | [Discover edits, mutate, verify and serialize](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/README.md#L125-L157) via CLI, JS or MCP. Output includes PNG, ASCII, Unicode and JSON layout as well as SVG. |
-| Siren | Local npm archive with CLI, Node and browser modules, WebAssembly and types. No runtime npm dependencies. [Native Linux, WASI, per-family subset and Linux addon](USAGE.md#choose-a-build) require separate builds. | Validate and render SVG offline or integrate a Blood renderer. The CLI reports metadata. It does not serialize model edits or serve MCP. See [supported model fields](data/model-capabilities.json). |
+| Siren | Local npm archive with CLI, standalone editor generator, Node and browser modules, WebAssembly and types. No runtime npm dependencies. [Native Linux, WASI, per-family subset and Linux addon](USAGE.md#choose-a-build) require separate builds. | Validate and render SVG offline or integrate a Blood renderer. The CLI reports metadata. It does not serialize model edits or serve MCP. See [supported model fields](data/model-capabilities.json). |
 
 For example, a Pele host can call `render(text)` from `pele`. After a local Agentic Mermaid install, `npx --no-install agentic-mermaid capabilities --summary` lists supported edits. In Siren, edit the source and check it again when changing a graph’s topology.
 

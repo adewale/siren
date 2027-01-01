@@ -5,6 +5,7 @@ import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import {editorPage} from '../tools/offline.mjs';
 
 export async function installedCli(cwd,run,bun,version,source,svg) {
   const command=(args,input='',name='siren')=>{
@@ -29,6 +30,34 @@ export async function installedCli(cwd,run,bun,version,source,svg) {
   };
   assert.match(command(['--help']),/Usage: siren .*file\.mmd/);
   assert.equal(command(['-v']).trim(),version);
+  assert.deepEqual(json(['--version']),{ok:true,version});
+  assert.match(json(['--help']).help,/--editor/);
+  // Run from the installed package, with no renderer or template in cwd.
+  // No positional input means examples only, even if stdin has content.
+  const page=join(cwd,'siren.html');
+  assert.deepEqual(json(['--editor'],Buffer.from([255])),{ok:true,format:'html',output:'siren.html'});
+  const plain=readFileSync(page,'utf8');
+  assert.ok(plain===editorPage(),'The installed editor must match the source build');
+  reject(['--editor'],'','EEXIST');
+  assert.ok(readFileSync(page,'utf8')===plain);
+  for(const item of ['--check','--capabilities','--no-images','--version'])
+    reject(['--editor',item],'','usage',2);
+  reject(['--editor','-','-o','bad.html'],Buffer.from([255]),'input');
+  for(const character of ['a','地'])reject(['--editor','-','-o','bad.html'],character.repeat(50001),'limit');
+  assert.ok(!existsSync(join(cwd,'bad.html')));
+  const draft='%% </script> @@module@@ @@notices@@ $& 🧭\nflowchart LR\nA -->';
+  const embedded=editorPage(draft);
+  assert.ok(!embedded.includes('</script> @@module@@')&&embedded.includes('@@module@@ @@notices@@ $& 🧭'));
+  assert.deepEqual(json(['--editor','-','-o','input.html'],draft),{ok:true,format:'html',output:'input.html'});
+  assert.ok(readFileSync(join(cwd,'input.html'),'utf8')===embedded);
+  writeFileSync(join(cwd,'draft.mmd'),draft);
+  assert.match(command(['--editor','draft.mmd','-o','my page.html']),/^Open file:\/\/.*my%20page\.html in a browser\./);
+  assert.ok(readFileSync(join(cwd,'my page.html'),'utf8')===embedded);
+  reject(['--editor','draft.mmd','-o','draft.mmd'],'','EEXIST');
+  assert.equal(readFileSync(join(cwd,'draft.mmd'),'utf8'),draft);
+  const guide=readFileSync(join(cwd,'node_modules/@adewale/siren/docs/AGENTS.md'),'utf8');
+  const sample=guide.match(/\x60{3}json\n(.+)\n\x60{3}/)[1];
+  assert.deepEqual(json(['--check','--no-links','--no-images','-'],'flowchart LR\n  A --> B\n'),JSON.parse(sample));
   const capabilities=JSON.parse(readFileSync('docs/data/model-capabilities.json','utf8'));
   assert.deepEqual(json(['--capabilities']),{ok:true,...capabilities});
   assert.equal(command(['--capabilities']).trim().split('\n').length,capabilities.families.length);
