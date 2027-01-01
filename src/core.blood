@@ -36,7 +36,7 @@ priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:
         else if kind == "swimlane" { render_swimlane(source) }
         else if kind == "sankey" { render_sankey(source) }
         else if kind == "railroad" { render_railroad_source(source) }
-        else if kind == "block" { render_block(source.text) }
+        else if kind == "block" { render_block_source(source) }
         else if kind == "eventmodeling" { render_eventmodeling(source) }
         else if kind == "usecase" { render_usecase_source(source) }
         else if kind == "gitGraph" { render_git(source) }
