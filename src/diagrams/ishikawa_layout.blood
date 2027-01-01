@@ -1,0 +1,96 @@
+namespace siren
+
+// Pele src/diagrams/ishikawa/{db,render}.ts. The first cause sets the
+// indentation baseline. The effect itself can be indented at any level.
+priv struct FishNode {
+    text: str, label: CardLabel, depth: u64, indent: u64, parent: u64,
+    children: Vec<u64> = [], slot: u64 = 0,
+    rise: f64 = 0.0, at: f64 = 0.0, text_end: f64 = 0.0,
+}
+
+priv struct FishCategory {
+    id: u64, bones: Vec<u64>, reach: f64, rise: f64, w: f64, h: f64,
+}
+
+priv fn fish_parse(raw: str) -> Vec<FishNode> {
+    let nodes: Vec<FishNode> = []
+    let stack: Vec<u64> = []
+    let base = 0u64
+    let first = true
+    for line in raw.lines() {
+        let text = js_trim(line).clone()
+        let indent = line.find(text) ?? 0
+        if first {
+            first = false
+            let lower = std.text.ascii_lower_str(text)
+            let size = if lower.starts_with("ishikawa-beta") { 13u64 } else { 8u64 }
+            if text.len() < size || !lower.starts_with("ishikawa") { return [] }
+            text = js_trim(text[size..]).clone()
+            indent = 0
+        }
+        if text.is_empty() { continue }
+        let id = nodes.len()
+        if id > 4096 { return [] }
+        if id == 1 { base = indent }
+        let level = if id == 0 { 0u64 } else if indent <= base { 1u64 } else { 1+indent-base }
+        while stack.len() > 1 && nodes[stack[stack.len()-1]].indent >= level {
+            let _ = stack.pop() ?? 0
+        }
+        let parent = if stack.is_empty() { 0u64 } else { stack[stack.len()-1] }
+        let depth = stack.len()
+        let size = if depth < 2 { 16.0 } else { 14.0 }
+        let label = card_lines(text,size,id == 0,if depth == 1 { 180.0 } else { 200.0 })
+        nodes.push(FishNode { text: text.clone(), label: move label, depth, indent: level, parent })
+        if id != 0 { nodes[parent].children.push(id) }
+        stack.push(id)
+    }
+    move nodes
+}
+
+// Above the spine, the earliest cause is the outermost. A slanting twig
+// gets its own row after its descendants, a horizontal one before them.
+priv fn fish_arrange(mut nodes: Vec<FishNode>, root: u64, up: bool, min_rise: f64) -> FishCategory {
+    let stack: Vec<(u64,bool)> = [(root,false)]
+    let bones: Vec<u64> = []
+    let rows: Vec<u64> = []
+    while !stack.is_empty() {
+        let (id,post) = stack.pop() ?? (0u64,false)
+        if post { rows.push(id); continue }
+        if id != root {
+            bones.push(id)
+            if nodes[id].depth%2 == 0 { rows.push(id) }
+            else { stack.push((id,true)) }
+        }
+        let n = nodes[id].children.len()
+        for i in 0..n {
+            let slot = n-i-1
+            let child = nodes[id].children[if up { i } else { slot }]
+            nodes[child].slot = slot
+            stack.push((child,false))
+        }
+    }
+    let rise: f64 = 14.0
+    for id in rows {
+        let height = std.f64.max(nodes[id].label.h,21.0)+6.0
+        nodes[id].rise = rise+height/2.0
+        rise += height
+    }
+    let w = nodes[root].label.width+20.0
+    let h = nodes[root].label.h+10.0
+    let reach = w/2.0
+    for id in bones {
+        let p = nodes[id].parent
+        let at = nodes[p].at
+        let span: f64 = 0.0
+        if nodes[id].depth%2 == 0 {
+            let kids = nodes[id].children.len()
+            span = if kids == 0 { 18.0 } else { (kids+1).to_f64()*22.0 }
+        } else {
+            at -= (nodes[p].children.len()-nodes[id].slot).to_f64()*22.0
+        }
+        nodes[id].at = at
+        nodes[id].text_end = at-span-5.0
+        reach = std.f64.max(reach,nodes[id].label.width-nodes[id].text_end)
+    }
+    FishCategory { id: root, bones: move bones, reach, rise: std.f64.max(rise+8.0,min_rise), w, h }
+}

@@ -1,53 +1,89 @@
 namespace siren
 
-// Alternate cause groups above and below the central spine. Nested causes
-// are indented under the branch on which they were declared.
-pub fn render_ishikawa(source: Source) -> str {
-    let rows = branches(source,"ishikawa")
-    if rows.len() < 2 || rows[0].children.len() < 2 { return "" }
-    let effect = rows[1].name.clone()
-    let count = rows[0].children.len()-1
-    let end = 30 + ((count+1)/2)*350
-    let half = 80u64
-    let labels = Vec.new<CardLabel>()
-    let used = 0u64
-    for i in 2..rows.len() {
-        if rows[i].parent == 0 { used = 0 }
-        let label = card_lines(rows[i].name,16.0,rows[i].parent == 0,200.0)
-        used += label.h.to_u64()+14
-        half = std.num.max(half,used+50)
-        labels.push(move label)
-    }
-    let head = card_lines(effect,16.0,true,156.0)
-    half = std.num.max(half,head.h.to_u64()+24)
-    let body = "<g stroke=\"var(--_l)\" fill=\"none\" stroke-width=\"2\"><path d=\"M12 ${half}H$end\"/></g>"
-    body.push(card_rect(end.to_f64(),half.to_f64()-head.h/2.0-12.0,180.0,head.h+24.0," stroke=\"var(--_b)\" fill=\"var(--_s)\""))
-    body.push(card_text(head,end.to_f64()+90.0,half.to_f64()," font-weight=\"var(--_hw)\""))
-    let index = 0u64
-    let x: f64 = 0.0
-    let d: f64 = 1.0
-    let offset: f64 = 0.0
-    for i in 2..rows.len() {
-        let r = rows[i]
-        let label = labels[i-2]
-        if r.parent == 0 {
-            x = 340.0 + (index/2).to_f64()*350.0
-            d = if index%2 == 0 { -1.0 } else { 1.0 }
-            index += 1
-            let y = half.to_f64() + d*(half.to_f64()-label.h-22.0)
-            body.push("<path d=\"M${num(x)} ${half}L${num(x-64.0)} ${num(y)}\" stroke=\"var(--_b)\"/>")
-            offset = label.h+22.0
-            body.push(card_text(label,x-110.0,y+d*(label.h/2.0+8.0)," font-weight=\"var(--_hw)\""))
+// Pele src/diagrams/ishikawa/render.ts. Position category pairs along the
+// spine from right to left, giving each side enough room for its causes.
+priv struct FishBounds { left: f64, right: f64, top: f64, bottom: f64 }
+
+priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, mut bounds: FishBounds) -> str {
+    let end_x = x-group.rise/2.0
+    let end_y = sign*group.rise
+    let length = std.f64.sqrt(1.25)
+    let path = "M${num(x-3.5/length)},${num(sign*7.0/length)}L${num(end_x)},${num(end_y)}"
+    let texts = ""
+    for id in group.bones {
+        let bone = nodes[id]
+        let px = x+bone.at-bone.rise/2.0
+        let y = sign*bone.rise
+        let right = x+bone.text_end-bone.rise/2.0
+        if bone.depth%2 == 0 {
+            path.push("M${num(px)},${num(y)}H${num(right+5.0)}")
         } else {
-            let y = half.to_f64()+d*(half.to_f64()-offset-label.h/2.0-12.0)
-            let pad = if rows[r.parent].parent == 0 { 0.0 } else { 22.0 }
-            let line_end = x-64.0*(y-half.to_f64()).abs()/(half.to_f64()-labels[rows[0].children[index]-2].h-22.0)
-            body.push("<path d=\"M${num(x-96.0+pad)} ${num(y)}H${num(line_end)}\" stroke=\"var(--_b)\"/>")
-            body.push(card_text(label,x-204.0+pad,y,""))
-            offset += label.h+14.0
+            let start = nodes[bone.parent].rise
+            path.push("M${num(x+bone.at-start/2.0)},${num(sign*start)}L${num(px)},${num(y)}")
         }
+        let attr = if bone.depth > 2 { " fill=\"var(--_m)\"" } else { "" }
+        texts.push(card_text(bone.label,right-bone.label.width/2.0,y,attr))
+        bounds.left = std.f64.min(bounds.left,right-bone.label.width)
     }
-    svg("ishikawa",end+192,half*2,body)
+    let center = end_y+sign*group.h/2.0
+    bounds.left = std.f64.min(bounds.left,end_x-group.w/2.0)
+    bounds.right = std.f64.max(bounds.right,end_x+group.w/2.0)
+    bounds.top = std.f64.min(bounds.top,center-group.h/2.0)
+    bounds.bottom = std.f64.max(bounds.bottom,center+group.h/2.0)
+    let node = nodes[group.id]
+    let body = "<g class=\"pele-ishikawa-category\" data-id=\"${esc(node.text)}\">"
+    body.push("<path class=\"pele-ishikawa-bones\" d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/>")
+    body.push(block_marker(x,0.0,0.5/length,-sign/length))
+    body.push(card_rect(end_x-group.w/2.0,center-group.h/2.0,group.w,group.h," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
+    body.push(card_text(node.label,end_x,center," class=\"pele-label\""))
+    if !texts.is_empty() { body.push("<g class=\"pele-ishikawa-causes\" font-size=\"14\">$texts</g>") }
+    body.push("</g>")
+    move body
+}
+
+pub fn render_ishikawa(source: Source) -> str {
+    let nodes = fish_parse(source.text)
+    if nodes.is_empty() { return "" }
+    let title = card_lines(source.title,16.0,true,4000.0)
+    let title_h = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
+    let head = nodes[0].label.clone()
+    let radius = std.f64.max(head.h+24.0,48.0)/2.0
+    let face = head.width+24.0
+    let bounds = FishBounds { left: -34.0, right: face+radius, top: -radius, bottom: radius }
+    let groups: Vec<FishCategory> = []
+    let categories = nodes[0].children.clone()
+    for i in 0..categories.len() {
+        groups.push(fish_arrange(mut nodes,categories[i],i%2 == 0,radius+14.0))
+    }
+    let x: f64 = -34.0
+    let content = ""
+    for i in 0..groups.len() {
+        if i > 0 && i%2 == 0 {
+            let above = groups[i-2].reach+groups[i].w/2.0
+            let below = groups[i-1].reach+if i+1 < groups.len() { groups[i+1].w/2.0 } else { 0.0 }
+            x -= std.f64.max(above,below)+26.0
+        }
+        let sign = if i%2 == 0 { -1.0 } else { 1.0 }
+        content.push(fish_draw(nodes,groups[i],x,sign,mut bounds))
+    }
+    let tail = if groups.is_empty() { x } else { x-28.0 }
+    bounds.left = std.f64.min(bounds.left,tail)
+    let inner = std.f64.max(bounds.right-bounds.left,title.width)
+    let w = (inner+16.0).ceil()
+    let h = (bounds.bottom-bounds.top+title_h+16.0).ceil()
+    let ox = 8.0+(inner-(bounds.right-bounds.left))/2.0-bounds.left
+    let oy = 8.0+title_h-bounds.top
+    let body = card_heading(title,w-16.0)
+    body.push("<g transform=\"translate(${num(ox)},${num(oy)})\">")
+    body.push("<path class=\"pele-ishikawa-spine\" d=\"M${num(tail)},0H-7\" fill=\"none\" stroke=\"var(--_l)\"/>")
+    body.push(block_marker(0.0,0.0,1.0,0.0))
+    body.push(content)
+    body.push("<g class=\"pele-ishikawa-head\" data-id=\"${esc(nodes[0].text)}\">")
+    let r = num(radius)
+    body.push("<path d=\"M0,-${r}H${num(face)}A$r,$r 0 0 1 ${num(face)},${r}H0Z\" fill=\"var(--_s)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
+    body.push(card_text(head,12.0+head.width/2.0,0.0," class=\"pele-label\" font-weight=\"var(--_hw)\""))
+    body.push("</g></g>")
+    svg("ishikawa",w.to_u64(),h.to_u64(),body)
 }
 
 test "fishbone keeps each numbered cause" (seed: u64, mut t: std.Tape) {
@@ -55,4 +91,24 @@ test "fishbone keeps each numbered cause" (seed: u64, mut t: std.Tape) {
     let s = "ishikawa-beta\nEffect\n"
     for i in 0..n { s.push("Group $i\n  Reason $i\n") }
     assert render_ishikawa(preprocess(s)).split("Reason ").len() == n+1
+}
+
+test "fishbone assigns a distinct row to each cause and twig" (seed: u64, mut t: std.Tape) {
+    let text = "ishikawa\n      Effect\n  Main"
+    let n = 1+t.pick(30)
+    for i in 0..n {
+        text.push("\n   ")
+        for k in 0..t.pick(8) { text.push(" ") }
+        text.push("Cause $i")
+    }
+    let nodes = fish_parse(text)
+    let group = fish_arrange(mut nodes,1,t.pick(2) == 1,38.0)
+    assert group.bones.len() == n
+    for i in 2..nodes.len() {
+        let a = nodes[i]
+        assert a.rise >= 14.0+a.label.h/2.0 && a.rise+a.label.h/2.0 < group.rise
+        for j in 2..i {
+            assert (a.rise-nodes[j].rise).abs() >= (a.label.h+nodes[j].label.h)/2.0+6.0
+        }
+    }
 }
