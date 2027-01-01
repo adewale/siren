@@ -148,7 +148,7 @@ try {
   const compiler=join(cwd,'node_modules/.bin/siren-compile');
   assert.deepEqual(pkg.bin,manifest.bin);
   assert.deepEqual(pkg.bin,lock[''].bin);
-  installedCli(cwd,run,false,pkg.version,source,svg);
+  await installedCli(cwd,run,false,pkg.version,source,svg);
   if(process.argv.includes('--bun')){
     const app=mkdtempDisposableSync(join(tmpdir(),'siren-bun-'));
     try {
@@ -159,7 +159,7 @@ try {
       bunRun('bun',['install','--ignore-scripts','--no-progress','--registry','http://127.0.0.1:9']);
       writeFileSync(join(app.path,'diagram.mjs'),start);
       assert.equal(bunRun('bun',['diagram.mjs']).trimEnd(),svg);
-      installedCli(app.path,bunRun,true,pkg.version,source,svg);
+      await installedCli(app.path,bunRun,true,pkg.version,source,svg);
       console.log('Installed Bun CLI and README passed on Bun',bunRun('bun',['--version']).trim());
     } finally {app.remove()}
   }

@@ -3,8 +3,10 @@
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 
-export function installedCli(cwd,run,bun,version,source,svg) {
+export async function installedCli(cwd,run,bun,version,source,svg) {
   const command=(args,input='',name='siren')=>{
     const bin=join(cwd,'node_modules/.bin',name);
     return bun?run('bun',['--bun',bin,...args],input):run(bin,args,input);
@@ -46,6 +48,20 @@ export function installedCli(cwd,run,bun,version,source,svg) {
   assert.equal(readFileSync(output,'utf8'),svg);
   reject(['example.mmd','-o','example.mmd'],'','EEXIST');
   assert.equal(readFileSync(join(cwd,'example.mmd'),'utf8'),source);
+  // Either writer may win. The loser must not truncate the winner's SVG.
+  writeFileSync(join(cwd,'info.mmd'),'info');
+  const bin=join(cwd,'node_modules/.bin/siren');
+  const attempts=await Promise.allSettled(['example.mmd','info.mmd'].map(file=>
+    promisify(execFile)(bun?'bun':bin,[...(bun?['--bun',bin]:[]),file,'--json','-o','race.svg'],
+      {cwd,encoding:'utf8',timeout:30000})));
+  const winners=attempts.filter(row=>row.status==='fulfilled');
+  assert.equal(winners.length,1);
+  const loser=attempts.find(row=>row.status==='rejected').reason;
+  assert.equal(loser.code,1);
+  assert.equal(JSON.parse(loser.stderr).error.code,'EEXIST');
+  const winner=JSON.parse(winners[0].value.stdout);
+  assert.equal(winner.ok,true);
+  assert.equal(readFileSync(join(cwd,'race.svg'),'utf8'),winner.type==='info'?command([],'info'):svg);
   const error=reject(['-o','bad.svg'],'graph LR\nA -->','syntax');
   assert.equal(error.line,2);
   assert.equal(error.column,6);
