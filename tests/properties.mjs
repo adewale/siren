@@ -1,0 +1,41 @@
+import * as fc from 'fast-check';
+import assert from 'node:assert/strict';
+import {checkSvg,reference,siren} from './runner.mjs';
+
+const seed = Number(process.env.SEED || 424242);
+const numRuns = Number(process.env.RUNS || 100);
+const label = fc.array(fc.constantFrom('Z','&','<','>',"'",'8','🌱','ญ','水','é'),{minLength:1,maxLength:16}).map(a=>a.join(''));
+const values = fc.array(fc.integer({min:1,max:500}),{minLength:1,maxLength:12});
+
+function property(name,...args) {
+  console.log(name,{seed,numRuns});
+  fc.assert(fc.property(...args), {seed,numRuns,verbose:true});
+}
+property('pie rendering agrees byte for byte with Pele',values,fc.boolean(),(ns,show) => {
+  const input = ['pie'+(show?' showData':''),...ns.map((n,i)=>`"slice${i}" : ${n}`)].join('\n');
+  assert.equal(siren(input),reference(input).svg);
+});
+property('info preserves inert plain titles across newline styles', label, name => {
+  const input = 'info\ntitle '+name;
+  const svg = siren(input);
+  assert.equal(siren('%% test\r\n'+input.replaceAll('\n','\r\n')),svg);
+  assert.ok(checkSvg(svg,'info').documentElement.textContent.includes(name));
+});
+property('generated DAGs preserve all node identities', values,fc.constantFrom('LR','RL','TD','BT'),(ns,direction) => {
+  const input = ['flowchart '+direction,...ns.map((n,i)=>`id${i}["N${n}"] --> id${i+1}`)].join('\n');
+  const svg = siren(input);
+  assert.equal(siren(input),svg);
+  const ids = Array.from(checkSvg(svg,'flowchart').getElementsByTagName('g')).map(g=>g.getAttribute('data-id')).filter(Boolean);
+  assert.deepEqual(ids.sort(),Array.from({length:ns.length+1},(_,i)=>'id'+i).sort());
+});
+property('sequence messages survive source order and repeats',values,ns => {
+  const input = ['sequenceDiagram',...ns.map(n=>'A->>B: msg'+n+'!')].join('\n');
+  const doc = checkSvg(siren(input),'sequence');
+  assert.deepEqual(doc.documentElement.textContent.match(/msg\d+!/g),ns.map(n=>'msg'+n+'!'));
+});
+property('bad input never produces partial XML or a crash',fc.constantFrom('pie','info','flowchart LR','sequenceDiagram'),fc.string({maxLength:80}), (head,tail) => {
+  const input = head+'\n'+tail;
+  const svg = siren(input);
+  if (svg !== null) checkSvg(svg,siren(input,'--detect').split('\t')[0]);
+});
+assert.equal(siren('info'+'🌏'.repeat(24999)),null);
