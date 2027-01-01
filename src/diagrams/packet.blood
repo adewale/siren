@@ -1,0 +1,77 @@
+namespace siren
+
+// Pele src/diagrams/packet/{parser,model}.ts. The exclusive end of the
+// previous block is both the current cursor and the only valid next start.
+priv struct PacketField {
+    start: u64, end: u64, label: str,
+}
+
+@derive(Copy)
+priv struct PacketOptions {
+    bits: u64 = 32, width: f64 = 32.0, height: f64 = 32.0,
+    pad_x: f64 = 5.0, pad_y: f64 = 5.0, numbers: bool = true, reverse: bool = false,
+}
+
+priv fn packet_options(front: str) -> PacketOptions {
+    let opts = PacketOptions {}
+    let indent = std.u64.MAX
+    for line in front.lines() {
+        let item = line.trim()
+        if item.is_empty() { continue }
+        let depth = line.find(item) ?? 0
+        if item == "packet:" { indent = depth; continue }
+        if depth <= indent { indent = std.u64.MAX; continue }
+        let colon = item.find(":") ?? item.len()
+        if colon == item.len() { continue }
+        let value = item[colon+1..].trim()
+        let n = std.num.parse_f64(value) ?? -1.0
+        match item[..colon].trim() {
+            "bitsPerRow" => { if n >= 1.0 { opts.bits = std.f64.min(n, 4096.0).to_u64() } }
+            "bitWidth" => { if n >= 1.0 { opts.width = std.f64.min(n, 400.0) } }
+            "rowHeight" => { if n >= 1.0 { opts.height = std.f64.min(n, 400.0) } }
+            "paddingX" => { if n >= 0.0 { opts.pad_x = std.f64.min(n, 400.0) } }
+            "paddingY" => { if n >= 0.0 { opts.pad_y = std.f64.min(n, 400.0) } }
+            "showBits" => opts.numbers = value != "false"
+            "bitOrder" => opts.reverse = unquote(value) == "descending"
+            _ => {}
+        }
+    }
+    opts.pad_x = std.f64.min(opts.pad_x, opts.width - 1.0)
+    move opts
+}
+
+priv fn packet_int(raw: str) -> u64 {
+    let s = raw.trim()
+    if s.is_empty() || (s.len() > 1 && s.starts_with("0")) { return std.u64.MAX }
+    for i in 0..s.len() {
+        if s.byte(i) < '0' || s.byte(i) > '9' { return std.u64.MAX }
+    }
+    std.num.parse_u64(s) ?? std.u64.MAX
+}
+
+priv fn packet_fields(lines: Vec<str>, bits: u64) -> Option<Vec<PacketField>> {
+    let fields: Vec<PacketField> = []
+    let cursor = 0u64
+    let limit = bits * 10000
+    for line in lines {
+        let colon = line.find(":") ?? line.len()
+        if colon == line.len() || cursor >= limit { return .None }
+        let .Some((label, rest)) = chart_string(line[colon+1..].trim()) else { return .None }
+        if !rest.is_empty() { return .None }
+        let span = line[..colon].trim()
+        let end = cursor
+        if span.starts_with("+") {
+            let count = packet_int(span[1..])
+            if count == 0 || count > limit - cursor { return .None }
+            end = cursor + count - 1
+        } else {
+            let dash = span.find("-") ?? span.len()
+            if packet_int(span[..dash]) != cursor { return .None }
+            if dash < span.len() { end = packet_int(span[dash+1..]) }
+            if end < cursor || end >= limit { return .None }
+        }
+        fields.push(PacketField { start: cursor, end, label: label.trim() })
+        cursor = end + 1
+    }
+    .Some(move fields)
+}

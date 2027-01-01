@@ -170,6 +170,6 @@ pub fn render_pie_source(source: Source) -> str {
     pie_layout(model, opts, pie_draw(model, opts))
 }
 
-pub fn render_pie(source: str) -> str {
+priv fn render_pie(source: str) -> str {
     render_pie_source(preprocess(source))
 }

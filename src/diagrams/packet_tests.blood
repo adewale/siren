@@ -1,0 +1,48 @@
+namespace siren
+
+test "packet validates every field before splitting rows" {
+    for bad in ["1", "01", "0-01", "0-0-", "+0", "+1.5", "+18446744073709551615", "0-320000"] {
+        assert render_packet(preprocess("packet\n$bad: 'x'")).is_empty()
+    }
+    for bad in ["2-1", "3", "1", "+0"] {
+        assert render_packet(preprocess("packet\n0-1: 'a'\n$bad: 'b'")).is_empty()
+    }
+    assert render_packet(preprocess("packet\n0: 'unfinished")).is_empty()
+    assert render_packet(preprocess("packet\n0: 'a' 'b'")).is_empty()
+}
+
+test "packet renders a fitted label and keeps its own title" {
+    let src = "---\ntitle: Replaced\n---\npacket-beta\ntitle Own\n0: 'Wide'\n1: 'Extraordinarily long'\n2-31: '<x>'"
+    let out = render_packet(preprocess(src))
+    assert out.contains("font-size=\"9\">Wide</text>")
+    assert out.contains(">Extr…</text>")
+    assert out.contains("&lt;x&gt;")
+    assert out.contains(">Own</tspan>")
+    assert !out.contains("Replaced")
+}
+
+test "packet absolute ranges and relative widths are equivalent" (seed: u64, mut tape: std.Tape) {
+    let a = 1 + tape.pick(90)
+    let b = 1 + tape.pick(90)
+    let end = a + b - 1
+    let ranges = render_packet(preprocess("packet\n0-${a - 1}: 'A'\n$a-$end: 'B'"))
+    let widths = render_packet(preprocess("packet\n+$a: 'A'\n+$b: 'B'"))
+    assert !ranges.is_empty()
+    assert ranges == widths
+    assert render_packet(preprocess("packet\n+$a: 'A'\n${a+1}-$end: 'B'")).is_empty()
+}
+
+test "packet row segments exactly cover the original field" (seed: u64, mut tape: std.Tape) {
+    let width = 1 + tape.pick(32)
+    let n = 1 + tape.pick(90)
+    let opts = "    bitsPerRow: $width\n    bitOrder: descending\n    showBits: false"
+    let out = render_packet(preprocess("---\nconfig:\n  packet:\n$opts\n---\npacket\n+$n: 'X'"))
+    assert !out.contains("pele-packet-bits")
+    let rows = (n + width - 1) / width
+    assert out.split("class=\"pele-node\"").len() == rows + 1
+    for i in 0..rows {
+        let start = i * width
+        let end = std.num.min(start + width, n) - 1
+        assert out.contains("data-id=\"$start-$end\"")
+    }
+}

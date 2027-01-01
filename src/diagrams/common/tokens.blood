@@ -66,12 +66,13 @@ priv struct ChartRows {
 priv fn chart_rows(source: str, keyword: str) -> Option<ChartRows> {
     let model = ChartRows { fields: [] }
     let header = false
+    let token = keyword.clone()
     let in_description = false
     for raw in source.lines() {
         let line = raw.trim()
         if line.is_empty() || line.starts_with("%%") { continue }
         if !header {
-            let name = if keyword == "packet" && chart_keyword(line, "packet-beta") { "packet-beta" } else { keyword.clone() }
+            let name = if keyword == "packet" && chart_keyword(line, "packet-beta") { "packet-beta" } else { token }
             if !chart_keyword(line, name) { return .None }
             header = true
             line = line[name.len()..].trim()
