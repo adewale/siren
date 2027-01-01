@@ -927,6 +927,7 @@ function mountWith(engine, element, text, options = {}) {
                 } catch (failure) {
                     model = drawnModel;
                     current = false;
+                    stale = true;
                     fail(failure);
                     zoom();
                     return;
@@ -949,6 +950,7 @@ function mountWith(engine, element, text, options = {}) {
                 }
                 model = drawnModel;
                 current = false;
+                stale = true;
                 fail(failure);
             }
             zoom();
@@ -965,19 +967,25 @@ function mountWith(engine, element, text, options = {}) {
             if (mounts.get(element) === handle) mounts.delete(element);
         }
     };
+    mounts.set(element, handle);
     onFontsLoaded.set(handle, fontsLoaded);
     try {
-        model = parseModel(text, options);
-        current = true;
-        draw(true);
+        try {
+            model = parseModel(text, options);
+            if (destroyed) return handle;
+            current = true;
+            draw(true);
+        } catch (failure) {
+            if (shown || destroyed) throw failure;
+            model = drawnModel;
+            current = false;
+            fail(failure);
+        }
+        zoom();
+        if (!destroyed) watch();
+        return handle;
     } catch (failure) {
-        if (shown) throw failure;
-        model = drawnModel;
-        current = false;
-        fail(failure);
+        if (!destroyed) handle.destroy();
+        throw failure;
     }
-    zoom();
-    watch();
-    mounts.set(element, handle);
-    return handle;
 }

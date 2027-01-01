@@ -338,7 +338,7 @@
      const wanted = settings.zoom ?? 'auto';
      if (wanted === zooming) return;
      zoomer?.destroy();
-@@ -362,22 +391,29 @@
+@@ -362,23 +391,33 @@
        return zoomer;
      },
      update(next, nextOptions = settings) {
@@ -372,14 +372,58 @@
 +          // Refresh must use the last drawing, even inside onError.
 +          model = drawnModel;
            current = false;
++          // fit() may have staged a different SVG before the sanitizer
++          // requested this update. Discard its width cache on refresh.
++          stale = true;
            fail(failure);
            zoom();
-@@ -421,7 +457,7 @@
+           return;
+@@ -403,6 +442,7 @@
+         }
+         model = drawnModel;
+         current = false;
++        stale = true;
+         fail(failure);
+       }
+       zoom();
+@@ -419,20 +459,27 @@
+       if (mounts.get(element) === handle) mounts.delete(element);
+     },
    };
++  // Claim the host before callbacks run. A nested mount must be able to
++  // retire this handle before its first drawing is committed.
++  mounts.set(element, handle);
    onFontsLoaded.set(handle, fontsLoaded);
    try {
 -    model = engine.parse(text, options);
-+    model = parseModel(text, options);
-     current = true;
-     draw(true);
+-    current = true;
+-    draw(true);
++    try {
++      model = parseModel(text, options);
++      if (destroyed) return handle;
++      current = true;
++      draw(true);
++    } catch (failure) {
++      if (shown || destroyed) throw failure;
++      model = drawnModel;
++      current = false;
++      fail(failure);
++    }
++    zoom();
++    if (!destroyed) watch();
++    return handle;
    } catch (failure) {
+-    // A drawing in place means the host's onRender threw.
+-    if (shown) throw failure;
+-    model = drawnModel;
+-    current = false;
+-    fail(failure);
++    if (!destroyed) handle.destroy();
++    throw failure;
+   }
+-  zoom();
+-  watch();
+-  mounts.set(element, handle);
+-  return handle;
+-}
++}
