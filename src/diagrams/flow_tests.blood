@@ -111,3 +111,15 @@ test "flow named links are never interned as nodes" (seed: u64, mut tape: std.Ta
         assert !g.edges[0].link.tip.is_empty()
     }
 }
+
+test "flow heading and endpoint geometry survive direction changes" (seed: u64, mut tape: std.Tape) {
+    let dirs = ["LR","RL","BT","TD"]
+    let marks = ["<-->","o--o","x--x"]
+    let dir = dirs[tape.pick(4)]
+    let marker = marks[tape.pick(3)]
+    let source = preprocess("---\ntitle: A <diagram>\n---\nflowchart $dir\n A $marker B")
+    let result = render_flow_source(source)
+    assert result.contains("A &lt;diagram&gt;")
+    assert result.split("class=\"pele-marker\"").len() == 3
+    assert result == render_flow_source(source)
+}
