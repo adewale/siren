@@ -21,10 +21,10 @@ function drawing(api){
 }
 const a=drawing(pele),b=drawing(siren);
 let original=a.svg,corrected=b.svg;
-for(const [edge,through] of [['pe1-storage',['pe2']],['vm1-pe2',['nsg','asp','web','pe1']]]){
+for(const [edge,through] of [['pe1-storage',['pe2']],['vm1-pe2',['nsg','asp','web','pe1']],['web-pe2',['pe1']]]){
   const path=d=>d.edges.get(edge).getElementsByTagName('path')[0].getAttribute('d');
   const points=d=>Array.from(path(d).matchAll(/(-?[\d.]+),(-?[\d.]+)/g),m=>[+m[1],+m[2]]);
-  const [start,end]=points(a);
+  const before=points(a), start=before[0],end=before.at(-1);
   const route=points(b);
   assert.deepEqual(route[0],start);
   assert.deepEqual(route.at(-1),end);
@@ -35,7 +35,12 @@ for(const [edge,through] of [['pe1-storage',['pe2']],['vm1-pe2',['nsg','asp','we
     const left=x+Number(rect.getAttribute('x')),right=left+Number(rect.getAttribute('width'));
     const bottom=y+Number(rect.getAttribute('height'));
     const baseline=y+Number(site.getElementsByTagName('text')[0].getAttribute('y'));
-    assert.ok(start[0]<left && end[0]>right && start[1]===end[1] && start[1]>y && start[1]<bottom);
+    if(edge==='web-pe2'){
+      // The original vertical leg crosses the pe1 icon four units
+      // inside its left boundary. Confirm that segment independently.
+      assert.ok(before.some(([px,py],i)=>i && px>left && px<right &&
+        before[i-1][0]===px && before[i-1][1]>bottom && py<y));
+    }else assert.ok(start[0]<left && end[0]>right && start[1]===end[1] && start[1]>y && start[1]<bottom);
     // A segment and each quadratic are contained in the convex hull
     // of their endpoints and control point. Bound that entire hull.
     let last=route[0];
@@ -50,5 +55,14 @@ for(const [edge,through] of [['pe1-storage',['pe2']],['vm1-pe2',['nsg','asp','we
   original=original.replace(path(a),'');
   corrected=corrected.replace(path(b),'');
 }
-assert.equal(corrected,original,'Only the two obstructed paths may move');
-console.log('Architecture detours preserve every service, marker and endpoint and clear five collisions');
+// Re-routing web-pe2 also moves the free title slot at the top of PE Subnet.
+// The icon and caption must move together. Bind the old and new positions
+// and compare every other emitted byte, including the service markers.
+for(const [tag,x] of [['data-icon="cloud" x="',733],['class="pele-cluster-label" fill="var(--_m)" x="',797.25]]){
+  const start=tag+x+'" y="'+(x===733?'404':'419.6')+'"';
+  const moved=start.replace(tag+x,tag+(x-25));
+  assert.ok(original.includes(start) && corrected.includes(moved));
+  original=original.replace(start,moved);
+}
+assert.equal(corrected,original,'Only three paths and their shared title slot may move');
+console.log('Architecture detours preserve every service, marker and endpoint and clear six collisions');
