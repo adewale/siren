@@ -140,7 +140,7 @@ priv fn c4_draw(mut d: C4Diagram) -> str {
         let stroke = c4_color(e.fields,"lineColor")
         let style = if stroke.is_empty() { "" } else { " style=\"stroke:$stroke;\"" }
         if !fills.is_empty() {
-            let path=FlowPath { d:r.path.clone(),sx:r.start.x,sy:r.start.y,sdx:r.sd.x,sdy:r.sd.y,
+            let path=FlowPath { d:r.path.clone(),commands:r.commands.clone(),sx:r.start.x,sy:r.start.y,sdx:r.sd.x,sdy:r.sd.y,
                 ex:r.end.x,ey:r.end.y,edx:r.ed.x,edy:r.ed.y }
             if flow_under(path,fills,!stroke.is_empty()) is .Some(over) {
                 if over.is_empty() {

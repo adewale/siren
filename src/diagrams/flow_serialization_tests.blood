@@ -65,3 +65,30 @@ test "streamed SVG clips endpoint knots without modifying the ranked route" (see
         assert p.sdx==middle.sdx && p.edx==middle.edx && p.sx==24.0 && p.ex==196.0
     }
 }
+
+test "typed commands retain axis inheritance after rounded corners" (seed:u64,mut t:std.Tape) {
+    let x=t.pick(32).to_f64()-15.125
+    let y=t.pick(19).to_f64()+12.125
+    let commands:Vec<FlowCommand>=[.Move(x,y),.Horizontal(32.0),.Quad(40.0,y,40.0,y+8.0),
+        .Vertical(64.0),.Cubic(40.0,84.0,20.0,84.0,20.0,64.0),.Line(x,64.0)]
+    let d=flow_data(commands)
+    assert d=="M${num(x)},${num(y)}H32Q40,${num(y)} 40,${num(y+8.0)}V64C40,84 20,84 20,64L${num(x)},64"
+    let points=flow_path_points(commands)
+    assert points.len()==40
+    assert points[2]==32.0 && points[3]==flow_grid(y)
+    assert points[20]==40.0 && points[21]==64.0
+    assert points[28]==30.0 && points[29]==79.0
+    assert points[38]==flow_grid(x)
+}
+
+test "typed route writer and sampled endpoints agree for all connection modes" (seed:u64,mut t:std.Tape) {
+    let mode=["","linear","step","stepBefore","stepAfter"][t.pick(5)]
+    let x=t.pick(121).to_f64()+100.0
+    let h=t.pick(2).to_f64()
+    let p=flow_route_path([0.0,0.0,h,x,80.0,h],mode,7.0,7.0,13.0,13.0)
+    let points=flow_path_points(p.commands)
+    let n=points.len()
+    assert n>=4 && p.d==flow_data(p.commands)
+    assert p.d.starts_with("M${num(points[0])},${num(points[1])}")
+    assert p.d.ends_with("${num(points[n-2])},${num(points[n-1])}")
+}

@@ -3,6 +3,7 @@ namespace siren
 // Pele src/svg/edges.ts routePath. Inputs are triples of (x, y, axis).
 // The tangent vectors point out from the stem towards the marker tips.
 priv struct FlowPath {
+    commands:Vec<FlowCommand>=[]
     d:str="", sx:f64=0.0, sy:f64=0.0, sdx:f64=0.0, sdy:f64=0.0
     ex:f64=0.0, ey:f64=0.0, edx:f64=0.0, edy:f64=0.0
 }
@@ -61,6 +62,13 @@ priv fn flow_knot(route:Vec<f64>,at:u64) -> FlowKnot {
 // Endpoints are clipped in local coordinates before inserting step bends.
 // The remaining route triples stay borrowed from the shared graph layout.
 priv fn flow_append_route(mut path:str,route:Vec<f64>,head:FlowKnot,tail:FlowKnot,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64) -> FlowPath {
+    let result=flow_plan_route(route,head,tail,curve,start_trim,end_trim,start_reach,end_reach)
+    flow_write_commands(mut path,result.commands)
+    move result
+}
+
+priv fn flow_plan_route(route:Vec<f64>,head:FlowKnot,tail:FlowKnot,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64) -> FlowPath {
+    let commands=Vec.with_capacity<FlowCommand>(route.len()/3+2)
     if route.len()<6 || route.len()%3!=0 { return FlowPath {} }
     let stepped=curve=="step" || curve=="stepBefore" || curve=="stepAfter"
     let linear=curve=="linear"
@@ -72,9 +80,9 @@ priv fn flow_append_route(mut path:str,route:Vec<f64>,head:FlowKnot,tail:FlowKno
         let y=head.y+uy*start_trim
         let end_x=tail.x-ux*end_trim
         let end_y=tail.y-uy*end_trim
-        svg_point(mut path,"M",x,y)
-        if (x-end_x).abs()>=0.01 || (y-end_y).abs()>=0.01 { svg_point(mut path,"L",end_x,end_y) }
-        return FlowPath {sx:head.x,sy:head.y,sdx:-ux,sdy:-uy,ex:tail.x,ey:tail.y,edx:ux,edy:uy}
+        commands.push(.Move(x,y))
+        if (x-end_x).abs()>=0.01 || (y-end_y).abs()>=0.01 { commands.push(.Line(end_x,end_y)) }
+        return FlowPath {commands:move commands,sx:head.x,sy:head.y,sdx:-ux,sdy:-uy,ex:tail.x,ey:tail.y,edx:ux,edy:uy}
     }
     let p=Vec.with_capacity<FlowKnot>(route.len()/3+2)
     for j in 0..route.len()/3 {
@@ -127,7 +135,7 @@ priv fn flow_append_route(mut path:str,route:Vec<f64>,head:FlowKnot,tail:FlowKno
     let q=move p
     let x=q[0].x
     let y=q[0].y
-    svg_point(mut path,"M",x,y)
+    commands.push(.Move(x,y))
     for i in 1..q.len() {
         let a=q[i-1]
         let b=q[i]
@@ -137,9 +145,7 @@ priv fn flow_append_route(mut path:str,route:Vec<f64>,head:FlowKnot,tail:FlowKno
             let ease=std.f64.max(0.25,std.f64.min(0.5,4.0*along.abs()/if across==0.0 { 1.0 } else { across.abs() }))
             let dx=if b.h { along*ease } else { 0.0 }
             let dy=if b.h { 0.0 } else { along*ease }
-            svg_point(mut path,"C",x+dx,y+dy)
-            svg_point(mut path," ",b.x-dx,b.y-dy)
-            svg_point(mut path," ",b.x,b.y)
+            commands.push(.Cubic(x+dx,y+dy,b.x-dx,b.y-dy,b.x,b.y))
             x=b.x
             y=b.y
             continue
@@ -148,7 +154,7 @@ priv fn flow_append_route(mut path:str,route:Vec<f64>,head:FlowKnot,tail:FlowKno
             if i+1<q.len() && flow_straight(a,b) && flow_straight(b,q[i+1]) &&
                 (b.x-a.x)*(q[i+1].x-b.x)+(b.y-a.y)*(q[i+1].y-b.y)>0.0 { continue }
             if (x-b.x).abs()>=0.01 || (y-b.y).abs()>=0.01 {
-                svg_point(mut path,"L",b.x,b.y)
+                commands.push(.Line(b.x,b.y))
                 x=b.x
                 y=b.y
             }
@@ -164,16 +170,13 @@ priv fn flow_append_route(mut path:str,route:Vec<f64>,head:FlowKnot,tail:FlowKno
         let (bx,by)=flow_unit(b,c,linear)
         let tx=b.x-ax*before
         let ty=b.y-ay*before
-        if (x-tx).abs()>=0.01 || (y-ty).abs()>=0.01 { svg_point(mut path,"L",tx,ty) }
+        if (x-tx).abs()>=0.01 || (y-ty).abs()>=0.01 { commands.push(.Line(tx,ty)) }
         x=b.x+bx*after
         y=b.y+by*after
-        if stepped { svg_point(mut path,"Q",b.x,b.y) }
-        else {
-            svg_point(mut path,"C",b.x-ax*before*0.38,b.y-ay*before*0.38)
-            svg_point(mut path," ",b.x+bx*after*0.38,b.y+by*after*0.38)
-        }
-        svg_point(mut path," ",x,y)
+        if stepped { commands.push(.Quad(b.x,b.y,x,y)) }
+        else { commands.push(.Cubic(b.x-ax*before*0.38,b.y-ay*before*0.38,b.x+bx*after*0.38,b.y+by*after*0.38,x,y)) }
     }
+    result.commands=move commands
     move result
 }
 

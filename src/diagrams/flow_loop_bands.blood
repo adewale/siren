@@ -85,9 +85,14 @@ priv fn flow_space_loops(g:FlowGraph,mut s:FlowScene) {
     }
 }
 
-priv fn flow_band_point(box:FlowBox,side:bool,dir:f64,out:f64,along:f64) -> str {
+priv fn flow_loop_coord(box:FlowBox,side:bool,out:f64,along:f64) -> (f64,f64) {
+    if side { (box.x+along,box.y+box.height/2.0+out) }
+    else { (box.x+box.width/2.0+out,box.y+along) }
+}
+
+priv fn flow_band_point(box:FlowBox,side:bool,dir:f64,out:f64,along:f64) -> (f64,f64) {
     let depth=if side { box.height } else { box.width }
-    flow_loop_point(box,side,false,if dir>0.0 { out } else { -depth-out },along)
+    flow_loop_coord(box,side,if dir>0.0 { out } else { -depth-out },along)
 }
 
 priv fn flow_band_path(box:FlowBox,side:bool,b:FlowLoopBand,start:f64,end:f64) -> FlowPath {
@@ -97,16 +102,31 @@ priv fn flow_band_path(box:FlowBox,side:bool,b:FlowLoopBand,start:f64,end:f64) -
     let d=b.dir
     let a=flow_inset(box,!side,d>0.0,-p)
     let z=flow_inset(box,!side,d>0.0,p)
-    let path="M${flow_band_point(box,side,d,start-a,-p)}"
-    path.push("C${flow_band_point(box,side,d,8.0,-p)} ${flow_band_point(box,side,d,10.0,-h)} ${flow_band_point(box,side,d,20.0,-h)}")
-    path.push("L${flow_band_point(box,side,d,r-6.0,-h)}Q${flow_band_point(box,side,d,r,-h)} ${flow_band_point(box,side,d,r,-h+6.0)}")
-    path.push("L${flow_band_point(box,side,d,r,h-6.0)}Q${flow_band_point(box,side,d,r,h)} ${flow_band_point(box,side,d,r-6.0,h)}")
-    path.push("L${flow_band_point(box,side,d,20.0,h)}C${flow_band_point(box,side,d,10.0,h)} ${flow_band_point(box,side,d,8.0,p)} ${flow_band_point(box,side,d,end-z,p)}")
+    let (sx,sy)=flow_band_point(box,side,d,start-a,-p)
+    let (a1,a2)=flow_band_point(box,side,d,8.0,-p)
+    let (b1,b2)=flow_band_point(box,side,d,10.0,-h)
+    let (x0,y0)=flow_band_point(box,side,d,20.0,-h)
+    let (x1,y1)=flow_band_point(box,side,d,r-6.0,-h)
+    let (x2,y2)=flow_band_point(box,side,d,r,-h)
+    let (x3,y3)=flow_band_point(box,side,d,r,-h+6.0)
+    let (x4,y4)=flow_band_point(box,side,d,r,h-6.0)
+    let (x5,y5)=flow_band_point(box,side,d,r,h)
+    let (x6,y6)=flow_band_point(box,side,d,r-6.0,h)
+    let (x7,y7)=flow_band_point(box,side,d,20.0,h)
+    let (c1,c2)=flow_band_point(box,side,d,10.0,h)
+    let (d1,d2)=flow_band_point(box,side,d,8.0,p)
+    let (ex,ey)=flow_band_point(box,side,d,end-z,p)
+    let commands:Vec<FlowCommand>=[
+        .Move(sx,sy),.Cubic(a1,a2,b1,b2,x0,y0),
+        .Line(x1,y1),.Quad(x2,y2,x3,y3),
+        .Line(x4,y4),.Quad(x5,y5,x6,y6),
+        .Line(x7,y7),.Cubic(c1,c2,d1,d2,ex,ey)
+    ]
     if side {
-        return FlowPath {d:path,sx:box.x-p,sy:box.y+d*(box.height/2.0-a),sdy: -d,
+        return FlowPath {commands:move commands,sx:box.x-p,sy:box.y+d*(box.height/2.0-a),sdy: -d,
             ex:box.x+p,ey:box.y+d*(box.height/2.0-z),edy: -d}
     }
-    FlowPath {d:path,sx:box.x+d*(box.width/2.0-a),sy:box.y-p,sdx: -d,
+    FlowPath {commands:move commands,sx:box.x+d*(box.width/2.0-a),sy:box.y-p,sdx: -d,
         ex:box.x+d*(box.width/2.0-z),ey:box.y+p,edx: -d}
 }
 
