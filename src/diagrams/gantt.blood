@@ -303,6 +303,18 @@ priv fn gantt_schedule(mut d: GanttDiagram) -> bool {
 test "only config.gantt sets schedule width" (seed:u64,mut t:std.Tape) {
     let width=t.pick(200)+400
     let text="---\nconfig:\n  theme: forest\ngantt:\n    useWidth: $width\n---\ngantt\nsection Foods\nSample : 1982, 3y"
-    assert render_gantt(preprocess(text)).contains("width=\"800\"")
-    assert render_gantt(preprocess(text.replace("\ngantt:","\n  gantt:"))).contains("width=\"$width\"")
+    // The requested plot size and the final SVG extent are different
+    // properties. Pele rounds up the rightmost tick at some scales.
+    for nested in [false,true] {
+        let source=preprocess(if nested { text.replace("\ngantt:","\n  gantt:") } else { text.clone() })
+        let .Some(rows)=chart_rows(source.text,"gantt") else { assert false; return }
+        let d=GanttDiagram { now:0.0,tasks: [], by_id: Map.new(), rows: [], categories: Map.new(), excludes: [], includes: [] }
+        assert gantt_parse(mut d,rows,source.front)
+        assert d.width==if nested { width.to_f64() } else { 800.0 }
+    }
+}
+
+test "Gantt includes the rounded end tick in its final width" {
+    let text="---\nconfig:\n  theme: forest\n  gantt:\n    useWidth: 468\n---\ngantt\nsection Foods\nSample : 1982, 3y"
+    assert render_gantt(preprocess(text)).contains("width=\"469\"")
 }

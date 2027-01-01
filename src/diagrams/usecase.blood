@@ -109,7 +109,10 @@ priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
         if rest.starts_with("-- ") {
             let to=uc_delim(rest,"--",2)
             if to<rest.len() {
-                let body=flat[2..to].clone().replace("--","  ").replace("==","  ").replace(".-","  ").replace(";"," ")
+                // Use-case Markdown allows literal quotes inside a backtick
+                // span. Keep the link offsets but leave label parsing to
+                // uc_text_token instead of the stricter flowchart scanner.
+                let body=flat[2..to].clone().replace("\""," ").replace("--","  ").replace("==","  ").replace(".-","  ").replace(";"," ")
                 flat="--$body${flat[to..]}"
             }
         }
