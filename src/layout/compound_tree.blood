@@ -126,6 +126,8 @@ priv fn compound_connect(mut tree:CompoundTree,nodes:Vec<CompoundNode>,mut edges
             outward.push(a); inward.push(b)
             a=nodes[a].parent; b=nodes[b].parent
         }
+        // Pele caps ports at 40,000. Above that budget an edge is
+        // drawn between ancestor boxes instead of its nested leaves.
         if tree.ports.len()+outward.len()+inward.len()>40000 {
             edges[i].src=a; edges[i].dst=b
             outward=[]; inward=[]

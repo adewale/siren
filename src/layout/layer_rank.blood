@@ -75,6 +75,11 @@ priv fn layer_rank(mut nodes:Vec<LayerNode>,edges:Vec<LayerEdge>,step:u64) -> bo
         let a=if e.reversed { e.head } else { e.tail }
         let b=if e.reversed { e.tail } else { e.head }
         if e.minlen>20000 { return false }
+        // Ports represent one crossing of a border and are pinned to
+        // the outermost rank. Only a unit edge to a box can be pinned.
+        if nodes[a].kind>=3 || nodes[b].kind>=3 {
+            if e.minlen!=1 || (nodes[a].kind>=3 && nodes[b].kind>=3) { return false }
+        }
         from.push(a); to.push(b)
         len.push(std.num.max(1u64,e.minlen)*step)
         succ[a].push(i); pred[b].push(i)
@@ -150,4 +155,18 @@ test "layered rank separates every oriented endpoint including back edges" (seed
         let b=if e.reversed { e.tail } else { e.head }
         assert nodes[a].rank+e.minlen*step<=nodes[b].rank
     }
+}
+
+test "layered rank rejects unsatisfiable pinned port constraints" (seed:u64,mut t:std.Tape) {
+    let kind=3+t.pick(2)
+    let nodes:Vec<LayerNode> = [LayerNode { w:0.0,h:0.0,kind },LayerNode { w:20.0,h:20.0 }]
+    let edges:Vec<LayerEdge> = [LayerEdge { tail:0,head:1 }]
+    let step=1+t.pick(2)
+    assert layer_orient(nodes,mut edges)
+    assert layer_rank(mut nodes,edges,step)
+    assert std.num.max(nodes[0].rank,nodes[1].rank)==step
+    edges[0].minlen=2+t.pick(8)
+    assert !layer_rank(mut nodes,edges,step)
+    edges[0].minlen=1; nodes[1].kind=kind
+    assert !layer_rank(mut nodes,edges,step)
 }
