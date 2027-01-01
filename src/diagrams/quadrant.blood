@@ -60,12 +60,19 @@ priv fn quad_coordinate(raw: str) -> f64 {
     std.num.parse_f64(value) ?? -1.0
 }
 
+priv fn quad_valid(raw:str) -> bool {
+    if raw.is_empty() || raw.starts_with("-") { return false }
+    if raw.starts_with("\"") { return raw.len()>2 && raw.ends_with("\"") }
+    for mark in ["[","]","{","}","\""] { if raw.contains(mark) { return false } }
+    true
+}
+
 priv fn quad_point(s: str) -> Option<QuadPoint> {
     let start = s.find("[") ?? s.len()
     let head = s[..start].trim()
     if !head.ends_with(":") || start == s.len() { return .None }
     let parts = head[..head.len()-1].clone().split(":::")
-    if parts.len() > 2 || parts[0].trim().is_empty() { return .None }
+    if parts.len() > 2 || !quad_valid(parts[0].trim()) { return .None }
     let class_id = if parts.len() == 2 { parts[1].trim() } else { "" }
     for i in 0..class_id.len() {
         let b = class_id.byte(i)
@@ -79,7 +86,7 @@ priv fn quad_point(s: str) -> Option<QuadPoint> {
     let y = quad_coordinate(coords[1])
     if x < 0.0 || y < 0.0 { return .None }
     let .Some(style) = quad_style(s[end+1..].trim()) else { return .None }
-    .Some(QuadPoint { text: unquote(parts[0].trim()), class_id, x, y, style })
+    .Some(QuadPoint { text: parts[0].trim(), class_id, x, y, style })
 }
 
 priv fn quad_parse(source: Source) -> Option<QuadChart> {
@@ -87,22 +94,25 @@ priv fn quad_parse(source: Source) -> Option<QuadChart> {
     let chart = QuadChart {
         title: if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() },
         metadata: chart_accessible(rows.acc_title, rows.description),
-        opts: chart_options(source.front,"quadrantChart"),
+        opts: quad_options(source.front),
         headings: Vec.filled(4,""), points: [], classes: Map.new(),
     }
     for raw in rows.fields {
         let line = chart_uncomment(raw)
         if line.starts_with("quadrant-") {
             if line.len() < 12 || line.byte(9) < '1' || line.byte(9) > '4' { return .None }
-            chart.headings[line.byte(9).to_u64()-49] = unquote(line[10..].trim())
+            let text=line[10..].trim()
+            if !quad_valid(text) { return .None }
+            chart.headings[line.byte(9).to_u64()-49] = move text
         } else if line.starts_with("x-axis ") || line.starts_with("y-axis ") {
             let parts = line[7..].clone().split("-->")
-            if parts.len() > 2 || parts[0].trim().is_empty() { return .None }
-            let a = unquote(parts[0].trim())
-            let b = if parts.len() == 2 { unquote(parts[1].trim()) } else { "" }
+            if parts.len() > 2 || !quad_valid(parts[0].trim()) { return .None }
+            let a = parts[0].trim()
+            let b = if parts.len() == 2 { parts[1].trim() } else { "" }
+            if !quad_valid(a) || (!b.is_empty() && !quad_valid(b)) { return .None }
             if parts.len() == 2 && b.is_empty() { a.push(" ⟶") }
-            if line.starts_with("x") { chart.x1 = move a; chart.x2 = move b }
-            else { chart.y1 = move a; chart.y2 = move b }
+            if line.starts_with("x") { chart.x1 = move a; if !b.is_empty() { chart.x2 = move b } }
+            else { chart.y1 = move a; if !b.is_empty() { chart.y2 = move b } }
         } else if line.starts_with("classDef ") {
             let rest = line[9..].trim()
             let at = rest.find(" ") ?? rest.len()

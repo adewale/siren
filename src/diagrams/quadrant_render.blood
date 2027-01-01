@@ -20,9 +20,29 @@ priv fn quad_clear(boxes: Vec<QuadBox>, from: u64, b: QuadBox) -> bool {
     true
 }
 
-priv fn quad_place(mut boxes: Vec<QuadBox>, frame: QuadBox, dot: QuadDot, label: str, pad: f64, size: f64, careful: bool) -> str {
-    let half_w = measure(label,size,false)/2.0
-    let half_h = size * 0.6
+// Only double-quoted backtick strings carry the markdown type.
+priv fn quad_text(raw:str) -> (str,str) {
+    if raw.starts_with("\"") && raw.ends_with("\"") {
+        let text=unquote(raw)
+        if flow_markdown(text) { return (text[1..text.len()-1].clone(),"markdown") }
+        return (move text,"text")
+    }
+    (raw.clone(),"text")
+}
+
+priv fn quad_label(raw:str,size:f64,room:f64) -> FlowLabel {
+    let (text,kind)=quad_text(raw)
+    let content=text.replace("<br>","\n").replace("<br/>","\n").replace("<br />","\n")
+    flow_typed_label(decode_entities(content,true),size,std.f64.max(40.0,room),0,kind)
+}
+
+priv fn quad_font(size:f64,base:f64) -> str {
+    if size==base { "" } else { " font-size=\"${num(size)}\"" }
+}
+
+priv fn quad_place(mut boxes: Vec<QuadBox>, frame: QuadBox, dot: QuadDot, label: FlowLabel, pad: f64, careful: bool) -> str {
+    let half_w = label.width/2.0
+    let half_h = label.size*0.6+(label.h-label.step)/2.0
     let away = dot.reach + pad
     let inset = std.f64.min(away,std.f64.max(0.0,(boxes[0].x-frame.x)/2.0-half_w))
     let upper = dot.y < (frame.y+frame.bottom)/2.0
@@ -55,7 +75,7 @@ priv fn quad_place(mut boxes: Vec<QuadBox>, frame: QuadBox, dot: QuadDot, label:
         if free { break }
     }
     if careful { boxes.push(quad_box(tx,ty,half_w,half_h)) }
-    chart_label(label,tx,ty,size," class=\"pele-label\"")
+    flow_label_svg(label,tx,ty," class=\"pele-label\"")
 }
 
 priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame: QuadBox) {
@@ -86,7 +106,8 @@ priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame:
         let x = frame.x + pt.x * (frame.right-frame.x)
         let y = frame.y + (1.0-pt.y) * (frame.bottom-frame.y)
         let extra = if pt.class_id.is_empty() { "" } else { " ${esc(pt.class_id)}" }
-        circles.push("<circle class=\"pele-point$extra\" data-id=\"${esc(pt.text)}\" cx=\"${num(x)}\" cy=\"${num(y)}\" r=\"${num(r)}\"$attr/>")
+        let (caption,kind)=quad_text(pt.text)
+        circles.push("<circle class=\"pele-point$extra\" data-id=\"${esc(decode_entities(caption,false))}\" cx=\"${num(x)}\" cy=\"${num(y)}\" r=\"${num(r)}\"$attr/>")
         dots.push(QuadDot { x, y, reach })
         if careful { boxes.push(quad_box(x,y,reach,reach)) }
     }
@@ -94,15 +115,16 @@ priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame:
     for i in 0..circles.len() { body.push(circles[circles.len()-i-1]) }
     body.push("</g><g class=\"pele-point-labels\" font-size=\"${num(size)}\">")
     for i in 0..dots.len() {
-        body.push(quad_place(mut boxes,frame,dots[i],c.points[i].text,pad,size,careful))
+        let label=quad_label(c.points[i].text,size,frame.right-frame.x)
+        body.push(quad_place(mut boxes,frame,dots[i],label,pad,careful))
     }
     body.push("</g>")
 }
 
-priv fn quad_turn(text: str, x: f64, y: f64) -> str {
-    if text.is_empty() { return "" }
-    let label = chart_label(text,0.0,0.0,14.0,"")
-    "<g transform=\"translate(${num(x)},${num(y)}) rotate(-90)\">$label</g>"
+priv fn quad_turn(text: FlowLabel, x: f64, y: f64, base:f64) -> str {
+    if text.h==0.0 { return "" }
+    let label = flow_label_svg(text,0.0,0.0,"")
+    "<g transform=\"translate(${num(x)},${num(y)}) rotate(-90)\"${quad_font(text.size,base)}>$label</g>"
 }
 
 pub fn render_quadrant(source: Source) -> str {
@@ -114,11 +136,24 @@ pub fn render_quadrant(source: Source) -> str {
     let yp = chart_length(c.opts,"yAxisLabelPadding",5.0,200.0)
     let tp = chart_length(c.opts,"titlePadding",10.0,200.0)
     let qp = chart_length(c.opts,"quadrantTextTopPadding",5.0,200.0)
-    let title_space = if c.title.is_empty() { 0.0 } else { 24.0 + tp }
+    let ts=std.f64.max(4.0,chart_length(c.opts,"titleFontSize",16.0,72.0))
+    let qs=std.f64.max(4.0,chart_length(c.opts,"quadrantLabelFontSize",16.0,72.0))
+    let xf=std.f64.max(4.0,chart_length(c.opts,"xAxisLabelFontSize",14.0,72.0))
+    let yf=std.f64.max(4.0,chart_length(c.opts,"yAxisLabelFontSize",14.0,72.0))
+    let side=width-2.0*pad
+    let title=flow_typed_label(decode_entities(c.title,true),ts,std.f64.max(side,40.0),1,"text")
+    let title_space = if title.h==0.0 { 0.0 } else { title.h+tp }
     let below = !c.points.is_empty() || (c.opts.get("xAxisPosition") ?? "") == "bottom"
     let right = (c.opts.get("yAxisPosition") ?? "") == "right"
-    let xs = if c.x1.is_empty() && c.x2.is_empty() { 0.0 } else { 21.0 + xp }
-    let ys = if c.y1.is_empty() && c.y2.is_empty() { 0.0 } else { 21.0 + yp }
+    let xl=quad_label(c.x1,xf,if c.x2.is_empty() { side } else { side/2.0-16.0 })
+    let xr=quad_label(c.x2,xf,side/2.0-16.0)
+    let xh=std.f64.max(xl.h,xr.h)
+    let xs=if xh==0.0 { 0.0 } else { xh+xp }
+    let tall=height-2.0*pad-title_space-xs
+    let yb=quad_label(c.y1,yf,if c.y2.is_empty() { tall } else { tall/2.0-16.0 })
+    let yt=quad_label(c.y2,yf,tall/2.0-16.0)
+    let yh=std.f64.max(yb.h,yt.h)
+    let ys=if yh==0.0 { 0.0 } else { yh+yp }
     let left = if right { pad } else { pad + ys }
     let top = pad + title_space + (if below { 0.0 } else { xs })
     let w = std.f64.max(0.0,width-2.0*pad-ys)
@@ -130,32 +165,33 @@ pub fn render_quadrant(source: Source) -> str {
         QuadBox { x: left, y: top+th, right: left+w, bottom: top+h-th },
     ]
     let body = c.metadata.clone()
-    body.push(chart_title(c.title,width/2.0,tp/2.0+12.0,16.0))
+    let heading=flow_label_svg(title,width/2.0,(tp+title.h)/2.0," class=\"pele-title\"${quad_font(ts,16.0)}")
+    body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     body.push("<g class=\"pele-quadrants\" fill=\"var(--_s)\" stroke=\"var(--_b)\">")
     for i in 0..4u64 {
         let x = if i == 0 || i == 3 { left+w-tw } else { left }
         let y = if i < 2 { top } else { top+h-th }
-        let text = c.headings[i]
-        let half: f64 = if text.is_empty() { 0.0 } else { 12.0 }
+        let text=quad_label(c.headings[i],qs,tw-16.0)
+        let half=text.h/2.0
         let cx = x+tw/2.0
         let cy = if c.points.is_empty() { y+th/2.0 } else { y+qp+half }
-        boxes.push(quad_box(cx,cy,measure(text,16.0,false)/2.0,half))
+        boxes.push(quad_box(cx,cy,text.width/2.0,half))
         body.push("<g class=\"pele-quadrant\" data-id=\"${i+1}\">")
         body.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(tw)}\" height=\"${num(th)}\" style=\"rx:var(--_r)\"/>")
-        body.push(chart_label(text,cx,cy,16.0," class=\"pele-label\" fill=\"var(--_fg)\" stroke=\"none\""))
+        body.push(flow_label_svg(text,cx,cy," class=\"pele-label\"${quad_font(qs,16.0)} fill=\"var(--_fg)\" stroke=\"none\""))
         body.push("</g>")
     }
     body.push("</g>")
     if xs + ys > 0.0 {
-        body.push("<g class=\"pele-axis-labels\" font-size=\"14\" fill=\"var(--_m)\">")
-        let y = if below { top+h+xp+10.5 } else { top-xp-10.5 }
-        let x = if right { left+w+yp+10.5 } else { left-yp-10.5 }
-        let from_x = if c.x2.is_empty() { left+measure(c.x1,14.0,false)/2.0 } else { left+w/4.0 }
-        let from_y = if c.y2.is_empty() { top+h-measure(c.y1,14.0,false)/2.0 } else { top+h*0.75 }
-        body.push(chart_label(c.x1,from_x,y,14.0,""))
-        body.push(chart_label(c.x2,left+w*0.75,y,14.0,""))
-        body.push(quad_turn(c.y1,x,from_y))
-        body.push(quad_turn(c.y2,x,top+h/4.0))
+        body.push("<g class=\"pele-axis-labels\" font-size=\"${num(xf)}\" fill=\"var(--_m)\">")
+        let y = if below { top+h+xp+xh/2.0 } else { top-xp-xh/2.0 }
+        let x = if right { left+w+yp+yh/2.0 } else { left-yp-yh/2.0 }
+        let from_x = if c.x2.is_empty() { left+xl.width/2.0 } else { left+w/4.0 }
+        let from_y = if c.y2.is_empty() { top+h-yb.width/2.0 } else { top+h*0.75 }
+        body.push(flow_label_svg(xl,from_x,y,""))
+        body.push(flow_label_svg(xr,left+w*0.75,y,""))
+        body.push(quad_turn(yb,x,from_y,xf))
+        body.push(quad_turn(yt,x,top+h/4.0,xf))
         body.push("</g>")
     }
     quad_points(mut body,c,mut boxes,QuadBox { x: left,y: top,right: left+w,bottom: top+h })

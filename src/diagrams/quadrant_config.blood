@@ -1,0 +1,40 @@
+namespace siren
+
+// Resolve the quadrantChart options from front matter or init directives.
+priv fn quad_options(front:str) -> Map<str,str> {
+    let opts=Map.new<str,str>()
+    let root=std.u64.MAX
+    let section=std.u64.MAX
+    let directives=""
+    for raw in front.lines() {
+        let line=raw.trim()
+        if line.is_empty() || line.starts_with("#") { continue }
+        if line.starts_with("%%{") || !directives.is_empty() { directives.push("$line\n"); continue }
+        let depth=raw.find(line) ?? 0
+        if depth<=root { root=std.u64.MAX }
+        if depth<=section { section=std.u64.MAX }
+        if line=="config:" { root=depth; continue }
+        if depth>root && line=="quadrantChart:" { section=depth; continue }
+        if depth<=section { continue }
+        let colon=line.find(":") ?? line.len()
+        if colon<line.len() { opts.insert(line[..colon].trim(),unquote(line[colon+1..].trim())) }
+    }
+    for raw in directives.split("}%%") {
+        let line=raw.trim()
+        if !line.starts_with("%%{init:") && !line.starts_with("%%{initialize:") { continue }
+        let colon=line.find(":") ?? line.len()
+        let config=std.json.decode<std.json.Value>(line[colon+1..].clone().replace("'","\"")) ?? std.json.Value.Null
+        let chart=config.get("quadrantChart") ?? std.json.Value.Null
+        for name in ["chartWidth","chartHeight","titleFontSize","quadrantLabelFontSize","xAxisLabelFontSize",
+                     "yAxisLabelFontSize","pointLabelFontSize","quadrantPadding","xAxisLabelPadding",
+                     "yAxisLabelPadding","titlePadding","quadrantTextTopPadding","pointRadius","pointTextPadding"] {
+            let value=chart.get(name) ?? std.json.Value.Null
+            if value.is_number() { opts.insert(name.clone(),"$value") }
+        }
+        for name in ["xAxisPosition","yAxisPosition"] {
+            let value=chart.get(name) ?? std.json.Value.Null
+            if value.as_str() is .Some(text) { opts.insert(name.clone(),text) }
+        }
+    }
+    move opts
+}

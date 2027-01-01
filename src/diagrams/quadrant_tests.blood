@@ -32,3 +32,24 @@ test "quadrant labels retain source order when points overlap" (seed: u64, mut t
     assert (out.find("data-id=\"P1\"") ?? 99999) < (out.find("data-id=\"P0\"") ?? 0)
     assert (out.find(">P0<") ?? 99999) < (out.find(">P1<") ?? 0)
 }
+
+test "quadrant a later one-sided declaration preserves the opposite endpoint" (seed:u64,mut t:std.Tape) {
+    let axis=if t.pick(2)==0 { "x-axis" } else { "y-axis" }
+    let right="end${t.pick(500)}"
+    let out=render_quadrant(preprocess("quadrantChart\n$axis A --> $right\n$axis C"))
+    assert out.contains(">$right<") && out==render_quadrant(preprocess("quadrantChart\n$axis C --> $right"))
+    for bad in ["-name","text{tail","text[tail"] {
+        assert render_quadrant(preprocess("quadrantChart\n$axis $bad")).is_empty()
+    }
+}
+
+test "quadrant init and YAML dimensions reserve equal label space" (seed:u64,mut t:std.Tape) {
+    let width=350+t.pick(400)
+    let size=12+t.pick(12)
+    let src="quadrantChart\ntitle Name\ny-axis Low --> High\nquadrant-1 \"a<br>b\"\nA: [0.4,0.2]"
+    let init="%%{init: {\"quadrantChart\":{\"chartWidth\":$width,\"titleFontSize\":$size}}}%%"
+    let yaml="---\nconfig:\n  quadrantChart:\n    chartWidth: $width\n    titleFontSize: $size\n---"
+    let out=render_quadrant(preprocess("$init\n$src"))
+    assert out.contains("width=\"$width\"") && out.contains(">b</tspan>")
+    assert out==render_quadrant(preprocess("$yaml\n$src"))
+}
