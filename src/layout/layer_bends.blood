@@ -1,0 +1,102 @@
+namespace siren
+
+// Straighten and pastLabels in Pele src/layout/layered.ts. The indices of
+// bends along one edge are consecutive, from its upper to its lower end.
+priv fn layer_empty(g:LayerGraph) -> Vec<bool> {
+    let empty=Vec.filled<bool>(g.rows.len(),false)
+    for r in 1..g.rows.len()-1 {
+        empty[r]= !g.rows[r].is_empty()
+        for v in g.rows[r] {
+            if g.nodes[v].kind!=1 { empty[r]=false; break }
+        }
+    }
+    move empty
+}
+
+priv fn layer_straighten(g:LayerGraph,mut x:Vec<f64>,empty:Vec<bool>,mut omit:Vec<bool>) {
+    let sep=if g.opt.apart { 0.0 } else { g.opt.edge_sep }
+    let from=Vec.filled<f64>(x.len(),0.0)
+    let to=Vec.filled<f64>(x.len(),0.0)
+    for bends in g.bends {
+        if bends.is_empty() { continue }
+        let d=bends[0]
+        let end=d+bends.len()
+        while d<end {
+            if !empty[g.nodes[d].rank] { d+=1; continue }
+            let first=d
+            while d<end && empty[g.nodes[d].rank] { d+=1 }
+            let upper=g.seg[g.pred[first][0]]
+            let lower=g.seg[g.succ[d-1][0]]
+            let a=x[upper.a]+upper.u
+            let b=x[lower.b]+lower.v
+            for k in first..d {
+                from[k]=a; to[k]=b
+                x[k]=a+(b-a)*(k-first+1).to_f64()/(d-first+1).to_f64()
+            }
+        }
+    }
+    let pos=Vec.new<f64>()
+    for p in g.pos { pos.push(p.to_f64()) }
+    for r in 1..g.rows.len()-1 {
+        if !empty[r] { continue }
+        let row=g.rows[r].clone()
+        for i in 1..row.len() {
+            let j=i
+            let v=row[i]
+            while j>0 {
+                let u=row[j-1]
+                if from[u]<from[v] || (from[u]==from[v] && (to[u]<to[v] || (to[u]==to[v] && u<v))) { break }
+                row[j]=u; j-=1
+            }
+            row[j]=v
+        }
+        let j=0u64
+        while j<row.len() {
+            let twins=Vec.new<u64>()
+            let v=row[j]
+            while j<row.len() && (from[row[j]]-from[v]).abs()<1.0 && (to[row[j]]-to[v]).abs()<1.0 {
+                twins.push(row[j]); j+=1
+            }
+            let ordered=layer_sort(mut twins,pos,false)
+            for i in 0..twins.len() {
+                let d=twins[i]
+                x[d]+=(i.to_f64()-(twins.len()-1).to_f64()/2.0)*sep
+                omit[d]=twins.len()==1 || sep==0.0
+            }
+        }
+    }
+}
+
+priv fn layer_past_labels(g:LayerGraph,mut x:Vec<f64>,mut omit:Vec<bool>) {
+    let labelled=Vec.filled<bool>(g.rows.len(),false)
+    for r in 1..g.rows.len()-1 {
+        if g.heads[r]==0 { continue }
+        labelled[r]=true
+        for v in g.rows[r] { if v<g.real { labelled[r]=false; break } }
+    }
+    for bends in g.bends {
+        for d in bends {
+            let r=g.nodes[d].rank
+            if g.nodes[d].kind!=1 || !labelled[r] { continue }
+            let first=d
+            let last=d
+            while first>bends[0] && omit[first-1] { first-=1 }
+            while last<bends[bends.len()-1] && omit[last+1] { last+=1 }
+            let upper=g.seg[g.pred[first][0]]
+            let lower=g.seg[g.succ[last][0]]
+            let a=x[upper.a]+upper.u
+            let b=x[lower.b]+lower.v
+            let lo=std.f64.min(a,b)-g.opt.edge_sep
+            let hi=std.f64.max(a,b)+g.opt.edge_sep
+            let free=true
+            for v in g.rows[r] {
+                if g.nodes[v].kind!=2 { continue }
+                let half=g.nodes[v].w/2.0
+                if x[v]+half>lo && x[v]-half<hi { free=false; break }
+            }
+            if !free { continue }
+            omit[d]=true
+            for k in first..last+1 { x[k]=a+(b-a)*(k-first+1).to_f64()/(last-first+2).to_f64() }
+        }
+    }
+}

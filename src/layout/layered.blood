@@ -1,0 +1,153 @@
+namespace siren
+
+// Pele src/layout/layered.ts. Keep the work graph private to a call so
+// that a composite may be laid out repeatedly with updated border hints.
+priv fn layer_port_only(g:LayerGraph,r:u64,kind:u64) -> bool {
+    let found=false
+    for v in g.rows[r] {
+        if g.nodes[v].kind==kind { found=true }
+        else if g.nodes[v].kind!=1 { return false }
+    }
+    found
+}
+priv struct LayerBands {
+    between:Vec<bool>,top:Vec<f64>,bottom:Vec<f64>,gap:Vec<f64>
+}
+priv fn layer_bands(g:LayerGraph,x:Vec<f64>) -> LayerBands {
+    let n=g.rows.len()
+    let bands=LayerBands { between:Vec.filled<bool>(n,true), top:Vec.filled<f64>(n,0.0),bottom:Vec.filled<f64>(n,0.0),gap:Vec.filled<f64>(n,0.0) }
+    for i in 0..g.real { bands.between[g.nodes[i].rank]=false }
+    let start=layer_port_only(g,0,3)
+    let end=layer_port_only(g,n-1,4)
+    let step=g.step.to_f64()
+    let run=Vec.filled<f64>(n,0.0)
+    for e in g.seg {
+        let r=g.nodes[e.a].rank
+        run[r]=std.f64.max(run[r],(x[e.a]+e.u-x[e.b]-e.v).abs())
+    }
+    for r in 0..n-1 {
+        let gap=if (start && r<g.step) || (end && r+g.step>=n-1) { g.opt.port_sep/step } else { g.opt.rank_sep/step }
+        if !g.opt.tracks && (!g.spans || g.opt.straight) {
+            gap=std.f64.max(gap,std.f64.min(3.0*g.opt.rank_sep/step,run[r]*0.125))
+        }
+        bands.gap[r]=gap
+    }
+    for r in 1..n-1 {
+        if g.opt.tracks || !bands.between[r] || g.heads[r]==0 || g.heads[r]==3 { continue }
+        let forward=g.heads[r]==1
+        let at=if forward { r-1 } else { r }
+        let amount=std.f64.min(g.opt.head_room/2.0,bands.gap[at]/2.0)
+        let shift=if forward { amount } else { -amount }
+        bands.gap[r-1]-=shift; bands.gap[r]+=shift
+    }
+    move bands
+}
+
+priv fn layer_place(g:LayerGraph,x:Vec<f64>,min_x:f64,mut bands:LayerBands,mut nodes:Vec<LayerNode>) -> f64 {
+    let y:f64=0.0
+    for r in 0..g.rows.len() {
+        let h:f64=0.0
+        let arrives=false
+        let leaves=false
+        for v in g.rows[r] {
+            h=std.f64.max(h,g.nodes[v].h)
+            if g.spans && g.nodes[v].kind==0 {
+                if !g.pred[v].is_empty() { arrives=true }
+                if !g.succ[v].is_empty() { leaves=true }
+            }
+        }
+        bands.top[r]=y; bands.bottom[r]=y+h
+        for v in g.rows[r] {
+            if v>=g.real { continue }
+            nodes[v].x=x[v]-min_x
+            if nodes[v].kind==0 && leaves && !arrives { nodes[v].y=y+h-nodes[v].h/2.0 }
+            else if nodes[v].kind==0 && arrives && !leaves { nodes[v].y=y+nodes[v].h/2.0 }
+            else { nodes[v].y=(y+y+h)/2.0 }
+        }
+        y+=h+bands.gap[r]
+    }
+    y
+}
+
+priv fn layer_route(g:LayerGraph,x:Vec<f64>,min_x:f64,bands:LayerBands,omit:Vec<bool>,nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>) {
+    for id in 0..edges.len() {
+        let e=edges[id].clone()
+        if g.spans && g.first[id]!=std.u64.MAX {
+            let u=g.seg[g.first[id]].u
+            let v=g.seg[g.last[id]].v
+            e.tail_dx=if e.reversed { v } else { u }
+            e.head_dx=if e.reversed { u } else { v }
+        }
+        let a=nodes[if e.reversed { e.head } else { e.tail }]
+        let b=nodes[if e.reversed { e.tail } else { e.head }]
+        let p=Vec.new<f64>()
+        p.push(a.x+(if e.reversed { e.head_dx } else { e.tail_dx }))
+        p.push(a.y+a.h/2.0)
+        let labelled=false
+        for d in g.bends[id] {
+            if omit[d] { continue }
+            let r=g.nodes[d].rank
+            let at=x[d]-min_x
+            let top=bands.top[r]
+            let bottom=bands.bottom[r]
+            let inset=if g.nodes[d].kind==1 && bands.between[r] && !g.opt.tracks { (bottom-top)/4.0 } else { 0.0 }
+            p.push(at); p.push(top+inset)
+            if bottom>top { p.push(at); p.push(bottom-inset) }
+            if g.nodes[d].kind==2 { e.label_x=at; e.label_y=(top+bottom)/2.0; labelled=true }
+        }
+        p.push(b.x+(if e.reversed { e.tail_dx } else { e.head_dx }))
+        p.push(b.y-b.h/2.0)
+        if e.reversed {
+            for i in 0..p.len()/4 {
+                let offset=2*i
+                let other=p.len()-2-offset
+                let px=p[offset]; let py=p[offset+1]
+                p[offset]=p[other]; p[offset+1]=p[other+1]
+                p[other]=px; p[other+1]=py
+            }
+        }
+        if e.label_w>0.0 && !labelled { e.label_x=(p[0]+p[p.len()-2])/2.0; e.label_y=(p[1]+p[p.len()-1])/2.0 }
+        e.points=move p
+        edges[id]=move e
+    }
+}
+
+priv fn layered(mut nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>,opt:LayerOptions) -> Option<(f64,f64)> {
+    if nodes.is_empty() { return .Some((0.0,0.0)) }
+    let step=1u64
+    let pairs=Set.new<u64>()
+    for e in edges {
+        let pair=std.num.min(e.tail,e.head)*nodes.len()+std.num.max(e.tail,e.head)
+        if e.label_w>0.0 || pairs.contains(pair) { step=2; break }
+        pairs.insert(pair)
+    }
+    if !layer_orient(nodes,mut edges) || !layer_rank(mut nodes,edges,step) { return .None }
+    let g=layer_graph(nodes,edges,step,opt)
+    layer_initial(mut g)
+    layer_reduce(mut g)
+    let empty=layer_empty(g)
+    let faces=layer_spread(mut g)
+    let xs=layer_position(g) ?? []
+    if xs.is_empty() { return .None }
+    if g.spans {
+        layer_align_labels(g,mut xs,faces,empty)
+        layer_settle(mut g,xs,empty,faces)
+        layer_snap(g,mut xs,empty)
+    }
+    layer_align_ports(g,mut xs,empty)
+    let omit=Vec.filled<bool>(xs.len(),false)
+    if !opt.tracks {
+        layer_straighten(g,mut xs,empty,mut omit)
+        layer_past_labels(g,mut xs,mut omit)
+    }
+    let bands=layer_bands(g,xs)
+    let lo=1.0e30
+    let hi= -1.0e30
+    for i in 0..xs.len() {
+        lo=std.f64.min(lo,xs[i]-g.nodes[i].w/2.0)
+        hi=std.f64.max(hi,xs[i]+g.nodes[i].w/2.0)
+    }
+    let height=layer_place(g,xs,lo,mut bands,mut nodes)
+    layer_route(g,xs,lo,bands,omit,nodes,mut edges)
+    .Some((hi-lo,height))
+}

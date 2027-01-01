@@ -30,3 +30,34 @@ test "layered ordering keeps every rank separated and only reduces crossings" (s
         }
     }
 }
+
+test "layered routes start and end on the original faces in both orientations" (seed:u64,mut t:std.Tape) {
+    let n=2+t.pick(10)
+    let nodes=Vec.new<LayerNode>()
+    let edges=Vec.new<LayerEdge>()
+    for i in 0..n {
+        let w=32.0+t.pick(130).to_f64()
+        nodes.push(LayerNode { w,h:20.0+t.pick(30).to_f64(),span:w-24.0 })
+        for k in 0..2 {
+            let head=(i+1+t.pick(n-1))%n
+            edges.push(LayerEdge { tail:i,head,label_w:if t.pick(2)==0 { 0.0 } else { 55.0 },label_h:16.0 })
+        }
+    }
+    let (width,height)=layered(mut nodes,mut edges,LayerOptions {}) ?? (0.0,0.0)
+    assert width>0.0 && height>0.0
+    for e in edges {
+        let a=nodes[e.tail]
+        let b=nodes[e.head]
+        let p=e.points
+        let sign=if e.reversed { -1.0 } else { 1.0 }
+        assert p.len()>=4 && p.len()%2==0
+        assert (p[0]-a.x).abs()<=a.w/2.0+0.01
+        assert (p[p.len()-2]-b.x).abs()<=b.w/2.0+0.01
+        assert (p[1]-a.y-sign*a.h/2.0).abs()<0.01
+        assert (p[p.len()-1]-b.y+sign*b.h/2.0).abs()<0.01
+        if e.label_w>0.0 {
+            assert e.label_x>=e.label_w/2.0-0.01 && e.label_x<=width-e.label_w/2.0+0.01
+            assert e.label_y>=e.label_h/2.0-0.01 && e.label_y<=height-e.label_h/2.0+0.01
+        }
+    }
+}

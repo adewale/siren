@@ -1,0 +1,179 @@
+namespace siren
+
+// Face spacing and alignment from Pele src/layout/layered.ts. Read each
+// side in the order of the rank across the gap. Held ends (border ports)
+// break a side into runs, with a separate constrained fit for each run.
+priv struct LayerSide {
+    v:u64, up:bool, span:f64
+    all:Vec<u64>, ids:Vec<u64> = [], room:Vec<f64> = []
+}
+priv struct LayerFaces {
+    incoming:Vec<u64>, outgoing:Vec<u64>, sides:Vec<LayerSide> = []
+}
+priv fn layer_end_kind(g:LayerGraph,i:u64,up:bool) -> u64 {
+    if up { g.end[i] } else { g.start[i] }
+}
+priv fn layer_dx(g:LayerGraph,i:u64,up:bool) -> f64 {
+    if up { g.seg[i].v } else { g.seg[i].u }
+}
+priv fn layer_set_dx(mut g:LayerGraph,i:u64,up:bool,x:f64) {
+    if up { g.seg[i].v=x } else { g.seg[i].u=x }
+}
+priv fn layer_opposite(g:LayerGraph,i:u64,up:bool) -> u64 {
+    if up { g.seg[i].a } else { g.seg[i].b }
+}
+priv fn layer_follow(g:LayerGraph,empty:Vec<bool>,id:u64,up:bool) -> u64 {
+    let i=id
+    loop {
+        let v=layer_opposite(g,i,up)
+        if !empty[g.nodes[v].rank] { return i }
+        i=if up { g.pred[v][0] } else { g.succ[v][0] }
+    }
+}
+
+priv fn layer_spread(mut g:LayerGraph) -> LayerFaces {
+    let f=LayerFaces { incoming:Vec.filled<u64>(g.real,0),outgoing:Vec.filled<u64>(g.real,0) }
+    for v in 0..g.real {
+        let span=std.f64.min(g.nodes[v].span,g.nodes[v].w)
+        if g.nodes[v].kind!=0 { continue }
+        for up in [true,false] {
+            let all=if up { g.pred[v].clone() } else { g.succ[v].clone() }
+            for j in 1..all.len() {
+                let a=all[j]
+                let pos=g.pos[layer_opposite(g,a,up)]
+                let k=j
+                while k>0 {
+                    let b=all[k-1]
+                    let p=g.pos[layer_opposite(g,b,up)]
+                    if p<pos || (p==pos && b<a) { break }
+                    all[k]=b; k-=1
+                }
+                all[k]=a
+            }
+            let side=LayerSide { v,up,span,all:move all }
+            for i in side.all {
+                if layer_end_kind(g,i,up)!=0 { side.ids.push(i); side.room.push(0.0) }
+            }
+            let n=side.ids.len()
+            if up { f.incoming[v]=n } else { f.outgoing[v]=n }
+            if n==0 || span<=0.0 { continue }
+            let total:f64=0.0
+            for pass in 0..3 {
+                total=0.0
+                for k in 1..n {
+                    let kind=layer_end_kind(g,side.ids[k],up)
+                    let same=kind==layer_end_kind(g,side.ids[k-1],up)
+                    side.room[k]=if pass==2 && same { 0.0 } else if pass==1 && same && kind==1 { 0.5 } else { 1.0 }
+                    total+=side.room[k]
+                }
+                if total==0.0 || span/total>=8.0 { break }
+            }
+            if total>0.0 {
+                let pitch=std.f64.min(16.0,span/total)
+                let at= -total*pitch/2.0
+                for k in 0..n {
+                    side.room[k]*=pitch
+                    at+=side.room[k]
+                    layer_set_dx(mut g,side.ids[k],up,at)
+                }
+            }
+            f.sides.push(move side)
+        }
+    }
+    move f
+}
+
+priv fn layer_wanted(g:LayerGraph,x:Vec<f64>,empty:Vec<bool>,f:LayerFaces,s:LayerSide,id:u64,again:bool) -> f64 {
+    if s.ids.len()<2 { return 0.0 }
+    let e=layer_follow(g,empty,id,s.up)
+    let u=layer_opposite(g,e,s.up)
+    let point=x[u]+layer_dx(g,e,!s.up)
+    let v=s.v
+    let half=s.span/2.0
+    if again && (point-x[v]).abs()<=half+0.5 { return std.f64.max(-half,std.f64.min(half,point-x[v])) }
+    let middle=point
+    let width=0.0
+    if u<g.real && g.nodes[u].kind==0 && layer_end_kind(g,e,!s.up)!=0 {
+        let count=if s.up { f.outgoing[u] } else { f.incoming[u] }
+        if count>=2 {
+            width=std.f64.max(0.0,std.f64.min(g.nodes[u].span,g.nodes[u].w))
+            if width>0.0 { middle=x[u] }
+        }
+    }
+    let lo=std.f64.max(x[v]-half,middle-width/2.0)
+    let hi=std.f64.min(x[v]+half,middle+width/2.0)
+    if lo>hi+0.5 {
+        let lean=std.f64.max(0.0,half-40.0)
+        return std.f64.max(-lean,std.f64.min(lean,point-x[v]))
+    }
+    let place=(x[v]*width+middle*s.span)/(width+s.span)
+    std.f64.max(lo,std.f64.min(hi,place))-x[v]
+}
+
+// Pool adjacent violators after subtracting cumulative minimum spacing.
+// Put the spacing back after clamping each block to the available side.
+priv fn layer_settle(mut g:LayerGraph,x:Vec<f64>,empty:Vec<bool>,f:LayerFaces) {
+    for pass in 0..6 {
+        let moved=false
+        for s in f.sides {
+            let lo= -s.span/2.0
+            let from=0u64
+            let to=0u64
+            for i in 0..s.all.len()+1 {
+                let held=i<s.all.len()
+                if held && layer_end_kind(g,s.all[i],s.up)!=0 { to+=1; continue }
+                let hi=if held { layer_dx(g,s.all[i],s.up)-16.0 } else { s.span/2.0 }
+                let sums=Vec.new<f64>()
+                let counts=Vec.new<u64>()
+                let before=0.0
+                for j in from..to {
+                    if j>from { before+=s.room[j] }
+                    let sum=layer_wanted(g,x,empty,f,s,s.ids[j],pass>0)-before
+                    let count=1u64
+                    let together=j>from && s.room[j]==0.0
+                    while !sums.is_empty() {
+                        let last=sums.len()-1
+                        if !together && sums[last]/counts[last].to_f64()<=sum/count.to_f64() { break }
+                        together=false
+                        sum+=sums.pop() ?? 0.0
+                        count+=counts.pop() ?? 0
+                    }
+                    sums.push(sum); counts.push(count)
+                }
+                let total=before
+                let j=from
+                before=0.0
+                for k in 0..sums.len() {
+                    let level=if hi-total<lo { (lo+hi-total)/2.0 } else { std.f64.max(lo,std.f64.min(hi-total,sums[k]/counts[k].to_f64())) }
+                    for m in 0..counts[k] {
+                        if j>from { before+=s.room[j] }
+                        if (layer_dx(g,s.ids[j],s.up)-level-before).abs()>0.01 { moved=true }
+                        layer_set_dx(mut g,s.ids[j],s.up,level+before)
+                        j+=1
+                    }
+                }
+                from=to
+                if held { lo=layer_dx(g,s.all[i],s.up)+16.0 }
+            }
+        }
+        if !moved { break }
+    }
+}
+
+priv fn layer_align_ports(g:LayerGraph,mut x:Vec<f64>,empty:Vec<bool>) {
+    for up in [false,true] {
+        let r=if up { g.rows.len()-1 } else { 0u64 }
+        let kind=if up { 4u64 } else { 3u64 }
+        let to=Vec.new<f64>()
+        for v in g.rows[r] {
+            if g.nodes[v].kind!=kind { break }
+            let near=if up { g.pred[v] } else { g.succ[v] }
+            if near.len()!=1 { break }
+            let e=layer_follow(g,empty,near[0],up)
+            let at=x[layer_opposite(g,e,up)]+layer_dx(g,e,!up)
+            if !to.is_empty() && at<to[to.len()-1]+1.0 { break }
+            to.push(at)
+        }
+        if to.len()==g.rows[r].len() { for j in 0..to.len() { x[g.rows[r][j]]=to[j] } }
+    }
+}
