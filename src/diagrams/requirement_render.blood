@@ -93,7 +93,7 @@ priv fn rel_curve(side: bool,a: f64,u: f64,b: f64,v: f64) -> str {
     "C${flow_point(side,m,u)} ${flow_point(side,m,v)} ${flow_point(side,b,v)}"
 }
 
-priv fn req_edge(l: RelLayout,k: u64,id: str,contains: bool,mut labels: str) -> str {
+priv fn req_edge(l: RelLayout,line: UcPath,k: u64,id: str,contains: bool,mut labels: str) -> str {
     let arc = l.arcs[k]
     let a = l.v[arc.a]
     let b = l.v[arc.b]
@@ -103,28 +103,13 @@ priv fn req_edge(l: RelLayout,k: u64,id: str,contains: bool,mut labels: str) -> 
     let d: f64 = if a.along <= b.along { 1.0 } else { -1.0 }
     let start = a.along+d*a.depth/2.0
     let end = b.along-d*b.depth/2.0
-    let first = start+if contains { d*12.0 } else { 0.0 }
-    let x = (start+end)/2.0
-    let y = (u+v)/2.0
-    let w = 0.0
+    let x = line.label.at
+    let y = line.label.cross
     if !arc.via.is_empty() {
-        let mid = l.v[arc.via[arc.via.len()/2]]
-        x = mid.along
-        y = mid.cross
-        w = mid.depth/2.0
         u += rel_port(l,arc.a,arc.via[0],a.rank < b.rank,28.0,a.span-28.0)
         v += rel_port(l,arc.b,arc.via[arc.via.len()-1],a.rank > b.rank,28.0,b.span-28.0)
     }
-    let path = "M${flow_point(side,first,u)}"
-    if (u-y).abs() >= 0.01 {
-        let lead = if contains { std.f64.min(6.0,(x-d*w-first).abs()/4.0) } else { 0.0 }
-        if lead >= 1.0 { first += d*lead; path.push("L${flow_point(side,first,u)}") }
-        path.push(rel_curve(side,first,u,x-d*w,y))
-    }
-    if (v-y).abs() >= 0.01 {
-        path.push("L${flow_point(side,x+d*w,y)}")
-        path.push(rel_curve(side,x+d*w,y,end,v))
-    } else { path.push("L${flow_point(side,end,v)}") }
+    let path = uc_route(side,line,start,u,end,v,if contains { 12.0 } else { 0.0 },0.0)
     labels.push(rel_label(id,arc.label,if side { x } else { y },if side { y } else { x },""))
     let marker = if contains { req_marker(side,true,start,u,-d) } else { req_marker(side,false,end,v,d) }
     let kind = if contains { "contains" } else { "arrow" }
@@ -167,7 +152,29 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
         }
         l.arcs.push(RelArc { a: edge.a,b: edge.b,label })
     }
-    rel_layout(mut l,mut g)
+    // Requirements use the same layered routes as use cases, with a
+    // single level and more space between relationship markers.
+    l.protect_inner = true
+    let level = UcLevel { l: move l }
+    uc_rank(mut level)
+    uc_measure(mut level)
+    let width = if level.l.side { level.l.length } else { level.l.breadth }
+    let height = if level.l.side { level.l.breadth } else { level.l.length }
+    let title = card_lines(g.title,16.0,true,4000.0)
+    let page = std.f64.max(width,title.width)
+    let ox = 8.0+(page-width)/2.0
+    let oy = 8.0+if title.h > 0.0 { title.h+12.0 } else { 0.0 }
+    let origin = if level.l.side { UcPoint { at:ox,cross:oy } } else { UcPoint { at:oy,cross:ox } }
+    let lines = Vec.new<UcPath>()
+    for i in 0..level.l.arcs.len() {
+        let line = UcPath {}
+        uc_path(level,i,mut line,origin,0.0)
+        lines.push(move line)
+    }
+    l = move level.l
+    l.w = (page+16.0).ceil().to_u64()
+    l.h = (height+oy+8.0).ceil().to_u64()
+    for v in mut l.v { v.along += origin.at; v.cross += origin.cross }
     let body = flow_heading(g.title,l.w)
     let labels = ""
     if !g.edges.is_empty() {
@@ -179,7 +186,7 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
             if e.a == e.b {
                 body.push(req_loop(l,cards[e.a],k,loops[e.a],id,e.link.tail=="circle",mut labels))
                 loops[e.a] += 1
-            } else { body.push(req_edge(l,k,id,e.link.tail=="circle",mut labels)) }
+            } else { body.push(req_edge(l,lines[k],k,id,e.link.tail=="circle",mut labels)) }
         }
         body.push("</g><g class=\"pele-edge-labels\" font-size=\"14\" fill=\"var(--_m)\">$labels</g>")
     }

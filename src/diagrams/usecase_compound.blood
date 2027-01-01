@@ -199,6 +199,24 @@ priv fn uc_measure(mut level: UcLevel) {
     let length: f64 = 0.0
     let step = level.step
     let max = level.l.bands.len()-1
+    // A shallow S across a long distance needs a wider gap. Pele caps
+    // the extra depth at three times the requested rank separation.
+    let runs = Vec.filled<f64>(max+1,0.0)
+    for arc in level.l.arcs {
+        if arc.a == arc.b { continue }
+        let last = level.l.v[arc.a].cross+arc.source_shift
+        let r = level.l.v[arc.a].rank
+        for id in arc.via {
+            let v = level.l.v[id]
+            let row = std.num.min(r,v.rank)
+            runs[row] = std.f64.max(runs[row],(last-v.cross).abs())
+            last = v.cross
+            r = v.rank
+        }
+        let end = level.l.v[arc.b]
+        let row = std.num.min(r,end.rank)
+        runs[row] = std.f64.max(runs[row],(last-end.cross-arc.target_shift).abs())
+    }
     for rank in 0..=max {
         let depth = 0.0
         for i in level.l.bands[rank] {
@@ -211,7 +229,7 @@ priv fn uc_measure(mut level: UcLevel) {
         if rank > 0 {
             let near_port = (level.start_ports && rank <= step) || (level.end_ports && rank+step > max)
             let gap = if near_port { 20.0 } else { level.l.gap }
-            length += gap/step.to_f64()
+            length += std.f64.max(gap/step.to_f64(),std.f64.min(3.0*level.l.gap/step.to_f64(),runs[rank-1]*0.125))
         }
         for i in level.l.bands[rank] { level.l.v[i].along = length+depth/2.0 }
         length += depth

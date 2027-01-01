@@ -101,8 +101,12 @@ priv fn rel_split(mut l: RelLayout) {
         let last = a
         let via = Vec.new<u64>()
         if l.v.len()+end-begin < 22048 {
+            let middle = (begin+end)/2
+            if l.protect_inner && arc.label.width > 0.0 && end-begin >= 4 && middle%2 == 1 {
+                middle = if reverse { middle+1 } else { middle-1 }
+            }
             for r in begin+1..end {
-                let label = r == (begin+end)/2 && arc.label.width > 0.0
+                let label = r == middle && arc.label.width > 0.0
                 let w = if label { arc.label.width+12.0 } else { 0.0 }
                 let h = if label { arc.label.h+4.0 } else { 0.0 }
                 let mid = rel_vertex(w,h,l.side)
