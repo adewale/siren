@@ -125,4 +125,4 @@ printf '%s\n' 'usecase-beta' 'json P@{"a":"#35;", "b":}' | ./node_modules/.bin/s
 printf '%s\n' 'usecase-beta' 'json P@{"a":"#35;", "b":}' | bun --bun ./node_modules/.bin/siren --check --json
 ```
 
-Cross-runtime agreement does not establish full Pele compatibility. Before release, check the intended archive's hashes and licenses, rerun the [reviewed and strict comparisons](RELEASE.md), inspect remaining drawing differences and explicitly decide the public version and registry destination. Publication is a separate decision.
+The [latest timings](PERFORMANCE.md#bun-and-node) favor Bun for launching one command and Node for sustained rendering. Cross-runtime agreement does not establish full Pele compatibility. Before release, check the intended archive's hashes and licenses, rerun the [reviewed and strict comparisons](RELEASE.md), inspect remaining drawing differences and explicitly decide the public version and registry destination. Publication is a separate decision.
