@@ -1,5 +1,6 @@
-// Diagnostic for the Agentic Mermaid review. This is deliberately outside
-// the pinned parity gate. A fixed renderer should report fewer findings.
+// Report observations separately from byte parity. --browser --check also
+// enforces the corrected structural and public host behavior.
+import {checkAgentic} from '../tests/agentic-assertions.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as pele from 'pele'
@@ -9,6 +10,7 @@ import {readFixtures} from '../tests/differential.mjs'
 import {checkSvg,now} from '../tests/runner.mjs'
 import {hash} from '../tests/contract.mjs'
 
+const checked=process.argv.includes('--check')
 const pointOf = (el,x,y) => [x,y].map(field=>{
   assert.ok(el.hasAttribute(field),field)
   const value=Number(el.getAttribute(field))
@@ -112,7 +114,7 @@ function bands(svg){
 }
 
 function geometry(){
-  const gold=new Map()
+  const gold=new Map(),endpoints=new Map()
   const results={referenceInputs:inputs.length,literalMatches:bolts.length,differentSvg:[]}
   for (const [name,api] of Object.entries({pele,siren})) {
     function compare(id,svg){
@@ -122,6 +124,9 @@ function geometry(){
     function probe({id,source}){
       const {svg,results}=inspect(api,source)
       compare(id,svg)
+      const terminalIds=results.map(({edge,role})=>[edge,role])
+      if(name==='pele')endpoints.set(id,terminalIds)
+      else if(checked)assert.deepEqual(terminalIds,endpoints.get(id),'missing bolt terminal in '+id)
       return {id,distances:results.map(p=>+p.delta.toFixed(4))}
     }
     const controls=trials.map(probe)
@@ -180,6 +185,7 @@ const review={
   geometry:geometry(),modelsAndPaint:{expected,actual,differences}
 }
 if(process.argv.includes('--browser'))review.font=await fontProbe()
+if(checked)checkAgentic(review)
 console.log(JSON.stringify(review,null,2))
 
 async function fontProbe(){
