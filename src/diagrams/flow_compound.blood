@@ -267,17 +267,6 @@ priv fn flow_cluster_svg(group: FlowGroup, box: FlowBox, state: bool) -> str {
         let rule = "M${num(x)},${num(y+36.0)}H${num(x+box.width)}"
         return "<g class=\"pele-cluster pele-state-composite\" data-id=\"$id\">$rect rx=\"10\"$common/><path d=\"$rule\" fill=\"none\" stroke=\"var(--_b)\"/><text class=\"pele-cluster-label\" x=\"${num(box.x)}\" y=\"${num(y+23.6)}\" text-anchor=\"middle\">$text</text></g>"
     }
-    if group.title.is_empty() {
-        return "<g class=\"pele-cluster\" data-id=\"$id\">$rect$common style=\"rx:var(--_r)\"/></g>"
-    }
-    if flow_markdown(group.title) {
-        let raw = group.title[1..group.title.len()-1]
-        if raw.len()>=4 && raw.starts_with("**") && raw.ends_with("**") {
-            let bold = raw[2..raw.len()-2]
-            let title_x = std.f64.min(box.x,x+14.0+measure(bold,16.0,true)/2.0)
-            return "<g class=\"pele-cluster\" data-id=\"$id\">$rect$common style=\"rx:var(--_r)\"/><text class=\"pele-cluster-label\" fill=\"var(--_m)\" font-weight=\"var(--_w)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"${num(title_x)}\" y=\"${num(y+25.6)}\">${esc(bold)}</tspan></text></g>"
-        }
-    }
-    let title_x = std.f64.min(box.x,x+14.0+measure(group.title,16.0,false)/2.0)
-    "<g class=\"pele-cluster\" data-id=\"$id\">$rect$common style=\"rx:var(--_r)\"/><text class=\"pele-cluster-label\" fill=\"var(--_m)\" x=\"${num(title_x)}\" y=\"${num(y+25.6)}\" text-anchor=\"middle\">$text</text></g>"
+    let titles=""
+    flow_boundary_cluster(group,box,[],mut titles)
 }

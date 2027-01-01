@@ -41,10 +41,11 @@ priv fn flow_marked_text(s: str) -> (CardLabel,str) {
 priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
     if !n.asset.is_empty() { return .Some(flow_asset_box(n)) }
     let kind=flow_shape_name(n.shape)
+    let style=flow_paint(n.css)
     let tw=measure(n.label,16.0,false)
     let th=if n.label.is_empty() { 0.0 } else { 24.0 }
-    if tw>200.0 || flow_label_markup(n.label) {
-        let label=flow_layout_label(n.label,16.0,200.0,0)
+    if style.base!=0 || style.size!=16.0 || tw>200.0 || flow_label_markup(n.label) {
+        let label=flow_layout_label(n.label,style.size,200.0,style.base)
         th=label.h
         tw=label.width
     }
@@ -294,7 +295,7 @@ priv fn flow_box_outline(box: FlowBox) -> str {
 }
 
 priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
-    let style = schema_paint(n.css,false)
+    let style = flow_paint(n.css)
     let classes = if n.classes.is_empty() { "" } else { " ${esc(n.classes)}" }
     if !n.click.is_empty() { classes.push(" clickable") }
     let (open,close) = flow_click(n.click)
@@ -308,11 +309,12 @@ priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
         }
     }
     out.push(shape)
-    let paint = "${style.ink}${style.text}"
-    if box.label && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=200.0 {
+    let bare=box.kind=="text" || box.kind=="brace" || box.kind=="brace-r" || box.kind=="braces" || !n.asset.is_empty()
+    let paint = if bare { style.text.clone() } else { "${style.ink}${style.text}" }
+    if box.label && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=200.0 {
         out.push("<text class=\"pele-label\"$paint x=\"0\" y=\"${num(5.6+box.dy)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
     } else if box.label {
-        let rich=flow_layout_label(n.label,16.0,200.0,0)
+        let rich=flow_layout_label(n.label,style.size,200.0,style.base)
         out.push(flow_label_svg(rich,0.0,box.dy," class=\"pele-label\"$paint"))
     }
     out.push("$close</g>")

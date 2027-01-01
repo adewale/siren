@@ -518,8 +518,9 @@ priv fn flow_settle_boundary(mut p:FlowPlane,mut xs:Vec<f64>,targets:Vec<u64>) {
 }
 
 priv fn flow_boundary_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,mut titles:str) -> str {
-    if crossings.is_empty() || flow_markdown(group.title) { return flow_cluster_svg(group,box,false) }
-    let half=measure(group.title,16.0,false)/2.0
+    let style=flow_paint(group.css)
+    let label=flow_layout_label(group.title,style.size,4000.0,style.base)
+    let half=label.width/2.0
     let left=box.x-box.width/2.0
     let top=box.y-box.height/2.0
     let x=left+14.0+half
@@ -533,11 +534,19 @@ priv fn flow_boundary_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,mut
         if room>=6.0 { break }
     }
     let id=esc(group.key)
-    let text=" x=\"${num(x)}\" y=\"${num(top+25.6)}\" text-anchor=\"middle\">${esc(group.title)}</text>"
-    let title="<text class=\"pele-cluster-label\" fill=\"var(--_m)\"$text"
-    if gap<4.0 {
-        titles.push("<g class=\"pele-cluster-title\" data-id=\"$id\"><text fill=\"none\" stroke=\"color-mix(in srgb,var(--_a) 50%,var(--_bg))\" stroke-width=\"5\" stroke-linejoin=\"round\"$text$title</g>")
+    let classes=if group.classes.is_empty() { "" } else { " ${esc(group.classes)}" }
+    let alpha=if style.filled { "" } else { " fill-opacity=\"0.5\"" }
+    let halo=half>0.0 && gap<4.0
+    let ink=if halo || style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
+    let y=top+8.0+label.h/2.0
+    let title=flow_label_svg(label,x,y," class=\"pele-cluster-label\"$ink${style.text}")
+    if halo {
+        let opacity:f64=0.5
+        for i in 1..std.num.min(group.depth,8) { opacity*=0.5 }
+        let fill="color-mix(in srgb,var(--_a) ${num(100.0*(1.0-opacity))}%,var(--_bg))"
+        let back=flow_label_svg(label,x,y," fill=\"none\" stroke=\"$fill\" stroke-width=\"5\" stroke-linejoin=\"round\"")
+        titles.push("<g class=\"pele-cluster-title\" data-id=\"$id\">$back$title</g>")
         title=""
     }
-    "<g class=\"pele-cluster\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>$title</g>"
+    "<g class=\"pele-cluster$classes\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_a)\"$alpha stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>$title</g>"
 }

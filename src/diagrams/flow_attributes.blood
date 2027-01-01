@@ -132,9 +132,18 @@ priv fn flow_resolve(mut g: FlowGraph, commands: Vec<str>) -> bool {
         let spec = rest[end+1..].trim()
         let ids = rest[..end].clone()
         for id in ids.split(",") {
-            if kind == "classDef" { defs.insert(id.clone(),spec.clone()) }
-            if kind == "class" { applies.insert(id.clone(),spec.clone()) }
-            if kind == "style" { styles.insert(id.clone(),spec.clone()) }
+            if kind == "classDef" {
+                let existing=defs.lookup(id) ?? ""
+                defs.insert(id.clone(),"$existing,$spec")
+            }
+            if kind == "class" {
+                let existing=applies.lookup(id) ?? ""
+                applies.insert(id.clone(),"$existing $spec".trim())
+            }
+            if kind == "style" {
+                let existing=styles.lookup(id) ?? ""
+                styles.insert(id.clone(),"$existing,$spec")
+            }
             if kind == "click" { clicks.insert(id.clone(),spec.clone()) }
             if kind == "linkStyle" { links.insert(id.clone(),spec.clone()) }
         }
@@ -144,14 +153,22 @@ priv fn flow_resolve(mut g: FlowGraph, commands: Vec<str>) -> bool {
         let applied = applies.lookup(node.id) ?? ""
         let names = "${node.classes} $applied".trim()
         let base = defs.lookup("default") ?? ""
+        let cls=defs.lookup("node") ?? ""
         let styles_for_id = styles.lookup(node.id) ?? ""
         node.classes = names.clone()
-        node.css = "$base,${flow_spec(names,defs)},$styles_for_id"
+        node.css = "$base,$cls,${flow_spec(names,defs)},$styles_for_id"
         node.click = clicks.lookup(node.id) ?? ""
         node.label = flow_plain(node.label)
         if !node.asset.is_empty() && node.label == node.id { node.label = "" }
         bytes += node.css.len()+node.click.len()+node.classes.len()
         if bytes > 1000000 { return false }
+    }
+    for group in mut g.groups {
+        group.classes=applies.lookup(group.key) ?? ""
+        let direct=styles.lookup(group.key) ?? ""
+        group.css="${flow_spec(group.classes,defs)},$direct"
+        bytes+=group.css.len()+group.classes.len()
+        if bytes>1000000 { return false }
     }
     let index = 0u64
     for edge in mut g.edges {

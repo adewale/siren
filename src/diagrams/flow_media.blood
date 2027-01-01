@@ -92,18 +92,6 @@ priv fn flow_asset_svg(node: FlowNode, box: FlowBox) -> str {
     move frame
 }
 
-priv fn flow_edge_paint(css: str) -> str {
-    if css.is_empty() { return "" }
-    let style = schema_paint(css,false)
-    let stroke = style.line.clone()
-    if !stroke.is_empty() { stroke = stroke[1..].clone() }
-    for part in css.split(",") {
-        let prop = part.trim()
-        if prop.starts_with("stroke-dashoffset:") {
-            let offset = std.num.parse_f64(prop[18..].trim()) ?? 0.0
-            if offset.is_finite() { stroke.push("stroke-dashoffset:${num(offset)};") }
-        }
-    }
-    if stroke.is_empty() { return "" }
-    " style=\"$stroke\""
+priv fn flow_edge_paint(css:str) -> str {
+    flow_paint(css).line
 }

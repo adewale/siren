@@ -492,3 +492,13 @@ test "flow label shifts stack and CJK punctuation wraps with its word" (seed:u64
     let label=flow_layout_label("天地人。東京",16.0,32.0,0)
     assert label.lines.len()==3 && label.lines[1][0].text=="人。"
 }
+
+test "flow cascade keeps declaration order and isolates explicit group fills" (seed:u64,mut t:std.Tape) {
+    let width=t.pick(8)+1
+    let out=render_flowchart("flowchart TD\nsubgraph area\nA:::demo --> B\nend\nclassDef demo fill:#fff,stroke-width:${width}px\nstyle A fill:#000,color:red\nstyle area fill:#ddd")
+    assert out.contains("rx:var(--_r);fill:#ddd;")
+    assert out.contains("fill:#000;stroke-width:${width}px;")
+    assert out.contains("style=\"fill:red;\"")
+    assert !out.contains("fill-opacity=\"0.5\"")
+    assert !flow_paint("stroke:url(http://external/paint),fill:red").shape.contains("url")
+}

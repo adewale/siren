@@ -1,0 +1,75 @@
+namespace siren
+
+// Resolve a flowchart's declarations in insertion order, like the two
+// maps in src/svg/theme.ts. Later declarations replace the value but
+// retain its first position. Keep accepted CSS to simple inert literals.
+priv struct FlowPaint {
+    shape:str="",line:str="",text:str="",ink:str="",stroke:str=""
+    base:u32=0,size:f64=16.0,filled:bool=false
+}
+priv fn flow_paint(css:str) -> FlowPaint {
+    let style=FlowPaint {}
+    if !css.contains(":") { return move style }
+    let values=Map.new<str,str>()
+    let keys=Vec.new<str>()
+    for token in css.split(",") {
+        let at=token.find(":") ?? token.len()
+        if at==token.len() { continue }
+        let prop=std.text.ascii_lower_str(token[..at].trim())
+        let value=token[at+1..].clone().replace("!important","").trim()
+        if value.is_empty() || value.len()>128 { continue }
+        let safe=true
+        for i in 0..value.len() {
+            let c=value.byte(i)
+            if !flow_word(c) && c!=35 && c!=37 && c!=46 && c!=45 && c!=32 { safe=false; break }
+        }
+        if !safe { continue }
+        if !values.lookup(prop).is_some() { keys.push(prop.clone()) }
+        values.insert(prop.clone(),value.clone())
+    }
+    let text=""
+    let shape=""
+    let line=""
+    for prop in keys {
+        let value=values.lookup(prop) ?? ""
+        match prop {
+            "stroke" | "stroke-width" | "stroke-dasharray" | "stroke-dashoffset" |
+            "stroke-linecap" | "stroke-linejoin" | "stroke-opacity" | "rx" | "ry" | "opacity" => {
+                shape.push("$prop:$value;")
+                line.push("$prop:$value;")
+                if prop=="stroke" { style.stroke=value.clone() }
+                if prop=="opacity" { text.push("$prop:$value;") }
+            },
+            "fill" | "fill-opacity" => {
+                shape.push("$prop:$value;")
+                if prop=="fill" { style.filled=true }
+            },
+            "color" => text.push("fill:$value;"),
+            "font-weight" | "font-style" | "font-size" | "font-family" |
+            "letter-spacing" | "word-spacing" | "text-decoration" => {
+                text.push("$prop:$value;")
+                if prop=="font-size" {
+                    let num=std.num.parse_f64(value.replace("px","")) ?? 0.0
+                    if num>0.0 && num<=200.0 { style.size=num }
+                }
+                if prop=="font-weight" && (value=="bold" || value=="bolder" || (std.num.parse_f64(value) ?? 0.0)>=600.0) { style.base=style.base | 1 }
+                if prop=="font-style" && value=="italic" { style.base=style.base | 2 }
+            },
+            _ => {}
+        }
+    }
+    if !shape.is_empty() { style.shape=";$shape" }
+    if !line.is_empty() { style.line=" style=\"$line\"" }
+    if !text.is_empty() { style.text=" style=\"$text\"" }
+    let fill=values.lookup("fill") ?? ""
+    if !text.contains("fill:") && fill.starts_with("#") {
+        let opacity=std.num.parse_f64(values.lookup("opacity") ?? "1") ?? 1.0
+        let alpha=std.num.parse_f64(values.lookup("fill-opacity") ?? "1") ?? 1.0
+        let valid=true
+        for c in fill[1..].chars() {
+            if !((c>=48 && c<=57) || (c>=65 && c<=70) || (c>=97 && c<=102)) { valid=false }
+        }
+        if valid && opacity*alpha>=0.5 { style.ink=schema_paint("fill:$fill",false).ink }
+    }
+    move style
+}
