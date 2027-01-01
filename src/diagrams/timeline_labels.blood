@@ -49,22 +49,36 @@ priv fn styled_card_lines(raw:str,size:f64,bold:bool,italic:bool,room:f64) -> Ca
 }
 
 priv fn card_text(label: CardLabel, cx: f64, cy: f64, attrs: str) -> str {
-    let n = label.lines.len()
-    if n == 0 { return "" }
-    let x = num(cx)
-    let y = cy + label.size * 0.35
-    if n == 1 && !label.bold {
-        return "<text$attrs x=\"$x\" y=\"${num(y)}\" text-anchor=\"middle\">${esc(label.lines[0])}</text>"
+    if label.lines.is_empty() { return "" }
+    let out=std.text.with_capacity(72+attrs.len()+label.lines[0].len())
+    card_append_text(mut out,label,cx,cy,attrs)
+    move out
+}
+
+// Callers with an existing destination avoid allocating a separate text node.
+priv fn card_append_text(mut out:str,label:CardLabel,cx:f64,cy:f64,attrs:str) {
+    let n=label.lines.len()
+    if n==0 { return }
+    let y=cy+label.size*0.35
+    out.push("<text"); out.push(attrs)
+    if n==1 && !label.bold {
+        flow_text_pos(mut out,cx,y)
+        out.push(" text-anchor=\"middle\">")
+        svg_escape(mut out,label.lines[0])
+    } else {
+        out.push(" text-anchor=\"middle\" xml:space=\"preserve\">")
+        let step=label.h/n.to_f64()
+        y-=(label.h-step)/2.0
+        for line in label.lines {
+            out.push("<tspan")
+            flow_text_pos(mut out,cx,y)
+            out.push(">")
+            svg_escape(mut out,line)
+            out.push("</tspan>")
+            y+=step
+        }
     }
-    let text = "<text$attrs text-anchor=\"middle\" xml:space=\"preserve\">"
-    let step = label.h / n.to_f64()
-    y -= (label.h - step) / 2.0
-    for line in label.lines {
-        text.push("<tspan x=\"$x\" y=\"${num(y)}\">${esc(line)}</tspan>")
-        y += step
-    }
-    text.push("</text>")
-    move text
+    out.push("</text>")
 }
 
 priv fn card_heading(title: CardLabel, width: f64) -> str {
@@ -72,5 +86,13 @@ priv fn card_heading(title: CardLabel, width: f64) -> str {
 }
 
 priv fn card_rect(x: f64, y: f64, w: f64, h: f64, attrs: str) -> str {
-    "<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(w)}\" height=\"${num(h)}\"$attrs style=\"rx:var(--_r)\"/>"
+    let out=std.text.with_capacity(96+attrs.len())
+    card_append_rect(mut out,x,y,w,h,attrs)
+    move out
+}
+
+priv fn card_append_rect(mut out:str,x:f64,y:f64,w:f64,h:f64,attrs:str) {
+    svg_rect_start(mut out,x,y,w,h)
+    out.push(attrs)
+    out.push(" style=\"rx:var(--_r)\"/>")
 }

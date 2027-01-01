@@ -37,7 +37,9 @@ test "text deletion survives nesting and newlines without changing width" (seed:
     let card=flow_layout_label("<$outer>removed</$outer>",16.0,200.0,0)
     assert kanban_text(card,0.0,0.0,"",false).contains("line-through")
     let note=seq_label("<$outer class='old'>before<br>after text</$outer>",16.0,true,24.0)
-    assert seq_text(note,0.0,0.0,"").split("line-through").len()==3
+    let marked=""
+    seq_text(mut marked,note,0.0,0.0,"")
+    assert marked.split("line-through").len()==3
 }
 
 test "text CJK wraps prefer punctuation and balanced lines" (seed:u64,mut tape:std.Tape) {

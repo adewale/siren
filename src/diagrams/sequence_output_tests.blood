@@ -1,0 +1,58 @@
+namespace siren
+
+test "sequence output nests reversed paint layers without extra groups" (seed:u64,mut t:std.Tape) {
+    let count=t.pick(24)
+    let layers=Vec.new<str>()
+    let expected="before"
+    let out="before"
+    if count>0 { expected.push("<g>") }
+    for i in 0..count {
+        layers.push("<text>$i</text>")
+        let j=count-i-1
+        expected.push("<text>$j</text>")
+    }
+    if count>0 { expected.push("</g>") }
+    seq_reverse_layer(mut out,"<g>",layers)
+    assert out==expected
+}
+
+test "sequence output streams plain or multiline card labels into a nonempty layer" (seed:u64,mut t:std.Tape) {
+    let x=t.pick(1000)
+    let rows=t.pick(4)
+    let label=CardLabel { lines:[],size:20.0,bold:false,h:rows.to_f64()*20.0 }
+    let expected="front"
+    if rows==1 { expected.push("<text x=\"$x\" y=\"17\" text-anchor=\"middle\">") }
+    if rows>1 { expected.push("<text text-anchor=\"middle\" xml:space=\"preserve\">") }
+    for i in 0..rows {
+        label.lines.push("⚓ & <$i>")
+        if rows>1 {
+            let y=17.0+20.0*i.to_f64()-(label.h-20.0)/2.0
+            expected.push("<tspan x=\"$x\" y=\"")
+            expected.push(num(y))
+            expected.push("\">")
+        }
+        expected.push("⚓ &amp; &lt;$i&gt;")
+        if rows>1 { expected.push("</tspan>") }
+    }
+    if rows>0 { expected.push("</text>") }
+    let out="front"
+    seq_text(mut out,label,x.to_f64(),10.0,"")
+    assert out==expected
+}
+
+test "sequence output keeps bidirectional arrow color and marker orientation" (seed:u64,mut t:std.Tape) {
+    let dir=if t.pick(2)==0 { -1.0 } else { 1.0 }
+    let x=t.pick(500)
+    let y=t.pick(500)
+    let tail=num(x.to_f64()-dir*8.0)
+    let top=num(y.to_f64()+dir*3.36)
+    let bottom=num(y.to_f64()-dir*3.36)
+    let color=["var(--_l)","#a44","red"][t.pick(3)]
+    let out="<g>"
+    seq_marker(mut out,"<<-->>",x.to_f64(),y.to_f64(),dir,dir,color)
+    let marker="<path class=\"pele-marker\" d=\"M$x,$y"
+    let body="L$tail,$top"
+    let end="L$tail,$bottom"
+    let prefix="<g>$marker$body$end"
+    assert out=="${prefix}Z\" fill=\"$color\" stroke=\"none\"/>"
+}

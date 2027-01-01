@@ -55,11 +55,12 @@ priv fn seq_rich(line: str) -> bool {
         line.contains("<sup>") || line.contains("<em>") || line.contains("<strong>")
 }
 
-priv fn seq_text(label: CardLabel, x: f64, y: f64, attrs: str) -> str {
+priv fn seq_text(mut out:str, label: CardLabel, x: f64, y: f64, attrs: str) {
     let rich = false
     for row in label.lines { if seq_rich(row) { rich = true } }
-    if !rich { return card_text(label,x,y,attrs) }
-    let out = "<text$attrs text-anchor=\"middle\" xml:space=\"preserve\">"
+    if !rich { card_append_text(mut out,label,x,y,attrs); return }
+    out.push("<text"); out.push(attrs)
+    out.push(" text-anchor=\"middle\" xml:space=\"preserve\">")
     let step = label.h/label.lines.len().to_f64()
     let cy = y+label.size*0.35-(label.h-step)/2.0
     let open=FlowFormatting {}
@@ -69,6 +70,5 @@ priv fn seq_text(label: CardLabel, x: f64, y: f64, attrs: str) -> str {
         cy += step
     }
     out.push("</text>")
-    move out
 }
 
