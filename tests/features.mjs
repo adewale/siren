@@ -1,0 +1,73 @@
+// Compare entry points and behavior. Each option must affect the reference
+// or this would only prove that both engines can ignore an option.
+import * as pele from 'pele';
+import * as siren from '@adewale/siren';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import * as fc from 'fast-check';
+import {checkout} from '../tools/checkout.mjs';
+import {compare} from './contract.mjs';
+
+for(const key of Object.keys(pele)){
+  assert.equal(typeof siren[key],typeof pele[key],key);
+  assert.equal(siren[key].length,pele[key].length,key+' arity');
+}
+
+const flow='flowchart LR\nAlpha --> Bravo --> Charlie';
+const link='classDiagram\nclass X\nlink X "https://example.org"';
+const image='flowchart LR\nA@{ img: "https://example.org/a.png", w: 60, h: 60 }';
+const cases={
+  fontFamily:[flow,'Serif'], fontFamilyMono:[flow,'Consolas'],
+  fontSize:['info',22], padding:[flow,22],
+  idPrefix:['flowchart LR\naccTitle: Read me\nA-->B','docs'],
+  responsive:[flow,false], maxWidth:[flow,130],
+  autoDirection:[flow,false,{maxWidth:130}],
+  directionBreakpoint:[flow,80,{maxWidth:130}],
+  limit:[flow,10], outputLimit:[flow,120], maxEdges:[flow,1],
+  links:[link,false], linkSchemes:[link,['http']], linkRel:[link,'noopener noreferrer'],
+  images:[image,false],imageSchemes:[image,[]],
+  icons:['architecture-beta\nservice api(server)[API]',()=>'<circle r="6"/>'],
+  measurer:[flow,{width:text=>text.length*18}],
+  config:['pie\n"A":2\n"B":1',{pie:{textPosition:0.3}}],
+  now:['gantt\nA: 2d\nB: 1d',Date.UTC(2024,6,1)]
+};
+const typed=readFileSync(join(checkout,'src/types.ts'),'utf8').split('interface RenderOptions {')[1].split('}')[0];
+const options=Array.from(typed.matchAll(/^  (\w+)\?:/gm),m=>m[1]);
+const remaining=['math','monospace'];
+assert.deepEqual([...Object.keys(cases),...remaining].sort(),options.sort(),'Review new RenderOptions');
+function observe(api,source,options,parsed=false){
+  try {return api.render(parsed?api.parse(source,options):source,options)}
+  catch(e){
+    if(!(e instanceof api.PeleError))throw e;
+    return {error:e.code,message:e.message};
+  }
+}
+for(const [name,[source,value,extra]] of Object.entries(cases)){
+  const base={now:Date.UTC(2026,0,15,12),...extra};
+  const options={...base,[name]:value};
+  const expected=observe(pele,source,options);
+  assert.notDeepEqual(expected,observe(pele,source,base),name+' had no effect');
+  for(const parsed of [false,true]){
+    const actual=observe(siren,source,options,parsed);
+    const diff=compare(expected,actual);
+    if(expected.error)assert.equal(actual.message,expected.message,name);
+    assert.deepEqual(diff,[],name+' via '+(parsed?'model':'source'));
+  }
+}
+
+fc.assert(fc.property(fc.integer({min:3,max:25}),unit=>{
+  const plain=siren.render(flow);
+  let nested;
+  const options={measurer:{width(text){
+    nested??=siren.render(flow);
+    return unit*text.length;
+  }}};
+  assert.deepEqual(siren.render(flow,options),pele.render(flow,{measurer:{width:t=>unit*t.length}}));
+  assert.deepEqual(nested,plain);
+  assert.deepEqual(siren.render(flow),plain);
+}),{seed:424242,numRuns:24});
+const failure=new Error('interrupted measurement');
+assert.throws(()=>siren.render(flow,{measurer:{width(){throw failure}}}),e=>e===failure);
+assert.deepEqual(siren.render(flow),pele.render(flow));
+console.log(Object.keys(pele).length,'public exports,',Object.keys(cases).length,'option probes across source and model');

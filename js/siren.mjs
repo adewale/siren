@@ -87,6 +87,13 @@ function syntaxDiagnostic(source,kind) {
 function attribute(text) {
   return text.replace(/&(amp|lt|gt|quot);/g,(_,key)=>({amp:'&',lt:'<',gt:'>',quot:'"'})[key]);
 }
+function escapeAttribute(text) {
+  return String(text).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+function permittedScheme(href,schemes) {
+  const scheme=/^([a-z][a-z0-9+.-]*):/i.exec(attribute(href));
+  return !scheme || !schemes || schemes.includes(scheme[1].toLowerCase());
+}
 function collectLinks(svg) {
   if (!svg.includes('<a ')) return [];
   const links=[], groups=[];
@@ -113,7 +120,7 @@ function canvasHost(decoder,getMemory) {
   if (!context && typeof OffscreenCanvas==='function') {
     try { context=new OffscreenCanvas(1,1).getContext('2d') } catch {}
   }
-  if (!context) return {width:()=>-1,select:()=>{}};
+  let measurer;
   const fonts=globalThis.document?.fonts??globalThis.fonts;
   const families=new Map();
   let current='',generation=fontGeneration,faces=fonts?.size;
@@ -129,7 +136,9 @@ function canvasHost(decoder,getMemory) {
     }
   }
   function width(ptr,n,size,style) {
+    if(!context && !measurer)return -1;
     const text=decoder.decode(new Uint8Array(getMemory().buffer,ptr>>>0,n>>>0));
+    if(measurer)return measurer.width(text,size,style);
     const font=(style&2?'italic ':'')+(style&1?'bold ':'')+size+'px '+(style&4?mono:family);
     let values=families.get(font);
     if(!values){
@@ -148,14 +157,14 @@ function canvasHost(decoder,getMemory) {
     }
     return measured;
   }
-  return {width,select};
+  return {width,select,measureWith(value){measurer=value}};
 }
 
 export function createSiren(bytes) {
   const module = bytes instanceof WebAssembly.Module ? bytes : new WebAssembly.Module(bytes);
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8',{fatal:true});
-  let instance;
+  let instance,measuring=false;
   const host=canvasHost(decoder,()=>instance.memory);
   function call(symbol, text, params=[]) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
@@ -221,6 +230,8 @@ export function createSiren(bytes) {
   }
   function render(text, options = {}) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
+    // A callback can render while the outer WASM stack is live.
+    if(measuring)return createSiren(module).render(text,options);
     const limit=options.limit ?? 50000;
     if (text.length > limit) throw new SirenError('limit',`Diagram source is longer than the limit of ${limit} characters.`);
     if (options.maxEdges!==undefined && detectType(text)==='flowchart' &&
@@ -238,8 +249,13 @@ export function createSiren(bytes) {
       const turn=options.autoDirection!==false && width<(options.directionBreakpoint??Infinity);
       // Resolve host getters and coercions before selecting the font. A
       // nested render in a getter must not change this call's metrics.
+      const measurer=options.measurer;
       host.select(family,mono);
-      const result=call('siren_render_at',text,[size,pad,width,2+Number(turn),now]);
+      host.measureWith(measurer);
+      let result;
+      measuring=true;
+      try {result=call('siren_render_at',text,[size,pad,width,2+Number(turn),now])}
+      finally {measuring=false;host.measureWith(undefined)}
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');
       if (tab<1 || end<=tab) throw Error('Incompatible Siren document ABI');
@@ -254,7 +270,19 @@ export function createSiren(bytes) {
       svg=svg.replace(/<\/?a\b[^>]*>/g,'')
         .replaceAll('class="pele-ticket" fill="var(--_c)"','class="pele-ticket" fill="var(--_m)"');
     }
+    else if(options.linkSchemes || options.linkRel!=null){
+      // Scheme lists may narrow the built-in policy. Never restore a URL
+      // that Blood rejected. Escape rel as an attribute, including quotes.
+      const rel=options.linkRel;
+      svg=svg.replace(/(<a href="([^"]*)"[^>]*>)([\s\S]*?)<\/a>/g,(all,open,href,body)=>{
+        if(!permittedScheme(href,options.linkSchemes))return body;
+        if(rel==null)return all;
+        return open.replace(' rel="noopener"',()=>rel?' rel="'+escapeAttribute(rel)+'"':'')+body+'</a>';
+      });
+    }
     if (options.images===false) svg=svg.replace(/<image [^>]*\/>/g,'');
+    else if(options.imageSchemes)svg=svg.replace(/<image href="([^"]*)"[^>]*\/>/g,
+      (tag,href)=>permittedScheme(href,options.imageSchemes)?tag:'');
     if (options.responsive === true) svg=svg.replace('style="--_bg:', 'style="max-width:100%;height:auto;--_bg:');
     // Family names are CSS tokens. Restrict punctuation and never copy
     // arbitrary host input to an XML attribute.
@@ -264,14 +292,20 @@ export function createSiren(bytes) {
       }
     }
     if (options.idPrefix!==undefined) {
-      const id=String(options.idPrefix).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      const id=escapeAttribute(options.idPrefix);
       svg=svg.replace(/( (?:aria-labelledby|aria-describedby|id)=")pele-(title|desc)"/g,(_,attr,role)=>attr+id+'-'+role+'"');
     }
     if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');
+    const links=collectLinks(svg);
+    const icons=options.icons;
+    // Resolver markup belongs to the trusted host. Keep its contents out
+    // of the diagram's own link table and all SVG rewriting passes.
+    if(icons)svg=svg.replace(/(<svg class="pele-icon" data-icon="([^"]*)"[^>]*>)([\s\S]*?)<\/svg>/g,
+      (_,slot,name,fallback)=>slot+(icons(attribute(name))??fallback)+'</svg>');
     const outputLimit=options.outputLimit ?? 4000000;
     if (svg.length > outputLimit) throw new SirenError('limit',`Diagram output is longer than the limit of ${outputLimit} characters.`,kind);
     const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);
-    const result={...kind,width:Number(width),height:Number(height),links:collectLinks(svg),svg};
+    const result={...kind,width:Number(width),height:Number(height),links,svg};
     if (available>0) result.fits=result.width<=available;
     return result;
   }

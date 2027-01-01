@@ -11,7 +11,18 @@ export class PeleError extends Error {
 export class SirenError extends PeleError {
   constructor(code: SirenErrorCode)
 }
+export interface TextMeasurer { width(text: string, size: number, style: number): number }
+export type IconResolver = (name: string) => string | null | undefined
+export interface LinkInfo { id: string, href: string, internal: boolean }
+export type PeleErrorCode = SirenErrorCode
 export interface RenderOptions {
+  measurer?: TextMeasurer
+  /** Trusted SVG contents for an existing named icon slot. */
+  icons?: IconResolver
+  /** Restrict the built-in scheme policy. */
+  linkSchemes?: string[]
+  imageSchemes?: string[]
+  linkRel?: string
   config?: Record<string, unknown>
   now?: number | Date
   maxEdges?: number
@@ -37,7 +48,7 @@ export interface RenderResult {
   /** Present for built-in diagrams rendered with a positive maxWidth. */
   fits?: boolean
   svg: string
-  links: {id: string, href: string, internal: boolean}[]
+  links: LinkInfo[]
 }
 export interface Siren {
   forgetTextWidths(): void
