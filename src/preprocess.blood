@@ -39,7 +39,7 @@ priv fn js_space(c: u32) -> bool {
         c == 0x2028 || c == 0x2029 || c == 0x202f || c == 0x205f || c == 0x3000 || c == 0xfeff
 }
 
-priv fn js_trim(text: str) -> str {
+priv fn js_trim_bounds(text: str) -> (u64,u64) {
     let start = 0u64
     let end = text.len()
     while start < end {
@@ -52,19 +52,36 @@ priv fn js_trim(text: str) -> str {
         if !js_space(std.text.decode_char(text,last).c) { break }
         end = last
     }
+    (start,end)
+}
+
+priv fn js_trim(text: str) -> str {
+    let (start,end)=js_trim_bounds(text)
     text[start..end]
 }
 
 // Extract delimited metadata and whole-line comments. Preserve significant indentation.
 pub fn preprocess(raw: str) -> Source {
-    if !raw.contains("\r") && !raw.contains("%%") && !raw.contains("---") {
-        let t=js_trim(raw)
-        if t!="ishikawa" && t!="ishikawa-beta" && !t.starts_with("mindmap") && t!="kanban" &&
+    if raw.contains("\r") {
+        return preprocess_lines(raw.replace("\r\n","\n").replace("\r","\n"))
+    }
+    if !raw.contains("%%") {
+        let (start,end)=js_trim_bounds(raw)
+        let t:view str=raw[start..end]
+        // Only an opening delimiter can introduce metadata. Ordinary
+        // dashed connectors inside a diagram need no line rebuilding.
+        if !t.starts_with("---") && t!="ishikawa" && t!="ishikawa-beta" && !t.starts_with("mindmap") && t!="kanban" &&
             !(t.starts_with("journey") && t.ends_with(":")) && !(t.starts_with("wardley-beta") && t.ends_with(";")) {
-            return Source {text:t.clone(),front:"",title:""}
+            return Source {text:t.to_owned(),front:"",title:""}
         }
     }
-    let body = ""
+    preprocess_lines(raw)
+}
+
+// The input is already normalized. Consume each borrowed line before
+// moving the cursor, retaining only the selected body and metadata.
+priv fn preprocess_lines(normalized:str) -> Source {
+    let body=std.text.with_capacity(normalized.len())
     let front = ""
     let title = ""
     let directives = ""
@@ -72,18 +89,23 @@ pub fn preprocess(raw: str) -> Source {
     let metadata = false
     let pending_directive = false
     let event_data = false
-    let normalized=raw.replace("\r\n","\n").replace("\r","\n")
+    let cursor=0u64
     // A second opening delimiter can be YAML's document-start marker.
     // Only consume it if a distinct closing delimiter precedes the graph.
     if normalized.starts_with("---\n---\n") {
         let close=normalized.find_from("\n---\n",7) ?? normalized.len()
         if close<normalized.len() {
             let following=normalized[close+5..].trim()
-            if following.starts_with("flowchart") || following.starts_with("graph ") { normalized=normalized[4..].clone() }
+            if following.starts_with("flowchart") || following.starts_with("graph ") { cursor=4 }
         }
     }
-    for line in normalized.lines() {
-        let s = js_trim(line)
+    let bytes:[u8]=normalized
+    while cursor<bytes.len() {
+        let stop=std.bytes.find_byte(bytes,cursor,bytes.len(),10)
+        let line:view str=normalized[cursor..stop]
+        cursor=stop+1
+        let (a,b)=js_trim_bounds(line)
+        let s:view str=line[a..b]
         if first && s.is_empty() { first=false; continue }
         if first && s == "---" {
             first = false
@@ -114,7 +136,8 @@ pub fn preprocess(raw: str) -> Source {
     }
     let valid=front.is_empty() || yaml_valid(front)
     if valid && !front.is_empty() { front=yaml_settings(front) }
-    let cleaned = js_trim(body)
+    let (a,b)=js_trim_bounds(body)
+    let cleaned:view str=body[a..b]
     if cleaned.starts_with("sequenceDiagram") || cleaned.starts_with("gitGraph") ||
             cleaned.starts_with("xychart") || cleaned.starts_with("timeline") || cleaned.starts_with("gantt") ||
             cleaned.starts_with("quadrantChart") || cleaned.starts_with("radar") || cleaned.starts_with("journey") ||
@@ -127,7 +150,7 @@ pub fn preprocess(raw: str) -> Source {
     }
     // These empty diagrams require whitespace after the header. The
     // line loop adds a synthetic newline even to a bare keyword.
-    let text=cleaned.clone()
+    let text=cleaned.to_owned()
     if cleaned=="ishikawa-beta" || cleaned=="ishikawa" || cleaned=="mindmap" || cleaned=="kanban" {
         let last=normalized.len()
         while last>0 && normalized.byte(last-1)!=10 {last-=1}
