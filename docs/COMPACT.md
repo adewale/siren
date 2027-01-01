@@ -63,3 +63,18 @@ The embedded module grew from 1,456,013 to 1,466,326 bytes. At gzip level 9 it g
 The [drawing run](data/performance/compact/drawing.json) produced 126 correct label results in 127 cases. The missing drawing was ZenUML. All 126 SVGs matched 37a6143 and 122 matched Pele byte for byte. Among the successful drawings, all 75 assessed topology checks and all 91 assessed layout checks passed. One large flowchart timed out in the [structure observer](data/performance/compact/observer-replay.json) at both 8 and 60 seconds for Siren and Pele. It stays unassessed.
 
 The [72 flowchart layout observations](data/performance/compact/trident-layout.json) had unchanged aggregate metrics. The [visibility check](data/performance/compact/trident-visibility.json) covered 67 drawings. Another 58 went unassessed, one drawing was missing and one observer error remained.
+
+## First timing run
+
+The first [12 rounds](data/performance/compact/compact.json) compared the pre-transfer renderer, the first shared graph and this compact build under Node. Each figure is a median of 12 process medians in milliseconds per 114 documentation flowcharts. Every source draw runs the grammar. Parse-only calls and parsed draws improved. **Fresh source rendering regressed**, so we investigated it separately.
+
+| Operation | 35b6d48 | 37a6143 | a954931 |
+| --- | ---: | ---: | ---: |
+| Parse | 5.30 | 6.83 | 4.89 |
+| Fresh source | 12.54 | 13.06 | 13.57 |
+| Parsed redraw | 9.02 | 8.08 | 7.49 |
+| Title change | 9.73 | 9.10 | 8.58 |
+
+[DaveBench](data/performance/compact/trident-ports.json) reported 675.5 ms SVG and 10.04 s PNG, compared with 653.8 ms and 9.67 s for [37a6143 rerun here](data/performance/compact/previous-trident-ports.json). Both ranges overlapped. The [browser control](data/performance/compact/flow-browser.json) measured 681.65 ms for the new build, 672.15 ms with projection disabled, and 653.10 ms for 37a6143. The older historical result of 802 ms overstated the apparent benefit. These results do not establish a browser speedup.
+
+Run `node evaluation/shared-model.mjs --compact` to check the archived reports.

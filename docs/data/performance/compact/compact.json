@@ -1,0 +1,3209 @@
+{
+  "driver": "aa37c610ad24c1be1343c751e79430d894e7ac2cc07849db83c6d0ff314bdd25",
+  "worker": "f2f169a1e3ba87a96d8bb10494a3620b60551d96f815b89179d2cfedda0142ee",
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "node": "v24.19.0",
+  "v8": "13.6.233.17-node.51",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "zone": "UTC",
+  "now": 1768478400000,
+  "cases": 114,
+  "corpus": "f0543a8fae40fd31ebc46dd62941d1115ebc790380fd250391b5273ef1d375ef",
+  "rows": [
+    {
+      "id": "flowchart-0-ff9a1774bb7e",
+      "source": "---\ntitle: Node\n---\nflowchart LR\n    id\n",
+      "svg": "e61c7d05d5c303cf5716ed915ec1df96ffc787ed9966266ce0b4e9f9bb140083"
+    },
+    {
+      "id": "flowchart-1-f4db835df6af",
+      "source": "---\ntitle: Node with text\n---\nflowchart LR\n    id1[This is the text in the box]\n",
+      "svg": "5be9f06f51d997fea041cc0aade86a00838c0146ddad80bfedc10f1d1e11a622"
+    },
+    {
+      "id": "flowchart-2-f70aed641f74",
+      "source": "flowchart LR\n    id[\"This ❤ Unicode\"]\n",
+      "svg": "eb3312bf314cb9c9e0acc06846af8fe2c99f63facc9ffef6c05e0a824cec63d2"
+    },
+    {
+      "id": "flowchart-3-c73fdea4fca4",
+      "source": "---\nconfig:\n  htmlLabels: false\n---\nflowchart LR\n    markdown[\"`This **is** _Markdown_`\"]\n    newLines[\"`Line1\n    Line 2\n    Line 3`\"]\n    markdown --> newLines\n",
+      "svg": "962c0c2f0881a491ff210ff309297e9b9c28ef62d2bd35dd9a6b286ea32e7d45"
+    },
+    {
+      "id": "flowchart-4-6686c2010c31",
+      "source": "flowchart TD\n    Start --> Stop\n",
+      "svg": "bd66d9c1ae2f3c08f0fddd2f998ac60e2e2dcf83203e438a757ed62d05bc8af3"
+    },
+    {
+      "id": "flowchart-5-9221e419f59c",
+      "source": "flowchart LR\n    Start --> Stop\n",
+      "svg": "91b37cf1843f27fc61547f7190a4a195cf1c54ec21efcab2ff7534b1b61000c6"
+    },
+    {
+      "id": "flowchart-6-db4aa3083cae",
+      "source": "flowchart LR\n  subgraph Client\n    UI[Web app]\n    Cache[(Local cache)]\n  end\n  subgraph Services\n    API[API gateway]\n    Auth[Auth service]\n    Orders[Order service]\n  end\n  subgraph Storage\n    DB[(Orders DB)]\n  end\n  UI --> API\n  UI --> Cache\n  API --> Auth\n  API --> Orders\n  Orders --> DB\n  Auth -. token .-> UI\n",
+      "svg": "e05791b3f09b54e7b642e058a85247abe9a7305742b9d377d8264e3ae5da762b"
+    },
+    {
+      "id": "flowchart-7-80b86f15a9c2",
+      "source": "---\nconfig:\n  theme: default\n  look: classic\n  layout: dagre\n---\nflowchart LR\n  subgraph Client\n    UI[Web app]\n    Cache[(Local cache)]\n  end\n  subgraph Services\n    API[API gateway]\n    Auth[Auth service]\n    Orders[Order service]\n  end\n  subgraph Storage\n    DB[(Orders DB)]\n  end\n  UI --> API\n  UI --> Cache\n  API --> Auth\n  API --> Orders\n  Orders --> DB\n  Auth -. token .-> UI\n",
+      "svg": "e05791b3f09b54e7b642e058a85247abe9a7305742b9d377d8264e3ae5da762b"
+    },
+    {
+      "id": "flowchart-8-c8329226c700",
+      "source": "flowchart LR\n    id1(This is the text in the box)\n",
+      "svg": "0381c83440484cff5aa8d9d7963482f71ad3d4a005168ee53bab671773db0e6e"
+    },
+    {
+      "id": "flowchart-9-848620f02e99",
+      "source": "flowchart LR\n    id1([This is the text in the box])\n",
+      "svg": "7450c416ba406d74b9aec10acb2acfb26dfc7675df976d3c65ad63b3391c7fe0"
+    },
+    {
+      "id": "flowchart-10-fe5831e23895",
+      "source": "flowchart LR\n    id1[[This is the text in the box]]\n",
+      "svg": "0aec7683229d5acdb3dd9b3053136774ef1637349d7b8287833d58d13e72e4ad"
+    },
+    {
+      "id": "flowchart-11-c57732f4dea6",
+      "source": "flowchart LR\n    id1[(Database)]\n",
+      "svg": "8258209e3b972da17be60c296036c4d12c49630ae4f34d4f10f98c0c79bb5861"
+    },
+    {
+      "id": "flowchart-12-6b39e85e8e60",
+      "source": "flowchart LR\n    id1((This is the text in the circle))\n",
+      "svg": "c7c1fd68301fa9e7766eeec7844a45d17c90e016964bc97fe675a5bc30d61623"
+    },
+    {
+      "id": "flowchart-13-bb15e35a3998",
+      "source": "flowchart LR\n    id1>This is the text in the box]\n",
+      "svg": "e8bdde4b198ec5e67a6c9fab7bdc5c10db06fe45e9f522ac96c20bf62cc11f8b"
+    },
+    {
+      "id": "flowchart-14-306e952eea6e",
+      "source": "flowchart LR\n    id1{This is the text in the box}\n",
+      "svg": "90cee64a942796be9a3851c655ae7fc3ee9660830954aa6a5b58da6f8d9f313a"
+    },
+    {
+      "id": "flowchart-15-dcf721a3f4be",
+      "source": "flowchart LR\n    id1{{This is the text in the box}}\n",
+      "svg": "7dbd92c9246daf5541351dbc66525a272eaa847dd6e7df86eb1a2105848f93fe"
+    },
+    {
+      "id": "flowchart-16-832a1ec82f99",
+      "source": "flowchart TD\n    id1[/This is the text in the box/]\n",
+      "svg": "fbb9bb2913fba2db779f1daca0d5643442ae10603009e59703d8ae4ad4ef7680"
+    },
+    {
+      "id": "flowchart-17-a51d852be5d3",
+      "source": "flowchart TD\n    id1[\\This is the text in the box\\]\n",
+      "svg": "7ccc51ba1b0b79e3636aed18a83830b899828448963cc71780e8d786cf533f79"
+    },
+    {
+      "id": "flowchart-18-6b1ad0dda6c6",
+      "source": "flowchart TD\n    A[/Christmas\\]\n",
+      "svg": "f490bcd3c040eb217d4d15a706fedee342c8f356645125ae315a3f9688884afb"
+    },
+    {
+      "id": "flowchart-19-2f0bf28294a3",
+      "source": "flowchart TD\n    B[\\Go shopping/]\n",
+      "svg": "18c8aa706af3430b2063a5775f2157430b174ec28b3428e3121754b2556db636"
+    },
+    {
+      "id": "flowchart-20-2d81e8b9d03f",
+      "source": "flowchart TD\n    id1(((This is the text in the circle)))\n",
+      "svg": "ee908354402b2fcdcd121b672948c663f8c5353940612aa6fb9ed57e2a0ad424"
+    },
+    {
+      "id": "flowchart-21-8f6bee2432ba",
+      "source": "flowchart RL\n    A@{ shape: manual-file, label: \"File Handling\"}\n    B@{ shape: manual-input, label: \"User Input\"}\n    C@{ shape: docs, label: \"Multiple Documents\"}\n    D@{ shape: procs, label: \"Process Automation\"}\n    E@{ shape: paper-tape, label: \"Paper Records\"}\n",
+      "svg": "b8e343b19db952747ea39d51c7510d73522569bd3e7961765e2966019dea03c2"
+    },
+    {
+      "id": "flowchart-22-cfb3b33ba4ec",
+      "source": "flowchart TD\n    A@{ shape: rect, label: \"This is a process\" }\n",
+      "svg": "3363a6751d5bd3f36e9c4f7c4ba210bf9115c5df55f89e4f8ddab96f09e481d4"
+    },
+    {
+      "id": "flowchart-23-520a982ac547",
+      "source": "flowchart TD\n    A@{ shape: rounded, label: \"This is an event\" }\n",
+      "svg": "6be2064f8839e7f45780078e4ddb0d92293ad64802bea4b363c9ff5d334e7ee6"
+    },
+    {
+      "id": "flowchart-24-26d721957df8",
+      "source": "flowchart TD\n    A@{ shape: stadium, label: \"Terminal point\" }\n",
+      "svg": "fc5fa6340c8856c85198c37060b01042d9f114ee7040fe04d8f8f71aeb6032e9"
+    },
+    {
+      "id": "flowchart-25-4a2ae373f0d2",
+      "source": "flowchart TD\n    A@{ shape: subproc, label: \"This is a subprocess\" }\n",
+      "svg": "c461de5a3db1a4ed9b6d189822555415cdcb364e1fa336e1840fc6606b089835"
+    },
+    {
+      "id": "flowchart-26-c63dbcd17538",
+      "source": "flowchart TD\n    A@{ shape: cyl, label: \"Database\" }\n",
+      "svg": "4506822774182d55c22b443b7c735f3ecfcb3723a22352edb2329c486a3d17bb"
+    },
+    {
+      "id": "flowchart-27-7b261343fbfa",
+      "source": "flowchart TD\n    A@{ shape: circle, label: \"Start\" }\n",
+      "svg": "335368f8d734c4f7dc36a5bf1138477bb8fd4835f507ac227917556339e33b08"
+    },
+    {
+      "id": "flowchart-28-a4bed0a9c19d",
+      "source": "flowchart TD\n    A@{ shape: odd, label: \"Odd shape\" }\n",
+      "svg": "1a3b4003d87812a52892674b7b15b2878a7def49ead4f84d4f1469bf77b90b03"
+    },
+    {
+      "id": "flowchart-29-753ca710b1ac",
+      "source": "flowchart TD\n    A@{ shape: diamond, label: \"Decision\" }\n",
+      "svg": "3f8cbb45da845f3d0b85699882f113edf468aeacd68634c7e90a5d5ba682ec97"
+    },
+    {
+      "id": "flowchart-30-6f8583b8b0e2",
+      "source": "flowchart TD\n    A@{ shape: hex, label: \"Prepare conditional\" }\n",
+      "svg": "a58aaba860cc817e4adccd8eb046965b707c8c0a4205ee4d74bdc3890ad68b01"
+    },
+    {
+      "id": "flowchart-31-b920fc09d3e7",
+      "source": "flowchart TD\n    A@{ shape: lean-r, label: \"Input/Output\" }\n",
+      "svg": "6aed293c402fb6dca4178af5f0533863d22ba60624cd24a1b3eec346128a5fea"
+    },
+    {
+      "id": "flowchart-32-89a471241f40",
+      "source": "flowchart TD\n    A@{ shape: lean-l, label: \"Output/Input\" }\n",
+      "svg": "07e2b0d09367875c7b6de2edfff39d38742bd0a189c07da705407159a4819552"
+    },
+    {
+      "id": "flowchart-33-d47a9e81b902",
+      "source": "flowchart TD\n    A@{ shape: datastore, label: \"Datastore\" }\n",
+      "svg": "94d3dc691c0cfc254e101d50dc3ff20a70443220b53617d79ce66711d5d32e6c"
+    },
+    {
+      "id": "flowchart-34-b153dad4f8ca",
+      "source": "flowchart TD\n    A@{ shape: trap-b, label: \"Priority action\" }\n",
+      "svg": "fd188354019305cb4540d2cd2ea297f10134c673e6eead96bb6e312ff62801da"
+    },
+    {
+      "id": "flowchart-35-de84549bf410",
+      "source": "flowchart TD\n    A@{ shape: trap-t, label: \"Manual operation\" }\n",
+      "svg": "958ca6e24636f42f25ccbac36e6735303695b6327337ec75bb22c5304da59d99"
+    },
+    {
+      "id": "flowchart-36-a60f1b1f561a",
+      "source": "flowchart TD\n    A@{ shape: dbl-circ, label: \"Stop\" }\n",
+      "svg": "83703652e0c46daa7ff36e73fbe865a4d65cb4f8c3cd926a3b48e322df5f4b0d"
+    },
+    {
+      "id": "flowchart-37-82e0f657dc5d",
+      "source": "flowchart TD\n    A@{ shape: text, label: \"This is a text block\" }\n",
+      "svg": "985ebfdec42d78c2849a42549bd3ebb80637248b1b1cdc95234f2cb0968a0b68"
+    },
+    {
+      "id": "flowchart-38-85b0a8dd09d1",
+      "source": "flowchart TD\n    A@{ shape: notch-rect, label: \"Card\" }\n",
+      "svg": "ceff458582d0af280803d596ed9c2c1c59932b117727fc3ed7f2964797b4e021"
+    },
+    {
+      "id": "flowchart-39-50674ff2e836",
+      "source": "flowchart TD\n    A@{ shape: lin-rect, label: \"Lined process\" }\n",
+      "svg": "b1246970b2f95bb26e06fc87b1ccabd436dabdd0486cc43b95e2fb9af461d1cb"
+    },
+    {
+      "id": "flowchart-40-eefd96427a77",
+      "source": "flowchart TD\n    A@{ shape: sm-circ, label: \"Small start\" }\n",
+      "svg": "e62cff238b9cc7012c8065ae83d0757fc4d04f5a7eeb9427674167fdbec64392"
+    },
+    {
+      "id": "flowchart-41-839363fa35f7",
+      "source": "flowchart TD\n    A@{ shape: framed-circle, label: \"Stop\" }\n",
+      "svg": "81fff2ab0be04a2c34006143971e7ec46b811357de0034cb8c334c8a2da3aa08"
+    },
+    {
+      "id": "flowchart-42-62c7e909d6f6",
+      "source": "flowchart TD\n    A@{ shape: fork, label: \"Fork or Join\" }\n",
+      "svg": "84687c2d100270d5a8948ebe8ee3d4d9216d7e365d31ddbcdaf1ff61a7454b08"
+    },
+    {
+      "id": "flowchart-43-2406ad02ae72",
+      "source": "flowchart TD\n    A@{ shape: hourglass, label: \"Collate\" }\n",
+      "svg": "d9759bfb8a0ac8fff8dd2c42241b2d019cd671d2cad7ecd13c68a63efb84e105"
+    },
+    {
+      "id": "flowchart-44-bf6938b0951c",
+      "source": "flowchart TD\n    A@{ shape: comment, label: \"Comment\" }\n",
+      "svg": "5b8fe541bd8886cf651eb609a22012996d6c8f33cc24abbe9e5f8d5b947c3c27"
+    },
+    {
+      "id": "flowchart-45-1f8f0a5158f1",
+      "source": "flowchart TD\n    A@{ shape: brace-r, label: \"Comment\" }\n",
+      "svg": "0a989eb9d0890e23221ba0d3ad5b22c26fa3cfab1998ffb91612c55b087fe297"
+    },
+    {
+      "id": "flowchart-46-77b6694cfcf5",
+      "source": "flowchart TD\n    A@{ shape: braces, label: \"Comment\" }\n",
+      "svg": "ddea1f941a8900ce54357a1bf5c83dfcf49507f6e26ac53b103f765f7096c1fd"
+    },
+    {
+      "id": "flowchart-47-7634b95b0a83",
+      "source": "flowchart TD\n    A@{ shape: bolt, label: \"Communication link\" }\n",
+      "svg": "889b5e30e940c1edcd4dc06cae01e620a60a84409bb7ad2ce9241a9a93f6d44c"
+    },
+    {
+      "id": "flowchart-48-a2ce1eed42a8",
+      "source": "flowchart TD\n    A@{ shape: doc, label: \"Document\" }\n",
+      "svg": "33730e8461261c51a423e024c6e40aa0073a6690d4ca66a3ee45f34dff7f9eb7"
+    },
+    {
+      "id": "flowchart-49-3a814849f81b",
+      "source": "flowchart TD\n    A@{ shape: delay, label: \"Delay\" }\n",
+      "svg": "bef8cee585f991e87325ee6dd8d5484ff4910974e95eb27e6814f3e1e6229814"
+    },
+    {
+      "id": "flowchart-50-ca8d8066bf48",
+      "source": "flowchart TD\n    A@{ shape: das, label: \"Direct access storage\" }\n",
+      "svg": "92d1c384b3735e93e5c37d757405f2ada24288d4d1f342c98b9dd1e570b17fe3"
+    },
+    {
+      "id": "flowchart-51-4638fffcd951",
+      "source": "flowchart TD\n    A@{ shape: lin-cyl, label: \"Disk storage\" }\n",
+      "svg": "db5e3d77532c13c40643b7ddc87cbfea0c86d0a8c34c87591e9412ede5564f1b"
+    },
+    {
+      "id": "flowchart-52-07f75620ccb9",
+      "source": "flowchart TD\n    A@{ shape: curv-trap, label: \"Display\" }\n",
+      "svg": "ce8af017cbc8ddc7839a789abcf6d133d86b8eb408bb086eb453970759c7a5d9"
+    },
+    {
+      "id": "flowchart-53-06e5dd637144",
+      "source": "flowchart TD\n    A@{ shape: div-rect, label: \"Divided process\" }\n",
+      "svg": "83afef16464d29370bda04be87feb57d2bad08c8729e752c3a55fcad9c2a2863"
+    },
+    {
+      "id": "flowchart-54-9fde480c3c89",
+      "source": "flowchart TD\n    A@{ shape: tri, label: \"Extract\" }\n",
+      "svg": "0d1e6804ea7473ec654dea39a9f1e267335d1047541294c8a4575d7a1aac9ecd"
+    },
+    {
+      "id": "flowchart-55-9256ec439537",
+      "source": "flowchart TD\n    A@{ shape: win-pane, label: \"Internal storage\" }\n",
+      "svg": "513ad28fb26834753dcf6094c8f57f6bd524134ce90fccd4e0b5161ddc095630"
+    },
+    {
+      "id": "flowchart-56-f67ac6d59308",
+      "source": "flowchart TD\n    A@{ shape: f-circ, label: \"Junction\" }\n",
+      "svg": "e744a9261f4e588b32706d84b7fb3325a2fff0905f0605f35f949dd893f57e27"
+    },
+    {
+      "id": "flowchart-57-59f0daf62794",
+      "source": "flowchart TD\n    A@{ shape: lin-doc, label: \"Lined document\" }\n",
+      "svg": "b989312a964e2dd638a08a7a550f25d84b5e10872763a0e58206876901f16c3b"
+    },
+    {
+      "id": "flowchart-58-8106d06596bb",
+      "source": "flowchart TD\n    A@{ shape: notch-pent, label: \"Loop limit\" }\n",
+      "svg": "92d596b442935533ee2b61b45999dc1e8f6fe8eeca3d90f3e86ed705581acc4f"
+    },
+    {
+      "id": "flowchart-59-df37b14d183f",
+      "source": "flowchart TD\n    A@{ shape: flip-tri, label: \"Manual file\" }\n",
+      "svg": "d454297a8b1ec8cd23783b0f42297e520c2576a629c1af6f501c37ff38cc4f12"
+    },
+    {
+      "id": "flowchart-60-b59575731946",
+      "source": "flowchart TD\n    A@{ shape: sl-rect, label: \"Manual input\" }\n",
+      "svg": "6d1a11b51f50d98a553454b39298d6a4e15641d165f21247f4bca04d9d632546"
+    },
+    {
+      "id": "flowchart-61-12a1109775b5",
+      "source": "flowchart TD\n    A@{ shape: docs, label: \"Multiple documents\" }\n",
+      "svg": "84305d2018136e6892d8724e464e90cb4d40db80aef3c9ab1b076d102aabfc04"
+    },
+    {
+      "id": "flowchart-62-4a6522e28377",
+      "source": "flowchart TD\n    A@{ shape: processes, label: \"Multiple processes\" }\n",
+      "svg": "09fa7e434109071af886253254f66c0533a3726ec2a11ce0f5bc260b22edc057"
+    },
+    {
+      "id": "flowchart-63-12232e66b8e5",
+      "source": "flowchart TD\n    A@{ shape: flag, label: \"Paper tape\" }\n",
+      "svg": "f67bf3afac9bf46a224765943a89ca29dffc39d51a94952203843d2c7bfd7fd3"
+    },
+    {
+      "id": "flowchart-64-022e2327ceea",
+      "source": "flowchart TD\n    A@{ shape: bow-rect, label: \"Stored data\" }\n",
+      "svg": "115bc3dea35a245e2dfe0ce66c8ce26ddfc4027e0a50df7b20f5df6623e95665"
+    },
+    {
+      "id": "flowchart-65-4dc7b8e96f70",
+      "source": "flowchart TD\n    A@{ shape: cross-circ, label: \"Summary\" }\n",
+      "svg": "eb7af1f366aa426b9d9397271e1b9ec9230b27419cf23314f6f8717de45c3f1a"
+    },
+    {
+      "id": "flowchart-66-d42a5304c164",
+      "source": "flowchart TD\n    A@{ shape: tag-doc, label: \"Tagged document\" }\n",
+      "svg": "d2046181af7c6b4c936a16cb50c56b4d4c3a264d931a61e42a3038da5f77f021"
+    },
+    {
+      "id": "flowchart-67-d6fe11246059",
+      "source": "flowchart TD\n    A@{ shape: tag-rect, label: \"Tagged process\" }\n",
+      "svg": "2c5e5ee7eef5b9d4a68acbbc9dea6caa02bffa192eb4bd5212ca8c550d613467"
+    },
+    {
+      "id": "flowchart-68-302d8d0973b8",
+      "source": "flowchart TD\n    A@{ icon: \"fa:user\", form: \"square\", label: \"User Icon\", pos: \"t\", h: 60 }\n",
+      "svg": "057d3b9d338fc011828443fa01d1db472e7f3a8a90df3f3cb741150517c4042c"
+    },
+    {
+      "id": "flowchart-69-9a39031c41fc",
+      "source": "flowchart TD\n  %% My image with a constrained aspect ratio\n  A@{ img: \"https://mermaid.js.org/favicon.svg\", label: \"My example image label\", pos: \"t\", h: 60, constraint: \"on\" }\n",
+      "svg": "de1c46f0b0349ec17eedbe35da3c97e8d86b9e19774f12e5a961cd2c181b4a48"
+    },
+    {
+      "id": "flowchart-70-85a2f8b3229e",
+      "source": "flowchart LR\n    A-->B\n",
+      "svg": "b4ba972f6d9e785742be3ca9cc54d8635bda29e8713a62cf02a351b4d456379c"
+    },
+    {
+      "id": "flowchart-71-9733d593d7c5",
+      "source": "flowchart LR\n    A --- B\n",
+      "svg": "736c9000660751db39c6e699c5def1f6f6a70111ab1a71a248e42379d9f14b0c"
+    },
+    {
+      "id": "flowchart-72-39f13d6306c2",
+      "source": "flowchart LR\n    A-- This is the text! ---B\n",
+      "svg": "a3bf4093a27592b1df0ccd3e9f696cd362d948914b813f620fdd9633087d6905"
+    },
+    {
+      "id": "flowchart-73-d2f58af55ba2",
+      "source": "flowchart LR\n    A---|This is the text|B\n",
+      "svg": "d9a9a56f50cc95cd203a5298e2544d59dc55d33757d19b3d4c7f99940fda693f"
+    },
+    {
+      "id": "flowchart-74-d5d4d42882de",
+      "source": "flowchart LR\n    A-->|text|B\n",
+      "svg": "2a09d712d4fc2bf09ffcf4b8c49ca7ce2e72eab9fb2e455d22c6d44141918d44"
+    },
+    {
+      "id": "flowchart-75-6a86b6e0b7cb",
+      "source": "flowchart LR\n    A-- text -->B\n",
+      "svg": "2a09d712d4fc2bf09ffcf4b8c49ca7ce2e72eab9fb2e455d22c6d44141918d44"
+    },
+    {
+      "id": "flowchart-76-1bb084024e89",
+      "source": "flowchart LR\n   A-.->B;\n",
+      "svg": "8b8621b755862440be08a49bcb900b935e553b64fa4688ebff38764a5fad2668"
+    },
+    {
+      "id": "flowchart-77-3dcfb621c760",
+      "source": "flowchart LR\n   A-. text .-> B\n",
+      "svg": "b75b6fd27dcc9e102356b8225897862410e35de314cdbed22650dcee0998fb06"
+    },
+    {
+      "id": "flowchart-78-2b838b9975e2",
+      "source": "flowchart LR\n   A ==> B\n",
+      "svg": "d0cf973e4a3ac30e032d423bfe121e0eb33199a9fd17ddb2a2cb8e81b72d489a"
+    },
+    {
+      "id": "flowchart-79-235e40b72637",
+      "source": "flowchart LR\n   A == text ==> B\n",
+      "svg": "59499a858be98f026f6168dda54aaf23502e47cc3cc9e88326ad8cd9198f820c"
+    },
+    {
+      "id": "flowchart-80-30e40d14fabf",
+      "source": "flowchart LR\n    A ~~~ B\n",
+      "svg": "6d1ca2da15c802e0837b16a71b747c9897fe743b41fa609cbc0a79c4d6e477bf"
+    },
+    {
+      "id": "flowchart-81-9806df4622bb",
+      "source": "flowchart LR\n   A -- text --> B -- text2 --> C\n",
+      "svg": "28564775222a7296620ad4fd1469ef257258045553effae8877c9bdeb8742a3c"
+    },
+    {
+      "id": "flowchart-82-583da5e48ac9",
+      "source": "flowchart LR\n   a --> b & c--> d\n",
+      "svg": "978440eb1b60e1e5401fde092f32085ba94a4fbf478847f43d9d029661f6bd87"
+    },
+    {
+      "id": "flowchart-83-daedeeb47874",
+      "source": "flowchart TB\n    A & B--> C & D\n",
+      "svg": "c43c2f52a7b09bc21a0012e6d8f4b490e05d0518c00165b96aaa7f2178363a68"
+    },
+    {
+      "id": "flowchart-84-69cadca59319",
+      "source": "flowchart TB\n    A --> C\n    A --> D\n    B --> C\n    B --> D\n",
+      "svg": "9bfed3702fb648febc30aa75dd569d147f2d7e8a63eab1eb601d885831ac14cb"
+    },
+    {
+      "id": "flowchart-85-e1068d449040",
+      "source": "flowchart LR\n  A e1@--> B\n",
+      "svg": "ea23117b3a925e3323d98ded9711703a18d2fb987e0f7b28ef7f0e11f363ea5a"
+    },
+    {
+      "id": "flowchart-86-fa9615071968",
+      "source": "flowchart LR\n  A e1@==> B\n  e1@{ animate: true }\n",
+      "svg": "85579b856f3ad2c20e99738b1c44a93bf95d2f46e44742d56b5bd3633c7d6933"
+    },
+    {
+      "id": "flowchart-87-4d814bb7de2a",
+      "source": "flowchart LR\n  A e1@--> B\n  e1@{ animation: fast }\n",
+      "svg": "ea23117b3a925e3323d98ded9711703a18d2fb987e0f7b28ef7f0e11f363ea5a"
+    },
+    {
+      "id": "flowchart-88-b03ea11e4f02",
+      "source": "flowchart LR\n  A e1@--> B\n  classDef animate stroke-dasharray: 9,5,stroke-dashoffset: 900,animation: dash 25s linear infinite;\n  class e1 animate\n",
+      "svg": "9cf17674ed40b06bafa1a373b986292c2261fe528f69708217b7d7042c87eb38"
+    },
+    {
+      "id": "flowchart-89-fab31634d01a",
+      "source": "flowchart LR\n    A --o B\n",
+      "svg": "959c61f84681a2a3fec36255773ce21d4e29fba0f989cfc79b21342f3752c3a5"
+    },
+    {
+      "id": "flowchart-90-217131610d97",
+      "source": "flowchart LR\n    A --x B\n",
+      "svg": "820cb98299a2b4b5085852bfda189fb151a5ac9d9b15b1497ab5d48218394505"
+    },
+    {
+      "id": "flowchart-91-cf2bb1f7c453",
+      "source": "flowchart LR\n    A o--o B\n    B <--> C\n    C x--x D\n",
+      "svg": "43a1171da9b9ad093f1699ff0f117296dcf92ee42b85b29a8c6d0e72ae675366"
+    },
+    {
+      "id": "flowchart-92-49d932458429",
+      "source": "flowchart TD\n    A[Start] --> B{Is it?}\n    B -->|Yes| C[OK]\n    C --> D[Rethink]\n    D --> B\n    B ---->|No| E[End]\n",
+      "svg": "e3de8ba0a59e859591bcafdd5b032e9bda581041c54bd311e0840eafe6feb88d"
+    },
+    {
+      "id": "flowchart-93-96d66977bb25",
+      "source": "flowchart TD\n    A[Start] --> B{Is it?}\n    B -- Yes --> C[OK]\n    C --> D[Rethink]\n    D --> B\n    B -- No ----> E[End]\n",
+      "svg": "e3de8ba0a59e859591bcafdd5b032e9bda581041c54bd311e0840eafe6feb88d"
+    },
+    {
+      "id": "flowchart-94-0b5f81881322",
+      "source": "flowchart LR\n    id1[\"This is the (text) in the box\"]\n",
+      "svg": "13b5d88bc689c5a8f2c02e0dca2f1a9f4b7c0fa7e7cc133488cf348b82582c6e"
+    },
+    {
+      "id": "flowchart-95-1991365e32c8",
+      "source": "    flowchart LR\n        A[\"A double quote:#quot;\"] --> B[\"A dec char:#9829;\"]\n",
+      "svg": "3226c4a8b14eaf66468b74547635a49d4371efa5517c596ceb5105d29247d2fb"
+    },
+    {
+      "id": "flowchart-96-b9675066f5fb",
+      "source": "flowchart TB\n    c1-->a2\n    subgraph one\n    a1-->a2\n    end\n    subgraph two\n    b1-->b2\n    end\n    subgraph three\n    c1-->c2\n    end\n",
+      "svg": "7e93142f098dc4fd0f093bec706f1827c898818682a572206dde24f1cca064a6"
+    },
+    {
+      "id": "flowchart-97-8af2741f77e4",
+      "source": "flowchart TB\n    c1-->a2\n    subgraph ide1 [one]\n    a1-->a2\n    end\n",
+      "svg": "719383688f784d064af0941866f1372dc6a8055597e14ed9df44a7e2b7429f2d"
+    },
+    {
+      "id": "flowchart-98-1c231ae5c629",
+      "source": "flowchart TB\n    c1-->a2\n    subgraph one\n    a1-->a2\n    end\n    subgraph two\n    b1-->b2\n    end\n    subgraph three\n    c1-->c2\n    end\n    one --> two\n    three --> two\n    two --> c2\n",
+      "svg": "d70473639aeaab08c634a15323f1439ac9c00cc118da8498bdcc49aa8cc08bbc"
+    },
+    {
+      "id": "flowchart-99-6897cf10b879",
+      "source": "flowchart LR\n  subgraph TOP\n    direction TB\n    subgraph B1\n        direction RL\n        i1 -->f1\n    end\n    subgraph B2\n        direction BT\n        i2 -->f2\n    end\n  end\n  A --> TOP --> B\n  B1 --> B2\n",
+      "svg": "a2e382ff3f22b835214e7af5309f9efce68908eb48c8b837af875d304ee69d8c"
+    },
+    {
+      "id": "flowchart-100-4b7f53d8caa0",
+      "source": "flowchart LR\n    subgraph subgraph1\n        direction TB\n        top1[top] --> bottom1[bottom]\n    end\n    subgraph subgraph2\n        direction TB\n        top2[top] --> bottom2[bottom]\n    end\n    %% ^ These subgraphs are identical, except for the links to them:\n\n    %% Link *to* subgraph1: subgraph1 direction is maintained\n    outside --> subgraph1\n    %% Link *within* subgraph2:\n    %% subgraph2 inherits the direction of the top-level graph (LR)\n    outside ---> top2\n",
+      "svg": "a3c15ed7a7098fd9e1fe67bdcd58e802d021e4f72ca4d33225188039363700e5"
+    },
+    {
+      "id": "flowchart-101-011362669b93",
+      "source": "flowchart TD\n    Start --> one\n    subgraph one [My Group]\n        A --> B\n        B --> C\n    end\n    one --> End\n    one@{ view: collapsed }\n",
+      "svg": "ddd6aa76a7444b3bfde535341aaadbcdc89e24248f7b0ccf89477e3951a7716d"
+    },
+    {
+      "id": "flowchart-102-14571e1d9741",
+      "source": "---\nconfig:\n  htmlLabels: false\n---\nflowchart LR\nsubgraph \"One\"\n  a(\"`The **cat**\n  in the hat`\") -- \"edge label\" --> b{{\"`The **dog** in the hog`\"}}\nend\nsubgraph \"`**Two**`\"\n  c(\"`The **cat**\n  in the hat`\") -- \"`Bold **edge label**`\" --> d(\"The dog in the hog\")\nend\n",
+      "svg": "ee2db3f66184d64d13142ba2a34977859bb638e3d9d4ceb9fad95f364cd48230"
+    },
+    {
+      "id": "flowchart-103-91b6b817ef71",
+      "source": "flowchart LR\n    A-->B\n    B-->C\n    C-->D\n    click A callback \"Tooltip for a callback\"\n    click B \"https://www.github.com\" \"This is a tooltip for a link\"\n    click C call callback() \"Tooltip for a callback\"\n    click D href \"https://www.github.com\" \"This is a tooltip for a link\"\n",
+      "svg": "52cc872de1044484de33991984d74a33db52ff98ca6d9b47f0ed24ae023d507f"
+    },
+    {
+      "id": "flowchart-104-708f9d59a147",
+      "source": "flowchart LR\n    A-->B\n    B-->C\n    C-->D\n    D-->E\n    click A \"https://www.github.com\" _blank\n    click B \"https://www.github.com\" \"Open this in a new tab\" _blank\n    click C href \"https://www.github.com\" _blank\n    click D href \"https://www.github.com\" \"Open this in a new tab\" _blank\n",
+      "svg": "26ede75e9258fa6df77a4870e285fb60da6d616ca264e98e789b8af3027e2301"
+    },
+    {
+      "id": "flowchart-105-d4a0fe2fb1e2",
+      "source": "flowchart LR\n%% this is a comment A -- text --> B{node}\n   A -- text --> B -- text2 --> C\n",
+      "svg": "28564775222a7296620ad4fd1469ef257258045553effae8877c9bdeb8742a3c"
+    },
+    {
+      "id": "flowchart-106-9ed74c540b8e",
+      "source": "flowchart LR\n    A e1@==> B\n    A e2@--> C\n    e1@{ curve: linear }\n    e2@{ curve: natural }\n",
+      "svg": "ab104f506dffd512ae63dacf7f292eceb7b62dc88a0286cede6e12696f55227f"
+    },
+    {
+      "id": "flowchart-107-f4ddc73bd88b",
+      "source": "flowchart LR\n    id1(Start)-->id2(Stop)\n    style id1 fill:#f9f,stroke:#333,stroke-width:4px\n    style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n",
+      "svg": "cf36ea89a4c61a8a0afbed5e183534fd2a65a9f0f50610fdadb838d87bb35e91"
+    },
+    {
+      "id": "flowchart-108-f76e6573d220",
+      "source": "flowchart LR\n    A:::someclass --> B\n    classDef someclass fill:#f96\n",
+      "svg": "180f3025a33d378b71a3857f94e0ff53e9f69676a8cb2d3c2f638f76ffe4327a"
+    },
+    {
+      "id": "flowchart-109-2f558b7a3d58",
+      "source": "flowchart LR\n    A:::foo & B:::bar --> C:::foobar\n    classDef foo stroke:#f00\n    classDef bar stroke:#0f0\n    classDef foobar stroke:#00f\n",
+      "svg": "23c526764303f442961bf8239995e05dff590fccc6a961b922dbfccf512fe272"
+    },
+    {
+      "id": "flowchart-110-53bb4045f74d",
+      "source": "flowchart LR\n    A:::myStyle --> B\n    classDef myStyle fill:#ff0000,stroke:#ffff00,stroke-width:4px\n",
+      "svg": "794caa882ba296373b8abdb4b0626589abc87b1cea6fb57e55159701ffeeddec"
+    },
+    {
+      "id": "flowchart-111-e5ab6951896e",
+      "source": "flowchart TD\n    B[\"fa:fa-twitter for peace\"]\n    B-->C[fa:fa-ban forbidden]\n    B-->D(fa:fa-spinner)\n    B-->E(A fa:fa-camera-retro perhaps?)\n",
+      "svg": "f40f228a57e36a1b3ec177226c45d545ee7877261eb01d5584ecd94a563e797a"
+    },
+    {
+      "id": "flowchart-112-a18dbc06d261",
+      "source": "flowchart TD\n    B[\"fa:fa-twitter for peace\"]\n    B-->C[\"fab:fa-truck-bold a custom icon\"]\n",
+      "svg": "e1c1fcdd5203406a98b71f156bb4184864d3dadae008744174a711a4157a3100"
+    },
+    {
+      "id": "flowchart-113-46c4d04542ff",
+      "source": "flowchart LR\n    A[Hard edge] -->|Link text| B(Round edge)\n    B --> C{Decision}\n    C -->|One| D[Result one]\n    C -->|Two| E[Result two]\n",
+      "svg": "5042d49f0d3013a23986fd4ed0079f39fbb5e3532a6c782a9faaaf13d36c846b"
+    }
+  ],
+  "warmups": 3,
+  "batches": 8,
+  "legacy": "350d6b4b25918a8fb791f7a78e46ec0701a563926a8064e8e220ccfb7ed1d1f7",
+  "previous": "e65cf26e82ed42ebb6f81732e6a6842123dbaca0649b8ef09a632169000b8bff",
+  "compact": "fc1db9da3298f825d18eba2db05f92305378d7a3137f4e6c62e57ed02b08c963",
+  "rounds": [
+    {
+      "seed": 24272,
+      "order": [
+        "legacy",
+        "previous",
+        "compact"
+      ],
+      "legacy": {
+        "times": {
+          "parse": [
+            15.037454,
+            17.797894,
+            5.075405,
+            7.991972,
+            5.0859,
+            6.809093,
+            11.790861,
+            4.554855,
+            6.538439,
+            7.602812,
+            8.785425
+          ],
+          "fresh": [
+            94.668325,
+            29.796745,
+            26.190972,
+            25.586749,
+            12.534746,
+            12.62992,
+            11.456126,
+            13.049208,
+            38.282825,
+            44.679377,
+            10.745794
+          ],
+          "parsed": [
+            31.007328,
+            14.784774,
+            14.243651,
+            15.346098,
+            11.409292,
+            10.029814,
+            8.362859,
+            8.858596,
+            31.007125,
+            12.828327,
+            7.470783
+          ],
+          "edit": [
+            28.141308,
+            16.668555,
+            12.268133,
+            13.406225,
+            14.909608,
+            13.508873,
+            7.894121,
+            10.319806,
+            19.139474,
+            12.159676,
+            8.760669
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "previous": {
+        "times": {
+          "parse": [
+            20.929993,
+            16.84023,
+            8.688975,
+            6.496827,
+            10.8958,
+            7.002101,
+            8.671192,
+            6.882269,
+            15.56569,
+            4.352807,
+            3.798744
+          ],
+          "fresh": [
+            78.757225,
+            18.659316,
+            17.61478,
+            13.848113,
+            16.885215,
+            11.38806,
+            10.801426,
+            11.84832,
+            12.849045,
+            13.834095,
+            9.842283
+          ],
+          "parsed": [
+            21.80715,
+            11.892289,
+            10.954199,
+            9.491507,
+            8.883961,
+            8.415755,
+            7.82766,
+            9.021566,
+            9.169549,
+            6.898562,
+            6.734537
+          ],
+          "edit": [
+            20.951403,
+            16.282432,
+            9.697379,
+            8.286288,
+            10.18221,
+            8.77347,
+            10.808333,
+            8.411651,
+            12.07855,
+            10.431509,
+            9.747294
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "compact": {
+        "times": {
+          "parse": [
+            6.870861,
+            8.560224,
+            6.901317,
+            6.388786,
+            6.419815,
+            5.202281,
+            4.109556,
+            10.29372,
+            19.606418,
+            3.3057,
+            3.756863
+          ],
+          "fresh": [
+            66.775904,
+            20.680503,
+            17.213432,
+            15.477855,
+            22.781856,
+            21.312363,
+            9.215473,
+            13.37771,
+            16.078864,
+            10.210797,
+            10.84901
+          ],
+          "parsed": [
+            16.943873,
+            11.503737,
+            7.976272,
+            7.928304,
+            12.158274,
+            16.609666,
+            7.659114,
+            11.838746,
+            8.88662,
+            6.753333,
+            6.065804
+          ],
+          "edit": [
+            15.571073,
+            10.463986,
+            9.756128,
+            10.334291,
+            15.667103,
+            9.067351,
+            23.741099,
+            8.937043,
+            8.491717,
+            9.575522,
+            6.869279
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24273,
+      "order": [
+        "compact",
+        "previous",
+        "legacy"
+      ],
+      "compact": {
+        "times": {
+          "parse": [
+            10.256128,
+            26.494754,
+            8.463495,
+            8.198724,
+            5.507807,
+            6.192245,
+            3.94819,
+            12.255689,
+            8.048799,
+            3.550209,
+            3.739332
+          ],
+          "fresh": [
+            115.453457,
+            23.967679,
+            18.147363,
+            12.082624,
+            16.02281,
+            16.365491,
+            9.97949,
+            20.646903,
+            13.031144,
+            9.163193,
+            20.973294
+          ],
+          "parsed": [
+            58.137854,
+            14.136179,
+            13.04038,
+            9.958265,
+            7.827566,
+            7.656735,
+            7.820211,
+            9.165277,
+            6.696661,
+            6.217172,
+            6.034571
+          ],
+          "edit": [
+            31.410875,
+            17.623458,
+            9.243447,
+            10.424536,
+            10.078701,
+            9.284454,
+            9.4504,
+            9.833101,
+            8.630806,
+            11.678941,
+            8.573538
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "previous": {
+        "times": {
+          "parse": [
+            13.877795,
+            8.630105,
+            6.591192,
+            6.127911,
+            9.8271,
+            5.522482,
+            10.249802,
+            4.196349,
+            5.039751,
+            3.805493,
+            5.083892
+          ],
+          "fresh": [
+            61.713951,
+            16.151172,
+            12.876579,
+            19.305573,
+            13.107723,
+            11.21952,
+            12.619694,
+            13.887438,
+            13.069625,
+            10.235282,
+            13.180995
+          ],
+          "parsed": [
+            15.604015,
+            13.411076,
+            10.320133,
+            11.271779,
+            8.761952,
+            7.405877,
+            7.0066,
+            8.179534,
+            7.601117,
+            7.12388,
+            6.756321
+          ],
+          "edit": [
+            13.162865,
+            12.946013,
+            10.843971,
+            10.005333,
+            9.986012,
+            7.945745,
+            7.83169,
+            7.670405,
+            9.042841,
+            8.105574,
+            7.449353
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "legacy": {
+        "times": {
+          "parse": [
+            8.526974,
+            7.587918,
+            4.300308,
+            3.474042,
+            5.45953,
+            4.895612,
+            8.189513,
+            3.69953,
+            7.985724,
+            3.125045,
+            2.990511
+          ],
+          "fresh": [
+            68.085178,
+            20.136629,
+            18.321547,
+            18.641632,
+            12.107535,
+            10.702678,
+            13.075541,
+            10.392993,
+            10.927846,
+            9.165281,
+            10.653778
+          ],
+          "parsed": [
+            19.261178,
+            13.093021,
+            10.85954,
+            10.251216,
+            9.151816,
+            9.637535,
+            8.44475,
+            7.24857,
+            12.699704,
+            8.031181,
+            8.454098
+          ],
+          "edit": [
+            21.854957,
+            13.32117,
+            10.209099,
+            9.385598,
+            12.179392,
+            11.693664,
+            8.817108,
+            8.98423,
+            10.326011,
+            8.763009,
+            9.179409
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24274,
+      "order": [
+        "previous",
+        "compact",
+        "legacy"
+      ],
+      "previous": {
+        "times": {
+          "parse": [
+            15.492744,
+            10.535861,
+            7.043282,
+            7.911177,
+            10.590463,
+            7.108327,
+            9.730517,
+            4.471618,
+            12.942542,
+            4.301992,
+            3.840715
+          ],
+          "fresh": [
+            177.08238,
+            21.394956,
+            17.728276,
+            20.989731,
+            12.833887,
+            14.872752,
+            10.375523,
+            10.277673,
+            11.116925,
+            13.235211,
+            15.298696
+          ],
+          "parsed": [
+            23.973438,
+            14.357494,
+            14.484826,
+            12.075255,
+            8.50568,
+            8.005482,
+            9.841671,
+            7.007954,
+            7.202133,
+            7.0128,
+            6.995521
+          ],
+          "edit": [
+            23.299764,
+            14.60048,
+            10.657374,
+            13.610411,
+            10.120023,
+            8.306056,
+            9.218072,
+            8.23057,
+            7.19745,
+            8.033412,
+            8.271022
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "compact": {
+        "times": {
+          "parse": [
+            6.977013,
+            11.088443,
+            6.374065,
+            9.554739,
+            5.294273,
+            4.514259,
+            3.471683,
+            5.509948,
+            7.159721,
+            3.115903,
+            3.22591
+          ],
+          "fresh": [
+            67.441697,
+            24.301154,
+            13.023084,
+            19.668964,
+            15.533111,
+            13.901288,
+            11.147425,
+            13.095047,
+            13.969642,
+            9.938966,
+            13.328977
+          ],
+          "parsed": [
+            22.7608,
+            13.112427,
+            8.865171,
+            10.371396,
+            8.510848,
+            7.96819,
+            6.47522,
+            7.02359,
+            6.522484,
+            6.466282,
+            5.943642
+          ],
+          "edit": [
+            19.005625,
+            16.577652,
+            8.707991,
+            8.743262,
+            10.935306,
+            7.655226,
+            9.6341,
+            7.45421,
+            7.162997,
+            8.090811,
+            7.356805
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "legacy": {
+        "times": {
+          "parse": [
+            8.424354,
+            7.309724,
+            12.071865,
+            5.156157,
+            6.228267,
+            4.506815,
+            7.772094,
+            3.907164,
+            4.967572,
+            3.277964,
+            3.391059
+          ],
+          "fresh": [
+            69.682218,
+            22.834076,
+            44.620825,
+            24.22571,
+            17.655088,
+            14.262457,
+            11.190972,
+            10.239257,
+            13.726602,
+            10.253048,
+            11.214889
+          ],
+          "parsed": [
+            23.309183,
+            16.419611,
+            15.113265,
+            11.453596,
+            15.057174,
+            10.952402,
+            7.612601,
+            7.764732,
+            7.960516,
+            8.713706,
+            9.29427
+          ],
+          "edit": [
+            24.290441,
+            23.582432,
+            10.883424,
+            9.281227,
+            14.859214,
+            10.838243,
+            10.363131,
+            10.704606,
+            9.410769,
+            9.453397,
+            9.675635
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24275,
+      "order": [
+        "legacy",
+        "compact",
+        "previous"
+      ],
+      "legacy": {
+        "times": {
+          "parse": [
+            7.977753,
+            12.593875,
+            4.006994,
+            5.317137,
+            4.291725,
+            6.749445,
+            7.503671,
+            3.572931,
+            13.570369,
+            3.274934,
+            7.387394
+          ],
+          "fresh": [
+            66.238009,
+            22.302769,
+            14.664234,
+            22.521209,
+            22.497096,
+            12.310411,
+            10.74614,
+            14.380212,
+            13.117063,
+            10.246243,
+            11.791525
+          ],
+          "parsed": [
+            20.277955,
+            16.174617,
+            11.63862,
+            15.226254,
+            10.272284,
+            9.97261,
+            7.741252,
+            8.103174,
+            11.727802,
+            7.253018,
+            9.648931
+          ],
+          "edit": [
+            22.023996,
+            15.359249,
+            10.607011,
+            13.405687,
+            13.577219,
+            10.680959,
+            8.457778,
+            9.467048,
+            8.511813,
+            34.07061,
+            10.707841
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "compact": {
+        "times": {
+          "parse": [
+            15.619778,
+            12.02058,
+            6.009748,
+            11.128396,
+            4.317008,
+            4.618329,
+            3.615427,
+            6.133808,
+            6.425103,
+            3.178761,
+            3.21218
+          ],
+          "fresh": [
+            72.687168,
+            19.949705,
+            17.094437,
+            12.27043,
+            20.743314,
+            14.534004,
+            10.959667,
+            14.987539,
+            12.13548,
+            9.993966,
+            18.194227
+          ],
+          "parsed": [
+            26.522979,
+            11.935152,
+            13.001742,
+            9.017033,
+            8.589476,
+            7.840618,
+            7.912258,
+            7.166381,
+            7.118113,
+            7.10939,
+            7.374176
+          ],
+          "edit": [
+            21.956512,
+            15.19948,
+            16.85305,
+            8.547984,
+            10.597662,
+            7.846369,
+            8.511197,
+            10.398127,
+            8.366761,
+            8.107634,
+            10.035988
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "previous": {
+        "times": {
+          "parse": [
+            14.099836,
+            8.609399,
+            8.006731,
+            5.995962,
+            11.3628,
+            7.02735,
+            8.088485,
+            6.400888,
+            16.454162,
+            5.915643,
+            5.022751
+          ],
+          "fresh": [
+            61.914971,
+            18.756581,
+            18.751156,
+            14.092921,
+            15.641844,
+            14.685586,
+            11.78481,
+            12.87205,
+            18.08597,
+            11.328073,
+            11.652203
+          ],
+          "parsed": [
+            18.552342,
+            13.344078,
+            12.153381,
+            11.339172,
+            8.533522,
+            9.825404,
+            7.712688,
+            7.978849,
+            7.819295,
+            8.286087,
+            6.701945
+          ],
+          "edit": [
+            21.425786,
+            15.358768,
+            11.581567,
+            12.365422,
+            9.936697,
+            8.96232,
+            9.19785,
+            10.862086,
+            7.839446,
+            8.536679,
+            8.073449
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24276,
+      "order": [
+        "compact",
+        "legacy",
+        "previous"
+      ],
+      "compact": {
+        "times": {
+          "parse": [
+            8.599123,
+            8.65957,
+            6.097326,
+            8.634466,
+            5.318332,
+            4.450708,
+            3.770269,
+            5.793623,
+            7.020994,
+            3.27755,
+            3.741059
+          ],
+          "fresh": [
+            71.377534,
+            18.491731,
+            18.508374,
+            19.010912,
+            16.771058,
+            13.519054,
+            10.565976,
+            11.083008,
+            11.711485,
+            9.535548,
+            12.859998
+          ],
+          "parsed": [
+            20.652915,
+            13.609604,
+            11.699942,
+            12.907098,
+            8.597484,
+            8.795913,
+            7.496656,
+            6.902754,
+            7.229228,
+            6.907617,
+            6.4082
+          ],
+          "edit": [
+            26.677159,
+            17.527298,
+            10.220323,
+            16.831711,
+            11.432875,
+            8.183194,
+            7.140028,
+            7.9232,
+            7.14946,
+            9.330836,
+            7.09543
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "legacy": {
+        "times": {
+          "parse": [
+            8.045819,
+            9.398673,
+            4.170454,
+            3.493617,
+            11.392468,
+            11.517502,
+            12.669862,
+            4.769789,
+            6.738221,
+            3.262066,
+            3.987993
+          ],
+          "fresh": [
+            67.46553,
+            18.555755,
+            18.824068,
+            17.179795,
+            30.812763,
+            13.794112,
+            12.389003,
+            13.011803,
+            13.163358,
+            9.414671,
+            9.865765
+          ],
+          "parsed": [
+            21.591855,
+            14.229554,
+            13.469791,
+            9.74048,
+            57.357957,
+            10.154588,
+            8.060991,
+            8.33737,
+            9.937994,
+            7.900947,
+            7.85928
+          ],
+          "edit": [
+            19.641222,
+            16.511406,
+            11.095285,
+            22.666687,
+            17.61572,
+            12.810423,
+            8.745062,
+            9.08707,
+            9.167813,
+            12.601224,
+            8.023023
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "previous": {
+        "times": {
+          "parse": [
+            14.877255,
+            10.747614,
+            7.168773,
+            6.340246,
+            9.702416,
+            6.581571,
+            7.411792,
+            4.799084,
+            9.558685,
+            3.976094,
+            4.163788
+          ],
+          "fresh": [
+            66.16685,
+            18.933457,
+            17.953702,
+            16.248117,
+            12.124759,
+            12.467534,
+            10.504133,
+            13.062834,
+            14.731964,
+            10.339341,
+            17.314563
+          ],
+          "parsed": [
+            16.899686,
+            13.387387,
+            12.14464,
+            9.203032,
+            8.898745,
+            9.668181,
+            6.812047,
+            8.182368,
+            8.112545,
+            7.635752,
+            7.38413
+          ],
+          "edit": [
+            20.794832,
+            17.577631,
+            9.782252,
+            9.375372,
+            10.228354,
+            9.274101,
+            8.783699,
+            9.112335,
+            8.911326,
+            8.681136,
+            8.095569
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24277,
+      "order": [
+        "previous",
+        "legacy",
+        "compact"
+      ],
+      "previous": {
+        "times": {
+          "parse": [
+            10.187557,
+            14.508288,
+            7.185696,
+            5.987669,
+            11.469769,
+            5.317871,
+            7.80641,
+            4.620645,
+            8.760956,
+            4.707296,
+            5.842598
+          ],
+          "fresh": [
+            57.346331,
+            20.320852,
+            14.698964,
+            18.410587,
+            13.471483,
+            10.804394,
+            10.651796,
+            11.624957,
+            11.974211,
+            10.148746,
+            13.203673
+          ],
+          "parsed": [
+            14.786328,
+            10.16936,
+            11.468429,
+            11.285371,
+            7.628112,
+            8.203773,
+            7.91374,
+            7.986367,
+            7.266859,
+            7.262556,
+            6.864405
+          ],
+          "edit": [
+            14.176133,
+            12.191165,
+            13.228036,
+            11.726935,
+            11.790588,
+            9.241606,
+            8.990495,
+            8.534385,
+            9.584891,
+            8.179507,
+            7.623267
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "legacy": {
+        "times": {
+          "parse": [
+            9.658794,
+            10.438574,
+            5.450773,
+            3.940991,
+            6.242618,
+            5.739857,
+            7.220005,
+            3.760846,
+            6.573077,
+            3.380309,
+            3.504388
+          ],
+          "fresh": [
+            75.686425,
+            25.03289,
+            15.70564,
+            19.167773,
+            17.712386,
+            13.864001,
+            9.883504,
+            11.910443,
+            14.529388,
+            10.278604,
+            18.030976
+          ],
+          "parsed": [
+            86.983039,
+            15.043903,
+            12.360763,
+            10.236177,
+            14.071918,
+            9.926281,
+            7.423527,
+            8.855637,
+            7.319116,
+            10.111197,
+            8.148432
+          ],
+          "edit": [
+            46.810232,
+            18.529248,
+            10.811484,
+            9.371325,
+            16.85155,
+            9.926202,
+            8.506436,
+            9.818295,
+            9.536158,
+            8.869345,
+            8.730469
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "compact": {
+        "times": {
+          "parse": [
+            8.889218,
+            8.370794,
+            6.982325,
+            7.60975,
+            5.469706,
+            4.982928,
+            3.752587,
+            4.663524,
+            6.340589,
+            3.538054,
+            3.564203
+          ],
+          "fresh": [
+            65.408735,
+            17.913644,
+            13.098887,
+            15.000077,
+            20.478692,
+            14.75363,
+            11.327477,
+            10.198308,
+            11.929564,
+            10.888863,
+            20.032359
+          ],
+          "parsed": [
+            22.285855,
+            12.791616,
+            10.295999,
+            9.024175,
+            11.661619,
+            7.839772,
+            8.593266,
+            7.158198,
+            6.866337,
+            7.720973,
+            6.057737
+          ],
+          "edit": [
+            25.128096,
+            19.74243,
+            9.718057,
+            9.979538,
+            14.97878,
+            7.834892,
+            8.104876,
+            7.576874,
+            7.003983,
+            8.253356,
+            7.527923
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24278,
+      "order": [
+        "legacy",
+        "previous",
+        "compact"
+      ],
+      "legacy": {
+        "times": {
+          "parse": [
+            6.929551,
+            8.662549,
+            5.566175,
+            5.874444,
+            5.206237,
+            4.843817,
+            8.15955,
+            4.128115,
+            6.731014,
+            9.714497,
+            5.912392
+          ],
+          "fresh": [
+            84.976467,
+            23.788733,
+            15.428064,
+            25.095713,
+            12.024008,
+            12.626645,
+            10.624885,
+            10.73077,
+            13.978793,
+            12.589815,
+            12.146701
+          ],
+          "parsed": [
+            23.027516,
+            16.515669,
+            13.93204,
+            14.042035,
+            8.548598,
+            10.317325,
+            7.308997,
+            8.468406,
+            23.96069,
+            7.612575,
+            7.310452
+          ],
+          "edit": [
+            21.907547,
+            16.409019,
+            9.904601,
+            17.998249,
+            12.966603,
+            9.59961,
+            8.964649,
+            8.664545,
+            36.154381,
+            9.070962,
+            8.865825
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "previous": {
+        "times": {
+          "parse": [
+            14.499499,
+            8.619433,
+            11.787164,
+            8.181987,
+            11.289889,
+            7.336785,
+            10.810425,
+            5.134171,
+            10.073534,
+            3.571734,
+            3.624441
+          ],
+          "fresh": [
+            65.451561,
+            38.342431,
+            17.582209,
+            13.225405,
+            12.430451,
+            12.240487,
+            10.228782,
+            12.973675,
+            12.414597,
+            10.420476,
+            12.978385
+          ],
+          "parsed": [
+            21.859236,
+            20.997248,
+            13.716297,
+            15.299242,
+            8.410122,
+            8.394332,
+            7.502926,
+            7.665547,
+            8.051699,
+            6.659192,
+            6.649457
+          ],
+          "edit": [
+            24.055557,
+            20.583672,
+            10.254939,
+            11.294452,
+            10.772723,
+            11.055232,
+            7.992283,
+            8.73826,
+            7.290049,
+            10.100995,
+            7.069165
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "compact": {
+        "times": {
+          "parse": [
+            9.291879,
+            14.187915,
+            5.908062,
+            7.428967,
+            4.338387,
+            5.178138,
+            3.484769,
+            4.43126,
+            6.710975,
+            3.221342,
+            4.002773
+          ],
+          "fresh": [
+            89.342017,
+            28.631683,
+            13.458583,
+            15.436997,
+            17.77479,
+            14.382042,
+            10.563194,
+            10.345818,
+            11.470759,
+            10.135259,
+            14.880448
+          ],
+          "parsed": [
+            27.097049,
+            15.727032,
+            10.057264,
+            9.636931,
+            8.958177,
+            7.913637,
+            7.645143,
+            6.68203,
+            6.441875,
+            6.511329,
+            6.324494
+          ],
+          "edit": [
+            23.052053,
+            16.779947,
+            11.602608,
+            9.443999,
+            10.729149,
+            9.212628,
+            7.83334,
+            7.190596,
+            7.995494,
+            10.109113,
+            8.056141
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24279,
+      "order": [
+        "compact",
+        "previous",
+        "legacy"
+      ],
+      "compact": {
+        "times": {
+          "parse": [
+            7.7867,
+            10.040369,
+            12.569615,
+            12.601686,
+            6.180655,
+            7.160084,
+            3.875429,
+            5.832248,
+            7.313054,
+            3.36135,
+            4.950579
+          ],
+          "fresh": [
+            63.759839,
+            59.667339,
+            15.751999,
+            20.738838,
+            22.181343,
+            16.247062,
+            10.88241,
+            13.026341,
+            14.586905,
+            9.513792,
+            13.441307
+          ],
+          "parsed": [
+            22.026388,
+            42.164581,
+            15.075608,
+            12.033953,
+            16.237917,
+            7.150554,
+            6.730315,
+            7.680972,
+            7.131344,
+            5.92665,
+            7.266675
+          ],
+          "edit": [
+            19.544531,
+            37.370428,
+            10.678719,
+            13.218129,
+            13.341863,
+            9.226998,
+            8.229025,
+            9.37466,
+            7.055807,
+            10.68921,
+            8.075097
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "previous": {
+        "times": {
+          "parse": [
+            19.399528,
+            11.690365,
+            19.156841,
+            9.983253,
+            11.340866,
+            5.017032,
+            8.213371,
+            4.924427,
+            8.881318,
+            4.833213,
+            4.394086
+          ],
+          "fresh": [
+            69.733579,
+            19.524876,
+            17.855931,
+            15.372161,
+            19.458151,
+            11.160665,
+            11.076886,
+            11.046907,
+            13.662901,
+            12.042947,
+            15.815088
+          ],
+          "parsed": [
+            22.391413,
+            14.778733,
+            14.820635,
+            9.358003,
+            12.078723,
+            9.115964,
+            8.231989,
+            8.826707,
+            7.627571,
+            8.633358,
+            7.802413
+          ],
+          "edit": [
+            20.15192,
+            32.476204,
+            11.648924,
+            9.011668,
+            16.245736,
+            9.193255,
+            7.707787,
+            9.244738,
+            9.534347,
+            7.259944,
+            8.252395
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "legacy": {
+        "times": {
+          "parse": [
+            7.899308,
+            9.740329,
+            3.847257,
+            3.741449,
+            5.840236,
+            4.774892,
+            8.564953,
+            3.823621,
+            4.698923,
+            3.193147,
+            3.305483
+          ],
+          "fresh": [
+            66.518909,
+            25.801705,
+            15.483538,
+            17.853527,
+            15.118442,
+            11.373007,
+            14.517548,
+            13.624138,
+            11.581971,
+            10.354238,
+            11.236725
+          ],
+          "parsed": [
+            22.254429,
+            14.588498,
+            12.11283,
+            9.694055,
+            8.158549,
+            10.010673,
+            7.622642,
+            8.958706,
+            10.603937,
+            7.21721,
+            6.93938
+          ],
+          "edit": [
+            18.250091,
+            17.807132,
+            12.599571,
+            11.160816,
+            14.065656,
+            9.671781,
+            8.808152,
+            8.489237,
+            9.949907,
+            9.71119,
+            8.92539
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24280,
+      "order": [
+        "previous",
+        "compact",
+        "legacy"
+      ],
+      "previous": {
+        "times": {
+          "parse": [
+            13.980566,
+            14.510061,
+            7.145664,
+            7.509832,
+            13.327541,
+            38.036886,
+            20.546944,
+            9.229017,
+            18.217416,
+            4.754601,
+            4.2054
+          ],
+          "fresh": [
+            77.275443,
+            21.47312,
+            16.310911,
+            12.226127,
+            20.575403,
+            18.277241,
+            13.53951,
+            20.246762,
+            11.139872,
+            9.772375,
+            13.710165
+          ],
+          "parsed": [
+            19.265175,
+            13.14349,
+            11.472643,
+            9.643925,
+            13.509232,
+            13.540831,
+            7.135707,
+            9.590583,
+            7.358286,
+            8.464097,
+            6.69206
+          ],
+          "edit": [
+            24.129743,
+            15.851934,
+            23.076856,
+            9.242565,
+            13.689741,
+            13.021958,
+            10.923047,
+            10.059451,
+            8.371864,
+            9.460263,
+            8.005047
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "compact": {
+        "times": {
+          "parse": [
+            8.012125,
+            8.637882,
+            6.496489,
+            8.595996,
+            4.930278,
+            5.68776,
+            4.617932,
+            13.267351,
+            7.928206,
+            3.66527,
+            3.309156
+          ],
+          "fresh": [
+            68.712725,
+            23.977734,
+            16.524421,
+            13.930317,
+            22.232057,
+            21.167409,
+            11.317086,
+            15.821024,
+            11.334462,
+            9.287695,
+            13.11622
+          ],
+          "parsed": [
+            21.147634,
+            11.760825,
+            8.739647,
+            12.979525,
+            11.939313,
+            7.625551,
+            8.339026,
+            9.241928,
+            7.459014,
+            6.448448,
+            6.551965
+          ],
+          "edit": [
+            23.286117,
+            16.358621,
+            12.727335,
+            13.744932,
+            9.582844,
+            7.553671,
+            9.817353,
+            9.284465,
+            7.375111,
+            8.663916,
+            7.711281
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "legacy": {
+        "times": {
+          "parse": [
+            8.270136,
+            33.682027,
+            8.02745,
+            8.505117,
+            5.770655,
+            9.106999,
+            11.575189,
+            4.976892,
+            12.118505,
+            3.220074,
+            4.343963
+          ],
+          "fresh": [
+            68.587147,
+            33.982533,
+            20.241611,
+            27.655928,
+            13.059652,
+            10.799199,
+            11.906389,
+            17.375602,
+            21.153752,
+            10.293321,
+            11.078364
+          ],
+          "parsed": [
+            20.814723,
+            25.447987,
+            13.390067,
+            15.265624,
+            9.913071,
+            9.608768,
+            8.23328,
+            9.05716,
+            16.94216,
+            8.279964,
+            7.69472
+          ],
+          "edit": [
+            23.408262,
+            21.649877,
+            11.448525,
+            13.276586,
+            14.368967,
+            9.136898,
+            8.236643,
+            11.922926,
+            10.074177,
+            9.082196,
+            10.475145
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24281,
+      "order": [
+        "legacy",
+        "compact",
+        "previous"
+      ],
+      "legacy": {
+        "times": {
+          "parse": [
+            6.26231,
+            5.540042,
+            3.478938,
+            3.445526,
+            4.388815,
+            5.856093,
+            8.277739,
+            4.104665,
+            10.914028,
+            4.610377,
+            3.786152
+          ],
+          "fresh": [
+            59.563385,
+            21.618875,
+            14.792865,
+            16.204786,
+            15.248295,
+            13.465522,
+            11.869415,
+            10.996503,
+            18.410265,
+            11.315811,
+            10.42947
+          ],
+          "parsed": [
+            15.99817,
+            15.500468,
+            10.566518,
+            7.992429,
+            9.227054,
+            8.368225,
+            7.936863,
+            8.632608,
+            13.198158,
+            7.948106,
+            7.451091
+          ],
+          "edit": [
+            15.489987,
+            12.385872,
+            11.004392,
+            8.715251,
+            9.844051,
+            9.378271,
+            8.174512,
+            10.291456,
+            9.914056,
+            12.006815,
+            8.221357
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "compact": {
+        "times": {
+          "parse": [
+            6.462168,
+            16.640178,
+            8.675756,
+            6.448939,
+            5.254635,
+            12.508756,
+            5.357937,
+            25.920445,
+            7.648755,
+            5.574022,
+            3.645333
+          ],
+          "fresh": [
+            63.130471,
+            35.40181,
+            13.639166,
+            13.086604,
+            19.800351,
+            16.936705,
+            10.996529,
+            33.656853,
+            10.819933,
+            24.766486,
+            13.945393
+          ],
+          "parsed": [
+            18.764185,
+            12.170051,
+            7.853942,
+            7.643869,
+            8.946483,
+            13.39218,
+            10.349275,
+            13.566315,
+            7.887386,
+            6.293031,
+            5.860574
+          ],
+          "edit": [
+            15.418132,
+            12.110335,
+            10.592754,
+            7.998715,
+            11.055794,
+            19.919376,
+            17.687512,
+            9.795358,
+            11.911223,
+            7.744928,
+            6.522158
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "previous": {
+        "times": {
+          "parse": [
+            11.793816,
+            8.27706,
+            6.824441,
+            9.39702,
+            10.067686,
+            7.052242,
+            9.055273,
+            4.305429,
+            8.479945,
+            3.449746,
+            3.639814
+          ],
+          "fresh": [
+            63.661721,
+            20.732796,
+            18.915701,
+            16.067538,
+            14.061005,
+            13.997793,
+            11.160951,
+            14.327441,
+            11.048295,
+            10.266446,
+            13.82514
+          ],
+          "parsed": [
+            18.004693,
+            12.566277,
+            13.387655,
+            11.278119,
+            8.529272,
+            8.901539,
+            7.507917,
+            8.63441,
+            7.132417,
+            7.036203,
+            6.500223
+          ],
+          "edit": [
+            21.398073,
+            14.400373,
+            14.434432,
+            12.174761,
+            9.221863,
+            8.946516,
+            8.365533,
+            9.745307,
+            7.37074,
+            7.982248,
+            8.390643
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24282,
+      "order": [
+        "compact",
+        "legacy",
+        "previous"
+      ],
+      "compact": {
+        "times": {
+          "parse": [
+            7.652767,
+            8.819619,
+            7.639729,
+            10.992918,
+            6.750564,
+            4.878943,
+            3.92727,
+            4.627326,
+            7.250512,
+            3.436226,
+            3.381586
+          ],
+          "fresh": [
+            72.796915,
+            20.008427,
+            21.61167,
+            19.450447,
+            22.089075,
+            15.414801,
+            10.730292,
+            12.220018,
+            12.080031,
+            10.216679,
+            36.040753
+          ],
+          "parsed": [
+            27.271567,
+            13.383222,
+            13.374866,
+            9.650644,
+            18.046739,
+            7.109969,
+            7.074194,
+            7.399083,
+            6.867902,
+            6.032972,
+            20.266261
+          ],
+          "edit": [
+            25.309662,
+            29.262601,
+            15.494151,
+            9.469451,
+            12.636838,
+            7.650651,
+            7.430619,
+            7.530421,
+            7.738364,
+            7.843297,
+            17.720038
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "legacy": {
+        "times": {
+          "parse": [
+            36.829495,
+            9.582847,
+            3.967318,
+            5.866184,
+            6.644531,
+            6.554275,
+            8.32952,
+            3.694537,
+            7.69643,
+            3.31794,
+            2.957428
+          ],
+          "fresh": [
+            85.794969,
+            20.479988,
+            18.663011,
+            24.808511,
+            19.970327,
+            11.006363,
+            11.872717,
+            12.231965,
+            13.791795,
+            11.914157,
+            10.448437
+          ],
+          "parsed": [
+            23.770248,
+            14.502392,
+            13.971155,
+            15.302562,
+            16.656336,
+            9.700561,
+            8.755683,
+            8.284993,
+            12.244,
+            8.601696,
+            7.845147
+          ],
+          "edit": [
+            23.629432,
+            18.698339,
+            11.03774,
+            11.653101,
+            16.121419,
+            9.573263,
+            9.168567,
+            9.991272,
+            9.002941,
+            9.973142,
+            8.865363
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "previous": {
+        "times": {
+          "parse": [
+            15.035599,
+            14.242767,
+            6.908232,
+            6.911916,
+            10.607654,
+            7.599975,
+            8.712992,
+            5.545583,
+            11.11055,
+            3.72896,
+            3.916229
+          ],
+          "fresh": [
+            74.714332,
+            18.985677,
+            16.546281,
+            20.946066,
+            13.613242,
+            12.274595,
+            10.276189,
+            15.253163,
+            14.822169,
+            10.059162,
+            14.578266
+          ],
+          "parsed": [
+            24.195157,
+            13.322196,
+            12.579351,
+            12.606919,
+            7.933377,
+            9.807752,
+            7.406528,
+            9.042849,
+            7.756325,
+            7.84294,
+            6.826031
+          ],
+          "edit": [
+            22.695391,
+            16.022231,
+            12.002254,
+            10.789114,
+            9.40531,
+            9.723257,
+            8.869968,
+            8.137273,
+            7.074509,
+            9.329661,
+            8.381787
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    },
+    {
+      "seed": 24283,
+      "order": [
+        "previous",
+        "legacy",
+        "compact"
+      ],
+      "previous": {
+        "times": {
+          "parse": [
+            9.458191,
+            8.911405,
+            6.34547,
+            6.980197,
+            11.128696,
+            6.197416,
+            8.97994,
+            4.393455,
+            12.469224,
+            5.435196,
+            4.967591
+          ],
+          "fresh": [
+            56.678468,
+            15.450195,
+            19.217435,
+            20.327732,
+            15.573698,
+            14.892886,
+            10.124784,
+            16.179208,
+            23.997812,
+            10.440563,
+            14.411083
+          ],
+          "parsed": [
+            15.061218,
+            11.479416,
+            10.731128,
+            10.85647,
+            8.529546,
+            9.295934,
+            6.75613,
+            47.695847,
+            8.4797,
+            7.161295,
+            6.725188
+          ],
+          "edit": [
+            13.983612,
+            9.962543,
+            10.654953,
+            13.188168,
+            10.868247,
+            9.635673,
+            9.071436,
+            13.519554,
+            7.751557,
+            8.961809,
+            8.489329
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "legacy": {
+        "times": {
+          "parse": [
+            7.98728,
+            16.438534,
+            9.349424,
+            3.471458,
+            6.771518,
+            4.467462,
+            7.260472,
+            4.490523,
+            12.548889,
+            3.813,
+            4.230253
+          ],
+          "fresh": [
+            75.707765,
+            20.01107,
+            21.820309,
+            21.910967,
+            16.037657,
+            11.725071,
+            11.417056,
+            11.723746,
+            23.741042,
+            10.097253,
+            9.914545
+          ],
+          "parsed": [
+            22.785682,
+            13.116333,
+            11.194748,
+            9.002915,
+            9.181258,
+            7.994762,
+            7.906614,
+            7.975959,
+            7.924811,
+            7.18794,
+            8.680291
+          ],
+          "edit": [
+            23.136468,
+            16.377174,
+            10.913412,
+            9.912498,
+            12.087043,
+            10.219884,
+            9.02954,
+            8.52423,
+            9.349242,
+            8.036151,
+            8.164479
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      },
+      "compact": {
+        "times": {
+          "parse": [
+            7.693971,
+            9.23713,
+            5.749863,
+            9.605357,
+            6.627633,
+            4.540814,
+            4.631975,
+            4.56849,
+            6.422449,
+            3.625559,
+            3.375099
+          ],
+          "fresh": [
+            68.504089,
+            19.474761,
+            14.49718,
+            19.318063,
+            19.793704,
+            15.027695,
+            9.304221,
+            10.820906,
+            11.62684,
+            8.563023,
+            14.021178
+          ],
+          "parsed": [
+            22.918215,
+            12.277621,
+            11.023552,
+            12.703134,
+            12.732994,
+            6.987169,
+            6.918093,
+            7.923048,
+            6.287694,
+            6.113034,
+            6.430363
+          ],
+          "edit": [
+            20.84584,
+            15.700811,
+            10.159411,
+            12.834879,
+            15.070597,
+            8.396567,
+            7.592719,
+            7.251208,
+            7.108647,
+            7.740791,
+            8.759088
+          ]
+        },
+        "changes": [
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6",
+          "0b953cdfa351929eb232c5e60a3fdf2bc70382679d9637e234eeeaac6dd340db",
+          "c96fbf5fa098c696a245e277702532eb38762d9a76c816bc8edf61e5339c99d6"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "parse": {
+      "legacy": 5.2972145,
+      "previous": 6.828152,
+      "compact": 4.894393,
+      "compactOver_legacy": 0.9226687369669754,
+      "winsVs_legacy": 7,
+      "compactOver_previous": 0.7271001839656555,
+      "winsVs_previous": 11
+    },
+    "fresh": {
+      "legacy": 12.5430375,
+      "previous": 13.061611500000001,
+      "compact": 13.5692005,
+      "compactOver_legacy": 1.0927765074129852,
+      "winsVs_legacy": 2,
+      "compactOver_previous": 1.042551708787995,
+      "winsVs_previous": 5
+    },
+    "parsed": {
+      "legacy": 9.0214565,
+      "previous": 8.075531250000001,
+      "compact": 7.4851695000000005,
+      "compactOver_legacy": 0.8352144040928141,
+      "winsVs_legacy": 11,
+      "compactOver_previous": 0.9156152101695741,
+      "winsVs_previous": 9
+    },
+    "edit": {
+      "legacy": 9.732344,
+      "previous": 9.101138,
+      "compact": 8.5819875,
+      "compactOver_legacy": 0.8582347694302244,
+      "winsVs_legacy": 10,
+      "compactOver_previous": 0.9274705478995298,
+      "winsVs_previous": 9
+    }
+  }
+}

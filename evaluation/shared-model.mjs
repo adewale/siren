@@ -5,11 +5,13 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {hash} from '../tests/contract.mjs';
 import {ids,verifyTimes} from './trident-verify.mjs';
-const load=(name,set='shared')=>JSON.parse(readFileSync('docs/data/performance/'+set+'/'+name+'.json'));
-const previous=name=>load(name,'four');
+const compact=process.argv.includes('--compact');
+const campaign=compact?'compact':'shared';
+const load=(name,set=campaign)=>JSON.parse(readFileSync('docs/data/performance/'+set+'/'+name+'.json'));
+const previous=name=>load(name,compact?'shared':'four');
 const replay=load('replay'),before=previous('replay'),check=load('replay-check');
 const {revision,moduleHash}=replay;
-assert.equal(revision,'37a6143c6cc4b37a1753e8a1d6c2510ef70933cf');
+assert.equal(revision,compact?'a954931dd86a1d66f3c56127dbecbb65f2b72248':'37a6143c6cc4b37a1753e8a1d6c2510ef70933cf');
 assert.equal(check.before.revision,before.revision);
 assert.equal(check.candidate.revision,revision);
 assert.equal(check.candidate.artifacts.module,moduleHash);
@@ -113,4 +115,36 @@ assert.deepEqual(fidelity.candidate.missingFiles,earlier.candidate.missingFiles)
 assert.deepEqual(fidelity.files.filter((f,i)=>f.afterDigest!==earlier.files[i].afterDigest)
   .map(f=>f.file),fidelity.fullTraceChangedFiles);
 console.log('Mermaid Fidelity',fidelity.candidate.stockScored);
-execFileSync(process.execPath,['evaluation/flow-transfer.mjs','--check'],{stdio:'inherit'});
+if(compact){
+  const wire=load('flow-wire'),memory=load('flow-memory');
+  assert.equal(load('compact').compact,moduleHash);
+  assert.equal(wire.driver,hash(readFileSync('tests/flow-model.mjs')));
+  assert.equal(memory.driver,hash(readFileSync('evaluation/flow-memory.mjs')));
+  assert.equal(memory.corpus,load('compact').corpus);
+  assert.equal(memory.pageBytes,65536);
+  for(const key of ['previous','current']){
+    assert.equal(wire[key],key==='current'?moduleHash:before.moduleHash);
+    assert.equal(memory[key].moduleHash,wire[key]);
+    const sets=Object.values(wire.sets);
+    const sum=fn=>sets.reduce((a,s)=>a+fn(s),0);
+    assert.equal(sum(s=>s.valid),1377);
+    assert.equal(sum(s=>s.used),1164);
+    console.log(key,'bytes of graph / text',sum(s=>s[key].graph),sum(s=>s[key].text));
+    let held=0;
+    for(const phase of Object.values(memory[key].phases)){
+      assert.equal(phase.draws,phase.handleRenders+phase.otherRenders);
+      held+=phase.prepared-phase.released;
+      assert.equal(held,phase.retainedHandles);
+      assert.ok(held>=0 && held<=128);
+    }
+  }
+  for(const [name,phase] of Object.entries(memory.current.phases)){
+    assert.equal(phase.svgDigest,memory.previous.phases[name].svgDigest);
+  }
+  assert.equal(memory.current.phases.repeat.prepared,0);
+  assert.equal(memory.current.phases.repeat.handleRenders,wire.sets.docs.used);
+  assert.ok(memory.current.phases.small.released>0 && memory.current.phases.large.released>0);
+  console.log('Linear memory growth vs previous, KiB',
+    (memory.current.highWaterPages-memory.previous.highWaterPages)*memory.pageBytes/1024);
+  execFileSync(process.execPath,['evaluation/compact.mjs','--check','docs/data/performance/compact/compact.json'],{stdio:'inherit'});
+}else execFileSync(process.execPath,['evaluation/flow-transfer.mjs','--check'],{stdio:'inherit'});
