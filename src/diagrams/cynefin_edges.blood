@@ -69,12 +69,12 @@ priv fn cy_edge(a: u64,z: u64,src: CyBlock,dst: CyBlock,f: CyFrame,repeat: u64,t
     let edge = "<g class=\"pele-edge\" data-id=\"${cy_name(a)}-${cy_name(z)}\"><path d=\"$d\" fill=\"none\" stroke=\"var(--_l)\"/>"
     edge.push(block_marker(ex,ey,ux,uy))
     if !text.is_empty() {
-        let l = card_lines(text,13.0,false,200.0)
+        let l = xy_rich(text,13.0,200.0,0)
         let (lx,ly) = cy_at(c,(t+u)/2.0)
         let away = nx.abs()*l.width/2.0+ny.abs()*l.h/2.0+6.0
         let half = l.width/2.0+4.0
         let tx = std.f64.clamp(lx+nx*away,8.0+half,std.f64.max(8.0+half,f.cx+f.w-half))
-        edge.push(card_text(l,tx,ly+ny*away," class=\"pele-edge-label\" font-size=\"13\""))
+        edge.push(flow_label_svg(l,tx,ly+ny*away," class=\"pele-edge-label\" font-size=\"13\""))
     }
     edge.push("</g>")
     move edge

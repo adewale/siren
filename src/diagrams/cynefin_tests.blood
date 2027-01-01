@@ -34,3 +34,29 @@ test "Cynefin wave boundaries meet at their pinned endpoints" (seed: u64, mut t:
     assert left.forward.split("C").len() == left.backward.split("C").len()
     assert cy_random(n) >= 0.0 && cy_random(n) < 1.0
 }
+
+test "Cynefin strings preserve newlines, quoted comment markers and decoded entities" (seed:u64,mut t:std.Tape) {
+    let domain=cy_name(t.pick(5))
+    let quote=if t.pick(2)==0 { "\"" } else { "'" }
+    let text="cynefin-beta\n$domain\n  ${quote}A #amp; B\nC %% literal${quote}\n"
+    let rendered=render_cynefin(preprocess(text))
+    assert rendered.contains("data-id=\"A &amp; B\nC %% literal\"")
+    assert rendered.contains(">C %% literal</tspan>")
+    assert render_cynefin(preprocess("cynefin-beta\n$domain\n\"never closed")).is_empty()
+}
+
+test "Cynefin title and transition close the active domain" (seed:u64,mut tape:std.Tape) {
+    let join=[" ","\t","\n",""][tape.pick(4)]
+    let s="cynefin-beta\ncomplex${join}\"A --> B\" clear \"Fish &amp; chips\""
+    let svg=render_cynefin(preprocess(s))
+    assert svg.contains("data-id=\"A --&gt; B\"") && svg.contains("data-id=\"Fish &amp; chips\"")
+    let stop=["title X","accTitle: X","complex --> clear"][tape.pick(3)]
+    assert render_cynefin(preprocess("$s\n$stop\n\"orphan\"")).is_empty()
+}
+
+test "Cynefin metadata after a badge and split description" (seed:u64,mut t:std.Tape) {
+    let domain=cy_name(t.pick(5))
+    let text="cynefin-beta\n$domain \"example\" title O'Brien\naccDescr\n {line}\n"
+    let svg=render_cynefin(preprocess(text))
+    assert svg.contains(">O'Brien</tspan>") && svg.contains(">line</desc>") && svg.contains("data-id=\"example\"")
+}

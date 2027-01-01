@@ -3,7 +3,7 @@ namespace siren
 // Pele src/diagrams/cynefin/{parser,model,render}.ts. Quadrant order is
 // row-major. The center domain is drawn last, even if no items are given.
 priv struct CyFrame { w: f64, h: f64, cx: f64, cy: f64, rx: f64, ry: f64 }
-priv struct CyBadge { label: CardLabel, name: str, overflow: bool, w: f64, h: f64 }
+priv struct CyBadge { label: FlowLabel, name: str, overflow: bool, w: f64, h: f64 }
 priv struct CyBlock {
     title: CardLabel, subs: Vec<CardLabel>, badges: Vec<CyBadge>
     w: f64, h: f64, x: f64 = 0.0, y: f64 = 0.0, center: bool
@@ -44,7 +44,7 @@ priv fn cy_block(i: u64, items: Vec<str>, descriptions: bool) -> CyBlock {
     for j in 0..items.len() {
         let overflow = i == 4 && j >= 3
         let name = if overflow { "+${items.len()-3} more" } else { items[j].clone() }
-        let label = card_lines(name,14.0,false,200.0)
+        let label = xy_rich(name,14.0,200.0,0)
         let w = label.width+20.0
         let h = std.f64.max(label.h,21.0)+8.0
         group.w = std.f64.max(group.w,w)
@@ -95,12 +95,12 @@ priv fn cy_body(i: u64,b: CyBlock) -> str {
     y += 4.0
     for badge in b.badges {
         y += 6.0
-        let cls = if badge.overflow { " pele-cynefin-overflow\"" } else { "\" data-id=\"${esc(badge.name)}\"" }
+        let cls = if badge.overflow { " pele-cynefin-overflow\"" } else { "\" data-id=\"${esc(decode_entities(badge.name,true))}\"" }
         let dash = if badge.overflow { " stroke-dasharray=\"3 2\"" } else { "" }
         let muted = if badge.overflow { " fill=\"var(--_m)\"" } else { "" }
         out.push("<g class=\"pele-node$cls>")
         out.push(card_rect(b.x-badge.w/2.0,y,badge.w,badge.h," fill=\"var(--_bg)\" stroke=\"var(--_b)\"$dash"))
-        out.push(card_text(badge.label,b.x,y+badge.h/2.0," class=\"pele-label\" font-size=\"14\"$muted"))
+        out.push(flow_label_svg(badge.label,b.x,y+badge.h/2.0," class=\"pele-label\" font-size=\"14\"$muted"))
         out.push("</g>")
         y += badge.h
     }
@@ -110,7 +110,10 @@ priv fn cy_body(i: u64,b: CyBlock) -> str {
 
 pub fn render_cynefin(source: Source) -> str {
     let header = if source.text.starts_with("cynefin-beta:") { "cynefin-beta:" } else { "cynefin-beta" }
-    let .Some(chart) = chart_rows(source.text,header) else { return "" }
+    let logical=cy_logical_rows(source.text)
+    if !logical.starts_with(header) { return "" }
+    let metadata="cynefin-beta\n"
+    let description=false
     let opts = chart_options(source.front,"cynefin")
     let desc = (opts.get("showDomainDescriptions") ?? "true") != "false"
     let amp = cy_option(opts,"boundaryAmplitude",8.0,0.0,50.0)
@@ -119,46 +122,57 @@ pub fn render_cynefin(source: Source) -> str {
     for i in 0..5 { items.push([]) }
     let current = 5u64
     let links = Vec.new<(u64,u64,str)>()
-    for raw in chart.fields {
-        let line = raw.clone()
-        if !line.starts_with("\"") && !line.starts_with("'") {
-            let sep = line.find("-->") ?? line.len()
-            if sep < line.len() {
-                let a = cy_domain(line[..sep].trim())
-                let tail = line[sep+3..].trim().clone()
-                let colon = tail.find(":") ?? tail.len()
-                let z = cy_domain(tail[..colon].trim())
-                if a == 5 || z == 5 { return "" }
-                let text = ""
-                if colon < tail.len() {
-                    let .Some((msg,rest)) = chart_string(tail[colon+1..].trim()) else { return "" }
-                    if !rest.is_empty() { return "" }
-                    text = msg.clone()
-                }
-                if a != z { links.push((a,z,move text)) }
-                current = 5
-                continue
-            }
-            let end = line.find(" ") ?? line.len()
-            current = cy_domain(line[..end])
-            if current == 5 { return "" }
-            items[current] = []
-            line = line[end..].trim().clone()
+    for raw in logical[header.len()..].lines() {
+        let line=raw.trim()
+        if description || chart_keyword(line,"title") || line.starts_with("accTitle") || line.starts_with("accDescr") {
+            current=5
+            metadata.push("$line\n")
+            if line.starts_with("accDescr") && line[8..].trim().starts_with("{") { description=true }
+            if line.contains("}") { description=false }
+            continue
         }
         while !line.is_empty() {
-            if current == 5 { return "" }
-            let .Some((msg,rest)) = chart_string(line) else { return "" }
-            items[current].push(msg.clone())
-            line = rest.clone()
+            if line.starts_with("\"") || line.starts_with("'") {
+                if current==5 { return "" }
+                let .Some((msg,rest))=chart_string(line) else { return "" }
+                items[current].push(msg.clone())
+                line=rest.clone()
+                continue
+            }
+            let id=5u64
+            for j in 0..5u64 {
+                if line.starts_with(cy_name(j)) { id=j; break }
+            }
+            if id==5 { return "" }
+            line=line[cy_name(id).len()..].trim()
+            if !line.starts_with("-->") {
+                current=id
+                items[current]=[]
+                continue
+            }
+            let tail=line[3..].trim().clone()
+            let colon=tail.find(":") ?? tail.len()
+            let z=cy_domain(tail[..colon].trim())
+            if z==5 { return "" }
+            let text=""
+            if colon<tail.len() {
+                let .Some((msg,rest))=chart_string(tail[colon+1..].trim()) else { return "" }
+                if !rest.is_empty() { return "" }
+                text=msg.clone()
+            }
+            if id!=z { links.push((id,z,move text)) }
+            current=5
+            break
         }
     }
-    let title = card_lines(if chart.title.is_empty() { source.title } else { chart.title },16.0,true,4000.0)
+    let .Some(chart)=chart_rows(metadata,"cynefin-beta") else { return "" }
+    let title = xy_rich(if chart.title.is_empty() { source.title } else { chart.title },16.0,4000.0,1)
     let top = if title.h > 0.0 { title.h+20.0 } else { 8.0 }
     let blocks = Vec.new<CyBlock>()
     for i in 0..5 { blocks.push(cy_block(i,items[i],desc)) }
     let frame = cy_layout(mut blocks,opts,top)
     let body = chart_accessible(chart.acc_title,chart.description)
-    body.push(card_heading(title,frame.w*2.0))
+    body.push(gantt_title(title,frame.w*2.0+16.0))
     body.push(cy_regions(frame,seed,amp))
     for i in 0..5 { body.push(cy_body(i,blocks[i])) }
     let edges = ""
@@ -170,4 +184,55 @@ pub fn render_cynefin(source: Source) -> str {
     }
     if !edges.is_empty() { body.push("<g class=\"pele-edges\">$edges</g>") }
     svg("cynefin",(std.f64.max(frame.w*2.0,title.width)+16.0).ceil().to_u64(),(frame.h*2.0+top+8.0).ceil().to_u64(),body)
+}
+
+// Common STRING tokens may cross physical lines. Escape only those
+// newline characters, preserving the original value when chart_string
+// decodes it. Titles and accessibility metadata are not string tokens.
+priv fn cy_logical_rows(s:str) -> str {
+    let out=""
+    let quote=0u8
+    let descr=false
+    for part in s.lines() {
+        let line=part.clone()
+        let item=line.trim()
+        if quote==0 && (descr || chart_keyword(item,"title") || item.starts_with("accTitle") || item.starts_with("accDescr")) {
+            if !descr && item=="accDescr" {
+                out.push("accDescr ")
+                descr=true
+                continue
+            }
+            if item.starts_with("accDescr") && item[8..].trim().starts_with("{") { descr=true }
+            if item.contains("}") { descr=false }
+            out.push("$line\n")
+            continue
+        }
+        let i=0u64
+        while i<line.len() {
+            let ch=line.byte(i)
+            if quote==0 {
+                if ch=='%' && flow_at(line,i,"%%") { break }
+                if flow_at(line,i,"title") || flow_at(line,i,"accTitle") || flow_at(line,i,"accDescr") {
+                    // A metadata token closes any domain, including one
+                    // whose last quoted item was on the same physical line.
+                    out.push(line[..i])
+                    out.push("\n")
+                    let tail=line[i..].trim()
+                    descr=tail.starts_with("accDescr") && tail[8..].trim().starts_with("{") && !tail.contains("}")
+                    line=tail.clone()
+                    i=line.len()
+                    break
+                }
+                if ch=='"' || ch=='\'' { quote=ch }
+            } else if ch=='\\' {
+                if i+1==line.len() { return "" }
+                i+=1
+            } else if ch==quote { quote=0 }
+            i+=1
+        }
+        out.push(line[..i])
+        if quote==0 { out.push("\n") } else { out.push("\\n") }
+    }
+    if quote!=0 { return "" }
+    move out
 }
