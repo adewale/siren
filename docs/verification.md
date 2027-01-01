@@ -24,6 +24,12 @@ All 4,698 comparisons rendered. [1,117 differed](data/feature-matrix.json) in SV
 
 Sizing now follows the host in flowcharts, Gantt, Sankey and pie diagrams, up from 2 exact examples at 20px in the initial sweep. Other families still use fixed metrics in places. Width-dependent retries and [model editing](USAGE.md#interactive-diagrams) remain partial. A public parser match says little about a later mutation. Test edits by rendering the changed model and then restoring it. For example, an edit to a flowchart edge caption can be ignored.
 
+## Appearance
+
+The [raster check](data/replay-visual.json) rendered both headless SVGs independently at the same scale in Chromium 154. Pixels matched on 520 of 522 examples. The two changed layouts were `mindmap-12` and `treeview-11`, both with emoji. All 7,331 normalized word and number tokens from Pele’s text elements were retained. One Gantt input sets a tick interval and weekday without any tasks. Both outputs are blank. The [gallery](comparison.html) lets you inspect the drawings side by side after downloading the file.
+
+The [README examples](examples/) use the same SVG renderer with responsive sizing disabled. A surrounding SVG provides a pale background and CSS variables so the text stays legible on dark GitHub pages. [Regenerate or check them](../evaluation/readme.mjs) with `node evaluation/readme.mjs --write` or omit `--write` for verification.
+
 ## Stateful behavior
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.

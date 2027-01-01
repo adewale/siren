@@ -1,6 +1,6 @@
 # Reproducing the comparison
 
-Build and verify a clean checkout with `npm ci --ignore-scripts` and `npm run verify`. Keep Node 24 and a fixed timezone. Use Chromium from the local system. Set `CHROMIUM` if it is outside /usr/bin/chromium. No hosted services or renderer downloads are required during measurement.
+Build and verify a clean checkout with `npm ci --ignore-scripts` and `npm run verify:fixes`. Use `npm run verify` separately to list all byte differences. Keep Node 24 and a fixed timezone. Use Chromium from the local system. Set `CHROMIUM` if it is outside /usr/bin/chromium. No hosted services or renderer downloads are required during measurement.
 
 1. Run `npm run bench` on an otherwise idle machine. Both implementations see the same 522 texts in each shuffled order. The timed unit is a synchronous string-to-result call through the public ES module, with a fixed Gantt reference time for Pele. Neither engine is reimported between calls. Siren's result includes the cost of crossing the WebAssembly boundary, copying the string and identifying the family. The output object is consumed. We exclude module initialization, reading inputs, XML checking and display.
 2. Run `npm run visual` and `node evaluation/gallery-test.mjs`. Open `dist/comparison.html` locally. No sources or SVGs leave the browser. The harness verifies the source and native and reference SVG hashes before measuring. Rebuild after source changes.
@@ -8,19 +8,24 @@ Build and verify a clean checkout with `npm ci --ignore-scripts` and `npm run ve
 4. The visual comparison centers both drawings in a white 960 × 640 viewport with the same scale and no enlargement. Each side is rasterized independently, even when its SVG bytes match. An identical raster means no differing RGB pixels. An ink pixel has at least one channel below 247 in either drawing. The changed-ink count uses an absolute difference above 16 in at least one channel. Small shifts can change most visible pixels. Text retention counts a multiset intersection of NFKC-normalized, lowercased Unicode letter/number runs under SVG text elements. Tspan boundaries, repetition and line wrapping affect the measure. Neither metric establishes semantic equivalence or quality.
 5. Use `npm run trident -- PATH_TO_TRIDENT PATH_TO_MERMAID` for an independent input collection. Trident's DaveBench browser runs use a packed candidate in a separate local checkout. They measure completion and time, with PNG conversion supplied by Trident.
 
+## Independent process timing
+
+Run `TZ=UTC node evaluation/isolated.mjs` after verification on an otherwise idle machine. It includes all 522 documentation examples. Each child checks the module digest and every output against that renderer’s validated SVG hash, then performs four warm-ups followed by seven timed batches. The timed work consumes SVG lengths. The two engines see identical shuffled orders within each pair. Six pairs alternate which engine runs first. Report the median of the six process medians for each engine from `dist/isolated.json`. The two headless emoji layout changes remain in the workload.
+
 ## Reproduce the compatibility audit
 
 Use a clean checkout with the tool versions and environment from the [README](../README.md). Work in a local shell. A nonzero compatibility verdict still leaves a full report and case diagnostics in `dist/` if verification reaches the comparison step. Check the status, paths and module digest before benchmarking. Do not time concurrent builds or observers.
 
 ```sh
 export TZ=UTC
-node evaluation/profile.mjs
-node evaluation/memory.mjs
+node evaluation/profile.mjs --matched
+node evaluation/memory.mjs --matched
 node evaluation/browser-profile.mjs
-node evaluation/browser-profile.mjs --trident
 node evaluation/browser-start.mjs
 npm run bench
 ```
+
+`--matched` uses the 520 documentation examples with identical SVG and common result fields. It checks the reviewed native coverage baseline and records both excluded IDs. A new exclusion fails. The isolated and shared-process Node timings above still use the complete 522. With `--trident` the Chromium profile requires byte parity and currently stops on reviewed differences.
 
 The two Node scripts also accept a path to an earlier self-contained index.js as an optional argument. To repeat the before/after comparison, build the module in a separate checkout at `36a7e01` with `npm ci --ignore-scripts && npm run build && npm run web` and leave PELE unset there. The primary benchmark and the timing profile import the public entry points. The public entry point must produce the entire same result on every input before timing. No recorded SVG is used for a timed call.
 
