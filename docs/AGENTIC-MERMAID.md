@@ -1,35 +1,29 @@
 # Reviewing Siren with lessons from Agentic Mermaid
 
-**Compare the meaning of an edit and the geometry of the final drawing.** Siren and Pele can produce identical SVGs that hide an edge, and an unrelated title edit can invalidate a previously valid diagram. Neither problem shows up in a count of successful source renders.
+**Siren now preserves all 21 model and paint observations and corrects the four shared drawing problems tested here.** The [current measurements](data/agentic-release.json) come from [Siren 0711abf](https://github.com/adewale/siren/tree/0711abfa2145df35a96c5cb02c936ec080789085) and [Pele 1.13.0](../upstream.lock). The [original measurements](data/agentic-review.json) and [original analysis](https://github.com/adewale/siren/blob/b00c499/docs/AGENTIC-MERMAID.md) describe [Siren 66c2d14](https://github.com/adewale/siren/tree/66c2d1438873a37dc5e2183e28578c13793dbb6a). The two reports use the same input hash and fixed clock.
 
-This review follows the [earlier Basalt study](BASALT.md). We inventoried 491 remote branch heads, grouped them into 486 distinct Git trees and examined the [main source](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/README.md), history and selected experiments. The review covered parsing and editing, diagram families, layout, text and paint, browser delivery, editor scheduling, CLI and agent interfaces, testing and performance. It was a targeted review across the repository. We did not read every line of every historical branch or run Agentic Mermaid’s full test suite.
+## Edits, colors and font changes
 
-We tested [Siren 66c2d14](https://github.com/adewale/siren/tree/66c2d1438873a37dc5e2183e28578c13793dbb6a) against [Pele 1.13.0](../upstream.lock). The [new observations](data/agentic-review.json) are open findings, separate from the [pinned replay](verification.md). None of the proposed renderer changes below is included in this review.
-
-## Fix these Siren differences first
-
-| Reproduction | Result | Change to test |
+| Probe | Earlier Siren | Current Siren |
 | --- | --- | --- |
-| Parse a pie, then set section A to `1e-7` or `1e21`. | Siren throws a syntax error. Pele renders both. At `1e-6` Siren renders the legend as `A [1e-6]` at diagram width 358. Pele prints `A [0.000001]` at width 388. | [Write a decimal token](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/src/shared/mermaid-number.ts#L1-L16) that the grammar can read without rounding. Treat the legend’s JS number formatting as a separate requirement. Keep direct source acceptance unchanged. |
-| Parse `info` or `pie` with `accDescr: {state}`. Change only the title or section value. | Both engines render the original. [Siren’s writer](../js/model-source.mjs#L27-L40) wraps the single-line value in another pair of braces. The closing brace inside the description ends the block early. | Preserve the original line or [use the single-line form](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/src/agent/accessibility-envelope.ts#L61-L81). Verify that untouched accessibility metadata survives the edit. |
-| Give a flowchart node the fill `#000f` or `#000000ff` instead of `#000`. | The same opaque black background loses its white text override in Siren. Pele keeps it. The `7f`/`80` alpha boundary also differs. | Expand four- and eight-digit hex in [flowchart paint](../src/diagrams/flow_style.blood#L79-L96), combine the alpha factors and respect explicit text colors. Test the [actual surface behind text](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/src/theme.ts#L521-L568). An unknown CSS background has unknown contrast. |
+| Set a pie section to `1e-7` or `1e21` after parsing. | Re-parsing a generated token failed. | The [field transfer](../js/model-source.mjs) carries the value separately. All 11 number probes match Pele, including `A [0.000001]` at width 388. |
+| Edit a title or section while retaining `accDescr: {state}`. | Rewriting the description introduced nested braces. | The `info` and `pie` descriptions both remain `{state}`. |
+| Give a flowchart node a black fill with an alpha channel. | Some short and long hex colors lost the white foreground. | All eight paint results match Pele. The foreground switches between `#0007` and `#0008`, and between `#0000007f` and `#00000080`. |
 
-### A font can change without a loading event
+In Chromium 154 a loaded DejaVu Sans Mono face was renamed in place. Its count stayed at one and the status remained `loaded`. The measured text width fell from 134.86 to 49.77. Previously the diagram stayed at width 283 until explicit invalidation. It now changes immediately to 211, the same width as a fresh measurement. The [host](../js/siren.mjs) checks descriptors as well as identities. Call `forgetTextWidths()` for external changes the host cannot observe.
 
-In Chromium 154 we renamed a loaded DejaVu Sans Mono `FontFace` in place. The face count stayed at one and the status remained `loaded`. A fresh canvas measurement of fourteen lowercase i characters fell from 134.86 to 49.77 pixels. Siren’s diagram remained 283 pixels wide. Calling `forgetTextWidths()` brought it down to 211.
+The [model capabilities](data/model-capabilities.json) describe the supported edits for each built-in family. Changing graph topology or reordering edges requires parsing revised source. See [the edit identity check](../verification/ModelEdits.md) for a collision between two generated edge IDs.
 
-Use the [existing invalidation hook](USAGE.md) when a host changes a font. [Agentic Mermaid’s host measurements](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/src/text-measurement-profile.ts#L78-L107) associate metrics with a versioned profile, cache by text and style within an execution and isolate nested callbacks. For Siren, test invalidating the width cache on descriptor changes or limiting reuse to the current render for mutable fonts. Disabling whole-preview reuse alone leaves cached widths in place.
+## Drawing geometry
 
-## Four mistakes shared with Pele
+The original Siren and Pele returned **byte-identical SVGs** for these cases. The [geometry probes](../evaluation/agentic-review.mjs) inspect the rendered elements. The changed output still counts as different in a strict SVG comparison.
 
-The two engines returned **byte-identical SVGs** for these probes. The [diagnostic](../evaluation/agentic-review.mjs) checks the emitted elements independently. Only the first row has a corpus prevalence measurement. The other three are small constructed examples.
-
-| Drawing | What the final SVG shows | What to borrow |
+| Drawing | Earlier result shared with Pele | Current Siren |
 | --- | --- | --- |
-| `A --> B@{ shape: bolt }` followed by `B --> C` | Among 5,790 inputs, nine contained a literal `bolt` or `com-link`. Five Mermaid 13 examples had 18 misplaced endpoints. Cardinal controls showed a 7.50-unit vertical gap or 5.77-unit horizontal intrusion before stroke expansion. | Derive painting and clipping from [one outline](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/src/shape-outline.ts#L450-L478). Use Siren’s vertices. Check contact again after the last route repair. |
-| `A --> B@{ shape: tri }` and `C --o B` | The circle centre (76, 100) lies inside the arrowhead. Both markers exist, yet one obscures the other. | [Assign arrivals](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/src/layout/terminal-assignment.ts#L29-L50) by marker, style, label and relationship identity. Reserve distinct approaches for incompatible ends. |
-| The fan-out below | At 60% of the first cubic’s parameter range, the B→E path passes through (83.84, 181.248), inside the later-painted loop caption. | Generate [connected graphs with extra edges](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/src/__tests__/property-route-contracts-fuzz.test.ts#L7-L85) and shrink by topology. Add self-loops, parallel edges and fan-outs together. [Siren’s loop properties](../tests/loop-clearance.mjs#L115-L124) emphasize multiple loops on a chain. |
-| Sankey flows from A to B, C and D with weights 1,000,000, 1 and 1 | The source is 346 units high. The three painted ribbons total 348. Both small bands occupy exactly 345.5–346.5 at the source. | Check [side capacity and endpoint attachment](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/src/family-rubric.ts#L560-L609) after minimum thickness and rounding. Sort emitted intervals per face. Make the choice between proportional widths and minimum visibility explicit. |
+| `A --> B@{ shape: bolt }` followed by `B --> C` | The vertical probes stopped 7.50 units outside the polygon. Horizontal probes went 5.77 units inside. | Across the four cardinal directions, all eight start or tip distances have absolute value below 0.005. |
+| `A --> B@{ shape: tri }` and `C --o B` | The circle centre at (76, 100) lay inside the arrowhead. | The centre at (80, 104.44) is outside the arrowhead. |
+| The fan-out below | The first cubic of B→E passed through (83.84, 181.248), inside the loop caption at parameter 0.6. | The label now begins at (112, 182), clear of that point. |
+| Sankey weights 1,000,000, 1 and 1 from A to B, C and D | The source was 346 units high. Its ribbons totalled 348. | The three ribbons use 344, 1 and 1 units and tile the source from 0.23 to 346.23. |
 
 ```text
 flowchart RL
@@ -40,7 +34,9 @@ B-->E
 B-->|temporarily skipped|B
 ```
 
-To inspect Siren’s output use the [local render command](../README.md#try-it). The witness is specific to the measured SVG. A single point outside the label would not prove that the rest of the route is clear.
+The bolt scan covered the 522 documentation, 127 drawing, 1,342 Trident and 3,799 Mermaid 13 inputs. Nine of these 5,790 sources contained literal `bolt` or `com-link`. Five had 18 terminals exceeding a 0.02-unit tolerance in Pele. Siren has zero above that threshold. The live check also requires the same terminal identities, so dropping an edge cannot count as a fix. Polygon distances are measured before stroke widths. A circle centre or single curve sample outside a shape rules out the original witness only. Other intersections remain possible.
+
+This review follows the [earlier Basalt study](BASALT.md). We inventoried 491 remote branch heads, grouped them into 486 distinct Git trees and examined the [main source](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/README.md), history and selected experiments. The review covered parsing and editing, diagram families, layout, text and paint, browser delivery, editor scheduling, CLI and agent interfaces, testing and performance. It was a targeted review across the repository. We did not read every line of every historical branch or run Agentic Mermaid’s full test suite.
 
 ## Architecture and testing
 
@@ -54,7 +50,7 @@ To inspect Siren’s output use the [local render command](../README.md#try-it).
 
 ## A benchmark result that depends on order
 
-We replayed all 1,342 Trident entries in fresh offline Chromium pages with the same 30 warm-up inputs and clock. The alternate order visits even indices, then odd indices. This keeps every occurrence, including the 36 rejections. Restoring original positions produced the same digest for the full results and diagnostics in all three runs.
+The original review replayed all 1,342 Trident entries in fresh offline Chromium pages with the same 30 warm-up inputs and clock. The alternate order visits even indices, then odd indices. This keeps every occurrence, including the 36 rejections. Restoring original positions produced the same digest for the full results and diagnostics in all three runs.
 
 | First pass | Adjacent repeats | Successful preview hits | Blood draws | Width requests | Canvas measurements |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -72,11 +68,11 @@ Three lessons for the next performance campaign follow from the branch history.
 
 ## Reproduce
 
-Use the [pinned build](../README.md#try-it) with the Pele checkout available to [the fixture reader](../tests/edits.mjs). Run from Siren’s root. Omit `--browser` for the Node-only checks. Browser checks use local Chromium and DejaVu Sans Mono. Override `CHROMIUM` and `PROBE_FONT` for other paths.
+[Build the module from source](../README.md#build-from-source) and keep the pinned Pele checkout available to the [fixture reader](../tests/edits.mjs). The browser probe needs local Chromium and DejaVu Sans Mono. Set `CHROMIUM` to override the executable. From Siren’s root, run the following commands.
 
 ```sh
-TZ=UTC node evaluation/agentic-review.mjs --browser > dist/agentic-review.json
-TZ=UTC node evaluation/draw-work.mjs --order
+TZ=UTC node evaluation/agentic-review.mjs --browser --check > dist/agentic-review.json
+node tests/agentic-assertions.mjs dist/agentic-review.json dist/index.js
 ```
 
-The first command records witnesses. Its exit status indicates whether measurement completed. It does not require the defects to remain. The second verifies output equality and writes `dist/draw-order.json`. Neither command changes the compatibility baseline.
+The first command fails on a lost witness, stale font measurement, unexpected model result or geometry regression. The second checks the report against the module hash and exercises six deliberately corrupted reports. Omitting both flags from the first command produces a Node-only diagnostic. These checks leave the strict compatibility baseline unchanged.
