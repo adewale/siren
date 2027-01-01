@@ -1,0 +1,83 @@
+{
+  "chromium": "154.0.8037.57",
+  "before": "9bf7180b0c78feec029c5dc1212647d7820691c0114f15b6d399e8b6b55994d9",
+  "current": "4000f47de878dd0ec3fc1c6fab017c8eb07a8543e628e0aed40297dc308b2e14",
+  "corpus": "7c12a389c68ebda1c578b377d2bd4d7a4014f89379d9b527a295c8d487692090",
+  "clock": 1768478400000,
+  "cases": 1342,
+  "distinct": 662,
+  "results": {
+    "before": {
+      "warm": {
+        "drawCalls": 28,
+        "widthRequests": 838,
+        "canvasCalls": 208,
+        "success": 28,
+        "successWithoutDraw": 0
+      },
+      "first": {
+        "drawCalls": 1306,
+        "widthRequests": 28753,
+        "canvasCalls": 3716,
+        "success": 1306,
+        "successWithoutDraw": 0
+      },
+      "again": {
+        "drawCalls": 1306,
+        "widthRequests": 28753,
+        "canvasCalls": 0,
+        "success": 1306,
+        "successWithoutDraw": 0
+      },
+      "digest": "bf4633e0d8a22eae6f6f1a3000413a18c04f5c3858d4a3613a0c1703a19d9639"
+    },
+    "redraw": {
+      "warm": {
+        "drawCalls": 28,
+        "widthRequests": 838,
+        "canvasCalls": 208,
+        "success": 28,
+        "successWithoutDraw": 0
+      },
+      "first": {
+        "drawCalls": 1306,
+        "widthRequests": 28753,
+        "canvasCalls": 3716,
+        "success": 1306,
+        "successWithoutDraw": 0
+      },
+      "again": {
+        "drawCalls": 1306,
+        "widthRequests": 28753,
+        "canvasCalls": 0,
+        "success": 1306,
+        "successWithoutDraw": 0
+      },
+      "digest": "bf4633e0d8a22eae6f6f1a3000413a18c04f5c3858d4a3613a0c1703a19d9639"
+    },
+    "siren": {
+      "warm": {
+        "drawCalls": 18,
+        "widthRequests": 496,
+        "canvasCalls": 208,
+        "success": 28,
+        "successWithoutDraw": 10
+      },
+      "first": {
+        "drawCalls": 672,
+        "widthRequests": 14740,
+        "canvasCalls": 3716,
+        "success": 1306,
+        "successWithoutDraw": 634
+      },
+      "again": {
+        "drawCalls": 672,
+        "widthRequests": 14740,
+        "canvasCalls": 0,
+        "success": 1306,
+        "successWithoutDraw": 634
+      },
+      "digest": "bf4633e0d8a22eae6f6f1a3000413a18c04f5c3858d4a3613a0c1703a19d9639"
+    }
+  }
+}

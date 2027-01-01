@@ -35,11 +35,17 @@ Follow [the port preparation guide](ports/README.md). Set `P` to the probe direc
 ```sh
 TZ=UTC node evaluation/isolated.mjs --addon --ondine "$P"
 TZ=UTC node evaluation/ondine.mjs "$PREPARED" "$BEFORE"
+TZ=UTC node evaluation/draw-work.mjs "$BEFORE"
+TZ=UTC node evaluation/memory.mjs --matched --node --addon "$BEFORE"
+TZ=UTC node evaluation/browser-profile.mjs
+TZ=UTC node evaluation/browser-profile.mjs --custom-limit
 ```
 
 The Node comparison checks the fast binary digest and every SVG against the corresponding engine’s 522 saved hashes. Four rotations and their reversals put every engine in each position twice. The first-call timer includes import, excludes process creation and ends before the first hash check. Warm samples always supply a fixed time. This bypasses last-drawing reuse in Siren.
 
 The browser diagnostic uses the size-oriented Ondine compiler from Trident. Seven fresh-page rounds rotate the public modules and controls. After 30 calls it times three passes in the original order, then one over unique sources. Each timed pass includes all failures. It checks the rejection positions and compares output lengths across the public Siren variants. The 43-suite replay and dedicated browser checks cover drawing fidelity. These synchronous batch times exclude Trident's per-call transport and export machinery and cannot substitute for the official campaign. Page load timings include synthetic local delivery by Playwright.
+
+The untimed draw-work check counts calls across the WASM boundary and actual Canvas measurements on fresh pages. It hashes the full ordered results and diagnostics with a fixed clock. It checks that passing an empty options object forces a redraw and that neither mode changes any results from the previous build.
 
 ## Compare Blood optimization levels
 

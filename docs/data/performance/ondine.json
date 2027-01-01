@@ -1,0 +1,1483 @@
+{
+  "chromium": "154.0.8037.57",
+  "modules": {
+    "before": "9bf7180b0c78feec029c5dc1212647d7820691c0114f15b6d399e8b6b55994d9",
+    "siren": "4000f47de878dd0ec3fc1c6fab017c8eb07a8543e628e0aed40297dc308b2e14",
+    "stream": "49b33aaacd9a595cffb293a19e6e19df41af66fe09f736537d0e25278d5d8a2e",
+    "factory": "2eb3390809cb91fca1c486addc8db0d5662236b89108d2e24fa13cbe45061d99",
+    "siren-web.wasm": "5d6bb4c1336ea13aa7c51ab4b98f7e0e24c01780db74f2d29aad2b3ff9412f34",
+    "ondine": "0fd3420d1cc8f9e06174d4b0e29c624005a15ddc0903069a61980c8c1965738d",
+    "all.wasm": "dfc55a0542b71e496c5f7effbd3e02f7126c0012f8fd84ecb07d5ca7736e3890"
+  },
+  "corpus": "7c12a389c68ebda1c578b377d2bd4d7a4014f89379d9b527a295c8d487692090",
+  "inputs": 1342,
+  "unique": 662,
+  "warmups": 30,
+  "medians": {
+    "siren": {
+      "first": 739.1999999955297,
+      "repeated": 226.60000000149012,
+      "settled": 174,
+      "distinct": 132.39999999850988
+    },
+    "ondine": {
+      "first": 467.5,
+      "repeated": 191.70000000298023,
+      "settled": 139,
+      "distinct": 72.29999999701977
+    },
+    "before": {
+      "first": 914.7999999970198,
+      "repeated": 267.8999999985099,
+      "settled": 233.70000000298023,
+      "distinct": 121.39999999850988
+    },
+    "redraw": {
+      "first": 907.1999999955297,
+      "repeated": 263.30000000447035,
+      "settled": 213,
+      "distinct": 111
+    },
+    "factory": {
+      "first": 672.5,
+      "repeated": 235,
+      "settled": 185.40000000596046,
+      "distinct": 94.5
+    },
+    "parse": {
+      "first": 254.10000000149012,
+      "repeated": 111.89999999850988,
+      "settled": 89.70000000298023,
+      "distinct": 37.399999998509884
+    },
+    "stream": {
+      "first": 663.2000000029802,
+      "repeated": 213.39999999850988,
+      "settled": 144.29999999701977,
+      "distinct": 119.10000000149012
+    }
+  },
+  "samples": [
+    {
+      "siren": {
+        "init": 85.20000000298023,
+        "warm": {
+          "ms": 159.39999999850988,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 708.7000000029802,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 233.59999999403954,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 190.20000000298023,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 132.39999999850988,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "ondine": {
+        "init": 165.09999999403954,
+        "warm": {
+          "ms": 91.70000000298023,
+          "passed": 28,
+          "units": 119598
+        },
+        "first": {
+          "ms": 451.5,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "repeated": {
+          "ms": 153.5,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "settled": {
+          "ms": 136.39999999850988,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "distinct": {
+          "ms": 67.29999999701977,
+          "passed": 644,
+          "units": 2759793
+        }
+      },
+      "before": {
+        "init": 94.60000000149012,
+        "warm": {
+          "ms": 210.89999999850988,
+          "passed": 28,
+          "units": 104931,
+          "failureHash": "2e96afc0e9b31d97254a398e034dd89ae673b8958ef903ee31144c9742fd63be"
+        },
+        "first": {
+          "ms": 823.7999999970198,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "repeated": {
+          "ms": 248.5,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "settled": {
+          "ms": 233.70000000298023,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "distinct": {
+          "ms": 121.39999999850988,
+          "passed": 644,
+          "units": 2400330,
+          "failureHash": "b2ab95cc4504a75ac9325bd768f583eb24b5d071103e0979180b9823cd21fd6b"
+        }
+      },
+      "redraw": {
+        "init": 109.5,
+        "warm": {
+          "ms": 203.70000000298023,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 854.6999999955297,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 243.10000000149012,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 191.79999999701977,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 100.60000000149012,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "factory": {
+        "init": 119.79999999701977,
+        "warm": {
+          "ms": 79.39999999850988,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 712.6999999955297,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 235,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 185.40000000596046,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 94.5,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "parse": {
+        "init": 109.70000000298023,
+        "warm": {
+          "ms": 37.80000000447035,
+          "passed": 28,
+          "units": 0
+        },
+        "first": {
+          "ms": 204.69999999552965,
+          "passed": 1306,
+          "units": 0
+        },
+        "repeated": {
+          "ms": 115.60000000149012,
+          "passed": 1306,
+          "units": 0
+        },
+        "settled": {
+          "ms": 137.70000000298023,
+          "passed": 1306,
+          "units": 0
+        },
+        "distinct": {
+          "ms": 37.399999998509884,
+          "passed": 644,
+          "units": 0
+        }
+      },
+      "stream": {
+        "init": 154.60000000149012,
+        "warm": {
+          "ms": 108.29999999701977,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 655.7000000029802,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 180.60000000149012,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 153.20000000298023,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 123.09999999403954,
+          "passed": 644,
+          "units": 2400330
+        }
+      }
+    },
+    {
+      "ondine": {
+        "init": 71.09999999403954,
+        "warm": {
+          "ms": 133.69999999552965,
+          "passed": 28,
+          "units": 119598
+        },
+        "first": {
+          "ms": 471.5,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "repeated": {
+          "ms": 218.30000000447035,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "settled": {
+          "ms": 177.29999999701977,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "distinct": {
+          "ms": 77.70000000298023,
+          "passed": 644,
+          "units": 2759793
+        }
+      },
+      "before": {
+        "init": 103.70000000298023,
+        "warm": {
+          "ms": 169.5,
+          "passed": 28,
+          "units": 104931,
+          "failureHash": "2e96afc0e9b31d97254a398e034dd89ae673b8958ef903ee31144c9742fd63be"
+        },
+        "first": {
+          "ms": 829.1999999955297,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "repeated": {
+          "ms": 240.5,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "settled": {
+          "ms": 210.39999999850988,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "distinct": {
+          "ms": 123.70000000298023,
+          "passed": 644,
+          "units": 2400330,
+          "failureHash": "b2ab95cc4504a75ac9325bd768f583eb24b5d071103e0979180b9823cd21fd6b"
+        }
+      },
+      "redraw": {
+        "init": 75.89999999850988,
+        "warm": {
+          "ms": 174.60000000149012,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 864.6999999955297,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 263.30000000447035,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 205,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 103.19999999552965,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "factory": {
+        "init": 104,
+        "warm": {
+          "ms": 78.60000000149012,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 675.2000000029802,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 285.5,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 222.5,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 105.40000000596046,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "parse": {
+        "init": 98.39999999850988,
+        "warm": {
+          "ms": 27.200000002980232,
+          "passed": 28,
+          "units": 0
+        },
+        "first": {
+          "ms": 209.39999999850988,
+          "passed": 1306,
+          "units": 0
+        },
+        "repeated": {
+          "ms": 73.5,
+          "passed": 1306,
+          "units": 0
+        },
+        "settled": {
+          "ms": 68.20000000298023,
+          "passed": 1306,
+          "units": 0
+        },
+        "distinct": {
+          "ms": 33.099999994039536,
+          "passed": 644,
+          "units": 0
+        }
+      },
+      "stream": {
+        "init": 147.10000000149012,
+        "warm": {
+          "ms": 100.80000000447035,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 693.6000000014901,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 210.5,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 141.19999999552965,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 119.10000000149012,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "siren": {
+        "init": 74.79999999701977,
+        "warm": {
+          "ms": 175.70000000298023,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 739.1999999955297,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 164,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 148.89999999850988,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 124.60000000149012,
+          "passed": 644,
+          "units": 2400330
+        }
+      }
+    },
+    {
+      "before": {
+        "init": 97.20000000298023,
+        "warm": {
+          "ms": 217.39999999850988,
+          "passed": 28,
+          "units": 104931,
+          "failureHash": "2e96afc0e9b31d97254a398e034dd89ae673b8958ef903ee31144c9742fd63be"
+        },
+        "first": {
+          "ms": 966.1000000014901,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "repeated": {
+          "ms": 293.5,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "settled": {
+          "ms": 252.09999999403954,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "distinct": {
+          "ms": 144.90000000596046,
+          "passed": 644,
+          "units": 2400330,
+          "failureHash": "b2ab95cc4504a75ac9325bd768f583eb24b5d071103e0979180b9823cd21fd6b"
+        }
+      },
+      "redraw": {
+        "init": 104.30000000447035,
+        "warm": {
+          "ms": 172.30000000447035,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 907.1999999955297,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 269.20000000298023,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 226,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 119,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "factory": {
+        "init": 118.10000000149012,
+        "warm": {
+          "ms": 108.69999999552965,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 672.5,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 363,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 173,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 86.39999999850988,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "parse": {
+        "init": 73.89999999850988,
+        "warm": {
+          "ms": 35.100000001490116,
+          "passed": 28,
+          "units": 0
+        },
+        "first": {
+          "ms": 258.1000000014901,
+          "passed": 1306,
+          "units": 0
+        },
+        "repeated": {
+          "ms": 111.89999999850988,
+          "passed": 1306,
+          "units": 0
+        },
+        "settled": {
+          "ms": 115.89999999850988,
+          "passed": 1306,
+          "units": 0
+        },
+        "distinct": {
+          "ms": 48.30000000447035,
+          "passed": 644,
+          "units": 0
+        }
+      },
+      "stream": {
+        "init": 138.5,
+        "warm": {
+          "ms": 120.89999999850988,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 662.1000000014901,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 213.39999999850988,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 139.39999999850988,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 106.60000000149012,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "siren": {
+        "init": 101.19999999552965,
+        "warm": {
+          "ms": 196.19999999552965,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 761.5,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 233.90000000596046,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 136.79999999701977,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 117.5,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "ondine": {
+        "init": 65.89999999850988,
+        "warm": {
+          "ms": 73.29999999701977,
+          "passed": 28,
+          "units": 119598
+        },
+        "first": {
+          "ms": 444.6000000014901,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "repeated": {
+          "ms": 152,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "settled": {
+          "ms": 135.5,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "distinct": {
+          "ms": 66.29999999701977,
+          "passed": 644,
+          "units": 2759793
+        }
+      }
+    },
+    {
+      "redraw": {
+        "init": 73.29999999701977,
+        "warm": {
+          "ms": 200.89999999850988,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 1004.2000000029802,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 300.79999999701977,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 235.20000000298023,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 132.79999999701977,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "factory": {
+        "init": 100.69999999552965,
+        "warm": {
+          "ms": 91.69999999552965,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 572.7000000029802,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 234.19999999552965,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 188.90000000596046,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 96.09999999403954,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "parse": {
+        "init": 80.10000000149012,
+        "warm": {
+          "ms": 44.899999998509884,
+          "passed": 28,
+          "units": 0
+        },
+        "first": {
+          "ms": 269.5,
+          "passed": 1306,
+          "units": 0
+        },
+        "repeated": {
+          "ms": 120.10000000149012,
+          "passed": 1306,
+          "units": 0
+        },
+        "settled": {
+          "ms": 89.70000000298023,
+          "passed": 1306,
+          "units": 0
+        },
+        "distinct": {
+          "ms": 44.399999998509884,
+          "passed": 644,
+          "units": 0
+        }
+      },
+      "stream": {
+        "init": 148.60000000149012,
+        "warm": {
+          "ms": 123.79999999701977,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 680.1000000014901,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 208.10000000149012,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 170.19999999552965,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 113.60000000149012,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "siren": {
+        "init": 84.90000000596046,
+        "warm": {
+          "ms": 178.60000000149012,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 708.1000000014901,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 212.29999999701977,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 183.40000000596046,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 136.69999999552965,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "ondine": {
+        "init": 67.69999999552965,
+        "warm": {
+          "ms": 79.70000000298023,
+          "passed": 28,
+          "units": 119598
+        },
+        "first": {
+          "ms": 433.09999999403954,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "repeated": {
+          "ms": 191.10000000149012,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "settled": {
+          "ms": 134,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "distinct": {
+          "ms": 73,
+          "passed": 644,
+          "units": 2759793
+        }
+      },
+      "before": {
+        "init": 97.19999999552965,
+        "warm": {
+          "ms": 180.70000000298023,
+          "passed": 28,
+          "units": 104931,
+          "failureHash": "2e96afc0e9b31d97254a398e034dd89ae673b8958ef903ee31144c9742fd63be"
+        },
+        "first": {
+          "ms": 914.7999999970198,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "repeated": {
+          "ms": 283.5,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "settled": {
+          "ms": 218.30000000447035,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "distinct": {
+          "ms": 111.5,
+          "passed": 644,
+          "units": 2400330,
+          "failureHash": "b2ab95cc4504a75ac9325bd768f583eb24b5d071103e0979180b9823cd21fd6b"
+        }
+      }
+    },
+    {
+      "factory": {
+        "init": 119.70000000298023,
+        "warm": {
+          "ms": 83.5,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 700.7000000029802,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 230,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 183.10000000149012,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 92.5,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "parse": {
+        "init": 89.5,
+        "warm": {
+          "ms": 43,
+          "passed": 28,
+          "units": 0
+        },
+        "first": {
+          "ms": 228.60000000149012,
+          "passed": 1306,
+          "units": 0
+        },
+        "repeated": {
+          "ms": 96.40000000596046,
+          "passed": 1306,
+          "units": 0
+        },
+        "settled": {
+          "ms": 76.89999999850988,
+          "passed": 1306,
+          "units": 0
+        },
+        "distinct": {
+          "ms": 32,
+          "passed": 644,
+          "units": 0
+        }
+      },
+      "stream": {
+        "init": 173.90000000596046,
+        "warm": {
+          "ms": 101.40000000596046,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 791,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 226.30000000447035,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 174.10000000149012,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 127.29999999701977,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "siren": {
+        "init": 111.80000000447035,
+        "warm": {
+          "ms": 207.90000000596046,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 779,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 210.20000000298023,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 174,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 120.10000000149012,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "ondine": {
+        "init": 96.5,
+        "warm": {
+          "ms": 73.39999999850988,
+          "passed": 28,
+          "units": 119598
+        },
+        "first": {
+          "ms": 534.8999999985099,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "repeated": {
+          "ms": 235.60000000149012,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "settled": {
+          "ms": 178.70000000298023,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "distinct": {
+          "ms": 76.5,
+          "passed": 644,
+          "units": 2759793
+        }
+      },
+      "before": {
+        "init": 119.10000000149012,
+        "warm": {
+          "ms": 188.39999999850988,
+          "passed": 28,
+          "units": 104931,
+          "failureHash": "2e96afc0e9b31d97254a398e034dd89ae673b8958ef903ee31144c9742fd63be"
+        },
+        "first": {
+          "ms": 1031.8000000044703,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "repeated": {
+          "ms": 328.90000000596046,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "settled": {
+          "ms": 280.19999999552965,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "distinct": {
+          "ms": 127.60000000149012,
+          "passed": 644,
+          "units": 2400330,
+          "failureHash": "b2ab95cc4504a75ac9325bd768f583eb24b5d071103e0979180b9823cd21fd6b"
+        }
+      },
+      "redraw": {
+        "init": 98.59999999403954,
+        "warm": {
+          "ms": 157.39999999850988,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 827,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 234.89999999850988,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 198.89999999850988,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 111,
+          "passed": 644,
+          "units": 2400330
+        }
+      }
+    },
+    {
+      "parse": {
+        "init": 113.79999999701977,
+        "warm": {
+          "ms": 32.29999999701977,
+          "passed": 28,
+          "units": 0
+        },
+        "first": {
+          "ms": 254.10000000149012,
+          "passed": 1306,
+          "units": 0
+        },
+        "repeated": {
+          "ms": 119.60000000149012,
+          "passed": 1306,
+          "units": 0
+        },
+        "settled": {
+          "ms": 104.89999999850988,
+          "passed": 1306,
+          "units": 0
+        },
+        "distinct": {
+          "ms": 60.69999999552965,
+          "passed": 644,
+          "units": 0
+        }
+      },
+      "stream": {
+        "init": 185,
+        "warm": {
+          "ms": 122.30000000447035,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 656.1999999955297,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 216.60000000149012,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 143,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 120.20000000298023,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "siren": {
+        "init": 106.10000000149012,
+        "warm": {
+          "ms": 189.39999999850988,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 737.1999999955297,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 237.5,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 180.20000000298023,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 140.29999999701977,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "ondine": {
+        "init": 83.40000000596046,
+        "warm": {
+          "ms": 113.29999999701977,
+          "passed": 28,
+          "units": 119598
+        },
+        "first": {
+          "ms": 517.5,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "repeated": {
+          "ms": 191.70000000298023,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "settled": {
+          "ms": 156.29999999701977,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "distinct": {
+          "ms": 72.29999999701977,
+          "passed": 644,
+          "units": 2759793
+        }
+      },
+      "before": {
+        "init": 91.69999999552965,
+        "warm": {
+          "ms": 216.70000000298023,
+          "passed": 28,
+          "units": 104931,
+          "failureHash": "2e96afc0e9b31d97254a398e034dd89ae673b8958ef903ee31144c9742fd63be"
+        },
+        "first": {
+          "ms": 1033.2999999970198,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "repeated": {
+          "ms": 244.69999999552965,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "settled": {
+          "ms": 216.10000000149012,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "distinct": {
+          "ms": 108.20000000298023,
+          "passed": 644,
+          "units": 2400330,
+          "failureHash": "b2ab95cc4504a75ac9325bd768f583eb24b5d071103e0979180b9823cd21fd6b"
+        }
+      },
+      "redraw": {
+        "init": 82,
+        "warm": {
+          "ms": 175.79999999701977,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 930.3000000044703,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 257.70000000298023,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 213,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 118.10000000149012,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "factory": {
+        "init": 133.5,
+        "warm": {
+          "ms": 83,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 626.7999999970198,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 237,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 178,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 90.40000000596046,
+          "passed": 644,
+          "units": 2400330
+        }
+      }
+    },
+    {
+      "stream": {
+        "init": 198.79999999701977,
+        "warm": {
+          "ms": 113,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 663.2000000029802,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 232.79999999701977,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 144.29999999701977,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 115.5,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "siren": {
+        "init": 76.70000000298023,
+        "warm": {
+          "ms": 190.89999999850988,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 772.6999999955297,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 226.60000000149012,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 148.39999999850988,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 142.40000000596046,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "ondine": {
+        "init": 79.29999999701977,
+        "warm": {
+          "ms": 102.39999999850988,
+          "passed": 28,
+          "units": 119598
+        },
+        "first": {
+          "ms": 467.5,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "repeated": {
+          "ms": 208.39999999850988,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "settled": {
+          "ms": 139,
+          "passed": 1306,
+          "units": 5610447
+        },
+        "distinct": {
+          "ms": 65.10000000149012,
+          "passed": 644,
+          "units": 2759793
+        }
+      },
+      "before": {
+        "init": 105.5,
+        "warm": {
+          "ms": 172.39999999850988,
+          "passed": 28,
+          "units": 104931,
+          "failureHash": "2e96afc0e9b31d97254a398e034dd89ae673b8958ef903ee31144c9742fd63be"
+        },
+        "first": {
+          "ms": 789.6000000014901,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "repeated": {
+          "ms": 267.8999999985099,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "settled": {
+          "ms": 259.20000000298023,
+          "passed": 1306,
+          "units": 4880635,
+          "failureHash": "9956e3090e07ba0c6965641ec3bbf9d511390cf6ae1864bfa14ee0ed99a48c40"
+        },
+        "distinct": {
+          "ms": 112.20000000298023,
+          "passed": 644,
+          "units": 2400330,
+          "failureHash": "b2ab95cc4504a75ac9325bd768f583eb24b5d071103e0979180b9823cd21fd6b"
+        }
+      },
+      "redraw": {
+        "init": 89,
+        "warm": {
+          "ms": 193.70000000298023,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 996.7999999970198,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 318.3999999985099,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 257.69999999552965,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 108.5,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "factory": {
+        "init": 145.80000000447035,
+        "warm": {
+          "ms": 87.70000000298023,
+          "passed": 28,
+          "units": 104931
+        },
+        "first": {
+          "ms": 588.2000000029802,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "repeated": {
+          "ms": 228.70000000298023,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "settled": {
+          "ms": 190,
+          "passed": 1306,
+          "units": 4880635
+        },
+        "distinct": {
+          "ms": 94.79999999701977,
+          "passed": 644,
+          "units": 2400330
+        }
+      },
+      "parse": {
+        "init": 115.19999999552965,
+        "warm": {
+          "ms": 48.600000001490116,
+          "passed": 28,
+          "units": 0
+        },
+        "first": {
+          "ms": 284,
+          "passed": 1306,
+          "units": 0
+        },
+        "repeated": {
+          "ms": 100,
+          "passed": 1306,
+          "units": 0
+        },
+        "settled": {
+          "ms": 75.5,
+          "passed": 1306,
+          "units": 0
+        },
+        "distinct": {
+          "ms": 37.099999994039536,
+          "passed": 644,
+          "units": 0
+        }
+      }
+    }
+  ]
+}

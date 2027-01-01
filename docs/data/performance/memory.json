@@ -7,156 +7,157 @@
   "cases": 520,
   "passes": 3,
   "versions": {
-    "addon": "444a2dcbc30dbad4327a0ab86f6713fcf411abe29fb0d2e7762300c91e100b68",
-    "wasm": "66a6e924369b5ed68139d13163cde0db72710cc9579cd12b15a0465b16e068e5",
+    "addon": "c0fcb3709c4b6bbbfb23c28765afb2b96ecf90c897459f0726ac31309baadb48",
+    "wasm": "5d6bb4c1336ea13aa7c51ab4b98f7e0e24c01780db74f2d29aad2b3ff9412f34",
     "pele": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
-    "siren": "9bf7180b0c78feec029c5dc1212647d7820691c0114f15b6d399e8b6b55994d9",
-    "split": "6b83dfdc26e9358bff5fd740d048b22cc6b8b5edcb3f2742b519ff5971549d27",
-    "native": "4659a07f5a3df2b9a47db40857db5a5dfe34ea4665b5fca74625d56633e768d4"
+    "siren": "4000f47de878dd0ec3fc1c6fab017c8eb07a8543e628e0aed40297dc308b2e14",
+    "split": "8e136ae19c42578c65da91fcd51a23ea289d35316c57f5c5b123f74a840b38a5",
+    "native": "faf65d5fd64841ddc577bf0f830df43c5401a6fae336f162f89b780546bcef07",
+    "before": "9bf7180b0c78feec029c5dc1212647d7820691c0114f15b6d399e8b6b55994d9"
   },
   "runs": {
     "pele": [
       {
-        "importMs": 64.16572500000001,
-        "firstMs": 91.87255700000003,
+        "importMs": 41.909835999999984,
+        "firstMs": 56.15524399999998,
         "base": {
-          "rss": 34922496,
+          "rss": 35098624,
           "heapTotal": 10219520,
           "heapUsed": 5413544,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 39333888,
+          "rss": 39329792,
           "heapTotal": 13250560,
           "heapUsed": 8311368,
           "external": 2577108,
           "arrayBuffers": 146514
         },
         "warm": {
-          "rss": 94420992,
-          "heapTotal": 42086400,
-          "heapUsed": 19695280,
+          "rss": 105803776,
+          "heapTotal": 42348544,
+          "heapUsed": 19790768,
           "external": 2577298,
           "arrayBuffers": 146704
         },
-        "maxRSS": 99328000,
+        "maxRSS": 108322816,
         "total": 5281723,
         "initialLinear": null,
         "warmLinear": null
       },
       {
-        "importMs": 35.844775,
-        "firstMs": 49.86607500000001,
+        "importMs": 32.421308999999994,
+        "firstMs": 46.762540999999985,
         "base": {
-          "rss": 35082240,
-          "heapTotal": 10743808,
-          "heapUsed": 5413616,
+          "rss": 34811904,
+          "heapTotal": 10219520,
+          "heapUsed": 5413544,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
           "rss": 39186432,
           "heapTotal": 13250560,
-          "heapUsed": 8311440,
-          "external": 2577108,
-          "arrayBuffers": 146514
-        },
-        "warm": {
-          "rss": 111640576,
-          "heapTotal": 41824256,
-          "heapUsed": 19695448,
-          "external": 2577298,
-          "arrayBuffers": 146704
-        },
-        "maxRSS": 112742400,
-        "total": 5281723,
-        "initialLinear": null,
-        "warmLinear": null
-      },
-      {
-        "importMs": 34.692954,
-        "firstMs": 50.034167,
-        "base": {
-          "rss": 35254272,
-          "heapTotal": 10481664,
-          "heapUsed": 5413544,
-          "external": 2574169,
-          "arrayBuffers": 143615
-        },
-        "loaded": {
-          "rss": 39403520,
-          "heapTotal": 13250560,
           "heapUsed": 8311368,
           "external": 2577108,
           "arrayBuffers": 146514
         },
         "warm": {
-          "rss": 92844032,
-          "heapTotal": 41824256,
-          "heapUsed": 19718640,
+          "rss": 95952896,
+          "heapTotal": 41562112,
+          "heapUsed": 19651120,
           "external": 2577298,
           "arrayBuffers": 146704
         },
-        "maxRSS": 95608832,
+        "maxRSS": 96083968,
         "total": 5281723,
         "initialLinear": null,
         "warmLinear": null
       },
       {
-        "importMs": 37.57133399999999,
-        "firstMs": 52.03829099999999,
+        "importMs": 35.337676,
+        "firstMs": 51.69473599999999,
         "base": {
-          "rss": 35094528,
+          "rss": 34848768,
           "heapTotal": 10219520,
           "heapUsed": 5413472,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 39092224,
+          "rss": 39280640,
           "heapTotal": 13250560,
           "heapUsed": 8311296,
           "external": 2577108,
           "arrayBuffers": 146514
         },
         "warm": {
-          "rss": 114716672,
-          "heapTotal": 41562112,
-          "heapUsed": 19694080,
+          "rss": 96923648,
+          "heapTotal": 42348544,
+          "heapUsed": 19788336,
           "external": 2577298,
           "arrayBuffers": 146704
         },
-        "maxRSS": 115757056,
+        "maxRSS": 98779136,
         "total": 5281723,
         "initialLinear": null,
         "warmLinear": null
       },
       {
-        "importMs": 37.579004,
-        "firstMs": 50.821450999999996,
+        "importMs": 34.326798999999994,
+        "firstMs": 48.186659000000006,
         "base": {
-          "rss": 35205120,
+          "rss": 34926592,
           "heapTotal": 10481664,
           "heapUsed": 5413544,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 39243776,
+          "rss": 39268352,
           "heapTotal": 13250560,
           "heapUsed": 8311368,
           "external": 2577108,
           "arrayBuffers": 146514
         },
         "warm": {
-          "rss": 98750464,
+          "rss": 92856320,
           "heapTotal": 42610688,
-          "heapUsed": 19691712,
+          "heapUsed": 19692616,
           "external": 2577298,
           "arrayBuffers": 146704
         },
-        "maxRSS": 102588416,
+        "maxRSS": 92856320,
+        "total": 5281723,
+        "initialLinear": null,
+        "warmLinear": null
+      },
+      {
+        "importMs": 32.059462999999994,
+        "firstMs": 47.14992600000001,
+        "base": {
+          "rss": 35078144,
+          "heapTotal": 10219520,
+          "heapUsed": 5413472,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 39276544,
+          "heapTotal": 13250560,
+          "heapUsed": 8311296,
+          "external": 2577108,
+          "arrayBuffers": 146514
+        },
+        "warm": {
+          "rss": 105959424,
+          "heapTotal": 41824256,
+          "heapUsed": 19786824,
+          "external": 2577298,
+          "arrayBuffers": 146704
+        },
+        "maxRSS": 109137920,
         "total": 5281723,
         "initialLinear": null,
         "warmLinear": null
@@ -164,146 +165,146 @@
     ],
     "siren": [
       {
-        "importMs": 50.55391900000001,
-        "firstMs": 133.477804,
+        "importMs": 36.05094,
+        "firstMs": 124.41365800000001,
         "base": {
-          "rss": 35061760,
-          "heapTotal": 10219520,
-          "heapUsed": 5413456,
-          "external": 2574169,
-          "arrayBuffers": 143615
-        },
-        "loaded": {
-          "rss": 54509568,
-          "heapTotal": 13033472,
-          "heapUsed": 7874864,
-          "external": 6365271,
-          "arrayBuffers": 147800
-        },
-        "warm": {
-          "rss": 92454912,
-          "heapTotal": 23781376,
-          "heapUsed": 12876416,
-          "external": 6430807,
-          "arrayBuffers": 147800
-        },
-        "maxRSS": 100184064,
-        "total": 5281723,
-        "initialLinear": 458752,
-        "warmLinear": 589824
-      },
-      {
-        "importMs": 22.011427999999995,
-        "firstMs": 78.493652,
-        "base": {
-          "rss": 35086336,
-          "heapTotal": 10743808,
-          "heapUsed": 5413456,
-          "external": 2574169,
-          "arrayBuffers": 143615
-        },
-        "loaded": {
-          "rss": 54468608,
-          "heapTotal": 13033472,
-          "heapUsed": 7874864,
-          "external": 6365271,
-          "arrayBuffers": 147800
-        },
-        "warm": {
-          "rss": 102440960,
-          "heapTotal": 23519232,
-          "heapUsed": 12876320,
-          "external": 6430807,
-          "arrayBuffers": 147800
-        },
-        "maxRSS": 102776832,
-        "total": 5281723,
-        "initialLinear": 458752,
-        "warmLinear": 589824
-      },
-      {
-        "importMs": 34.50655900000001,
-        "firstMs": 127.64388199999999,
-        "base": {
-          "rss": 35147776,
-          "heapTotal": 10219520,
-          "heapUsed": 5413456,
-          "external": 2574169,
-          "arrayBuffers": 143615
-        },
-        "loaded": {
-          "rss": 54706176,
-          "heapTotal": 13033472,
-          "heapUsed": 7874864,
-          "external": 6365271,
-          "arrayBuffers": 147800
-        },
-        "warm": {
-          "rss": 100896768,
-          "heapTotal": 22994944,
-          "heapUsed": 12876232,
-          "external": 6430807,
-          "arrayBuffers": 147800
-        },
-        "maxRSS": 100925440,
-        "total": 5281723,
-        "initialLinear": 458752,
-        "warmLinear": 589824
-      },
-      {
-        "importMs": 24.15151999999999,
-        "firstMs": 82.359074,
-        "base": {
-          "rss": 35065856,
+          "rss": 35237888,
           "heapTotal": 10481664,
           "heapUsed": 5413456,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 54530048,
-          "heapTotal": 13033472,
-          "heapUsed": 7874864,
-          "external": 6365271,
+          "rss": 52412416,
+          "heapTotal": 12558336,
+          "heapUsed": 7733248,
+          "external": 6092537,
           "arrayBuffers": 147800
         },
         "warm": {
-          "rss": 101920768,
-          "heapTotal": 23257088,
-          "heapUsed": 12858608,
-          "external": 6430807,
+          "rss": 103321600,
+          "heapTotal": 23306240,
+          "heapUsed": 12779008,
+          "external": 6158073,
           "arrayBuffers": 147800
         },
-        "maxRSS": 101920768,
+        "maxRSS": 103321600,
         "total": 5281723,
         "initialLinear": 458752,
         "warmLinear": 589824
       },
       {
-        "importMs": 40.983960999999994,
-        "firstMs": 100.389218,
+        "importMs": 31.162160999999998,
+        "firstMs": 105.040071,
         "base": {
-          "rss": 35196928,
+          "rss": 34840576,
           "heapTotal": 10219520,
           "heapUsed": 5413456,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 54628352,
-          "heapTotal": 13033472,
-          "heapUsed": 7874864,
-          "external": 6365271,
+          "rss": 52768768,
+          "heapTotal": 12820480,
+          "heapUsed": 7733248,
+          "external": 6092537,
           "arrayBuffers": 147800
         },
         "warm": {
-          "rss": 99897344,
-          "heapTotal": 23257088,
-          "heapUsed": 12876320,
-          "external": 6430807,
+          "rss": 103198720,
+          "heapTotal": 23568384,
+          "heapUsed": 12761616,
+          "external": 6158073,
           "arrayBuffers": 147800
         },
-        "maxRSS": 100028416,
+        "maxRSS": 103624704,
+        "total": 5281723,
+        "initialLinear": 458752,
+        "warmLinear": 589824
+      },
+      {
+        "importMs": 36.073614000000006,
+        "firstMs": 81.095669,
+        "base": {
+          "rss": 35078144,
+          "heapTotal": 10743808,
+          "heapUsed": 5413456,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 52785152,
+          "heapTotal": 13082624,
+          "heapUsed": 7733248,
+          "external": 6092537,
+          "arrayBuffers": 147800
+        },
+        "warm": {
+          "rss": 102559744,
+          "heapTotal": 24092672,
+          "heapUsed": 12779088,
+          "external": 6158073,
+          "arrayBuffers": 147800
+        },
+        "maxRSS": 102985728,
+        "total": 5281723,
+        "initialLinear": 458752,
+        "warmLinear": 589824
+      },
+      {
+        "importMs": 21.559002000000007,
+        "firstMs": 89.85775500000001,
+        "base": {
+          "rss": 35205120,
+          "heapTotal": 10481664,
+          "heapUsed": 5413528,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 52404224,
+          "heapTotal": 13082624,
+          "heapUsed": 7733320,
+          "external": 6092537,
+          "arrayBuffers": 147800
+        },
+        "warm": {
+          "rss": 104587264,
+          "heapTotal": 23306240,
+          "heapUsed": 12778920,
+          "external": 6158073,
+          "arrayBuffers": 147800
+        },
+        "maxRSS": 104587264,
+        "total": 5281723,
+        "initialLinear": 458752,
+        "warmLinear": 589824
+      },
+      {
+        "importMs": 22.215992,
+        "firstMs": 65.41147000000001,
+        "base": {
+          "rss": 35328000,
+          "heapTotal": 10481664,
+          "heapUsed": 5413528,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 52596736,
+          "heapTotal": 12820480,
+          "heapUsed": 7733320,
+          "external": 6092537,
+          "arrayBuffers": 147800
+        },
+        "warm": {
+          "rss": 101404672,
+          "heapTotal": 23044096,
+          "heapUsed": 12778336,
+          "external": 6158073,
+          "arrayBuffers": 147800
+        },
+        "maxRSS": 101601280,
         "total": 5281723,
         "initialLinear": 458752,
         "warmLinear": 589824
@@ -311,124 +312,271 @@
     ],
     "split": [
       {
-        "importMs": 24.303652999999997,
-        "firstMs": 57.83389600000001,
+        "importMs": 18.380998000000005,
+        "firstMs": 50.282493,
         "base": {
-          "rss": 35094528,
+          "rss": 35115008,
+          "heapTotal": 10743808,
+          "heapUsed": 5413456,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 43352064,
+          "heapTotal": 12283904,
+          "heapUsed": 7282864,
+          "external": 3100666,
+          "arrayBuffers": 145784
+        },
+        "warm": {
+          "rss": 96854016,
+          "heapTotal": 23031808,
+          "heapUsed": 12308040,
+          "external": 3166202,
+          "arrayBuffers": 145784
+        },
+        "maxRSS": 97153024,
+        "total": 5281723,
+        "initialLinear": 458752,
+        "warmLinear": 589824
+      },
+      {
+        "importMs": 17.22665599999999,
+        "firstMs": 50.512468,
+        "base": {
+          "rss": 35188736,
+          "heapTotal": 10743808,
+          "heapUsed": 5413456,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 43323392,
+          "heapTotal": 12283904,
+          "heapUsed": 7282864,
+          "external": 3100666,
+          "arrayBuffers": 145784
+        },
+        "warm": {
+          "rss": 95285248,
+          "heapTotal": 23031808,
+          "heapUsed": 12325824,
+          "external": 3166202,
+          "arrayBuffers": 145784
+        },
+        "maxRSS": 95764480,
+        "total": 5281723,
+        "initialLinear": 458752,
+        "warmLinear": 589824
+      },
+      {
+        "importMs": 20.729072000000002,
+        "firstMs": 55.69406799999999,
+        "base": {
+          "rss": 35106816,
+          "heapTotal": 10219520,
+          "heapUsed": 5413456,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 43208704,
+          "heapTotal": 12283904,
+          "heapUsed": 7282864,
+          "external": 3100666,
+          "arrayBuffers": 145784
+        },
+        "warm": {
+          "rss": 93028352,
+          "heapTotal": 23031808,
+          "heapUsed": 12308168,
+          "external": 3166202,
+          "arrayBuffers": 145784
+        },
+        "maxRSS": 93622272,
+        "total": 5281723,
+        "initialLinear": 458752,
+        "warmLinear": 589824
+      },
+      {
+        "importMs": 21.811618999999993,
+        "firstMs": 65.046136,
+        "base": {
+          "rss": 34967552,
+          "heapTotal": 10743808,
+          "heapUsed": 5413456,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 43290624,
+          "heapTotal": 12283904,
+          "heapUsed": 7282864,
+          "external": 3100666,
+          "arrayBuffers": 145784
+        },
+        "warm": {
+          "rss": 93876224,
+          "heapTotal": 22769664,
+          "heapUsed": 12325656,
+          "external": 3166202,
+          "arrayBuffers": 145784
+        },
+        "maxRSS": 93884416,
+        "total": 5281723,
+        "initialLinear": 458752,
+        "warmLinear": 589824
+      },
+      {
+        "importMs": 19.270985999999994,
+        "firstMs": 53.83086899999999,
+        "base": {
+          "rss": 35069952,
+          "heapTotal": 10219520,
+          "heapUsed": 5413456,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 44052480,
+          "heapTotal": 12283904,
+          "heapUsed": 7282864,
+          "external": 3100666,
+          "arrayBuffers": 145784
+        },
+        "warm": {
+          "rss": 95338496,
+          "heapTotal": 22769664,
+          "heapUsed": 12325216,
+          "external": 3166202,
+          "arrayBuffers": 145784
+        },
+        "maxRSS": 96583680,
+        "total": 5281723,
+        "initialLinear": 458752,
+        "warmLinear": 589824
+      }
+    ],
+    "native": [
+      {
+        "importMs": 18.27158399999999,
+        "firstMs": 27.548632999999995,
+        "base": {
+          "rss": 34881536,
+          "heapTotal": 10481664,
+          "heapUsed": 5413528,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 40771584,
+          "heapTotal": 12021760,
+          "heapUsed": 7143288,
+          "external": 2589646,
+          "arrayBuffers": 145780
+        },
+        "warm": {
+          "rss": 62828544,
+          "heapTotal": 22769664,
+          "heapUsed": 11604760,
+          "external": 2589646,
+          "arrayBuffers": 145780
+        },
+        "maxRSS": 62828544,
+        "total": 5281723,
+        "initialLinear": null,
+        "warmLinear": null
+      },
+      {
+        "importMs": 18.644063000000003,
+        "firstMs": 28.554587999999995,
+        "base": {
+          "rss": 34783232,
+          "heapTotal": 10219520,
+          "heapUsed": 5413528,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 40722432,
+          "heapTotal": 12021760,
+          "heapUsed": 7143288,
+          "external": 2589646,
+          "arrayBuffers": 145780
+        },
+        "warm": {
+          "rss": 62988288,
+          "heapTotal": 22245376,
+          "heapUsed": 11605200,
+          "external": 2589646,
+          "arrayBuffers": 145780
+        },
+        "maxRSS": 62988288,
+        "total": 5281723,
+        "initialLinear": null,
+        "warmLinear": null
+      },
+      {
+        "importMs": 18.902175999999997,
+        "firstMs": 27.53403,
+        "base": {
+          "rss": 34832384,
+          "heapTotal": 10219520,
+          "heapUsed": 5413456,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 42369024,
+          "heapTotal": 12021760,
+          "heapUsed": 7143216,
+          "external": 2589646,
+          "arrayBuffers": 145780
+        },
+        "warm": {
+          "rss": 63905792,
+          "heapTotal": 22769664,
+          "heapUsed": 11604688,
+          "external": 2589646,
+          "arrayBuffers": 145780
+        },
+        "maxRSS": 63905792,
+        "total": 5281723,
+        "initialLinear": null,
+        "warmLinear": null
+      },
+      {
+        "importMs": 18.262,
+        "firstMs": 27.661406,
+        "base": {
+          "rss": 35164160,
           "heapTotal": 10481664,
           "heapUsed": 5413456,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 43266048,
-          "heapTotal": 12283904,
-          "heapUsed": 7278088,
-          "external": 3100666,
-          "arrayBuffers": 145784
+          "rss": 40849408,
+          "heapTotal": 12021760,
+          "heapUsed": 7143216,
+          "external": 2589646,
+          "arrayBuffers": 145780
         },
         "warm": {
-          "rss": 92151808,
-          "heapTotal": 23031808,
-          "heapUsed": 12279440,
-          "external": 3166202,
-          "arrayBuffers": 145784
-        },
-        "maxRSS": 93093888,
-        "total": 5281723,
-        "initialLinear": 458752,
-        "warmLinear": 589824
-      },
-      {
-        "importMs": 21.834638999999996,
-        "firstMs": 56.10986899999999,
-        "base": {
-          "rss": 34971648,
-          "heapTotal": 10219520,
-          "heapUsed": 5413528,
-          "external": 2574169,
-          "arrayBuffers": 143615
-        },
-        "loaded": {
-          "rss": 43339776,
-          "heapTotal": 12283904,
-          "heapUsed": 7278160,
-          "external": 3100666,
-          "arrayBuffers": 145784
-        },
-        "warm": {
-          "rss": 96337920,
-          "heapTotal": 23293952,
-          "heapUsed": 12279384,
-          "external": 3166202,
-          "arrayBuffers": 145784
-        },
-        "maxRSS": 96780288,
-        "total": 5281723,
-        "initialLinear": 458752,
-        "warmLinear": 589824
-      },
-      {
-        "importMs": 18.324304999999995,
-        "firstMs": 115.486658,
-        "base": {
-          "rss": 34926592,
-          "heapTotal": 10219520,
-          "heapUsed": 5413528,
-          "external": 2574169,
-          "arrayBuffers": 143615
-        },
-        "loaded": {
-          "rss": 43180032,
-          "heapTotal": 12283904,
-          "heapUsed": 7278160,
-          "external": 3100666,
-          "arrayBuffers": 145784
-        },
-        "warm": {
-          "rss": 94031872,
-          "heapTotal": 23293952,
-          "heapUsed": 12262136,
-          "external": 3166202,
-          "arrayBuffers": 145784
-        },
-        "maxRSS": 94031872,
-        "total": 5281723,
-        "initialLinear": 458752,
-        "warmLinear": 589824
-      },
-      {
-        "importMs": 56.67983699999999,
-        "firstMs": 129.34777699999998,
-        "base": {
-          "rss": 35008512,
-          "heapTotal": 10219520,
-          "heapUsed": 5413456,
-          "external": 2574169,
-          "arrayBuffers": 143615
-        },
-        "loaded": {
-          "rss": 42881024,
-          "heapTotal": 12283904,
-          "heapUsed": 7278088,
-          "external": 3100666,
-          "arrayBuffers": 145784
-        },
-        "warm": {
-          "rss": 97517568,
+          "rss": 63094784,
           "heapTotal": 22769664,
-          "heapUsed": 12261976,
-          "external": 3166202,
-          "arrayBuffers": 145784
+          "heapUsed": 11604688,
+          "external": 2589646,
+          "arrayBuffers": 145780
         },
-        "maxRSS": 97615872,
+        "maxRSS": 63094784,
         "total": 5281723,
-        "initialLinear": 458752,
-        "warmLinear": 589824
+        "initialLinear": null,
+        "warmLinear": null
       },
       {
-        "importMs": 27.893773999999993,
-        "firstMs": 69.53760100000001,
+        "importMs": 17.57502500000001,
+        "firstMs": 26.324146,
         "base": {
           "rss": 34930688,
           "heapTotal": 10219520,
@@ -437,213 +585,223 @@
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 43229184,
-          "heapTotal": 12283904,
-          "heapUsed": 7278088,
-          "external": 3100666,
-          "arrayBuffers": 145784
+          "rss": 40902656,
+          "heapTotal": 12021760,
+          "heapUsed": 7143216,
+          "external": 2589646,
+          "arrayBuffers": 145780
         },
         "warm": {
-          "rss": 92528640,
-          "heapTotal": 23031808,
-          "heapUsed": 12261816,
-          "external": 3166202,
-          "arrayBuffers": 145784
+          "rss": 62119936,
+          "heapTotal": 22245376,
+          "heapUsed": 11604688,
+          "external": 2589646,
+          "arrayBuffers": 145780
         },
-        "maxRSS": 97402880,
+        "maxRSS": 62734336,
+        "total": 5281723,
+        "initialLinear": null,
+        "warmLinear": null
+      }
+    ],
+    "before": [
+      {
+        "importMs": 25.999714999999995,
+        "firstMs": 132.960757,
+        "base": {
+          "rss": 35213312,
+          "heapTotal": 10481664,
+          "heapUsed": 5413456,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 54439936,
+          "heapTotal": 13033472,
+          "heapUsed": 7874864,
+          "external": 6365271,
+          "arrayBuffers": 147800
+        },
+        "warm": {
+          "rss": 99655680,
+          "heapTotal": 22994944,
+          "heapUsed": 12839784,
+          "external": 6430807,
+          "arrayBuffers": 147800
+        },
+        "maxRSS": 99864576,
         "total": 5281723,
         "initialLinear": 458752,
         "warmLinear": 589824
-      }
-    ],
-    "native": [
+      },
       {
-        "importMs": 21.306287999999995,
-        "firstMs": 33.126107000000005,
+        "importMs": 31.672030000000007,
+        "firstMs": 116.61743900000002,
         "base": {
-          "rss": 35020800,
+          "rss": 34967552,
           "heapTotal": 10219520,
           "heapUsed": 5413528,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 40939520,
-          "heapTotal": 12021760,
-          "heapUsed": 7136040,
-          "external": 2589646,
-          "arrayBuffers": 145780
+          "rss": 54353920,
+          "heapTotal": 13033472,
+          "heapUsed": 7874936,
+          "external": 6365271,
+          "arrayBuffers": 147800
         },
         "warm": {
-          "rss": 65474560,
-          "heapTotal": 22507520,
-          "heapUsed": 11559336,
-          "external": 2589646,
-          "arrayBuffers": 145780
+          "rss": 101539840,
+          "heapTotal": 23519232,
+          "heapUsed": 12858000,
+          "external": 6430807,
+          "arrayBuffers": 147800
         },
-        "maxRSS": 65474560,
+        "maxRSS": 101928960,
         "total": 5281723,
-        "initialLinear": null,
-        "warmLinear": null
+        "initialLinear": 458752,
+        "warmLinear": 589824
       },
       {
-        "importMs": 18.077280000000002,
-        "firstMs": 28.259325999999987,
+        "importMs": 27.831552000000002,
+        "firstMs": 105.54305699999999,
         "base": {
-          "rss": 35270656,
-          "heapTotal": 10481664,
-          "heapUsed": 5413456,
-          "external": 2574169,
-          "arrayBuffers": 143615
-        },
-        "loaded": {
-          "rss": 41074688,
-          "heapTotal": 12021760,
-          "heapUsed": 7135968,
-          "external": 2589646,
-          "arrayBuffers": 145780
-        },
-        "warm": {
-          "rss": 63860736,
-          "heapTotal": 22245376,
-          "heapUsed": 11558976,
-          "external": 2589646,
-          "arrayBuffers": 145780
-        },
-        "maxRSS": 65011712,
-        "total": 5281723,
-        "initialLinear": null,
-        "warmLinear": null
-      },
-      {
-        "importMs": 18.09765,
-        "firstMs": 28.061301999999998,
-        "base": {
-          "rss": 34975744,
+          "rss": 34766848,
           "heapTotal": 10219520,
           "heapUsed": 5413456,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 40828928,
-          "heapTotal": 12021760,
-          "heapUsed": 7135968,
-          "external": 2589646,
-          "arrayBuffers": 145780
+          "rss": 54644736,
+          "heapTotal": 13033472,
+          "heapUsed": 7874864,
+          "external": 6365271,
+          "arrayBuffers": 147800
         },
         "warm": {
-          "rss": 65175552,
-          "heapTotal": 21983232,
-          "heapUsed": 11559040,
-          "external": 2589646,
-          "arrayBuffers": 145780
+          "rss": 100618240,
+          "heapTotal": 22994944,
+          "heapUsed": 12858824,
+          "external": 6430807,
+          "arrayBuffers": 147800
         },
-        "maxRSS": 65175552,
+        "maxRSS": 100990976,
         "total": 5281723,
-        "initialLinear": null,
-        "warmLinear": null
+        "initialLinear": 458752,
+        "warmLinear": 589824
       },
       {
-        "importMs": 19.18736299999999,
-        "firstMs": 30.076606999999996,
+        "importMs": 23.543768,
+        "firstMs": 156.659804,
         "base": {
-          "rss": 34963456,
+          "rss": 35094528,
           "heapTotal": 10481664,
+          "heapUsed": 5413528,
+          "external": 2574169,
+          "arrayBuffers": 143615
+        },
+        "loaded": {
+          "rss": 54493184,
+          "heapTotal": 13033472,
+          "heapUsed": 7874936,
+          "external": 6365271,
+          "arrayBuffers": 147800
+        },
+        "warm": {
+          "rss": 100888576,
+          "heapTotal": 22732800,
+          "heapUsed": 12876232,
+          "external": 6430807,
+          "arrayBuffers": 147800
+        },
+        "maxRSS": 101380096,
+        "total": 5281723,
+        "initialLinear": 458752,
+        "warmLinear": 589824
+      },
+      {
+        "importMs": 25.554091999999997,
+        "firstMs": 82.25563100000001,
+        "base": {
+          "rss": 34979840,
+          "heapTotal": 10219520,
           "heapUsed": 5413456,
           "external": 2574169,
           "arrayBuffers": 143615
         },
         "loaded": {
-          "rss": 40775680,
-          "heapTotal": 12021760,
-          "heapUsed": 7135968,
-          "external": 2589646,
-          "arrayBuffers": 145780
+          "rss": 54722560,
+          "heapTotal": 13033472,
+          "heapUsed": 7874864,
+          "external": 6365271,
+          "arrayBuffers": 147800
         },
         "warm": {
-          "rss": 64331776,
-          "heapTotal": 21983232,
-          "heapUsed": 11559040,
-          "external": 2589646,
-          "arrayBuffers": 145780
+          "rss": 101269504,
+          "heapTotal": 22994944,
+          "heapUsed": 12859088,
+          "external": 6430807,
+          "arrayBuffers": 147800
         },
-        "maxRSS": 64331776,
+        "maxRSS": 101269504,
         "total": 5281723,
-        "initialLinear": null,
-        "warmLinear": null
-      },
-      {
-        "importMs": 27.440534,
-        "firstMs": 77.05723099999999,
-        "base": {
-          "rss": 35012608,
-          "heapTotal": 10481664,
-          "heapUsed": 5413456,
-          "external": 2574169,
-          "arrayBuffers": 143615
-        },
-        "loaded": {
-          "rss": 40681472,
-          "heapTotal": 12283904,
-          "heapUsed": 7135968,
-          "external": 2589646,
-          "arrayBuffers": 145780
-        },
-        "warm": {
-          "rss": 63000576,
-          "heapTotal": 22245376,
-          "heapUsed": 11558920,
-          "external": 2589646,
-          "arrayBuffers": 145780
-        },
-        "maxRSS": 64262144,
-        "total": 5281723,
-        "initialLinear": null,
-        "warmLinear": null
+        "initialLinear": 458752,
+        "warmLinear": 589824
       }
     ]
   },
   "summary": {
     "pele": {
-      "importMs": 37.57133399999999,
-      "firstMs": 50.821450999999996,
-      "retainedHeap": 14281736,
+      "importMs": 34.326798999999994,
+      "firstMs": 48.186659000000006,
+      "retainedHeap": 14373352,
       "retainedExternal": 3129,
-      "retainedRSS": 63545344,
-      "peakRSS": 102588416,
+      "retainedRSS": 62074880,
+      "peakRSS": 98779136,
       "initialLinear": null,
       "warmLinear": null
     },
     "siren": {
-      "importMs": 34.50655900000001,
-      "firstMs": 100.389218,
-      "retainedHeap": 7462864,
-      "retainedExternal": 3856638,
-      "retainedRSS": 65748992,
-      "peakRSS": 100925440,
+      "importMs": 31.162160999999998,
+      "firstMs": 89.85775500000001,
+      "retainedHeap": 7365392,
+      "retainedExternal": 3583904,
+      "retainedRSS": 68083712,
+      "peakRSS": 103321600,
       "initialLinear": 458752,
       "warmLinear": 589824
     },
     "split": {
-      "importMs": 24.303652999999997,
-      "firstMs": 69.53760100000001,
-      "retainedHeap": 6848608,
+      "importMs": 19.270985999999994,
+      "firstMs": 53.83086899999999,
+      "retainedHeap": 6911760,
       "retainedExternal": 592033,
-      "retainedRSS": 59105280,
-      "peakRSS": 96780288,
+      "retainedRSS": 60096512,
+      "peakRSS": 95764480,
       "initialLinear": 458752,
       "warmLinear": 589824
     },
     "native": {
-      "importMs": 19.18736299999999,
-      "firstMs": 30.076606999999996,
-      "retainedHeap": 6145584,
+      "importMs": 18.27158399999999,
+      "firstMs": 27.548632999999995,
+      "retainedHeap": 6191232,
       "retainedExternal": 15477,
-      "retainedRSS": 29368320,
-      "peakRSS": 65011712,
+      "retainedRSS": 27947008,
+      "peakRSS": 62988288,
       "initialLinear": null,
       "warmLinear": null
+    },
+    "before": {
+      "importMs": 25.999714999999995,
+      "firstMs": 116.61743900000002,
+      "retainedHeap": 7445368,
+      "retainedExternal": 3856638,
+      "retainedRSS": 65851392,
+      "peakRSS": 101269504,
+      "initialLinear": 458752,
+      "warmLinear": 589824
     }
   }
 }
