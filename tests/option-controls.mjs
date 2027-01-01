@@ -6,6 +6,7 @@ import {build} from 'esbuild';
 import assert from 'node:assert/strict';
 import * as pele from 'pele';
 import * as siren from '@adewale/siren';
+import {verifyBands} from './bands.mjs';
 import {documents} from './edits.mjs';
 import {now} from './runner.mjs';
 import {checkout,verifyCheckout} from '../tools/checkout.mjs';
@@ -30,7 +31,13 @@ for(const row of records) {
   assert.equal(hash(actual.svg),row.actual,id);
   assert.deepEqual(compare(original,actual),row.fields,id);
   let cause;
-  if(/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(source)){
+  if(actual.type==='sankey'){
+    const bands=verifyBands(actual.svg);
+    assert.equal(bands.length,68);
+    for(const [key,label] of bands)assert.ok(original.svg.includes(label.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')),key);
+    assert.throws(()=>verifyBands(original.svg),/ribbon/);
+    cause='Sankey endpoint capacity';
+  } else if(/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(source)){
     assert.deepEqual(compare(original,siren.render(source,{...options,measurer})),[],id);
     cause='emoji advances';
   } else if(name==='theme' && actual.type==='gantt'){

@@ -20,6 +20,7 @@ node tests/corpus.mjs --report
 npm run web
 node tests/dom.mjs
 npm run wasm
+node tests/package.mjs
 # Compatibility runs fresh after all three targets build. The development
 # command still fails on broken XML, crashes, and native snapshot changes.
 if [[ ${1:-} == --regression ]]; then
