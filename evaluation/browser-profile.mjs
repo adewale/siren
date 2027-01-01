@@ -9,7 +9,9 @@ import {documents} from '../tests/edits.mjs';
 import {verifyCheckout,lock} from '../tools/checkout.mjs';
 import {hash} from '../tests/contract.mjs';
 verifyCheckout();
-const trident=process.argv[2]==='--trident';
+const trident=process.argv.includes('--trident');
+const customLimit=process.argv.includes('--custom-limit');
+assert.ok(!(trident&&customLimit),'Run each control separately');
 // The full comparison accounts for the 36 dual rejections. This timing
 // control isolates successful draws from exceptions and transport work.
 const sources=(trident?readFixtures('trident'):documents()).map(({source})=>source);
@@ -18,13 +20,13 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/
 try{
   const page=await browser.newPage({timezoneId:'UTC',offline:true,serviceWorkers:'block'});
   await page.route('**/*',r=>r.abort());
-  const {rounds,cases}=await page.evaluate(async({scripts,sources})=>{
+  const {rounds,cases}=await page.evaluate(async({scripts,sources,customLimit})=>{
     const load=async code=>{
       const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
       try{return await import(url)}finally{URL.revokeObjectURL(url)}
     };
     const [pele,siren]=await Promise.all(scripts.map(load));
-    const options={now:Date.UTC(2026,0,15,12)};
+    const options={now:Date.UTC(2026,0,15,12),...(customLimit?{limit:50001}:{})};
     const engines={pele,siren};
     const accepted=[];
     function render(lib,src) {
@@ -64,7 +66,7 @@ try{
     }
     if(!consumed)throw Error('Missing results');
     return {rounds,cases:accepted.length};
-  },{scripts,sources});
+  },{scripts,sources,customLimit});
   assert.equal(rounds.length,12);
   assert.equal(cases,trident?1306:522);
   const summary={};
@@ -72,7 +74,7 @@ try{
     const t=rounds.map(r=>r[name]).sort((a,b)=>a-b);
     summary[name]={medianMs:(t[5]+t[6])/2,minMs:t[0],maxMs:t.at(-1)};
   }
-  const report={cases,rejected:sources.length-cases,chromium:browser.version(),pele:lock.commit,modules:scripts.map(hash),rounds,summary};
-  writeFileSync(trident?'dist/browser-davebench.json':'dist/browser-profile.json',JSON.stringify(report,null,2)+'\n');
+  const report={cases,corpus:hash(JSON.stringify(sources)),options:customLimit?{limit:50001}:{},rejected:sources.length-cases,chromium:browser.version(),pele:lock.commit,modules:scripts.map(hash),rounds,summary};
+  writeFileSync(trident?'dist/browser-davebench.json':customLimit?'dist/browser-limit.json':'dist/browser-profile.json',JSON.stringify(report,null,2)+'\n');
   console.table(summary);
 }finally{await browser.close()}

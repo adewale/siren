@@ -21,7 +21,7 @@ try{
   run('blood',['build','siren','--release','--emit','staticlib','--emit-header',join(stage.path,'siren.h'),'-o',lib]);
   // Blood registers per-thread cleanup. Keep its code mapped until the
   // thread exits even when a worker is the last Node environment using it.
-  run(process.env.CC??'cc',['-Wl,-z,nodelete','-O2','-fPIC','-shared','-fvisibility=hidden','-Wl,--exclude-libs,ALL',
+  run(process.env.CC??'cc',['-Wl,-z,nodelete','-Wl,--gc-sections','-s','-O2','-fPIC','-shared','-fvisibility=hidden','-Wl,--exclude-libs,ALL',
     '-I'+include,'-I'+stage.path,'js/native.c',lib,'-lpthread','-lm','-ldl','-o',binary]);
   run(process.execPath,['tools/embed.mjs','--addon',stage.path]);
   const wrapper=join(stage.path,'native.js');

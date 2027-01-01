@@ -12,6 +12,16 @@ Build and verify a clean checkout with `npm ci --ignore-scripts` and `npm run ve
 
 Run `TZ=UTC node evaluation/isolated.mjs` after verification on an otherwise idle machine. It includes all 522 documentation examples. Each child checks the module digest and every output against that renderer’s validated SVG hash, then performs four warm-ups followed by seven timed batches. The timed work consumes SVG lengths. The two engines see identical shuffled orders within each pair. Six pairs alternate which engine runs first. Report the median of the six process medians for each engine from `dist/isolated.json`. The two headless emoji layout changes remain in the workload.
 
+On Linux, add the [optional native binding](../docs/USAGE.md) to the same Node experiments. The standard module remains the primary comparison. The second isolated run supplies a non-default parser limit to all three engines to bypass the validation cache. Both runs verify every renderer’s SVG hashes against the same baseline.
+
+```sh
+npm run build:addon
+node tests/addon.mjs
+TZ=UTC node evaluation/isolated.mjs --addon
+TZ=UTC node evaluation/isolated.mjs --addon --custom-limit
+TZ=UTC node evaluation/memory.mjs --matched --node --addon
+```
+
 ## Reproduce the compatibility audit
 
 Use a clean checkout with the tool versions and environment from the [README](../README.md). Work in a local shell. A nonzero compatibility verdict still leaves a full report and case diagnostics in `dist/` if verification reaches the comparison step. Check the status, paths and module digest before benchmarking. Do not time concurrent builds or observers.
@@ -22,6 +32,7 @@ node evaluation/profile.mjs --matched
 node evaluation/memory.mjs --matched
 node evaluation/browser-profile.mjs
 node evaluation/browser-start.mjs
+node evaluation/browser-profile.mjs --custom-limit
 npm run bench
 ```
 
@@ -29,7 +40,7 @@ npm run bench
 
 The two Node scripts also accept a path to an earlier self-contained index.js as an optional argument. To repeat the before/after comparison, build the module in a separate checkout at `36a7e01` with `npm ci --ignore-scripts && npm run build && npm run web` and leave PELE unset there. The primary benchmark and the timing profile import the public entry points. The public entry point must produce the entire same result on every input before timing. No recorded SVG is used for a timed call.
 
-* The CPU profile and the browser profile take twelve paired batches after three unmeasured rounds. Every engine sees each source once per round, in the same seeded shuffle. The CPU profile rotates and reverses engine order. The Chromium profile alternates which renderer starts. The browser test measures in-page synchronous calls, with input transfer and correctness checks outside the timer. The additional --trident run profiles the 1,306 successful drawings in that same browser harness. Use the separate Trident results for its own adapter, timing boundaries and coverage.
+* The CPU profile and the browser profile take twelve paired batches after three unmeasured rounds. Every engine sees each source once per round, in the same seeded shuffle. The CPU profile rotates and reverses engine order. The Chromium profile alternates which renderer starts. The browser test measures in-page synchronous calls, with input transfer and correctness checks outside the timer. The optional `--trident` mode targets the 1,306 successful drawings and stops if they differ. The default `browser-start.mjs` requires the same 522 checked sources, modules and browser build as `browser-profile.mjs`. Each of six trials per engine opens a fresh page, imports the module, warms up on the first 30 examples and measures three full passes in order. The separate `--custom-limit` browser profile supplies 50,001 to both renderers and verifies full agreement again. Use the separate Trident results for its own adapter, timing boundaries and coverage.
 * Node reports main-thread CPU time and elapsed time. The profile times both parsers, both pre-parsed draw paths, the lower-level Blood factory on successful inputs, and a separate detection call after each Siren render. These are controlled changes to the work performed. Medians of separate loops need not add up, and the parsed-model API includes bookkeeping that the direct call can avoid.
 * The memory harness launches five fresh Node processes per entry point on Linux, alternating order. It measures import, first result including import, three full passes, and peak process RSS. Retained heap, external storage and RSS are changes from the pre-import baseline after two requested collections. Linear memory is the page allocation reported by the module. These metrics overlap. Peak RSS includes the Node runtime, input corpus and compilation. A fresh process may still see the OS file cache. These measurements do not estimate browser tab memory.
 * Module sizes use actual file lengths and gzip level 9. The archive includes both the embedded and separately loadable WASM. A normal import uses only the embedded entry point. The server-streaming alternative can send the factory and a compressed binary independently.
