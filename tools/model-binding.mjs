@@ -6,7 +6,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,dirname,resolve,relative} from 'node:path';
 import assert from 'node:assert/strict';
 import {checkout,lock,verifyCheckout} from './checkout.mjs';
-import {verifyCapabilities} from './model-capabilities.mjs';
+import {verifyCapabilities,verifyDeclarationFiles} from './model-capabilities.mjs';
 
 verifyCheckout();
 const selected=process.argv[2]==='--subset' ? new Set(process.argv.slice(3)) : null;
@@ -141,5 +141,6 @@ if(selected || process.argv[2]==='--speed') {
   }
   declarations('models.d.ts');
   declarations('types.d.ts');
+  verifyDeclarationFiles(seen);
   console.log('Public models',sources.length,'sources,',script.length,'JS characters,',seen.size,'type files');
 }

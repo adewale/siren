@@ -3,11 +3,11 @@
 // Ordinary invocation verifies the checked-in artifact, independent of any
 // hand-maintained list of supported families.
 import assert from 'node:assert/strict'
-import {mkdtempDisposableSync,readFileSync,writeFileSync} from 'node:fs'
+import {mkdirSync,mkdtempDisposableSync,readFileSync,writeFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {verifyCapabilities} from '../tools/model-capabilities.mjs'
+import {verifyCapabilities,verifyDeclarationFiles} from '../tools/model-capabilities.mjs'
 import * as fc from 'fast-check'
 import * as pele from 'pele'
 import * as siren from '@adewale/siren'
@@ -24,6 +24,16 @@ try {
   writeFileSync(path,before)
   assert.throws(()=>verifyCapabilities({path}),/Stale CLI capabilities/)
   assert.equal(readFileSync(path,'utf8'),before)
+  const root=join(temp.path,'declarations')
+  mkdirSync(join(root,'nested'),{recursive:true})
+  const expected=new Set([join('nested','model.d.ts')])
+  assert.throws(()=>verifyDeclarationFiles(expected,root),/missing model declarations/)
+  writeFileSync(join(root,'nested','model.d.ts'),'export {}')
+  verifyDeclarationFiles(expected,root)
+  const staleType=join(root,'nested','old.d.ts')
+  writeFileSync(staleType,'export {}')
+  assert.throws(()=>verifyDeclarationFiles(expected,root),/Stale or missing model declarations/)
+  assert.equal(readFileSync(staleType,'utf8'),'export {}')
 } finally {temp.remove()}
 const source=readFileSync('js/model-source.mjs','utf8')
 const samples=new Map(documents().map(({source})=>[siren.detectType(source),source]))
