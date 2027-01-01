@@ -1,0 +1,31 @@
+namespace siren
+
+test "timeline requires a period before an event" {
+    assert render_timeline(preprocess("timeline\n: orphan")).is_empty()
+    assert render_timeline(preprocess("timeline\nNow:no space")).is_empty()
+    let out = render_timeline(preprocess("timeline TD\nsection <Phase>\nNow : https://example.org\n  : follow-up"))
+    assert out.contains("https://example.org")
+    assert out.contains("&lt;Phase&gt;")
+    assert out.contains("pele-axis")
+}
+
+test "timeline inline and continued events are equivalent" (seed: u64, mut random: std.Tape) {
+    let n = random.pick(5) + 1
+    let prefix = if random.pick(2) == 0 { "timeline\n2026" } else { "timeline TD\n2026" }
+    let horizontal = prefix.clone()
+    let continued = prefix.clone()
+    for i in 0..n {
+        horizontal.push(" : Event $i")
+        continued.push("\n : Event $i")
+    }
+    let out = render_timeline(preprocess(horizontal))
+    assert out.split("pele-node pele-event").len() == n + 1
+    assert out == render_timeline(preprocess(continued))
+}
+
+test "timeline palette only accepts safe color values" {
+    let out = render_timeline(preprocess("---\nconfig:\n  themeVariables:\n    cScale0: '#00ff00'\n    cScale1: 'url(https://example.org)'\n---\ntimeline\nA : card\nB : second"))
+    assert out.contains("--pele-series-1:#00ff00")
+    assert out.contains("--pele-fg-on-light")
+    assert !out.contains("url(")
+}

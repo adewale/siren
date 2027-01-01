@@ -1,0 +1,71 @@
+namespace siren
+
+// Shared subset of Pele text/label.ts and svg/builder.ts for the timeline
+// and journey cards. Keep CSS and coordinates independent of label content.
+priv struct CardLabel {
+    lines: Vec<str>
+    size: f64
+    bold: bool
+    width: f64 = 0.0
+    h: f64 = 0.0
+}
+
+priv fn card_lines(raw: str, size: f64, bold: bool, room: f64) -> CardLabel {
+    let label = CardLabel { lines: [], size, bold }
+    if raw.is_empty() { return move label }
+    let text = raw.replace("<br>", "\n").replace("<br/>", "\n").replace("<br />", "\n")
+    for paragraph in text.lines() {
+        let line = ""
+        for word in paragraph.split(" ") {
+            if word.is_empty() { continue }
+            if !line.is_empty() {
+                if measure("$line $word", size, bold) > room {
+                    label.lines.push(line.clone())
+                    line = ""
+                } else { line.push(" ") }
+            }
+            if measure(word, size, bold) <= room { line.push(word); continue }
+            for ch in word.chars() {
+                let glyph = ""
+                std.text.push_char(mut glyph, ch)
+                if !line.is_empty() && measure("$line$glyph", size, bold) > room {
+                    label.lines.push(line.clone())
+                    line = ""
+                }
+                line.push(glyph)
+            }
+        }
+        label.lines.push(move line)
+    }
+    for line in label.lines { label.width = std.f64.max(label.width, measure(line, size, bold)) }
+    let step = if label.lines.len() > 1 { (size * 1.3).round() } else { (size * 1.5).round() }
+    label.h = label.lines.len().to_f64() * step
+    move label
+}
+
+priv fn card_text(label: CardLabel, cx: f64, cy: f64, attrs: str) -> str {
+    let n = label.lines.len()
+    if n == 0 { return "" }
+    let x = num(cx)
+    let y = cy + label.size * 0.35
+    if n == 1 && !label.bold {
+        return "<text$attrs x=\"$x\" y=\"${num(y)}\" text-anchor=\"middle\">${esc(label.lines[0])}</text>"
+    }
+    let text = "<text$attrs text-anchor=\"middle\" xml:space=\"preserve\">"
+    let step = label.h / n.to_f64()
+    y -= (label.h - step) / 2.0
+    for line in label.lines {
+        text.push("<tspan x=\"$x\" y=\"${num(y)}\">${esc(line)}</tspan>")
+        y += step
+    }
+    text.push("</text>")
+    move text
+}
+
+priv fn card_heading(title: CardLabel, width: f64) -> str {
+    card_text(title, 8.0 + width / 2.0, 8.0 + title.h / 2.0, " class=\"pele-title\" font-weight=\"var(--_tw)\"")
+}
+
+priv fn card_rect(x: f64, y: f64, w: f64, h: f64, attrs: str) -> str {
+    "<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(w)}\" height=\"${num(h)}\"$attrs style=\"rx:var(--_r)\"/>"
+}

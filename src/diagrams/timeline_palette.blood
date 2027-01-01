@@ -1,0 +1,49 @@
+namespace siren
+
+// Pele svg/palette.ts and svg/ink.ts. Limit overrides to opaque six-digit
+// colors. No user CSS fragments or URL values can reach a style attribute.
+priv struct TimelinePalette {
+    style: str = ""
+    ink: Vec<str>
+}
+
+priv fn timeline_channel(value: u64) -> f64 {
+    let c = value.to_f64() / 255.0
+    if c <= 0.04045 { c / 12.92 } else { std.f64.pow((c + 0.055) / 1.055, 2.4) }
+}
+
+priv fn timeline_palette(front: str) -> TimelinePalette {
+    let p = TimelinePalette { ink: Vec.filled<str>(8, "var(--_bg)") }
+    let colors = Vec.filled<str>(8, "")
+    let indent = std.u64.MAX
+    for line in front.lines() {
+        let item = line.trim()
+        if item.is_empty() { continue }
+        let level = line.find(item) ?? 0
+        if item == "themeVariables:" { indent = level; continue }
+        if level <= indent { indent = std.u64.MAX; continue }
+        if !item.starts_with("cScale") || item.len() < 8 || item.byte(7) != ':' { continue }
+        let digit = item.byte(6)
+        if digit < '0' || digit > '7' { continue }
+        let i = digit.to_u64() - 48
+        let color = unquote(item[8..].trim())
+        if !color.starts_with("#") || color.len() != 7 { continue }
+        let rgb = 0u64
+        let valid = true
+        for j in 1..7u64 {
+            let c = std.text.ascii_lower(color.byte(j)).to_u64()
+            if c >= 48 && c <= 57 { rgb = rgb * 16 + (c - 48) }
+            else if c >= 97 && c <= 102 { rgb = rgb * 16 + (c - 87) }
+            else { valid = false; break }
+        }
+        if !valid { continue }
+        colors[i] = color.clone()
+        let lum = 0.2126 * timeline_channel(rgb / 65536) + 0.7152 * timeline_channel(rgb / 256 % 256) + 0.0722 * timeline_channel(rgb % 256)
+        let even = std.f64.sqrt(1.05 * (timeline_channel(31) + 0.05)) - 0.05
+        p.ink[i] = if lum > even { "var(--pele-fg-on-light,#1f1f1f)" } else { "var(--pele-fg-on-dark,#fff)" }
+    }
+    for i in 0..8u64 {
+        if !colors[i].is_empty() { p.style.push(";--pele-series-${i + 1}:${colors[i]}") }
+    }
+    move p
+}
