@@ -38,3 +38,11 @@ await fc.assert(fc.property(fc.constantFrom(...labels),fc.integer({min:-16,max:2
 }),{seed,numRuns:60})
 edited('pie\n"#124;":2\n"|":3',[m=>m.sections.set('New',1)])
 console.log('Direct model transfer and repeated edits preserve numbers, literal captions and accessibility')
+
+for(const source of ['pie\n"A\0B": 1','info\naccDescr: A\0B']){
+  const expected=pele.render(source),model=siren.parse(source)
+  assert.deepEqual(siren.render(source),expected)
+  assert.deepEqual(siren.render(model),expected)
+  model.title='Invalid\0caption'
+  assert.throws(()=>siren.render(model),/NUL/)
+}

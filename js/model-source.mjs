@@ -128,9 +128,17 @@ function unsupportedEdit(family){
   throw new SirenError('semantic','Unsupported '+family.type+' model edit. Parse the updated source before drawing.',family);
 }
 
+function chartValues(model) {
+  const values=[model.title,model.accTitle,model.accDescr,model.showData];
+  if(model.sections instanceof Map){
+    for(const [name,value] of model.sections)values.push(name,value);
+  } else values.push(model.sections);
+  return values;
+}
 function snapshot(record) {
   const descriptor=modelDescriptor(record.provider);
   record.shape=sourceShape(record,descriptor);
+  if(descriptor.transfer==='chart-fields')record.chart=chartValues(record.model);
   if(descriptor.transfer==='graph-edits') {
     record.labels = new Map(Array.from(record.model.nodes,([id,v])=>[id,{text:v.text,labelType:v.labelType}]));
     record.direction = record.model.direction;
@@ -143,7 +151,14 @@ function snapshot(record) {
 // one edge of a Cartesian product must not rename all its siblings. A NUL
 // cannot occur in XML. Reject it instead of silently changing a caption.
 function modelEdits(record,syntax){
-  if(record.model && (record.family.type==='info' || record.family.type==='pie'))return chartFields(record,syntax);
+  // Authored text follows the source parser even when it contains control
+  // characters. Only a *changed* public model needs the field protocol.
+  if(record.chart){
+    const values=chartValues(record.model);
+    if(values.length!==record.chart.length || values.some((v,i)=>!Object.is(v,record.chart[i])))
+      return chartFields(record,syntax);
+    return;
+  }
   if(!record.labels)return;
   const {model}=record;
   const fields=[];
