@@ -210,3 +210,9 @@ On [247 shared diagrams](docs/data/performance/current/current.json), Siren’s 
 Keep the source IDs, shuffled order, engine order, per-pass times, warm-up count, completed outputs and the artifact of each participant. Pair the previous version with the new one. Run an identical executable twice as an extra control. In [our flag trial](docs/data/performance/current/flags.json), two copies of one binary gave different medians. If a supposed compiler win is smaller than that discrepancy, rerun before changing the defaults.
 
 Compare how much work the programs do, then test the proposed explanation. [Blood’s Mermaid package](docs/BLOOD-MERMAID.md) emitted about twice as many SVG bytes as Siren on their common inputs and still finished sooner. That result rules out a simple story about the number of bytes. It cannot distinguish the effects of text metrics, intermediate representations, number formatting and allocation. Change one at a time.
+
+## 17. Give both sides the same instant
+
+A repeated-render test compared two correct Gantt drawings at different instants. The live “today” marker moved from 267.37 to 267.38 pixels between calls. The test usually passed because the clock rarely crossed a rounding boundary inside the comparison. Pinning a timezone alone would still leave the failure.
+
+Pass one timestamp through every equivalent path. Then [test a clock change deliberately](tests/models.mjs). Render a short schedule at minute 54, then 55, then 54 again. Require the marker to advance and return. Compare source and reused models to the reference at each instant. A frozen clock makes equality meaningful, while the moving clock catches stale caches.

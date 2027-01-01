@@ -5,6 +5,7 @@ import * as fc from 'fast-check';
 import * as reference from 'pele';
 import * as candidate from '@adewale/siren';
 import {documents} from './edits.mjs';
+import {now as fixedNow} from './runner.mjs';
 import {readFixtures} from './differential.mjs';
 
 function content(value,seen=new Map()) {
@@ -45,9 +46,10 @@ for(const group of [docs,...['trident','drawing','mermaid13','upstream'].map(rea
     families.add(kind);
     assert.ok(candidate.registered(kind));
     assert.equal(Object.getOwnPropertyDescriptor(model,'mermaidType').writable,false);
-    const direct=candidate.render(source);
-    assert.deepEqual(candidate.render(model,{limit:0,maxEdges:0}),direct,id);
-    assert.deepEqual(candidate.render(model),direct,id);
+    // A live Gantt marker can move by a hundredth of a pixel between calls.
+    const direct=candidate.render(source,{now:fixedNow});
+    assert.deepEqual(candidate.render(model,{limit:0,maxEdges:0,now:fixedNow}),direct,id);
+    assert.deepEqual(candidate.render(model,{now:fixedNow}),direct,id);
     assert.throws(()=>candidate.render({...model}),TypeError);
     assert.throws(()=>candidate.render(reference.parse(source)),TypeError);
   }
@@ -150,6 +152,25 @@ try{
   lazy.render('info');
   assert.equal(compiled,1);
 } finally { WebAssembly.Module=Module }
+
+// A marker inside the chart must move with the clock, including on a
+// parsed model reused after a render at another instant.
+{
+  const {source}=docs.find(row=>row.id==='gantt-4-4cd3811ad968');
+  const parsed=candidate.parse(source);
+  const position=minute=>{
+    const now=new Date(2026,0,15,17,minute).getTime();
+    const expected=reference.render(source,{now});
+    assert.deepEqual(candidate.render(source,{now}),expected);
+    assert.deepEqual(candidate.render(parsed,{now}),expected);
+    const marker=expected.svg.match(/class="pele-today"><path d="M([\d.]+),/);
+    assert.ok(marker,'Expected a visible Gantt today marker');
+    return Number(marker[1]);
+  };
+  const before=position(54);
+  assert.ok(position(55)>before);
+  assert.equal(position(54),before);
+}
 
 // Every render of a parsed Gantt model gets an independent host clock.
 {
