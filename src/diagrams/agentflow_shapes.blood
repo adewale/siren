@@ -27,7 +27,12 @@ priv fn agent_measure(mut node: AgentNode, wrap: f64, minimum: f64) {
             node.w = a+1.6*b
             node.h = a/1.6+b
         }
-        "input" => { node.slot = 3; node.shape = "lean-r"; node.w += node.h/2.0 }
+        // Pele recognises the lean_right shorthand as an input but
+        // normalises that shape name to its default rounded outline.
+        "input" => {
+            node.slot=3
+            if !node.shorthand_input { node.shape="lean-r"; node.w+=node.h/2.0 }
+        }
         "refdoc" => { node.slot = 4; node.shape = "lin-doc"; node.w += 8.0; node.h += 10.0; node.dy = -5.0 }
         "connector" => { node.slot = 5; node.w = std.f64.max(node.w,48.0) }
         "action" => { node.slot = 6; node.shape = "hex"; node.w += node.h/2.0 }

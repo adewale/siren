@@ -7,6 +7,7 @@ priv fn agent_prepare(mut g: AgentGraph) {
     let wrap = g.wrap
     let minimum = g.min_width
     for i in 1..g.nodes.len() {
+        if g.nodes[i].id=="connectors" && !g.nodes[i].group { continue }
         let p = g.nodes[i].parent
         let visible = i
         while p != 0 {
@@ -16,26 +17,16 @@ priv fn agent_prepare(mut g: AgentGraph) {
         g.nodes[i].visible = visible
         if visible != i { continue }
         agent_measure(mut g.nodes[i],wrap,minimum)
-        let parent = g.nodes[i].parent
-        g.nodes[i].order = g.nodes[parent].children.len()
-        g.nodes[parent].children.push(i)
     }
     for k in 0..g.edges.len() {
         let a = g.nodes[g.edges[k].a].visible
         let b = g.nodes[g.edges[k].b].visible
-        if a == b && g.edges[k].a != g.edges[k].b {
+        if a==0 || b==0 || a == b && g.edges[k].a != g.edges[k].b {
             g.edges[k].hidden = true
             continue
         }
         g.edges[k].a = a
         g.edges[k].b = b
-        if a == b {
-            g.edges[k].loop_index = g.nodes[a].loops
-            g.nodes[a].loops += 1
-            let label = g.edges[k].label
-            let padding = if g.horizontal { label.h+8.0 } else { label.width+12.0 }
-            g.nodes[a].extra += 2.0*(26.0+(if label.width > 0.0 { padding } else { 0.0 }))
-        }
         let src = a
         let dst = b
         while g.nodes[src].parent != g.nodes[dst].parent {
@@ -51,7 +42,6 @@ priv fn agent_prepare(mut g: AgentGraph) {
         g.edges[k].dst = dst
         let scope = g.nodes[src].parent
         g.edges[k].scope = scope
-        if src != dst { g.nodes[scope].edges.push(k) }
     }
 }
 
@@ -94,7 +84,7 @@ priv fn agent_border(s:FlowScene,src:u64,dst:u64,out:bool,dir:str,careful:bool) 
 
 // Project the visible graph in Pele's model order. Container entries come
 // first in reverse closing order, followed by tasks in declaration order.
-priv fn agent_layout(mut g:AgentGraph,caption:CardLabel) -> (u64,u64) {
+priv fn agent_layout(mut g:AgentGraph,title:FlowLabel) -> (u64,u64) {
     agent_prepare(mut g)
     let s=FlowScene {}
     let p=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),agent:true,horizontal:g.horizontal,reverse:g.reverse }
@@ -165,7 +155,6 @@ priv fn agent_layout(mut g:AgentGraph,caption:CardLabel) -> (u64,u64) {
     }
     let options=LayerOptions {node_sep:g.node_sep,rank_sep:g.rank_sep,head_room:0.0}
     let .Some((w,h))=compound_layout(mut s.nodes,mut s.edges,dir,options) else { return (0,0) }
-    let title=flow_typed_label(g.title,caption.size,4000.0,1,"text")
     let room=if title.h==0.0 { 0.0 } else { title.h+12.0 }
     let inner=std.f64.max(w,title.width)
     let ox=g.pad+(inner-w)/2.0

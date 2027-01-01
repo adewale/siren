@@ -1,0 +1,83 @@
+namespace siren
+
+// Agentflow supports a split solid arrow with an arbitrary text span.
+// For example a line of three dashes followed by an arrow starts a
+// label with a literal dash. Whitespace after a link is insignificant.
+priv fn agent_link(s:str,mut i:u64) -> Option<FlowLink> {
+    if !flow_at(s,i,"--") { return flow_link(s,mut i) }
+    let p=i+2
+    while flow_at(s,p,"-") { p+=1 }
+    if flow_at(s,p,">") || flow_at(s,p,"x") { return flow_link(s,mut i) }
+    let begin=i+2
+    p=begin
+    while p<s.len() {
+        if flow_at(s,p,"--") {
+            let q=p+2
+            while flow_at(s,q,"-") { q+=1 }
+            if flow_at(s,q,">") || flow_at(s,q,"x") {
+                let raw=s[begin..p].trim()
+                i=p
+                let .Some(link)=flow_link(s,mut i) else { return .None }
+                link.label=flow_label(raw)
+                if flow_markdown(raw) { link.label_type="text" }
+                return .Some(move link)
+            }
+            p=q
+        } else { p+=1 }
+    }
+    .None
+}
+
+priv fn agent_resolve(mut g:AgentGraph,commands:Vec<str>,curve:str) -> bool {
+    let graph=FlowGraph {nodes:[],edges:[],ids:Map.new<str,u64>(),horizontal:g.horizontal,reverse:g.reverse}
+    let group_index=Vec.new<u64>()
+    for i in 0..g.nodes.len() {
+        let n=g.nodes[i]
+        if n.group {
+            group_index.push(i)
+            graph.groups.push(FlowGroup {key:n.id.clone(),title:n.name.clone(),members:[],depth:1})
+        }
+        graph.nodes.push(FlowNode {id:n.id.clone(),label:n.name.clone(),classes:n.classes.clone(),shape:n.shape.clone()})
+    }
+    for e in g.edges { graph.edges.push(FlowEdge {a:e.a,b:e.b,link:e.link.clone()}) }
+    if !flow_resolve(mut graph,commands) { return false }
+    for i in 0..g.nodes.len() {
+        let n=graph.nodes[i]
+        g.nodes[i].css=n.css.clone()
+        g.nodes[i].classes=n.classes.clone()
+        g.nodes[i].click=n.click.clone()
+        g.nodes[i].name=n.label.clone()
+        if g.nodes[i].shared { g.nodes[i].parent=0 }
+    }
+    for k in 0..group_index.len() {
+        let i=group_index[k]
+        g.nodes[i].css=graph.groups[k].css.clone()
+        g.nodes[i].classes=graph.groups[k].classes.clone()
+    }
+    // Install the claimed container relations in reverse closing order.
+    // Only the edge closing a cycle is dropped.
+    let parents=Vec.filled<u64>(g.nodes.len(),0)
+    for k in 0..g.frames.len() {
+        let frame=g.frames[g.frames.len()-1-k]
+        for child in g.nodes[frame].members {
+            if g.nodes[child].parent!=frame { continue }
+            let p=frame
+            while p!=0 && p!=child { p=parents[p] }
+            if p==0 { parents[child]=frame }
+        }
+    }
+    for i in 1..g.nodes.len() {
+        g.nodes[i].parent=parents[i]
+        let p=i
+        let depth=0u64
+        while p!=0 { depth+=1; p=parents[p] }
+        g.nodes[i].depth=depth
+    }
+    for i in 0..g.edges.len() {
+        let link=graph.edges[i].link.clone()
+        if link.curve.is_empty() { link.curve=curve.clone() }
+        g.edges[i].label=flow_typed_label(link.label,14.0,g.wrap,0,link.label_type)
+        g.edges[i].link=move link
+    }
+    true
+}
