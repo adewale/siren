@@ -277,3 +277,25 @@ test "flow outgoing references to previously declared groups stay in the outer f
     assert out.contains(">batch</text>") && out.contains(">msg</text>")
     assert out==render_flowchart(src)
 }
+
+test "flow typed links, line continuations and shape metadata remain attached" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(50)
+    let marker=if t.pick(2)==0 { "o" } else { "x" }
+    for kind in ["--","==","-.-"] {
+        let graph=flow_parse("flowchart LR\nA[Label $n]@{row:1,column:2} $marker$kind$marker B[ ]")
+        assert graph.is_some()
+        if graph is .Some(g) {
+            assert g.nodes.len()==2 && g.nodes[0].label=="Label $n"
+            assert !g.edges[0].link.tail.is_empty() && g.edges[0].link.tail==g.edges[0].link.tip
+        }
+    }
+    let input="flowchart LR\nA$n\n  --> B .-> C <.-> D"
+    assert render_flowchart(input)==render_flowchart(input.replace("\n  -->"," -->"))
+    assert !render_flowchart(input).is_empty()
+}
+
+test "flow front matter accepts explicit YAML document marker" {
+    let src="---\n---\nconfig:\n  theme: forest\n---\nflowchart LR\nA --> B"
+    assert render_flowchart(src)==render_flowchart("flowchart LR\nA --> B")
+    assert preprocess("---\n---\nflowchart LR\nA --> B").text.starts_with("flowchart")
+}

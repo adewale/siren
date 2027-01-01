@@ -40,12 +40,20 @@ priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
     let id = decl.clone()
     let label = ""
     let shape = ""
+    let field = ""
     if decl.starts_with("\"") {
         let split = decl.find("\" as ") ?? decl.len()
         if split == decl.len() || split == 0 { return false }
         label = decl[1..split].clone()
         id = decl[split+5..].trim()
+        let colon=id.find(":") ?? id.len()
+        if colon<id.len() {
+            field=id[colon+1..].trim()
+            id=id[..colon].trim()
+        }
     } else {
+        if decl.ends_with("[[choice]]") { decl=decl.replace("[[choice]]","<<choice>>"); id=decl.clone() }
+        if decl.contains(":") { return true }
         let marker = decl.find("<<") ?? decl.len()
         if marker < decl.len() {
             if !decl.ends_with(">>") || marker+4 >= decl.len() { return false }
@@ -57,6 +65,7 @@ priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
     }
     let .Some(vertex) = state_vertex(mut g,id,false,0) else { return false }
     if !label.is_empty() { state_description(mut g.nodes[vertex],label) }
+    if !field.is_empty() { g.nodes[vertex].fields.push(move field) }
     if !shape.is_empty() {
         g.nodes[vertex].shape = move shape
         g.nodes[vertex].label = ""
@@ -114,7 +123,15 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             }
             continue
         }
-        if raw.starts_with("classDef ") || raw.starts_with("class ") || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
+        if raw.starts_with("click ") {
+            let rest=raw[6..].trim()
+            let split=rest.find(" ") ?? rest.len()
+            if split==rest.len() { return .None }
+            let .Some(vertex)=state_vertex(mut g,rest[..split],false,0) else { return .None }
+            g.nodes[vertex].click=rest[split+1..].trim()
+            continue
+        }
+        if raw.starts_with("style ") || raw.starts_with("classDef ") || raw.starts_with("class ") || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
         let line = state_strip_classes(raw)
         if line.is_empty() { return .None }
         if line.starts_with("direction ") {
@@ -178,7 +195,18 @@ pub fn render_state(source: str) -> str {
 }
 
 pub fn render_state_source(source: Source) -> str {
-    let text = if source.text.contains("--\n") || source.text.contains("-- ") { state_regions(source.text) } else { source.text.clone() }
+    let text=source.text.clone()
+    if text.contains("{") {
+        let joined=""
+        let pending=false
+        for row in text.lines() {
+            if !joined.is_empty() { joined.push(if pending && row.trim()=="{" { " " } else { "\n" }) }
+            pending=row.trim().starts_with("state ")
+            joined.push(row)
+        }
+        text=move joined
+    }
+    if text.contains("--\n") || text.contains("-- ") { text=state_regions(text) }
     let .Some(g) = state_parse(text) else { return "" }
     g.title = source.title.clone()
     state_styles(mut g,source.text)

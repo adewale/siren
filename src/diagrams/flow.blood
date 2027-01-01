@@ -114,6 +114,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
                 label = flow_label(raw[1..raw.len()-1].clone())
             }
         }
+        if kind!="attrs" && flow_at(s,i,"@{") { continue }
         break
     }
     if flow_at(s,i,":::") {
@@ -137,13 +138,14 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
 
 priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
     let link = FlowLink {}
-    if flow_at(s,i,"o--") || flow_at(s,i,"x--") {
+    if (flow_at(s,i,"o") || flow_at(s,i,"x")) &&
+        (flow_at(s,i+1,"--") || flow_at(s,i+1,"-.") || flow_at(s,i+1,"==")) {
         link.tail = if s.byte(i) == 'o' { "circle" } else { "cross" }
         i += 1
     }
     if flow_at(s,i,"<") { link.reverse = true; i += 1 }
     if i >= s.len() { return .None }
-    let marker = s.byte(i)
+    let marker = if flow_at(s,i,".-") { '-' } else { s.byte(i) }
     if marker == '=' { link.style = "thick" }
     else if marker == '~' { link.style = "invisible" }
     else if marker != '-' { return .None }
@@ -266,6 +268,11 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
                 for b in next {
                     g.edges.push(FlowEdge { a, b, link: link.clone() })
                 }
+            }
+            if flow_at(source,i,"\n") {
+                let next_line=i+1
+                flow_spaces(source,mut next_line)
+                if flow_at(source,next_line,"--") || flow_at(source,next_line,"==") || flow_at(source,next_line,"-.") { i=next_line }
             }
             if i == source.len() || source.byte(i) == ';' || source.byte(i) == '\n' || flow_at(source,i,"%%") { break }
             let pos = i

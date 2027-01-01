@@ -1,12 +1,19 @@
 namespace siren
 
 priv fn state_styles(mut g: FlowGraph, source: str) {
-    if !source.contains("class ") && !source.contains(":::") && !source.contains("classDef ") { return }
+    if !source.contains("style ") && !source.contains("class ") && !source.contains(":::") && !source.contains("classDef ") { return }
     let defs = Map.new<str,str>()
     let classes = Map.new<str,str>()
+    let direct = Map.new<str,str>()
     for row in source.lines() {
         let text = row.trim()
-        if text.starts_with("classDef ") {
+        if text.starts_with("style ") {
+            let rest=text[6..].trim()
+            let end=rest.find(" ") ?? rest.len()
+            if end==rest.len() { continue }
+            let style=rest[end+1..].trim().replace(";","")
+            for key in rest[..end].clone().split(",") { direct.insert(key.clone(),style.clone()) }
+        } else if text.starts_with("classDef ") {
             let rest = text[9..].trim()
             let end = rest.find(" ") ?? rest.len()
             if end < rest.len() { defs.insert(rest[..end].clone(),rest[end+1..].trim().replace(";","")) }
@@ -32,6 +39,7 @@ priv fn state_styles(mut g: FlowGraph, source: str) {
     for node in mut g.nodes {
         node.classes = classes.lookup(node.id) ?? ""
         node.css = flow_spec(node.classes,defs)
+        if direct.lookup(node.id) is .Some(style) { node.css=style.clone(); node.classes="" }
     }
 }
 

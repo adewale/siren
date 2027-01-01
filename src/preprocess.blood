@@ -52,7 +52,17 @@ pub fn preprocess(raw: str) -> Source {
     let flow_init = ""
     let first = true
     let metadata = false
-    for line in raw.replace("\r\n", "\n").replace("\r","\n").lines() {
+    let normalized=raw.replace("\r\n","\n").replace("\r","\n")
+    // A second opening delimiter can be YAML's document-start marker.
+    // Only consume it if a distinct closing delimiter precedes the graph.
+    if normalized.starts_with("---\n---\n") {
+        let close=normalized.find_from("\n---\n",7) ?? normalized.len()
+        if close<normalized.len() {
+            let following=normalized[close+5..].trim()
+            if following.starts_with("flowchart") || following.starts_with("graph ") { normalized=normalized[4..].clone() }
+        }
+    }
+    for line in normalized.lines() {
         let s = js_trim(line)
         if first && s.is_empty() { continue }
         if first && s == "---" {

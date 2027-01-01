@@ -153,3 +153,20 @@ test "state reciprocal labels can align directly above the corresponding ports" 
     assert out.contains(">pause</text>") && out.contains(">play</text>")
     assert !out.contains("C")
 }
+
+test "state annotations and style directives remain attached to aliases" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let source="stateDiagram-v2\n[*] --> S$n\nstate \"Heading $n\" as S$n: Detailed\nstyle S$n fill:#abc\nclick S$n \"https://example.org\" \"Open\""
+    let out=render_state(source)
+    assert out.contains(">Heading $n</text>") && out.contains(">Detailed</text>")
+    assert out.contains("fill:#abc;") && out.contains("href=\"https://example.org/\"")
+    assert !render_state(source.replace("https://example.org","javascript:alert(1)")).contains("href=")
+}
+
+test "state brace placement and choice spelling preserve identities" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let input="stateDiagram-v2\nstate Group$n\n {\nstate P [[choice]]\nA --> P\n}"
+    let out=render_state(input)
+    assert out.contains("pele-state-choice")
+    assert out==render_state(input.replace("\n {"," {").replace("[[choice]]","<<choice>>"))
+}

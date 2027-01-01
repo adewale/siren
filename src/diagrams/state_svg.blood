@@ -53,6 +53,9 @@ priv fn state_box_svg(node: FlowNode, box: FlowBox, mut body: str) {
     let y = num(box.height/2.0)
     let extra = if node.classes.is_empty() { "" } else { " ${esc(node.classes)}" }
     body.push("<g class=\"pele-node pele-state$suffix$extra\" data-id=\"$id\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    let (open,close)=flow_click(node.click)
+    if !open.contains(" target=") { open=open.replace(" rel=\"noopener\""," target=\"_blank\" rel=\"noopener\"") }
+    body.push(open)
     match node.shape {
         "initial" => body.push("<circle r=\"7\" fill=\"var(--_l)\"/>"),
         "final" => body.push("<circle r=\"8.5\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/><circle r=\"5\" fill=\"var(--_l)\"/>"),
@@ -76,7 +79,7 @@ priv fn state_box_svg(node: FlowNode, box: FlowBox, mut body: str) {
             }
         }
     }
-    body.push("</g>")
+    body.push("$close</g>")
 }
 
 // The axis through a split lies between the two extreme branch centers.
