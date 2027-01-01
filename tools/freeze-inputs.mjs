@@ -19,6 +19,7 @@ function freeze(name,commit,examples,total) {
   writeFileSync('tests/corpora/'+name+'.jsonl',lines);
 }
 freeze('trident','370c4af57f43cb0bda05f4a9fe2d99c912ba16dd',JSON.parse(readFileSync('dist/mermaid-examples.json')),1342);
+freeze('drawing','a75ffc7679f6c71bbdb69730ec926e495836d421',JSON.parse(readFileSync('dist/drawing-examples.json')),127);
 const dir=join(root,'e2e/diagrams');
 const examples=readdirSync(dir,{recursive:true}).filter(f=>f.endsWith('.mmd')).sort()
   .map(id=>({id,source:readFileSync(join(dir,id),'utf8')}));

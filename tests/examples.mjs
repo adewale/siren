@@ -2,8 +2,8 @@
 import {readFileSync} from 'node:fs';
 import {probe,readFixtures,record} from './differential.mjs';
 const file=process.argv[2];
-if (!file) throw Error('Use npm run examples -- path/to/examples.json or trident or mermaid13');
-const pinned=['trident','mermaid13'].includes(file);
+if (!file) throw Error('Use npm run examples -- path/to/examples.json or trident, drawing or mermaid13');
+const pinned=['trident','drawing','mermaid13'].includes(file);
 const examples=pinned ? readFixtures(file) : JSON.parse(readFileSync(file));
 const rows=examples.map(item=>{
   try {return probe(item)}

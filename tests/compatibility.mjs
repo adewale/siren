@@ -44,7 +44,7 @@ const cases=[
 ].map(([id,source,options])=>({id,source,options}));
 const missing=Object.keys(pele).filter(k=>typeof siren[k]!==typeof pele[k]);
 const suites={};
-for(const [name,inputs] of Object.entries({documentation:docs,trident:readFixtures('trident'),mermaid13:readFixtures('mermaid13'),options:cases})){
+for(const [name,inputs] of Object.entries({documentation:docs,trident:readFixtures('trident'),drawing:readFixtures('drawing'),mermaid13:readFixtures('mermaid13'),options:cases})){
   const rows=inputs.map(item=>{
     try { return probe(item) }
     catch(e) { throw Error(name+' '+item.id,{cause:e}) }
