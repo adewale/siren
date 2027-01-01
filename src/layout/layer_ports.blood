@@ -27,7 +27,7 @@ priv fn layer_follow(g:LayerGraph,empty:Vec<bool>,id:u64,up:bool) -> u64 {
     loop {
         let v=layer_opposite(g,i,up)
         if !empty[g.nodes[v].rank] { return i }
-        i=if up { g.pred[v][0] } else { g.succ[v][0] }
+        i=if up { layer_neighbors(g.pred,v)[0] } else { layer_neighbors(g.succ,v)[0] }
     }
 }
 
@@ -37,7 +37,7 @@ priv fn layer_spread(mut g:LayerGraph) -> LayerFaces {
         let span=std.f64.min(g.nodes[v].span,g.nodes[v].w)
         if g.nodes[v].kind!=0 { continue }
         for up in [true,false] {
-            let all=if up { g.pred[v].clone() } else { g.succ[v].clone() }
+            let all=if up { layer_neighbors(g.pred,v).to_vec() } else { layer_neighbors(g.succ,v).to_vec() }
             for j in 1..all.len() {
                 let a=all[j]
                 let pos=g.pos[layer_opposite(g,a,up)]
@@ -167,7 +167,7 @@ priv fn layer_align_ports(g:LayerGraph,mut x:Vec<f64>,empty:Vec<bool>) {
         let to=Vec.new<f64>()
         for v in g.rows[r] {
             if g.nodes[v].kind!=kind { break }
-            let near=if up { g.pred[v] } else { g.succ[v] }
+            let near=if up { layer_neighbors(g.pred,v) } else { layer_neighbors(g.succ,v) }
             if near.len()!=1 { break }
             let e=layer_follow(g,empty,near[0],up)
             let at=x[layer_opposite(g,e,up)]+layer_dx(g,e,!up)

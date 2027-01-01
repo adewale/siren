@@ -52,8 +52,8 @@ priv fn layer_place(g:LayerGraph,x:Vec<f64>,min_x:f64,mut bands:LayerBands,mut n
         for v in g.rows[r] {
             h=std.f64.max(h,g.nodes[v].h)
             if g.spans && g.nodes[v].kind==0 {
-                if !g.pred[v].is_empty() { arrives=true }
-                if !g.succ[v].is_empty() { leaves=true }
+                if !layer_neighbors(g.pred,v).is_empty() { arrives=true }
+                if !layer_neighbors(g.succ,v).is_empty() { leaves=true }
             }
         }
         bands.top[r]=y; bands.bottom[r]=y+h

@@ -42,7 +42,7 @@ priv fn layer_align_labels(g:LayerGraph,mut x:Vec<f64>,f:LayerFaces,empty:Vec<bo
         for v in g.rows[r] {
             if v<g.real || done[v] { continue }
             let top=v
-            while g.seg[g.pred[top][0]].a>=g.real { top=g.seg[g.pred[top][0]].a }
+            while g.seg[layer_neighbors(g.pred,top)[0]].a>=g.real { top=g.seg[layer_neighbors(g.pred,top)[0]].a }
             let bottom=top
             let lo= -1.0e30
             let hi=1.0e30
@@ -55,17 +55,17 @@ priv fn layer_align_labels(g:LayerGraph,mut x:Vec<f64>,f:LayerFaces,empty:Vec<bo
                     let (low,high)=layer_limits(g,x,d)
                     lo=std.f64.max(lo,low); hi=std.f64.min(hi,high)
                 }
-                d=g.seg[g.succ[d][0]].b
+                d=g.seg[layer_neighbors(g.succ,d)[0]].b
             }
             if lo<=hi {
-                let at=layer_choice(g,x,f,chain[0],g.pred[top][0],g.succ[bottom][0],lo,hi)
+                let at=layer_choice(g,x,f,chain[0],layer_neighbors(g.pred,top)[0],layer_neighbors(g.succ,bottom)[0],lo,hi)
                 for k in chain { x[k]=at }
             } else {
                 for k in chain {
                     let (low,high)=layer_limits(g,x,k)
                     if low>high { continue }
-                    let above=layer_follow(g,empty,g.pred[k][0],true)
-                    let below=layer_follow(g,empty,g.succ[k][0],false)
+                    let above=layer_follow(g,empty,layer_neighbors(g.pred,k)[0],true)
+                    let below=layer_follow(g,empty,layer_neighbors(g.succ,k)[0],false)
                     x[k]=layer_choice(g,x,f,k,above,below,low,high)
                 }
             }

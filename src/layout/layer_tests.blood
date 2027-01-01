@@ -13,9 +13,10 @@ test "layered ordering keeps every rank separated and only reduces crossings" (s
     assert layer_rank(mut nodes,edges,2)
     let g=layer_graph(nodes,edges,2,LayerOptions {})
     layer_initial(mut g)
-    let before=layer_crossings(g)
+    let scratch=CrossingScratch {}
+    let before=layer_crossings(g,mut scratch)
     layer_reduce(mut g)
-    assert layer_crossings(g)<=before
+    assert layer_crossings(g,mut scratch)<=before
     let xs=layer_position(g) ?? []
     assert xs.len()==g.nodes.len()
     for r in 0..g.rows.len() {
@@ -81,4 +82,36 @@ test "layered endpoint ties preserve fractional offsets at a label clearance bou
     let extent=layered(mut nodes,mut edges,LayerOptions {})
     assert extent.is_some()
     assert (edges[11].label_x-nodes[6].x).abs()<0.01
+}
+
+test "packed adjacency preserves incident order including repeated edges" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(32)+1
+    let edges=Vec.new<FlowSegment>()
+    for i in 0..t.pick(180) { edges.push(FlowSegment { a:t.pick(n),b:t.pick(n) }) }
+    for incoming in [false,true] {
+        let adj=layer_adjacency(n,edges,incoming)
+        for v in 0..n {
+            let row=layer_neighbors(adj,v)
+            let p=0u64
+            for i in 0..edges.len() {
+                let other=if incoming { edges[i].b } else { edges[i].a }
+                if other==v { assert row[p]==i; p+=1 }
+            }
+            assert p==row.len()
+        }
+    }
+}
+
+test "wide merge agrees with insertion in both tie directions" (seed:u64,mut t:std.Tape) {
+    let key=Vec.new<f64>()
+    let ids=Vec.new<u64>()
+    let n=49+t.pick(225)
+    for v in 0..n { key.push(t.pick(24).to_f64()); ids.push(v) }
+    for right in [true,false] {
+        let sorted=ids.clone()
+        let expected=ids.clone()
+        layer_insertion(mut expected.slice_mut(0,n),key,right)
+        assert layer_sort(mut sorted,key,right)
+        for i in 0..n { assert sorted[i]==expected[i] }
+    }
 }

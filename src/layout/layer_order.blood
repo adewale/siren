@@ -3,42 +3,47 @@ namespace siren
 // Barycenter crossing reduction, after Pele src/layout/layered.ts.
 // Connections that meet the same face offset share one position. Insert
 // them as a batch so that they cannot count as crossings with each other.
-priv fn layer_crossings(g:LayerGraph) -> u64 {
+priv struct CrossingScratch {
+    target:Vec<u64> = [], tree:Vec<u64> = []
+}
+
+priv fn layer_crossings(g:LayerGraph,mut scratch:CrossingScratch) -> u64 {
     let total=0u64
-    let target=Vec.filled<u64>(g.seg.len(),0)
+    if scratch.target.len()!=g.seg.len() { scratch.target=Vec.filled<u64>(g.seg.len(),0) }
     for r in 1..g.rows.len() {
         let places=0u64
         for v in g.rows[r] {
             let dx=0.0
-            for j in 0..g.pred[v].len() {
-                let i=g.pred[v][j]
+            for j in 0..layer_neighbors(g.pred,v).len() {
+                let i=layer_neighbors(g.pred,v)[j]
                 if j!=0 && dx!=g.seg[i].v { places+=1 }
                 dx=g.seg[i].v
-                target[i]=places
+                scratch.target[i]=places
             }
             places+=1
         }
         if places<2 { continue }
         let size=1u64
         while size<places { size*=2 }
-        let tree=Vec.filled<u64>(2*size,0)
+        if scratch.tree.len()<2*size { scratch.tree=Vec.filled<u64>(2*size,0) }
+        else { for i in 0..2*size { scratch.tree[i]=0 } }
         for v in g.rows[r-1] {
             let from=0u64
-            let row=g.succ[v]
+            let row=layer_neighbors(g.succ,v)
             while from<row.len() {
                 let to=from+1
                 while to<row.len() && g.seg[row[from]].u==g.seg[row[to]].u { to+=1 }
                 for j in from..to {
-                    let i=size+target[row[j]]
+                    let i=size+scratch.target[row[j]]
                     while i>1 {
-                        if i%2==0 { total+=tree[i+1] }
+                        if i%2==0 { total+=scratch.tree[i+1] }
                         i/=2
                     }
                 }
                 for j in from..to {
-                    let i=size+target[row[j]]
+                    let i=size+scratch.target[row[j]]
                     while i>1 {
-                        tree[i]+=1
+                        scratch.tree[i]+=1
                         i/=2
                     }
                 }
@@ -58,13 +63,13 @@ priv fn layer_at(g:LayerGraph,id:u64,up:bool) -> f64 {
 }
 priv fn layer_between(g:LayerGraph,a:u64,b:u64) -> u64 {
     let count=0u64
-    for i in g.pred[a] {
+    for i in layer_neighbors(g.pred,a) {
         let x=layer_at(g,i,true)
-        for j in g.pred[b] { if x>layer_at(g,j,true) { count+=1 } }
+        for j in layer_neighbors(g.pred,b) { if x>layer_at(g,j,true) { count+=1 } }
     }
-    for i in g.succ[a] {
+    for i in layer_neighbors(g.succ,a) {
         let x=layer_at(g,i,false)
-        for j in g.succ[b] { if x>layer_at(g,j,false) { count+=1 } }
+        for j in layer_neighbors(g.succ,b) { if x>layer_at(g,j,false) { count+=1 } }
     }
     count
 }
@@ -79,7 +84,7 @@ priv fn layer_sweep(mut g:LayerGraph,down:bool,right:bool) {
             let pin=g.nodes[v].pin
             if pin!=0 { bary[v]=pin.to_f64()*1.0e9 }
             else {
-                let neighbors=if down { g.pred[v] } else { g.succ[v] }
+                let neighbors=if down { layer_neighbors(g.pred,v) } else { layer_neighbors(g.succ,v) }
                 if neighbors.is_empty() {
                     if !g.groups.of.is_empty() {
                         let across=if down { g.rows[r-1].len() } else { g.rows[r+1].len() }
@@ -145,17 +150,18 @@ priv fn layer_reduce(mut g:LayerGraph) {
     }
     if offsets {
         for v in 0..g.real {
-            layer_sort(mut g.pred[v],vs,false)
-            layer_sort(mut g.succ[v],us,false)
+            layer_order_neighbors(mut g.pred,v,vs)
+            layer_order_neighbors(mut g.succ,v,us)
         }
     }
-    let start=layer_crossings(g)
+    let scratch=CrossingScratch {}
+    let start=layer_crossings(g,mut scratch)
     g.declared=start
     if !g.groups.of.is_empty() {
         let key=Vec.new<f64>()
         for p in g.pos { key.push(p.to_f64()) }
         for r in 0..g.rows.len() { layer_arrange(mut g,r,key) }
-        let grouped=layer_crossings(g)
+        let grouped=layer_crossings(g,mut scratch)
         if grouped==0 { return }
         start=std.num.min(start,grouped)
     } else if start==0 { return }
@@ -175,7 +181,7 @@ priv fn layer_reduce(mut g:LayerGraph) {
         for i in 0..24 {
             if stale>=4 { break }
             layer_sweep(mut g,(i+attempt)%2==0,i%4>=2)
-            let count=layer_crossings(g)
+            let count=layer_crossings(g,mut scratch)
             if count<found {
                 found=count; rows=g.rows.clone(); stale=0
                 if count==0 { break }
@@ -185,7 +191,7 @@ priv fn layer_reduce(mut g:LayerGraph) {
         g.rows=move rows; layer_positions(mut g)
         if small && found>0 {
             layer_transpose(mut g)
-            found=layer_crossings(g)
+            found=layer_crossings(g,mut scratch)
         }
         let order=if small { layer_inversions(g) } else { 0u64 }
         if attempt==0 || found<best || (found==best && order<out) {
@@ -193,12 +199,12 @@ priv fn layer_reduce(mut g:LayerGraph) {
         }
     }
     g.rows=chosen.clone(); layer_positions(mut g)
-    if !g.groups.of.is_empty() { best=layer_crossings(g) }
+    if !g.groups.of.is_empty() { best=layer_crossings(g,mut scratch) }
     g.crossings=best
     if !small || out==0 || g.pinned || g.fixed[0] || g.fixed[g.fixed.len()-1] { return }
     for r in 0..g.rows.len() { g.rows[r].reverse() }
     layer_positions(mut g)
-    if layer_crossings(g)>best || layer_inversions(g)>=out {
+    if layer_crossings(g,mut scratch)>best || layer_inversions(g)>=out {
         g.rows=move chosen; layer_positions(mut g)
     }
 }

@@ -143,13 +143,13 @@ priv fn layer_position(g:LayerGraph) -> Option<Vec<f64>> {
             let v=row[i]
             let hi=g.rows[r-1].len()
             if v>=g.real {
-                let u=g.seg[g.pred[v][0]].a
+                let u=g.seg[layer_neighbors(g.pred,v)[0]].a
                 if u>=g.real { hi=g.pos[u] }
             }
             if hi==g.rows[r-1].len() && i+1<row.len() { continue }
             while scan<=i {
                 let w=row[scan]
-                for id in g.pred[w] {
+                for id in layer_neighbors(g.pred,w) {
                     let u=g.seg[id].a
                     if w>=g.real && u>=g.real { continue }
                     if g.pos[u]<lo || g.pos[u]>hi { conflict[id]=true }
