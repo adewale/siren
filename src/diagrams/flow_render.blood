@@ -184,13 +184,13 @@ priv fn render_flow_source(source: Source) -> str {
 
 // Preserve Pele's fit order. Try natural spacing first, then tighten if
 // that reduces the width. A horizontal graph may turn at narrow widths.
-pub fn render_flow_options(source:Source,padding:f64,max_width:f64,auto_direction:bool) -> str {
+pub fn render_flow_options(source:Source,padding:f64,max_width:f64,auto_direction:bool,work:Option<RenderWork> = .None) -> str {
     if !padding.is_finite() || padding<0.0 || padding>100000000.0 { return "" }
-    flow_render_graph(source,padding,max_width,auto_direction,false)
+    flow_render_graph(source,padding,max_width,auto_direction,false,work)
 }
 
-priv fn flow_configured_graph(source:Source,padding:f64,swim:bool) -> Option<FlowGraph> {
-    let .Some(g) = flow_parse_graph(source.text,swim,source.edge_limit) else { return .None }
+priv fn flow_configured_graph(source:Source,padding:f64,swim:bool,work:Option<RenderWork> = .None) -> Option<FlowGraph> {
+    let .Some(g) = flow_parse_graph(source.text,swim,source.edge_limit,work) else { return .None }
     g.extended_output=source.extended_output
     g.swim=swim
     g.title = source.title.replace("\\\"","\"")
@@ -215,21 +215,24 @@ priv fn flow_configured_graph(source:Source,padding:f64,swim:bool) -> Option<Flo
     .Some(move g)
 }
 
-priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction:bool,swim:bool) -> str {
-    let .Some(g)=flow_configured_graph(source,padding,swim) else { return "" }
-    if max_width<=0.0 { return flow_draw(mut g) }
+priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction:bool,swim:bool,work:Option<RenderWork> = .None) -> str {
+    let .Some(g)=flow_configured_graph(source,padding,swim,work) else { return "" }
+    if max_width<=0.0 { return flow_draw(mut g,work) }
     let place=flow_can_place(g)
-    let out=flow_fit_choice(g,max_width,place)
+    let out=flow_fit_choice(g,max_width,place,work)
+    if work_failed(work) { return "" }
     if g.horizontal && auto_direction && out.width>max_width {
         let down=g.clone()
         down.horizontal=false
         down.reverse=false
-        let other=flow_fit_choice(down,max_width,place)
+        let other=flow_fit_choice(down,max_width,place,work)
+        if work_failed(work) { return "" }
         if flow_prefer(other,out) { g=move down; out=move other }
     }
     if !swim && out.width>max_width {
-        out=flow_wrap_fit(g,move out,max_width,place)
+        out=flow_wrap_fit(g,move out,max_width,place,work)
     }
+    if work_failed(work) { return "" }
     flow_chosen(move out)
 }
 
@@ -237,7 +240,7 @@ priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction
 // spacing and the permitted orientation change, spend width on wrapping.
 // Re-measure rather than scaling glyphs. A narrower wrap can still
 // enlarge diamond and circle shapes, so retain the best complete draw.
-priv fn flow_wrap_fit(g:FlowGraph,move original:FlowChoice,available:f64,place:bool) -> FlowChoice {
+priv fn flow_wrap_fit(g:FlowGraph,move original:FlowChoice,available:f64,place:bool,work:Option<RenderWork> = .None) -> FlowChoice {
     if available<=2.0*g.pad { return move original }
     let width=original.width
     let wrap=g.wrap
@@ -257,7 +260,8 @@ priv fn flow_wrap_fit(g:FlowGraph,move original:FlowChoice,available:f64,place:b
             let depth=std.f64.max(1.0,group.depth.to_f64())
             group.wrap=std.f64.min(group.wrap,std.f64.max(72.0,title-24.0*(depth-1.0)))
         }
-        let narrow=flow_attempt(move candidate,place)
+        let narrow=flow_attempt(move candidate,place,work)
+        if work_failed(work) { break }
         if narrow.width>0.0 && narrow.width<width {
             width=narrow.width
             if width<=available { return move narrow }
@@ -278,15 +282,15 @@ priv fn flow_width(output:str) -> f64 {
     std.num.parse_f64(output[first..end]) ?? 0.0
 }
 
-priv fn flow_fit_choice(g:FlowGraph,available:f64,place:bool) -> FlowChoice {
-    let out=flow_attempt(g.clone(),place)
-    if available>0.0 && out.width>available {
+priv fn flow_fit_choice(g:FlowGraph,available:f64,place:bool,work:Option<RenderWork> = .None) -> FlowChoice {
+    let out=flow_attempt(g.clone(),place,work)
+    if !work_failed(work) && available>0.0 && out.width>available {
         let compact=g.clone()
         compact.tight=true
         compact.title_room=std.f64.max(80.0,available-2.0*g.pad)
         compact.rank_gap*=0.75
         compact.node_gap*=0.5
-        let narrow=flow_attempt(move compact,place)
+        let narrow=flow_attempt(move compact,place,work)
         if flow_prefer(narrow,out) { return move narrow }
     }
     move out
@@ -297,14 +301,20 @@ priv fn flow_with_access(g:FlowGraph,move result:str) -> str {
     move result
 }
 
-priv fn flow_draw(mut g:FlowGraph) -> str {
-    if flow_graph_scene(g) is .Some(result) { return flow_with_access(g,move result) }
-    flow_draw_fallback(mut g)
+priv fn flow_draw(mut g:FlowGraph,work:Option<RenderWork> = .None) -> str {
+    if flow_graph_scene(g,work) is .Some(result) { return flow_with_access(g,move result) }
+    if work_failed(work) { return "" }
+    flow_draw_fallback(mut g,work)
 }
 
-priv fn flow_draw_fallback(mut g:FlowGraph) -> str {
-    if g.swim { return "" }
+priv fn flow_draw_fallback(mut g:FlowGraph,work:Option<RenderWork>) -> str {
+    if g.swim || work_failed(work) { return "" }
+    // A rejected shape may reach these paths before compound_layout. Each
+    // legacy attempt places its own boxes and routes the graph from scratch.
+    let boxes=g.nodes.len()+g.groups.len()
+    if !work_layout(work,boxes) || !work_routing(work,g.edges.len()) { return "" }
     if flow_layers(mut g,false) is .Some(result) { return move result }
+    if !work_layout(work,boxes) || !work_routing(work,g.edges.len()) { return "" }
     flow_document(mut g, "flowchart")
 }
 

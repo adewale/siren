@@ -138,41 +138,41 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
     .Some(move s)
 }
 
-priv fn flow_graph_scene(g:FlowGraph) -> Option<str> {
+priv fn flow_graph_scene(g:FlowGraph,work:Option<RenderWork> = .None) -> Option<str> {
     if !g.groups.is_empty() {
         for n in g.nodes {
             if n.shape=="collapsedGroup" {
                 let visible=flow_visible(g)
-                return flow_scene_svg(visible)
+                return flow_scene_svg(visible,work)
             }
         }
     }
-    flow_scene_svg(g)
+    flow_scene_svg(g,work)
 }
 
-priv fn flow_scene_svg(g:FlowGraph) -> Option<str> {
+priv fn flow_scene_svg(g:FlowGraph,work:Option<RenderWork> = .None) -> Option<str> {
     if g.swim {
         let lanes=swim_prepare(g)
-        return flow_render_scene(lanes)
+        return flow_render_scene(lanes,work)
     }
-    flow_render_scene(g)
+    flow_render_scene(g,work)
 }
 
-priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
+priv fn flow_render_scene(g:FlowGraph,work:Option<RenderWork> = .None) -> Option<str> {
     let .Some(s)=flow_scene(g) else { return .None }
-    let .Some(frame)=flow_positioned(g,mut s) else { return .None }
+    let .Some(frame)=flow_positioned(g,mut s,work) else { return .None }
     flow_emit_scene(g,s,frame)
 }
 
-priv fn flow_positioned(g:FlowGraph,mut s:FlowScene) -> Option<FlowFrame> {
-    let .Some((w,h))=flow_place_scene(g,mut s) else { return .None }
+priv fn flow_positioned(g:FlowGraph,mut s:FlowScene,work:Option<RenderWork> = .None) -> Option<FlowFrame> {
+    let .Some((w,h))=flow_place_scene(g,mut s,work) else { return .None }
     let frame=flow_frame(g,s,w,h)
     flow_position_scene(mut s,frame)
     flow_backgrounds(g,mut s)
     .Some(move frame)
 }
 
-priv fn flow_place_scene(g:FlowGraph,mut s:FlowScene) -> Option<(f64,f64)> {
+priv fn flow_place_scene(g:FlowGraph,mut s:FlowScene,work:Option<RenderWork> = .None) -> Option<(f64,f64)> {
     let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
     let opt=LayerOptions { node_sep:g.node_gap,rank_sep:g.rank_gap,tracks:g.curve.starts_with("step"),straight:g.curve=="linear" }
     if !g.swim && !g.agent {
@@ -188,14 +188,15 @@ priv fn flow_place_scene(g:FlowGraph,mut s:FlowScene) -> Option<(f64,f64)> {
             }
         }
     }
-    let layout=if g.swim { swim_layout(mut s.nodes,mut s.edges,dir,opt,g.tight) }
-        else { compound_layout(mut s.nodes,mut s.edges,dir,opt) }
+    let layout=if g.swim { swim_layout(mut s.nodes,mut s.edges,dir,opt,g.tight,work) }
+        else { compound_layout(mut s.nodes,mut s.edges,dir,opt,work) }
     let .Some((w,h))=layout else { return .None }
     if !g.swim && !g.agent {
         if g.groups.is_empty() {
-            if flow_unwind_fans(mut s,dir,opt) is .Some(size) { w=size.0; h=size.1 }
+            if flow_unwind_fans(mut s,dir,opt,work) is .Some(size) { w=size.0; h=size.1 }
         } else { flow_ancestor_links(mut s) }
     }
+    if work_failed(work) { return .None }
     flow_protect_turns(mut s)
     .Some((w,h))
 }

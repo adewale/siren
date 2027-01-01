@@ -6,14 +6,14 @@ priv fn render_swimlane(source:Source) -> str {
     render_swim_options(source,source.padding,source.max_width,source.auto_direction)
 }
 
-pub fn render_swim_options(source:Source,padding:f64,max_width:f64,auto_direction:bool) -> str {
+pub fn render_swim_options(source:Source,padding:f64,max_width:f64,auto_direction:bool,work:Option<RenderWork> = .None) -> str {
     if !source.text.starts_with("swimlane-beta") || !padding.is_finite() || padding<0.0 || padding>100000000.0 { return "" }
     let flow=source.clone()
     flow.text="flowchart${source.text[13..]}"
     if source.front.contains("swimlane:") || source.front.contains("\"swimlane\":") {
         flow.front=source.front.replace("flowchart","unused").replace("swimlane","flowchart")
     }
-    flow_render_graph(flow,padding,max_width,auto_direction,true)
+    flow_render_graph(flow,padding,max_width,auto_direction,true,work)
 }
 
 priv fn swim_prepare(g:FlowGraph) -> FlowGraph {

@@ -35,7 +35,34 @@ test "flow fit protects inline callbacks and preserves layout fallback" {
     assert !flow_can_place(g)
     g.edges[0].link.label=""
     g.closed.push(0)
+    let cells:Vec<std.cell.Cell<BudgetState>>=[]
+    cells.push(std.cell.Cell.new(BudgetState {layout:0,routing:100}))
+    let work:Option<RenderWork> = .Some(RenderWork {cells:cells.view_of()})
+    let limited=flow_attempt(g.clone(),true,work)
+    assert limited.placed.is_none() && limited.drawn.is_empty() && cells[0].get().failed==2
+    cells[0].set(BudgetState {layout:100,routing:0})
+    assert flow_attempt(g.clone(),false,work).drawn.is_empty() && cells[0].get().failed==3
     let expected=flow_draw(mut g)
     let choice=flow_attempt(move g,true)
     assert choice.placed.is_none() && choice.drawn==expected
+}
+
+test "a failed compact or wrap budget cannot publish an earlier fit" (seed:u64,mut t:std.Tape) {
+    let width=(1+t.pick(64)).to_f64()
+    let src=preprocess("flowchart TB\nA[The first paragraph] --> B[The second paragraph]\nA --> C")
+    let cells:Vec<std.cell.Cell<BudgetState>>=[]
+    let initial=BudgetState {layout:100000,routing:100000}
+    cells.push(std.cell.Cell.new(initial))
+    let work:Option<RenderWork> = .Some(RenderWork {cells:cells.view_of()})
+    let full=render_flow_options(src,8.0,width,true,work)
+    assert !full.is_empty() && !work_failed(work)
+    let done=cells[0].get()
+    let cost=initial.layout-done.layout
+    assert cost>0
+    cells[0].set(BudgetState {layout:cost-1,routing:initial.routing})
+    assert render_flow_options(src,8.0,width,true,work).is_empty()
+    assert cells[0].get().failed==2
+    cells[0].set(BudgetState {layout:cost,routing:initial.routing-done.routing})
+    assert render_flow_options(src,8.0,width,true,work)==full
+    assert cells[0].get().layout==0 && cells[0].get().routing==0
 }
