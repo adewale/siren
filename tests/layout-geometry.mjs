@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import * as fc from 'fast-check';
 import {checkSvg,now} from './runner.mjs';
+import {readFixtures} from './differential.mjs';
+import {render as reference} from 'pele';
+import {verifyBands} from './bands.mjs';
 
 const target=process.argv[2];
 const draw=
@@ -132,3 +135,77 @@ ribbons([1000000,1,1],false);
 fc.assert(fc.property(fc.array(fc.integer({min:1,max:100}),{minLength:2,maxLength:16}),fc.boolean(),
   (small,rev)=>ribbons([1000000,...small],rev)),options);
 console.log('Passed connected topology, loop-caption clearance and Sankey endpoint geometry.');
+
+// Anchor the generated properties to the authored inputs that changed.
+const fixtures=new Map(readFixtures('mermaid13').map(row=>[row.id,row.source]));
+function serviceDrawing(svg){
+  const doc=checkSvg(svg,'architecture');
+  const cells=new Map(elements(doc,'service').map(site=>{
+    const [x,y]=numbers(site.getAttribute('transform'));
+    const [dx,dy,w,h]=rect(site.getElementsByTagName('rect')[0]);
+    const baselines=Array.from(site.getElementsByTagName('text'),t=>Number(t.getAttribute('y'))+4);
+    return [id(site),[x+dx,y+dy,x+dx+w,y+Math.max(dy+h,...baselines),site.textContent]];
+  }));
+  const paths=new Map();
+  const hits=new Set();
+  for(const edge of elements(doc,'edge')){
+    const key=id(edge);
+    assert.ok(!paths.has(key),key);
+    const d=edge.getElementsByTagName('path')[0].getAttribute('d');
+    const values=numbers(d);
+    paths.set(key,[values.slice(0,2),values.slice(-2),elements(edge,'marker').length]);
+    // Sample through each rounded turn and the straight legs on both
+    // sides. The authored fixtures use unhyphenated service IDs.
+    inspectPath(d,(x,y)=>{
+      for(const [name,[l,t,r,b]] of cells){
+        if(key.split('-').includes(name))continue;
+        if(x>l&&x<r&&y>t&&y<b)hits.add(key+'/'+name);
+      }
+    });
+  }
+  return {cells,paths,hits:[...hits].sort()};
+}
+for(const [name,blocked] of [
+  ['nightly-check/layout-bends-follow-written-sides',['a-b/c','d-e/f']],
+  ['nightly-check/layout-detour-neighbour-blocked',['b-d/c']],
+  ['nightly-check/layout-group-edge-detours-round-a-service',['a-b/c']],
+  ['pr-check/should-render-a-deterministic-layout-for-a-complex-deeply-nested-diagram',['web-pe2/pe1']],
+  ['pr-check/should-render-with-randomize-true-without-errors',['web-pe2/pe1']],
+]){
+  const source=fixtures.get('architecture/'+name+'.mmd');
+  assert.ok(source,name);
+  const before=serviceDrawing(reference(source,{now}).svg);
+  const after=serviceDrawing(draw(source));
+  assert.ok(blocked.every(hit=>before.hits.includes(hit)),name+' control');
+  assert.deepEqual(after.cells,before.cells,name+' changed services');
+  assert.deepEqual(after.paths,before.paths,name+' moved endpoints');
+  assert.deepEqual(after.hits,[],name+' service crossings');
+}
+{
+  const source=fixtures.get('grid/nightly-check/34-labelled-self-loop-near-neighbours.mmd');
+  const doc=checkSvg(draw(source),'flowchart');
+  const [caption]=elements(doc,'edge-label');
+  const [x,y,w,h]=rect(caption.getElementsByTagName('rect')[0]);
+  assert.equal(id(caption),'L_Retry_Retry_0');
+  assert.equal(elements(doc,'edge').length,5);
+  assert.equal(elements(doc,'node').length,5);
+  for(const e of elements(doc,'edge')){
+    inspectPath(e.getElementsByTagName('path')[0].getAttribute('d'),(px,py)=>{
+      assert.ok(px<=x||px>=x+w||py<=y||py>=y+h,id(e)+' crosses the retry caption');
+    });
+  }
+  for(const n of elements(doc,'node')){
+    const [cx,cy]=numbers(n.getAttribute('transform'));
+    const [dx,dy,width,height]=rect(n.getElementsByTagName('rect')[0]);
+    assert.ok(cx+dx+width<=x || cy+dy+height<=y || cx+dx>=x+w || cy+dy>=y+h,id(n));
+  }
+}
+{
+  const source='sankey-beta\nA,B,1000000\nA,C,1\nA,D,1';
+  const svg=draw(source),baseline=reference(source,{now}).svg;
+  assert.equal(verifyBands(svg,baseline).length,3);
+  const detached=svg.replace(/(class="pele-sankey-node" data-id="A" x=")[^"]+/,(_,p)=>p+'42');
+  assert.throws(()=>verifyBands(detached,baseline),/detached/);
+  assert.throws(()=>verifyBands(svg.replace(/<title>[^<]+<\/title>/,'<title>Incorrect</title>'),baseline),/link IDs/);
+}
+console.log('Passed authored detours, loop caption and Sankey corruption controls.');
