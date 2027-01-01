@@ -21,7 +21,8 @@ def timing_source():
 
 
 def measure(workers, control, peak, output, results=HERE / "mermaid/results.json"):
-    record = json.loads(results.read_bytes())
+    control_bytes = results.read_bytes()
+    record = json.loads(control_bytes)
     verify_peer(record)
     cases = list(inputs(json.loads(git('.', 'show', record['siren']['revision'] + ':upstream.lock'))))
     source = b''.join(frame(doc) for _, _, doc in cases)
@@ -44,7 +45,7 @@ def measure(workers, control, peak, output, results=HERE / "mermaid/results.json
         assert hashes == [expected[name][i] for i in indices]
         meta[name].update(svgBytes=total, outputHashes=digest(canonical(hashes)))
     rounds = measure_panel({k: [v] for k, v in workers.items()}, meta, cases, indices, peak, True)
-    report = dict(control=digest(results.read_bytes()),
+    report = dict(control=digest(control_bytes),
                   cpu=next(s.split(':', 1)[1].strip() for s in Path('/proc/cpuinfo').read_text().splitlines()
                            if s.startswith('model name')), arch=platform.machine(), linux=platform.release(),
                   driver=digest(timing_source().encode()), warmups=3, batches=7, engines=meta, rounds=rounds,
