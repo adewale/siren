@@ -28,6 +28,7 @@ priv fn branch_label(raw: str, mut b: Branch) {
     let start = 0u64
     while start < raw.len() {
         let c = raw.byte(start)
+        if c=='}' { return }
         if c == '[' || c == '(' || c == ')' || c == '{' { break }
         start += 1
     }
@@ -50,12 +51,45 @@ priv fn branch_label(raw: str, mut b: Branch) {
         b.name=label.clone()
         if label.len()>=2 && label.byte(0)==34 && label.byte(label.len()-1)==34 {
             b.name=label[1..label.len()-1].clone()
-            if flow_markdown(b.name) { b.name=b.name[1..b.name.len()-1].clone() }
+            if outline_id(b.name).contains("\"") { b.name=""; return }
+            if b.name.starts_with("`") {
+                if !flow_markdown(b.name) { b.name=""; return }
+                b.name=b.name[1..b.name.len()-1].clone()
+                if b.name.contains("`") { b.name=""; return }
+            }
+        } else if label.contains("]") || label.contains(")") || label.contains("(") || label.contains("}") {
+            // NODE_DESCR stops at its first unquoted closing delimiter.
+            // A later node cannot close an earlier malformed description.
+            b.name=""
+            return
         }
         b.node_id = if start == 0 { b.name.clone() } else { raw[..start].clone() }
         b.shape = if open == "(" && close != ")" { "cloud" } else { shape.clone() }
         return
     }
+}
+
+// The Kanban DATA opener is active only outside a node description.
+// Preserve markers nested inside quoted descriptions, even when they
+// are followed by an actual metadata mapping.
+priv fn branch_marker(s:str) -> u64 {
+    let first=s.find("@{") ?? s.len()
+    if first==s.len() { return first }
+    let i=0u64
+    while i<first {
+        let c=s.byte(i)
+        if c=='(' || c==')' || c=='[' || c=='{' {
+            if flow_at(s,i,"((") || flow_at(s,i,"))") || flow_at(s,i,"{{") || flow_at(s,i,"(-") { i+=1 }
+            i+=1
+            if !flow_at(s,i,"\"") { return first }
+            let normalized=outline_id(s)
+            let end=normalized.find_from("\"",i+1) ?? s.len()
+            if end==s.len() { return end }
+            return s.find_from("@{",end+1) ?? s.len()
+        }
+        i+=1
+    }
+    first
 }
 
 // Kanban accepts a flat YAML mapping in braces. Only split values at
@@ -65,9 +99,18 @@ priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
     while i < raw.len() {
         let c = raw.byte(i)
         if c == ',' || c == '\n' || c == ' ' || c == '\t' { i += 1; continue }
-        let cut = raw.find_from(":",i) ?? raw.len()
-        if cut == raw.len() { return false }
-        let key = raw[i..cut].trim()
+        let cut=i
+        if c=='"' || c=='\'' {
+            if !yaml_quote(raw,mut cut) { return false }
+            flow_spaces(raw,mut cut)
+        } else {
+            while cut<raw.len() && raw.byte(cut)!=':' {
+                if raw.byte(cut)==',' || raw.byte(cut)=='\n' || raw.byte(cut)=='"' { return false }
+                cut+=1
+            }
+        }
+        if cut==raw.len() || raw.byte(cut)!=':' { return false }
+        let key=unquote(raw[i..cut].trim())
         i = cut+1
         while i < raw.len() && (raw.byte(i) == ' ' || raw.byte(i) == '\t') { i += 1 }
         let start = i
@@ -107,7 +150,11 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
         let raw = lines[i].clone()
         if i == 0 {
             if !raw.starts_with(kind) { return [] }
+            if raw.len()>kind.len() && entity_word(raw.byte(kind.len())) { return [] }
             raw = raw[kind.len()..].clone()
+            // A run containing more than the single newline allowed by
+            // the header becomes SPACELINE, requiring its own terminator.
+            if raw.trim().is_empty() && (!raw.is_empty() || (lines.len()>1 && lines[1].trim().is_empty())) { return [] }
         }
         i += 1
         let s = raw.trim().clone()
@@ -130,14 +177,14 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
             while true {
                 let comment=s.find(" %%") ?? s.len()
                 if comment<s.len() { s=s[..comment].trim_end() }
-                if !reading || s.contains("@{") || (s.len()>opening && (s.ends_with("]") ||
+                if !reading || (kind=="kanban" && branch_marker(s)<s.len()) || (s.len()>opening && (s.ends_with("]") ||
                     s.ends_with(")") || s.ends_with("(") || s.ends_with("}}") || s.ends_with("(-"))) { break }
                 if i>=lines.len() { return [] }
                 s.push("\n")
                 s.push(lines[i].trim())
                 i+=1
             }
-            if kind=="kanban" && s.contains("@{") {
+            if kind=="kanban" && branch_marker(s)<s.len() {
                 while i<lines.len() && !s.ends_with("}") { s.push("\n"); s.push(lines[i].trim()); i+=1 }
                 if !s.ends_with("}") { return [] }
             }
@@ -167,7 +214,16 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
                 b.detail = rest.trim()[1..].trim().clone()
             }
         } else {
-            let tag = if kind == "kanban" { text.find("@{") ?? text.len() } else { text.len() }
+            let tag = if kind == "kanban" { branch_marker(text) } else { text.len() }
+            if kind=="kanban" {
+                let k=0u64
+                while k<tag {
+                    let c=text.byte(k)
+                    if c=='[' || c=='(' || c==')' || c=='{' { break }
+                    if c=='@' { return [] }
+                    k+=1
+                }
+            }
             branch_label(text[..tag].trim(),mut b)
             b.node_id=decode_entities(outline_id(b.node_id),true)
             if tag < text.len() {
@@ -220,4 +276,33 @@ test "outline mixed delimiters retain the opener shape" (seed: u64, mut t: std.T
     let rows = branches(preprocess("mindmap Root\n  box[Label$close"),"mindmap")
     assert rows.len() == 3 && rows[2].name == "Label" && rows[2].shape == "rect"
     assert branches(preprocess("mindmap\nRoot\n  box[Open"),"mindmap").is_empty()
+}
+
+test "outline descriptions close at the first unquoted end delimiter" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let id="id$n"
+    let quoted="mindmap\n$id[\"A (B) [C]\"]"
+    let rows=branches(preprocess(quoted),"mindmap")
+    assert rows.len()==2 && rows[1].name=="A (B) [C]"
+    let bad=["A]extra","A(B)","A}B","\"split\"label\""][t.pick(4)]
+    assert branches(preprocess("mindmap\n$id[$bad]"),"mindmap").is_empty()
+    assert branches(preprocess("mindmap$n\n$id"),"mindmap").is_empty()
+    assert branches(preprocess("mindmap\n  \n$id"),"mindmap").is_empty()
+}
+
+test "outline Kanban metadata marker must precede a complete mapping" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(300)
+    let s="kanban\nCol\n  T$id[Mail @ team]"
+    let rows=branches(preprocess("$s@{assigned: Team}"),"kanban")
+    assert rows.len()==3 && rows[2].assigned=="Team"
+    assert branches(preprocess("$s@{bad\"key, other: field}"),"kanban").is_empty()
+    assert branches(preprocess("$s@oops\n  B[Other]"),"kanban").is_empty()
+}
+
+test "outline Kanban quotes shield metadata markers and commas in keys" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(200)
+    let text="kanban\nCol\n  T[\"Demo @{foo}$n\"]@{\"key,comma\": \"a\", assigned: Joe}\n  U[\"Raw @{data}\"]\n  V"
+    let rows=branches(preprocess(text),"kanban")
+    assert rows.len()==5 && rows[2].name=="Demo @{foo}$n" && rows[2].assigned=="Joe"
+    assert rows[3].name=="Raw @{data}" && rows[4].name=="V"
 }
