@@ -7,7 +7,7 @@ pub fn render(text: str) -> str fails { RenderError } {
     let source = preprocess(text)
     let kind = detect_clean(source.text).kind
     let access = GraphAccess {}
-    if (kind == "flowchart" || kind == "class" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase" || kind == "railroad") &&
+    if (kind == "flowchart" || kind == "class" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase") &&
        (source.text.contains("accTitle") || source.text.contains("accDescr")) {
         if !graph_access(mut source,mut access) { fail .Invalid }
     }
@@ -27,7 +27,7 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "venn" { render_venn(source) }
         else if kind == "swimlane" { render_swimlane(source) }
         else if kind == "sankey" { render_sankey(source) }
-        else if kind == "railroad" { render_railroad(source.text) }
+        else if kind == "railroad" { render_railroad_source(source) }
         else if kind == "block" { render_block(source.text) }
         else if kind == "eventmodeling" { render_eventmodeling(source) }
         else if kind == "usecase" { render_usecase_source(source) }
