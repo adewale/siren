@@ -29,6 +29,8 @@ async function setup(){
  $('a').textContent='Pele '+version;
  $('revision').textContent='Siren '+sha;
  $('all').textContent=stats.count+' examples   ·   '+stats.exact+' exact SVGs   ·   '+stats.rasterExact+' identical rasters';
+ $('different').disabled=stats.exact===stats.count;
+ if($('different').disabled)$('different').textContent='No SVG differences';
  let selected=pairs,active=pairs.find(r=>r.id===location.hash.slice(1))||pairs.find(r=>r.type==='sequence'),changed=false;
  const image=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
  const name=r=>r.type+'  /  '+String(r.index+1).padStart(2,'0');

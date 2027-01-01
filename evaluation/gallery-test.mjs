@@ -9,11 +9,16 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   await page.setContent(readFileSync("dist/comparison.html","utf8"));
   await page.locator('#error').waitFor({state:'hidden',timeout:10000});
-  await page.locator('#different').click();
-  assert.equal(await page.locator('#different').getAttribute('aria-pressed'),'true');
+  const changed=cases.some(r=>!r.exact);
+  const toggle=page.locator('#different');
+  assert.equal(await toggle.isEnabled(),changed);
+  if(changed){
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+  }
   await page.locator('#next').click();
   await page.locator('#prev').click();
-  await page.locator('#different').click();
+  if(changed)await toggle.click();
   const samples=process.argv.slice(2);
   for(const label of samples.length?samples:['sequence-0','flowchart-3','c4-0','mindmap-0','block-0','class-0','state-0','usecase-0']){
     const r=cases.find(r=>r.id.startsWith(label+'-'));

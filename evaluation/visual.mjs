@@ -28,7 +28,7 @@ try {
         return ctx.getImageData(0,0,w,h).data;
       }
       const a=await raster(pele);
-      const b=pele.svg===siren.svg?a:await raster(siren);
+      const b=await raster(siren);
       let ink=0,changed=0,different=0;
       for(let i=0;i<a.length;i+=4){
         const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));
