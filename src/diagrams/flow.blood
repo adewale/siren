@@ -68,13 +68,14 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
     for (op,cl,kind) in [
         ("(((", ")))", "dbl-circ"), ("((", "))", "circle"), ("([", "])", "stadium"),
         ("[[", "]]", "subproc"), ("[(", ")]", "cyl"), ("{{", "}}", "hex"),
-        ("(", ")", "rounded"), ("[", "]", "rect"), ("{", "}", "diamond"),
+        ("(-", "-)", "ellipse"), ("(", ")", "rounded"), ("[", "]", "rect"), ("{", "}", "diamond"),
         (">", "]", "odd"), ("@{", "}", "attrs")
     ] {
         if !flow_at(s,i,op) { continue }
         i += op.len()
         let start = i
         let quoted = false
+        if kind=="attrs" { i=flow_attribute_end(s,start,true) }
         while i < s.len() {
             if !quoted && flow_at(s,i,cl) { break }
             if s.byte(i) == '"' { quoted = !quoted }
@@ -86,14 +87,14 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         if kind == "attrs" {
             for prop in flow_properties(raw) {
                 let part = prop.trim()
-                if part.starts_with("view:") && flow_label(part[5..]) == "collapsed" { shape = "collapsedGroup"; update_shape = true }
+                if part.starts_with("view:") && flow_attr_value(part[5..]) == "collapsed" { shape = "collapsedGroup"; update_shape = true }
                 if part.starts_with("shape:") {
-                    shape = flow_label(part[6..])
+                    shape = flow_attr_value(part[6..])
                     if !flow_valid_shape(shape) { return .None }
                     update_shape = true
                 }
                 if part.starts_with("label:") {
-                    label = flow_label(part[6..])
+                    label = flow_attr_value(part[6..])
                     update_label = true
                 }
                 if part.starts_with("icon:") || part.starts_with("img:") || part.starts_with("form:") || part.starts_with("w:") || part.starts_with("h:") || part.starts_with("pos:") || part.starts_with("constraint:") {
@@ -251,7 +252,7 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
         let probe = i
         let first_id = flow_identifier(source,mut probe)
         if edge_ids.contains(first_id) && flow_at(source,probe,"@{") {
-            let close = source.find_from("}",probe+2) ?? source.len()
+            let close = flow_attribute_end(source,probe+2,true)
             if close == source.len() { return .None }
             i = close + 1
             commands.push(source[probe-first_id.len()..i].clone())

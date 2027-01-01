@@ -1,20 +1,43 @@
 namespace siren
 
-// Inline attributes are a comma-separated mapping. Commas embedded in
-// quoted text belong to the value, including an image URL or a label.
-priv fn flow_properties(raw: str) -> Vec<str> {
-    let props = Vec.new<str>()
-    let quoted = false
-    let start = 0u64
-    for i in 0..raw.len() {
-        let c = raw.byte(i)
-        if c == '"' { quoted = !quoted }
-        if !quoted && (c == ',' || c == '\n') {
-            props.push(raw[start..i].trim())
-            start = i+1
-        }
+// Inline flowchart mappings accept both YAML quote styles. A comma,
+// newline or closing brace has no structural meaning inside a string.
+priv fn flow_attribute_end(s:str, start:u64, mapping:bool) -> u64 {
+    let quote=0u8
+    let i=start
+    let awaiting=false
+    while i<s.len() {
+        let c=s.byte(i)
+        if quote!=0 {
+            if quote==34 && c==92 && i+1<s.len() { i+=2; continue }
+            if c==quote {
+                if quote==39 && i+1<s.len() && s.byte(i+1)==39 { i+=2; continue }
+                quote=0
+            }
+        } else if c==34 || (c==39 && awaiting) { quote=c; awaiting=false }
+        else if c==125 || (!mapping && (c==44 || c==10)) { break }
+        else if c!=32 && c!=9 { awaiting=c==58 }
+        i+=1
     }
-    if start < raw.len() { props.push(raw[start..].trim()) }
+    i
+}
+
+priv fn flow_attr_value(raw:str) -> str {
+    let value=raw.trim()
+    if value.len()>=2 && value.byte(0)==39 && value.byte(value.len()-1)==39 {
+        return value[1..value.len()-1].clone().replace("''","'").replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n")
+    }
+    flow_label(value)
+}
+
+priv fn flow_properties(raw:str) -> Vec<str> {
+    let props=Vec.new<str>()
+    let start=0u64
+    while start<raw.len() {
+        let i=flow_attribute_end(raw,start,false)
+        props.push(raw[start..i].trim())
+        start=i+1
+    }
     move props
 }
 
@@ -48,7 +71,7 @@ priv fn flow_shape_name(shape: str) -> str {
 priv fn flow_valid_shape(shape: str) -> bool {
     match flow_shape_name(shape) {
         "rect" | "rounded" | "stadium" | "fr-rect" | "cyl" | "datastore" | "folder" | "bucket" | "console" |
-        "browser" | "person" | "circle" | "bang" | "cloud" | "diam" | "hex" | "lean-r" | "lean-l" | "trap-b" |
+        "ellipse" | "browser" | "person" | "circle" | "bang" | "cloud" | "diam" | "hex" | "lean-r" | "lean-l" | "trap-b" |
         "trap-t" | "dbl-circ" | "text" | "notch-rect" | "lin-rect" | "sm-circ" | "fr-circ" | "fork" | "hourglass" |
         "brace" | "brace-r" | "braces" | "bolt" | "doc" | "delay" | "h-cyl" | "lin-cyl" | "curv-trap" |
         "div-rect" | "tri" | "win-pane" | "f-circ" | "notch-pent" | "flip-tri" | "sl-rect" | "docs" | "st-rect" |
@@ -96,7 +119,7 @@ priv fn flow_resolve(mut g: FlowGraph, commands: Vec<str>) -> bool {
         let at = command.find("@{") ?? command.len()
         if at < command.len() && command.ends_with("}") {
             for pair in flow_properties(command[at+2..command.len()-1]) {
-                if pair.starts_with("curve:") { curves.insert(command[..at].clone(),flow_label(pair[6..])) }
+                if pair.starts_with("curve:") { curves.insert(command[..at].clone(),flow_attr_value(pair[6..])) }
             }
             continue
         }

@@ -49,11 +49,16 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
     let b: f64 = if horiz { dst.x - d*dst.width/2.0 } else { dst.y - d*dst.height/2.0 }
     let u = source_port + if horiz { src.y } else { src.x }
     let v = dest_port + if horiz { dst.y } else { dst.x }
-    if src.kind == "diam" {
-        a -= d*source_port.abs()*(if horiz { src.width/src.height } else { src.height/src.width })
-    }
-    if dst.kind == "diam" {
-        b += d*dest_port.abs()*(if horiz { dst.width/dst.height } else { dst.height/dst.width })
+    if !state {
+        a-=d*flow_inset(src,horiz,d>0.0,source_port)
+        b+=d*flow_inset(dst,horiz,d<0.0,dest_port)
+    } else {
+        if src.kind == "diam" {
+            a -= d*source_port.abs()*(if horiz { src.width/src.height } else { src.height/src.width })
+        }
+        if dst.kind == "diam" {
+            b += d*dest_port.abs()*(if horiz { dst.width/dst.height } else { dst.height/dst.width })
+        }
     }
     let end_kind = if link.arrow { "point" } else { link.tip.clone() }
     let start_kind = if link.reverse { "point" } else { link.tail.clone() }

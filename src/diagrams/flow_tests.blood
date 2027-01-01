@@ -451,3 +451,24 @@ test "flow bend sorting preserves unavoidable crossings without exchanging their
     assert rows[1][0]==4 && rows[1][1]==5
     assert runs[0].a==1 && runs[0].b==2 && runs[1].a==0 && runs[1].b==3
 }
+
+test "flow mapping quote modes protect delimiters and preserve prior attributes" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(40)
+    let quote=if t.pick(2)==0 { "'" } else { "\"" }
+    let label="a, } b $n"
+    let out=render_flowchart("flowchart TD\nA@{ shape: 'ellipse' }\nA@{ label: $quote$label$quote } --> B")
+    assert out.contains("pele-shape-ellipse")
+    assert out.contains(">$label</text>")
+    assert out.contains("data-id=\"L_A_B_0\"")
+}
+
+test "flow shape paths use the multiline label size and clipped ends" (seed:u64,mut t:std.Tape) {
+    let shapes=["console","browser","person","folder","cloud","bucket","bang","ellipse","tag-doc","lin-cyl","bow-rect","h-cyl","sl-rect","flip-tri"]
+    let shape=shapes[t.pick(shapes.len())]
+    let dir=if t.pick(2)==0 { "LR" } else { "TD" }
+    let out=render_flowchart("flowchart $dir\nA --> B@{ shape: $shape, label: 'line one<br/>line two' } --> C")
+    assert out.contains("pele-shape-$shape")
+    assert out.contains(">line two</tspan>")
+    assert out.split("class=\"pele-marker\"").len()==3
+    assert !out.contains("NaN")
+}

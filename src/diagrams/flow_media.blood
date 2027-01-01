@@ -38,7 +38,7 @@ priv fn flow_asset(raw: str) -> FlowAsset {
         let start = pair.find(":") ?? pair.len()
         if start == pair.len() { continue }
         let key = pair[..start].trim()
-        let value = flow_label(pair[start+1..])
+        let value = flow_attr_value(pair[start+1..])
         match key {
             "img" => asset.image = value.clone(),
             "icon" => asset.icon = value.clone(),
