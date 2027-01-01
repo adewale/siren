@@ -19,7 +19,7 @@ priv fn uc_class(mut styles: BlockStyles,raw: str,key: str) {
     if !cls.is_empty() { rel_declare(mut styles,"class $key $cls") }
 }
 
-priv fn uc_view(n: FlowNode,styles: BlockStyles) -> UcView {
+priv fn uc_view(n: FlowNode,styles: BlockStyles,resolved:Map<str,str>) -> UcView {
     let ink = uc_ink(styles,n.id)
     let room = if n.shape == "use-actor" { 140.0 } else if n.shape == "entity" { 4000.0 } else { 180.0 }
     let size = if n.shape == "note" { 14.0 } else { 16.0 }
@@ -28,17 +28,9 @@ priv fn uc_view(n: FlowNode,styles: BlockStyles) -> UcView {
     let tw = std.f64.max(label.width,tag.width)
     let th = label.h+tag.h
     let v = UcView { kind: n.shape.clone(),label,tag,ink }
-    for raw in n.methods {
-        for field in raw.split(",") {
-            let p = field.find(":") ?? field.len()
-            if p == field.len() { continue }
-            let key = field[..p].trim()
-            let value = flow_label(field[p+1..])
-            if key == "type" && (value == "awesome" || value == "hollow") { v.actor = value.clone() }
-            if key == "icon" { v.icon = value.clone(); v.actor = "icon" }
-            if key == "business" { v.business = value == "true" }
-        }
-    }
+    v.icon=resolved.get("${n.id}:icon") ?? ""
+    v.actor=if v.icon.is_empty() { resolved.get("${n.id}:type") ?? "normal" } else { "icon" }
+    v.business=(resolved.get("${n.id}:business") ?? "")=="true"
     if n.shape == "use-actor" {
         v.w = std.f64.max(40.0,tw)
         v.h = 66.0+th

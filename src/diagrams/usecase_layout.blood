@@ -58,7 +58,7 @@ priv fn uc_title(c:CompoundNode,width:f64,edges:Vec<CompoundEdge>) -> f64 {
     best
 }
 
-priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,animation:Map<str,str>,opts:Map<str,str>) -> str {
+priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,resolved:Map<str,str>,opts:Map<str,str>) -> str {
     uc_index(mut g)
     let opt=LayerOptions { node_sep:chart_length(opts,"nodeSpacing",32.0,2000.0),
         rank_sep:chart_length(opts,"rankSpacing",72.0,2000.0), edge_sep:16.0,port_sep:20.0,head_room:0.0 }
@@ -69,7 +69,7 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,an
     let labels=Vec.new<RelText>()
     let n=g.nodes.len()
     for v in g.nodes {
-        let view=uc_view(v,styles)
+        let view=uc_view(v,styles,resolved)
         nodes.push(CompoundNode { w:view.w,h:view.h,seq:views.len() })
         views.push(move view)
     }
@@ -129,8 +129,9 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,an
     let loops=Vec.filled<u64>(n,0)
     for i in 0..g.edges.len() {
         let link=g.edges[i].link
-        let ink=rel_ink(styles,link.id)
-        let speed=animation.get(link.id) ?? ""
+        let ink=uc_ink(styles,link.id)
+        let enabled=(resolved.get("${link.id}:animate") ?? "")=="true"
+        let speed=resolved.get("${link.id}:animation") ?? (if enabled { "fast" } else { "" })
         let a=edges[i].src
         uc_edge(g.horizontal,edges[i],views[a],loops[a],link,ink,speed,labels[i],fills,mut layers)
         if a==edges[i].dst { loops[a]+=1 }

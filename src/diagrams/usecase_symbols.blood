@@ -1,0 +1,84 @@
+namespace siren
+
+// Pele src/diagrams/usecase/db.ts resolves declarations before references.
+// Preserve first mention for layout, but a note or metadata reference must
+// never implicitly declare a node. Only an unknown relationship endpoint can.
+priv struct UcSymbols {
+    kinds: Map<str,str> = Map.new()
+    generated: Set<str> = Set.new()
+    parents: Map<str,u64> = Map.new()
+    metadata: Vec<UcProperty> = []
+    notes: Vec<str> = []
+    targets: Vec<str> = []
+}
+
+priv struct UcProperty {
+    id: str, key: str, value: str, boolean: bool, replace: bool
+}
+
+priv fn uc_claim(mut symbols:UcSymbols,id:str,kind:str,generated:bool) -> bool {
+    if symbols.kinds.lookup(id) is .Some(previous) {
+        return !generated && !symbols.generated.contains(id) && kind==previous && kind!="edge" && kind!="json"
+    }
+    symbols.kinds.insert(id.clone(),kind.clone())
+    if generated { symbols.generated.insert(id.clone()) }
+    true
+}
+
+priv fn uc_relationships(mut symbols:UcSymbols,g:FlowGraph) -> bool {
+    for node in g.nodes {
+        let kind=symbols.kinds.get(node.id) ?? "usecase"
+        if kind=="edge" || kind=="boundary" { return false }
+        if !symbols.kinds.contains(node.id) { symbols.kinds.insert(node.id.clone(),kind) }
+    }
+    for edge in g.edges {
+        let a=symbols.kinds.get(g.nodes[edge.a].id) ?? ""
+        let b=symbols.kinds.get(g.nodes[edge.b].id) ?? ""
+        let link=edge.link
+        if link.tip=="open" && (a!="usecase" || b!="usecase") { return false }
+        if link.tip=="triangle" && (a!=b || a=="json") { return false }
+        if a=="json" || b=="json" {
+            if !link.tip.is_empty() || !link.tail.is_empty() || (link.arrow && link.reverse) { return false }
+        }
+    }
+    true
+}
+
+priv fn uc_valid_property(p:UcProperty,kind:str) -> bool {
+    if p.boolean {
+        if kind=="edge" { return p.key=="animate" }
+        return (kind=="actor" || kind=="usecase") && p.key=="business"
+    }
+    if kind=="edge" { return p.key=="animation" && (p.value=="slow" || p.value=="fast") }
+    if kind=="boundary" { return p.key=="type" && (p.value=="package" || p.value=="rect") }
+    if kind!="actor" { return false }
+    p.key=="icon" || (p.key=="type" && (p.value=="awesome" || p.value=="normal" || p.value=="hollow"))
+}
+
+// Inline declarations must agree. A separate metadata statement overrides
+// their values, even if it appeared before the item it refers to.
+priv fn uc_apply(symbols:UcSymbols,g:FlowGraph,mut groups:Vec<UcBoundary>,mut resolved:Map<str,str>) -> bool {
+    for id in symbols.targets { if !symbols.kinds.contains(id) { return false } }
+    for replace in [false,true] {
+        for p in symbols.metadata {
+            if p.replace!=replace { continue }
+            let kind=symbols.kinds.get(p.id) ?? ""
+            if !uc_valid_property(p,kind) { return false }
+            let key="${p.id}:${p.key}"
+            if !replace && resolved.contains(key) && (resolved.get(key) ?? "")!=p.value { return false }
+            resolved.insert(key,p.value.clone())
+        }
+    }
+    for group in mut groups {
+        group.package=(resolved.get("${group.id}:type") ?? "")=="package"
+    }
+    for node in g.nodes {
+        let id=node.id
+        let kind=resolved.get("$id:type") ?? "normal"
+        let icon=resolved.get("$id:icon") ?? ""
+        let business=(resolved.get("$id:business") ?? "")=="true"
+        if !icon.is_empty() && kind!="normal" { return false }
+        if business && (!icon.is_empty() || kind=="awesome" || node.shape=="rect") { return false }
+    }
+    true
+}

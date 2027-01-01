@@ -96,8 +96,7 @@ priv struct RelInk {
     color: str = "", muted: str = " fill=\"var(--_m)\"", bold: bool = false
     stroke: str = "var(--_l)", font_size:f64=0.0
 }
-priv fn rel_ink(styles: BlockStyles,id: str) -> RelInk {
-    let ink = RelInk {}
+priv fn rel_declarations(styles:BlockStyles,id:str,mut ink:RelInk) -> str {
     let classes = styles.classes.get(id) ?? ""
     let raw = styles.defs.get("default") ?? ""
     let used = Set.new<str>()
@@ -109,6 +108,12 @@ priv fn rel_ink(styles: BlockStyles,id: str) -> RelInk {
     }
     raw.push(";")
     raw.push(styles.inline.get(id) ?? "")
+    move raw
+}
+
+priv fn rel_ink(styles: BlockStyles,id: str) -> RelInk {
+    let ink = RelInk {}
+    let raw=rel_declarations(styles,id,mut ink)
     let css = Map.new<str,str>()
     let order = Vec.new<str>()
     for part in raw.replace(";",",").split(",") {

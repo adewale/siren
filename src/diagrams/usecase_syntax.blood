@@ -30,17 +30,29 @@ priv fn uc_meta_scalar(s:str,mut i:u64) -> bool {
     i>start
 }
 
-priv fn uc_metadata(text:str,start:u64) -> bool {
+priv fn uc_metadata(mut symbols:UcSymbols,id:str,text:str,start:u64,replace:bool) -> bool {
+    if replace { symbols.targets.push(id.clone()) }
     let i=start+2
     uc_space(text,mut i)
     while i<text.len() && text.byte(i)!='}' {
+        let first=i
         if !uc_meta_scalar(text,mut i) { return false }
+        let key=unquote(text[first..i].clone())
         uc_space(text,mut i)
         if i==text.len() || text.byte(i)!=':' { return false }
         i+=1
-        if !uc_meta_scalar(text,mut i) { return false }
         uc_space(text,mut i)
-        if i==text.len() || text.byte(i)!=',' { break }
+        let pos=i
+        if !uc_meta_scalar(text,mut i) { return false }
+        let raw=text[pos..i].clone()
+        let boolean=raw=="true" || raw=="false"
+        symbols.metadata.push(UcProperty { id:id.clone(), key, value:unquote(raw), boolean, replace })
+        let last=i
+        uc_space(text,mut i)
+        if i==text.len() || text.byte(i)!=',' {
+            if text[last..i].clone().contains("\n") { continue }
+            break
+        }
         i+=1
         uc_space(text,mut i)
     }
@@ -74,4 +86,28 @@ priv fn uc_style_targets(row:str,mut targets:Vec<str>) -> bool {
     let colon=rest.find(":") ?? rest.len()
     if colon==rest.len() || colon==0 { return false }
     uc_id(rest[..colon].trim().replace("-","_"))
+}
+
+// Commas separate actors only at top level. A quoted name, label or
+// metadata block can contain commas of its own.
+priv fn uc_actor_end(text:str,start:u64) -> u64 {
+    let i=start
+    while i<text.len() {
+        if text.byte(i)==',' { return i }
+        if flow_at(text,i,"\"`") {
+            let close=text.find_from("`\"",i+2) ?? text.len()
+            if close==text.len() { return close }
+            i=close+2
+            continue
+        }
+        let closer=match text.byte(i) {
+            '"' => "\"", '(' => ")", '{' => "}", _ => ""
+        }
+        if !closer.is_empty() {
+            i=uc_delim(text,closer,i+1)
+            if i==text.len() { return i }
+        }
+        i+=1
+    }
+    i
 }

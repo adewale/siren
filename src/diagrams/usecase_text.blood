@@ -59,11 +59,18 @@ priv fn uc_label(text:str,size:f64,bold:bool,room:f64,kind:str) -> RelText {
 }
 
 priv fn uc_ink(styles:BlockStyles,id:str) -> RelInk {
-    let ink=rel_ink(styles,id)
-    if ink.color.is_empty() && !ink.text.contains("fill:") {
-        let paint=flow_paint(ink.shape.replace(";",","))
-        if !paint.ink.is_empty() { ink.color=paint.ink.clone(); ink.muted=paint.ink.clone() }
-    }
+    // Use the shared SVG style resolver. Opacity applies to the shape,
+    // connector strokes and label. Fill opacity only applies to the shape.
+    let ink=RelInk {}
+    let css=rel_declarations(styles,id,mut ink)
+    let paint=flow_paint(css.replace(";",","))
+    if !paint.shape.is_empty() { ink.shape=paint.shape[1..].clone() }
+    if !paint.stroke.is_empty() { ink.stroke=paint.stroke.clone() }
+    if !paint.ink.is_empty() { ink.color=paint.ink.clone(); ink.muted=paint.ink.clone() }
+    ink.bold=(paint.base & 1)!=0
+    ink.font_size=paint.size
+    ink.line=paint.line.clone()
+    ink.text=paint.text.clone()
     move ink
 }
 

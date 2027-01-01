@@ -40,11 +40,24 @@ priv fn uc_member(text: str,mut i: u64,path: str,mut node: FlowNode,depth: u64) 
     i += 1
     uc_space(text,mut i)
     let end = if object { '}' } else { ']' }
+    // usecase/json.ts propertyOrder. A duplicate replaces all descendants
+    // of its first occurrence, but the key keeps its first position.
+    let base=node.fields.len()
+    let order=Map.new<str,u64>()
+    let starts=Vec.new<u64>()
+    let ends=Vec.new<u64>()
     let n = 0u64
     while i < text.len() && text.byte(i) != end {
         let key = path.clone()
+        let slot=n
         if object {
             let part = uc_token(text,mut i)
+            slot=order.get(part) ?? starts.len()
+            if slot==starts.len() {
+                order.insert(part.clone(),slot)
+                starts.push(0); ends.push(0)
+            }
+            starts[slot]=node.fields.len()
             if !key.is_empty() { key.push(".") }
             key.push(part)
             uc_space(text,mut i)
@@ -53,12 +66,21 @@ priv fn uc_member(text: str,mut i: u64,path: str,mut node: FlowNode,depth: u64) 
         } else if text.byte(i) == '[' || text.byte(i) == '{' { key.push("[$n]") }
         else if n > 0 { key = "" }
         if !uc_member(text,mut i,key,mut node,depth+1) { return false }
+        if object { ends[slot]=node.fields.len() }
         n += 1
         uc_space(text,mut i)
         if i < text.len() && text.byte(i) == ',' { i += 1; uc_space(text,mut i) }
     }
     if i >= text.len() { return false }
     i += 1
+    if object && n>starts.len() {
+        let keep=Vec.new<str>()
+        for slot in 0..starts.len() {
+            for k in starts[slot]..ends[slot] { keep.push(node.fields[k].clone()) }
+        }
+        while node.fields.len()>base { let old=node.fields.pop() ?? "" }
+        for row in keep { node.fields.push(row.clone()) }
+    }
     if n == 0 {
         let empty = if object { "{}" } else { "[]" }
         node.fields.push("$path\n$empty")

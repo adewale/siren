@@ -28,20 +28,32 @@ priv fn uc_vertex(mut g: FlowGraph, text: str) -> Option<u64> {
     .Some(index)
 }
 
-priv fn uc_decl(mut g: FlowGraph, line: str) -> bool {
+priv fn uc_decl(mut g: FlowGraph,mut symbols:UcSymbols,line: str) -> bool {
     let actor = line.starts_with("actor ")
     let content = if actor { line[6..].trim() } else { line.clone() }
     let meta = uc_delim(content,"@{",0)
     let tag = uc_delim(content,"<<",0)
     let raw = content[..std.num.min(meta,tag)].trim()
     let left=std.num.min(uc_delim(raw,"(",0),uc_delim(raw,"[",0))
-    if meta<content.len() && !uc_metadata(content,meta) { return false }
-    if meta < content.len() && left == raw.len() && !actor {
-        return uc_id(raw) || (raw.starts_with("\"") && uc_label_valid(raw))
+    let generated=raw.starts_with("\"")
+    if meta < content.len() && left == raw.len() && !actor && g.active.is_empty() {
+        if !uc_id(raw) && !(generated && uc_label_valid(raw)) { return false }
+        let key=if generated { uc_key(uc_text_token(raw).0) } else { raw.clone() }
+        return uc_metadata(mut symbols,key,content,meta,true)
     }
     let .Some(index) = uc_vertex(mut g,raw[..left]) else { return false }
-    if !actor && g.nodes[index].shape=="use-actor" { return false }
-    if actor { g.nodes[index].shape = "use-actor" }
+    let id=g.nodes[index].id.clone()
+    let declared=symbols.kinds.contains(id)
+    if !uc_claim(mut symbols,id,if actor { "actor" } else { "usecase" },generated) { return false }
+    if !g.active.is_empty() {
+        let parent=g.active[g.active.len()-1]
+        if (symbols.parents.get(id) ?? parent)!=parent { return false }
+        symbols.parents.insert(id.clone(),parent)
+    }
+    let previous=g.nodes[index].shape.clone()
+    let old_label=g.nodes[index].label.clone()
+    let old_type=g.nodes[index].label_type.clone()
+    g.nodes[index].shape=if actor { "use-actor" } else { "oval" }
     if left < raw.len() {
         if raw.byte(left) == '[' {
             if actor || !raw.ends_with("]") { return false }
@@ -51,20 +63,23 @@ priv fn uc_decl(mut g: FlowGraph, line: str) -> bool {
         let (label,kind)=uc_text_token(raw[left+1..raw.len()-1])
         g.nodes[index].label=move label
         g.nodes[index].label_type=move kind
+    } else {
+        let (label,kind)=uc_text_token(raw)
+        g.nodes[index].label=move label
+        g.nodes[index].label_type=move kind
     }
-    if meta < content.len() && meta+2 < content.len() {
-        let close = content.find_from("}",meta+2) ?? content.len()
-        if close == content.len() { return false }
-        g.nodes[index].methods.push(content[meta+2..close].trim())
-    }
+    if declared && (previous!=g.nodes[index].shape || old_label!=g.nodes[index].label || old_type!=g.nodes[index].label_type) { return false }
+    if meta<content.len() && !uc_metadata(mut symbols,id,content,meta,false) { return false }
     if tag < content.len() {
         if !content.ends_with(">>") || tag + 4 > content.len() { return false }
-        g.nodes[index].annotation = "«${content[tag+2..content.len()-2]}»"
+        let tag_text="«${content[tag+2..content.len()-2]}»"
+        if !g.nodes[index].annotation.is_empty() && g.nodes[index].annotation!=tag_text { return false }
+        g.nodes[index].annotation=tag_text
     }
     true
 }
 
-priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
+priv fn uc_relation(mut g: FlowGraph,mut symbols:UcSymbols,line: str) -> bool {
     let sep = line.find(" ") ?? line.len()
     if line.byte(0) == 34 {
         let j = 1u64
@@ -129,12 +144,13 @@ priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
         target = rest[cursor..].trim()
     }
     if !target.starts_with("\"") && (target.contains("(") || target.contains("[")) {
-        if !uc_decl(mut g,target) { return false }
+        if !uc_decl(mut g,mut symbols,target) { return false }
         let j = 0u64
         target = flow_identifier(target,mut j)
     }
     let .Some(b) = uc_vertex(mut g,target) else { return false }
     if g.edges.len() >= 5000 { return false }
+    if !name.is_empty() && !uc_claim(mut symbols,name,"edge",false) { return false }
     link.id = name
     let run = 0u64
     let longest = 0u64
@@ -155,7 +171,8 @@ priv fn uc_note(mut g: FlowGraph, line: str, number: u64) -> bool {
         start = i
     } else if !line.ends_with("\"") { return false }
     if start <= 9 { return false }
-    let .Some(target) = uc_vertex(mut g,line[9..start]) else { return false }
+    let .Some(target) = g.ids.lookup(line[9..start].trim()) else { return false }
+    if g.nodes[target].shape=="entity" { return false }
     let n = g.nodes.len()
     if n >= 2048 || g.edges.len() >= 5000 { return false }
     let (label,label_type)=uc_text_token(line[start..])
@@ -170,9 +187,8 @@ pub fn render_usecase_source(input: Source) -> str {
     let source = input.text
     let styles = BlockStyles {}
     let groups = Vec.new<UcBoundary>()
-    let notes = 0u64
-    let targets=Vec.new<str>()
-    let animation = Map.new<str,str>()
+    let symbols=UcSymbols {}
+    let resolved=Map.new<str,str>()
     let json_key = ""
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: true, reverse: false }
     let started = false
@@ -183,7 +199,7 @@ pub fn render_usecase_source(input: Source) -> str {
     let data = 0u64
     for row in source.lines() {
         let raw = row.trim()
-        if quote==0 && json.is_empty() {
+        if pending.is_empty() && json.is_empty() {
             if raw.is_empty() || raw.starts_with("%%") { continue }
             if !started {
                 if raw != "usecase-beta" && raw != "usecaseDiagram" { return "" }
@@ -194,18 +210,20 @@ pub fn render_usecase_source(input: Source) -> str {
             if raw.starts_with("accDescr {") { description = !raw.ends_with("}"); continue }
             if raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
             if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("class ") {
-                if !uc_style_targets(raw,mut targets) { return "" }
+                if !uc_style_targets(raw,mut symbols.targets) { return "" }
                 rel_declare(mut styles,raw)
                 continue
             }
         }
         if !json.is_empty() || (quote==0 && raw.starts_with("json ")) {
             if json.is_empty() {
+                if !g.active.is_empty() { return "" }
                 let pos = uc_delim(raw,"@{",0)
                 if pos <= 5 || pos == raw.len() { return "" }
                 let .Some(v) = uc_vertex(mut g,raw[5..pos]) else { return "" }
                 data = v
                 json_key = g.nodes[v].id.clone()
+                if !uc_claim(mut symbols,json_key,"json",false) { return "" }
                 g.nodes[data].shape = "entity"
                 json = uc_strip(raw[pos+1..].clone())
             } else {
@@ -237,6 +255,11 @@ pub fn render_usecase_source(input: Source) -> str {
         }
         if quote==34 { return "" }
         if quote!=0 { continue }
+        let metadata=uc_delim(pending,"@{",0)
+        if metadata<pending.len() {
+            if uc_delim(pending,"}",metadata+2)==pending.len() { continue }
+            if uc_delim(pending,":::",0)<metadata { return "" }
+        }
         let line = uc_strip(pending)
         if line.is_empty() { return "" }
         let decorated = pending.clone()
@@ -255,56 +278,54 @@ pub fn render_usecase_source(input: Source) -> str {
             let title = line[15..meta].trim()
             let bracket=uc_delim(title,"[",0)
             if !title.starts_with("\"") && !uc_id(title[..bracket].trim()) { return "" }
-            if meta<line.len() && !uc_metadata(line,meta) { return "" }
+            let generated=title.starts_with("\"")
+            let id=if generated { uc_key(uc_text_token(title).0) } else { title[..bracket].trim() }
             if bracket < title.len() && title.ends_with("]") { title = title[bracket+1..title.len()-1].clone() }
-            let id = flow_label(line[15..meta].trim())
-            if bracket < id.len() && id.is_char_boundary(bracket) { id = id[..bracket].trim() }
-            if line[15..meta].trim().starts_with("\"") { id = uc_key(id) }
-            let package = line.contains("package")
+            if !g.active.is_empty() || !uc_claim(mut symbols,id,"boundary",generated) { return "" }
+            if meta<line.len() && !uc_metadata(mut symbols,id,line,meta,true) { return "" }
             uc_class(mut styles,decorated,id)
-            groups.push(UcBoundary { id,package })
             let (label,kind)=uc_text_token(title)
-            if !flow_begin_group(mut g,label) { return "" }
-            g.groups[g.groups.len()-1].label_type=move kind
+            for i in 0..groups.len() {
+                if groups[i].id!=id { continue }
+                if g.groups[i].title!=label || g.groups[i].label_type!=kind { return "" }
+                g.active.push(i)
+                break
+            }
+            if g.active.is_empty() {
+                groups.push(UcBoundary { id,package:false })
+                if !flow_begin_group(mut g,label) { return "" }
+                g.groups[g.groups.len()-1].label_type=move kind
+            }
         } else if line.starts_with("note for ") {
-            if !uc_note(mut g,line,notes) { return "" }
-            notes += 1
+            symbols.notes.push(move line)
         } else if uc_dash(line) < line.len() {
-            if !uc_relation(mut g,line) { return "" }
+            if !uc_relation(mut g,mut symbols,line) { return "" }
         } else {
-            let text = if line.starts_with("actor ") { line[6..].trim() } else { line.clone() }
-            let pos = 0u64
-            let key = flow_identifier(text,mut pos)
-            uc_class(mut styles,decorated,key)
-            if text.starts_with("\"") && text.contains("\"@{") {
-                pos = (text.find("\"@{") ?? 0)+1
-                key = uc_key(flow_label(text[..pos]))
+            let actor=line.starts_with("actor ")
+            let text=if actor { line[6..].trim() } else { line.clone() }
+            let start=0u64
+            while true {
+                let end=if actor { uc_actor_end(text,start) } else { text.len() }
+                let item=text[start..end].trim()
+                if item.is_empty() { return "" }
+                let pos=0u64
+                let key=flow_identifier(item,mut pos)
+                uc_class(mut styles,decorated,key)
+                if !uc_decl(mut g,mut symbols,if actor { "actor $item" } else { item.clone() }) { return "" }
+                if end==text.len() { break }
+                start=end+1
             }
-            if flow_at(text,pos,"@{") {
-                if !line.starts_with("actor ") {
-                    if key.is_empty() { return "" }
-                    targets.push(key.clone())
-                }
-                for group in mut groups { if group.id == key && text.contains("package") { group.package = true } }
-                if text.contains("animation: fast") || text.contains("animate: true") { animation.insert(key.clone(),"fast") }
-                if text.contains("animation: slow") { animation.insert(key.clone(),"slow") }
-            }
-            if !uc_decl(mut g,line) { return "" }
         }
     }
-    if quote!=0 || description || !json.is_empty() || !g.active.is_empty() || !started { return "" }
+    if !pending.is_empty() || quote!=0 || description || !json.is_empty() || !g.active.is_empty() || !started { return "" }
     // References may precede the corresponding declaration. Resolve
     // styles and metadata only after all edge and boundary IDs exist.
-    if !targets.is_empty() {
-        let known=Set.new<str>()
-        for group in groups { known.insert(group.id.clone()) }
-        for edge in g.edges { if !edge.link.id.is_empty() { known.insert(edge.link.id.clone()) } }
-        for key in targets { if !known.contains(key) && !g.ids.contains(key) { return "" } }
-    }
+    if !uc_relationships(mut symbols,g) || !uc_apply(symbols,g,mut groups,mut resolved) { return "" }
+    for i in 0..symbols.notes.len() { if !uc_note(mut g,symbols.notes[i],i) { return "" } }
     if g.nodes.is_empty() { return svg("usecase",16,16,"<g class=\"pele-nodes\"></g>") }
     g.title = input.title.clone()
     let opts = chart_options(input.front,"usecase")
-    uc_draw(mut g,mut groups,styles,animation,opts)
+    uc_draw(mut g,mut groups,styles,resolved,opts)
 }
 
 test "use cases preserve actor aliases and include dependencies" (seed: u64, mut tape: std.Tape) {

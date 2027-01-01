@@ -1,0 +1,83 @@
+namespace siren
+
+test "use cases resolve forward references after declarations without inventing note targets" (seed:u64,mut t:std.Tape) {
+    let id="T${t.pick(900)}"
+    let note="note for $id \"Hello\""
+    let doc="usecase-beta\n$note"
+    assert render_usecase(doc).is_empty()
+    assert render_usecase("usecase-beta\n$id@{}").is_empty()
+    for target in ["actor $id","$id --> Next",id.clone()] {
+        let forward=render_usecase("$doc\n$target")
+        assert !forward.is_empty() && forward==render_usecase("usecase-beta\n$target\n$note")
+    }
+    for target in ["json $id@{}","A $id@--> B","systemBoundary $id\nA\nend"] {
+        assert render_usecase("$doc\n$target").is_empty()
+    }
+}
+
+test "use cases reserve generated names and edge ids across namespaces" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(200)
+    let name="User_$n"
+    let generated="\"User $n\""
+    let root="usecase-beta\n"
+    for next in ["\"User-$n\"",name.clone(),"actor $name","A $name@--> B","json $name@{}"] {
+        assert render_usecase("$root$generated\n$next").is_empty()
+        assert render_usecase("$root$next\n$generated").is_empty()
+    }
+    assert render_usecase("${root}A $name@--> B\nB $name@--> C").is_empty()
+    assert !render_usecase("$root$generated\n$name --> A").is_empty()
+}
+
+test "use cases merge actor lists and honor typed metadata in declaration and override order" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(200)
+    let a="A$n"
+    let b="B$n"
+    let actor="$a(\"One, Two\")@{ \"type\": \"normal\", \"icon\": \"fa:user\" }"
+    let list=render_usecase("usecase-beta\nactor $actor, $b")
+    assert !list.is_empty() && list==render_usecase("usecase-beta\nactor $actor\nactor $b")
+    let multi=render_usecase("usecase-beta\nactor $a@{\n type: hollow\n business: true,\n}")
+    assert multi.contains("usecase-actor-hollow usecase-business")
+    assert list.contains("data-icon=\"fa:user\"")
+    let root="usecase-beta\nactor $a@{ type: hollow }"
+    assert render_usecase("$root\n$a@{ type: awesome }").contains("usecase-actor-awesome")
+    for row in ["$a@{ icon: user }","$a@{ business: \"true\" }","$a@{ type: giant }","actor $a@{ type: awesome }","$a@{ fillColor: red }"] {
+        assert render_usecase("$root\n$row").is_empty()
+    }
+    let boundary="usecase-beta\nsystemBoundary $b"
+    let body="\n$a\nend"
+    let reassigned=render_usecase("$boundary@{ type: package }$body\n$b@{ type: rect }")
+    assert !reassigned.is_empty() && reassigned==render_usecase("$boundary$body")
+}
+
+test "use cases check relationship types after both endpoints are known" (seed:u64,mut t:std.Tape) {
+    let id="A${t.pick(100)}"
+    let root="usecase-beta\n$id"
+    let verb=["include","extend"][t.pick(2)]
+    let children=" ..> : $verb B"
+    assert !render_usecase("$root$children").is_empty()
+    assert render_usecase("$root$children\nactor B").is_empty()
+    assert render_usecase("$root --|> B\nactor $id").is_empty()
+    assert !render_usecase("$root --|> B\nactor $id, B").is_empty()
+    assert render_usecase("$root --o B\njson B@{}").is_empty()
+    assert !render_usecase("$root --> B\njson B@{}").is_empty()
+    assert render_usecase("$root link@--> B\nlink@{ animation: medium }").is_empty()
+}
+
+test "use cases keep JSON property order while replacing a duplicate subtree atomically" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(500)
+    let start="usecase-beta\njson State@{"
+    let before="\"x$n\":{\"obsolete\":[1,2]},\"sibling\":1"
+    let latest="\"x$n\":{\"value\":$n}"
+    let chart=render_usecase("$start$before,$latest}")
+    assert chart.contains("x$n.value") && !chart.contains("obsolete")
+    assert chart==render_usecase("$start$latest,\"sibling\":1}")
+}
+
+test "use cases apply opacity to labels and outlines in declaration order" (seed:u64,mut t:std.Tape) {
+    let alpha="0.${1+t.pick(8)}"
+    let root="usecase-beta\nCase(Example)\nstyle Case stroke-width:1.5px,opacity:$alpha,margin:2"
+    let svg=render_usecase(root)
+    assert svg.contains("style=\"stroke-width:1.5px;opacity:$alpha;\"")
+    assert svg.contains("class=\"pele-label\" style=\"opacity:$alpha;\"")
+    assert !svg.contains("margin:2")
+}
