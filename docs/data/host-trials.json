@@ -1,0 +1,407 @@
+{
+  "baseline": {
+    "files": {
+      "index.js": {
+        "bytes": 1488263,
+        "gzip": 939829,
+        "sha": "f0ab55ac0bcca0782db632b81b3e5aba51b2794f33026ed56cee1405d7dec8a6",
+        "frames": [
+          773033,
+          54394
+        ]
+      },
+      "node.js": {
+        "bytes": 381456,
+        "gzip": 132191,
+        "sha": "3778d6a7e0307959afc22ec5d83486230c956d7f8c39a66eb926ecfec18dfdba",
+        "frames": []
+      },
+      "browser.js": {
+        "bytes": 381081,
+        "gzip": 132007,
+        "sha": "3538b50462db99d96418fcda8da2c0fa025033a22eeb24f0b5679c62180c0104",
+        "frames": []
+      },
+      "siren-web.wasm": {
+        "bytes": 2371453,
+        "gzip": 932378,
+        "sha": "7e5a3bc3bea0907daa325447b35a7551e07d8157e5c9ee8a7828732f0461261e",
+        "frames": []
+      },
+      "subset/index.js": {
+        "bytes": 649558,
+        "gzip": 412334,
+        "sha": "4fe2709fd2f13b7799b9265c7ab078b9ca348045dd0ea9075e6ba55493e91dde",
+        "frames": [
+          334178,
+          54394
+        ]
+      },
+      "model-syntax.js": {
+        "bytes": 328026,
+        "gzip": 114155,
+        "sha": "8cb9c25c81b03613ae8e1fe0fcdda85bb5b0825325ad1e444bf7c0671c8c8850",
+        "frames": []
+      }
+    },
+    "bundles": {
+      "render": {
+        "bytes": 1458729,
+        "gzip": 931174
+      },
+      "parse": {
+        "bytes": 1458728,
+        "gzip": 931174
+      },
+      "createSiren": {
+        "bytes": 11772,
+        "gzip": 5558
+      },
+      "subset": {
+        "bytes": 619292,
+        "gzip": 404037
+      }
+    },
+    "entities": {
+      "count": 191,
+      "before": {
+        "bytes": 328026,
+        "gzip": 114155
+      },
+      "packed": {
+        "bytes": 327871,
+        "gzip": 114118
+      },
+      "portable": {
+        "bytes": 1488108,
+        "gzip": 939775
+      }
+    }
+  },
+  "shipping": {
+    "files": {
+      "index.js": {
+        "bytes": 1488543,
+        "gzip": 939966,
+        "sha": "a923922e2654fec98e21abc3311888abfdda5c0fd692ef5669d081c84349819a",
+        "frames": [
+          773033,
+          54394
+        ]
+      },
+      "node.js": {
+        "bytes": 381736,
+        "gzip": 132300,
+        "sha": "f517b704b5c53f5a07ee3063eed7798f5dabb769cc790bfdccf0831e697a64e3",
+        "frames": []
+      },
+      "browser.js": {
+        "bytes": 381212,
+        "gzip": 132055,
+        "sha": "35523be91f0b8aef986d2c70276a34616b10bf010c2570a5fc7e40eec68e6d6f",
+        "frames": []
+      },
+      "siren-web.wasm": {
+        "bytes": 2371453,
+        "gzip": 932378,
+        "sha": "7e5a3bc3bea0907daa325447b35a7551e07d8157e5c9ee8a7828732f0461261e",
+        "frames": []
+      },
+      "subset/index.js": {
+        "bytes": 649558,
+        "gzip": 412334,
+        "sha": "4fe2709fd2f13b7799b9265c7ab078b9ca348045dd0ea9075e6ba55493e91dde",
+        "frames": [
+          334178,
+          54394
+        ]
+      },
+      "model-syntax.js": {
+        "bytes": 328026,
+        "gzip": 114155,
+        "sha": "8cb9c25c81b03613ae8e1fe0fcdda85bb5b0825325ad1e444bf7c0671c8c8850",
+        "frames": []
+      }
+    },
+    "bundles": {
+      "render": {
+        "bytes": 1458784,
+        "gzip": 931207
+      },
+      "parse": {
+        "bytes": 342598,
+        "gzip": 120078
+      },
+      "createSiren": {
+        "bytes": 11772,
+        "gzip": 5558
+      },
+      "subset": {
+        "bytes": 619292,
+        "gzip": 404037
+      }
+    },
+    "entities": {
+      "count": 191,
+      "before": {
+        "bytes": 328026,
+        "gzip": 114155
+      },
+      "packed": {
+        "bytes": 327871,
+        "gzip": 114118
+      },
+      "portable": {
+        "bytes": 1488388,
+        "gzip": 939911
+      }
+    },
+    "deferred": {
+      "subset": 154,
+      "additional": 368
+    }
+  },
+  "grammar": {
+    "module": "f0ab55ac0bcca0782db632b81b3e5aba51b2794f33026ed56cee1405d7dec8a6",
+    "byBatch": {
+      "docs": {
+        "total": 522,
+        "exact": 522,
+        "rejection": 0,
+        "acceptedInstead": 0,
+        "rejectedInstead": 0,
+        "changedDrawing": 0,
+        "changedDiagnostic": 0
+      },
+      "probes": {
+        "total": 2,
+        "exact": 0,
+        "rejection": 0,
+        "acceptedInstead": 2,
+        "rejectedInstead": 0,
+        "changedDrawing": 0,
+        "changedDiagnostic": 0
+      },
+      "drawing": {
+        "total": 127,
+        "exact": 126,
+        "rejection": 1,
+        "acceptedInstead": 0,
+        "rejectedInstead": 0,
+        "changedDrawing": 0,
+        "changedDiagnostic": 0
+      },
+      "trident": {
+        "total": 1342,
+        "exact": 1306,
+        "rejection": 36,
+        "acceptedInstead": 0,
+        "rejectedInstead": 0,
+        "changedDrawing": 0,
+        "changedDiagnostic": 0
+      },
+      "mermaid13": {
+        "total": 3799,
+        "exact": 3680,
+        "rejection": 100,
+        "acceptedInstead": 0,
+        "rejectedInstead": 0,
+        "changedDrawing": 0,
+        "changedDiagnostic": 19
+      },
+      "upstream": {
+        "total": 2125,
+        "exact": 1512,
+        "rejection": 334,
+        "acceptedInstead": 0,
+        "rejectedInstead": 0,
+        "changedDrawing": 0,
+        "changedDiagnostic": 279
+      },
+      "mutations": {
+        "total": 6000,
+        "exact": 2164,
+        "rejection": 1281,
+        "acceptedInstead": 0,
+        "rejectedInstead": 0,
+        "changedDrawing": 0,
+        "changedDiagnostic": 2555
+      }
+    },
+    "examples": {
+      "acceptedInstead": {
+        "batch": "probes",
+        "id": "reserved-sequence-pAr"
+      },
+      "changedDiagnostic": {
+        "batch": "mermaid13",
+        "id": "flowchart/baseline/edges/edge-id-after-node.mmd"
+      }
+    }
+  },
+  "first": {
+    "browser": "154.0.8037.57",
+    "node": "v24.19.0",
+    "corpus": "146d86507dcef8f4a66e2f9baeb3a7c69303ee6c56da339a98bbea17ad408a36",
+    "n": 522,
+    "modules": [
+      {
+        "sha": "a923922e2654fec98e21abc3311888abfdda5c0fd692ef5669d081c84349819a",
+        "bytes": 1488543,
+        "gzip": 939966
+      }
+    ],
+    "counts": [
+      {
+        "calls": 522,
+        "alloc": 1044,
+        "free": 1044,
+        "width": 10306,
+        "localUnique": 5629,
+        "canvas": 2909,
+        "other": 465,
+        "decoded": 1861762,
+        "encoded": 125083,
+        "parser": 513,
+        "globalUnique": 2909,
+        "memory": 589824,
+        "first": {
+          "compiles": [
+            {
+              "bytes": 54394,
+              "ms": 5.800000004470348
+            },
+            {
+              "bytes": 2371453,
+              "ms": 105.70000000298023
+            }
+          ],
+          "importMs": 138.10000000149012,
+          "drawMs": 505.70000000298023
+        }
+      }
+    ]
+  },
+  "warm": {
+    "browser": "154.0.8037.57",
+    "node": "v24.19.0",
+    "corpus": "146d86507dcef8f4a66e2f9baeb3a7c69303ee6c56da339a98bbea17ad408a36",
+    "n": 522,
+    "modules": [
+      {
+        "sha": "008ce951438d8d563118eeee7844aeb670a039a6aa445ea2c03cdef808495579",
+        "bytes": 1488050,
+        "gzip": 939792
+      },
+      {
+        "sha": "af45a30e3841379ee4ebd588ebfe4da8794ce881634e42a3e961ad0b336486cd",
+        "bytes": 1488330,
+        "gzip": 939868
+      },
+      {
+        "sha": "2d87bbb9456a7fd5aefab4e10cd7e33af0e52142f664ce264b8e50a1ede59a74",
+        "bytes": 1488552,
+        "gzip": 939940
+      }
+    ],
+    "counts": [
+      {
+        "calls": 522,
+        "alloc": 1044,
+        "free": 1044,
+        "width": 10306,
+        "localUnique": 5629,
+        "canvas": 2909,
+        "other": 465,
+        "decoded": 1861762,
+        "encoded": 125083,
+        "parser": 513,
+        "globalUnique": 2909,
+        "memory": 589824
+      },
+      {
+        "calls": 522,
+        "alloc": 1,
+        "free": 0,
+        "width": 10306,
+        "localUnique": 5629,
+        "canvas": 2909,
+        "other": 465,
+        "decoded": 1861762,
+        "encoded": 125083,
+        "parser": 513,
+        "globalUnique": 2909,
+        "memory": 589824
+      },
+      {
+        "calls": 522,
+        "alloc": 1,
+        "free": 0,
+        "width": 10306,
+        "localUnique": 5629,
+        "canvas": 2909,
+        "other": 465,
+        "decoded": 1861762,
+        "encoded": 125083,
+        "parser": 513,
+        "globalUnique": 2909,
+        "memory": 589824
+      }
+    ],
+    "warmed": {
+      "consumed": 63531324,
+      "times": [
+        [
+          239,
+          238.10000000149012,
+          327.79999999701977
+        ],
+        [
+          215.90000000596046,
+          249.69999999552965,
+          236.60000000149012
+        ],
+        [
+          232.09999999403954,
+          275,
+          268.40000000596046
+        ],
+        [
+          238.10000000149012,
+          228.29999999701977,
+          192.30000000447035
+        ],
+        [
+          234.39999999850988,
+          248.30000000447035,
+          199.59999999403954
+        ],
+        [
+          188.29999999701977,
+          215.30000000447035,
+          256.5
+        ],
+        [
+          218.30000000447035,
+          172.5,
+          150.89999999850988
+        ],
+        [
+          238.79999999701977,
+          250.80000000447035,
+          211.09999999403954
+        ],
+        [
+          271.5,
+          174.79999999701977,
+          173.60000000149012
+        ]
+      ],
+      "median": [
+        234.39999999850988,
+        238.10000000149012,
+        211.09999999403954
+      ]
+    }
+  }
+}
