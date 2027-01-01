@@ -63,10 +63,20 @@ for (const name of ['trident','drawing','mermaid13','upstream']) {
   const key='chromium-'+name;
   suites[key]=await browserDocs(readFixtures(name),directory,key);
 }
-const runs=Number(process.env.MUTATIONS??6000);
+const runs=Number(process.env.MUTATIONS??12000);
 assert.ok(runs>=6000,'Use tests/mutations.mjs for smaller exploratory runs');
 const seed=424242;
-const mutations=await edits(docs,runs,seed);
+// Preserve the original 6,000 and replay the independent review's next
+// 6,000 as their own group. A changed generator must not replace the holdout.
+const generated=await edits(docs,Math.max(12000,runs),seed);
+const mutations=generated.slice(0,6000);
+const extension=generated.slice(6000);
+assert.equal(hash(JSON.stringify(extension.slice(0,6000).map(r=>[r.id,r.sourceHash]))),
+  'a7c2a32c8bc11d3db3dc7eb6c7c0afa0124d83011e264336e8b6d27258a3a66f');
+const more=extension.map(r=>replayEdit(docs,r));
+suites.extension=record('extension',extension,true,directory);
+suites['parsed-extension']=record('parsed-extension',more.map(item=>probe({...item,parsed:true})),true,directory);
+suites['chromium-extension']=await browserDocs(more,directory,'chromium-extension');
 suites.mutations=record('mutations',mutations,true,directory);
 suites['chromium-mutations']=await browserDocs(mutations.map(r=>replayEdit(docs,r)),directory,'chromium-mutations');
 suites['chromium-options']=await browserDocs(cases,directory,'chromium-options');
@@ -79,7 +89,7 @@ for(const name of ['documentation','trident','drawing','mermaid13','upstream']) 
 }
 const groups={documentation:docs,trident:readFixtures('trident'),
   drawing:readFixtures('drawing'),mermaid13:readFixtures('mermaid13'),upstream:readFixtures('upstream'),
-  mutations:mutations.map(r=>replayEdit(docs,r))};
+  extension:more,mutations:mutations.map(r=>replayEdit(docs,r))};
 Object.assign(suites,standalone(groups,directory));
 const comparisons=verifyMatrix({...groups,options:cases},suites,
   name=>JSON.parse(readFileSync(directory+'/'+name+'.json')).rows);

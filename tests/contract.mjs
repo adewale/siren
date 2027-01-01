@@ -48,7 +48,7 @@ export function enforce(name,rows,passes) {
 export function verifyMatrix(inputs,suites,readRows) {
   const required=new Set();
   let comparisons=0;
-  for(const group of ['documentation','trident','drawing','mermaid13','upstream','mutations','options']){
+  for(const group of ['documentation','trident','drawing','mermaid13','upstream','extension','mutations','options']){
     const fixtures=inputs[group];
     assert.ok(fixtures?.length,'Missing '+group+' fixtures');
     assert.equal(new Set(fixtures.map(r=>r.id)).size,fixtures.length,'Repeated '+group+' ID');

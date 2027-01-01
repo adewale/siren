@@ -46,15 +46,23 @@ function compare(groups,directory,wasi,wasiDigest){
     for(const {id,source} of inputs){
       // The stream has no clock argument. Use Pele at its fixed epoch,
       // including fresh oracle calls for documents with implicit dates.
-      const scheduled=expectedSVG(source,now),epoch=expectedSVG(source,0);
+      // JS can express a lone surrogate, while a UTF-8 stream cannot.
+      // Compare the stream against the exact bytes delivered to its stdin.
+      // Keep the original JS observation and its separate source hash.
+      const wire=source.toWellFormed();
+      const scheduled=expectedSVG(source,now),epoch=expectedSVG(wire,0);
+      const native=wire===source?scheduled:expectedSVG(wire,now);
       for(const [target,draw] of Object.entries(targets)){
-        const expected=target==='wasi'?epoch:scheduled;
+        const expected=target==='wasi'?epoch:target==='native'?native:scheduled;
         const diff=[];
         let actual;
-        try {actual=draw(source)}
+        const input=target==='factory'?source:wire;
+        try {actual=draw(input)}
         catch(e) {throw Error(target+' failed on '+name+'/'+id,{cause:e})}
         if(actual!==expected)diff.push(actual===null || expected===null?'acceptance':'svg');
-        rows[target].push({id,sourceHash:hash(source),expected:expected===null?null:hash(expected),
+        rows[target].push({id,sourceHash:hash(source),
+          ...(wire===source?{}:{utf16:hash(Buffer.from(source,'utf16le')),transport:target==='factory'?'js':'utf8'}),
+          expected:expected===null?null:hash(expected),
           actual:actual===null?null:hash(actual),differences:diff});
       }
     }
