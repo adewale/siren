@@ -61,8 +61,24 @@ priv fn radar_parts(text: str) -> Vec<str> {
     move parts
 }
 
+// A quoted name can contain both brace and comment delimiters.
+priv fn radar_separator(text:str,token:str) -> u64 {
+    let quote=0u8
+    let escaped=false
+    for i in 0..text.len() {
+        let c=text.byte(i)
+        if escaped { escaped=false; continue }
+        if quote!=0 {
+            if c=='\\' { escaped=true }
+            else if c==quote { quote=0 }
+        } else if c=='"' || c=='\'' { quote=c }
+        else if flow_at(text,i,token) { return i }
+    }
+    text.len()
+}
+
 priv fn radar_curve(s: str, axes: Vec<RadarName>) -> Option<RadarCurve> {
-    let at = s.find("{") ?? s.len()
+    let at=radar_separator(s,"{")
     if at >= s.len() || !s.ends_with("}") { return .None }
     let .Some(name) = radar_name(s[..at].trim()) else { return .None }
     let values: Vec<f64> = []
@@ -148,15 +164,15 @@ priv fn radar_parse(source: Source) -> Option<RadarChart> {
     let curves: Vec<str> = []
     let partial = ""
     for raw in rows.fields {
-        let line = chart_uncomment(raw)
-        if !partial.is_empty() { partial.push(line); line = std.mem.take(mut partial) }
+        let line=raw[..radar_separator(raw,"%%")].trim()
+        if !partial.is_empty() { partial.push(" $line"); line = std.mem.take(mut partial) }
         if line.starts_with("axis ") {
             for part in radar_parts(line[5..]) {
                 let .Some(name) = radar_name(part) else { return .None }
                 c.axes.push(move name)
             }
         } else if line.starts_with("curve ") {
-            if line.contains("{") && !line.ends_with("}") { partial = move line; continue }
+            if radar_separator(line,"{")<line.len() && !line.ends_with("}") { partial = move line; continue }
             for part in radar_parts(line[6..]) { curves.push(part.clone()) }
         } else {
             for part in radar_parts(line) {

@@ -60,6 +60,24 @@ priv fn quad_coordinate(raw: str) -> f64 {
     std.num.parse_f64(value) ?? -1.0
 }
 
+// Locate a structural separator outside a quoted or markdown label.
+// In a markdown string a double quote alone cannot end the token.
+priv fn quad_separator(text:str,delimiter:str) -> u64 {
+    let i=0u64
+    while i<text.len() {
+        if text.byte(i)=='"' {
+            let mark=if flow_at(text,i,"\"`") { "`\"" } else { "\"" }
+            let end=text.find_from(mark,i+mark.len()) ?? text.len()
+            if end==text.len() { return text.len() }
+            i=end+mark.len()
+        } else {
+            if flow_at(text,i,delimiter) { return i }
+            i+=1
+        }
+    }
+    text.len()
+}
+
 priv fn quad_valid(raw:str) -> bool {
     if raw.is_empty() || raw.starts_with("-") { return false }
     if raw.starts_with("\"") { return raw.len()>2 && raw.ends_with("\"") }
@@ -68,12 +86,14 @@ priv fn quad_valid(raw:str) -> bool {
 }
 
 priv fn quad_point(s: str) -> Option<QuadPoint> {
-    let start = s.find("[") ?? s.len()
+    let start=quad_separator(s,"[")
     let head = s[..start].trim()
     if !head.ends_with(":") || start == s.len() { return .None }
-    let parts = head[..head.len()-1].clone().split(":::")
-    if parts.len() > 2 || !quad_valid(parts[0].trim()) { return .None }
-    let class_id = if parts.len() == 2 { parts[1].trim() } else { "" }
+    let name=head[..head.len()-1].trim()
+    let sep=quad_separator(name,":::")
+    let text=name[..sep].trim()
+    if !quad_valid(text) { return .None }
+    let class_id=if sep<name.len() { name[sep+3..].trim() } else { "" }
     for i in 0..class_id.len() {
         let b = class_id.byte(i)
         if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_') { return .None }
@@ -86,7 +106,7 @@ priv fn quad_point(s: str) -> Option<QuadPoint> {
     let y = quad_coordinate(coords[1])
     if x < 0.0 || y < 0.0 { return .None }
     let .Some(style) = quad_style(s[end+1..].trim()) else { return .None }
-    .Some(QuadPoint { text: parts[0].trim(), class_id, x, y, style })
+    .Some(QuadPoint { text, class_id, x, y, style })
 }
 
 priv fn quad_parse(source: Source) -> Option<QuadChart> {
@@ -98,19 +118,20 @@ priv fn quad_parse(source: Source) -> Option<QuadChart> {
         headings: Vec.filled(4,""), points: [], classes: Map.new(),
     }
     for raw in rows.fields {
-        let line = chart_uncomment(raw)
+        let line=raw[..quad_separator(raw,"%%")].trim()
         if line.starts_with("quadrant-") {
             if line.len() < 12 || line.byte(9) < '1' || line.byte(9) > '4' { return .None }
             let text=line[10..].trim()
             if !quad_valid(text) { return .None }
             chart.headings[line.byte(9).to_u64()-49] = move text
         } else if line.starts_with("x-axis ") || line.starts_with("y-axis ") {
-            let parts = line[7..].clone().split("-->")
-            if parts.len() > 2 || !quad_valid(parts[0].trim()) { return .None }
-            let a = parts[0].trim()
-            let b = if parts.len() == 2 { parts[1].trim() } else { "" }
+            let axis=line[7..].trim()
+            let sep=quad_separator(axis,"-->")
+            let a=axis[..sep].trim()
+            let b=if sep<axis.len() { axis[sep+3..].trim() } else { "" }
+            if quad_separator(b,"-->")<b.len() { return .None }
             if !quad_valid(a) || (!b.is_empty() && !quad_valid(b)) { return .None }
-            if parts.len() == 2 && b.is_empty() { a.push(" ⟶") }
+            if sep<axis.len() && b.is_empty() { a.push(" ⟶") }
             if line.starts_with("x") { chart.x1 = move a; if !b.is_empty() { chart.x2 = move b } }
             else { chart.y1 = move a; if !b.is_empty() { chart.y2 = move b } }
         } else if line.starts_with("classDef ") {

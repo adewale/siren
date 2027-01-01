@@ -53,3 +53,13 @@ test "quadrant init and YAML dimensions reserve equal label space" (seed:u64,mut
     assert out.contains("width=\"$width\"") && out.contains(">b</tspan>")
     assert out==render_quadrant(preprocess("$yaml\n$src"))
 }
+
+test "quadrant structure ignores delimiters inside quoted labels" (seed:u64,mut t:std.Tape) {
+    let separators=["-->",":::","[option]","%%"]
+    let token=separators[t.pick(separators.len())]
+    let caption="A $token B"
+    let src="quadrantChart\nx-axis \"$caption\" --> End\n\"$caption\": [0.4,0.6]"
+    let out=render_quadrant(preprocess(src))
+    assert out.contains("data-id=\"${esc(caption)}\"")
+    assert out.contains(">End</text>")
+}

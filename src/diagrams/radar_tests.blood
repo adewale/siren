@@ -43,3 +43,17 @@ test "radar malformed config invalidates palette and axis options" (seed:u64,mut
     let config="---\nconfig:\n  radar:\n    malformed\n    axisScaleFactor: 0.2\n  themeVariables:\n    cScale0: '#ff0000'\n---"
     assert render_radar(preprocess("$config\n$source"))==render_radar(preprocess(source))
 }
+
+test "radar curve separators are inert inside quoted labels" (seed:u64,mut t:std.Tape) {
+    let separators=["{","%%","}","{,}"]
+    let token=separators[t.pick(separators.len())]
+    let src="radar-beta\naxis A, B, C\ncurve c[\"First\nsecond $token literal\"]{1,2,3}"
+    let out=render_radar(preprocess(src))
+    assert out.contains(">second $token literal</tspan>")
+    assert render_radar(preprocess("radar-beta\naxis A, B, C\ncurve c{1\n2,3,4}")).is_empty()
+}
+
+test "radar whole-line comments are removed before multiline names" {
+    let src="radar-beta\naxis A, B, C\ncurve c[\"First\n%% literal\"]{1,2,3}"
+    assert render_radar(preprocess(src)).is_empty()
+}
