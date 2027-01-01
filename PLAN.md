@@ -221,7 +221,7 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 163 | 2 | done | Keep publication manual and disabled | package.json |
 | 164 | 6 | done | Keep the README concise | README.md |
 | 165 | 164 | done | Include verified diagrams | evaluation/readme.mjs |
-| 166 | 140,141,149 | active | Publish comparative results and coverage | - |
+| 166 | 140,141,149 | done | Publish comparative results and coverage | README.md |
 | 167 | 164 | done | Credit borrowed ideas in a table | README.md |
 | 168 | 158 | done | Explain dependency provenance | docs/PORTS.md |
 | 169 | 64 | done | Publish machine-readable capabilities | docs/data/model-capabilities.json |
@@ -229,10 +229,10 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 171 | 4 | done | Separate historical reports from current results | docs/ACCEPTANCE.md |
 | 172 | 19 | done | Compare aesthetics visually | docs/examples/comparison.png |
 | 173 | 113,135,146 | done | Explain performance with controlled experiments | docs/BENCHMARKS.md |
-| 174 | 157,166 | active | Run an independent final swarm review | - |
-| 175 | 174 | active | Challenge compatibility claims | - |
-| 176 | 174 | active | Reproduce performance measurements | - |
-| 177 | 174 | active | Verify clean onboarding | - |
-| 178 | 175,176,177 | pending | Address findings from the final review | - |
-| 179 | 178 | pending | Run integrated verification from a clean checkout | - |
-| 180 | * | pending | Report evidence against every specification requirement | - |
+| 174 | 157,166 | done | Run an independent final swarm review | docs/FINAL-REVIEW.md |
+| 175 | 174 | done | Challenge compatibility claims | docs/FINAL-REVIEW.md |
+| 176 | 174 | done | Reproduce performance measurements | docs/FINAL-REVIEW.md |
+| 177 | 174 | done | Verify clean onboarding | docs/FINAL-REVIEW.md |
+| 178 | 175,176,177 | done | Address findings from the final review | docs/FINAL-REVIEW.md |
+| 179 | 178 | active | Run integrated verification from a clean checkout | - |
+| 180 | * | active | Report evidence against every specification requirement | - |
