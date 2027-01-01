@@ -63,7 +63,7 @@ priv fn flow_scene_loop(box:FlowBox,k:u64,side:bool,trim:f64) -> FlowPath {
 }
 
 priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
-    let reach=Vec.filled<f64>(5*s.nodes.len(),0.0)
+    let reach=Vec.filled<f64>(5*s.nodes.len(),if g.agent { -1.0 } else { 0.0 })
     let seen=Vec.filled<u64>(s.nodes.len(),0)
     let starts=Vec.new<str>()
     let ends=Vec.new<str>()
@@ -74,6 +74,7 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
         ends.push(if link.arrow { "point" } else { link.tip.clone() })
         if edge.src==edge.dst || link.style=="invisible" { continue }
         if edge.route.len()<6 { return .None }
+        if g.agent { continue }
         let a=flow_side(edge.route,0,s.nodes[edge.src])
         let b=flow_side(edge.route,edge.route.len()-3,s.nodes[edge.dst])
         let m=5*edge.src+a
@@ -143,7 +144,9 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
                 "dotted" => " stroke-dasharray=\"3 4\"",
                 _ => ""
             }
-            paths.push("<g class=\"pele-edge\" data-id=\"$id\"$stroke${style.line}><path d=\"${path.d}\"$attrs/>")
+            let kind=if !g.agent { "" } else if link.style=="dotted" { " pele-edge-reference" }
+                else if end=="cross" { " pele-edge-failure" } else { " pele-edge-sequence" }
+            paths.push("<g class=\"pele-edge$kind\" data-id=\"$id\"$stroke${style.line}><path d=\"${path.d}\"$attrs/>")
             paths.push(flow_graph_marker(start,path.sx,path.sy,path.sdx,path.sdy,color,"none"))
             paths.push(flow_graph_marker(end,path.ex,path.ey,path.edx,path.edy,color,"none"))
             paths.push("</g>")

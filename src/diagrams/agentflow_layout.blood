@@ -2,7 +2,6 @@ namespace siren
 
 // Compound layout, following Pele src/layout/{compound,layered}.ts. A
 // crossing edge reserves a port band inside every frame it passes through.
-priv struct AgentBend { along: f64, cross: f64, radius: f64, label: bool }
 
 priv fn agent_prepare(mut g: AgentGraph) {
     let wrap = g.wrap
@@ -56,139 +55,159 @@ priv fn agent_prepare(mut g: AgentGraph) {
     }
 }
 
-// Agentflow ports attach at the center. Leave each edge's intermediate
-// ranks at the balanced coordinates instead of spreading end points.
-priv fn agent_layers(mut l: RelLayout, mut part: FlowGraph, doubled: bool) -> Vec<f64> {
-    l.real = l.v.len()
-    rel_rank(mut l,mut part)
-    if !doubled {
-        let count = (l.bands.len()+1)/2
-        l.bands = []
-        for i in 0..count { l.bands.push(Vec.new<u64>()) }
-        for v in mut l.v { v.rank /= 2 }
-    }
-    rel_split(mut l)
-    rel_order(mut l)
-    rel_balance(mut l)
-    let sizes = Vec.new<f64>()
-    let usual = if doubled { l.gap/2.0 } else { l.gap }
-    let low = 1.0e16
-    let high = -1.0e16
-    for r in 0..l.bands.len() {
-        let size = 0.0
-        let gap = usual
-        for i in l.bands[r] {
-            let v = l.v[i]
-            low = std.f64.min(low,v.cross-v.span/2.0)
-            high = std.f64.max(high,v.cross+v.span/2.0)
-            size = std.f64.max(size,v.depth)
-            for j in v.next {
-                gap = std.f64.max(gap,std.f64.min(3.0*usual,(v.cross-l.v[j].cross).abs()/8.0))
+// Edges touching their own ancestor do not participate in ranking. Route
+// them against the final frame border, trying other sides if obstructed.
+priv fn agent_border(s:FlowScene,src:u64,dst:u64,out:bool,dir:str,careful:bool) -> CompoundEdge {
+    let child=if out { src } else { dst }
+    let outer=if out { dst } else { src }
+    let g=s.nodes[outer]
+    let n=s.nodes[child]
+    let end:u64=match dir { "BT"=>0,"LR"=>1,"RL"=>3,_=>2 }
+    let first=if out { end } else { (end+2)%4 }
+    let route=Vec.new<f64>()
+    for offset in [0u64,1,3,2] {
+        let side=(first+offset)%4
+        let sign=if side==0 || side==3 { -1.0 } else { 1.0 }
+        let axis=(side%2).to_f64()
+        let x=n.x+axis*sign*n.w/2.0
+        let y=n.y+(1.0-axis)*sign*n.h/2.0
+        let bx=if axis==0.0 { n.x } else { g.x+sign*g.w/2.0 }
+        let by=if axis==1.0 { n.y } else { g.y+sign*g.h/2.0 }
+        let blocked=false
+        if careful {
+            for k in 0..s.nodes.len() {
+                let c=s.nodes[k]
+                if k!=child && !c.is_group && c.x+c.w/2.0>std.f64.min(x,bx)-1.0 &&
+                    c.x-c.w/2.0<std.f64.max(x,bx)+1.0 && c.y+c.h/2.0>std.f64.min(y,by)-1.0 &&
+                    c.y-c.h/2.0<std.f64.max(y,by)+1.0 { blocked=true; break }
             }
         }
-        sizes.push(size)
-        for i in l.bands[r] { l.v[i].along = (l.length+(l.length+size))/2.0 }
-        l.length += size+(if r+1 < l.bands.len() { gap } else { 0.0 })
+        if offset==0 || !blocked {
+            if out { route=[x,y,axis,bx,by,axis] } else { route=[bx,by,axis,x,y,axis] }
+        }
+        if !blocked { break }
     }
-    if l.real != 0 { l.breadth = high-low }
-    for v in mut l.v { v.cross -= low }
-    move sizes
+    let x=(route[0]+route[3])/2.0
+    let y=(route[1]+route[4])/2.0
+    CompoundEdge { src,dst,route,label_x:x,label_y:y }
 }
 
-priv fn agent_frame(mut g: AgentGraph, frame: u64) {
-    let children = g.nodes[frame].children.clone()
-    let edges = g.nodes[frame].edges.clone()
-    let side = g.horizontal
-    let reverse = g.reverse
-    let part = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: side, reverse }
-    let l = RelLayout { side,reverse,sep:g.node_sep,gap:g.rank_sep }
-    for i in children {
-        let n = g.nodes[i]
-        part.nodes.push(FlowNode { id:"", label:"", shape:"" })
-        let vertex = rel_vertex(n.w,n.h,side)
-        vertex.span += n.extra
-        l.v.push(move vertex)
+// Project the visible graph in Pele's model order. Container entries come
+// first in reverse closing order, followed by tasks in declaration order.
+priv fn agent_layout(mut g:AgentGraph,caption:CardLabel) -> (u64,u64) {
+    agent_prepare(mut g)
+    let s=FlowScene {}
+    let p=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),agent:true,horizontal:g.horizontal,reverse:g.reverse }
+    let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
+    let order=Vec.new<u64>()
+    let refs=Vec.filled<u64>(g.nodes.len(),std.u64.MAX)
+    let depths=Vec.new<u64>()
+    for k in 0..g.frames.len() {
+        let i=g.frames[g.frames.len()-1-k]
+        if i!=0 && g.nodes[i].visible==i { order.push(i) }
     }
-    let seen = Set.new<u64>()
-    let doubled = false
-    for k in edges {
-        let edge = g.edges[k]
-        let a = g.nodes[edge.src].order
-        let b = g.nodes[edge.dst].order
-        let key = std.num.min(a,b)*children.len()+std.num.max(a,b)
-        if edge.label.width > 0.0 || seen.contains(key) { doubled = true }
-        seen.insert(key)
-        let label = RelText { size:14.0, width:edge.label.width, h:edge.label.h }
-        part.edges.push(FlowEdge { a,b,link:FlowLink {} })
-        l.arcs.push(RelArc { a,b,label })
+    for i in 1..g.nodes.len() {
+        if !g.nodes[i].group && g.nodes[i].visible==i { order.push(i) }
     }
-    let sizes = agent_layers(mut l,mut part,doubled)
-    let before = if g.nodes[frame].entering { 20.0 } else { 0.0 }
-    let after = if g.nodes[frame].leaving { 20.0 } else { 0.0 }
-    let length = before+l.length+after
-    let width = if side { length } else { l.breadth }
-    let height = if side { l.breadth } else { length }
-    let top = 0.0
-    if frame != 0 {
-        let title = g.nodes[frame].label
-        top = if title.h > 0.0 { title.h+16.0 } else { 20.0 }
-        width = std.f64.max(width+40.0,title.width+28.0)
-        height += top+20.0
+    for k in 0..order.len() { refs[order[k]]=k }
+    for k in 0..order.len() {
+        let n=g.nodes[order[k]]
+        let parent=refs[n.parent]
+        let group=n.group && !n.collapsed
+        let w=if group { 0.0 } else { n.w }
+        let h=if group { 0.0 } else { n.h }
+        let c=CompoundNode { w,h,seq:k,parent,is_group:group }
+        if n.group {
+            p.groups.push(FlowGroup {title:n.name.clone(),depth:n.depth,members:[],css:if group { n.css.clone() } else { "" }})
+            c.dir=n.dir.clone()
+            c.pad_x=20.0
+            c.pad_top=if n.label.h>0.0 { n.label.h+16.0 } else { 20.0 }
+            c.pad_bottom=20.0
+            c.min_w=n.label.width+28.0
+        }
+        s.order.push(k)
+        s.nodes.push(move c)
+        s.boxes.push(FlowBox {kind:n.shape.clone(),width:w,height:h,dy:n.dy})
+        depths.push(n.depth)
     }
-    g.nodes[frame].w = width
-    g.nodes[frame].h = height
-    // Local origins are the top-left corners of each frame. Keep the
-    // page translation separate to avoid rounding on half-cent pixels.
-    let dx = (width-(if side { length } else { l.breadth }))/2.0
-    let dy = top
-    for v in mut l.v {
-        v.along += before
-        if reverse { v.along = length-v.along }
-        v.along += if side { dx } else { dy }
-        v.cross += if side { dy } else { dx }
+    for e in g.edges {
+        if !e.hidden && e.a!=e.b { flow_crossed(mut s.nodes,depths,refs[e.a],refs[e.b]) }
     }
-    for j in 0..children.len() {
-        let i = children[j]
-        let v = l.v[j]
-        g.nodes[i].rank = v.rank
-        g.nodes[i].x = if side { v.along } else { v.cross }
-        g.nodes[i].y = if side { v.cross } else { v.along }
+    let directions=Vec.new<str>()
+    for c in s.nodes {
+        let current=dir.clone()
+        let parent=c.parent
+        while parent<s.nodes.len() {
+            if !s.nodes[parent].dir.is_empty() { current=s.nodes[parent].dir.clone(); break }
+            parent=s.nodes[parent].parent
+        }
+        s.sideways.push(current=="LR" || current=="RL")
+        directions.push(move current)
     }
-    for j in 0..edges.len() {
-        let k = edges[j]
-        let arc = l.arcs[j]
-        g.edges[k].back = l.v[arc.a].rank > l.v[arc.b].rank
-        for via in arc.via {
-            let v = l.v[via]
-            let depth = sizes[v.rank]
-            if depth == 0.0 && l.bands[v.rank].len() == 1 { continue }
-            let label = v.depth > 0.0
-            let radius = if label || !doubled || v.rank%2 == 0 { depth/2.0 } else { depth/4.0 }
-            g.edges[k].bends.push(AgentBend { along:v.along,cross:v.cross,radius,label })
+    let held=Vec.new<u64>()
+    for k in 0..g.edges.len() {
+        let e=g.edges[k]
+        if e.hidden { continue }
+        let a=refs[e.a]
+        let b=refs[e.b]
+        if a!=b && e.src==e.dst { held.push(k); continue }
+        if a==b {
+            if s.sideways[a] { s.nodes[a].h+=52.0+if e.label.h>0.0 { 2.0*(e.label.h+8.0) } else { 0.0 } }
+            else { s.nodes[a].w+=52.0+if e.label.width>0.0 { 2.0*(e.label.width+12.0) } else { 0.0 } }
+        }
+        s.edges.push(CompoundEdge {src:a,dst:b,minlen:e.link.length,
+            label_w:if e.label.width>0.0 { e.label.width+12.0 } else { 0.0 },
+            label_h:if e.label.h>0.0 { e.label.h+4.0 } else { 0.0 }})
+        s.labels.push(e.label.clone())
+        let link=e.link.clone()
+        link.id=e.id.clone()
+        p.edges.push(FlowEdge {a,b,link})
+    }
+    let options=LayerOptions {node_sep:g.node_sep,rank_sep:g.rank_sep,head_room:0.0}
+    let .Some((w,h))=compound_layout(mut s.nodes,mut s.edges,dir,options) else { return (0,0) }
+    let title=flow_typed_label(g.title,caption.size,4000.0,1,"text")
+    let room=if title.h==0.0 { 0.0 } else { title.h+12.0 }
+    let inner=std.f64.max(w,title.width)
+    let ox=g.pad+(inner-w)/2.0
+    let oy=g.pad+room
+    let width=(inner+2.0*g.pad).ceil().to_u64()
+    let height=(h+room+2.0*g.pad).ceil().to_u64()
+    for edge in mut s.edges {
+        for k in 0..edge.route.len()/3 { edge.route[3*k]+=ox; edge.route[3*k+1]+=oy }
+        edge.label_x+=ox
+        edge.label_y+=oy
+    }
+    for k in 0..order.len() {
+        let i=order[k]
+        s.nodes[k].x+=ox
+        s.nodes[k].y+=oy
+        g.nodes[i].x=s.nodes[k].x
+        g.nodes[i].y=s.nodes[k].y
+        s.boxes[k].x=s.nodes[k].x
+        s.boxes[k].y=s.nodes[k].y
+        if s.nodes[k].is_group {
+            g.nodes[i].w=s.nodes[k].w
+            g.nodes[i].h=s.nodes[k].h
+            s.boxes[k].width=s.nodes[k].w
+            s.boxes[k].height=s.nodes[k].h
         }
     }
-}
-
-priv fn agent_layout(mut g: AgentGraph, title: CardLabel) -> (u64,u64) {
-    agent_prepare(mut g)
-    let frames = g.frames.clone()
-    for i in frames {
-        if g.nodes[i].visible == i && !g.nodes[i].collapsed { agent_frame(mut g,i) }
+    for k in held {
+        let e=g.edges[k]
+        let a=refs[e.a]
+        let b=refs[e.b]
+        let out=e.dst==e.b
+        let outer=if out { b } else { a }
+        let local=if s.nodes[outer].dir.is_empty() { directions[outer].clone() } else { s.nodes[outer].dir.clone() }
+        let route=agent_border(s,a,b,out,local,held.len()*s.nodes.len()<2000000)
+        s.edges.push(move route)
+        s.labels.push(e.label.clone())
+        let link=e.link.clone()
+        link.id=e.id.clone()
+        link.curve="linear"
+        p.edges.push(FlowEdge {a,b,link})
     }
-    let inner = std.f64.max(title.width,g.nodes[0].w)
-    let heading = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
-    let height = g.nodes[0].h
-    let ox = 8.0+(inner-g.nodes[0].w)/2.0
-    let oy = 8.0+heading
-    for j in 0..frames.len() {
-        let i = frames[frames.len()-1-j]
-        let x = if i == 0 { 0.0 } else { g.nodes[i].x-g.nodes[i].w/2.0 }
-        let y = if i == 0 { 0.0 } else { g.nodes[i].y-g.nodes[i].h/2.0 }
-        let children = g.nodes[i].children.clone()
-        for k in children { g.nodes[k].x += x; g.nodes[k].y += y }
-    }
-    g.nodes[0].x = g.nodes[0].w/2.0
-    g.nodes[0].y = height/2.0
-    for n in mut g.nodes { n.x += ox; n.y += oy }
-    ((inner+16.0).ceil().to_u64(),(height+heading+16.0).ceil().to_u64())
+    let drawing=agent_document(g,p,s,order,title,width,height)
+    g.drawing=move drawing
+    (width,height)
 }

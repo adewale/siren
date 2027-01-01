@@ -9,23 +9,25 @@ priv struct AgentNode {
     children: Vec<u64> = [], edges: Vec<u64> = []
     loops: u64 = 0, extra: f64 = 0.0
     entering: bool = false, leaving: bool = false
-    label: CardLabel = CardLabel { lines: [], size: 16.0, bold: false }
+    label:FlowLabel=FlowLabel { size:16.0 }
+    css:str="", classes:str="", label_type:str="text", dir:str="", click:str=""
     slot: u64 = 1, rank: u64 = 0, order: u64 = 0
     w: f64 = 0.0, h: f64 = 0.0, dy: f64 = 0.0
     x: f64 = 0.0, y: f64 = 0.0
 }
 
 priv struct AgentEdge {
-    id: str, link: FlowLink, label: CardLabel, a: u64, b: u64
+    id: str, link: FlowLink, label: FlowLabel, a: u64, b: u64
     // Endpoints as seen in the common frame, for ranking and routing.
     src: u64 = 0, dst: u64 = 0
     hidden: bool = false, back: bool = false
     loop_index: u64 = 0
-    bends: Vec<AgentBend> = [], scope: u64 = 0
+    scope: u64 = 0
 }
 
 priv struct AgentGraph {
     ids: Map<str,u64>, nodes: Vec<AgentNode> = [], edges: Vec<AgentEdge> = []
+    pad:f64=8.0,title:str="",drawing:str=""
     frames: Vec<u64> = [], horizontal: bool, reverse: bool
     rank_sep: f64, node_sep: f64, min_width: f64, wrap: f64
 }
@@ -191,7 +193,7 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
             let key = "L_${g.nodes[a].id}_${g.nodes[b].id}"
             let serial = counts.get(key) ?? 0
             counts.insert(key.clone(),serial+1)
-            let label = card_lines(link.label,14.0,false,g.wrap)
+            let label = flow_typed_label(link.label,14.0,g.wrap,0,link.label_type)
             g.edges.push(AgentEdge { a,b,link,label,id:"${key}_$serial" })
             a = b
         }
@@ -201,10 +203,24 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
     .Some(move g)
 }
 
-pub fn render_agentflow_source(source: Source) -> str {
-    let .Some(g) = agent_parse(source) else { return "" }
-    agent_document(mut g,source.title)
+pub fn render_agentflow_options(source:Source,padding:f64,max_width:f64,auto_direction:bool) -> str {
+    let .Some(g)=agent_parse(source) else { return "" }
+    g.pad=padding
+    g.title=source.title.clone()
+    let title=card_lines(source.title,16.0,true,4000.0)
+    if auto_direction && max_width>0.0 && max_width<640.0 && g.horizontal {
+        let across=g.clone()
+        let (width,height)=agent_layout(mut across,title)
+        if width.to_f64()<=max_width { return across.drawing.clone() }
+        g.horizontal=false
+        g.reverse=false
+        let (turned,down)=agent_layout(mut g,title)
+        if turned>=width || turned==0 { return across.drawing.clone() }
+        return g.drawing.clone()
+    }
+    let size=agent_layout(mut g,title)
+    g.drawing.clone()
 }
 
+pub fn render_agentflow_source(source: Source) -> str { render_agentflow_options(source,8.0,0.0,false) }
 pub fn render_agentflow(source: str) -> str { render_agentflow_source(preprocess(source)) }
-

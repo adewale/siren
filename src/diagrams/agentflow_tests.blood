@@ -51,3 +51,15 @@ test "agentflow multiline labels and metadata retain punctuation" (seed:u64,mut 
     assert !drawing.is_empty() && drawing==render_agentflow(single)
     assert drawing.contains("data-id=\"$id\"") && drawing.contains(">Two</tspan>")
 }
+
+test "agentflow holds ancestor links until after compound routing" (seed:u64,mut t:std.Tape) {
+    let dir=["LR","RL","TB","BT"][t.pick(4)]
+    let tag=t.pick(999)
+    let text="agentflow-beta $dir\nflow team[Team $tag]\nfirst --> middle --> last\nend\nteam -->|start| middle\nmiddle -->|stop| team"
+    let doc=render_agentflow(text)
+    assert doc.contains("Team $tag") && doc.contains("L_team_middle_0") && doc.contains("L_middle_team_0")
+    assert doc.contains(">start<") && doc.contains(">stop<") && !doc.contains("NaN")
+    let pad=(1+t.pick(50)).to_f64()
+    let wider=render_agentflow_options(preprocess(text),pad+8.0,0.0,false)
+    assert wider!=doc && wider.contains("L_first_middle_0")
+}

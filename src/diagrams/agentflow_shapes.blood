@@ -4,10 +4,8 @@ namespace siren
 // semantic kind picks a fixed palette slot. Frames use the eighth slot.
 priv fn agent_measure(mut node: AgentNode, wrap: f64, minimum: f64) {
     let room = if node.group && !node.collapsed { 4000.0 } else { wrap }
-    for word in node.name.split(" ") {
-        room = std.f64.max(room,measure(word,16.0,false))
-    }
-    node.label = card_lines(node.name,16.0,false,room)
+    let style=flow_paint(node.css)
+    node.label=flow_typed_label(node.name,style.size,room,style.base,node.label_type)
     let tw = std.f64.max(minimum,node.label.width)
     let th = node.label.h
     node.w = tw+36.0
@@ -40,15 +38,29 @@ priv fn agent_measure(mut node: AgentNode, wrap: f64, minimum: f64) {
 priv fn agent_tint(node: AgentNode) -> str {
     let color = chart_series(node.slot)
     let wash = if node.group { "0.06" } else { "0.14" }
-    " fill=\"$color\" fill-opacity=\"$wash\" stroke=\"$color\""
+    let opacity=if flow_paint(node.css).filled { "" } else { " fill-opacity=\"$wash\"" }
+    " fill=\"$color\"$opacity stroke=\"$color\""
 }
 
-priv fn agent_cluster(n: AgentNode) -> str {
-    let x = n.x-n.w/2.0
-    let y = n.y-n.h/2.0
-    let rect = card_rect(x,y,n.w,n.h,agent_tint(n))
-    let title = card_text(n.label,x+14.0+n.label.width/2.0,y+8.0+n.label.h/2.0," class=\"pele-cluster-label\" fill=\"var(--_m)\"")
-    "<g class=\"pele-cluster pele-flow\" data-id=\"${esc(n.id)}\">$rect$title</g>"
+priv fn agent_cluster(n:AgentNode,crossings:Vec<f64>) -> str {
+    let x=n.x-n.w/2.0
+    let y=n.y-n.h/2.0
+    let half=n.label.width/2.0
+    let tx=x+14.0+half
+    let gap= -1.0
+    for candidate in [tx,n.x,x+n.w-14.0-half] {
+        let room=1000000.0
+        for cross in crossings {
+            if cross>x && cross<x+n.w { room=std.f64.min(room,(cross-candidate).abs()-half) }
+        }
+        if room>=6.0 || room>gap+0.5 { tx=candidate; gap=room }
+        if room>=6.0 { break }
+    }
+    let style=flow_paint(n.css)
+    let rect=card_rect(x,y,n.w,n.h,agent_tint(n)).replace("rx:var(--_r)\"","rx:var(--_r)${style.shape}\"")
+    let ink=if style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
+    let title=flow_label_svg(n.label,tx,y+8.0+n.label.h/2.0," class=\"pele-cluster-label\"$ink${style.text}")
+    "<g class=\"pele-cluster pele-flow${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\">$rect$title</g>"
 }
 
 priv fn agent_outline(n: AgentNode) -> str {
@@ -95,6 +107,20 @@ priv fn agent_outline(n: AgentNode) -> str {
 priv fn agent_draw_node(n: AgentNode) -> str {
     let kind = if n.group { "" } else { " pele-kind-${n.kind}" }
     let shape = agent_outline(n)
-    let text = card_text(n.label,0.0,n.dy," class=\"pele-label\"")
-    "<g class=\"pele-node pele-shape-${n.shape}$kind\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(n.x)},${num(n.y)})\">$shape$text</g>"
+    let style=flow_paint(n.css)
+    if !style.shape.is_empty() {
+        if shape.contains("rx:var(--_r)") {
+            shape=shape.replace("rx:var(--_r)\"","rx:var(--_r)${style.shape}\"")
+        } else {
+            let fill=agent_tint(n)
+            shape=shape.replace(fill,"$fill style=\"${style.shape[1..]}\"")
+        }
+    }
+    if !style.line.is_empty() {
+        let stroke=" fill=\"none\" stroke=\"${chart_series(n.slot)}\""
+        shape=shape.replace(stroke,"$stroke${style.line}")
+    }
+    let text=flow_label_svg(n.label,0.0,n.dy," class=\"pele-label\"${style.ink}${style.text}")
+    let (open,close)=flow_click(n.click)
+    "<g class=\"pele-node pele-shape-${n.shape}$kind${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(n.x)},${num(n.y)})\">$open$shape$text$close</g>"
 }

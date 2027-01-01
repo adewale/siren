@@ -18,7 +18,7 @@ priv struct FlowGraph {
     title: str = ""
     pad:f64=8.0, rank_gap:f64=48.0, node_gap:f64=40.0, tight:bool=false
     notes: Vec<StateNote> = []
-    access:GraphAccess=GraphAccess {},swim:bool=false, wrap:f64=200.0, curve:str="", closed:Vec<u64>=[], groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
+    access:GraphAccess=GraphAccess {},swim:bool=false,agent:bool=false, wrap:f64=200.0, curve:str="", closed:Vec<u64>=[], groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
     nodes: Vec<FlowNode>, edges: Vec<FlowEdge>, ids: Map<str, u64>
     horizontal: bool, reverse: bool
 }

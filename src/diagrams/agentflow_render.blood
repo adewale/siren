@@ -1,150 +1,26 @@
 namespace siren
 
-priv fn agent_port(n: AgentNode, side: bool, d: f64) -> f64 {
-    if side { return n.x+d*(n.w/2.0-(if n.shape == "lean-r" { n.h/8.0 } else { 0.0 })) }
-    n.y+d*n.h/2.0-(if n.shape == "lin-doc" && d > 0.0 { 10.0 } else { 0.0 })
-}
-
-priv fn agent_label(label: CardLabel,id: str,side: bool,along: f64,cross: f64) -> str {
-    let x = if side { along } else { cross }
-    let y = if side { cross } else { along }
-    let w = label.width+8.0
-    let h = label.h
-    let rect = "<rect x=\"${num(x-w/2.0)}\" y=\"${num(y-h/2.0)}\" width=\"${num(w)}\" height=\"${num(h)}\" rx=\"3\" fill=\"var(--_bg)\"/>"
-    let text = card_text(label,x,y,"")
-    "<g class=\"pele-edge-label\" data-id=\"$id\">$rect$text</g>"
-}
-
-// Pele src/svg/edges.ts routePath. Retain a short straight lead into the
-// marker. A bend with the same cross coordinate extends the previous line.
-priv fn agent_route(side: bool, route: Vec<(f64,f64)>, trim: f64, d: f64) -> str {
-    let (a,u) = route[0]
-    let path = "M${flow_point(side,a,u)}"
-    let last = route.len()-1
-    for i in 1..route.len() {
-        let (b,v) = route[i]
-        if i == last { b -= d*trim }
-        if (u-v).abs() < 0.01 && i < last && (route[i+1].1-v).abs() < 0.01 { continue }
-        if (u-v).abs() < 0.01 || (a-b).abs() < 0.01 {
-            if (u-v).abs() >= 0.01 || (a-b).abs() >= 0.01 { path.push("L${flow_point(side,b,v)}") }
-        } else {
-            let lead = if i == last && trim > 0.0 { std.f64.min(6.0,(b-a).abs()/4.0) } else { 0.0 }
-            let stop = if lead >= 1.0 { b-d*lead } else { b }
-            let ease = std.f64.max(0.25,std.f64.min(0.5,4.0*(stop-a).abs()/(u-v).abs()))
-            let step = (stop-a)*ease
-            path.push("C${flow_point(side,a+step,u)} ${flow_point(side,stop-step,v)} ${flow_point(side,stop,v)}")
-            if lead >= 1.0 { path.push("L${flow_point(side,b,v)}") }
+// Keep container captions clear of edges passing through a top border.
+// Paths and labels share the same collision and clipping rules as flowcharts.
+priv fn agent_document(g:AgentGraph,p:FlowGraph,s:FlowScene,order:Vec<u64>,title:FlowLabel,width:u64,height:u64) -> str {
+    let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+    let clusters=""
+    let nodes=""
+    for i in order {
+        let n=g.nodes[i]
+        if !n.group || n.collapsed { nodes.push(agent_draw_node(n)); continue }
+        let y=(n.y-n.h/2.0+0.5).floor()
+        let crossings=Vec.new<f64>()
+        for e in s.edges {
+            for k in 0..e.route.len()/3 {
+                if (e.route[3*k+1]+0.5).floor()==y { crossings.push(e.route[3*k]) }
+            }
         }
-        a = b
-        u = v
+        clusters.push(agent_cluster(n,crossings))
     }
-    move path
-}
-
-priv fn agent_edge(g: AgentGraph,edge: AgentEdge,mut paths: str,mut labels: str) {
-    if edge.hidden { return }
-    let side = g.horizontal
-    let d: f64 = if edge.back != g.reverse { -1.0 } else { 1.0 }
-    let src = g.nodes[edge.a]
-    let dst = g.nodes[edge.b]
-    let a = agent_port(src,side,d)
-    let b = agent_port(dst,side,-d)
-    let u = if side { src.y } else { src.x }
-    let v = if side { dst.y } else { dst.x }
-    let id = esc(edge.id)
-    let kind = if edge.link.style == "dotted" { "reference" } else if edge.link.tip == "cross" { "failure" } else { "sequence" }
-    let marker = if edge.link.arrow { "point" } else { edge.link.tip.clone() }
-    let dash = if kind == "reference" { " stroke-dasharray=\"3 4\"" } else { "" }
-    let tag = "<g class=\"pele-edge pele-edge-$kind\" data-id=\"$id\">"
-    if edge.a == edge.b {
-        let body = agent_loop(src,edge,side,marker,mut labels)
-        paths.push("$tag$body</g>")
-        return
-    }
-    if edge.src == edge.dst {
-        if edge.a == edge.src { a = agent_port(src,side,-d); u = v }
-        else { b = agent_port(dst,side,d); v = u }
-    }
-    let route = Vec.new<(f64,f64)>()
-    route.push((a,u))
-    if edge.src != edge.a && edge.src != edge.dst { route.push((agent_port(g.nodes[edge.src],side,d),u)) }
-    let frame = g.nodes[edge.scope]
-    let la = (a+b)/2.0
-    let lc = (u+v)/2.0
-    for bend in edge.bends {
-        let along = bend.along+(if side { frame.x-frame.w/2.0 } else { frame.y-frame.h/2.0 })
-        let cross = bend.cross+(if side { frame.y-frame.h/2.0 } else { frame.x-frame.w/2.0 })
-        if bend.label { la = along; lc = cross }
-        route.push((along-d*bend.radius,cross))
-        if bend.radius > 0.0 { route.push((along+d*bend.radius,cross)) }
-    }
-    if edge.dst != edge.b && edge.src != edge.dst { route.push((agent_port(g.nodes[edge.dst],side,-d),v)) }
-    route.push((b,v))
-    if edge.label.width > 0.0 { labels.push(agent_label(edge.label,id,side,la,lc)) }
-    let path = agent_route(side,route,flow_trim(marker),d)
-    let arrow = flow_arrow(marker,side,b,v,d)
-    paths.push("<g class=\"pele-edge pele-edge-$kind\" data-id=\"$id\"><path d=\"$path\"$dash/>$arrow</g>")
-}
-
-priv fn agent_document(mut g: AgentGraph,raw_title: str) -> str {
-    let title = card_lines(raw_title,16.0,true,4000.0)
-    let (w,h) = agent_layout(mut g,title)
-    let body = card_heading(title,w.to_f64()-16.0)
-    let clusters = ""
-    let nodes = ""
-    let paths = ""
-    let labels = ""
-    for j in 1..g.frames.len() {
-        let i = g.frames[g.frames.len()-1-j]
-        let frame = g.nodes[i]
-        if frame.visible != i { continue }
-        if frame.collapsed { nodes.push(agent_draw_node(frame)) }
-        else { clusters.push(agent_cluster(frame)) }
-    }
-    for i in 1..g.nodes.len() {
-        let node = g.nodes[i]
-        if node.visible == i && !node.group { nodes.push(agent_draw_node(node)) }
-    }
-    for edge in g.edges { agent_edge(g,edge,mut paths,mut labels) }
     if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
-    if !paths.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    let .Some(paths)=flow_scene_paths(p,s,"") else { return "" }
+    body.push(paths)
     body.push("<g class=\"pele-nodes\">$nodes</g>")
-    svg("agentflow",w,h,body)
-}
-
-// A loop curves out across the flow. Subsequent loops on the same node
-// have progressively larger reach and a wider separation at the outline.
-priv fn agent_loop(n: AgentNode,e: AgentEdge,side: bool,marker: str,mut labels: str) -> str {
-    let k = e.loop_index.to_f64()
-    let half = (if side { n.w } else { n.h })/2.0
-    let spread = std.f64.min(half-4.0,8.0+k*6.0)
-    let reach = 26.0+k*8.0
-    let length = (reach*reach+spread*spread).sqrt()
-    let a = if side { n.x } else { n.y }
-    let u = if side { n.y+n.h/2.0 } else { n.x+n.w/2.0 }
-    let trim = flow_trim(marker)
-    let start = flow_point(side,a-spread,u)
-    let ctrl1 = flow_point(side,a-2.0*spread,u+reach)
-    let ctrl2 = flow_point(side,a+2.0*spread,u+reach)
-    let stop = flow_point(side,a+spread+spread/length*trim,u+reach/length*trim)
-    let x = if side { a+spread } else { u }
-    let y = if side { u } else { a+spread }
-    let dx = -(if side { spread } else { reach })/length
-    let dy = -(if side { reach } else { spread })/length
-    let arrow = ""
-    if marker == "point" { arrow = block_marker(x,y,dx,dy) }
-    if marker == "cross" {
-        let cx = x-dx*4.0
-        let cy = y-dy*4.0
-        let p = (dx-dy)*3.5
-        let q = (dx+dy)*3.5
-        arrow = "<path class=\"pele-marker\" d=\"M${num(cx-p)},${num(cy-q)}L${num(cx+p)},${num(cy+q)}M${num(cx-q)},${num(cy+p)}L${num(cx+q)},${num(cy-p)}\"/>"
-    }
-    if e.label.width > 0.0 {
-        let span = if side { e.label.h+4.0 } else { e.label.width+12.0 }
-        labels.push(agent_label(e.label,esc(e.id),side,a,u+reach+4.0+span/2.0))
-    }
-    let dash = if e.link.style == "dotted" { " stroke-dasharray=\"3 4\"" } else { "" }
-    "<path d=\"M${start}C$ctrl1 $ctrl2 $stop\"$dash/>$arrow"
+    svg("agentflow",width,height,body)
 }
