@@ -107,17 +107,23 @@ priv fn svg_viewport_sized(kind:str,w:u64,h:u64,width:u64,height:u64,body:str,si
     out.push("\" style=\"max-width:100%;height:auto;")
     out.push(ROOT_STYLE)
     if body.contains("var(--_r)") { out.push(";--_r:var(--pele-radius,4px)") }
-    if body.contains("var(--_tw)") { out.push(";--_tw:var(--pele-title-weight,bold)") }
-    if body.contains("var(--_hw)") { out.push(";--_hw:var(--pele-heading-weight,bold)") }
-    if body.contains("var(--_w)") { out.push(";--_w:var(--pele-bold-weight,bold)") }
+    // Cheap necessary substrings skip repeated full scans. Exact checks
+    // still control emission, even for metadata away from the start.
+    if body.contains("w)") {
+        if body.contains("var(--_tw)") { out.push(";--_tw:var(--pele-title-weight,bold)") }
+        if body.contains("var(--_hw)") { out.push(";--_hw:var(--pele-heading-weight,bold)") }
+        if body.contains("var(--_w)") { out.push(";--_w:var(--pele-bold-weight,bold)") }
+    }
     if size==16.0 { out.push(FONT_STYLE) }
     else { out.push(FONT_STYLE.replace(";font:16px ",";font:${num(size)}px ")) }
     // Insert validated chart colors before closing the root style.
     if !palette.is_empty() { out.push(palette) }
     out.push("\" fill=\"var(--_fg)\" role=\"graphics-document document\" aria-roledescription=\"")
     out.push(name); out.push("\"")
-    if body.contains("<title id=\"pele-title\">") { out.push(" aria-labelledby=\"pele-title\"") }
-    if body.contains("<desc id=\"pele-desc\">") { out.push(" aria-describedby=\"pele-desc\"") }
+    if body.contains(" id=\"pele-") {
+        if body.contains("<title id=\"pele-title\">") { out.push(" aria-labelledby=\"pele-title\"") }
+        if body.contains("<desc id=\"pele-desc\">") { out.push(" aria-describedby=\"pele-desc\"") }
+    }
     out.push(">")
     out.push(body)
     out.push("</svg>")

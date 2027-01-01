@@ -178,20 +178,24 @@ priv fn seq_place(mut d:SeqDiagram,mut page:SeqPage,gap:Vec<f64>) {
     seq_frame_rooms(mut d,mut page)
 }
 
-priv fn seq_header(a: SeqActor, y: f64, footer: bool) -> str {
+priv fn seq_header(mut out:str, a: SeqActor, y: f64, footer: bool) {
     let kind = a.kind
     let x = a.x
     let left = x - a.w/2.0
     let suffix = if footer { " pele-actor-footer" } else { "" }
-    let out = "<g class=\"pele-node pele-actor pele-actor-$kind$suffix${a.classes}\" data-id=\"${esc(a.id)}\">"
+    out.push("<g class=\"pele-node pele-actor pele-actor-")
+    out.push(kind); out.push(suffix); out.push(a.classes)
+    out.push("\" data-id=\"")
+    svg_escape(mut out,a.id)
+    out.push("\">")
     let shape = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
     let line = " fill=\"none\" stroke=\"var(--_b)\""
     let cx = x
     let cy = y+a.h/2.0
-    let l = num(x-14.0)
-    let r = num(x+14.0)
     if seq_figure(kind) {
         cy = y+38.0+a.title.h/2.0
+        let l = num(x-14.0)
+        let r = num(x+14.0)
         match kind {
             "actor" => {
                 out.push("<circle cx=\"${num(x)}\" cy=\"${num(y+7.0)}\" r=\"6\"$shape/>")
@@ -203,8 +207,8 @@ priv fn seq_header(a: SeqActor, y: f64, footer: bool) -> str {
             _ => out.push("<path d=\"M$l,${num(y+7.0)}V${num(y+27.0)}A14,5 0 0 0 $r,${num(y+27.0)}V${num(y+7.0)}A14,5 0 0 0 $l,${num(y+7.0)}Z\"$shape/><path d=\"M$l,${num(y+7.0)}A14,5 0 0 0 $r,${num(y+7.0)}\"$line/>")
         }
     } else if kind == "collections" {
-        out.push(card_rect(left+5.0,y,a.w-5.0,a.h-5.0,shape))
-        out.push(card_rect(left,y+5.0,a.w-5.0,a.h-5.0,shape))
+        card_append_rect(mut out,left+5.0,y,a.w-5.0,a.h-5.0,shape)
+        card_append_rect(mut out,left,y+5.0,a.w-5.0,a.h-5.0,shape)
         cx -= 2.5
         cy += 2.5
     } else if kind == "queue" {
@@ -214,11 +218,10 @@ priv fn seq_header(a: SeqActor, y: f64, footer: bool) -> str {
         let bottom = num(y+a.h)
         out.push("<path d=\"M$start,${num(y)}H${finish}A6,$cap 0 0 1 $finish,${bottom}H${start}A6,$cap 0 0 1 $start,${num(y)}Z\"$shape/><path d=\"M$finish,${num(y)}A6,$cap 0 0 0 $finish,$bottom\"$line/>")
         cx -= 3.0
-    } else { out.push(card_rect(left,y,a.w,a.h,shape)) }
+    } else { card_append_rect(mut out,left,y,a.w,a.h,shape) }
     let ink = if seq_figure(kind) && !a.ink.is_empty() { " fill=\"${a.ink}\"" } else { "" }
-    out.push(seq_text(a.title,cx,cy," class=\"pele-label\"$ink"))
+    seq_text(mut out,a.title,cx,cy," class=\"pele-label\"$ink")
     out.push("</g>")
-    move out
 }
 
 // Pele measures each nested frame's content before laying out its title.

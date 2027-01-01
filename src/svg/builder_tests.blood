@@ -75,3 +75,15 @@ test "palette overrides belong only to the root style and preserve the body" (se
     assert result==plain.replace(marker,"$palette$marker")
     assert result.ends_with(">$content</svg>")
 }
+
+test "root hints require exact matches at arbitrary offsets" (seed:u64,mut t:std.Tape) {
+    let tokens=["var(--_tw)","var(--_hw)","var(--_w)","<title id=\"pele-title\">","<desc id=\"pele-desc\">"]
+    let attrs=[";--_tw:",";--_hw:",";--_w:"," aria-labelledby="," aria-describedby="]
+    let body=""
+    for i in 0..t.pick(48) { body.push("🙂 &amp; text") }
+    if t.pick(2)==1 { body.push("<g id=\"pele-other\">w)</g>") }
+    for token in tokens { if t.pick(2)==1 { body.push(token) } }
+    let doc=svg("demo",18,24,body)
+    for i in 0..tokens.len() { assert doc.contains(attrs[i])==body.contains(tokens[i]) }
+    assert doc.ends_with(">$body</svg>")
+}
