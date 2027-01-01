@@ -24,7 +24,9 @@ The [candidate review](data/review-summary.json) compares 0711abf to b00c499. We
 | 23 | Respect minimum Sankey thickness without spilling out of a bar | [Emitted cubic ends, bar positions, overlap, IDs and titles](../tests/bands.mjs) |
 | 6 | Route architecture connections around unrelated services | [Pele issue 138](../tests/route-clearance.mjs) and [five other examples](../tests/layout-geometry.mjs) |
 | 5 | Terminate a lightning connection on the visible outline | [Painted polygon distances and known-bad controls](../tests/agentic-assertions.mjs) |
-| 1 | Prevent fan-out from running through a retry label | [Emitted path and caption checks](../tests/layout-geometry.mjs) |
+| 1 | Preserve clearance while routing the loop around a retry label | [Emitted path and caption checks](../tests/layout-geometry.mjs) |
+
+The retry fixture is a side effect of the generalized routing correction. Both engines clear its caption. The independent [fan-out reproducer](AGENTIC-MERMAID.md#drawing-geometry) demonstrates the actual Pele collision.
 
 The [change inventory](../evaluation/review-changes.mjs) is specific to this migration. Run it after [replaying the frozen baseline](ACCEPTANCE.md#reviewing-a-change). The four benchmark suites contain 5,790 records and 4,585 distinct sources. Of 5,634 accepted records 5,522 match bytes. Counting each source once, 4,346 of 4,447 accepted sources match. All 156 rejections match, or 138 distinct rejections.
 

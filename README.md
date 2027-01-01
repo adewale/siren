@@ -41,7 +41,7 @@ npm run build:web
 npm pack --ignore-scripts
 ```
 
-[Usage and options](https://github.com/adewale/siren/blob/main/docs/USAGE.md) · [Browser controls](https://github.com/adewale/siren/blob/main/docs/USAGE.md#interactive-diagrams) · [Static sites](https://github.com/adewale/siren/blob/main/docs/USAGE.md#static-pages-and-streaming)
+[Verification and targets](https://github.com/adewale/siren/blob/main/docs/RELEASE.md) · [Usage and options](https://github.com/adewale/siren/blob/main/docs/USAGE.md) · [Browser controls](https://github.com/adewale/siren/blob/main/docs/USAGE.md#interactive-diagrams) · [Static sites](https://github.com/adewale/siren/blob/main/docs/USAGE.md#static-pages-and-streaming)
 
 ![Power from wind, solar and hydro flows through the grid and a battery to homes, industry and transit.](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/power.svg)
 
@@ -74,8 +74,6 @@ On [522 repeated diagrams](https://github.com/adewale/siren/blob/main/docs/BENCH
 
 ### Headless rendering
 
-The 247-diagram table still shows [the prior run](https://github.com/adewale/siren/tree/7446825) until the fresh multi-engine sweep finishes.
-
 The [study](https://github.com/adewale/siren/blob/main/docs/PORTS.md) covers 25 renderers and measures Siren in three builds. We timed the same 247 diagrams across 8 families that **every** build drew. The eight-family Rust port limits this sample, which includes 112 flowcharts. See the [33-family results](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#how-warm-up-affects-the-comparison) for the broader workload. Times cover one batch, with three warm-ups and seven timed passes in each of eight fresh processes.
 
 **RSS** is median peak process memory, including startup. **Raw / gzip** counts the JS or WASM bundle, native executable with driver, or Kotlin JARs. Node and the JVM are excluded from file size. Compare sizes within a host.
@@ -83,37 +81,37 @@ The [study](https://github.com/adewale/siren/blob/main/docs/PORTS.md) covers 25 
 **Correctness** uses all 5,790 inputs. **Drawn** counts returned SVGs. **Disagree** counts different accept or reject decisions and faults. **Exact SVG** counts byte matches against Pele’s 5,634 drawings. Changing a CSS prefix can bring that count to zero.
 
 <!-- resources -->
-**Standard Siren took 26% less time and used 12% less peak memory than Pele** on this batch. Its gzip bundle was 3.4× as large.
+**Standard Siren took 22% less time and used 8% less peak memory than Pele** on this batch. Its gzip bundle was 3.5× as large.
 
 | Renderer | Build | ms | RSS MiB | Raw / gzip KiB | Drawn | Disagree | Exact SVG |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Siren** | Node · WASM | 34.89 | 82.2 | 1,444 / 917 | 5,634 | 0 | 5,545 |
-| Pele 1.13 | Node · JS | 47.07 | 93.5 | 712 / 267 | 5,634 | 0 | 5,634 |
-| **Siren** | Node-API | 16.52 | 50.9 | 6,762 / 2,995 | 5,634 | 0 | 5,545 |
-| Ondine | Node · fast WASM | 38.69 | 125.7 | 3,600 / 1,239 | 5,634 | 0 | 0 |
-| Bezel | Node · Trident adapter | 44.63 | 314.9 | 6,191 / 2,001 | 5,634 | 0 | 0 |
-| pele.mbt | Node · WASM | 93.15 | 123.7 | 2,226 / 903 | 5,634 | 0 | 5,634 |
-| Nimaki | Node · JS | 428.34 | 166.2 | 3,093 / 684 | 5,634 | 0 | 5,633 |
-| **Siren** | Native Blood | 9.85 | 3.6 | 4,009 / 1,938 | 5,634 | 0 | 5,545 |
-| pele-go (Broderick-Westrope) | Go | 23.76 | 14.8 | 8,124 / 3,348 | 5,634 | 0 | 5,276 |
-| pele-go (elvis972602) | Go | 22.79 | 15.7 | 8,464 / 3,485 | 5,629 | 5 | 5,628 |
-| pele-go (imuxin) | Go | 33.25 | 14.4 | 7,064 / 2,966 | 5,601 | 47 | 0 |
-| Limu | Go | 24.97 | 15.2 | 8,548 / 3,445 | 5,634 | 0 | 0 |
-| pele_dart | Dart AOT | 22.13 | 20.0 | 10,177 / 4,043 | 5,626 | 8 | 5,622 |
-| pele-zig | Zig | 8.94 | 2.5 | 2,374 / 1,128 | 3,117 | 2,517 | 2,877 |
-| Fermaid | Rust | 16.12 | 5.1 | 4,491 / 1,897 | 5,633 | 3 | 0 |
-| limu-rs | Rust | 15.93 | 5.8 | 5,082 / 2,124 | 5,634 | 0 | 0 |
-| Pelago (themeable) | Rust | 17.62 | 5.4 | 4,811 / 2,013 | 5,258 | 376 | 5,255 |
-| Pelers | Rust | 17.09 | 8.5 | 6,882 / 2,777 | 5,634 | 0 | 0 |
-| pele-rs (autistic-computer) | Rust | 18.69 | 6.0 | 4,129 / 1,645 | 2,731 | 2,907 | 0 |
-| pele-rs (Hexuria) | Rust | 19.65 | 5.5 | 4,640 / 1,946 | 5,631 | 3 | 5,564 |
-| pele-rs (nexmoe) | Rust | 16.97 | 5.4 | 4,727 / 2,002 | 5,633 | 1 | 5,370 |
-| pele-rs (vijayksingh) | Rust | 19.09 | 9.5 | 7,607 / 3,022 | 5,634 | 0 | 4,552 |
-| pele_typst (core) | Rust | 24.06 | 11.3 | 8,394 / 2,787 | 5,634 | 0 | 5,567 |
-| Rune (core) | Rust | 23.79 | 6.6 | 5,691 / 2,349 | 5,634 | 0 | 5,634 |
-| Zebra Mermaid | Rust | 13.44 | 8.0 | 9,857 / 3,949 | 5,634 | 0 | 5,620 |
-| pele (tnorbye) | Kotlin/JVM | 172.72 | 310.1 | 4,252 / 4,033 | 5,634 | 0 | 5,634 |
-| pele_kotlin (Reaziii) | Kotlin/JVM | 139.31 | 252.2 | 4,095 / 3,874 | 5,632 | 2 | 5,627 |
+| **Siren** | Node · WASM | 39.89 | 83.1 | 1,467 / 931 | 5,634 | 0 | 5,522 |
+| Pele 1.13 | Node · JS | 51.26 | 90.7 | 712 / 267 | 5,634 | 0 | 5,634 |
+| **Siren** | Node-API | 18.14 | 55.3 | 6,817 / 3,033 | 5,634 | 0 | 5,522 |
+| Ondine | Node · fast WASM | 44.48 | 125.2 | 3,600 / 1,239 | 5,634 | 0 | 0 |
+| Bezel | Node · Trident adapter | 55.71 | 391.6 | 6,191 / 2,001 | 5,634 | 0 | 0 |
+| pele.mbt | Node · WASM | 95.30 | 122.4 | 2,226 / 903 | 5,634 | 0 | 5,634 |
+| Nimaki | Node · JS | 481.47 | 167.6 | 3,093 / 684 | 5,634 | 0 | 5,633 |
+| **Siren** | Native Blood | 9.96 | 3.6 | 4,013 / 1,952 | 5,634 | 0 | 5,522 |
+| pele-go (Broderick-Westrope) | Go | 24.58 | 14.5 | 8,124 / 3,348 | 5,634 | 0 | 5,276 |
+| pele-go (elvis972602) | Go | 22.80 | 15.9 | 8,464 / 3,485 | 5,629 | 5 | 5,628 |
+| pele-go (imuxin) | Go | 37.21 | 14.5 | 7,064 / 2,966 | 5,601 | 47 | 0 |
+| Limu | Go | 25.22 | 15.4 | 8,548 / 3,445 | 5,634 | 0 | 0 |
+| pele_dart | Dart AOT | 27.07 | 20.0 | 10,177 / 4,043 | 5,626 | 8 | 5,622 |
+| pele-zig | Zig | 9.29 | 2.6 | 2,374 / 1,128 | 3,117 | 2,517 | 2,877 |
+| Fermaid | Rust | 15.84 | 5.1 | 4,491 / 1,897 | 5,633 | 3 | 0 |
+| limu-rs | Rust | 16.81 | 5.7 | 5,082 / 2,124 | 5,634 | 0 | 0 |
+| Pelago (themeable) | Rust | 17.63 | 5.4 | 4,811 / 2,013 | 5,258 | 376 | 5,255 |
+| Pelers | Rust | 16.93 | 8.4 | 6,882 / 2,777 | 5,634 | 0 | 0 |
+| pele-rs (autistic-computer) | Rust | 19.93 | 6.0 | 4,129 / 1,645 | 2,731 | 2,907 | 0 |
+| pele-rs (Hexuria) | Rust | 20.23 | 5.4 | 4,640 / 1,946 | 5,631 | 3 | 5,564 |
+| pele-rs (nexmoe) | Rust | 17.46 | 5.4 | 4,727 / 2,002 | 5,633 | 1 | 5,370 |
+| pele-rs (vijayksingh) | Rust | 19.46 | 9.4 | 7,607 / 3,022 | 5,634 | 0 | 4,552 |
+| pele_typst (core) | Rust | 23.88 | 11.2 | 8,394 / 2,787 | 5,634 | 0 | 5,567 |
+| Rune (core) | Rust | 23.69 | 6.4 | 5,691 / 2,349 | 5,634 | 0 | 5,634 |
+| Zebra Mermaid | Rust | 14.28 | 7.4 | 9,857 / 3,949 | 5,634 | 0 | 5,620 |
+| pele (tnorbye) | Kotlin/JVM | 184.82 | 297.5 | 4,252 / 4,033 | 5,634 | 0 | 5,634 |
+| pele_kotlin (Reaziii) | Kotlin/JVM | 176.17 | 274.9 | 4,095 / 3,874 | 5,632 | 2 | 5,627 |
 <!-- /resources -->
 
 [Swift and Business Central](https://github.com/adewale/siren/blob/main/docs/PORTS.md#platform-specific-ports) require other hosts. [Raw samples](https://github.com/adewale/siren/blob/main/docs/data/performance/resources-all.json) · [Versions and reproduction](https://github.com/adewale/siren/blob/main/evaluation/ports/resources/README.md) · [Gallery](https://github.com/adewale/siren/blob/main/docs/PORTS.md#visual-review)

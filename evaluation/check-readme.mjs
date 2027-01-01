@@ -39,6 +39,38 @@ assert.deepEqual(failureDifferences,{svg:[],png:[]})
 assert.equal(node.modules.siren.digest,replay.moduleHash)
 assert.equal(node.modules.ondine.library.digest,sizes.OndineSpeed.sha256)
 assert.equal(node.cases,522)
+assert.equal(node.jsSha256,replay.moduleHash)
+assert.equal(node.revision,replay.revision)
+assert.equal(node.rounds.length,8)
+assert.equal(node.warmups,4)
+assert.equal(node.batches,7)
+for(const key of Object.keys(node.modules)){
+  const samples=node.rounds.map(r=>r[key])
+  assert.deepEqual(node.rounds.map(r=>r.order.indexOf(key)).sort(),[0,0,1,1,2,2,3,3])
+  for(const s of samples){
+    assert.equal(s.times.length,node.batches)
+    assert.equal(s.median,median(s.times))
+  }
+  assert.equal(node.medianMs[key],median(samples.map(s=>s.median)))
+  assert.equal(node.coldMs[key],median(samples.map(s=>s.firstMs)))
+}
+const visual=read('replay-visual')
+assert.equal(visual.jsSha256,replay.moduleHash)
+assert.deepEqual(visual.rows.filter(r=>!r.exact).map(r=>r.id),node.different)
+assert.equal(visual.summary.exact,replay.suites.documentation.exact)
+assert.equal(visual.summary.tokens,visual.summary.retained)
+const review=read('review-summary')
+assert.equal(review.module,replay.moduleHash)
+assert.equal(review.decisions,replay.comparisons)
+assert.equal(review.exact+review.rejections+review.different,review.decisions)
+assert.equal(sum(Object.values(replay.suites).map(s=>s.incompatible)),review.different)
+assert.equal(sum(Object.values(replay.suites).map(s=>s.exact)),review.exact)
+assert.equal(sum(Object.values(replay.suites).map(s=>s.rejectedByBoth)),review.rejections)
+assert.deepEqual(replay.missing,[])
+for(const [name,field] of [['feature-matrix','module'],['agentic-release','moduleHash'],['performance/churn','module']])
+  assert.equal(read(name)[field],replay.moduleHash,name)
+assert.equal(replay.builds['dist/siren-web.wasm'],sizes.SirenWasm.sha256)
+assert.equal(replay.builds['js/siren.mjs'],sizes.SirenFactory.sha256)
 const total=key=>sum(Object.values(suites).map(r=>r[key]))
 assert.equal(total('total'),5790)
 assert.equal(total('accepted'),5634)
@@ -88,6 +120,11 @@ for(const [key,e] of Object.entries(engines)){
 for(const key of ['Addon','Blood'])assert.equal(engines[key].outputHashes,engines.Siren.outputHashes)
 assert.equal(engines.Siren.files[0].sha256,replay.moduleHash)
 assert.equal(engines.Pele.files[0].sha256,sizes.Pele.sha256)
+assert.equal(engines.Pele.files[0].sha256,node.modules.pele.digest)
+assert.equal(engines.Ondine.files[0].sha256,node.modules.ondine.digest)
+assert.deepEqual(engines.Addon.files.map(f=>f.sha256),
+  [node.modules.native.digest,node.modules.native.library.digest,node.modules.native.fallback.digest])
+assert.equal(engines.Siren.outputHashes,engines.Pele.outputHashes)
 assert.equal(engines.Ondine.files.at(-1).sha256,sizes.OndineSpeed.sha256)
 
 function counts(key){
@@ -126,10 +163,11 @@ function counts(key){
   return [drawn,disagreement,aggregate('exactSvg')]
 }
 
-const ratio=(a,b)=>Math.round(100*(1-a/b))+'%'
+assert.deepEqual(counts('Siren'),[review.weighted.accepted,review.weighted.mismatchedDecisions,review.weighted.exact])
+const ratio=(a,b)=>Math.abs(Math.round(100*(1-a/b)))+'% '+(a<b?'less':'more')
 const {Siren,Pele}=engines
 const resources=[
-  '**Standard Siren took '+ratio(Siren.medianMs,Pele.medianMs)+' less time and used '+ratio(Siren.peakKiB,Pele.peakKiB)+' less peak memory than Pele** on this batch. Its gzip bundle was '+(Siren.gzip9/Pele.gzip9).toFixed(1)+'× as large.',
+  '**Standard Siren took '+ratio(Siren.medianMs,Pele.medianMs)+' time and used '+ratio(Siren.peakKiB,Pele.peakKiB)+' peak memory than Pele** on this batch. Its gzip bundle was '+(Siren.gzip9/Pele.gzip9).toFixed(1)+'× as large.',
   '',
   '| Renderer | Build | ms | RSS MiB | Raw / gzip KiB | Drawn | Disagree | Exact SVG |',
   '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |',
@@ -192,13 +230,67 @@ assert.ok(text.includes(report.cases+' diagrams across '+Object.keys(report.fami
 for(const [key,label] of [['native','took'],['ondine','Ondine'],['siren','standard Siren'],['pele','Pele']]){
   assert.ok(text.includes(label+' '+node.medianMs[key].toFixed(1)+' ms'),key)
 }
+const quiet=read('performance/trident-quiet-drawing')
+assert.equal(quiet.siren.revision,replay.revision)
+assert.equal(quiet.siren.artifactSha256,replay.moduleHash)
+assert.equal(quiet.previousSiren.drawingSha256,projects['adewale/siren'].drawingSha256)
+assert.equal(quiet.previousSiren.identical,126)
+assert.equal(quiet.siren.labels.correct,126)
+assert.equal(projects['adewale/siren'].labels.correct,125)
+assert.equal(projects['adewale/siren'].labels.unknown.length,1)
+assert.ok(text.includes('passed '+quiet.siren.labels.correct+' of '+quiet.cases+' with identical SVGs'))
+assert.equal(replay.moduleHash,projects['adewale/siren'].operand.sha256)
+assert.equal(replay.revision,projects['adewale/siren'].operand.revision)
+assert.equal(quiet.siren.retained,quiet.previousSiren.identical)
+assert.ok(text.includes('In Node, '+visual.summary.exact+' SVGs match byte for byte.'))
+assert.ok(text.includes('timed pass Ondine led the binding, '+median(node.rounds.map(r=>r.ondine.times[6])).toFixed(1)+' to '+median(node.rounds.map(r=>r.native.times[6])).toFixed(1)+' ms'))
+const timing=projects['adewale/siren']
+const goals=[
+  ['Node first draw incl. import','ms',node.coldMs.siren,49.3],
+  ['Node portable, 522 drawings','ms',node.medianMs.siren,48.3],
+  ['Trident SVG','ms',timing.svg.medianMs,402],
+  ['Trident PNG','s',timing.png.medianMs/1000,10.06],
+  ['Portable gzip-9','KiB',Siren.gzip9/1024,267,true],
+  ['Node peak RSS, 247 drawings','MiB',Siren.peakKiB/1024,82.2],
+  ['Native, 247 drawings','ms',engines.Blood.medianMs,8.94],
+  ['Native peak RSS','MiB',engines.Blood.peakKiB/1024,2.5]
+]
+const goalTable=[
+  '| Measurement | Goal | Observed | Result |',
+  '| --- | ---: | ---: | --- |',
+  ...goals.map(([name,unit,value,threshold,inclusive])=>{
+    const pass=inclusive?value<=threshold:value<threshold
+    return '| '+[name,(inclusive?'≤ ':'< ')+threshold+' '+unit,value.toFixed(2)+' '+unit,pass?'Met':'Missed'].join(' | ')+' |'
+  })
+]
+const releasePath='docs/RELEASE.md'
+const releaseText=readFileSync(releasePath,'utf8')
+const goalMarker=/<!-- goals -->[\s\S]*?<!-- \/goals -->/g
+assert.equal(releaseText.match(goalMarker)?.length,1)
+const goalsDoc=releaseText.replace(goalMarker,['<!-- goals -->',...goalTable,'<!-- /goals -->'].join('\n'))
 const path='docs/BENCHMARKS.md'
 const source=readFileSync(path,'utf8')
 const marker=/<!-- wide -->[\s\S]*?<!-- \/wide -->/g
 assert.equal(source.match(marker)?.length,1)
+const nodeTable=[
+  '| Node module | Import + first draw | Pass 1 | Pass 7 | Median batch |',
+  '| --- | ---: | ---: | ---: | ---: |',
+  ...Object.entries({siren:'Siren',native:'Siren Node-API',ondine:'Ondine',pele:'Pele'}).map(([k,label])=>{
+    const values=[node.coldMs[k],...[0,6].map(i=>median(node.rounds.map(r=>r[k].times[i]))),node.medianMs[k]]
+    return '| '+[label,...values.map(v=>v.toFixed(1))].join(' | ')+' |'
+  })
+]
+const countWins=(a,b,indices)=>sum(node.rounds.map(r=>indices.filter(i=>r[a].times[i]<r[b].times[i]).length))
+assert.equal(countWins('ondine','native',[0]),0)
+assert.equal(countWins('ondine','native',[6]),5)
+assert.equal(countWins('siren','pele',[0,1,2,3,4,5,6]),54)
+const nodeMarker=/<!-- node-passes -->[\s\S]*?<!-- \/node-passes -->/g
+assert.equal(source.match(nodeMarker)?.length,1)
 const detail=source.replace(marker,['<!-- wide -->',...wideTable,'<!-- /wide -->'].join('\n'))
+  .replace(nodeMarker,['<!-- node-passes -->',...nodeTable,'<!-- /node-passes -->'].join('\n'))
 if(process.argv.includes('--write')){
   writeFileSync('README.md',text)
   writeFileSync(path,detail)
-}else assert.ok(text===old&&source===detail,'Tables differ from reports. Review node evaluation/check-readme.mjs --write')
+  writeFileSync(releasePath,goalsDoc)
+}else assert.ok(text===old&&source===detail&&releaseText===goalsDoc,'Tables differ from reports. Review node evaluation/check-readme.mjs --write')
 console.log('Verified',keys.length,'headless builds and four Trident rows against the pinned reports')

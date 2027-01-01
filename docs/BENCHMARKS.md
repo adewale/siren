@@ -2,6 +2,10 @@
 
 The [README](../README.md#headless-rendering) compares 25 renderers on 247 shared drawings. The sample includes 112 flowcharts, compared with 114 in the full set of 522. The two portable implementations of Pele and Siren generated the same SVG bytes on this smaller sample. Other renderers produce different amounts of output and use different styling. A time on shared inputs cannot establish that the engines did equal work. [Trident](TRIDENT.md) measures a separate browser workload. The [earlier measurements](https://github.com/adewale/siren/blob/b00c499/docs/BENCHMARKS.md) include the custom-budget and unbundled factory experiments.
 
+Two balanced experiments used the same 247 diagram IDs. In the [27-build comparison](data/performance/resources-all.json), portable Siren and Pele took 39.89 and 51.26 ms. In the [14-build comparison](data/performance/resources.json), the pair took 40.18 and 55.69 ms. The README uses the former throughout. Variation in the gap matters when comparing small patches.
+
+See [timing provenance](data/performance/timing-provenance.json) for the measured revision, runner versions and harness hashes. Recheck the files with `python3 evaluation/timing-provenance.py` in a full checkout.
+
 ## How much does input order matter?
 
 [1,342 browser inputs](data/performance/draw-order.json) include 662 distinct sources and 668 adjacent repetitions. Siren reused 634 successful previews. Moving even occurrences ahead of odd ones eliminated adjacent duplicates. This took render calls from 672 to 1,306 and text-width requests from 14,740 to 28,753. The browser performed 3,716 fresh Canvas measurements in both orders. The full results, including errors, had identical hashes after restoring input order. Run `node evaluation/draw-work.mjs --order` to check this independently of timings.
@@ -50,19 +54,19 @@ The wider panel has thirteen builds. Each appears once in each position across t
 <!-- wide -->
 | Renderer | Build | Pass 1 | Pass 7 | Batch | Peak RSS MiB |
 | --- | --- | ---: | ---: | ---: | ---: |
-| **Siren** | Node · WASM | 100.5 | 79.9 | 89.7 | 99.4 |
-| Pele 1.13 | Node · JS | 154.2 | 111.0 | 117.0 | 121.1 |
-| **Siren** | Node-API | 45.4 | 42.0 | 43.2 | 64.5 |
-| Ondine | Node · fast WASM | 109.7 | 49.1 | 103.9 | 139.1 |
-| Bezel | Node · Trident adapter | 127.2 | 63.1 | 74.5 | 316.0 |
-| pele.mbt | Node · WASM | 229.9 | 219.3 | 226.9 | 135.2 |
-| Nimaki | Node · JS | 1149.4 | 1099.5 | 1099.5 | 234.4 |
-| **Siren** | Native Blood | 27.3 | 26.9 | 27.2 | 4.9 |
-| pele-go (Broderick-Westrope) | Go | 64.2 | 67.0 | 63.5 | 15.9 |
-| pele_dart | Dart AOT | 62.2 | 60.5 | 62.0 | 21.1 |
-| Pelago (themeable) | Rust | 46.5 | 46.3 | 46.5 | 5.9 |
-| Pelers | Rust | 42.9 | 43.5 | 42.9 | 8.9 |
-| pele-rs (Hexuria) | Rust | 57.3 | 56.8 | 56.9 | 6.0 |
+| **Siren** | Node · WASM | 101.8 | 83.3 | 93.8 | 98.7 |
+| Pele 1.13 | Node · JS | 146.5 | 126.4 | 121.8 | 114.8 |
+| **Siren** | Node-API | 47.5 | 44.7 | 45.7 | 69.1 |
+| Ondine | Node · fast WASM | 124.0 | 57.9 | 113.4 | 144.9 |
+| Bezel | Node · Trident adapter | 146.4 | 62.8 | 73.0 | 398.9 |
+| pele.mbt | Node · WASM | 244.4 | 225.8 | 237.1 | 128.8 |
+| Nimaki | Node · JS | 1249.7 | 1207.2 | 1213.6 | 237.1 |
+| **Siren** | Native Blood | 28.1 | 28.7 | 28.7 | 4.9 |
+| pele-go (Broderick-Westrope) | Go | 69.6 | 76.0 | 69.9 | 15.7 |
+| pele_dart | Dart AOT | 67.1 | 66.8 | 67.3 | 20.9 |
+| Pelago (themeable) | Rust | 46.9 | 45.5 | 44.9 | 5.9 |
+| Pelers | Rust | 46.7 | 46.9 | 48.4 | 8.8 |
+| pele-rs (Hexuria) | Rust | 56.9 | 57.2 | 55.7 | 5.9 |
 <!-- /wide -->
 
 On the wider workload Ondine's median timed pass fell from 124.0 to 57.9 ms. Siren's portable build moved from 101.8 to 83.3 ms. The first and seventh pass give different answers to which was faster. The 521- and 522-input tests also use different drivers. On the wider resource panel the timed process starts with three warm-ups, each timed batch reads UTF-8 output lengths and the order is fixed within a process. The Node-only experiment uses an additional untimed verification pass, four warm-ups, per-batch shuffling and JavaScript string lengths. Do not interpret the difference in their scores as the marginal cost of adding one document.
