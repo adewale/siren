@@ -56,6 +56,6 @@ if(process.argv.includes('--complete')){
   for(const name of ['network-report','status'])
     for(const campaign of ['--historical','--seven'])
       execFileSync(process.execPath,['evaluation/'+name+'.mjs',campaign],{stdio:'inherit'});
-  for(const file of ['compare-replays','check-readme','network-report','scorecard','status'])
+  for(const file of ['compare-replays','check-readme','network-report','scorecard','status','shared-model'])
     execFileSync(process.execPath,['evaluation/'+file+'.mjs'],{stdio:'inherit'});
 }

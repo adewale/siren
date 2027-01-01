@@ -1,0 +1,453 @@
+{
+  "projects": {
+    "obsidianmd/pele": {
+      "version": "1.13.0",
+      "operand": {
+        "sha256": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+        "integrity": "sha512-Ie8UKY9x00MsuR3jO6AzUwzK2Z6MIV3Tf4EDdITiuk8Uaz8K7g0R082WqsqNaSU8DdgkrRvZThzhit83mi/uiw==",
+        "installedClosureSha256": "6b087f3991a780393265e9c067762bb6cd212fd976f914c4b8123c840b18d795",
+        "filesSha256": "4bf5ca0529ba45a75c7fbd148801341d3415fc0a795ccedc1ada6f21d31edb55"
+      },
+      "drawingSha256": "55c42c7480845483dba446289e11f6aa59c2f9da52e606446516b85b6332eb58",
+      "timeSha256": "f95df28ca5a97cd4d1f97c1840d8d77e3adc49c0ea48e582ef33688823652deb",
+      "labels": {
+        "correct": 125,
+        "unknown": [
+          "drawing:90e78c1ed707e7e4"
+        ],
+        "renderer-failure": [
+          "drawing:d7362afef7c26051"
+        ]
+      },
+      "svg": {
+        "completed": 1306,
+        "completedByRun": [
+          1306,
+          1306,
+          1306
+        ],
+        "referenceAcceptedCompleted": [
+          1306,
+          1306,
+          1306
+        ],
+        "strictXmlInvalid": [
+          0,
+          0,
+          0
+        ],
+        "times": [
+          923.6999998092651,
+          881.599999666214,
+          835.3000001013279
+        ],
+        "medianMs": 881.599999666214,
+        "rank": 4,
+        "rangeMs": [
+          835.3000001013279,
+          923.6999998092651
+        ]
+      },
+      "png": {
+        "completed": 1306,
+        "completedByRun": [
+          1306,
+          1306,
+          1306
+        ],
+        "referenceAcceptedCompleted": [
+          1306,
+          1306,
+          1306
+        ],
+        "strictXmlInvalid": [
+          0,
+          0,
+          0
+        ],
+        "times": [
+          10665.2000002563,
+          10166.500000074506,
+          10285.099999919534
+        ],
+        "medianMs": 10285.099999919534,
+        "rank": 1,
+        "rangeMs": [
+          10166.500000074506,
+          10665.2000002563
+        ]
+      }
+    },
+    "adewale/siren": {
+      "version": "0.1.0-dev.0",
+      "operand": {
+        "sha256": "350d6b4b25918a8fb791f7a78e46ec0701a563926a8064e8e220ccfb7ed1d1f7",
+        "integrity": "sha512-u96EaNxH/ND8KbcZUK4fqJo7vNuXzm5qXZIUmcCI6t5muxhBKbeSIRnCjPl4n1utJz8ESAI7+YzF5rUMfX9KvA==",
+        "revision": "35b6d48544a2497739641a7cceec4fb613b715fa",
+        "installedClosureSha256": "791c8a013d0843046c135bad9e99d23364d0e3833f183d0f9238f200dd5f68a9",
+        "filesSha256": "8fc8da6727031d22360c7e87ff02a64bd8e761a28736dcbaa4c20475ddde43c2"
+      },
+      "drawingSha256": "52c1df29df9779d65b7b34937ec0019c2751ad57f17342766f032969a9c3d5f0",
+      "timeSha256": "07527f55809bcb37b410cf98228a1d493baa084a125fc253f0487828bbce5845",
+      "labels": {
+        "correct": 126,
+        "renderer-failure": [
+          "drawing:d7362afef7c26051"
+        ]
+      },
+      "svg": {
+        "completed": 1306,
+        "completedByRun": [
+          1306,
+          1306,
+          1306
+        ],
+        "referenceAcceptedCompleted": [
+          1306,
+          1306,
+          1306
+        ],
+        "strictXmlInvalid": [
+          0,
+          0,
+          0
+        ],
+        "times": [
+          749.7000000923872,
+          657.8000000715256,
+          680.9000003486872
+        ],
+        "medianMs": 680.9000003486872,
+        "rank": 3,
+        "rangeMs": [
+          657.8000000715256,
+          749.7000000923872
+        ]
+      },
+      "png": {
+        "completed": 1306,
+        "completedByRun": [
+          1306,
+          1306,
+          1306
+        ],
+        "referenceAcceptedCompleted": [
+          1306,
+          1306,
+          1306
+        ],
+        "strictXmlInvalid": [
+          0,
+          0,
+          0
+        ],
+        "times": [
+          10382.299999967217,
+          11413.200000092387,
+          10869.500000014901
+        ],
+        "medianMs": 10869.500000014901,
+        "rank": 1,
+        "rangeMs": [
+          10382.299999967217,
+          11413.200000092387
+        ]
+      }
+    },
+    "wevm/ondine": {
+      "version": "0.0.3",
+      "operand": {
+        "sha256": "57edf049d726b8f4dd86443c75e0a18eff7fc18c3b3655d1fbb9fc5bb788834b",
+        "integrity": "sha512-O5lb0DvNhiQJQKitkTYEPRyR83uyGxB2SsLcyu1zD3zJeL+sWxAzW+kM+s8srliERxxx3fFUijEfs26EYXZ5OA==",
+        "installedClosureSha256": "f96cc54b079b5cc14c3615a58652a36fd2b6ebdc01484444f09648b45bc74153",
+        "filesSha256": "f2e97ea55dbbce8c43663d839d36d0fc4870b126fe7d92fd235b3ffc7aba56bf"
+      },
+      "drawingSha256": "b2addd36b3595e2296beea4b7a37584df196a3a29e765debf9b46c6a5ded6256",
+      "timeSha256": "977fa4329c394d4d2ce7a1aad1c9238751e6241308de6587db6f636a678cb09f",
+      "labels": {
+        "correct": 124,
+        "unknown": [
+          "drawing:2295dae5ca33addf",
+          "drawing:90e78c1ed707e7e4"
+        ],
+        "renderer-failure": [
+          "drawing:d7362afef7c26051"
+        ]
+      },
+      "svg": {
+        "completed": 1306,
+        "completedByRun": [
+          1306,
+          1306,
+          1306
+        ],
+        "referenceAcceptedCompleted": [
+          1306,
+          1306,
+          1306
+        ],
+        "strictXmlInvalid": [
+          0,
+          0,
+          0
+        ],
+        "times": [
+          404.40000016987324,
+          419.99999940395355,
+          405.09999994933605
+        ],
+        "medianMs": 405.09999994933605,
+        "rank": 1,
+        "rangeMs": [
+          404.40000016987324,
+          419.99999940395355
+        ]
+      },
+      "png": {
+        "completed": 1306,
+        "completedByRun": [
+          1306,
+          1306,
+          1306
+        ],
+        "referenceAcceptedCompleted": [
+          1306,
+          1306,
+          1306
+        ],
+        "strictXmlInvalid": [
+          0,
+          0,
+          0
+        ],
+        "times": [
+          10872.499999970198,
+          9931.199999690056,
+          10384.699999913573
+        ],
+        "medianMs": 10384.699999913573,
+        "rank": 1,
+        "rangeMs": [
+          9931.199999690056,
+          10872.499999970198
+        ]
+      }
+    },
+    "crabtalk/bezel": {
+      "version": "0.2.26",
+      "operand": {
+        "sha256": "5a2ea66dc75db98c34d9075b73d76955475caeadf67d01b01d84adbfc3009055",
+        "revision": "79a1913fdc479ad5628f32c7f233675992347c21",
+        "filesSha256": "d70b73b882f5cd7edc32c92d15d42f495e40bb1603b7ed4ba51806b67f75bdc7"
+      },
+      "drawingSha256": "fb8b83d82382f857419f5dcb4a2f162a4a6fe6330695a938731c8e7478b8dfa7",
+      "timeSha256": "81b45e935bdeeca07cd05ca0fdf6f03b327b622c89e1737270093f5195f2c1aa",
+      "labels": {
+        "correct": 125,
+        "unknown": [
+          "drawing:90e78c1ed707e7e4"
+        ],
+        "renderer-failure": [
+          "drawing:d7362afef7c26051"
+        ]
+      },
+      "svg": {
+        "completed": 1306,
+        "completedByRun": [
+          1306,
+          1306,
+          1306
+        ],
+        "referenceAcceptedCompleted": [
+          1306,
+          1306,
+          1306
+        ],
+        "strictXmlInvalid": [
+          0,
+          0,
+          0
+        ],
+        "times": [
+          507.90000009536743,
+          499.7000003308058,
+          520.5000000745058
+        ],
+        "medianMs": 507.90000009536743,
+        "rank": 2,
+        "rangeMs": [
+          499.7000003308058,
+          520.5000000745058
+        ]
+      },
+      "png": {
+        "completed": 1306,
+        "completedByRun": [
+          1306,
+          1306,
+          1306
+        ],
+        "referenceAcceptedCompleted": [
+          1306,
+          1306,
+          1306
+        ],
+        "strictXmlInvalid": [
+          0,
+          0,
+          0
+        ],
+        "times": [
+          11599.199999660254,
+          11131.30000013113,
+          11280.500000298023
+        ],
+        "medianMs": 11280.500000298023,
+        "rank": 1,
+        "rangeMs": [
+          11131.30000013113,
+          11599.199999660254
+        ]
+      }
+    }
+  },
+  "drawing": "3dd7528e1678993fb20f07819af512ace3e42eccd5d0d3f635649513194854a4",
+  "davebench": "f210a27c8d81a651a67e13717fb0050f64cb637cd343ea375068999d38c06a4f",
+  "drawingProfile": "cbc09797ae12a5cacdc022618529c796c18798fa63cac8dae1d15a58e63fa8b5",
+  "environment": {
+    "engine": "bun",
+    "version": "1.4.2",
+    "platform": "linux",
+    "architecture": "x64",
+    "kernel": "6.18.64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "parallelism": 4,
+    "memoryBytes": 18882637824,
+    "cgroup": {
+      "cpuMax": "400000 100000",
+      "memoryMax": "17179869184"
+    },
+    "locale": "en-US",
+    "timezone": "UTC",
+    "rendererMemoryGuard": {
+      "limitMb": 2048,
+      "scope": "owned process tree RSS",
+      "pollMs": 1000,
+      "availability": "available",
+      "discovery": "proc process table"
+    },
+    "chromium": "154.0.8037.57"
+  },
+  "commit": "370c4af57f43cb0bda05f4a9fe2d99c912ba16dd",
+  "attempted": 1342,
+  "referenceAccepted": 1338,
+  "referenceRejected": [
+    "docs/config/8.6.0_docs.md:82",
+    "docs/config/8.6.0_docs.md:94",
+    "docs/config/directives.md:100",
+    "docs/config/directives.md:106"
+  ],
+  "method": {
+    "runs": 3,
+    "warmupsPerRun": 30,
+    "timeoutMs": 15000,
+    "outputsRetained": false,
+    "outputsAssessed": false,
+    "externalRequests": "Offline: external image requests receive a fixed 1x1 transparent PNG; all other external requests are refused",
+    "admission": "A call completes only when it returns without error and its output passes mechanical admission after the clock stops: SVG must parse the way a browser displays it (as an SVG document, or embedded in an HTML page, where the HTML parser must yield exactly one SVG element) to an SVG namespace root with finite positive size; strict-XML validity is reported separately and does not affect completion; PNG must contain complete decodable image data with positive dimensions; terminal text must be non-empty after removing control sequences. An output that draws nothing (SVG: no painted shape with geometry and no visible text; terminal: nothing left after removing whitespace, control sequences and blank braille U+2800) is admitted only when the reviewed source draws nothing (configuration-only), and rejected when the reviewed source draws something; for inputs whose source bytes have no review, an empty sized SVG stays admitted and empty terminal text stays rejected. Error placeholders (aria-roledescription=\"error\"), outputs led by a renderer error phrase absent from the source, and terminal text that only echoes the source are failures. A cheap meaning check then rejects fallback renders: drawn SVG text or terminal text that shows the source header line verbatim, or at least three and at least half of its syntax-bearing statements (arrows, shape brackets, key: value fields), was drawn from the source text rather than from an understood diagram. Native PNG bytes are not read for text, so the check covers PNG only when it is converted from the candidate SVG. Whether the drawing is correct is judged by Drawing Correctness; outputs are not retained.",
+    "admissionProfile": "davebench-public-api-admission-v3",
+    "elapsed": "Sum of awaited render/export calls, including failures; initialization, warm-up, reporting and cleanup excluded. Native CLI includes process startup.",
+    "png": "Browser SVG + shared Chromium canvas PNG conversion unless a prepared native PNG path is available (pngPath: native or trident-conversion). No image inspection.",
+    "failures": "Each run lists its failed inputs by reason as ranges of plan.cases positions (failures); completed inputs are implied."
+  },
+  "rankingRule": {
+    "primary": "More completed examples is better; use the minimum completion count across three complete runs.",
+    "secondary": "For equal completion counts, when every tied row uses the same boundary kind (fresh process or persistent API), lower median total render/export time ranks first, but only when the three-run time ranges [min, max] do not overlap: differences inside run-to-run spread are not evidence.",
+    "ties": "Identical completion counts share a rank when their boundary kinds differ, when a time is missing, or when their three-run time ranges overlap. Sorted by median, a row whose range overlaps the row above it takes that row's rank, so overlapping ranges chain into one shared rank.",
+    "scope": "Rank SVG, PNG and terminal text separately through the declared public execution paths. Native CLI time includes per-example process startup.",
+    "incomplete": "Fewer than three complete runs, or mixed versions/boundaries, remain unranked."
+  },
+  "failed": {
+    "svg": [
+      11,
+      12,
+      41,
+      42,
+      1310,
+      1311,
+      1312,
+      1313,
+      1314,
+      1315,
+      1316,
+      1317,
+      1318,
+      1319,
+      1320,
+      1321,
+      1322,
+      1323,
+      1324,
+      1325,
+      1326,
+      1327,
+      1328,
+      1329,
+      1330,
+      1331,
+      1332,
+      1333,
+      1334,
+      1335,
+      1336,
+      1337,
+      1338,
+      1339,
+      1340,
+      1341
+    ],
+    "png": [
+      11,
+      12,
+      41,
+      42,
+      1310,
+      1311,
+      1312,
+      1313,
+      1314,
+      1315,
+      1316,
+      1317,
+      1318,
+      1319,
+      1320,
+      1321,
+      1322,
+      1323,
+      1324,
+      1325,
+      1326,
+      1327,
+      1328,
+      1329,
+      1330,
+      1331,
+      1332,
+      1333,
+      1334,
+      1335,
+      1336,
+      1337,
+      1338,
+      1339,
+      1340,
+      1341
+    ]
+  },
+  "failureDifferences": {
+    "svg": [],
+    "png": []
+  },
+  "rankingModelSha256": "c223f39c287a8631675659f3612c98d0b4d998f88df3ab66e586907daf76f9bb"
+}

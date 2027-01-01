@@ -300,5 +300,5 @@ Keep step 150 excluded. Retain the pinned grammar for diagnostics and the unfilt
 | F21 | F20 | Complete | [Share ordered flowcharts](src/diagrams/flow_model.blood) and [check source, parsed, edited, rejected and repeated calls](tests/flow-model.mjs). |
 | F22 | F20 | Complete | [Compare scoped arenas with packed and heap storage](evaluation/arena-trial/README.md). |
 | F23 | F20 | Complete | [Write SVG layers into a pre-sized document](evaluation/writer-trial/README.md). |
-| F24 | F21, F22, F23 | In progress | Check the complete replay against 35b6d48, measure the resulting build and rerun Trident. |
+| F24 | F21, F22, F23 | Complete | [Verify all 43 suites and rerun Trident](docs/SHARED-MODEL.md) with [reproducible comparisons](evaluation/shared-model.mjs). |
 | F25 | F20 | Complete | [Compare offline editing and the Blood By Example workbench](docs/EDITOR.md). |

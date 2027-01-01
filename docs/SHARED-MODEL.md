@@ -71,3 +71,32 @@ The [package check](data/performance/shared/access.json) ran both the external a
 | Bezel | 125 | 507.9 | 499.7–520.5 | 11.28 | 11.13–11.60 |
 
 Siren and Pele shared third place for SVG under Trident’s overlap rule. Ondine finished the SVG batch in about half Siren’s time. Siren, Pele and Ondine shared the top PNG group. [Paired Siren and Pele times](data/performance/shared/trident-time.json)
+
+### Did the change improve browser speed?
+
+The [previous archive](data/performance/shared/previous-trident-ports.json) ran separately on the same machine. Its SVG median was 680.9 ms (657.8–749.7), so this DaveBench run was **17.8% slower**. Its PNG median was 10.87 s (10.38–11.41), overlapping the new range. These sequential runs measure the whole batch and cannot assign the change to a particular implementation detail.
+
+A [second experiment](../evaluation/flow-browser.mjs) rotated the three bindings through all six orders twice, starting a fresh Chromium page for each arm. It used the same 1,342 inputs, a fixed clock, 30 warmups and the default public API. It timed only the rendering call. All 36 pages returned 1,306 SVGs and had the same digest for their complete ordered SVG and error results. The [12 rounds](data/performance/shared/flow-browser.json) include 287 detected flowcharts per page, including two rejections.
+
+| Median per page | Previous build | New build with transfer disabled | Shared graph |
+| --- | ---: | ---: | ---: |
+| Flowchart calls | 95.30 ms | 85.40 ms | 75.75 ms |
+| All calls | 777.00 ms | 726.35 ms | 715.55 ms |
+
+The shared path won 9/12 flowchart comparisons and 8/12 full batches against the same build with transfer disabled. This diagnostic allows normal caching and omits DaveBench’s admission checks between calls. The ordering reversed relative to the sequential runs. The data support a benefit on these browser flowcharts, with no reliable overall speedup across workloads.
+
+## Mermaid Fidelity
+
+Trident’s [reviewed versions](https://github.com/adewale/trident/blob/2e0df3ef766f06a89a5445261f6981f31126c92a/unified/mermaid-fidelity/views/reviewed-versions.mjs#L24-L39) do not include this revision and archive. **All 4,844 scored callbacks remain blocked.** The [raw comparison](data/performance/shared/fidelity-raw.json) covers 352 files against the pinned Mermaid 12.3.0 control. The new and previous builds both reproduced the same test statuses, pre-stack failure messages, operations, calls and rejections as the common control build. Only three full stack traces differed. Vitest reported 3,407 passes, 2,957 failures, 73 skips and 2 todos. Trident marked 20 files missing. The raw counts cannot supply a Fidelity score.
+
+## Reproduce
+
+Run `node evaluation/shared-model.mjs` to verify the archived reports. For fresh measurements, build the two pinned revisions in separate checkouts using `npm ci` and `npm test` with Blood 0.0.30. Run these commands in the current checkout, pointing `PELE` at the pinned source if it is outside the default cache.
+
+```sh
+node tests/flow-model.mjs
+node evaluation/flow-transfer.mjs ../previous/dist/index.js
+node evaluation/flow-browser.mjs ../previous/dist/index.js
+```
+
+The [Trident guide](TRIDENT.md) covers local preparation and the official commands. All timing results here are local measurements.
