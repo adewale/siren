@@ -15,6 +15,15 @@ assert.throws(()=>render('info bad'),{code:'syntax'});
 assert.throws(()=>render('🌏'.repeat(25001)),{code:'limit'});
 assert.deepEqual(first,render(example));
 
+// Pele trims ECMAScript whitespace (including a BOM) before detection.
+for (const space of ['\ufeff', '\u00a0', '\u2003', '\u2028', '\u3000']) {
+  assert.equal(detectType(space + example),'pie');
+  assert.deepEqual(render(space + example),first);
+  assert.equal(detectType('usecase-beta' + space + 'ABC'),'usecase');
+  assert.equal(detectType('cynefin-beta' + space + 'ABC'),'cynefin');
+}
+assert.equal(detectType('\u0085pie'),null);
+
 // Exercise resize and reuse of the same instance after a large response.
 const chain = 'graph TD\n'+Array.from({length:220},(_,i)=>'N'+i).join('-->');
 assert.ok(render(chain).svg.length>32768);

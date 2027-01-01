@@ -23,3 +23,15 @@ test "info diagram keeps its accessible name separate from the title" {
     assert out.contains("AT&amp;T")
     assert out.contains("&lt;Siren&gt;")
 }
+
+test "JS whitespace trims document edges while preserving labels" (seed: u64, mut t: std.Tape) {
+    let spaces = ["\u{feff}", "\u{a0}", "\u{1680}", "\u{2003}", "\u{2028}", "\u{202f}", "\u{3000}", "\t"]
+    let padding = ""
+    for _ in 0..t.pick(12) { padding.push(spaces[t.pick(spaces.len())]) }
+    let text = "pie\n\"A${padding}B\":1"
+    let wrapped = "${padding}%% comment\n${padding}${text}${padding}"
+    assert detect(wrapped).kind == "pie"
+    assert preprocess(wrapped).text == text
+    assert preprocess(padding).text.is_empty()
+    assert detect("\u{85}pie").kind.is_empty()
+}

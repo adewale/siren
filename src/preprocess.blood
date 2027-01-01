@@ -21,6 +21,29 @@ fn unquote(value: str) -> str {
     value.clone()
 }
 
+// Pele src/util/chars.ts. ECMAScript includes the BOM but excludes U+0085.
+priv fn js_space(c: u32) -> bool {
+    if c < 128 { return c == 32 || (c >= 9 && c <= 13) }
+    c == 0xa0 || c == 0x1680 || (c >= 0x2000 && c <= 0x200a) ||
+        c == 0x2028 || c == 0x2029 || c == 0x202f || c == 0x205f || c == 0x3000 || c == 0xfeff
+}
+
+priv fn js_trim(text: str) -> str {
+    let start = 0u64
+    let end = text.len()
+    while start < end {
+        let first = std.text.decode_char(text,start)
+        if !js_space(first.c) { break }
+        start += first.len
+    }
+    while end > start {
+        let last = std.text.char_start_before(text,end)
+        if !js_space(std.text.decode_char(text,last).c) { break }
+        end = last
+    }
+    text[start..end]
+}
+
 // Extract delimited metadata and whole-line comments. Preserve significant indentation.
 pub fn preprocess(raw: str) -> Source {
     let body = ""
@@ -29,7 +52,7 @@ pub fn preprocess(raw: str) -> Source {
     let first = true
     let metadata = false
     for line in raw.replace("\r\n", "\n").replace("\r","\n").lines() {
-        let s = line.trim()
+        let s = js_trim(line)
         if first && s.is_empty() { continue }
         if first && s == "---" {
             first = false
@@ -47,5 +70,5 @@ pub fn preprocess(raw: str) -> Source {
             body.push("\n")
         }
     }
-    Source { text: body.trim().clone(), front: move front, title: move title }
+    Source { text: js_trim(body).clone(), front: move front, title: move title }
 }
