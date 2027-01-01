@@ -1,6 +1,7 @@
 export type SirenErrorCode = 'unsupported-diagram' | 'syntax' | 'semantic' | 'limit'
+type DiagnosticInfo = Partial<Pick<PeleError, 'type'|'mermaidType'|'line'|'column'|'snippet'>>
 export class PeleError extends Error {
-  constructor(message: string, code?: SirenErrorCode, info?: Partial<Pick<PeleError, 'type'|'mermaidType'|'line'|'column'|'snippet'>>)
+  constructor(message: string, code?: SirenErrorCode, info?: DiagnosticInfo)
   type: string | null
   mermaidType: string | null
   line: number
@@ -9,7 +10,7 @@ export class PeleError extends Error {
   code: SirenErrorCode
 }
 export class SirenError extends PeleError {
-  constructor(code: SirenErrorCode)
+  constructor(code: SirenErrorCode, message?: string, info?: DiagnosticInfo)
 }
 export interface TextMeasurer { width(text: string, size: number, style: number): number }
 export type IconResolver = (name: string) => string | null | undefined
