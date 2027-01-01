@@ -22,3 +22,22 @@ test "journey renders a face and task per score" (seed: u64, mut random: std.Tap
     assert out.split("pele-node pele-task").len() == count + 1
     assert out.split("pele-legend-item").len() == 3
 }
+
+test "journey unbroken task words widen all cards within the maximum" (seed:u64,mut t:std.Tape) {
+    let name="W"
+    for i in 0..(24+t.pick(40)) { name.push("W") }
+    let out=render_journey(preprocess("journey\nsection Long\n$name: 4: User\nShort: 3: Visitor"))
+    assert out.contains("width=\"492\"")
+    assert out.split("width=\"220\"").len()==3
+    assert out.contains("<tspan")
+}
+
+test "journey literal labels preserve repeated spaces and escaped breaks" (seed:u64,mut t:std.Tape) {
+    let count=2+t.pick(6)
+    let spaces=""
+    for i in 0..count { spaces.push(" ") }
+    let text="one${spaces}two"
+    let out=render_journey(preprocess("journey\ntitle $text\nA\\nB: 4: $text"))
+    assert out.contains(">$text</tspan>") && out.contains(">$text</text>")
+    assert out.contains(">A</tspan>") && out.contains(">B</tspan>")
+}

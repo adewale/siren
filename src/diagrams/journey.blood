@@ -13,7 +13,7 @@ priv struct JourneyEntry {
 priv struct Journey {
     tasks: Vec<JourneyTask>, names: Vec<str>, entries: Vec<JourneyEntry>,
     legend_w: f64 = 0.0, legend_h: f64 = 0.0, text_h: f64 = 21.0,
-    band_h: f64 = 0.0, plot: f64 = 0.0
+    band_h: f64 = 0.0, plot: f64 = 0.0, pitch:f64=156.0
 }
 
 priv fn journey_parse(mut d: Journey, rows: ChartRows) -> bool {
@@ -30,8 +30,8 @@ priv fn journey_parse(mut d: Journey, rows: ChartRows) -> bool {
         let parts = line.split(":")
         if parts.len() < 2 || line.starts_with(":") || line.ends_with(":") && parts.len() == 2 { return false }
         let name = parts[0].trim()
-        let label = card_lines(name, 14.0, false, 124.0)
-        d.text_h = std.f64.max(d.text_h, label.h)
+        let label=timeline_label(name,14.0,false,124.0,false)
+        d.pitch=std.f64.max(d.pitch,std.f64.min(200.0,label.width.ceil())+32.0)
         let data = parts[1].trim()
         let score = if data.is_empty() { 0.0 } else { std.num.parse_f64(data) ?? 3.0 }
         if !score.is_finite() { score = 3.0 }
@@ -47,7 +47,13 @@ priv fn journey_parse(mut d: Journey, rows: ChartRows) -> bool {
         d.tasks.push(JourneyTask { name, label, section: section.clone(), score, people })
     }
     d.names.sort()
-    if !d.tasks.is_empty() { d.plot = d.tasks.len().to_f64() * 156.0 - 12.0 }
+    // As in diagrams/journey/render.ts a long word widens every task.
+    // Reflow at the final column width before taking the tallest card.
+    for task in mut d.tasks {
+        if d.pitch>156.0 { task.label=timeline_label(task.name,14.0,false,d.pitch-32.0,true) }
+        d.text_h=std.f64.max(d.text_h,task.label.h)
+    }
+    if !d.tasks.is_empty() { d.plot=d.tasks.len().to_f64()*d.pitch-12.0 }
     true
 }
 
@@ -56,7 +62,7 @@ priv fn journey_legend(mut d: Journey) {
     let x: f64 = 0.0
     let y: f64 = 0.0
     for name in d.names {
-        let label = card_lines(name, 14.0, false, limit - 16.0)
+        let label = timeline_label(name,14.0,false,limit-16.0,true)
         let w = 16.0 + label.width
         if x > 0.0 && x + w > limit { x = 0.0; y = d.legend_h + 4.0 }
         let h = std.f64.max(label.h, 21.0)
@@ -108,7 +114,11 @@ pub fn render_journey(source: Source) -> str {
     for i in 0..d.names.len() { actor.insert(d.names[i].clone(), i) }
     let body_w = if n > 0 { d.plot + 24.0 } else { 0.0 }
     let raw_title = if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() }
-    let title = card_lines(raw_title, 16.0, true, std.f64.max(body_w, 320.0))
+    for row in source.text.lines() {
+        let line=row.trim()
+        if chart_keyword(line,"title") && line.len()>5 { raw_title=line[5..].trim() }
+    }
+    let title=timeline_label(raw_title,16.0,true,std.f64.max(body_w,320.0),true)
     let width = std.f64.max(body_w, title.width)
     if n > 0 { width = std.f64.max(width, d.legend_w + 24.0) }
     let top = if title.h > 0.0 { title.h + 24.0 } else { 8.0 }
@@ -120,7 +130,7 @@ pub fn render_journey(source: Source) -> str {
     while idx < n {
         let end = journey_run(d.tasks, idx)
         if !d.tasks[idx].section.is_empty() {
-            let label = card_lines(d.tasks[idx].section, 14.0, true, (end - idx).to_f64() * 156.0 - 32.0)
+            let label = timeline_label(d.tasks[idx].section,14.0,true,(end-idx).to_f64()*d.pitch-32.0,true)
             d.band_h = std.f64.max(d.band_h, std.f64.max(label.h, 21.0) + 12.0)
         }
         idx = end
@@ -136,8 +146,8 @@ pub fn render_journey(source: Source) -> str {
     let run_end = 0u64
     for i in 0..n {
         let task = d.tasks[i]
-        let x = left + i.to_f64() * 156.0
-        let cx = x + 72.0
+        let x = left + i.to_f64() * d.pitch
+        let cx = x + (d.pitch-12.0)/2.0
         let level = std.f64.max(1.0, std.f64.min(5.0, task.score))
         let y = chart_top + (5.0 - level) * 26.0
         line.push(if i == 0 { "M" } else { "L" })
@@ -147,18 +157,18 @@ pub fn render_journey(source: Source) -> str {
         if i == run_end {
             run_end = journey_run(d.tasks, i)
             if !task.section.is_empty() {
-                let w = (run_end - i).to_f64() * 156.0 - 12.0
-                let label = card_lines(task.section, 14.0, true, w - 20.0)
+                let w = (run_end - i).to_f64() * d.pitch - 12.0
+                let label = timeline_label(task.section,14.0,true,w-20.0,true)
                 cards.push("<g class=\"pele-cluster pele-section\" data-id=\"${esc(task.section)}\">")
                 cards.push(card_rect(x, top, w, d.band_h, " fill=\"var(--_a)\""))
                 cards.push(card_text(label, x + w / 2.0, top + d.band_h / 2.0, " font-size=\"14\" font-weight=\"var(--_hw)\""))
             }
         }
         cards.push("<g class=\"pele-node pele-task\" data-id=\"${esc(task.name)}\">")
-        cards.push(card_rect(x, cards_y, 144.0, card_h, " fill=\"var(--_s)\" stroke=\"var(--_b)\""))
+        cards.push(card_rect(x, cards_y, d.pitch-12.0, card_h, " fill=\"var(--_s)\" stroke=\"var(--_b)\""))
         cards.push(card_text(task.label, cx, cards_y + 8.0 + d.text_h / 2.0, " font-size=\"14\""))
         let count = task.people.len().to_f64()
-        let step = std.f64.min(13.0, 114.0 / std.f64.max(1.0, count - 1.0))
+        let step = std.f64.min(13.0, (d.pitch-42.0) / std.f64.max(1.0, count - 1.0))
         for k in 0..task.people.len() {
             let name = task.people[k]
             let dx = cx + (k.to_f64() - (count - 1.0) / 2.0) * step
