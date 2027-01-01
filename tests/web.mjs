@@ -95,7 +95,7 @@ for(const [source,options] of [
   assert.deepEqual(render(example),first);
 }
 
-for(const href of ['index.html#link-clicked','#link-clicked','mailto:user@user.user','tel:+123','notes/a']){
+for(const href of ['https://example.org:misspelled.port','https{://example.org','index.html#link-clicked','#link-clicked','mailto:user@user.user','tel:+123','notes/a']){
   const source='flowchart LR\nA-->B\nclick B "'+href+'"';
   const result=render(source);
   assert.deepEqual(result,oracle(source));

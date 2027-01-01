@@ -63,10 +63,39 @@ test "web references preserve queries and refuse ambiguous origins" (seed:u64, m
     }
 }
 
+// Pele retains two classes of inert navigation text. A nonnumeric
+// port after an explicit web host cannot resolve to a URL. Punctuation
+// that breaks the scheme name before :// makes the target a local path.
+// Never use these rules for image sources or normalize them into links.
+priv fn inert_web_anchor(url:str) -> bool {
+    if url.len()>8192 { return false }
+    let sep=url.find("://") ?? url.len()
+    if sep==url.len() || sep+3>=url.len() { return false }
+    let prefix=url[..sep]
+    let broken=prefix.contains("{") || prefix.contains("}")
+    if broken {
+        if !prefix.starts_with("http") { return false }
+        for i in 0..prefix.len() {
+            let c=prefix.byte(i)
+            if !entity_word(c) && c!=123 && c!=125 { return false }
+        }
+    } else if prefix!="http" && prefix!="https" {return false}
+    let colon=false
+    let alpha=false
+    for i in sep+3..url.len() {
+        let c=url.byte(i)
+        if c==':' && i>sep+3 && !colon && !broken { colon=true; continue }
+        if xy_alpha(c) { if colon {alpha=true} }
+        else if !(c>='0' && c<='9') && c!='.' && c!='-' {return false}
+    }
+    broken || (colon && alpha)
+}
+
 // Anchors can address a document-relative path, a fragment, an email
 // address or a phone number. Reject ambiguous separators, encoded schemes
 // and network paths. This deliberately leaves image origins unchanged.
 priv fn anchor_href(url:str) -> str {
+    if inert_web_anchor(url) { return url.clone() }
     if url.starts_with("https://") || url.starts_with("http://") {
         if !web_location(url,true) { return "" }
         return normalized_web_location(url)
@@ -97,4 +126,15 @@ test "anchor host punctuation is independent of external image validation" (seed
     let url="https://www{example$n"
     assert anchor_href(url)=="$url/" && web_href(url).is_empty()
     assert anchor_href("https://user@$url").is_empty()
+}
+
+test "unresolvable anchors never enable image loads or credentialed references" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(4096)
+    for link in ["https://host:port$n.test","https{://local$n.test"] {
+        assert anchor_href(link)==link && web_href(link).is_empty()
+        assert anchor_href("$link@host").is_empty()
+    }
+    for link in ["https://host:70000","https://user:pass@host","javascript{://host","data://host","https://host:bad&colon;"] {
+        assert anchor_href(link).is_empty()
+    }
 }

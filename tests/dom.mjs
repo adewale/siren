@@ -16,6 +16,15 @@ try {
         const div=document.createElement('div');
         div.style.cssText='width: 480px; font-family: sans-serif';
         document.body.appendChild(div);
+        // Keep the URL behavior independent of the Node XML check.
+        const base='https://siren.invalid/docs/';
+        for(const [href,relative] of [['https://example.org:broken.port',false],['https{://example.org',true]]) {
+          const svg=lib.render('classDiagram\nclass A\nlink A "'+href+'"').svg;
+          const anchor=new DOMParser().parseFromString(svg,'image/svg+xml').querySelector('a');
+          const actual=anchor?.getAttribute('href');
+          if(actual!==href || URL.canParse(actual,base)!==relative) throw Error('Unexpected anchor resolution');
+          if(relative && new URL(actual,base).origin!==new URL(base).origin) throw Error('Relative anchor escaped its origin');
+        }
         const events=[];
         const options={
           zoom:{always:true,controls:true,maxScale:2},

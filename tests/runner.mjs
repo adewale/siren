@@ -36,15 +36,25 @@ export function checkSvg(svg,kind) {
         assert.ok(['a','image'].includes(element.localName));
         const absolute=/^https?:\x2f\x2f/.test(attr.value);
         const base='https://siren.invalid/';
+        // Distinguish a broken hyperlink from unsafe navigation. Only
+        // explicit HTTP(S) authorities with a textual port can be inert.
+        if(element.localName==='a') assert.ok(element.getAttribute('rel')?.split(' ').includes('noopener'));
+        if(!URL.canParse(attr.value,base)){
+          assert.equal(element.localName,'a');
+          assert.match(attr.value,/^https?:\/\/[A-Za-z0-9.-]+:[A-Za-z0-9.-]*[A-Za-z][A-Za-z0-9.-]*$/);
+          continue;
+        }
         const url=new URL(attr.value,base);
         if (!absolute) {
           assert.equal(element.localName,'a','Relative images are disallowed');
-          assert.match(attr.value,/^(?:mailto:|tel:)?[A-Za-z0-9_./@+~#?=-]+$/);
+          if(attr.value.includes('://')){
+            assert.match(attr.value,/^http[\w{}]*[{}][\w{}]*:\/\/[A-Za-z0-9.-]+$/);
+            assert.equal(url.origin,new URL(base).origin);
+          } else assert.match(attr.value,/^(?:mailto:|tel:)?[A-Za-z0-9_./@+~#?=-]+$/);
           assert.ok(!attr.value.startsWith('//'));
           assert.ok(url.origin===new URL(base).origin || ['mailto:','tel:'].includes(url.protocol));
         }
         assert.ok(!url.username && !url.password);
-        if(element.localName==='a') assert.ok(element.getAttribute('rel')?.split(' ').includes('noopener'));
       }
       if (/^(d|x|y|transform|width|height)$/.test(attr.name)) assert.doesNotMatch(attr.value,/NaN|Infinity|undefined/);
     }

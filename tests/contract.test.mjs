@@ -38,3 +38,16 @@ test('independent wrong result fields and rejection codes are observable',()=>{
   assert.deepEqual(compare(reference,{error:'syntax'}),['acceptance']);
   assert.deepEqual(compare(reference,reference),[]);
 });
+
+test('link checks separate inert text from image origins and navigation',()=>{
+  const image=href=>head+'<image href="'+href+'"/></svg>';
+  const anchor=href=>head+'<a href="'+href+'" rel="noopener"/></svg>';
+  for (const value of ['https://example.org:wrong.port','https{://example.org']) {
+    checkSvg(anchor(value),'state');
+    assert.throws(()=>checkSvg(image(value),'state'));
+  }
+  for (const value of ['data:test','javascript:alert(1)','//example.org','https://user@host','https://host:99999','file:///a','https://user:pass@example.org']) {
+    assert.throws(()=>checkSvg(anchor(value),'state'));
+    assert.throws(()=>checkSvg(image(value),'state'));
+  }
+});
