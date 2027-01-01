@@ -15,6 +15,16 @@ if [[ $# == 0 ]]; then
   node tools/detect.mjs "$base"
   exit
 fi
+if [[ $1 == latest ]]; then
+  pin=$(node -p "JSON.parse(require('fs').readFileSync('upstream.lock')).tag")
+  latest=$(npm view pele version)
+  if [[ $latest == "$pin" ]]; then
+    echo "Pele $pin is current. No comparison needed."
+    exit 0
+  fi
+  echo "Comparing Pele $pin with published release $latest"
+  set -- "$latest"
+fi
 [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected release such as 1.13.0' >&2; exit 1; }
 mkdir -p .cache dist
 candidate=$(mktemp -d .cache/candidate.XXXXXXXX)

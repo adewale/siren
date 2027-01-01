@@ -1,5 +1,7 @@
 # Working on Siren
 
+Run verification and upstream comparisons locally. Do not add GitHub Actions workflows. Use `npm run verify` to check the pinned build and `npm run upstream -- latest` for an on-demand release check.
+
 Run `blood check` and `blood test` with the pinned toolchain. Add a property test for every parser or layout change. Keep regressions as small deterministic cases. Implement missing libraries in Blood. Keep runtime dependencies independent of the test oracle.
 
 Keep modules traceable to the upstream paths. Generate expected output only from the pinned Pele sources. Compare the entire corpus when changing the pin and describe any new divergence.
