@@ -53,7 +53,10 @@ priv fn schema_table(n:FlowNode,style:SchemaStyle,mut table:SchemaTable) -> Flow
         let row=SchemaRow {h:(table.size*1.5).round()}
         for k in 0..4 {
             let size=if k==2 {table.key} else {table.size}
-            let label=schema_label(cells[k],size,if k==3 {260.0} else {1000000.0},style.base,k!=2)
+            // Only type, attribute name and key use the opt-in face.
+            // The free-text comment and entity title retain their font.
+            let base=if k!=3 && style.mono { style.base | 4 } else { style.base }
+            let label=schema_label(cells[k],size,if k==3 {260.0} else {1000000.0},base,k!=2)
             widths[k]=std.f64.max(widths[k],label.width)
             row.h=std.f64.max(row.h,label.h)
             row.cells.push(move label)
@@ -80,6 +83,12 @@ priv fn schema_table(n:FlowNode,style:SchemaStyle,mut table:SchemaTable) -> Flow
 
 priv fn schema_cell_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
     if label.lines.is_empty() { return "" }
+    if label.lines.len()==1 && label.lines[0].len()==1 {
+        let span=label.lines[0][0]
+        if span.style==4 && !span.text.contains("  ") {
+            return "<text$attrs${flow_span_style(4)} x=\"${num(x)}\" y=\"${num(y)}\">${esc(span.text)}</text>"
+        }
+    }
     let center=y-label.size*0.35-label.step/2.0+label.h/2.0
     flow_label_svg(label,x,center,attrs).replace(" text-anchor=\"middle\"","")
 }

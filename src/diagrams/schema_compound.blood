@@ -164,7 +164,7 @@ priv fn schema_build(g:FlowGraph,mut d:SchemaDiagram,config:Map<str,str>) {
                 box.width=std.f64.max(title.width+40.0,80.0); box.height=title.h+40.0
             }
         } else if v.shape=="class" {
-            box=schema_class_size(v)
+            box=schema_class_size(v,d.styles[i].mono)
             if hide && v.fields.is_empty() && v.methods.is_empty() { box.height-=20.0 }
             if !g.horizontal {
                 for k in 2*i..2*i+2 {

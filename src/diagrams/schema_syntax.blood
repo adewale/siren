@@ -13,6 +13,8 @@ priv fn schema_style_parts(raw:str,er:bool) -> bool {
     while i<body.len() {
         let c=body.byte(i)
         if !er && c==':' { return true }
+        // In class syntax a hyphen before LABEL is a MINUS token.
+        if !er && c=='-' { return false }
         if !entity_word(c) && c!=',' && c!=' ' && c!='\t' && c!='#' && c!=';'
                 && !((er || i>=at) && (c=='-' || c=='*' || c==':' || c=='%'))
                 && !(er && c>=128) { return false }

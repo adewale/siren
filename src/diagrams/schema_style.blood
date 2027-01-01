@@ -123,6 +123,8 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
             rest=rest[boundary..].trim()
         }
     }
+    let family=if er { "attributes" } else { "members" }
+    let monospace=host_inline(family,0.0,4)>0.0
     let styles = Vec.new<SchemaStyle>()
     let base = defs.lookup("default") ?? ""
     for n in g.nodes {
@@ -137,6 +139,7 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
             style.filled=paint.paints; style.edge_ink=paint.edge_ink.clone()
         }
         style.text=paint.text.clone()
+        style.mono=schema_monospace(monospace,style.text)
         if !name.is_empty() { style.classes = " ${esc(name)}" }
         if tips.lookup(n.id) is .Some(tip) {
             style.classes.push(" clickable")
@@ -146,4 +149,10 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
         styles.push(move style)
     }
     move styles
+}
+
+// An explicit font takes precedence over the host's monospace preference.
+// Resolve it once so measurement and emitted SVG cannot disagree.
+priv fn schema_monospace(requested:bool,css:str) -> bool {
+    requested && !css.contains("\"font-family:") && !css.contains(";font-family:")
 }

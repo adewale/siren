@@ -424,3 +424,44 @@ test "ER header boundaries and quoted entity names differ from quoted roles" (se
         assert !render_er("$intro\nA ||--|| B : $token").is_empty()
     }
 }
+
+test "schema monospace members use fixed advances and leave the class title unchanged" (seed:u64,mut t:std.Tape) {
+    let name="code${t.pick(100000)}"
+    let node=FlowNode { id:"X",shape:"class",label:"X",methods:["+$name() longName*"] }
+    let (text,mark)=schema_member_display(node.methods[0])
+    let box=schema_class_size(node,true)
+    assert (box.width-styled_width(text,14.0,6)-24.0).abs()<0.001
+    let body=""
+    schema_class_svg(node,box,SchemaStyle {mono:true},mut body)
+    assert body.contains("class=\"pele-members\" font-size=\"14\" font-family=\"var(--_fm)\"")
+    assert body.contains("pele-abstract") && body.split("font-family=").len()==2
+    assert schema_monospace(true," style=\"fill:red;\"") && !schema_monospace(false,"")
+    for attr in [" style=\"font-family:serif;\""," style=\"fill:red;font-family:serif;\""] {
+        assert !schema_monospace(true,attr)
+    }
+}
+
+test "ER monospace applies to type name and key while comments keep proportional text" (seed:u64,mut t:std.Tape) {
+    let id="key${t.pick(100000)}"
+    let node=FlowNode {id:"X",shape:"entity",label:"X",fields:["int $id PK \"remark\""]}
+    let table=SchemaTable {}
+    let style=SchemaStyle {mono:true}
+    let box=schema_table(node,style,mut table)
+    let cells=table.rows[0].cells
+    assert cells[1].width==styled_width(id,14.0,4)
+    assert cells[2].width==styled_width("PK",12.0,4)
+    assert cells[3].width==styled_width("remark",14.0,0)
+    let out=""
+    schema_er_svg(node,box,style,table,mut out)
+    assert out.split("font-family=\"var(--_fm)\"").len()==4
+    let spaced=schema_label("two  spaces",14.0,160.0,4,false)
+    assert schema_cell_svg(spaced,5.0,15.0,"").contains("xml:space=\"preserve\"")
+}
+
+test "schema class font overrides follow the class lexer boundary" (seed:u64,mut t:std.Tape) {
+    let id="Subject${t.pick(1000)}"
+    let subject="classDiagram\nclass $id {\n+index() int\n}\nstyle $id"
+    assert render_class("$subject font-family:serif").is_empty()
+    let svg=render_class("$subject color:red,font-family:serif")
+    assert svg.contains("fill:red;font-family:serif;") && !svg.contains("font-family=\"var(--_fm)\"")
+}

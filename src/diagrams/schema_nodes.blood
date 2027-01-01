@@ -4,7 +4,7 @@ namespace siren
 // compartments, while entity rows share column widths including optional keys
 // and comments. Only the final viewport extent is rounded up.
 priv struct SchemaStyle {
-    size:f64=16.0,base:u32=0,custom:bool=false,filled:bool=false,edge_ink:str=""
+    size:f64=16.0,base:u32=0,mono:bool=false,custom:bool=false,filled:bool=false,edge_ink:str=""
     anchor: str = "", tooltip: str = "", classes: str = "", shape: str = "", line: str = "", stroke: str = ""
     ink: str = "", text: str = "", stripes: str = " fill=\"var(--_bg)\""
 }
@@ -69,7 +69,7 @@ priv fn schema_label(raw:str,size:f64,wrap:f64,base:u32,markdown:bool) -> FlowLa
     }
     move label
 }
-priv fn schema_class_size(n: FlowNode) -> FlowBox {
+priv fn schema_class_size(n: FlowNode,mono:bool) -> FlowBox {
     let title=schema_label(n.label.trim(),16.0,4000.0,1,false)
     let width=title.width
     let height=16.0+std.f64.max(title.h,24.0)+schema_section(n.fields.len()) + schema_section(n.methods.len())
@@ -79,11 +79,13 @@ priv fn schema_class_size(n: FlowNode) -> FlowBox {
     }
     for row in n.fields {
         let (text,mark) = schema_member_display(row)
-        width = std.f64.max(width,measure(text,14.0,false))
+        let face=if mono { if mark.contains("italic") { 6u32 } else { 4u32 } } else { 0u32 }
+        width = std.f64.max(width,styled_width(text,14.0,face))
     }
     for row in n.methods {
         let (text,mark) = schema_member_display(row)
-        width = std.f64.max(width,measure(text,14.0,false))
+        let face=if mono { if mark.contains("italic") { 6u32 } else { 4u32 } } else { 0u32 }
+        width = std.f64.max(width,styled_width(text,14.0,face))
     }
     FlowBox { kind: "class", width: std.f64.max(64.0,width+24.0), height }
 }
@@ -121,7 +123,8 @@ priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out:
         out.push("<text$attrs text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"0\" y=\"${num(first-8.0-name_h/2.0+5.6)}\" font-weight=\"var(--_w)\"></tspan></text>")
     } else { out.push(name.replace(" font-weight=\"var(--_w)\"","")) }
     if !n.fields.is_empty() || !n.methods.is_empty() {
-        out.push("<g class=\"pele-members\" font-size=\"14\"${style.ink}>")
+        let font=if style.mono { flow_span_style(4) } else { "" }
+        out.push("<g class=\"pele-members\" font-size=\"14\"${style.ink}$font>")
         schema_members(n.fields,"attribute",12.0-x,first,style,mut out)
         schema_members(n.methods,"method",12.0-x,second,style,mut out)
         out.push("</g>")
