@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import assert from 'node:assert/strict'
 import {hash} from '../tests/contract.mjs'
 
-const [pele,siren]=process.argv.slice(2)
+const [pele,siren,...selection]=process.argv.slice(2)
 const load=dir=>{
   const bytes=readFileSync(join(dir,'results.json')),d=JSON.parse(bytes)
   assert.equal(d.state,'complete')
@@ -14,7 +14,15 @@ const load=dir=>{
 const roots={pele,siren}
 const base={pele:load(join(pele,'structure')),siren:load(join(siren,'structure'))}
 const cases={}
-for(const id of new Set(Object.values(base).flatMap(d=>d.rows.filter(r=>r.timeouts?.length).map(r=>r.caseId)))){
+const deadlines=new Set(Object.values(base).flatMap(d=>d.rows.filter(r=>r.timeouts?.length).map(r=>r.caseId)))
+assert.equal(new Set(selection).size,selection.length)
+for(const id of selection)assert.ok(deadlines.has(id),'No original deadline for '+id)
+const unreplayed=[]
+for(const id of deadlines){
+  if(selection.length&&!selection.includes(id)){
+    unreplayed.push(id)
+    continue
+  }
   assert.match(id,/^drawing:[0-9a-f]{16}$/)
   const data=cases[id]={}
   const get=r=>({topology:r.topology.status,layout:r.layout.status,timeouts:r.timeouts??[]})
@@ -34,4 +42,4 @@ for(const id of new Set(Object.values(base).flatMap(d=>d.rows.filter(r=>r.timeou
   }
 }
 writeFileSync('dist/observer-replay.json',JSON.stringify({budgetMs:8000,replayBudgetMs:60000,
-  pele:base.pele.sha256,siren:base.siren.sha256,cases},null,2)+'\n')
+  pele:base.pele.sha256,siren:base.siren.sha256,cases,unreplayed},null,2)+'\n')

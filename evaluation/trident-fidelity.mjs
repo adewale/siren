@@ -5,7 +5,31 @@ import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {hash} from '../tests/contract.mjs';
 
-const [first,second=first]=process.argv.slice(2);
+const [first,second=first,receipts]=process.argv.slice(2);
+assert.ok(!receipts||receipts==='--receipts');
+// Where full runs and their prepared packages are still available, bind the
+// callback comparison to the exact entry points and Siren tarball used.
+function audit(dir,run,{project,version,revision}) {
+  const folder=join(dir,encodeURIComponent(project));
+  const {controlIdentity,target}=JSON.parse(readFileSync(join(folder,'job.json')));
+  assert.equal(controlIdentity,run.controlIdentity);
+  assert.equal(target.project,project);
+  assert.equal(target.version,version);
+  const artifact=target.peer.artifact;
+  assert.equal(artifact.revision,revision);
+  assert.equal(artifact.version,version);
+  assert.equal(target.entry,artifact.module);
+  assert.equal(hash(readFileSync(target.entry)),artifact.sha256);
+  let archiveSha256;
+  if(project==='adewale/siren'){
+    assert.equal(artifact.candidate.sourceRevision,revision);
+    archiveSha256=hash(readFileSync(artifact.candidate.tarball));
+    assert.equal(archiveSha256,artifact.candidate.sha256);
+  }
+  const files=['job.json','vitest.json','audit.jsonl','environments.jsonl'];
+  const evidence=Object.fromEntries(files.map(name=>[name,hash(readFileSync(join(folder,name)))]));
+  return {moduleSha256:artifact.sha256,archiveSha256,evidence};
+}
 function load(dir,project) {
   const bytes=readFileSync(join(dir,'results.json'));
   const run=JSON.parse(bytes);
@@ -38,7 +62,8 @@ function load(dir,project) {
   }
   assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),rows.size);
   assert.equal(Object.values(scored).reduce((a,b)=>a+b,0),run.scoredPopulation);
-  return {run,refs,rows,summary:{project,version,revision,sha256:hash(bytes),counts,scored,
+  const evidence=receipts?audit(dir,run,candidate):undefined;
+  return {run,refs,rows,summary:{project,version,revision,sha256:hash(bytes),counts,scored,...evidence,
     missingFiles:missingFiles.map(r=>r.path).sort()}};
 }
 const pele=load(first,'obsidianmd/pele'),siren=load(second,'adewale/siren');
