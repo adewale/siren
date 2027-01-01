@@ -5,7 +5,7 @@ namespace siren
 priv struct C4Area { x: f64,y: f64,r: f64,b: f64 }
 priv struct C4Canvas {
     width: f64,height: f64,x: f64 = 0.0,y: f64 = 0.0
-    taken: Vec<C4Area> = [], careful: bool
+    taken: Vec<C4Area> = [], careful: bool, rows:SpatialRows=SpatialRows {}
 }
 priv fn c4_area(x: f64,y: f64,r: f64,b: f64) -> C4Area { C4Area { x,y,r,b } }
 priv fn c4_grow(mut canvas: C4Canvas,area: C4Area) {
@@ -17,13 +17,27 @@ priv fn c4_grow(mut canvas: C4Canvas,area: C4Area) {
 
 priv fn c4_overlap(canvas: C4Canvas,area: C4Area) -> f64 {
     let sum = 0.0
-    for box in canvas.taken {
-        let w = std.f64.min(box.r,area.r)-std.f64.max(box.x,area.x)
-        if w<=0.0 { continue }
-        let h = std.f64.min(box.b,area.b)-std.f64.max(box.y,area.y)
-        if h>0.0 { sum += w*h }
+    if canvas.rows.active && area.b-area.y<=96.0 {
+        let .Some(k)=canvas.rows.slots.lookup(spatial_row(area.y)) else { return 0.0 }
+        for j in canvas.rows.ids[k] { sum+=c4_intersection(canvas.taken[j],area) }
+    } else {
+        for box in canvas.taken { sum+=c4_intersection(box,area) }
     }
     sum
+}
+
+priv fn c4_claim(mut canvas:C4Canvas,area:C4Area) {
+    // Query by the caption's top edge. A caption no taller than one
+    // row can begin up to 96px above this rectangle and still overlap.
+    spatial_add(mut canvas.rows,canvas.taken.len(),area.y-96.0,area.b)
+    canvas.taken.push(area.clone())
+}
+
+priv fn c4_intersection(box:C4Area,area:C4Area) -> f64 {
+    let w=std.f64.min(box.r,area.r)-std.f64.max(box.x,area.x)
+    if w<=0.0 { return 0.0 }
+    let h=std.f64.min(box.b,area.b)-std.f64.max(box.y,area.y)
+    if h>0.0 { w*h } else { 0.0 }
 }
 
 priv fn c4_heading(mut f: C4Element,mut canvas: C4Canvas,routes: Vec<C4Route>) {
@@ -44,11 +58,11 @@ priv fn c4_heading(mut f: C4Element,mut canvas: C4Canvas,routes: Vec<C4Route>) {
         if count<fewest { fewest = count; f.head_x = x }
         if count==0 { break }
     }
-    canvas.taken.push(c4_area(f.box.x+f.head_x-4.0,top,f.box.x+f.head_x+f.head_w+4.0,bottom))
+    c4_claim(mut canvas,c4_area(f.box.x+f.head_x-4.0,top,f.box.x+f.head_x+f.head_w+4.0,bottom))
 }
 
 priv fn c4_marker(mut canvas: C4Canvas,p: C4Point,u: C4Point,color: str) -> str {
-    if canvas.careful { canvas.taken.push(c4_area(p.x-8.0,p.y-8.0,p.x+8.0,p.y+8.0)) }
+    if canvas.careful { c4_claim(mut canvas,c4_area(p.x-8.0,p.y-8.0,p.x+8.0,p.y+8.0)) }
     let arrow = block_marker(p.x,p.y,u.x,u.y)
     if color.is_empty() { return move arrow }
     arrow.replace("var(--_l)",color)
@@ -98,7 +112,7 @@ priv fn c4_caption(mut canvas: C4Canvas,e: C4Rel,r: C4Route,prefix: str,small:f6
     let top = p.y+dy-h/2.0
     let area = c4_area(cx-w/2.0,top,cx+w/2.0,top+h)
     c4_grow(mut canvas,area)
-    if canvas.careful { canvas.taken.push(move area) }
+    if canvas.careful { c4_claim(mut canvas,area) }
     let fg = c4_color(e.fields,"textColor")
     let ink = if fg.is_empty() { "" } else { " style=\"fill:$fg;\"" }
     let label = c4_text(text,cx,top+text.h/2.0,ink)
@@ -114,9 +128,10 @@ priv fn c4_draw(mut d: C4Diagram) -> str {
     let count = d.rels.len()
     let careful = count*(d.cards.len()+d.frames.len()+3*count)<=2000000
     let canvas = C4Canvas { width:d.frames[0].box.w,height:d.frames[0].box.h,careful }
+    canvas.rows.active=careful && count>=96
     for e in d.cards {
         let b = e.box
-        canvas.taken.push(c4_area(b.x+8.0,b.y+8.0,b.x+b.w-8.0,b.y+b.h-8.0))
+        c4_claim(mut canvas,c4_area(b.x+8.0,b.y+8.0,b.x+b.w-8.0,b.y+b.h-8.0))
     }
     let fills=Vec.new<FlowFill>()
     let casings=""
@@ -189,4 +204,23 @@ priv fn c4_draw(mut d: C4Diagram) -> str {
     if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(d.small)}\">$labels</g>") }
     body.push("</g>")
     svg_sized("c4",width.to_u64(),height.to_u64(),body,d.size)
+}
+
+test "C4 spatial caption sums retain insertion order and tall fallback" (seed:u64,mut t:std.Tape) {
+    let c=C4Canvas {width:600.0,height:900.0,careful:true}
+    c.rows.active=true
+    for i in 0..54 {
+        let x=t.pick(400).to_f64()-200.0
+        let y=t.pick(1000).to_f64()-300.0
+        let h=8.0+t.pick(100).to_f64()
+        c4_claim(mut c,c4_area(x,y,x+127.0,y+h))
+    }
+    for h in [1.0f64,48.0,96.0,97.0,250.0] {
+        let y=t.pick(800).to_f64()-230.0
+        let label=c4_area(-60.0,y,80.0,y+h)
+        let score=c4_overlap(c,label)
+        c.rows.active=false
+        assert c4_overlap(c,label)==score
+        c.rows.active=true
+    }
 }

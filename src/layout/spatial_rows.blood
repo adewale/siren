@@ -1,0 +1,38 @@
+namespace siren
+
+// Conservative 96px strips. Register an area in every row that may
+// query it, retaining the insertion order needed by floating sums. An
+// unusually tall entry switches the whole index back to direct scans.
+priv struct SpatialRows {
+    active:bool=false
+    slots:Map<i64,u64>=Map.new()
+    ids:Vec<Vec<u64>>=[]
+}
+
+priv fn spatial_row(y:f64) -> i64 { (y/96.0).floor().to_i64() }
+
+priv fn spatial_add(mut rows:SpatialRows,id:u64,lo:f64,hi:f64) {
+    if !rows.active { return }
+    let first=spatial_row(lo)
+    let last=spatial_row(hi)
+    if last<first || last-first>24 { rows.active=false; return }
+    for key in first..=last {
+        let k=rows.slots.lookup(key) ?? rows.ids.len()
+        if k==rows.ids.len() { rows.slots.insert(key,k); rows.ids.push([]) }
+        rows.ids[k].push(id)
+    }
+}
+
+test "spatial bins cover negative and positive coordinates in insertion order" (seed:u64,mut t:std.Tape) {
+    let rows=SpatialRows {active:true}
+    let lo=t.pick(400).to_f64()-200.0
+    let hi=lo+t.pick(320).to_f64()
+    spatial_add(mut rows,7,lo,hi)
+    spatial_add(mut rows,2,lo,hi)
+    for y in [lo,(lo+hi)/2.0,hi] {
+        let .Some(k)=rows.slots.lookup(spatial_row(y)) else { assert false; return }
+        assert rows.ids[k][0]==7 && rows.ids[k][1]==2
+    }
+    spatial_add(mut rows,20,-2400.0,2400.0)
+    assert !rows.active
+}

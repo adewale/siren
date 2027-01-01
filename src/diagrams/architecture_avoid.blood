@@ -6,7 +6,11 @@ namespace siren
 @derive(Copy)
 priv struct ArchObstacle { left:f64, top:f64, right:f64, bottom:f64 }
 
-priv fn arch_obstacles(sites:Vec<ArchSite>,groups:Vec<ArchGroup>) -> Vec<ArchObstacle> {
+priv struct ArchObstacles {
+    all:Vec<ArchObstacle>, rows:SpatialRows=SpatialRows {}, cols:SpatialRows=SpatialRows {}
+}
+
+priv fn arch_obstacles(sites:Vec<ArchSite>,groups:Vec<ArchGroup>) -> ArchObstacles {
     let out=Vec.with_capacity<ArchObstacle>(sites.len()+groups.len())
     for n in sites {
         out.push(ArchObstacle {left:n.x-n.w/2.0,right:n.x+n.w/2.0,top:n.y,bottom:n.y+n.h})
@@ -15,26 +19,54 @@ priv fn arch_obstacles(sites:Vec<ArchSite>,groups:Vec<ArchGroup>) -> Vec<ArchObs
         if g.head_w<=0.0 { continue }
         out.push(ArchObstacle {left:g.l,right:g.l+10.0+g.head_w,top:g.t,bottom:g.t+12.0+g.head_h})
     }
-    move out
+    let obstacles=ArchObstacles {all:move out}
+    if obstacles.all.len()>=96 {
+        obstacles.rows.active=true
+        obstacles.cols.active=true
+        for i in 0..obstacles.all.len() {
+            let q=obstacles.all[i]
+            spatial_add(mut obstacles.rows,i,q.top-6.0,q.bottom+6.0)
+            spatial_add(mut obstacles.cols,i,q.left-6.0,q.right+6.0)
+        }
+    }
+    move obstacles
 }
 
-priv fn arch_clear_leg(a:ArchPoint,b:ArchPoint,boxes:Vec<ArchObstacle>,src:u64,dst:u64) -> bool {
-    let x0=std.f64.min(a.x,b.x)-6.0
-    let x1=std.f64.max(a.x,b.x)+6.0
-    let y0=std.f64.min(a.y,b.y)-6.0
-    let y1=std.f64.max(a.y,b.y)+6.0
-    for i in 0..boxes.len() {
+priv fn arch_clear_index(index:SpatialRows,key:i64,all:Vec<ArchObstacle>,src:u64,dst:u64,x0:f64,x1:f64,y0:f64,y1:f64) -> bool {
+    let .Some(k)=index.slots.lookup(key) else { return true }
+    for i in index.ids[k] {
         if i==src || i==dst { continue }
-        let q=boxes[i]
+        let q=all[i]
         if x0<q.right && q.left<x1 && y0<q.bottom && q.top<y1 { return false }
     }
     true
 }
 
-priv fn arch_clear_path(path:Vec<ArchPoint>,boxes:Vec<ArchObstacle>,src:u64,dst:u64) -> bool {
+priv fn arch_clear_leg(a:ArchPoint,b:ArchPoint,boxes:ArchObstacles,src:u64,dst:u64) -> bool {
+    let x0=std.f64.min(a.x,b.x)-6.0
+    let x1=std.f64.max(a.x,b.x)+6.0
+    let y0=std.f64.min(a.y,b.y)-6.0
+    let y1=std.f64.max(a.y,b.y)+6.0
+    let horizontal=a.y==b.y
+    let vertical=a.x==b.x
+    if horizontal && boxes.rows.active {
+        return arch_clear_index(boxes.rows,spatial_row(a.y),boxes.all,src,dst,x0,x1,y0,y1)
+    }
+    if vertical && boxes.cols.active {
+        return arch_clear_index(boxes.cols,spatial_row(a.x),boxes.all,src,dst,x0,x1,y0,y1)
+    }
+    for i in 0..boxes.all.len() {
+        if i==src || i==dst { continue }
+        let q=boxes.all[i]
+        if x0<q.right && q.left<x1 && y0<q.bottom && q.top<y1 { return false }
+    }
+    true
+}
+
+priv fn arch_clear_path(path:Vec<ArchPoint>,boxes:ArchObstacles,src:u64,dst:u64) -> bool {
     for i in 1..path.len() {
-        let from=if i==1 { src } else { boxes.len() }
-        let to=if i+1==path.len() { dst } else { boxes.len() }
+        let from=if i==1 { src } else { boxes.all.len() }
+        let to=if i+1==path.len() { dst } else { boxes.all.len() }
         if !arch_clear_leg(path[i-1],path[i],boxes,from,to) { return false }
     }
     true
@@ -84,14 +116,14 @@ priv fn arch_stem(p:ArchPort,a:ArchPoint) -> bool {
     (a.x-p.x)*p.dx+(a.y-p.y)*p.dy>=10.0
 }
 
-priv fn arch_avoid(s:ArchPort,e:ArchPort,edge:FlowEdge,boxes:Vec<ArchObstacle>,mut points:Vec<ArchPoint>) -> bool {
+priv fn arch_avoid(s:ArchPort,e:ArchPort,edge:FlowEdge,boxes:ArchObstacles,mut points:Vec<ArchPoint>) -> bool {
     if s.wire || e.wire || points.len()<2 || arch_clear_path(points,boxes,edge.a,edge.b) { return false }
     let a=arch_escape(s)
     let b=arch_escape(e)
     let cost:f64=1.0e30
     let best=Vec.new<ArchPoint>()
     for vertical in [false,true] {
-        let lanes=if vertical { arch_channels(boxes,a.x,b.x,true) } else { arch_channels(boxes,a.y,b.y,false) }
+        let lanes=if vertical { arch_channels(boxes.all,a.x,b.x,true) } else { arch_channels(boxes.all,a.y,b.y,false) }
         for k in 0..lanes.len() {
             if k>0 && lanes[k]==lanes[k-1] { continue }
             let q=arch_alternative(s,e,a,b,lanes[k],vertical)

@@ -147,3 +147,25 @@ test "architecture obstructed elbow and offset routes clear services in both dir
             std.f64.max(last.y,p.y)<cell.y || std.f64.min(last.y,p.y)>cell.y+cell.h
     }
 }
+
+test "architecture spatial obstacle strips match direct checks on both axes" (seed:u64,mut t:std.Tape) {
+    let sites=Vec.new<ArchSite>()
+    for i in 0..128 {
+        let x=t.pick(1500).to_f64()-300.0
+        let y=t.pick(1500).to_f64()-300.0
+        sites.push(ArchSite {x,y,icon:48.0,w:84.0,h:72.0,label:FlowLabel {size:16.0}})
+    }
+    let boxes=arch_obstacles(sites,[])
+    for horizontal in [true,false] {
+        let x=t.pick(1100).to_f64()-128.0
+        let y=t.pick(1100).to_f64()-128.0
+        let a=ArchPoint {x,y}
+        let b=if horizontal { ArchPoint {x:x+400.0,y} } else { ArchPoint {x,y:y+400.0} }
+        let indexed=arch_clear_leg(a,b,boxes,0,1)
+        boxes.rows.active=false
+        boxes.cols.active=false
+        assert arch_clear_leg(a,b,boxes,0,1)==indexed
+        boxes.rows.active=true
+        boxes.cols.active=true
+    }
+}
