@@ -10,6 +10,8 @@ Targets Pele 1.13.0 and uses Blood 0.0.30. No registry release is enabled.
 - Keep parser-only clients independent of the renderer. Bound geometry scratch space, share typed paths and index crowded layouts. [Measurement notes](docs/LAYOUT-TRIALS.md) include extra memory costs.
 - Use [`siren`](js/compile.mjs) for rendering and opt in to validation alone with `--check`. Keep `siren-compile` as a compatibility alias. Test the installed package on Node 22, Node 24 and Bun.
 - Move interactive Mermaid editing to [Blood By Example](docs/ACCESS.md#edit-a-diagram). The CLI no longer generates HTML. The browser module and editable model API remain available.
+- Keep the last drawing on rejected hidden updates. Honor changed limits, configuration and requested widths, and discard a stale sanitizer result after a newer update.
+- Skip SVG group tracking when there are no links or dependent rewrites. Preserve image and link policies.
 - Share packed edge indices, reduce temporary style and metadata allocations, and decode browser frames into WASM memory. Preserve byte-for-byte replay of the reviewed outcomes across compilers.
 - Pin complete replay outcomes and test failure recovery, reentry, installation, declarations, browser geometry and upstream upgrade rehearsals. [Run the checks locally](docs/USAGE.md).
 

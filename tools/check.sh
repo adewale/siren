@@ -23,6 +23,7 @@ npm run unit
 node tests/corpus.mjs --report
 npm run web
 node tests/dom.mjs
+node tests/mount-sanitize.mjs
 npm run wasm
 node tests/package.mjs
 # Compatibility runs fresh after all three targets build. The development

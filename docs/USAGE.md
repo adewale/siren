@@ -1,6 +1,6 @@
 # Render a diagram
 
-Already have the npm tarball? Use the [installed CLI, Bun and agent guide](ACCESS.md) to start without the compiler.
+Already have the npm tarball? Use the [installed CLI, Bun and agent guide](ACCESS.md) to start without the compiler. We tested consumers on Linux with Node 22.23.4, Node 24.19.0 and Bun 1.4.2.
 
 Use Blood 0.0.30 with Clang 16+ on Linux x86-64. Non-Windows arm64 targets require Clang 18+ or Apple Clang 17+. For the JavaScript module add LLD (including `wasm-ld`), Git and Node 24.4 or newer in the Node 24 series. Install [Blood v0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and put its extracted directory on PATH. The SHA-256 for `blood-0.0.30-linux-x86_64.tar.gz` is `634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab`. Generated files are checked in. Native builds do not require Node or a Pele checkout.
 
@@ -140,8 +140,6 @@ For Node, `import {render} from '@adewale/siren/node'` loads the local WASM file
 
 For a browser with two same-origin assets, import `@adewale/siren/browser` or serve `dist/browser.js` beside `dist/siren-web.wasm`. This entry loads its binary with top-level `await`. The public API is synchronous once the import resolves. Serve the WASM with `Content-Type: application/wasm` for streaming compilation, and enable HTTP compression. Other MIME types use buffered compilation. Deploy both files under the same versioned path and configure the bundler to preserve their relative URL.
 
-For an all-family browser module optimized for repeated rendering, `npm run build:speed` writes `dist/speed/index.js`. Import it directly from your checkout. It uses Blood `--opt 3` in place of `--opt z`. The [larger module](BENCHMARKS.md) is built in isolation and excluded from the npm archive. Run `node tests/speed.mjs` after building both variants to compare outputs.
-
 For a **local Linux** Node build, install a C compiler and Node-API headers. After `npm run build:web`, run the commands below. If `node_api.h` is outside the Node installation, set `NODE_INCLUDE` to its directory first.
 
 ```sh
@@ -185,7 +183,7 @@ After verification, run `npm run bench` for the shared-process Node benchmark an
 
 Run `npm run visual` with local Chromium to build `dist/comparison.html`, or download the [documentation gallery](comparison.html) and [earlier Trident gallery](drawing-comparison.html). Open the HTML locally to compare source text, zoom in and inspect both SVGs.
 
-Use `npm run plan` to check the dependency graph and progress. Once complete, `npm run plan -- --complete` also runs the integrated tests and verifies the saved replay and benchmark tables. For strict compatibility use `npm run verify`.
+Use `npm run plan` to inspect dependencies and `npm run plan -- --complete` to require all recorded tasks to be finished. Run `npm test` for current behavior and `npm run test:reports` in a built checkout for historical tables and illustrations. See the [npm preview](PREVIEW.md) for package checks.
 
 ## Check Trident’s documentation corpus locally
 

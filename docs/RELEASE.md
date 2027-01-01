@@ -63,4 +63,4 @@ Running the reviewed check against the second checkout’s unfiltered output als
 
 ## Recheck
 
-Use the [toolchain](USAGE.md), install the locked packages with `npm ci --ignore-scripts` and run `npm run plan -- --complete` from a fresh checkout. This executes the complete reviewed regression suite, compares independent observation digests and recomputes the published tables from saved samples. To obtain the independent unfiltered verdict, run `npm run verify`. Its nonzero exit is expected on these intentional differences. Keep both verdicts when changing the pin.
+Use the [toolchain](USAGE.md), install the locked packages with `npm ci --ignore-scripts` and run `npm test` from a fresh checkout. This executes the reviewed regression suite and compares independent observation digests. Run `npm run test:reports` separately for the historical tables. To obtain the independent unfiltered verdict, run `npm run verify`. Its nonzero exit is expected on these intentional differences. Keep both verdicts when changing the pin.

@@ -5,10 +5,14 @@ Siren is a Blood implementation of the [Pele](https://pele.run) text-to-SVG rend
 ## Contract
 
 1. Accept one UTF-8 Mermaid document on stdin, preserve significant indentation and Unicode, normalize line endings, process front matter and comments, and identify both the engine family and Mermaid syntax name. Cover all 33 families in the pinned release. Distinguish unrecognized headers, bad input and limits. Return either one SVG or an error without partial markup.
-2. Parse and lay out diagrams in Blood. Share native implementations of measuring, escaping, tokenization, geometry, date arithmetic, graph layout and serialization when Blood lacks a library. Never call a JS renderer, look up examples by content or embed reference SVGs in a runtime. Keep the oracle exclusively in development.
+2. Parse and lay out diagrams in Blood. Share native implementations of measuring, escaping, tokenization, geometry, date arithmetic, graph layout and SVG serialization when Blood lacks a library. Never call a JS renderer, look up examples by content or embed reference SVGs in a runtime. Keep the oracle exclusively in development.
 3. Target Pele's default styles, arrow directions, node identities, labels, spacing, grouping, palette, accessibility metadata and source order. Preserve the intent of edges, annotations and cardinalities. Track omissions and layout changes as differences even when the SVG is well formed.
 4. Expose a native CLI, WASI streams and a self-contained Node/browser module with typed `render`, `parse`, `register`, `registered`, `detectType` and `supports` exports. The last two test the header only. The SVG result includes dimensions and both type names. Enforce the input and output budgets in the [usage guide](docs/USAGE.md#browser-and-node) and keep per-call state isolated.
 5. The browser must recover after rejected input, resize output buffers without truncation and discard trapped instances. Web references must be validated and hosts can disable them. Check the mount and zoom lifecycle against the pinned host in Chromium. Measure labels with the host canvas where available, and compare real browser outputs separately from headless results. Provide parse, register and registered on the default JS entry point. Preserve the model identity and provider captured at parse time. The public JS grammar and model bindings may be generated from the pinned MIT sources. Keep Blood rendering independent and track the shared grammar separately. Test replacement during parse, sequential overrides, parse-time limits and module isolation. Verify user-supplied measurement, icon and math callbacks through success, re-entry and failure. Built-in model editing and configuration are partial. Check option effects by family and record Siren-specific additions such as `fits` separately. Do not infer general compatibility from the documentation corpus.
+
+## npm command
+
+`siren` reads a file or stdin and renders once. Return SVG by default or save it with `-o`. Opt in to diagnostics without a drawing with `--check`. No separate preflight is required. Reject malformed input, unsafe references and broken limits on the normal render path. Keep Mermaid source as the editable artifact.
 
 ## Opt-in native interfaces
 
@@ -28,5 +32,7 @@ Siren is a Blood implementation of the [Pele](https://pele.run) text-to-SVG rend
 - Validate the packed build as a Trident candidate after the local gates pass. Keep candidate results independent of Pele's scores. Leave release rankings unchanged and submit a Trident PR with the GitHub skip directive on the branch head.
 
 ## Release decision
+
+An npm preview covers the installed command, JavaScript entry points, types and WebAssembly. Test one archive in clean consumers before sharing it. See the [preview checklist](docs/PREVIEW.md).
 
 A development build must reproduce from a clean clone, pass native and browser checks and disclose remaining discrepancies. A compatibility release additionally requires full comparison of native and web results across the pinned, Trident, Mermaid 13 and generated suites, equivalent rejections and direct review of public API behavior. Do not promote a development build automatically. See the [work plan](PLAN.md) for dependencies, evidence and status.

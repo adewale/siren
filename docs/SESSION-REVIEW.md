@@ -1,6 +1,6 @@
 # What Siren still needs
 
-**Keep the package private for now.** [Blood By Example](ACCESS.md#edit-a-diagram) provides interactive editing. A local npm archive provides the CLI and JavaScript APIs. A user arriving from npm cannot install Siren by name. The biggest remaining usability improvement is a tested distribution that requires no compiler. For an agent, the biggest gap is saving an edit back to Mermaid source.
+**Keep the package private for now.** [Blood By Example](ACCESS.md#edit-a-diagram) provides interactive editing. A local npm archive provides the CLI and JavaScript APIs. A user arriving from npm cannot install Siren by name. The biggest remaining usability improvement is a tested distribution that requires no compiler. Agents can edit the original Mermaid text directly. Round-tripping a parsed model would require preserving comments, formatting, directives and unsupported fields. The renderer has no such requirement.
 
 This review compares the [specification](../SPEC.md) and [work plan](../PLAN.md) with what a consumer can use. Counts below refer to the [Blood 0.0.30 replay at 35b6d48](data/performance/four/replay.json) and [installed development archive](PREVIEW.md#what-we-tested). The [observation digests](data/performance/four/replay-check.json) are unchanged from cdfb11e. Rerun the checks on the exact candidate before carrying any result forward.
 
@@ -18,7 +18,7 @@ The [137 earlier disagreements](verification.md#what-happened-to-the-137-disagre
 | --- | --- | --- |
 | [Pele 1.13.0](https://github.com/obsidianmd/pele/blob/3a2f075ee0c3d914f0fad3545fc0f193693975ac/README.md#install) | Public npm package, CDN global, playground, browser mount, per-family or lazy imports. The [manifest](https://github.com/obsidianmd/pele/blob/3a2f075ee0c3d914f0fad3545fc0f193693975ac/package.json) has no command-line executable. | Reference JS parser and models, SVG rendering and responsive embedding. |
 | [Agentic Mermaid](https://github.com/adewale/agentic-mermaid/blob/78dc5748747a2edad6675e96896144525a37ed7a/README.md#agent-quick-start) | Public npm or Bun install, CLI, editor and agent instructions. | Per-family operation schemas, structured mutation, verification and serialization where supported. MCP, PNG, terminal and JSON layout outputs. |
-| [Siren](ACCESS.md) | Install the local tarball with npm or Bun. It includes JS, types, WebAssembly and the same command under `siren` and `siren-compile`. The browser module can be copied or bundled. | SVG, JSON metadata, file and stdin checks, discovery and structured errors. The native executable has additional preview modes. No Mermaid serializer, bundled PNG writer or MCP server. |
+| [Siren](ACCESS.md) | Install the local tarball with npm or Bun. It includes JS, types, WebAssembly and the `siren` command. The browser module can be copied or bundled. | SVG, JSON metadata, file and stdin checks, discovery and structured errors. The native executable has additional preview modes. No Mermaid serializer, bundled PNG writer or MCP server. |
 
 **Bun works for the tested package.** The [Linux consumer comparison](ACCESS.md#reproduce-the-runtime-checks) covered Node 24.19.0 and Bun 1.4.2 with both JS entries. All 7,915 decisions and 7,146 successful results matched. One invalid JSON message varied, as in Pele. Use its error code and location. [The latest run](PERFORMANCE.md#bun-and-node) favoured Bun for CLI launch and repeated external draws. Node was slightly faster with the embedded build. Use `bun --bun ./node_modules/.bin/siren` to force Bun despite the Node shebang.
 
@@ -26,10 +26,10 @@ An agent with a local installation can start with two commands.
 
 ```sh
 ./node_modules/.bin/siren --capabilities --json
-./node_modules/.bin/siren --no-links --no-images --check --json diagram.mmd
+./node_modules/.bin/siren --no-links --no-images --json -o diagram.svg diagram.mmd
 ```
 
-Check the exit status and read errors from stderr. A check renders the diagram. Header detection alone cannot establish validity. Keep the source as the editable record. The [registry](../js/registry.mjs) supplies `parse`, `register` and `registered`, but only four of the 33 built-ins advertise [editable JS fields](data/model-capabilities.json). They are flowchart, swimlane, pie and info. Change topology in source and reparse. A useful next step is a source-preserving label edit that round-trips comments, quoting, repeated edge IDs and untouched text before exposing it through an agent tool.
+Check the exit status and read errors from stderr. Opt in to `--check` for diagnostics alone. Header detection alone cannot establish validity. Keep the source as the editable record. The [registry](../js/registry.mjs) supplies `parse`, `register` and `registered`, but only four of the 33 built-ins advertise [editable JS fields](data/model-capabilities.json). They are flowchart, swimlane, pie and info. Change topology in source and reparse.
 
 ## Follow-through
 
@@ -44,7 +44,7 @@ Check the exit status and read errors from stderr. A check renders the diagram. 
 ## What the four optimisation trials found
 
 1. [Startup and transfer](PERFORMANCE.md#where-first-draw-time-goes) improved modestly. The full embedded renderer still exceeds 267 KiB. Investigate repeated generated machine code before adding more compression. Count external files too.
-2. [Reusing validation and previews](PERFORMANCE.md#first-and-recurring-visits) won the warm Node comparison. A stream of new inputs still runs both grammars. A [previous bypass](HOST-TRIALS.md#grammar-authority) accepted invalid inputs and changed diagnostics. A shared representation needs equivalent error spans and complete per-input comparisons. A source that first took a structural shortcut can still require repeated full parses after custom options are added.
+2. [Reusing validation and previews](PERFORMANCE.md#first-and-recurring-visits) won the warm Node comparison. Many new documents still run both grammars. [Compact transfer](COMPACT.md) shares eligible flowchart graphs. A [previous bypass](HOST-TRIALS.md#grammar-authority) accepted invalid inputs and changed diagnostics. A shared representation needs equivalent error spans and complete per-input comparisons. A source that first took a structural shortcut can still require repeated full parses after custom options are added.
 3. [Graph-local scratch](../evaluation/rank-storage/README.md) reduced copying. Native throughput barely passed. Four of eight processes missed the time target and median native peak RSS remains over budget.
 4. The [PNG trace](PNG.md) isolates SVG work from Chromium conversion. Keep timing the whole export. Avoid trading output quality, dimensions or completed calls for a better time.
 
@@ -59,6 +59,4 @@ The [Blood Mermaid review](BLOOD-MERMAID.md#what-to-adopt) suggested seven chang
 
 ## Decision for 0.0.1
 
-Follow the [preview checklist](PREVIEW.md). Confirm the npm scope and version history first. Version 0.0.1 sorts below both development manifests. Align both manifests, lockfile, CLI, examples and changelog. Decide which platforms and differences the preview supports. In clean checkouts run `npm run plan -- --complete` and separately `npm run verify`. Explain the precise strict failures. Install and test the exact packed bytes in fresh Node and Bun projects and review licensing, checksums and the registry dry run.
-
-After explicit publication approval, the proposed destinations are **@adewale/siren@0.0.1** on public npm under the `next` tag and a matching **v0.0.1 GitHub Release** with tested binaries, assets, notices and checksums. Verify a clean install by version and a direct binary download. Until then, direct users to the [archive instructions](ACCESS.md).
+The npm preview includes the command, JS modules, types and WebAssembly. See the [preview checklist](PREVIEW.md) for the local archive test, remaining publication steps and intended npm scope. Native binaries, additional editor features and a separate agent service are outside that scope.

@@ -67,7 +67,9 @@ Across [43 suites](https://github.com/adewale/siren/blob/main/docs/verification.
 
 ## How Siren compares
 
-[Latest flowchart and Trident results](https://github.com/adewale/siren/blob/main/docs/COMPACT.md#final-comparison) for [c6e16ac](https://github.com/adewale/siren/tree/c6e16ac). On 114 flowcharts in Node, fresh renders took 12.38 ms, parsed redraws 7.41 ms and edits 8.56 ms. Across five corpora the compact format cut input traffic by 26%. Retaining graphs cost 320 KiB more WebAssembly capacity in the eviction test.
+The tables below identify the builds we measured. The [0.0.1 preview](https://github.com/adewale/siren/blob/main/docs/PREVIEW.md) also covers filtered SVG, CLI defaults and browser updates.
+
+[Flowchart and Trident results](https://github.com/adewale/siren/blob/main/docs/COMPACT.md#final-comparison) for [c6e16ac](https://github.com/adewale/siren/tree/c6e16ac). On 114 flowcharts in Node, fresh renders took 12.38 ms, parsed redraws 7.41 ms and edits 8.56 ms. Across five corpora the compact format cut input traffic by 26%. Retaining graphs cost 320 KiB more WebAssembly capacity in the eviction test.
 
 | Trident | Correct labels / 127 | SVG ms | PNG s |
 | --- | ---: | ---: | ---: |
@@ -177,7 +179,7 @@ The [Agentic Mermaid review](https://github.com/adewale/siren/blob/main/docs/AGE
 
 Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links through unrelated services in [three examples](https://github.com/adewale/siren/blob/main/docs/ENGINEERING.md#three-bugs-in-pele-1130). Siren assigns crowded self-loops on the same node to separate bands before routing. That prevents those captions from sharing a slot by construction. [Geometry tests](https://github.com/adewale/siren/blob/main/tests/loop-clearance.mjs) check the result.
 
-[Layout trials](https://github.com/adewale/siren/blob/main/docs/LAYOUT-TRIALS.md) include negative results and the memory cost of faster searches.
+[Layout trials](https://github.com/adewale/siren/blob/main/docs/LAYOUT-TRIALS.md) include negative results and the memory cost of faster searches. [Open performance work](https://github.com/adewale/siren/blob/main/docs/PREVIEW.md#remaining-performance-work) includes startup, portable size and fresh draws.
 
 ## Ideas we borrowed
 
