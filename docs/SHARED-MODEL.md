@@ -1,6 +1,6 @@
 # Flowcharts from a single validated graph
 
-This report describes the first implementation. The [current binding](../js/model-source.mjs) uses offsets and [retains decoded graphs](../verification/FlowHandles.md) across draws.
+This report describes the first implementation. See [the follow-up](COMPACT.md#final-comparison) for measured changes. The [current binding](../js/model-source.mjs) uses offsets and [retains decoded graphs](../verification/FlowHandles.md) across draws.
 
 [Renderer 37a6143](https://github.com/adewale/siren/tree/37a6143c6cc4b37a1753e8a1d6c2510ef70933cf) · [Previous measurements](PERFORMANCE.md) · [Tests](../tests/flow-model.mjs)
 

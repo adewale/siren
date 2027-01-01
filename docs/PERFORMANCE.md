@@ -4,7 +4,7 @@
 
 **Four of eight original targets passed.** Warm Node throughput and Trident PNG joined the two passes from [cdfb11e](PERFORMANCE-cdfb11e.md). The native throughput margin is extremely small. The main gain comes from reusing work on recurring sources. [Ondine won every first visit](#first-and-recurring-visits) in Node and finished the browser SVG batch faster. The [README](../README.md#how-siren-compares) gives the peer medians. No observation in the [43 compatibility suites](verification.md) changed.
 
-The [next flowchart study](SHARED-MODEL.md) isolates the cost of sharing the validated graph, compares a pre-sized SVG writer with the previous writer, and tests arena storage. The eight-budget table below stays tied to its original measurement build.
+See [compact graphs and direct layout](COMPACT.md#final-comparison) for the latest browser and flowchart timings. The [first flowchart study](SHARED-MODEL.md) isolates the cost of sharing the validated graph, compares a pre-sized SVG writer with the previous writer, and tests arena storage. The eight-budget table below stays tied to its original measurement build.
 
 ## Eight original budgets
 

@@ -1,6 +1,6 @@
 # Reusing a flowchart in Blood
 
-[Measured renderer a954931](https://github.com/adewale/siren/tree/a954931dd86a1d66f3c56127dbecbb65f2b72248) · [First graph transfer](SHARED-MODEL.md) · [User guide](ACCESS.md)
+[Latest measurements](#final-comparison) · [First compact renderer a954931](https://github.com/adewale/siren/tree/a954931dd86a1d66f3c56127dbecbb65f2b72248) · [First graph transfer](SHARED-MODEL.md) · [User guide](ACCESS.md)
 
 Use the same imported module for multiple calls. Use a model to edit individual labels or the direction. Reparse the source when adding or removing nodes, edges or groups.
 
@@ -88,3 +88,9 @@ Two parser changes reduce redundant string scans. The [registry](../js/registry.
 * [500 generated layouts](../src/diagrams/flow_path.blood) matched the compound solver's geometry within a millionth of a pixel. [2,000 generated drawings](data/performance/path/path-control.json) matched the entire previous public result, including fits, Unicode, custom text measurements and all four directions.
 * The [normalization test](../tests/public-source.mjs) checked 384 generated inputs against the pinned preprocessor, detector and entity encoder. The [metadata comparison](../tests/flow-metadata.mjs) checked 810 inputs against Pele, including malformed shapes, escapes, edits and fallback behavior.
 * The [fresh transfer counts](data/performance/path/flow-wire.json) and [memory high-water marks](data/performance/path/flow-memory.json) were unchanged from the first compact build. The embedded module is now 1,467,305 bytes, 953,402 with gzip level 9. The external WebAssembly file is 2,409,404 bytes.
+
+## Final comparison
+
+The [final renderer](https://github.com/adewale/siren/tree/c6e16ac411917cc78f51a5e135014ab6ee1c5b56) passed **639 native tests**. Its two clean builds reproduced [all 43 suite totals](data/performance/path/replay.json) and [every observation digest](data/performance/path/replay-check.json). The [package](data/performance/path/access.json) matched across Node and Bun except for the previously observed JSON diagnostic wording. It has no npm runtime dependencies. The build still uses the pinned Pele model grammar. The parser and renderer are distributed with the package.
+
+[Trident drawings](data/performance/path/drawing.json) reproduced all 126 previous SVGs. The [layout](data/performance/path/trident-layout.json) and [visibility](data/performance/path/trident-visibility.json) observations were also unchanged. The large flowchart still timed out during [structural analysis](data/performance/path/observer-replay.json).

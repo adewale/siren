@@ -1,0 +1,647 @@
+{
+  "status": "incompatible",
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "revision": "c6e16ac411917cc78f51a5e135014ab6ee1c5b56",
+  "moduleHash": "86c170e9807961bbef0db8f048e4d3dbbb5dcd95e80856c0bfbdb442c06fe458",
+  "builds": {
+    "siren": "82015bfefff706a6a6d60839cb78e697bdf06834fc3139ae94002fa20fcbceea",
+    "dist/siren-web.wasm": "0dad50645ffc16162f840a515d5962f300072d3927fe4aac8b1ecedf8d95d5b5",
+    "dist/siren.wasm": "99729c4d9d265167473ab087050b7abb229dd020f340473f56be62fc2ff8285a",
+    "dist/index.js": "86c170e9807961bbef0db8f048e4d3dbbb5dcd95e80856c0bfbdb442c06fe458",
+    "dist/browser.js": "0a4ccee4597ebdf5e263e3f4ad7312ebfb5c5d9a3eed12f147e6df94583e1b7c",
+    "dist/node.js": "5ffcf7bd7fb9b45fd481079c01631040827286ab7f565606ea55a0cd9581bf21",
+    "js/siren.mjs": "37e0bcc814a0b57f98dd09d551e973d075a735237a79f9f197f1d960895acfc5",
+    "package-lock.json": "f3fa3dec333fd355d898abe08e853538eb2266c285f5fcdc0958388562328447",
+    "tests/corpora/lock.json": "4152efa0d2220693f91e85a5ceafa0e2fcf83ea73a0270b94b8f11ac88f585c3",
+    "upstream.lock": "20e69a0f5fa1dc63a8e81c49fb5017755c902847c4f0f95681f4a1dba1c2fc43"
+  },
+  "missing": [],
+  "seed": 424242,
+  "comparisons": 113532,
+  "suites": {
+    "documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 519,
+      "renderMatch": 519,
+      "rejectedByBoth": 0,
+      "sameErrorCode": 0,
+      "incompatible": 3,
+      "byField": {
+        "width": 2,
+        "svg": 3
+      }
+    },
+    "trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1290,
+      "renderMatch": 1290,
+      "rejectedByBoth": 36,
+      "sameErrorCode": 36,
+      "incompatible": 16,
+      "byField": {
+        "svg": 16,
+        "width": 6
+      }
+    },
+    "drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 117,
+      "renderMatch": 117,
+      "rejectedByBoth": 1,
+      "sameErrorCode": 1,
+      "incompatible": 9,
+      "byField": {
+        "width": 4,
+        "svg": 9,
+        "height": 1
+      }
+    },
+    "mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3596,
+      "renderMatch": 3596,
+      "rejectedByBoth": 119,
+      "sameErrorCode": 119,
+      "incompatible": 84,
+      "byField": {
+        "svg": 84,
+        "width": 14,
+        "height": 10
+      }
+    },
+    "upstream": {
+      "total": 2125,
+      "unique": 2125,
+      "pele": 1512,
+      "siren": 1512,
+      "exact": 1510,
+      "renderMatch": 1510,
+      "rejectedByBoth": 613,
+      "sameErrorCode": 613,
+      "incompatible": 2,
+      "byField": {
+        "svg": 2,
+        "height": 1
+      }
+    },
+    "options": {
+      "total": 21,
+      "unique": 14,
+      "pele": 14,
+      "siren": 14,
+      "exact": 14,
+      "renderMatch": 14,
+      "rejectedByBoth": 7,
+      "sameErrorCode": 7,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 521,
+      "renderMatch": 521,
+      "rejectedByBoth": 0,
+      "sameErrorCode": 0,
+      "incompatible": 1,
+      "byField": {
+        "svg": 1
+      }
+    },
+    "chromium-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1296,
+      "renderMatch": 1296,
+      "rejectedByBoth": 36,
+      "sameErrorCode": 36,
+      "incompatible": 10,
+      "byField": {
+        "svg": 10
+      }
+    },
+    "chromium-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 122,
+      "renderMatch": 122,
+      "rejectedByBoth": 1,
+      "sameErrorCode": 1,
+      "incompatible": 4,
+      "byField": {
+        "svg": 4,
+        "width": 1,
+        "height": 1
+      }
+    },
+    "chromium-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3614,
+      "renderMatch": 3614,
+      "rejectedByBoth": 119,
+      "sameErrorCode": 119,
+      "incompatible": 66,
+      "byField": {
+        "svg": 66,
+        "width": 5,
+        "height": 9
+      }
+    },
+    "chromium-upstream": {
+      "total": 2125,
+      "unique": 2125,
+      "pele": 1512,
+      "siren": 1512,
+      "exact": 1510,
+      "renderMatch": 1510,
+      "rejectedByBoth": 613,
+      "sameErrorCode": 613,
+      "incompatible": 2,
+      "byField": {
+        "svg": 2,
+        "height": 1
+      }
+    },
+    "extension": {
+      "total": 6000,
+      "unique": 5997,
+      "pele": 2180,
+      "siren": 2180,
+      "exact": 2105,
+      "renderMatch": 2105,
+      "rejectedByBoth": 3820,
+      "sameErrorCode": 3820,
+      "incompatible": 75,
+      "byField": {
+        "width": 64,
+        "svg": 75,
+        "height": 2
+      }
+    },
+    "parsed-extension": {
+      "total": 6000,
+      "unique": 5997,
+      "pele": 2180,
+      "siren": 2180,
+      "exact": 2105,
+      "renderMatch": 2105,
+      "rejectedByBoth": 3820,
+      "sameErrorCode": 3820,
+      "incompatible": 75,
+      "byField": {
+        "width": 64,
+        "svg": 75,
+        "height": 2
+      }
+    },
+    "chromium-extension": {
+      "total": 6000,
+      "unique": 5997,
+      "pele": 2180,
+      "siren": 2180,
+      "exact": 2174,
+      "renderMatch": 2174,
+      "rejectedByBoth": 3820,
+      "sameErrorCode": 3820,
+      "incompatible": 6,
+      "byField": {
+        "svg": 6,
+        "height": 1
+      }
+    },
+    "mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2164,
+      "exact": 2109,
+      "renderMatch": 2109,
+      "rejectedByBoth": 3836,
+      "sameErrorCode": 3836,
+      "incompatible": 55,
+      "byField": {
+        "width": 42,
+        "svg": 55,
+        "height": 1
+      }
+    },
+    "chromium-mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2164,
+      "exact": 2162,
+      "renderMatch": 2162,
+      "rejectedByBoth": 3836,
+      "sameErrorCode": 3836,
+      "incompatible": 2,
+      "byField": {
+        "svg": 2
+      }
+    },
+    "chromium-options": {
+      "total": 21,
+      "unique": 14,
+      "pele": 14,
+      "siren": 14,
+      "exact": 14,
+      "renderMatch": 14,
+      "rejectedByBoth": 7,
+      "sameErrorCode": 7,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "parsed-documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 519,
+      "renderMatch": 519,
+      "rejectedByBoth": 0,
+      "sameErrorCode": 0,
+      "incompatible": 3,
+      "byField": {
+        "width": 2,
+        "svg": 3
+      }
+    },
+    "parsed-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1290,
+      "renderMatch": 1290,
+      "rejectedByBoth": 36,
+      "sameErrorCode": 36,
+      "incompatible": 16,
+      "byField": {
+        "svg": 16,
+        "width": 6
+      }
+    },
+    "parsed-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 117,
+      "renderMatch": 117,
+      "rejectedByBoth": 1,
+      "sameErrorCode": 1,
+      "incompatible": 9,
+      "byField": {
+        "width": 4,
+        "svg": 9,
+        "height": 1
+      }
+    },
+    "parsed-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3596,
+      "renderMatch": 3596,
+      "rejectedByBoth": 119,
+      "sameErrorCode": 119,
+      "incompatible": 84,
+      "byField": {
+        "svg": 84,
+        "width": 14,
+        "height": 10
+      }
+    },
+    "parsed-upstream": {
+      "total": 2125,
+      "unique": 2125,
+      "pele": 1512,
+      "siren": 1512,
+      "exact": 1510,
+      "renderMatch": 1510,
+      "rejectedByBoth": 613,
+      "sameErrorCode": 613,
+      "incompatible": 2,
+      "byField": {
+        "svg": 2,
+        "height": 1
+      }
+    },
+    "native-documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 519,
+      "renderMatch": 519,
+      "rejectedByBoth": 0,
+      "incompatible": 3,
+      "byField": {
+        "acceptance": 0,
+        "svg": 3
+      }
+    },
+    "factory-documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 519,
+      "renderMatch": 519,
+      "rejectedByBoth": 0,
+      "incompatible": 3,
+      "byField": {
+        "acceptance": 0,
+        "svg": 3
+      }
+    },
+    "wasi-documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 519,
+      "renderMatch": 519,
+      "rejectedByBoth": 0,
+      "incompatible": 3,
+      "byField": {
+        "acceptance": 0,
+        "svg": 3
+      }
+    },
+    "native-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1290,
+      "renderMatch": 1290,
+      "rejectedByBoth": 36,
+      "incompatible": 16,
+      "byField": {
+        "acceptance": 0,
+        "svg": 16
+      }
+    },
+    "factory-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1290,
+      "renderMatch": 1290,
+      "rejectedByBoth": 36,
+      "incompatible": 16,
+      "byField": {
+        "acceptance": 0,
+        "svg": 16
+      }
+    },
+    "wasi-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1290,
+      "renderMatch": 1290,
+      "rejectedByBoth": 36,
+      "incompatible": 16,
+      "byField": {
+        "acceptance": 0,
+        "svg": 16
+      }
+    },
+    "native-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 117,
+      "renderMatch": 117,
+      "rejectedByBoth": 1,
+      "incompatible": 9,
+      "byField": {
+        "acceptance": 0,
+        "svg": 9
+      }
+    },
+    "factory-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 117,
+      "renderMatch": 117,
+      "rejectedByBoth": 1,
+      "incompatible": 9,
+      "byField": {
+        "acceptance": 0,
+        "svg": 9
+      }
+    },
+    "wasi-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 117,
+      "renderMatch": 117,
+      "rejectedByBoth": 1,
+      "incompatible": 9,
+      "byField": {
+        "acceptance": 0,
+        "svg": 9
+      }
+    },
+    "native-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3596,
+      "renderMatch": 3596,
+      "rejectedByBoth": 119,
+      "incompatible": 84,
+      "byField": {
+        "acceptance": 0,
+        "svg": 84
+      }
+    },
+    "factory-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3596,
+      "renderMatch": 3596,
+      "rejectedByBoth": 119,
+      "incompatible": 84,
+      "byField": {
+        "acceptance": 0,
+        "svg": 84
+      }
+    },
+    "wasi-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3680,
+      "exact": 3596,
+      "renderMatch": 3596,
+      "rejectedByBoth": 119,
+      "incompatible": 84,
+      "byField": {
+        "acceptance": 0,
+        "svg": 84
+      }
+    },
+    "native-upstream": {
+      "total": 2125,
+      "unique": 2125,
+      "pele": 1512,
+      "siren": 1512,
+      "exact": 1510,
+      "renderMatch": 1510,
+      "rejectedByBoth": 613,
+      "incompatible": 2,
+      "byField": {
+        "acceptance": 0,
+        "svg": 2
+      }
+    },
+    "factory-upstream": {
+      "total": 2125,
+      "unique": 2125,
+      "pele": 1512,
+      "siren": 1512,
+      "exact": 1510,
+      "renderMatch": 1510,
+      "rejectedByBoth": 613,
+      "incompatible": 2,
+      "byField": {
+        "acceptance": 0,
+        "svg": 2
+      }
+    },
+    "wasi-upstream": {
+      "total": 2125,
+      "unique": 2125,
+      "pele": 1512,
+      "siren": 1512,
+      "exact": 1510,
+      "renderMatch": 1510,
+      "rejectedByBoth": 613,
+      "incompatible": 2,
+      "byField": {
+        "acceptance": 0,
+        "svg": 2
+      }
+    },
+    "native-extension": {
+      "total": 6000,
+      "unique": 5997,
+      "pele": 2180,
+      "siren": 2180,
+      "exact": 2105,
+      "renderMatch": 2105,
+      "rejectedByBoth": 3820,
+      "incompatible": 75,
+      "byField": {
+        "acceptance": 0,
+        "svg": 75
+      }
+    },
+    "factory-extension": {
+      "total": 6000,
+      "unique": 5997,
+      "pele": 2180,
+      "siren": 2180,
+      "exact": 2105,
+      "renderMatch": 2105,
+      "rejectedByBoth": 3820,
+      "incompatible": 75,
+      "byField": {
+        "acceptance": 0,
+        "svg": 75
+      }
+    },
+    "wasi-extension": {
+      "total": 6000,
+      "unique": 5997,
+      "pele": 2180,
+      "siren": 2180,
+      "exact": 2105,
+      "renderMatch": 2105,
+      "rejectedByBoth": 3820,
+      "incompatible": 75,
+      "byField": {
+        "acceptance": 0,
+        "svg": 75
+      }
+    },
+    "native-mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2164,
+      "exact": 2109,
+      "renderMatch": 2109,
+      "rejectedByBoth": 3836,
+      "incompatible": 55,
+      "byField": {
+        "acceptance": 0,
+        "svg": 55
+      }
+    },
+    "factory-mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2164,
+      "exact": 2109,
+      "renderMatch": 2109,
+      "rejectedByBoth": 3836,
+      "incompatible": 55,
+      "byField": {
+        "acceptance": 0,
+        "svg": 55
+      }
+    },
+    "wasi-mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2164,
+      "exact": 2109,
+      "renderMatch": 2109,
+      "rejectedByBoth": 3836,
+      "incompatible": 55,
+      "byField": {
+        "acceptance": 0,
+        "svg": 55
+      }
+    }
+  }
+}
