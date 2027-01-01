@@ -92,3 +92,16 @@ test "sequence wrapped labels preserve inline emphasis and explicit breaks" (see
     assert doc.contains("> </tspan>") && !doc.contains("pele-actor-footer")
     assert render_sequence("sequenceDiagram\nA->>+B: start\nB-->>-xA: end").is_empty()
 }
+
+test "sequence init merges typed options in order and agrees with front matter" (seed:u64,mut t:std.Tape) {
+    let width = 120 + t.pick(240)
+    let msg = "sequenceDiagram\nA->>B: A rather long message that must wrap in a narrow space\nB->>A: Done"
+    let yaml = "---\nconfig:\n  sequence:\n    width: $width\n    wrap: true\n    mirrorActors: false\n---\n"
+    let init = "%%{init: { \"sequence\": { \"wrap\": true, \"width\": $width } } }%%\n"
+    let earlier = "%%{initialize: {'sequence':{'width':90,'mirrorActors':false}}}%%\n"
+    let doc = render_sequence("$earlier$init$msg")
+    assert doc == render_sequence("$yaml$msg")
+    assert doc.contains("width=\"$width\"") && !doc.contains("pele-actor-footer")
+    assert render_sequence("%%{init: {\"sequence\":{\"width\":$width},}}%%\n$msg") == render_sequence(msg)
+    assert render_sequence("%%{init: {\"config\":{\"sequence\":{\"width\":$width}}}}%%\n$msg") == render_sequence(msg)
+}

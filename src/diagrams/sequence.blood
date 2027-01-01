@@ -118,9 +118,39 @@ priv fn seq_option(opts: Map<str,str>,key: str,fallback: f64) -> f64 {
     if n>=0.0 && n<=2000.0 { n } else { fallback }
 }
 
+// Pele merges init objects after YAML, in document order. Parse the
+// entire object before applying anything so malformed JSON has no effect.
+priv fn seq_directives(front: str, mut opts: Map<str,str>, mut conf: Map<str,str>) {
+    for line in front.lines() {
+        if line.len() < 6 || !line.starts_with("%%{") || !line.ends_with("}%%") { continue }
+        let body = line[3..line.len()-3].trim()
+        if body == "wrap" { conf.insert("wrap","true"); continue }
+        let colon = body.find(":") ?? body.len()
+        let key = body[..colon].trim()
+        if colon == body.len() || (key != "init" && key != "initialize") { continue }
+        let json = body[colon+1..].clone().replace("'","\"")
+        let config = std.json.decode<std.json.Value>(json) ?? std.json.Value.Null
+        let wrap = config.get("wrap") ?? std.json.Value.Null
+        if wrap.is_bool() { conf.insert("wrap","$wrap") }
+        let seq = config.get("sequence") ?? std.json.Value.Null
+        for name in ["showSequenceNumbers","wrap","mirrorActors","rightAngles"] {
+            let value = seq.get(name) ?? std.json.Value.Null
+            if value.is_bool() { opts.insert(name.clone(),"$value") }
+        }
+        for name in ["width","height","actorMargin","noteMargin","boxMargin","messageMargin"] {
+            let value = seq.get(name) ?? std.json.Value.Null
+            if value.is_number() { opts.insert(name.clone(),"$value") }
+        }
+        let align = seq.get("messageAlign") ?? std.json.Value.Null
+        let .Some(value) = align.as_str() else { continue }
+        opts.insert("messageAlign",value)
+    }
+}
+
 priv fn seq_options(source: Source) -> SeqDiagram {
     let opts = chart_options(source.front,"sequence")
     let conf = chart_options(source.front,"config")
+    if source.front.contains("%%{") { seq_directives(source.front,mut opts,mut conf) }
     SeqDiagram {
         actors:[],events:[],frames:[],depth:0,title:source.title.clone(),next:1.0,step:1.0,numbered:false,
         always:(opts.get("showSequenceNumbers") ?? "false")=="true",
