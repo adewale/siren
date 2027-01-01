@@ -1,0 +1,84 @@
+{
+  "current": {
+    "embedded": {
+      "bytes": 1450295,
+      "sha256": "350d6b4b25918a8fb791f7a78e46ec0701a563926a8064e8e220ccfb7ed1d1f7",
+      "gzip9": 942880
+    },
+    "external": {
+      "bytes": 371444,
+      "sha256": "862a780edd0986dfaeaf8963cc05d1357b88c5a2b6e0478db6a4864d1c30fd92",
+      "gzip9": 130717
+    },
+    "wasm": {
+      "bytes": 2385696,
+      "sha256": "df3e87d4c47eebfcbb4e7b9dae716c968bb5be80d70ccdada7be450723f2c20a",
+      "gzip9": 944626
+    },
+    "sections": {
+      "code": {
+        "bytes": 2216200,
+        "sha256": "90aad263f38c3664c2180bf0e6024c1c1467ac89a4397ce5e9439a5b3e953a5e",
+        "gzip9": 872386,
+        "zstd19": 721283
+      },
+      "data": {
+        "bytes": 163593,
+        "sha256": "dce4c5982b12cd0c5813d0f3baea39a62a26cf712d1a0c5a02aeec823bc66d28",
+        "gzip9": 68423,
+        "zstd19": 60460
+      }
+    },
+    "frame": {
+      "bytes": 784596,
+      "sha256": "aa45dcfaa00aa1dfbf76cfc8b657cb6d009029925c81c90b92f075c293aa41cb",
+      "gzip9": 784828
+    },
+    "base64": {
+      "bytes": 1046128,
+      "sha256": "b1fa10afc8e65561b59a241e55396a847d48752b3bc84e8d7a85e125e6e1df6e",
+      "gzip9": 787805
+    }
+  },
+  "previous": {
+    "embedded": {
+      "bytes": 1492392,
+      "sha256": "c879db5ea910c5f7f8c7f98aae37f695903e988326b4125e19b6115331b95423",
+      "gzip9": 949378
+    },
+    "external": {
+      "bytes": 370693,
+      "sha256": "0bcb26911224ba9974041d2b034e090ce7cd8452336aadccef831125ed99ba7b",
+      "gzip9": 130565
+    },
+    "wasm": {
+      "bytes": 2385123,
+      "sha256": "a056f2b671eb38cacd8793eb68f2b5918e24c0afb535538500255f08601f6b1c",
+      "gzip9": 944525
+    },
+    "sections": {
+      "code": {
+        "bytes": 2215629,
+        "sha256": "02ada928fa7b04bb7b680b5c7281ebd09cbfde72a5b16819133884149a55cda2",
+        "gzip9": 872221,
+        "zstd19": 721130
+      },
+      "data": {
+        "bytes": 163593,
+        "sha256": "dce4c5982b12cd0c5813d0f3baea39a62a26cf712d1a0c5a02aeec823bc66d28",
+        "gzip9": 68423,
+        "zstd19": 60460
+      }
+    },
+    "frame": {
+      "bytes": 784277,
+      "sha256": "f9974f8d600df87893d87e4c19bf862a260a14bdaf200b8d8cebc903681e57b4",
+      "gzip9": 784485
+    },
+    "base64": {
+      "bytes": 1045704,
+      "sha256": "63b8f0ca3ad75845e2ef3416c6706036eab921428ef6dd5fecf8cd7842c27d47",
+      "gzip9": 787498
+    }
+  }
+}
