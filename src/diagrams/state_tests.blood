@@ -200,3 +200,14 @@ test "state horizontal bypass arrows stay aligned to the final tangent" (seed:u6
     assert arrow[1]=="${num(x-8.0*d)},${num(y+3.36*d)}"
     assert arrow[2]=="${num(x-8.0*d)},${num(y-3.36*d)}"
 }
+
+test "state shapes bind on first mention and label entities decode once" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let edge="A --> C$n : request#colon; start"
+    let special="state C$n <<choice>>"
+    let before=render_state("stateDiagram-v2\n$special\n$edge")
+    let after=render_state("stateDiagram-v2\n$edge\n$special")
+    assert before.contains("pele-state-choice") && !after.contains("pele-state-choice")
+    assert after.contains(">request: start</text>")
+    assert after==render_state("stateDiagram-v2\n$edge")
+}

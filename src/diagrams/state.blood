@@ -64,10 +64,11 @@ priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
             id = decl[..marker].trim()
         }
     }
+    let known=g.ids.lookup(id).is_some()
     let .Some(vertex) = state_vertex(mut g,id,false,0) else { return false }
     if !label.is_empty() { state_description(mut g.nodes[vertex],label) }
     if !field.is_empty() { g.nodes[vertex].fields.push(move field) }
-    if !shape.is_empty() {
+    if !shape.is_empty() && !known {
         g.nodes[vertex].shape = move shape
         g.nodes[vertex].label = ""
     }
@@ -209,6 +210,12 @@ pub fn render_state_source(source: Source) -> str {
     }
     if text.contains("--\n") || text.contains("-- ") { text=state_regions(text) }
     let .Some(g) = state_parse(text) else { return "" }
+    for node in mut g.nodes {
+        node.label=state_label_value(node.label)
+        for k in 0..node.fields.len() { node.fields[k]=state_label_value(node.fields[k]) }
+    }
+    for note in mut g.notes { note.text=state_label_value(note.text) }
+    for edge in mut g.edges { edge.link.label=state_label_value(edge.link.label) }
     g.title = source.title.clone()
     state_styles(mut g,source.text)
     state_drawing(mut g,source.front)
@@ -249,4 +256,8 @@ priv fn state_regions(source: str) -> str {
         }
     }
     move result
+}
+
+priv fn state_label_value(text:str) -> str {
+    decode_entities(text.replace("\\n","\n").replace("<br\t/>","\n"),true)
 }

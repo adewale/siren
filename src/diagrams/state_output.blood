@@ -60,12 +60,14 @@ priv fn state_cluster(draw:StateDrawing,node:FlowNode,i:u64,children:Vec<u64>,mu
     let label=card_lines(node.label,16.0,false,4000.0)
     let x=state_title_x(draw,c,label.width)+draw.pad
     let (shape,attrs)=state_paint(node.css)
+    let stroke=schema_paint(node.css,false).line
+    let line=if stroke.is_empty() { "" } else { " style=\"${stroke[1..]}\"" }
     let extra=if node.classes.is_empty() { "" } else { " ${esc(node.classes)}" }
     let opacity=if shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
     let result="<g class=\"pele-cluster pele-state-composite$extra\" data-id=\"${esc(node.id)}\">"
     result.push("<rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" rx=\"10\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\"$shape/>")
     if title_h>0.0 {
-        result.push("<path d=\"M${num(left)},${num(top+title_h)}H${num(left+c.w)}\" fill=\"none\" stroke=\"var(--_b)\"/>")
+        result.push("<path d=\"M${num(left)},${num(top+title_h)}H${num(left+c.w)}\" fill=\"none\" stroke=\"var(--_b)\"$line/>")
         result.push(card_text(label,x,top+title_h/2.0," class=\"pele-cluster-label\"$attrs"))
     }
     result.push("</g>")

@@ -57,6 +57,8 @@ priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,mut body:str) {
     let h = num(box.height)
     let x = num(box.width/2.0)
     let y = num(box.height/2.0)
+    let left=num(-box.width/2.0)
+    let top_y=num(-box.height/2.0)
     let extra = if node.classes.is_empty() { "" } else { " ${esc(node.classes)}" }
     body.push("<g class=\"pele-node pele-state$suffix$extra\" data-id=\"$id\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
     let (open,close)=flow_click(node.click)
@@ -65,11 +67,11 @@ priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,mut body:str) {
     match node.shape {
         "initial" => body.push("<circle r=\"7\" fill=\"var(--_l)\"/>"),
         "final" => body.push("<circle r=\"8.5\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/><circle r=\"5\" fill=\"var(--_l)\"/>"),
-        "fork" | "join" => body.push("<rect x=\"-$x\" y=\"-$y\" width=\"$w\" height=\"$h\" rx=\"2\" fill=\"var(--_l)\"/>"),
+        "fork" | "join" => body.push("<rect x=\"$left\" y=\"$top_y\" width=\"$w\" height=\"$h\" rx=\"2\" fill=\"var(--_l)\"/>"),
         "diamond" => body.push("<polygon points=\"0,-15 15,0 0,15 -15,0\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>"),
         _ => {
             let (shape,attrs) = state_paint(node.css)
-            body.push("<rect x=\"-$x\" y=\"-$y\" width=\"$w\" height=\"$h\" rx=\"10\" fill=\"var(--_s)\" stroke=\"var(--_b)\"$shape/>")
+            body.push("<rect x=\"$left\" y=\"$top_y\" width=\"$w\" height=\"$h\" rx=\"10\" fill=\"var(--_s)\" stroke=\"var(--_b)\"$shape/>")
             let top = -box.height/2.0
             let bold=node.css.contains("font-weight:bold")
             let italic=node.css.contains("font-style:italic")
@@ -77,7 +79,7 @@ priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,mut body:str) {
             if italic { text.bold=true }
             let at=top+10.0+text.h
             if !node.fields.is_empty() {
-                body.push("<path d=\"M-$x,${num(at+6.0)}H$x\" fill=\"none\" stroke=\"var(--_b)\"/>")
+                body.push("<path d=\"M$left,${num(at+6.0)}H$x\" fill=\"none\" stroke=\"var(--_b)\"/>")
             }
             let center=if node.fields.is_empty() { 0.0 } else { at-text.h/2.0 }
             body.push(card_text(text,0.0,center," class=\"pele-label\"$attrs"))
