@@ -1,0 +1,29 @@
+namespace siren
+
+test "borrowed metadata lines preserve mixed endings, indentation and Unicode" (seed:u64,mut t:std.Tape) {
+    let endings=["\r","\n","\r\n"]
+    let title="港🧭${t.pick(100000)}"
+    let text="flowchart TB"
+    let input="---${endings[t.pick(3)]}title: '${title}'${endings[t.pick(3)]}---${endings[t.pick(3)]}flowchart TB"
+    let count=t.pick(14)+1
+    for i in 0..count {
+        let row="  A$i --- B$i[β${i}語]"
+        if t.pick(2)==0 { input.push("${endings[t.pick(3)]}  %% $title") }
+        input.push("${endings[t.pick(3)]}$row")
+        text.push("\n$row")
+    }
+    let doc=preprocess(input)
+    assert doc.valid && doc.title==title && doc.text==text
+    assert preprocess("  $text  ").text==text
+}
+
+test "raw and normalized metadata paths agree on delimiter-sensitive tails" (seed:u64,mut t:std.Tape) {
+    let rows=["mindmap\n  root  ","ishikawa-beta ","wardley-beta\nx; ","journey\nx: ","flowchart LR\n  X --- Y"]
+    let ending=["","\n","\n%% comment","\n\n"][t.pick(4)]
+    for row in rows {
+        let src="$row$ending"
+        let plain=preprocess(src)
+        let normalized=preprocess_lines(src)
+        assert plain.text==normalized.text && plain.front==normalized.front && plain.valid==normalized.valid
+    }
+}
