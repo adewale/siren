@@ -9,12 +9,14 @@ pub fn render(text: str) -> str fails { RenderError } {
     let result = if kind == "info" { render_info(source) }
         else if kind == "flowchart" { render_flowchart(source.text) }
         else if kind == "state" { render_state(source.text) }
+        else if kind == "agentflow" { render_agentflow(source.text) }
         else if kind == "class" { render_class(source.text) }
         else if kind == "er" { render_er(source.text) }
         else if kind == "sequence" { render_sequence(source.text) }
         else if kind == "pie" { render_pie_source(source) }
         else if kind == "packet" { render_packet(source) }
         else if kind == "timeline" { render_timeline(source) }
+        else if kind == "journey" { render_journey(source) }
         else if kind == "treeView" { render_treeview(source) }
         else { fail .Unsupported }
     if result.is_empty() { fail .Invalid }

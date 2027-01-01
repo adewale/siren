@@ -1,0 +1,45 @@
+namespace siren
+
+// Lower agent-specific declarations to graph nodes. Connector details are
+// inert metadata. The renderer never needs a network or process capability.
+pub fn render_agentflow(source: str) -> str {
+    let lines = source.lines()
+    if lines.is_empty() || !chart_keyword(lines[0],"agentflow-beta") { return "" }
+    let dir = lines[0][14..].trim()
+    let graph = if dir.is_empty() { "flowchart TB\n" } else { "flowchart $dir\n" }
+    let shapes = Map.new<str,str>()
+    for i in 1..lines.len() {
+        let line = lines[i].trim()
+        if line.starts_with("flow ") { graph.push("subgraph ${line[5..]}\n"); continue }
+        if line == "global" { graph.push("subgraph global\n"); continue }
+        let s = if line.starts_with("connector ") { line[10..].trim() } else { line.trim() }
+        let marker = s.find("@{") ?? s.len()
+        if marker < s.len() {
+            if !s.ends_with("}") { return "" }
+            let id = s[..s.find("[") ?? marker].trim()
+            for field in s[marker+2..s.len()-1].clone().split(",") {
+                let prop = field.trim()
+                if prop.starts_with("shape:") {
+                    let kind = match unquote(prop[6..].trim()) {
+                        "input" => "lean-r", "decision" => "diamond", "tool" => "hex",
+                        "refdoc" => "doc", "action" => "stadium", _ => "rect"
+                    }
+                    shapes.insert(id.clone(),kind.clone())
+                }
+            }
+        }
+        graph.push(s[..marker])
+        graph.push("\n")
+    }
+    let .Some(g) = flow_parse(graph) else { return "" }
+    for node in mut g.nodes {
+        if shapes.lookup(node.id) is .Some(kind) { node.shape = kind.clone() }
+    }
+    flow_document(mut g,"agentflow")
+}
+
+test "agent decisions preserve branch labels" (seed: u64, mut t: std.Tape) {
+    let i = t.pick(999)
+    let doc = render_agentflow("agentflow-beta LR\nflow Group\na[Ready?]@{ shape: decision }\na -- yes --> b[Deploy $i]\nend")
+    assert doc.contains("Deploy $i") && doc.contains("yes") && doc.contains("Ready?")
+}
