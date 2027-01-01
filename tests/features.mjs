@@ -145,3 +145,29 @@ for(const source of [
     }
   }
 }
+
+
+// Reuse a parsed model across different host settings. Check all shared
+// fields, then test Siren's extra fits field against the actual viewport.
+for(const source of [
+  'pie title Budget\n"A":3\n"B":2',
+  'flowchart LR\nA[Build]-->|done|B[Test]',
+  'sankey\nA,B,12\nA,C,4',
+  'gantt\ndateFormat YYYY-MM-DD\nTask :2024-02-01, 2d'
+]){
+  const model=siren.parse(source);
+  const sized=[
+    {fontSize:20}, {padding:32}, {fontSize:12,padding:4}
+  ];
+  if(source.startsWith('sankey')||source.startsWith('pie')){
+    sized.push({maxWidth:90},{maxWidth:230,fontSize:18,padding:11});
+  }
+  for(const options of [...sized,{}]){
+    const expected=pele.render(source,options);
+    for(const input of [source,model]){
+      const {fits,...result}=siren.render(input,options);
+      assert.deepEqual(result,expected,source+' '+JSON.stringify(options));
+      assert.equal(fits,options.maxWidth ? result.width<=options.maxWidth : undefined);
+    }
+  }
+}
