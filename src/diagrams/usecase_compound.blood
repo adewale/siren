@@ -77,7 +77,7 @@ priv fn uc_rank(mut level: UcLevel) {
     if level.step == 1 {
         for v in mut level.l.v { v.rank /= 2 }
         let bands = level.l.bands.len()/2+1
-        while level.l.bands.len() > bands { let old = level.l.bands.pop() ?? Vec.new<u64>() }
+        while level.l.bands.len() > bands { let _old = level.l.bands.pop() ?? Vec.new<u64>() }
     }
     level.first_port = level.l.arcs.len()
 }

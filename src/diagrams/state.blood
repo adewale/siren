@@ -152,7 +152,7 @@ priv fn state_statements(mut g:FlowGraph,line:str,section:u64) -> bool {
         flow_spaces(line,mut i)
         if i==line.len() || line.byte(i)=='#' { break }
         if line.byte(i)=='}' && !g.active.is_empty() {
-            let closed=g.active.pop() ?? 0
+            let _closed=g.active.pop() ?? 0
             i+=1
             continue
         }
@@ -272,8 +272,8 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             continue
         }
         if line == "}" && !g.active.is_empty() {
-            let done = g.active.pop() ?? 0
-            if regions.len()>1 { let closed = regions.pop() ?? 0 }
+            let _done = g.active.pop() ?? 0
+            if regions.len()>1 { let _closed = regions.pop() ?? 0 }
             continue
         }
         if line == "--" {
@@ -305,7 +305,7 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
     .Some(move g)
 }
 
-pub fn render_state(source: str) -> str {
+priv fn render_state(source: str) -> str {
     render_state_source(preprocess(source))
 }
 
@@ -401,7 +401,7 @@ priv fn state_regions(source: str) -> str {
             explicit+=1
             next.insert(previous[k],explicit)
             previous[k]=i
-        } else if row=="}" { let done=stack.pop() ?? 0 }
+        } else if row=="}" { let _done=stack.pop() ?? 0 }
     }
     if !stack.is_empty() { return "" }
     let count=explicit

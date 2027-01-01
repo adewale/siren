@@ -76,7 +76,7 @@ priv fn flow_inline_runs(source:str,markdown:bool,base:u32,mut open:FlowFormatti
                                     k-=1
                                     if open.shifts[k]!=bit { continue }
                                     for p in k+1..open.shifts.len() { open.shifts[p-1]=open.shifts[p] }
-                                    let removed=open.shifts.pop() ?? 0
+                                    let _removed=open.shifts.pop() ?? 0
                                     break
                                 }
                             }

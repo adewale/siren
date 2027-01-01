@@ -90,7 +90,7 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: V
     true
 }
 
-pub fn render_architecture(source: str) -> str {
+priv fn render_architecture(source: str) -> str {
     render_architecture_source(preprocess(source))
 }
 

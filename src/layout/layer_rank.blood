@@ -50,7 +50,7 @@ priv fn layer_orient(nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>) -> bool {
             let v=stack[stack.len()-1]
             if cursor[v]==successors[v].len() {
                 status[v]=2
-                let done=stack.pop() ?? 0
+                let _done=stack.pop() ?? 0
                 continue
             }
             let id=successors[v][cursor[v]]

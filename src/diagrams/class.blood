@@ -1,10 +1,10 @@
 namespace siren
 
-pub fn render_class(source: str) -> str {
+priv fn render_class(source: str) -> str {
     render_class_source(preprocess(source))
 }
 
-pub fn render_class_source(source: Source) -> str {
+priv fn render_class_source(source: Source) -> str {
     render_class_access(source,false)
 }
 

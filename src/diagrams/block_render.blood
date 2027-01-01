@@ -71,7 +71,7 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles,
             (fit.limit>0.0 && grown>narrow.right-narrow.left && (grown+2.0*fit.pad).ceil()>fit.limit) {
             for grid in mut grids { grid.row_gaps=[]; grid.col_gaps=[] }
             if !block_arrange(g,mut grids,styles,visible,mut views,fit) { return "" }
-            let retry=block_settle(g,mut grids,views,visible,check,false,mut routes,fit)
+            let _retry=block_settle(g,mut grids,views,visible,check,false,mut routes,fit)
         }
     }
 

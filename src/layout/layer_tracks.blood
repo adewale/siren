@@ -138,7 +138,7 @@ priv fn layer_levels(mut pieces:Vec<LayerPiece>,list:Vec<u64>,room:f64) -> (u64,
     if n<2 || n>400 { return (0,0.0) }
     let far=Vec.new<u64>()
     for i in list { if pieces[i].wide { far.push(i) } }
-    let rows=layer_lay(mut pieces,far,true)
+    layer_lay(mut pieces,far,true)
     let level=Vec.filled<bool>(n,false)
     let beside=Vec.filled<bool>(n,false)
     let h=std.f64.max(room/2.0,room-24.0)
@@ -182,7 +182,7 @@ priv fn layer_levels(mut pieces:Vec<LayerPiece>,list:Vec<u64>,room:f64) -> (u64,
     for i in 0..n {
         if level[i] || (!pieces[list[i]].wide && beside[i]) { members.push(list[i]) }
     }
-    let placed=layer_lay(mut pieces,members,true)
+    layer_lay(mut pieces,members,true)
     let most=0u64
     for k in members { most=std.num.max(most,pieces[k].levels) }
     (most,0.0)

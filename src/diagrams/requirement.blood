@@ -168,7 +168,7 @@ priv fn req_relation(mut g: FlowGraph, line: str) -> bool {
     true
 }
 
-pub fn render_requirement(text: str) -> str { render_requirement_source(preprocess(text)) }
+priv fn render_requirement(text: str) -> str { render_requirement_source(preprocess(text)) }
 
 pub fn render_requirement_source(input: Source) -> str {
     let source = input.text.replace("requirement \n","requirement ").replace("element \n","element ")

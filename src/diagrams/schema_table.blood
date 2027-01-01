@@ -124,7 +124,7 @@ priv fn schema_er_svg(n:FlowNode,box:FlowBox,style:SchemaStyle,table:SchemaTable
             let baseline=y+4.5+line/2.0+table.size*0.35
             let types=["type","name","keys","comment"]
             for k in 0..4 {
-                let color=if k==1 {paint.clone()} else {muted.clone()}
+                let color: view str=if k==1 {paint} else {muted}
                 let size=if k==2 {" font-size=\"${num(table.key)}\""} else {""}
                 let attrs=" class=\"pele-er-${types[k]}\"$size$color"
                 cells.push(schema_cell_svg(row.cells[k],left+table.cols[k],baseline,attrs))

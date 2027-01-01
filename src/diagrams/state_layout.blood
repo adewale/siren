@@ -188,7 +188,7 @@ priv fn state_number(mut draw:StateDrawing) {
     while !stack.is_empty() {
         let v=stack.pop() ?? n
         if v<n { draw.nodes[v].seq=seq; seq+=1 }
-        let ordered=layer_sort(mut children[v],priority,false)
+        layer_sort(mut children[v],priority,false)
         for j in 0..children[v].len() { stack.push(children[v][children[v].len()-1-j]) }
     }
 }

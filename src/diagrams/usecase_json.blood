@@ -78,7 +78,7 @@ priv fn uc_member(text: str,mut i: u64,path: str,mut node: FlowNode,depth: u64) 
         for slot in 0..starts.len() {
             for k in starts[slot]..ends[slot] { keep.push(node.fields[k].clone()) }
         }
-        while node.fields.len()>base { let old=node.fields.pop() ?? "" }
+        while node.fields.len()>base { let _old=node.fields.pop() ?? "" }
         for row in keep { node.fields.push(row.clone()) }
     }
     if n == 0 {

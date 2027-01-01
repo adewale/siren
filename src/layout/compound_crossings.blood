@@ -132,7 +132,7 @@ priv fn compound_crossings(nodes:Vec<CompoundNode>,edges:Vec<CompoundEdge>,opt:L
     }
     let total=0u64
     for k in 0..count {
-        let ordered=layer_sort(mut rows[k],key,false)
+        layer_sort(mut rows[k],key,false)
         let row=rows[k]
         for i in 0..row.len() {
             let a=lines[row[i]]

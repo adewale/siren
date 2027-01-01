@@ -35,7 +35,7 @@ priv fn state_divide(draw:StateDrawing,items:Vec<u64>,left:f64,top:f64,right:f64
             hi.push(if vertical { c.x+c.w/2.0 } else { c.y+c.h/2.0 })
         }
         let sorted=ids.clone()
-        let ordered=layer_sort(mut sorted,lo,false)
+        layer_sort(mut sorted,lo,false)
         let apart=true
         for j in 1..sorted.len() { if hi[sorted[j-1]]>lo[sorted[j]]+0.5 { apart=false; break } }
         if !apart { continue }

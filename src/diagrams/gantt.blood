@@ -335,7 +335,7 @@ test "only config.gantt sets schedule width" (seed:u64,mut t:std.Tape) {
     // The requested plot size and the final SVG extent are different
     // properties. Pele rounds up the rightmost tick at some scales.
     for nested in [false,true] {
-        let source=preprocess(if nested { text.replace("\ngantt:","\n  gantt:") } else { text.clone() })
+        let source=if nested { preprocess(text.replace("\ngantt:","\n  gantt:")) } else { preprocess(text) }
         let .Some(rows)=chart_rows(source.text,"gantt") else { assert false; return }
         let d=GanttDiagram { now:0.0,tasks: [], by_id: Map.new(), rows: [], categories: Map.new(), excludes: [], includes: [] }
         assert gantt_parse(mut d,rows,source.front)

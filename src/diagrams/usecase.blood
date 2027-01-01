@@ -148,7 +148,7 @@ priv fn uc_note(mut g: FlowGraph, line: str, number: u64) -> bool {
     true
 }
 
-pub fn render_usecase(text: str) -> str { render_usecase_source(preprocess(text)) }
+priv fn render_usecase(text: str) -> str { render_usecase_source(preprocess(text)) }
 
 pub fn render_usecase_source(input: Source) -> str {
     let source = input.text
@@ -233,7 +233,7 @@ pub fn render_usecase_source(input: Source) -> str {
         pending = ""
         if line == "end" {
             if g.active.is_empty() { return "" }
-            let done = g.active.pop() ?? 0
+            let _done = g.active.pop() ?? 0
         } else if line.starts_with("direction ") {
             let dir = line[10..].trim()
             if dir != "LR" && dir != "RL" && dir != "BT" && dir != "TB" && dir != "TD" { return "" }

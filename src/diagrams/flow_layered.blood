@@ -140,7 +140,7 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
     }
     if !state && n==2 && g.edges.len()==2 && g.edges[0].a==g.edges[1].b && g.edges[0].b==g.edges[1].a && g.edges[0].a!=g.edges[0].b && g.edges[0].link.label.is_empty() && g.edges[1].link.label.is_empty() {
         let pair=g.clone()
-        let second=pair.edges.pop() ?? g.edges[1].clone()
+        let _second=pair.edges.pop() ?? g.edges[1].clone()
         let .Some(extent)=flow_place(mut pair,mut boxes,false) else { return .None }
         let (width,height)=extent
         let paths=""

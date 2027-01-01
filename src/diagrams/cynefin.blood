@@ -110,7 +110,7 @@ priv fn cy_body(i: u64,b: CyBlock,size:f64) -> str {
     move out
 }
 
-pub fn render_cynefin(source: Source) -> str {
+priv fn render_cynefin(source: Source) -> str {
     render_cynefin_sized(source,0.0)
 }
 

@@ -198,9 +198,8 @@ priv fn seq_options(source: Source) -> SeqDiagram {
 }
 
 priv fn seq_event(kind: str, style: str, text: str, a: u64, b: u64) -> SeqEvent {
-    let label = text.clone()
     SeqEvent {
-        kind: kind.clone(), style: style.clone(), text: label.clone(),
+        kind: kind.clone(), style: style.clone(), text: text.clone(),
         a: a, b: b, number: "", from_dot: false, to_dot: false
     }
 }

@@ -300,7 +300,7 @@ pub fn render_c4_source(source: Source) -> str {
     if flow_width(best)<width { move best } else { move wide }
 }
 
-pub fn render_c4(source: str) -> str { render_c4_source(preprocess(source)) }
+priv fn render_c4(source: str) -> str { render_c4_source(preprocess(source)) }
 
 test "C4 dynamics number each relation in input order" (seed: u64, mut tape: std.Tape) {
     let count = 1 + tape.pick(8)

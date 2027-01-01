@@ -44,7 +44,7 @@ priv fn block_chain(s:str,mut i:u64,mut g:FlowGraph,mut grid:BlockGrid,mut previ
     true
 }
 
-pub fn render_block(source:str) -> str {
+priv fn render_block(source:str) -> str {
     render_block_source(preprocess(source))
 }
 
@@ -75,7 +75,7 @@ pub fn render_block_source(source:Source) -> str {
             if grids[current].anonymous {
                 g.nodes[grids[current].node].id="id-$generated"
             }
-            let done=stack.pop() ?? 0
+            let _done=stack.pop() ?? 0
             continue
         }
         grids[current].seen=true

@@ -145,8 +145,8 @@ priv fn layer_reduce(mut g:LayerGraph) {
     }
     if offsets {
         for v in 0..g.real {
-            let incoming=layer_sort(mut g.pred[v],vs,false)
-            let outgoing=layer_sort(mut g.succ[v],us,false)
+            layer_sort(mut g.pred[v],vs,false)
+            layer_sort(mut g.succ[v],us,false)
         }
     }
     let start=layer_crossings(g)

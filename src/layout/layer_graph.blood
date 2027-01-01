@@ -153,8 +153,8 @@ priv fn layer_initial(mut g:LayerGraph) {
         }
     }
     for r in 0..g.rows.len() {
-        let keyed=layer_sort(mut g.rows[r],key,false)
-        if g.pinned { let pinned=layer_sort(mut g.rows[r],pin,false) }
+        layer_sort(mut g.rows[r],key,false)
+        if g.pinned { layer_sort(mut g.rows[r],pin,false) }
         if r==0 || r+1==g.rows.len() { g.fixed[r]=layer_sort(mut g.rows[r],hint,false) }
     }
     layer_positions(mut g)

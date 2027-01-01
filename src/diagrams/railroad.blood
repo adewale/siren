@@ -167,7 +167,7 @@ pub fn render_railroad_source(source: Source) -> str {
     if flow_width(tight)<flow_width(wide) { move tight } else { move wide }
 }
 
-pub fn render_railroad(text: str) -> str { render_railroad_source(preprocess(text)) }
+priv fn render_railroad(text: str) -> str { render_railroad_source(preprocess(text)) }
 
 test "railroad alternatives and quoted separators survive nesting" (seed: u64, mut tape: std.Tape) {
     let count = tape.pick(10)+1

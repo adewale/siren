@@ -107,7 +107,7 @@ test "flow 110 long bypass and two adjacent siblings have a crossing-free order"
     let opt=LayerOptions {rank_sep:48.0}
     assert compound_layout(mut s.nodes,mut s.edges,dir,opt).is_some()
     let initial=s.edges.clone()
-    let result=flow_unwind_fans(mut s,dir,opt)
+    let _result=flow_unwind_fans(mut s,dir,opt)
     assert compound_crossings(s.nodes,s.edges,opt)==0
     for k in 0..initial.len() {
         assert initial[k].src==s.edges[k].src && initial[k].dst==s.edges[k].dst

@@ -106,7 +106,7 @@ priv fn schema_members(rows: Vec<str>, kind: str, x: f64, top: f64, style: Schem
     let baseline = top+6.0+line/2.0+size*0.35
     for row in rows {
         let (text,mark) = schema_member_display(row)
-        let paint = if mark.is_empty() { style.text.clone() } else { "" }
+        let paint: view str = if mark.is_empty() { style.text } else { "" }
         out.push("<text class=\"pele-member pele-$kind$mark\"$paint x=\"${num(x)}\" y=\"${num(baseline)}\">${esc(text)}</text>")
         baseline += line
     }

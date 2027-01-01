@@ -2,7 +2,7 @@ namespace siren
 
 // Pele src/diagrams/swimlane/index.ts. Lanes use the same typed graph,
 // edge styles, shape clipping and SVG emission as flowcharts.
-pub fn render_swimlane(source:Source) -> str {
+priv fn render_swimlane(source:Source) -> str {
     render_swim_options(source,source.padding,source.max_width,source.auto_direction)
 }
 

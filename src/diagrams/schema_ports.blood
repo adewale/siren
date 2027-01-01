@@ -64,7 +64,7 @@ priv fn schema_ports(mut d:SchemaDiagram) {
         }
     }
     for key in 0..sides.len() {
-        let ordered=layer_sort(mut sides[key],toward,false)
+        layer_sort(mut sides[key],toward,false)
         let row=sides[key]
         if row.len()<2 { continue }
         let v=key/4

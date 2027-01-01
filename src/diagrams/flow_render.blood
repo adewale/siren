@@ -174,11 +174,11 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
     body.push("</g>")
 }
 
-pub fn render_flowchart(source: str) -> str {
+priv fn render_flowchart(source: str) -> str {
     render_flow_source(preprocess(source))
 }
 
-pub fn render_flow_source(source: Source) -> str {
+priv fn render_flow_source(source: Source) -> str {
     render_flow_options(source,8.0,0.0,false)
 }
 

@@ -24,7 +24,7 @@ priv fn gantt_one_line(raw:str,size:f64) -> FlowLabel {
     let text=raw.replace("<br>"," ").replace("<br/>"," ").replace("<br />"," ").replace("<BR>"," ").replace("<BR/>"," ")
     let label=gantt_rich(text,size,4000.0,0)
     if label.lines.len()>1 {
-        while label.lines.len()>1 { let drop=label.lines.pop() ?? [] }
+        while label.lines.len()>1 { let _drop=label.lines.pop() ?? [] }
         label.width=0.0
         for run in label.lines[0] { label.width+=flow_run_width(run.text,size,run.style) }
         label.h=label.step
@@ -169,11 +169,11 @@ priv fn gantt_bands(d: GanttDiagram, width: u64, colors:Map<str,str>, mut labels
     if bands.is_empty() { "" } else { "<g class=\"pele-sections\">$bands</g>" }
 }
 
-pub fn render_gantt(source:Source) -> str {
+priv fn render_gantt(source:Source) -> str {
     render_gantt_at(source,0.0)
 }
 
-pub fn render_gantt_at(source: Source, now:f64) -> str {
+priv fn render_gantt_at(source: Source, now:f64) -> str {
     render_gantt_sized(source,now,0.0)
 }
 

@@ -229,7 +229,6 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
         }
         let start=a.y+d*a.height/2.0
         let stop=b.y-d*b.height/2.0
-        let label=e.link.label
         let points=Vec.new<FlowWaypoint>()
         let x_label=0.0
         let y_label=0.0

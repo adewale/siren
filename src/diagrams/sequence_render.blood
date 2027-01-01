@@ -353,4 +353,4 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool) -> str {
     svg_sized("sequence",(page.r-page.l+2.0*d.pad).ceil().to_u64(),(bottom+th+2.0*d.pad).ceil().to_u64(),body,d.size)
 }
 
-pub fn render_sequence(source: str) -> str { render_sequence_source(preprocess(source)) }
+priv fn render_sequence(source: str) -> str { render_sequence_source(preprocess(source)) }

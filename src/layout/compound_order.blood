@@ -136,7 +136,7 @@ priv fn compound_hints(mut tree:CompoundTree,edges:Vec<CompoundEdge>) -> bool {
                 break
             }
         }
-        let ordered=layer_sort(mut seen,pos,false)
+        layer_sort(mut seen,pos,false)
         for i in 1..seen.len() { if hints[seen[i-1]]>hints[seen[i]] { again=true } }
     }
     again

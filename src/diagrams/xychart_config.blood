@@ -101,8 +101,8 @@ priv fn xy_config(mut chart:XyChart,front:str) {
         if item.starts_with("%%{") { xy_init(mut chart,item); continue }
         let depth=line.find(item) ?? 0
         while !levels.is_empty() && depth<=levels[levels.len()-1] {
-            let level=levels.pop() ?? 0
-            let name=scopes.pop() ?? ""
+            let _level=levels.pop() ?? 0
+            let _name=scopes.pop() ?? ""
         }
         let colon=item.find(":") ?? item.len()
         if colon==item.len() { continue }

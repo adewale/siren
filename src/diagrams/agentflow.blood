@@ -278,7 +278,7 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
                 }
                 if !g.frames.contains(done) { g.frames.push(done) }
             }
-            let closed = stack.pop() ?? 0
+            let _closed = stack.pop() ?? 0
             continue
         }
         if stack.len() > 128 { return .None }
@@ -385,9 +385,9 @@ pub fn render_agentflow_options(source:Source,padding:f64,max_width:f64,auto_dir
         if turned>=width || turned==0 { return across.drawing.clone() }
         return g.drawing.clone()
     }
-    let size=agent_layout(mut g,title)
+    let _size=agent_layout(mut g,title)
     g.drawing.clone()
 }
 
-pub fn render_agentflow_source(source: Source) -> str { render_agentflow_options(source,8.0,0.0,false) }
-pub fn render_agentflow(source: str) -> str { render_agentflow_source(preprocess(source)) }
+priv fn render_agentflow_source(source: Source) -> str { render_agentflow_options(source,8.0,0.0,false) }
+priv fn render_agentflow(source: str) -> str { render_agentflow_source(preprocess(source)) }

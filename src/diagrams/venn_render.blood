@@ -86,7 +86,7 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64,base:f64) -> str 
         }
         for line in part.texts {
             let style=venn_paint(c,venn_key([line.id.clone()])).text
-            let fill=if ink.is_empty() || style.contains("fill:") { "var(--_m)" } else { ink.clone() }
+            let fill: view str=if ink.is_empty() || style.contains("fill:") { "var(--_m)" } else { ink }
             let attr = " class=\"pele-venn-text\" data-id=\"${esc(decode_entities(line.id,false))}\" font-size=\"${num(tiny)}\" fill=\"$fill\"$style"
             let text = xy_rich(line.text,tiny,room,0)
             out.push(flow_label_svg(text,x,y+text.h/2.0,attr))

@@ -118,7 +118,7 @@ priv fn layer_snap(g:LayerGraph,mut x:Vec<f64>,empty:Vec<bool>) {
         if d<0.01 { layer_join(mut blocks,line.a,line.b) }
         else if d<=24.0 { near.push(lines.len()); lines.push(move line); offsets.push(d) }
     }
-    let sorted=layer_sort(mut near,offsets,false)
+    layer_sort(mut near,offsets,false)
     for i in near {
         let line=lines[i]
         let a=line.a
