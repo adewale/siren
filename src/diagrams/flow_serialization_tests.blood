@@ -92,3 +92,21 @@ test "typed route writer and sampled endpoints agree for all connection modes" (
     assert p.d.starts_with("M${num(points[0])},${num(points[1])}")
     assert p.d.ends_with("${num(points[n-2])},${num(points[n-1])}")
 }
+
+test "flow placement and paint share a single viewport translation" (seed:u64,mut t:std.Tape) {
+    let dir=["LR","BT","RL","TB"][t.pick(4)]
+    let w=t.pick(100)
+    let source="flowchart $dir\nsubgraph S\nA$w -->|yes| B\nB --o C\nend\nstyle S fill:#010203"
+    let .Some(g)=flow_parse(source) else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    let .Some((x,y))=flow_place_scene(g,mut s) else { assert false; return }
+    let frame=flow_frame(g,s,x,y)
+    let first=s.edges[0].route[0]
+    let label=s.edges[0].label_y
+    flow_position_scene(mut s,frame)
+    assert s.edges[0].route[0]==first+frame.ox
+    assert s.edges[0].label_y==label+frame.oy
+    flow_backgrounds(g,mut s)
+    let .Some(out)=flow_emit_scene(g,s,frame) else { assert false; return }
+    assert out==render_flowchart(source)
+}
