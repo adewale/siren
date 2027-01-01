@@ -228,8 +228,14 @@ export function createSiren(bytes) {
 function bindSiren(module,accelerator) {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8',{fatal:true});
-  let instance,measuring=false,inline;
+  let instance,measuring=false,inline,overflow;
   function inlineValue(ptr,n,size,field){
+    // A completed drawing is borrowed only during this callback. Decode
+    // now and never retain a view after Blood drops its string.
+    if(field===5){
+      overflow=decoder.decode(new Uint8Array(instance.memory.buffer,ptr>>>0,n>>>0));
+      return 1;
+    }
     if(!inline)return 0;
     const text=decoder.decode(new Uint8Array(instance.memory.buffer,ptr>>>0,n>>>0));
     return inline.get(text,size,field);
@@ -254,6 +260,9 @@ function bindSiren(module,accelerator) {
       instance = fresh;
     }
     const api = instance;
+    // Bit 5 offers the overflow callback. Older binaries ignore it and
+    // return the required size, in which case the original retry applies.
+    if(symbol.startsWith('siren_render'))params[3]|=32;
     const size = Math.max(1,(text.length+(idPrefix?.length??0))*3);
     let capacity = symbol.startsWith('siren_render') ? 32768 : 128;
     let p = 0, q = 0;
@@ -280,7 +289,10 @@ function bindSiren(module,accelerator) {
           throw error;
         }
         if (n < 0) throw new SirenError(({'-1':'unsupported-diagram','-2':'syntax','-3':'limit'})[n]);
-        if (n <= capacity) return decoder.decode(new Uint8Array(api.memory.buffer,q,n));
+        if (n <= capacity) {
+          const text=decoder.decode(new Uint8Array(api.memory.buffer,q,n));
+          return overflow===undefined ? text : text+overflow;
+        }
         api.blood_free(q,capacity);
         q = 0;
         capacity = n;
@@ -290,6 +302,7 @@ function bindSiren(module,accelerator) {
       if (error instanceof WebAssembly.RuntimeError) instance = undefined;
       throw error;
     } finally {
+      overflow=undefined;
       if (instance) {
         // A trap during cleanup also invalidates the instance.
         instance = undefined;

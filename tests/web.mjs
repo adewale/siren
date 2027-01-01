@@ -36,6 +36,27 @@ assert.equal(detectType('\u0085pie'),null);
 const chain = 'graph TD\n'+Array.from({length:220},(_,i)=>'N'+i).join('-->');
 assert.ok(render(chain).svg.length>32768);
 assert.equal(render(chain).svg,siren(chain));
+
+// A retry used to call the public measurer twice for every span. Count
+// calls against the same labels in a diagram below the buffer boundary.
+{
+  const sequence=n=>'sequenceDiagram\n'+Array.from({length:n},(_,i)=>'A->>B: text '+i).join('\n');
+  function draw(n){
+    const widths=[];
+    const result=render(sequence(n),{measurer:{width(text,size){
+      widths.push(text);
+      if(widths.length===1)assert.deepEqual(render(example),first);
+      return text.length*size/2;
+    }}});
+    return {widths,svg:result.svg};
+  }
+  const small=draw(60),large=draw(120);
+  assert.ok(small.svg.length<32768 && large.svg.length>32768);
+  assert.ok(small.widths.includes('text 0'));
+  assert.deepEqual(large.widths.filter(t=>small.widths.includes(t)),small.widths);
+  assert.throws(()=>render(sequence(120),{outputLimit:100}),{code:'limit'});
+  assert.deepEqual(render(example),first);
+}
 assert.deepEqual(first,render(example));
 
 if (process.env.PELE) {

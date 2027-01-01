@@ -52,6 +52,18 @@ try {
     // Insert the effect before any failure row, leaving all bodies intact.
     let text=src.replace(/^((?:priv |pub )?fn [a-zA-Z0-9_]+\s*\([^{}]*?\)(?:\s*->\s*[^{}]*?)?)(?=\s+(?:fails\s*)?\{)/gm,
       '$1 needs { Canvas }');
+    if(file==='exports.blood'){
+      // Web callers opt in to receiving an oversized result while Blood
+      // still owns its bytes. Keep the legacy caller-owned buffer ABI for
+      // raw hosts. Field 5 on the inline channel carries the completed SVG.
+      const needle='            if size<=out.len() {';
+      assert.equal(text.split(needle).length,2);
+      text=text.replace(needle,`            if (turn & 32)!=0 && size>out.len() && head.len()<=out.len() {
+                let sent=Canvas.inline_value(std.bytes.of_str(value.drawing).view_of(),0.0,5)
+                return transfer(head,mut out)
+            }
+${needle}`);
+    }
     if(file==='text/inline.blood'){
       const hook='    // Browser inline measurement hook\n    0.0';
       assert.equal(text.split(hook).length,2);
