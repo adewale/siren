@@ -55,3 +55,7 @@ node evaluation/gallery-test.mjs --drawing
 
 
 The additional browser-start control uses six pairs of fresh offline pages in alternating order. Module import is outside the timer. Each page sees the first 30 sources, then all 1,342 inputs in fixed order three times. The test checks the exact set of rejected indices and total SVG lengths on every pass. The separate differential test is the authority for byte equality. The control is designed to vary warm-up without changing adapter or corpus order.
+
+## Original Mermaid callbacks
+
+Use `bun commands.ts mermaid:fidelity` from Trident with the pinned Mermaid source checkout, prepared test runtime, reference installation and reviewed archives. Compare the two fresh results with `node evaluation/trident-fidelity.mjs PELE_DIR SIREN_DIR`. With a joint result supply its directory once. The script requires identical control identities, populations, inputs and environments. Pair by source file, full test name and occurrence so parallel collection order cannot change the verdict. It checks failure text before stack frames along with status, calls and rejections, and reports differences in full traces separately. A match includes shared failures and unavailable observations. See the score breakdown before interpreting a ratio.

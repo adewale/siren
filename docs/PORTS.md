@@ -22,7 +22,7 @@ The [harness](../evaluation/ports.mjs) stores the source and output hashes for e
 
 ## Visual review
 
-The offline gallery has eight sources, six columns of results arranged in two rows, and an enlarged view. Compare the dimensions as well as the fitted cards.
+The offline gallery has eight sources, six cards per source with three per row on a wide screen, and an enlarged view. Compare the dimensions as well as the fitted cards.
 
 * In the publication workflow (`drawing:3042977d4e6d813b`), Pele, Siren, Go and Dart occupy 770 × 125. Ondine uses 836 × 125. Stronger borders and monospaced labels make short identifiers easy to pick out. The longer return arrow and extra width leave less space for text after scaling down to the same card. The smaller Rust port looks very similar to Pele even though the markup differs.
 * In the Neovim workflow (`drawing:22e97a0fc1fff023`), Pele's muted rounded nodes leave the labels prominent. Ondine's heavier black outlines make group boundaries easier to trace. Its natural width is 384 instead of 332 at the same 800 height. Retain Pele's default theme for embedders expecting the existing CSS variables.
@@ -37,7 +37,7 @@ The offline gallery has eight sources, six columns of results arranged in two ro
 | [Dart](https://github.com/tkinnis/pele_dart/blob/43a312718460dedb2f4ec9323917d7e1ecefd254/UPSTREAM.md) | One machine-readable upstream pin and per-module status | Keep [the lock](../upstream.lock) authoritative for source, model generation, differential testing and regeneration. Treat overflow and invalid dates as separate cases from ordinary parser rejections. |
 | [Rust subset](https://github.com/autistic-computer/pele-rs/tree/2be4e4a50ef557b8dd76f5cc1d005ee14e1ebf93) | Explicit support boundaries | Separate package APIs, plugin behavior and rendering from the standalone factory, CLI and WASI. Count unsupported, unknown, and failed observations separately. |
 
-Ondine's published all-family fast and size-oriented WASM binaries measured 3,678,935 and 1,477,928 bytes respectively, or 1,270,443 and 637,238 with gzip level 9. These binary sizes exclude loaders, JS grammar and optional integrations. The [factory](../js/siren.mjs) can load a binary independently. Static pages can ship only the resulting SVG. Measure the whole delivery path used by the application.
+Ondine's published all-family fast and size-oriented WASM binaries measured 3,678,935 and 1,477,928 bytes respectively, or 1,270,443 and 637,238 with gzip level 9. These binary sizes exclude loaders, JS grammar and optional integrations. The [factory](../js/siren.mjs) can load a binary independently. The default JS module still transfers the compressed binary on import. Lazy initialization defers decompression, compilation and memory allocation. Static pages can ship only the resulting SVG. Measure the whole delivery path used by the application.
 
 ## Dependencies and provenance
 
