@@ -65,6 +65,8 @@ export function verifyMatrix(inputs,suites,readRows) {
       assert.equal(rows.length,fixtures.length,'Incomplete trace '+host);
       for(const [i,row] of rows.entries()){
         assert.deepEqual([row.id,row.sourceHash],expected[i],host+' input '+i);
+        const {source}=fixtures[i];
+        if(!source.isWellFormed())assert.equal(row.utf16,hash(Buffer.from(source,'utf16le')),host+' code units '+i);
       }
       assert.equal(suites[host].incompatible,rows.filter(row=>row.differences.length).length,'Stale '+host);
       comparisons+=rows.length;

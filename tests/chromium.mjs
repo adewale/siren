@@ -46,7 +46,8 @@ function diagnostic({id,source},reference,candidate) {
   assert.equal(candidate.id,id);
   const a=reference.result,b=candidate.result;
   const differences=compare(a,b);
-  const row={id,sourceHash:hash(source),type:a.type??null,peleError:a.error,sirenError:b.error,
+  const row={id,sourceHash:hash(source),
+    ...(!source.isWellFormed()?{utf16:hash(Buffer.from(source,'utf16le'))}:{}),type:a.type??null,peleError:a.error,sirenError:b.error,
     exact:a.svg!==undefined && a.svg===b.svg,differences};
   if(reference.trap || candidate.trap) {
     row.trap=reference.trap || candidate.trap;

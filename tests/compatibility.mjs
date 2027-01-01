@@ -71,9 +71,11 @@ const seed=424242;
 const generated=await edits(docs,Math.max(12000,runs),seed);
 const mutations=generated.slice(0,6000);
 const extension=generated.slice(6000);
-assert.equal(hash(JSON.stringify(extension.slice(0,6000).map(r=>[r.id,r.sourceHash]))),
-  'a7c2a32c8bc11d3db3dc7eb6c7c0afa0124d83011e264336e8b6d27258a3a66f');
 const more=extension.map(r=>replayEdit(docs,r));
+// JSON escapes lone surrogates before hashing. UTF-8 conversion of the
+// original would alias a damaged JS string with an actual U+FFFD glyph.
+assert.equal(hash(JSON.stringify(more.slice(0,6000).map(r=>[r.id,r.source]))),
+  '6b43e82a82bd0f1f8169991bce13624c06756954328a5c2069290c034f313b37');
 suites.extension=record('extension',extension,true,directory);
 suites['parsed-extension']=record('parsed-extension',more.map(item=>probe({...item,parsed:true})),true,directory);
 suites['chromium-extension']=await browserDocs(more,directory,'chromium-extension');

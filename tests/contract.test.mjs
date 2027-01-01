@@ -67,6 +67,10 @@ test('a green subset, corrupt row or stale mismatch count cannot certify the mat
   assert.equal(verifyMatrix(inputs,suites,read),43);
   assert.throws(()=>verifyMatrix(inputs,suites,()=>[{...row,sourceHash:hash('pie')}]),/input 0/);
   assert.throws(()=>verifyMatrix(inputs,suites,()=>[{...row,differences:['svg']}]),/Stale/);
+  const surrogate={id:'one',source:'\ud83d'};
+  const lost={...row,sourceHash:hash('\ufffd')};
+  assert.equal(lost.sourceHash,hash(surrogate.source));
+  assert.throws(()=>verifyMatrix({...inputs,documentation:[surrogate]},suites,()=>[lost]),/code units/);
   delete suites['wasi-mermaid13'];
   assert.throws(()=>verifyMatrix(inputs,suites,read),/incomplete wasi-mermaid13/);
 });

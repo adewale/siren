@@ -46,7 +46,8 @@ export function probe({id,source,options={},parsed=false}) {
     assert.equal(siren.render('info').type,'info','Failed to recover from a trap');
   }
   const differences=compare(a,b);
-  const row={id,sourceHash:hash(source),type:a.type??null,peleError:a.error,sirenError:b.error,
+  const row={id,sourceHash:hash(source),
+    ...(!source.isWellFormed()?{utf16:hash(Buffer.from(source,'utf16le'))}:{}),type:a.type??null,peleError:a.error,sirenError:b.error,
     exact:a.svg!==undefined && a.svg===b.svg,differences};
   if(trap){ row.trap=trap; differences.push("trap") }
   if(b.svg!==undefined){
