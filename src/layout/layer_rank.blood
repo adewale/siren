@@ -22,38 +22,40 @@ priv struct LayerOptions {
 }
 
 priv fn layer_lists(n:u64) -> Vec<Vec<u64>> {
-    let lists=Vec.new<Vec<u64>>()
-    for i in 0..n { lists.push([]) }
-    move lists
+    Vec.filled<Vec<u64>>(n,[])
 }
 
 // Orient the edges of a DFS forest. Reverse only back edges to active
 // ancestors. A sibling or cross edge into a finished subtree stays put.
 priv fn layer_orient(nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>) -> bool {
     let n=nodes.len()
-    let successors=layer_lists(n)
     for i in 0..edges.len() {
         let a=edges[i].tail
         let b=edges[i].head
         if a>=n || b>=n || a==b { return false }
         edges[i].reversed=nodes[b].kind==3 || nodes[a].kind==4
-        if !edges[i].reversed { successors[a].push(i) }
+    }
+    // Pinned reverse edges are omitted from DFS. Give them a sentinel
+    // row after the n real vertices. No traversal visits that row.
+    let successors=layer_index(n+1,edges.len()) { i =>
+        if edges[i].reversed { n } else { edges[i].tail }
     }
     let status=Vec.filled<u64>(n,0)
     let cursor=Vec.filled<u64>(n,0)
-    let stack=Vec.new<u64>()
+    let stack=Vec.with_capacity<u64>(n)
     for root in 0..n {
         if status[root]!=0 { continue }
         stack.push(root)
         status[root]=1
         while !stack.is_empty() {
             let v=stack[stack.len()-1]
-            if cursor[v]==successors[v].len() {
+            let next=layer_neighbors(successors,v)
+            if cursor[v]==next.len() {
                 status[v]=2
                 let _done=stack.pop() ?? 0
                 continue
             }
-            let id=successors[v][cursor[v]]
+            let id=next[cursor[v]]
             cursor[v]+=1
             let w=edges[id].head
             if status[w]==1 { edges[id].reversed=true }
@@ -63,13 +65,12 @@ priv fn layer_orient(nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>) -> bool {
     true
 }
 
+@derive(Copy)
+priv struct LayerArc { from:u64,to:u64,distance:u64 }
+
 priv fn layer_rank(mut nodes:Vec<LayerNode>,edges:Vec<LayerEdge>,step:u64) -> bool {
     let n=nodes.len()
-    let pred=layer_lists(n)
-    let succ=layer_lists(n)
-    let from=Vec.new<u64>()
-    let to=Vec.new<u64>()
-    let len=Vec.new<u64>()
+    let arcs=Vec.with_capacity<LayerArc>(edges.len())
     for i in 0..edges.len() {
         let e=edges[i]
         let a=if e.reversed { e.head } else { e.tail }
@@ -80,27 +81,28 @@ priv fn layer_rank(mut nodes:Vec<LayerNode>,edges:Vec<LayerEdge>,step:u64) -> bo
         if nodes[a].kind>=3 || nodes[b].kind>=3 {
             if e.minlen!=1 || (nodes[a].kind>=3 && nodes[b].kind>=3) { return false }
         }
-        from.push(a); to.push(b)
-        len.push(std.num.max(1u64,e.minlen)*step)
-        succ[a].push(i); pred[b].push(i)
+        arcs.push(LayerArc { from:a,to:b,distance:std.num.max(1u64,e.minlen)*step })
     }
+    let pred=layer_index(n,arcs.len()) { i => arcs[i].to }
+    let succ=layer_index(n,arcs.len()) { i => arcs[i].from }
     // One extra step keeps entry ports nonnegative throughout relaxation.
     let ranks=Vec.filled<u64>(n,step)
-    let pending=Vec.new<u64>()
-    let topo=Vec.new<u64>()
+    let pending=Vec.with_capacity<u64>(n)
+    let topo=Vec.with_capacity<u64>(n)
     let ports=false
     for i in 0..n {
         if nodes[i].kind==3 { ranks[i]=0; ports=true }
-        pending.push(pred[i].len())
-        if pred[i].is_empty() { topo.push(i) }
+        let degree=layer_neighbors(pred,i).len()
+        pending.push(degree)
+        if degree==0 { topo.push(i) }
     }
     let cursor=0u64
     while cursor<topo.len() {
         let v=topo[cursor]
         cursor+=1
-        for i in succ[v] {
-            let w=to[i]
-            ranks[w]=std.num.max(ranks[w],ranks[v]+len[i])
+        for i in layer_neighbors(succ,v) {
+            let w=arcs[i].to
+            ranks[w]=std.num.max(ranks[w],ranks[v]+arcs[i].distance)
             pending[w]-=1
             if pending[w]==0 { topo.push(w) }
         }
@@ -112,12 +114,14 @@ priv fn layer_rank(mut nodes:Vec<LayerNode>,edges:Vec<LayerEdge>,step:u64) -> bo
         for i in 0..n {
             let v=topo[n-1-i]
             let next=ranks[v]
-            if succ[v].len()>pred[v].len() {
+            let incoming=layer_neighbors(pred,v)
+            let outgoing=layer_neighbors(succ,v)
+            if outgoing.len()>incoming.len() {
                 next=std.u64.MAX
-                for j in succ[v] { next=std.num.min(next,ranks[to[j]]-len[j]) }
-            } else if pred[v].len()>succ[v].len() {
+                for j in outgoing { next=std.num.min(next,ranks[arcs[j].to]-arcs[j].distance) }
+            } else if incoming.len()>outgoing.len() {
                 next=0
-                for j in pred[v] { next=std.num.max(next,ranks[from[j]]+len[j]) }
+                for j in incoming { next=std.num.max(next,ranks[arcs[j].from]+arcs[j].distance) }
             }
             if ranks[v]!=next { changed=true; ranks[v]=next }
         }

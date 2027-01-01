@@ -32,12 +32,24 @@ priv fn layer_follow(g:LayerGraph,empty:Vec<bool>,id:u64,up:bool) -> u64 {
 }
 
 priv fn layer_spread(mut g:LayerGraph) -> LayerFaces {
+    if !g.spans { return LayerFaces { incoming:[],outgoing:[] } }
     let f=LayerFaces { incoming:Vec.filled<u64>(g.real,0),outgoing:Vec.filled<u64>(g.real,0) }
     for v in 0..g.real {
         let span=std.f64.min(g.nodes[v].span,g.nodes[v].w)
         if g.nodes[v].kind!=0 { continue }
-        for up in [true,false] {
-            let all=if up { layer_neighbors(g.pred,v).to_vec() } else { layer_neighbors(g.succ,v).to_vec() }
+        for direction in 0..2 {
+            let up=direction==0
+            let near=if up { layer_neighbors(g.pred,v) } else { layer_neighbors(g.succ,v) }
+            if near.is_empty() { continue }
+            // A lone free port already at zero has no spacing constraint.
+            // A lone fixed port cannot move. Keep the count for alignment.
+            if near.len()==1 && layer_dx(g,near[0],up)==0.0 {
+                if layer_end_kind(g,near[0],up)!=0 {
+                    if up { f.incoming[v]=1 } else { f.outgoing[v]=1 }
+                }
+                continue
+            }
+            let all=near.to_vec()
             for j in 1..all.len() {
                 let a=all[j]
                 let pos=g.pos[layer_opposite(g,a,up)]
