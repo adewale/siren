@@ -130,7 +130,18 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
         let .Some(box) = model else { return .None }
         boxes.push(move box)
     }
-    let .Some(extent) = flow_place(mut g,mut boxes,state) else { return .None }
+    if !state && !g.horizontal && !g.reverse {
+        for edge in g.edges {
+            if edge.link.length>1 && (leaving[edge.a]>1 || entering[edge.b]>1) {
+                flow_ranks(mut g)
+                return flow_long_layers(g,boxes)
+            }
+        }
+    }
+    let .Some(extent) = flow_place(mut g,mut boxes,state) else {
+        if !state { return flow_long_layers(g,boxes) }
+        return .None
+    }
     let (width,height) = extent
     if !g.title.is_empty() {
         let full = std.f64.max(width,measure(g.title,16.0,true)+16.0)
@@ -197,9 +208,10 @@ priv fn flow_place(mut g: FlowGraph, mut boxes: Vec<FlowBox>, state: bool) -> Op
     for edge in g.edges {
         let r = g.nodes[edge.a].rank
         if g.nodes[edge.b].rank != r+1 { return .None }
+        gaps[r]=std.f64.max(gaps[r],gap*edge.link.length.to_f64())
         if !edge.link.label.is_empty() {
             let label_w = flow_edge_width(edge.link.label) + 12.0
-            gaps[r] = std.f64.max(gaps[r],if g.horizontal { gap + label_w } else { gap + 25.0 })
+            gaps[r] = std.f64.max(gaps[r],gap*edge.link.length.to_f64() + if g.horizontal { label_w } else { 25.0 })
             if !g.horizontal { max_span = std.f64.max(max_span,label_w) }
             else if state { max_span = std.f64.max(max_span,25.0) }
         }

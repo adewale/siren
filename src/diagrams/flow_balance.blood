@@ -1,0 +1,131 @@
+namespace siren
+
+// Brandes–Köpf coordinate assignment for ordered, crossing-free layers.
+// Every segment runs to the following rank. The two offsets specify where
+// on each face the edge meets the box. Bends have no width of their own.
+priv struct FlowSegment { a:u64, b:u64, u:f64=0.0, v:f64=0.0 }
+priv struct FlowNeighbor { node:u64, delta:f64 }
+
+priv fn flow_balance(layers: Vec<Vec<u64>>, links: Vec<FlowSegment>, boxes: Vec<FlowBox>) -> Option<Vec<f64>> {
+    let n = boxes.len()
+    if n==0 || layers.is_empty() || n>8192 { return .None }
+    let gap = Vec.new<f64>()
+    let pos = Vec.filled<u64>(n,0)
+    for row in layers {
+        for i in 0..row.len() { pos[row[i]]=i }
+    }
+    for box in boxes {
+        let room = if box.kind=="dummy" || box.kind=="edge-label" { 8.0 } else { 20.0 }
+        gap.push(box.width/2.0+room)
+    }
+    let layouts = Vec.new<Vec<f64>>()
+    let low = Vec.new<f64>()
+    let high = Vec.new<f64>()
+    let best = 0u64
+    for variant in 0..4 {
+        let up = variant<2
+        let right = variant%2==1
+        let sign = if right { -1.0 } else { 1.0 }
+        let root = Vec.new<u64>()
+        let shift = Vec.filled<f64>(n,0.0)
+        let adj = Vec.new<Vec<FlowNeighbor>>()
+        let blocks = Vec.new<Vec<FlowNeighbor>>()
+        let pending = Vec.filled<u64>(n,0)
+        let x = Vec.filled<f64>(n,0.0)
+        for i in 0..n {
+            root.push(i)
+            adj.push([])
+            blocks.push([])
+        }
+        for e in links {
+            let v = if up { e.b } else { e.a }
+            let node = if up { e.a } else { e.b }
+            let delta = if up { e.u-e.v } else { e.v-e.u }
+            let j = adj[v].len()
+            adj[v].push(FlowNeighbor { node, delta })
+            while j>0 && pos[adj[v][j-1].node]>pos[node] {
+                let old = adj[v][j-1].clone()
+                adj[v][j]=move old
+                j-=1
+            }
+            adj[v][j]=FlowNeighbor { node,delta }
+        }
+        for step in 0..layers.len() {
+            let rank = if up { step } else { layers.len()-step-1 }
+            let row = layers[rank]
+            let next = 0u64
+            for j in 0..row.len() {
+                let v = row[if right { row.len()-j-1 } else { j }]
+                let count = adj[v].len()
+                if count==0 { continue }
+                for k in 0..2 {
+                    let p = if (k==0)==right { count/2 } else { (count-1)/2 }
+                    let near = adj[v][p]
+                    let at = if right { n-pos[near.node] } else { pos[near.node] }
+                    if at<next { continue }
+                    next=at+1
+                    root[v]=root[near.node]
+                    shift[v]=shift[near.node]+near.delta
+                    break
+                }
+            }
+        }
+        for row in layers {
+            for i in 1..row.len() {
+                let a = if right { row[i] } else { row[i-1] }
+                let b = if right { row[i-1] } else { row[i] }
+                let delta = gap[a]+gap[b]+sign*(shift[a]-shift[b])
+                blocks[root[a]].push(FlowNeighbor { node:root[b], delta })
+                pending[root[b]] += 1
+            }
+        }
+        let queue = Vec.new<u64>()
+        for i in 0..n { if root[i]==i && pending[i]==0 { queue.push(i) } }
+        let j = 0u64
+        while j<queue.len() {
+            let v=queue[j]
+            for edge in blocks[v] {
+                let w = edge.node
+                x[w]=std.f64.max(x[w],x[v]+edge.delta)
+                pending[w]-=1
+                if pending[w]==0 { queue.push(w) }
+            }
+            j+=1
+        }
+        while j>0 {
+            j-=1
+            let v = queue[j]
+            if blocks[v].is_empty() { continue }
+            let bound = 1000000000.0
+            for edge in blocks[v] { bound=std.f64.min(bound,x[edge.node]-edge.delta) }
+            x[v]=std.f64.max(x[v],bound)
+        }
+        let xs=Vec.new<f64>()
+        let lo=1000000000.0
+        let hi= -1000000000.0
+        for i in 0..n {
+            if pending[i]>0 { return .None }
+            let center=sign*x[root[i]]+shift[i]
+            xs.push(center)
+            lo=std.f64.min(lo,center-boxes[i].width/2.0)
+            hi=std.f64.max(hi,center+boxes[i].width/2.0)
+        }
+        low.push(lo)
+        high.push(hi)
+        if hi-lo<high[best]-low[best] { best=variant }
+        layouts.push(move xs)
+    }
+    // Align each solution with the narrowest one, then average the middle
+    // two coordinates, independently for each node.
+    let result=Vec.new<f64>()
+    for i in 0..n {
+        let a = layouts[0][i]+low[best]-low[0]
+        let b = layouts[1][i]+high[best]-high[1]
+        let c = layouts[2][i]+low[best]-low[2]
+        let d = layouts[3][i]+high[best]-high[3]
+        let left = std.f64.max(std.f64.min(a,b),std.f64.min(c,d))
+        let right = std.f64.min(std.f64.max(a,b),std.f64.max(c,d))
+        result.push((left+right)/2.0)
+    }
+    .Some(move result)
+}

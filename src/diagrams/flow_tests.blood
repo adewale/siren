@@ -180,3 +180,22 @@ test "flow explicit linear edge interpolations use the actual target tangent" {
     assert out.contains("M56,68L98.4,36.2")
     assert out.contains("M104,32L99.62,39.49L95.58,34.11Z")
 }
+
+test "flow extra link segments enforce a minimum distance in both axes" (seed:u64,mut t:std.Tape) {
+    let length=t.pick(7)+1
+    let arrow="-"
+    for k in 0..length { arrow.push("-") }
+    let span=112+48*length
+    assert render_flowchart("flowchart LR\nA $arrow> B").contains("viewBox=\"0 0 $span 64\"")
+    assert render_flowchart("flowchart TB\nA $arrow> B").contains("viewBox=\"0 0 64 $span\"")
+}
+
+test "flow ranked curves preserve each arrow through a cycle and a longer labelled branch" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(300)
+    let first="flowchart TD\nA --> B{Ready?}\nB -->|yes| C[Check $n]\nC --> D\nD --> B\n"
+    let out=render_flowchart("${first}B ---->|no| E")
+    assert out==render_flowchart("${first}B -- no ----> E")
+    assert out.contains(">yes</text>") && out.contains(">no</text>")
+    assert out.split("class=\"pele-marker\"").len()==6
+    assert out.contains("data-id=\"L_D_B_0\"")
+}

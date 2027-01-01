@@ -152,6 +152,7 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         i += 1
     }
     if i < start + 2 { return .None }
+    let segments = i-start
     if flow_at(s,i,"o") || flow_at(s,i,"x") {
         link.tip = if s.byte(i) == 'o' { "circle" } else { "cross" }
         i += 1
@@ -160,9 +161,13 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         while i < s.len() && !flow_at(s,i,"--") && !flow_at(s,i,"==") && !flow_at(s,i,".-") && s.byte(i) != '\n' && s.byte(i) != ';' { i += 1 }
         if i == s.len() || s.byte(i) == '\n' || s.byte(i) == ';' { return .None }
         link.label = flow_label(s[text_at..i].clone())
+        let tail = i
         while i < s.len() && (s.byte(i) == marker || s.byte(i) == '.') { i += 1 }
+        segments = i-tail
     }
     if flow_at(s,i,">") { link.arrow = true; i += 1 }
+    let normal: u64 = if link.style=="dotted" || (!link.arrow && link.tip.is_empty()) { 3 } else { 2 }
+    if segments>normal { link.length = std.num.min(10,1+segments-normal) }
     flow_spaces(s,mut i)
     if flow_at(s,i,"|") {
         i += 1
