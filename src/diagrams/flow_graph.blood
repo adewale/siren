@@ -7,6 +7,7 @@ priv struct FlowScene {
     nodes:Vec<CompoundNode>=[], edges:Vec<CompoundEdge>=[]
     boxes:Vec<FlowBox>=[], labels:Vec<FlowLabel>=[]
     order:Vec<u64>=[], sideways:Vec<bool>=[]
+    bands:Vec<FlowLoopBand>=[]
 }
 
 priv fn flow_shape_span(box:FlowBox,side:bool) -> f64 {
@@ -123,13 +124,16 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
             s.nodes[i].span=flow_shape_span(s.boxes[i],side)
         }
     }
+    let loops=0u64
     for i in 0..s.edges.len() {
         let e=s.edges[i]
         if e.src!=e.dst { continue }
+        loops+=1
         let label=s.labels[i]
         if s.sideways[e.src] { s.nodes[e.src].h+=52.0+if label.h>0.0 { 2.0*(label.h+8.0) } else { 0.0 } }
         else { s.nodes[e.src].w+=52.0+if label.width>0.0 { 2.0*(label.width+12.0) } else { 0.0 } }
     }
+    if loops>1 && !g.swim && !g.agent { flow_space_loops(g,mut s) }
     .Some(move s)
 }
 
@@ -178,7 +182,7 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
             if flow_unwind_fans(mut s,dir,opt) is .Some(size) { w=size.0; h=size.1 }
         } else { flow_ancestor_links(mut s) }
     }
-    let trim=if g.swim || g.agent { 0.0 } else { flow_loop_top(s) }
+    let trim=if g.swim || g.agent || !s.bands.is_empty() { 0.0 } else { flow_loop_top(s) }
     // Self-loops and links to an enclosing frame get their final label
     // centers after ranking. A wide or tall caption can exceed both sides.
     let left=0.0

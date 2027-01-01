@@ -117,7 +117,15 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
             let start=starts[i]
             let end=ends[i]
             let path=FlowPath {}
-            if src==dst {
+            if src==dst && !s.bands.is_empty() && s.bands[i].dir!=0.0 {
+                let box=s.boxes[src]
+                let side=s.sideways[src]
+                let band=s.bands[i]
+                path=flow_band_path(box,side,band,flow_trim(start),flow_trim(end))
+                x=box.x; y=box.y
+                if side { y+=band.dir*(box.height/2.0+band.offset) }
+                else { x+=band.dir*(box.width/2.0+band.offset) }
+            } else if src==dst {
                 let box=s.boxes[src].clone()
                 if s.nodes[src].is_group { box.width=0.0; box.height=0.0 }
                 let side=s.sideways[src]

@@ -245,7 +245,9 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
     }
     if flow_at(s,i,">") { link.arrow = true; i += 1 }
     if !link.arrow && link.tip.is_empty() && link.tail.is_empty() && segments<3 { return .None }
-    if !link.arrow && link.tip.is_empty() { link.reverse=false; link.tail="" }
+    // A leading point is a marker in its own right. A missing marker on
+    // the far end cannot erase it, including on a dotted line (A <-.- B).
+    if !link.arrow && link.tip.is_empty() { link.tail="" }
     let normal: u64 = if link.style=="dotted" || (!link.arrow && link.tip.is_empty()) { 3 } else { 2 }
     if segments>normal { link.length = std.num.min(10,1+segments-normal) }
     flow_spaces(s,mut i)

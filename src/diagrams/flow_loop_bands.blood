@@ -1,0 +1,97 @@
+namespace siren
+
+// Each ring occupies one face of the box outside the rank-to-rank links.
+// The inner caption must fit inside the next ring, clear of both arms.
+priv struct FlowLoopBand {
+    dir:f64=0.0, port:f64=0.0, lane:f64=0.0, reach:f64=0.0, offset:f64=0.0
+}
+
+priv fn flow_space_loops(g:FlowGraph,mut s:FlowScene) {
+    let n=s.nodes.len()
+    let count=Vec.filled<u64>(n,0)
+    let extent=Vec.filled<f64>(n,0.0)
+    let crowded=Vec.filled<bool>(n,false)
+    let conflict=false
+    // The regular loop renderer advances each label's near edge by 8px.
+    // Preserve it unless two visible captions on the same node intersect.
+    for i in 0..s.edges.len() {
+        let e=s.edges[i]
+        let a=e.src
+        if a!=e.dst || s.nodes[a].is_group || g.edges[i].link.style=="invisible" { continue }
+        let label=s.labels[i]
+        if label.width>0.0 {
+            let start=count[a].to_f64()*8.0
+            if extent[a]>start { crowded[a]=true; conflict=true }
+            let length=if s.sideways[a] { label.h } else { label.width+8.0 }
+            extent[a]=std.f64.max(extent[a],start+length)
+        }
+        count[a]+=1
+    }
+    if !conflict { return }
+    s.bands=Vec.filled<FlowLoopBand>(s.edges.len(),FlowLoopBand {})
+    let seen=Vec.filled<u64>(n,0)
+    let lanes=Vec.filled<f64>(n*2,0.0)
+    let ends=Vec.filled<f64>(n*2,0.0)
+    for i in 0..s.edges.len() {
+        let e=s.edges[i]
+        let a=e.src
+        if !crowded[a] || a!=e.dst || g.edges[i].link.style=="invisible" { continue }
+        let side=s.sideways[a]
+        let j=seen[a]
+        seen[a]+=1
+        let face=j%2
+        let slot=a*2+face
+        let rings=((count[a]+1)/2).to_f64()
+        let span=if side { s.boxes[a].width } else { s.boxes[a].height }
+        let half=span/2.0
+        if s.boxes[a].kind=="rect" || s.boxes[a].kind=="rounded" {
+            half=std.f64.max(half,4.0+8.0*rings)
+            if side { s.boxes[a].width=half*2.0 } else { s.boxes[a].height=half*2.0 }
+        }
+        let port=(1+j/2).to_f64()*std.f64.min(8.0,std.f64.max(0.0,half-4.0)/rings)
+        let label=s.labels[i]
+        let w=if label.width>0.0 { label.width+8.0 } else { 0.0 }
+        let length=if side { label.h } else { w }
+        let cross=if side { w } else { label.h }
+        let lane=std.f64.max(port,std.f64.max(lanes[slot]+8.0,cross/2.0+8.0))
+        let reach=std.f64.max(30.0,ends[slot]+22.0)
+        let offset=reach+8.0+length/2.0
+        s.bands[i]=FlowLoopBand {dir:if face==0 { 1.0 } else { -1.0 },port,lane,reach,offset}
+        lanes[slot]=lane
+        ends[slot]=offset+length/2.0
+        let depth=std.f64.max(ends[2*a],ends[2*a+1])
+        let across=std.f64.max(lanes[2*a],lanes[2*a+1])
+        if side {
+            s.nodes[a].h=s.boxes[a].height+2.0*depth
+            s.nodes[a].w=std.f64.max(s.boxes[a].width,2.0*across)
+        } else {
+            s.nodes[a].w=s.boxes[a].width+2.0*depth
+            s.nodes[a].h=std.f64.max(s.boxes[a].height,2.0*across)
+        }
+    }
+}
+
+priv fn flow_band_point(box:FlowBox,side:bool,dir:f64,out:f64,along:f64) -> str {
+    let depth=if side { box.height } else { box.width }
+    flow_loop_point(box,side,false,if dir>0.0 { out } else { -depth-out },along)
+}
+
+priv fn flow_band_path(box:FlowBox,side:bool,b:FlowLoopBand,start:f64,end:f64) -> FlowPath {
+    let p=b.port
+    let r=b.reach
+    let h=b.lane
+    let d=b.dir
+    let a=flow_inset(box,!side,d>0.0,-p)
+    let z=flow_inset(box,!side,d>0.0,p)
+    let path="M${flow_band_point(box,side,d,start-a,-p)}"
+    path.push("C${flow_band_point(box,side,d,8.0,-p)} ${flow_band_point(box,side,d,10.0,-h)} ${flow_band_point(box,side,d,20.0,-h)}")
+    path.push("L${flow_band_point(box,side,d,r-6.0,-h)}Q${flow_band_point(box,side,d,r,-h)} ${flow_band_point(box,side,d,r,-h+6.0)}")
+    path.push("L${flow_band_point(box,side,d,r,h-6.0)}Q${flow_band_point(box,side,d,r,h)} ${flow_band_point(box,side,d,r-6.0,h)}")
+    path.push("L${flow_band_point(box,side,d,20.0,h)}C${flow_band_point(box,side,d,10.0,h)} ${flow_band_point(box,side,d,8.0,p)} ${flow_band_point(box,side,d,end-z,p)}")
+    if side {
+        return FlowPath {d:path,sx:box.x-p,sy:box.y+d*(box.height/2.0-a),sdy: -d,
+            ex:box.x+p,ey:box.y+d*(box.height/2.0-z),edy: -d}
+    }
+    FlowPath {d:path,sx:box.x+d*(box.width/2.0-a),sy:box.y-p,sdx: -d,
+        ex:box.x+d*(box.width/2.0-z),ey:box.y+p,edx: -d}
+}

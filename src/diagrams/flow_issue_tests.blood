@@ -135,3 +135,57 @@ test "a failed wrapping retry preserves the complete compact drawing" (seed:u64,
     let result=render_flow_options(preprocess(text),8.0,width,true)
     assert flow_width(result)>width && result==incumbent
 }
+
+test "flow self loop labels fit between distinct nested return paths" (seed:u64,mut t:std.Tape) {
+    let dir=["TB","LR","BT","RL"][t.pick(4)]
+    let count=2+t.pick(12)
+    let chart="flowchart $dir\nSource --> Router\n"
+    for i in 0..count {
+        let text=if t.pick(2)==0 { "retry" } else { "wait for local resource" }
+        chart.push("Router -->|$text $i| Router\n")
+    }
+    chart.push("Router --> Sink")
+    let .Some(g)=flow_parse(chart) else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    assert s.bands.len()==count+2
+    let a=s.edges[1].src
+    let side=s.sideways[a]
+    let depth=if side { s.nodes[a].h-s.boxes[a].height } else { s.nodes[a].w-s.boxes[a].width }
+    let span=if side { s.nodes[a].w } else { s.nodes[a].h }
+    let face=if side { s.boxes[a].width } else { s.boxes[a].height }
+    for i in 1..count+1 {
+        let b=s.bands[i]
+        let radius=if side { s.labels[i].h/2.0 } else { (s.labels[i].width+8.0)/2.0 }
+        assert b.dir.abs()==1.0 && b.offset-radius>b.reach
+        assert b.offset+radius<=depth/2.0+0.01 && b.lane<=span/2.0 && b.port<face/2.0
+        if i>1 { assert b.dir!=s.bands[i-1].dir }
+        if i>2 {
+            let inner=s.bands[i-2]
+            assert b.reach>2.0*inner.offset-inner.reach
+            assert b.port>inner.port && b.lane>=inner.lane+8.0
+        }
+    }
+    let out=render_flowchart(chart)
+    assert out.split("class=\"pele-edge-label\"").len()==count+1
+    assert out.split("class=\"pele-marker\"").len()==count+3
+}
+
+test "flow self loop spacing leaves nonconflicting loops unchanged" {
+    let .Some(g)=flow_parse("flowchart TB\nA -->|one| A\nA --> A\nB -->|two| B") else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    assert s.bands.is_empty()
+}
+
+test "leading arrows on open lines survive parallel bidirectional edges" (seed:u64,mut t:std.Tape) {
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let stroke=["---","===","-.-","-..-"][t.pick(4)]
+    let header="flowchart $dir\nA <--> B\n"
+    let raw="${header}A <$stroke B"
+    let .Some(g)=flow_parse(raw) else { assert false; return }
+    assert g.edges.len()==2 && g.edges[0].link.arrow && g.edges[0].link.reverse
+    assert !g.edges[1].link.arrow && g.edges[1].link.reverse
+    let svg=render_flowchart(raw)
+    assert svg.split("class=\"pele-marker\"").len()==4
+    let plain=render_flowchart("${header}A $stroke B")
+    assert plain.split("class=\"pele-marker\"").len()==3
+}
