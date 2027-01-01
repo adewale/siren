@@ -1,0 +1,2757 @@
+{
+  "missing": [
+    "drawing:d7362afef7c26051"
+  ],
+  "name": "drawing-visual",
+  "gallery": "drawing-comparison",
+  "lock": {
+    "tag": "1.13.0"
+  },
+  "revision": "9134a70d9b19d9623b2e4f630064312d4d40022c",
+  "jsSha256": "b074dbb5cfaef3df57276f11f1714018391fd680310f72ec1435f013b16fe8b9",
+  "chromium": "154.0.8037.57",
+  "summary": {
+    "count": 126,
+    "exact": 126,
+    "rasterExact": 126,
+    "allTokens": 126,
+    "retained": 1091,
+    "tokens": 1091,
+    "ink": 3547156,
+    "changed": 0,
+    "blank": 1
+  },
+  "byType": {
+    "flowchart": {
+      "count": 72,
+      "exact": 72,
+      "rasterExact": 72,
+      "allTokens": 72,
+      "retained": 481,
+      "tokens": 481,
+      "ink": 1139116,
+      "changed": 0,
+      "blank": 1
+    },
+    "c4": {
+      "count": 3,
+      "exact": 3,
+      "rasterExact": 3,
+      "allTokens": 3,
+      "retained": 43,
+      "tokens": 43,
+      "ink": 128966,
+      "changed": 0,
+      "blank": 0
+    },
+    "class": {
+      "count": 7,
+      "exact": 7,
+      "rasterExact": 7,
+      "allTokens": 7,
+      "retained": 65,
+      "tokens": 65,
+      "ink": 172220,
+      "changed": 0,
+      "blank": 0
+    },
+    "er": {
+      "count": 10,
+      "exact": 10,
+      "rasterExact": 10,
+      "allTokens": 10,
+      "retained": 117,
+      "tokens": 117,
+      "ink": 254721,
+      "changed": 0,
+      "blank": 0
+    },
+    "gitgraph": {
+      "count": 2,
+      "exact": 2,
+      "rasterExact": 2,
+      "allTokens": 2,
+      "retained": 26,
+      "tokens": 26,
+      "ink": 17255,
+      "changed": 0,
+      "blank": 0
+    },
+    "mindmap": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 7,
+      "tokens": 7,
+      "ink": 13752,
+      "changed": 0,
+      "blank": 0
+    },
+    "quadrant": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 20,
+      "tokens": 20,
+      "ink": 195902,
+      "changed": 0,
+      "blank": 0
+    },
+    "treemap": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 12,
+      "tokens": 12,
+      "ink": 256976,
+      "changed": 0,
+      "blank": 0
+    },
+    "gantt": {
+      "count": 2,
+      "exact": 2,
+      "rasterExact": 2,
+      "allTokens": 2,
+      "retained": 48,
+      "tokens": 48,
+      "ink": 84248,
+      "changed": 0,
+      "blank": 0
+    },
+    "state": {
+      "count": 8,
+      "exact": 8,
+      "rasterExact": 8,
+      "allTokens": 8,
+      "retained": 60,
+      "tokens": 60,
+      "ink": 161785,
+      "changed": 0,
+      "blank": 0
+    },
+    "block": {
+      "count": 3,
+      "exact": 3,
+      "rasterExact": 3,
+      "allTokens": 3,
+      "retained": 21,
+      "tokens": 21,
+      "ink": 147371,
+      "changed": 0,
+      "blank": 0
+    },
+    "kanban": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 12,
+      "tokens": 12,
+      "ink": 55297,
+      "changed": 0,
+      "blank": 0
+    },
+    "sequence": {
+      "count": 4,
+      "exact": 4,
+      "rasterExact": 4,
+      "allTokens": 4,
+      "retained": 48,
+      "tokens": 48,
+      "ink": 84486,
+      "changed": 0,
+      "blank": 0
+    },
+    "pie": {
+      "count": 4,
+      "exact": 4,
+      "rasterExact": 4,
+      "allTokens": 4,
+      "retained": 35,
+      "tokens": 35,
+      "ink": 177889,
+      "changed": 0,
+      "blank": 0
+    },
+    "architecture": {
+      "count": 2,
+      "exact": 2,
+      "rasterExact": 2,
+      "allTokens": 2,
+      "retained": 15,
+      "tokens": 15,
+      "ink": 88874,
+      "changed": 0,
+      "blank": 0
+    },
+    "journey": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 13,
+      "tokens": 13,
+      "ink": 43667,
+      "changed": 0,
+      "blank": 0
+    },
+    "xychart": {
+      "count": 2,
+      "exact": 2,
+      "rasterExact": 2,
+      "allTokens": 2,
+      "retained": 37,
+      "tokens": 37,
+      "ink": 350535,
+      "changed": 0,
+      "blank": 0
+    },
+    "timeline": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 15,
+      "tokens": 15,
+      "ink": 83945,
+      "changed": 0,
+      "blank": 0
+    },
+    "packet": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 16,
+      "tokens": 16,
+      "ink": 90151,
+      "changed": 0,
+      "blank": 0
+    }
+  },
+  "rows": [
+    {
+      "id": "drawing:03019928d457c65c",
+      "type": "flowchart",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        112,
+        64
+      ],
+      "siren": [
+        112,
+        64
+      ],
+      "ink": 4820,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 1,
+      "sirenTokens": 1,
+      "retained": 1
+    },
+    {
+      "id": "drawing:049722f83e7a31e0",
+      "type": "c4",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        232,
+        82
+      ],
+      "siren": [
+        232,
+        82
+      ],
+      "ink": 14792,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:0dbd28f2f1c494cc",
+      "type": "c4",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        904,
+        168
+      ],
+      "siren": [
+        904,
+        168
+      ],
+      "ink": 50210,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 20,
+      "sirenTokens": 20,
+      "retained": 20
+    },
+    {
+      "id": "drawing:11426c4cad392dc7",
+      "type": "flowchart",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        318,
+        185
+      ],
+      "siren": [
+        318,
+        185
+      ],
+      "ink": 22388,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 10,
+      "sirenTokens": 10,
+      "retained": 10
+    },
+    {
+      "id": "drawing:128500dada38a009",
+      "type": "flowchart",
+      "index": 2,
+      "exact": true,
+      "pele": [
+        112,
+        185
+      ],
+      "siren": [
+        112,
+        185
+      ],
+      "ink": 7259,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:1468e1cf1186af65",
+      "type": "class",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        184,
+        76
+      ],
+      "siren": [
+        184,
+        76
+      ],
+      "ink": 8120,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:1b492a74df0fc4b6",
+      "type": "flowchart",
+      "index": 3,
+      "exact": true,
+      "pele": [
+        369,
+        124
+      ],
+      "siren": [
+        369,
+        124
+      ],
+      "ink": 29250,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:1c0f33b5035768f2",
+      "type": "flowchart",
+      "index": 4,
+      "exact": true,
+      "pele": [
+        234,
+        103
+      ],
+      "siren": [
+        234,
+        103
+      ],
+      "ink": 13536,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 5,
+      "sirenTokens": 5,
+      "retained": 5
+    },
+    {
+      "id": "drawing:206a9307ba8592b1",
+      "type": "er",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        112,
+        216
+      ],
+      "siren": [
+        112,
+        216
+      ],
+      "ink": 10273,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:2091f6913743bcab",
+      "type": "flowchart",
+      "index": 5,
+      "exact": true,
+      "pele": [
+        382,
+        152
+      ],
+      "siren": [
+        382,
+        152
+      ],
+      "ink": 19564,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 6,
+      "sirenTokens": 6,
+      "retained": 6
+    },
+    {
+      "id": "drawing:22775b7f44c796b6",
+      "type": "flowchart",
+      "index": 6,
+      "exact": true,
+      "pele": [
+        64,
+        152
+      ],
+      "siren": [
+        64,
+        152
+      ],
+      "ink": 4936,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:2295dae5ca33addf",
+      "type": "gitgraph",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        457,
+        258
+      ],
+      "siren": [
+        457,
+        258
+      ],
+      "ink": 11628,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 19,
+      "sirenTokens": 19,
+      "retained": 19
+    },
+    {
+      "id": "drawing:22e97a0fc1fff023",
+      "type": "flowchart",
+      "index": 7,
+      "exact": true,
+      "pele": [
+        332,
+        800
+      ],
+      "siren": [
+        332,
+        800
+      ],
+      "ink": 126717,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 21,
+      "sirenTokens": 21,
+      "retained": 21
+    },
+    {
+      "id": "drawing:2431a54dd231055c",
+      "type": "flowchart",
+      "index": 8,
+      "exact": true,
+      "pele": [
+        160,
+        64
+      ],
+      "siren": [
+        160,
+        64
+      ],
+      "ink": 5048,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:2598092a6e404821",
+      "type": "mindmap",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        560,
+        113
+      ],
+      "siren": [
+        560,
+        113
+      ],
+      "ink": 13752,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 7,
+      "sirenTokens": 7,
+      "retained": 7
+    },
+    {
+      "id": "drawing:25b4a684eb0b6e31",
+      "type": "flowchart",
+      "index": 9,
+      "exact": true,
+      "pele": [
+        331,
+        405
+      ],
+      "siren": [
+        331,
+        405
+      ],
+      "ink": 36219,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 9,
+      "sirenTokens": 9,
+      "retained": 9
+    },
+    {
+      "id": "drawing:25e166249d24378d",
+      "type": "quadrant",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        500,
+        500
+      ],
+      "siren": [
+        500,
+        500
+      ],
+      "ink": 195902,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 20,
+      "sirenTokens": 20,
+      "retained": 20
+    },
+    {
+      "id": "drawing:263ec71ab0c651b3",
+      "type": "treemap",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        656,
+        416
+      ],
+      "siren": [
+        656,
+        416
+      ],
+      "ink": 256976,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 12,
+      "sirenTokens": 12,
+      "retained": 12
+    },
+    {
+      "id": "drawing:276c8474274911fa",
+      "type": "gantt",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        800,
+        227
+      ],
+      "siren": [
+        800,
+        227
+      ],
+      "ink": 58411,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 30,
+      "sirenTokens": 30,
+      "retained": 30
+    },
+    {
+      "id": "drawing:278dccc21dd27020",
+      "type": "er",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        144,
+        338
+      ],
+      "siren": [
+        144,
+        338
+      ],
+      "ink": 18046,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 6,
+      "sirenTokens": 6,
+      "retained": 6
+    },
+    {
+      "id": "drawing:27a0bf1eef1bdb6f",
+      "type": "c4",
+      "index": 2,
+      "exact": true,
+      "pele": [
+        1240,
+        360
+      ],
+      "siren": [
+        1240,
+        360
+      ],
+      "ink": 63964,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 21,
+      "sirenTokens": 21,
+      "retained": 21
+    },
+    {
+      "id": "drawing:29fc1dab07164509",
+      "type": "flowchart",
+      "index": 10,
+      "exact": true,
+      "pele": [
+        1081,
+        103
+      ],
+      "siren": [
+        1081,
+        103
+      ],
+      "ink": 43724,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 28,
+      "sirenTokens": 28,
+      "retained": 28
+    },
+    {
+      "id": "drawing:3042977d4e6d813b",
+      "type": "state",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        770,
+        125
+      ],
+      "siren": [
+        770,
+        125
+      ],
+      "ink": 18867,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 9,
+      "sirenTokens": 9,
+      "retained": 9
+    },
+    {
+      "id": "drawing:32ad8ee06ab49562",
+      "type": "flowchart",
+      "index": 11,
+      "exact": true,
+      "pele": [
+        238,
+        64
+      ],
+      "siren": [
+        238,
+        64
+      ],
+      "ink": 8950,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 5,
+      "sirenTokens": 5,
+      "retained": 5
+    },
+    {
+      "id": "drawing:383e68bb60ac3633",
+      "type": "flowchart",
+      "index": 12,
+      "exact": true,
+      "pele": [
+        85,
+        82
+      ],
+      "siren": [
+        85,
+        82
+      ],
+      "ink": 4676,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 1,
+      "sirenTokens": 1,
+      "retained": 1
+    },
+    {
+      "id": "drawing:39d5de95eb42396b",
+      "type": "block",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        64,
+        64
+      ],
+      "siren": [
+        64,
+        64
+      ],
+      "ink": 2468,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 1,
+      "sirenTokens": 1,
+      "retained": 1
+    },
+    {
+      "id": "drawing:3c2f67b774f592f2",
+      "type": "flowchart",
+      "index": 13,
+      "exact": true,
+      "pele": [
+        457,
+        64
+      ],
+      "siren": [
+        457,
+        64
+      ],
+      "ink": 15440,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:3f4b6bd0b23e6927",
+      "type": "flowchart",
+      "index": 14,
+      "exact": true,
+      "pele": [
+        138,
+        64
+      ],
+      "siren": [
+        138,
+        64
+      ],
+      "ink": 6124,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:404189958f761756",
+      "type": "flowchart",
+      "index": 15,
+      "exact": true,
+      "pele": [
+        245,
+        64
+      ],
+      "siren": [
+        245,
+        64
+      ],
+      "ink": 5394,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:43382cbc1379cf4c",
+      "type": "kanban",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        640,
+        154
+      ],
+      "siren": [
+        640,
+        154
+      ],
+      "ink": 55297,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 12,
+      "sirenTokens": 12,
+      "retained": 12
+    },
+    {
+      "id": "drawing:435d2e71f8557532",
+      "type": "flowchart",
+      "index": 16,
+      "exact": true,
+      "pele": [
+        278,
+        256
+      ],
+      "siren": [
+        278,
+        256
+      ],
+      "ink": 19073,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 6,
+      "sirenTokens": 6,
+      "retained": 6
+    },
+    {
+      "id": "drawing:46492176fc22b23d",
+      "type": "flowchart",
+      "index": 17,
+      "exact": true,
+      "pele": [
+        64,
+        256
+      ],
+      "siren": [
+        64,
+        256
+      ],
+      "ink": 7628,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:46c4d04542ff7c8e",
+      "type": "flowchart",
+      "index": 18,
+      "exact": true,
+      "pele": [
+        738,
+        152
+      ],
+      "siren": [
+        738,
+        152
+      ],
+      "ink": 29513,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 13,
+      "sirenTokens": 13,
+      "retained": 13
+    },
+    {
+      "id": "drawing:478ab66bb4c7e4f5",
+      "type": "flowchart",
+      "index": 19,
+      "exact": true,
+      "pele": [
+        245,
+        64
+      ],
+      "siren": [
+        245,
+        64
+      ],
+      "ink": 5345,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:48d7ff23dee1b343",
+      "type": "flowchart",
+      "index": 20,
+      "exact": true,
+      "pele": [
+        114,
+        160
+      ],
+      "siren": [
+        114,
+        160
+      ],
+      "ink": 8854,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:4ab51e1e2963ef1c",
+      "type": "flowchart",
+      "index": 21,
+      "exact": true,
+      "pele": [
+        291,
+        64
+      ],
+      "siren": [
+        291,
+        64
+      ],
+      "ink": 11566,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:4ab6c5415bc7a24c",
+      "type": "flowchart",
+      "index": 22,
+      "exact": true,
+      "pele": [
+        160,
+        64
+      ],
+      "siren": [
+        160,
+        64
+      ],
+      "ink": 5048,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:4ae5560b57ca0064",
+      "type": "state",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        481,
+        118
+      ],
+      "siren": [
+        481,
+        118
+      ],
+      "ink": 9528,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:4e4550d086c4e288",
+      "type": "flowchart",
+      "index": 23,
+      "exact": true,
+      "pele": [
+        242,
+        1200
+      ],
+      "siren": [
+        242,
+        1200
+      ],
+      "ink": 33470,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 20,
+      "sirenTokens": 20,
+      "retained": 20
+    },
+    {
+      "id": "drawing:4f96b68984c54c5a",
+      "type": "state",
+      "index": 2,
+      "exact": true,
+      "pele": [
+        121,
+        231
+      ],
+      "siren": [
+        121,
+        231
+      ],
+      "ink": 8838,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:529e14e4d09b944a",
+      "type": "flowchart",
+      "index": 24,
+      "exact": true,
+      "pele": [
+        374,
+        377
+      ],
+      "siren": [
+        374,
+        377
+      ],
+      "ink": 33703,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 8,
+      "sirenTokens": 8,
+      "retained": 8
+    },
+    {
+      "id": "drawing:53e2d239ed8df992",
+      "type": "flowchart",
+      "index": 25,
+      "exact": true,
+      "pele": [
+        183,
+        352
+      ],
+      "siren": [
+        183,
+        352
+      ],
+      "ink": 13956,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 5,
+      "sirenTokens": 5,
+      "retained": 5
+    },
+    {
+      "id": "drawing:54f7237ee5ab1a85",
+      "type": "sequence",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        184,
+        167
+      ],
+      "siren": [
+        184,
+        167
+      ],
+      "ink": 12229,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 5,
+      "sirenTokens": 5,
+      "retained": 5
+    },
+    {
+      "id": "drawing:570e13053d228e29",
+      "type": "block",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        474,
+        308
+      ],
+      "siren": [
+        474,
+        308
+      ],
+      "ink": 115251,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 16,
+      "sirenTokens": 16,
+      "retained": 16
+    },
+    {
+      "id": "drawing:587429a5094fbb28",
+      "type": "pie",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        417,
+        352
+      ],
+      "siren": [
+        417,
+        352
+      ],
+      "ink": 39801,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 19,
+      "sirenTokens": 19,
+      "retained": 19
+    },
+    {
+      "id": "drawing:5b249b03683c12ec",
+      "type": "architecture",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        192,
+        148
+      ],
+      "siren": [
+        192,
+        148
+      ],
+      "ink": 23820,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:5c9a50898b1e6ffe",
+      "type": "flowchart",
+      "index": 26,
+      "exact": true,
+      "pele": [
+        207,
+        64
+      ],
+      "siren": [
+        207,
+        64
+      ],
+      "ink": 7284,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:5d18804ad5e0e31f",
+      "type": "flowchart",
+      "index": 27,
+      "exact": true,
+      "pele": [
+        325,
+        152
+      ],
+      "siren": [
+        325,
+        152
+      ],
+      "ink": 14548,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:5eee7283ba095288",
+      "type": "flowchart",
+      "index": 28,
+      "exact": true,
+      "pele": [
+        116,
+        64
+      ],
+      "siren": [
+        116,
+        64
+      ],
+      "ink": 2580,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 1,
+      "sirenTokens": 1,
+      "retained": 1
+    },
+    {
+      "id": "drawing:61cc5e1150412252",
+      "type": "pie",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        341,
+        296
+      ],
+      "siren": [
+        341,
+        296
+      ],
+      "ink": 46158,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 5,
+      "sirenTokens": 5,
+      "retained": 5
+    },
+    {
+      "id": "drawing:64788fe4b88b1f1f",
+      "type": "flowchart",
+      "index": 29,
+      "exact": true,
+      "pele": [
+        144,
+        184
+      ],
+      "siren": [
+        144,
+        184
+      ],
+      "ink": 22068,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:663c83c9e855c6b5",
+      "type": "flowchart",
+      "index": 30,
+      "exact": true,
+      "pele": [
+        64,
+        160
+      ],
+      "siren": [
+        64,
+        160
+      ],
+      "ink": 5160,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:684ec260a97cf7b6",
+      "type": "flowchart",
+      "index": 31,
+      "exact": true,
+      "pele": [
+        199,
+        64
+      ],
+      "siren": [
+        199,
+        64
+      ],
+      "ink": 6960,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:6c29eb05c097760d",
+      "type": "flowchart",
+      "index": 32,
+      "exact": true,
+      "pele": [
+        83,
+        82
+      ],
+      "siren": [
+        83,
+        82
+      ],
+      "ink": 4598,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 1,
+      "sirenTokens": 1,
+      "retained": 1
+    },
+    {
+      "id": "drawing:6f0f134c3b965095",
+      "type": "pie",
+      "index": 2,
+      "exact": true,
+      "pele": [
+        319,
+        256
+      ],
+      "siren": [
+        319,
+        256
+      ],
+      "ink": 45811,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 6,
+      "sirenTokens": 6,
+      "retained": 6
+    },
+    {
+      "id": "drawing:6f83e372d7057526",
+      "type": "flowchart",
+      "index": 33,
+      "exact": true,
+      "pele": [
+        246,
+        185
+      ],
+      "siren": [
+        246,
+        185
+      ],
+      "ink": 10937,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 7,
+      "sirenTokens": 7,
+      "retained": 7
+    },
+    {
+      "id": "drawing:704f69aae7273edd",
+      "type": "pie",
+      "index": 3,
+      "exact": true,
+      "pele": [
+        373,
+        256
+      ],
+      "siren": [
+        373,
+        256
+      ],
+      "ink": 46119,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 5,
+      "sirenTokens": 5,
+      "retained": 5
+    },
+    {
+      "id": "drawing:75a4be6507dd75fe",
+      "type": "sequence",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        187,
+        338
+      ],
+      "siren": [
+        187,
+        338
+      ],
+      "ink": 24580,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 11,
+      "sirenTokens": 11,
+      "retained": 11
+    },
+    {
+      "id": "drawing:75e652628bded0d8",
+      "type": "er",
+      "index": 2,
+      "exact": true,
+      "pele": [
+        511,
+        338
+      ],
+      "siren": [
+        511,
+        338
+      ],
+      "ink": 44334,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 16,
+      "sirenTokens": 16,
+      "retained": 16
+    },
+    {
+      "id": "drawing:767a3f8c3e47e0bd",
+      "type": "flowchart",
+      "index": 34,
+      "exact": true,
+      "pele": [
+        76,
+        200
+      ],
+      "siren": [
+        76,
+        200
+      ],
+      "ink": 5473,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:7801c75b869778fe",
+      "type": "class",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        294,
+        471
+      ],
+      "siren": [
+        294,
+        471
+      ],
+      "ink": 38627,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 16,
+      "sirenTokens": 16,
+      "retained": 16
+    },
+    {
+      "id": "drawing:837336a6e0f8f27c",
+      "type": "flowchart",
+      "index": 35,
+      "exact": true,
+      "pele": [
+        152,
+        160
+      ],
+      "siren": [
+        152,
+        160
+      ],
+      "ink": 7662,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:867520b102964291",
+      "type": "er",
+      "index": 3,
+      "exact": true,
+      "pele": [
+        652,
+        210
+      ],
+      "siren": [
+        652,
+        210
+      ],
+      "ink": 35392,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 18,
+      "sirenTokens": 18,
+      "retained": 18
+    },
+    {
+      "id": "drawing:87325fd383c3b1af",
+      "type": "flowchart",
+      "index": 36,
+      "exact": true,
+      "pele": [
+        421,
+        101
+      ],
+      "siren": [
+        421,
+        101
+      ],
+      "ink": 13421,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:898156db49cbe4e9",
+      "type": "flowchart",
+      "index": 37,
+      "exact": true,
+      "pele": [
+        124,
+        160
+      ],
+      "siren": [
+        124,
+        160
+      ],
+      "ink": 10848,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:89be4f2885fb74a9",
+      "type": "er",
+      "index": 4,
+      "exact": true,
+      "pele": [
+        199,
+        309
+      ],
+      "siren": [
+        199,
+        309
+      ],
+      "ink": 25183,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 15,
+      "sirenTokens": 15,
+      "retained": 15
+    },
+    {
+      "id": "drawing:89e9eb6aebb72128",
+      "type": "flowchart",
+      "index": 38,
+      "exact": true,
+      "pele": [
+        394,
+        122
+      ],
+      "siren": [
+        394,
+        122
+      ],
+      "ink": 20663,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:908bfa4128c34006",
+      "type": "flowchart",
+      "index": 39,
+      "exact": true,
+      "pele": [
+        152,
+        256
+      ],
+      "siren": [
+        152,
+        256
+      ],
+      "ink": 13195,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 5,
+      "sirenTokens": 5,
+      "retained": 5
+    },
+    {
+      "id": "drawing:90e78c1ed707e7e4",
+      "type": "flowchart",
+      "index": 40,
+      "exact": true,
+      "pele": [
+        1343,
+        256
+      ],
+      "siren": [
+        1343,
+        256
+      ],
+      "ink": 6933,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 19,
+      "sirenTokens": 19,
+      "retained": 19
+    },
+    {
+      "id": "drawing:915784d6704949c2",
+      "type": "flowchart",
+      "index": 41,
+      "exact": true,
+      "pele": [
+        295,
+        64
+      ],
+      "siren": [
+        295,
+        64
+      ],
+      "ink": 9544,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:94ac61fd1311d5bc",
+      "type": "flowchart",
+      "index": 42,
+      "exact": true,
+      "pele": [
+        149,
+        160
+      ],
+      "siren": [
+        149,
+        160
+      ],
+      "ink": 10142,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:94e514f9f375364c",
+      "type": "er",
+      "index": 5,
+      "exact": true,
+      "pele": [
+        361,
+        446
+      ],
+      "siren": [
+        361,
+        446
+      ],
+      "ink": 39101,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 18,
+      "sirenTokens": 18,
+      "retained": 18
+    },
+    {
+      "id": "drawing:9516272260e4c69d",
+      "type": "flowchart",
+      "index": 43,
+      "exact": true,
+      "pele": [
+        666,
+        168
+      ],
+      "siren": [
+        666,
+        168
+      ],
+      "ink": 26030,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 8,
+      "sirenTokens": 8,
+      "retained": 8
+    },
+    {
+      "id": "drawing:9972eaa8ca8692d8",
+      "type": "state",
+      "index": 3,
+      "exact": true,
+      "pele": [
+        232,
+        412
+      ],
+      "siren": [
+        232,
+        412
+      ],
+      "ink": 70213,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 6,
+      "sirenTokens": 6,
+      "retained": 6
+    },
+    {
+      "id": "drawing:9cdc849ecf29b4d2",
+      "type": "flowchart",
+      "index": 44,
+      "exact": true,
+      "pele": [
+        519,
+        596
+      ],
+      "siren": [
+        519,
+        596
+      ],
+      "ink": 81724,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 26,
+      "sirenTokens": 26,
+      "retained": 26
+    },
+    {
+      "id": "drawing:9e4e5a5e072642e8",
+      "type": "state",
+      "index": 4,
+      "exact": true,
+      "pele": [
+        84,
+        180
+      ],
+      "siren": [
+        84,
+        180
+      ],
+      "ink": 3619,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:a181524246065697",
+      "type": "block",
+      "index": 2,
+      "exact": true,
+      "pele": [
+        292,
+        172
+      ],
+      "siren": [
+        292,
+        172
+      ],
+      "ink": 29652,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:a2118d0582abef57",
+      "type": "flowchart",
+      "index": 45,
+      "exact": true,
+      "pele": [
+        244,
+        410
+      ],
+      "siren": [
+        244,
+        410
+      ],
+      "ink": 22867,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 9,
+      "sirenTokens": 9,
+      "retained": 9
+    },
+    {
+      "id": "drawing:a5204531005bef25",
+      "type": "flowchart",
+      "index": 46,
+      "exact": true,
+      "pele": [
+        16,
+        16
+      ],
+      "siren": [
+        16,
+        16
+      ],
+      "ink": 0,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 0,
+      "sirenTokens": 0,
+      "retained": 0
+    },
+    {
+      "id": "drawing:a60c7e7b3b930353",
+      "type": "journey",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        496,
+        327
+      ],
+      "siren": [
+        496,
+        327
+      ],
+      "ink": 43667,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 13,
+      "sirenTokens": 13,
+      "retained": 13
+    },
+    {
+      "id": "drawing:aaf86b713c100b5a",
+      "type": "gantt",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        800,
+        107
+      ],
+      "siren": [
+        800,
+        107
+      ],
+      "ink": 25837,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 18,
+      "sirenTokens": 18,
+      "retained": 18
+    },
+    {
+      "id": "drawing:b1428b5b59888938",
+      "type": "architecture",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        271,
+        305
+      ],
+      "siren": [
+        271,
+        305
+      ],
+      "ink": 65054,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 12,
+      "sirenTokens": 12,
+      "retained": 12
+    },
+    {
+      "id": "drawing:b1c4dd60b314e8a1",
+      "type": "flowchart",
+      "index": 47,
+      "exact": true,
+      "pele": [
+        256,
+        64
+      ],
+      "siren": [
+        256,
+        64
+      ],
+      "ink": 7628,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:b23c0856e157b1f2",
+      "type": "er",
+      "index": 6,
+      "exact": true,
+      "pele": [
+        144,
+        225
+      ],
+      "siren": [
+        144,
+        225
+      ],
+      "ink": 11482,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 5,
+      "sirenTokens": 5,
+      "retained": 5
+    },
+    {
+      "id": "drawing:b29260d2c1b434d5",
+      "type": "flowchart",
+      "index": 48,
+      "exact": true,
+      "pele": [
+        609,
+        152
+      ],
+      "siren": [
+        609,
+        152
+      ],
+      "ink": 43797,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 20,
+      "sirenTokens": 20,
+      "retained": 20
+    },
+    {
+      "id": "drawing:b4c60f465d6bcb5b",
+      "type": "flowchart",
+      "index": 49,
+      "exact": true,
+      "pele": [
+        64,
+        185
+      ],
+      "siren": [
+        64,
+        185
+      ],
+      "ink": 5193,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:bd36b029775eba8c",
+      "type": "state",
+      "index": 5,
+      "exact": true,
+      "pele": [
+        128,
+        236
+      ],
+      "siren": [
+        128,
+        236
+      ],
+      "ink": 11224,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:bf9642a4ab479973",
+      "type": "flowchart",
+      "index": 50,
+      "exact": true,
+      "pele": [
+        500,
+        160
+      ],
+      "siren": [
+        500,
+        160
+      ],
+      "ink": 28267,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 6,
+      "sirenTokens": 6,
+      "retained": 6
+    },
+    {
+      "id": "drawing:bfad6c5a05be093a",
+      "type": "flowchart",
+      "index": 51,
+      "exact": true,
+      "pele": [
+        152,
+        256
+      ],
+      "siren": [
+        152,
+        256
+      ],
+      "ink": 10388,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "drawing:c18237e0a535bdb7",
+      "type": "flowchart",
+      "index": 52,
+      "exact": true,
+      "pele": [
+        64,
+        160
+      ],
+      "siren": [
+        64,
+        160
+      ],
+      "ink": 5048,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:c2e297448b5388ba",
+      "type": "er",
+      "index": 7,
+      "exact": true,
+      "pele": [
+        428,
+        278
+      ],
+      "siren": [
+        428,
+        278
+      ],
+      "ink": 40760,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 21,
+      "sirenTokens": 21,
+      "retained": 21
+    },
+    {
+      "id": "drawing:c5455d2e2f5f8672",
+      "type": "class",
+      "index": 2,
+      "exact": true,
+      "pele": [
+        158,
+        263
+      ],
+      "siren": [
+        158,
+        263
+      ],
+      "ink": 20381,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 10,
+      "sirenTokens": 10,
+      "retained": 10
+    },
+    {
+      "id": "drawing:c64d9c102f509905",
+      "type": "gitgraph",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        248,
+        125
+      ],
+      "siren": [
+        248,
+        125
+      ],
+      "ink": 5627,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 7,
+      "sirenTokens": 7,
+      "retained": 7
+    },
+    {
+      "id": "drawing:cd2dd60c268497d1",
+      "type": "xychart",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        700,
+        500
+      ],
+      "siren": [
+        700,
+        500
+      ],
+      "ink": 216340,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 21,
+      "sirenTokens": 21,
+      "retained": 21
+    },
+    {
+      "id": "drawing:cd771fca2659a460",
+      "type": "state",
+      "index": 6,
+      "exact": true,
+      "pele": [
+        428,
+        616
+      ],
+      "siren": [
+        428,
+        616
+      ],
+      "ink": 33404,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 30,
+      "sirenTokens": 30,
+      "retained": 30
+    },
+    {
+      "id": "drawing:d04b45557e7b8f2e",
+      "type": "class",
+      "index": 3,
+      "exact": true,
+      "pele": [
+        311,
+        584
+      ],
+      "siren": [
+        311,
+        584
+      ],
+      "ink": 67293,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 29,
+      "sirenTokens": 29,
+      "retained": 29
+    },
+    {
+      "id": "drawing:d2896678981aedb8",
+      "type": "flowchart",
+      "index": 53,
+      "exact": true,
+      "pele": [
+        160,
+        64
+      ],
+      "siren": [
+        160,
+        64
+      ],
+      "ink": 5034,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:d3cc8b77d097ec56",
+      "type": "sequence",
+      "index": 2,
+      "exact": true,
+      "pele": [
+        187,
+        321
+      ],
+      "siren": [
+        187,
+        321
+      ],
+      "ink": 16127,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 12,
+      "sirenTokens": 12,
+      "retained": 12
+    },
+    {
+      "id": "drawing:d98a600399ba3ce5",
+      "type": "xychart",
+      "index": 1,
+      "exact": true,
+      "pele": [
+        700,
+        500
+      ],
+      "siren": [
+        700,
+        500
+      ],
+      "ink": 134195,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 16,
+      "sirenTokens": 16,
+      "retained": 16
+    },
+    {
+      "id": "drawing:da9198e1adbc1c14",
+      "type": "timeline",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        604,
+        266
+      ],
+      "siren": [
+        604,
+        266
+      ],
+      "ink": 83945,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 15,
+      "sirenTokens": 15,
+      "retained": 15
+    },
+    {
+      "id": "drawing:dbc553f665d05c10",
+      "type": "flowchart",
+      "index": 54,
+      "exact": true,
+      "pele": [
+        1026,
+        9620
+      ],
+      "siren": [
+        1026,
+        9620
+      ],
+      "ink": 6073,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 100,
+      "sirenTokens": 100,
+      "retained": 100
+    },
+    {
+      "id": "drawing:ddef9c7af192e428",
+      "type": "packet",
+      "index": 0,
+      "exact": true,
+      "pele": [
+        1035,
+        164
+      ],
+      "siren": [
+        1035,
+        164
+      ],
+      "ink": 90151,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 16,
+      "sirenTokens": 16,
+      "retained": 16
+    },
+    {
+      "id": "drawing:de6e8bf0fd559efc",
+      "type": "flowchart",
+      "index": 55,
+      "exact": true,
+      "pele": [
+        192,
+        124
+      ],
+      "siren": [
+        192,
+        124
+      ],
+      "ink": 19548,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:df5eb5c9968bbb86",
+      "type": "sequence",
+      "index": 3,
+      "exact": true,
+      "pele": [
+        438,
+        395
+      ],
+      "siren": [
+        438,
+        395
+      ],
+      "ink": 31550,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 20,
+      "sirenTokens": 20,
+      "retained": 20
+    },
+    {
+      "id": "drawing:e52b4b37f626102c",
+      "type": "flowchart",
+      "index": 56,
+      "exact": true,
+      "pele": [
+        160,
+        64
+      ],
+      "siren": [
+        160,
+        64
+      ],
+      "ink": 5048,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:e54c4b6195e240be",
+      "type": "flowchart",
+      "index": 57,
+      "exact": true,
+      "pele": [
+        78,
+        160
+      ],
+      "siren": [
+        78,
+        160
+      ],
+      "ink": 6438,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:e84af4bd39ddf3eb",
+      "type": "state",
+      "index": 7,
+      "exact": true,
+      "pele": [
+        81,
+        206
+      ],
+      "siren": [
+        81,
+        206
+      ],
+      "ink": 6092,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:e920356ba6c73b52",
+      "type": "flowchart",
+      "index": 58,
+      "exact": true,
+      "pele": [
+        193,
+        307
+      ],
+      "siren": [
+        193,
+        307
+      ],
+      "ink": 15598,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 7,
+      "sirenTokens": 7,
+      "retained": 7
+    },
+    {
+      "id": "drawing:e977db2dd4ba0536",
+      "type": "flowchart",
+      "index": 59,
+      "exact": true,
+      "pele": [
+        110,
+        256
+      ],
+      "siren": [
+        110,
+        256
+      ],
+      "ink": 11838,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "drawing:ea02b4528ba4eb10",
+      "type": "flowchart",
+      "index": 60,
+      "exact": true,
+      "pele": [
+        544,
+        64
+      ],
+      "siren": [
+        544,
+        64
+      ],
+      "ink": 15404,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 6,
+      "sirenTokens": 6,
+      "retained": 6
+    },
+    {
+      "id": "drawing:ea7675b95cb763b3",
+      "type": "flowchart",
+      "index": 61,
+      "exact": true,
+      "pele": [
+        64,
+        160
+      ],
+      "siren": [
+        64,
+        160
+      ],
+      "ink": 5126,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "drawing:ef20265c9ef84973",
+      "type": "er",
+      "index": 8,
+      "exact": true,
+      "pele": [
+        151,
+        255
+      ],
+      "siren": [
+        151,
+        255
+      ],
+      "ink": 15529,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 8,
+      "sirenTokens": 8,
+      "retained": 8
+    },
+    {
+      "id": "drawing:f78157ede4e2d1ab",
+      "type": "er",
+      "index": 9,
+      "exact": true,
+      "pele": [
+        204,
+        118
+      ],
+      "siren": [
+        204,
+        118
+      ],
+      "ink": 14621,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 7,
+      "sirenTokens": 7,
+      "retained": 7
+    },
+    {
+      "id": "drawing:fbfb884b46380275",
+      "type": "flowchart",
+      "index": 62,
+      "exact": true,
+      "pele": [
+        213,
+        274
+      ],
+      "siren": [
+        213,
+        274
+      ],
+      "ink": 28210,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 10,
+      "sirenTokens": 10,
+      "retained": 10
+    },
+    {
+      "id": "regression:4e15c9b5403a9b04",
+      "type": "flowchart",
+      "index": 63,
+      "exact": true,
+      "pele": [
+        104,
+        212
+      ],
+      "siren": [
+        104,
+        212
+      ],
+      "ink": 17788,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "regression:68230bdf498c2525",
+      "type": "flowchart",
+      "index": 64,
+      "exact": true,
+      "pele": [
+        104,
+        200
+      ],
+      "siren": [
+        104,
+        200
+      ],
+      "ink": 16708,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "regression:c707395491823d1f",
+      "type": "class",
+      "index": 4,
+      "exact": true,
+      "pele": [
+        189,
+        308
+      ],
+      "siren": [
+        189,
+        308
+      ],
+      "ink": 18108,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 4,
+      "sirenTokens": 4,
+      "retained": 4
+    },
+    {
+      "id": "regression:a1cbf1ae4b6a2b8a",
+      "type": "class",
+      "index": 5,
+      "exact": true,
+      "pele": [
+        105,
+        192
+      ],
+      "siren": [
+        105,
+        192
+      ],
+      "ink": 10570,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "regression:d2ca0121985b295d",
+      "type": "class",
+      "index": 6,
+      "exact": true,
+      "pele": [
+        94,
+        192
+      ],
+      "siren": [
+        94,
+        192
+      ],
+      "ink": 9121,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "regression:e4a085e0bd0b6697",
+      "type": "flowchart",
+      "index": 65,
+      "exact": true,
+      "pele": [
+        92,
+        82
+      ],
+      "siren": [
+        92,
+        82
+      ],
+      "ink": 5206,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 1,
+      "sirenTokens": 1,
+      "retained": 1
+    },
+    {
+      "id": "regression:4e705c28aa5294b7",
+      "type": "flowchart",
+      "index": 66,
+      "exact": true,
+      "pele": [
+        132,
+        64
+      ],
+      "siren": [
+        132,
+        64
+      ],
+      "ink": 5820,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "regression:0be4872941973688",
+      "type": "flowchart",
+      "index": 67,
+      "exact": true,
+      "pele": [
+        64,
+        160
+      ],
+      "siren": [
+        64,
+        160
+      ],
+      "ink": 5048,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "regression:d5156efceddb697a",
+      "type": "flowchart",
+      "index": 68,
+      "exact": true,
+      "pele": [
+        210,
+        160
+      ],
+      "siren": [
+        210,
+        160
+      ],
+      "ink": 13624,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 3,
+      "sirenTokens": 3,
+      "retained": 3
+    },
+    {
+      "id": "regression:baf6f401f414d53b",
+      "type": "flowchart",
+      "index": 69,
+      "exact": true,
+      "pele": [
+        215,
+        256
+      ],
+      "siren": [
+        215,
+        256
+      ],
+      "ink": 21294,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 5,
+      "sirenTokens": 5,
+      "retained": 5
+    },
+    {
+      "id": "regression:b37bebe1a745f1d6",
+      "type": "flowchart",
+      "index": 70,
+      "exact": true,
+      "pele": [
+        160,
+        64
+      ],
+      "siren": [
+        160,
+        64
+      ],
+      "ink": 5026,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    },
+    {
+      "id": "regression:aea8f60cfe1ecdeb",
+      "type": "flowchart",
+      "index": 71,
+      "exact": true,
+      "pele": [
+        160,
+        64
+      ],
+      "siren": [
+        160,
+        64
+      ],
+      "ink": 5126,
+      "changed": 0,
+      "different": 0,
+      "referenceTokens": 2,
+      "sirenTokens": 2,
+      "retained": 2
+    }
+  ]
+}
