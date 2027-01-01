@@ -302,3 +302,15 @@ Keep step 150 excluded. Retain the pinned grammar for diagnostics and the unfilt
 | F23 | F20 | Complete | [Write SVG layers into a pre-sized document](evaluation/writer-trial/README.md). |
 | F24 | F21, F22, F23 | Complete | [Verify all 43 suites and rerun Trident](docs/SHARED-MODEL.md) with [reproducible comparisons](evaluation/shared-model.mjs). |
 | F25 | F20 | Complete | [Compare offline editing and the Blood By Example workbench](docs/EDITOR.md). |
+
+## Compact flowcharts and package access after 479b40c
+
+Keep the 43-suite observation digests fixed. Report the previous two implementations separately, including any slower paths. No release or automated publishing.
+
+| ID | Requires | Status | Evidence |
+| --- | --- | --- | --- |
+| F26 | F25 | In progress | Package the editor, document clean installs and validate noninteractive use. |
+| F27 | F21 | In progress | Encode dense flowcharts using delta offsets and ordinal endpoints. |
+| F28 | F27 | In progress | Keep immutable Blood graphs for repeat draws and isolate edits, callbacks, eviction and traps. |
+| F29 | F27, F28 | In progress | Measure fresh, parsed and edited renders against both earlier releases. Address regressions at their source. |
+| F30 | F26, F29 | In progress | Verify full compatibility, rerun Trident and report browser, package and editor evidence. |
