@@ -30,6 +30,14 @@ try {
             scale:app.zoom?.scale??null,buttons:div.querySelectorAll('button').length});
         }
         sample('create');
+        const example='flowchart LR\nFoo-->Bar';
+        for(const pad of [8,45,8]){
+          app.update(example,{...options,idPrefix:'test',fontFamily:'sans-serif',padding:pad});
+          const direct=lib.render(example,{fontFamily:'sans-serif',idPrefix:'test',padding:pad});
+          if(app.result?.width!==direct.width)throw Error('Mounted layout kept stale padding');
+          events.push(['width',pad,direct.width]);
+        }
+        app.update('info',options);
         app.zoom.zoomTo(3);
         sample('clamp');
         app.zoom.reset();

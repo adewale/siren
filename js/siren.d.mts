@@ -36,6 +36,7 @@ export interface RenderResult {
   links: {id: string, href: string, internal: boolean}[]
 }
 export interface Siren {
+  forgetTextWidths(): void
   detectType(text: string): string | null
   supports(text: string): boolean
   render(text: string, options?: RenderOptions): RenderResult

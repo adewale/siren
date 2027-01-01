@@ -2,7 +2,7 @@
 
 Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. The DOM and zoom bindings are generated from Pele’s MIT host adapters. The finished module has no package dependency on Pele.
 
-**Development preview.** All 522 documentation examples across 33 families match the pinned Pele SVGs byte for byte. Broader suites still find differences. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, plugin registration, custom fonts or arbitrary link schemes. Do not assume drop-in compatibility.
+**Development preview.** All 522 documentation examples across 33 families match the pinned Pele SVGs byte for byte. Broader suites still find differences. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, plugin registration, custom measurers or arbitrary link schemes. Do not assume drop-in compatibility.
 
 [Measured results and visual review](docs/COMPARISON.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
 
@@ -45,7 +45,15 @@ if (supports(source)) {
 
 `mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The internal source handle is private. Public parsed models, extension registration and some render options are still missing.
 
-The ES module embeds the import-free WebAssembly binary. A host that loads it separately can use `createSiren(bytes)` from `@adewale/siren/factory` with `dist/siren-web.wasm`. For a stream-oriented WASI preview 1 program, use `npm run wasm` after the native build. The resulting `dist/siren.wasm` reads stdin and writes stdout.
+The ES module embeds compressed WebAssembly and loads synchronously. It supplies one host function, `env.siren_text_width`, to measure browser text on a canvas. Without a canvas, Blood uses the pinned headless metrics. The native and WASI builds have no canvas dependency. Prefer the factory if the server can stream the separate binary with `Content-Type: application/wasm` and HTTP compression.
+
+```js
+import { createSiren } from '@adewale/siren/factory'
+const engine = createSiren(await WebAssembly.compileStreaming(fetch('/siren-web.wasm')))
+const result = engine.render('graph LR\nA --> B')
+```
+
+Call `engine.forgetTextWidths()` after replacing fonts in a custom host. The main package exports `forgetTextWidths()` directly. The standalone WASI preview 1 program in `dist/siren.wasm` reads stdin and writes stdout. Build it with `npm run wasm` after the native build.
 
 ## Verify
 
@@ -61,7 +69,7 @@ All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM
 - `blood test --engine native --seeds 64` runs the seeded properties with a larger sample. Run the plain test suite too, since this flag skips unseeded cases.
 - `npm run corpus` requires every native SVG to match Pele byte for byte. `node tests/corpus.mjs --report` checks the [reviewed regression baseline](tests/coverage.json). Details are written to `dist/corpus.json`.
 - `MUTATIONS=6000 SEED=424242 node tests/mutations.mjs` mutates real examples and tests recovery after failed renders. The fast-check failure log includes the seed and shrunk example.
-- `npm run examples -- examples.json` compares the built module with Pele on a JSON array of `{id, source}` objects. It requires matching results and rejection details and writes `dist/examples.json`. Pass `mermaid13` or `trident` in place of the file to compare [pinned external examples](tests/corpora/).
+- `npm run examples -- examples.json` compares the built module with Pele on a JSON array of `{id, source}` objects. It requires matching results and rejection details and writes `dist/examples.json`. Pass `mermaid13`, `trident` or `drawing` in place of the file to compare [pinned external examples](tests/corpora/).
 
 ## Compare rendering and speed
 

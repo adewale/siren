@@ -219,11 +219,14 @@ export function createSiren(bytes) {
         Number(call('siren_edge_count',text))>options.maxEdges) {
       throw new SirenError('limit','Edge limit exceeded. The limit is '+options.maxEdges+'.',detect(text));
     }
-    host.select(options.fontFamily,options.fontFamilyMono);
+    const family=options.fontFamily,mono=options.fontFamilyMono;
     let svg,kind;
     try {
-      const size=options.fontSize??16, pad=options.padding??8, width=options.maxWidth??0;
+      const size=Number(options.fontSize??16), pad=Number(options.padding??8), width=Number(options.maxWidth??0);
       const turn=options.autoDirection!==false && width<(options.directionBreakpoint??640);
+      // Resolve host getters and coercions before selecting the font. A
+      // nested render in a getter must not change this call's metrics.
+      host.select(family,mono);
       const result=call('siren_render_options',text,[size,pad,width,2+Number(turn)]);
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');
@@ -243,7 +246,7 @@ export function createSiren(bytes) {
     if (options.responsive === true) svg=svg.replace('style="--_bg:', 'style="max-width:100%;height:auto;--_bg:');
     // Family names are CSS tokens. Restrict punctuation and never copy
     // arbitrary host input to an XML attribute.
-    if(options.fontFamily || options.fontFamilyMono) for (const [value,variable,fallback] of [[options.fontFamily,'font','sans-serif'],[options.fontFamilyMono,'font-mono','monospace']]) {
+    if(family || mono) for (const [value,variable,fallback] of [[family,'font','sans-serif'],[mono,'font-mono','monospace']]) {
       if(typeof value==='string' && /^[\p{L}\p{N}_ .,-]+$/u.test(value) && value.trim()) {
         svg=svg.replace('var(--pele-'+variable+','+fallback+')','var(--pele-'+variable+','+value+')');
       }
@@ -258,5 +261,5 @@ export function createSiren(bytes) {
     const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);
     return {...kind,width:Number(width),height:Number(height),links:collectLinks(svg),svg};
   }
-  return {render,detectType,supports};
+  return {render,detectType,supports,forgetTextWidths(){fontGeneration++}};
 }
