@@ -15,21 +15,50 @@ priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
         "framed-circle" | "stop" => "fr-circ",
         "subproc" | "subroutine" | "subprocess" => "fr-rect",
         "terminal" | "pill" => "stadium",
+        "das" | "horizontal-cylinder" => "h-cyl",
+        "procs" | "processes" => "st-rect",
+        "comment" | "brace-l" => "brace",
+        "paper-tape" => "flag",
+        "manual-file" => "flip-tri",
+        "manual-input" => "sl-rect",
         "event" => "rounded", "circ" => "circle",
         "db" | "database" | "cylinder" => "cyl",
         _ => n.shape.clone()
     }
     let box = FlowBox { kind: kind.clone(), width: std.f64.max(48.0,tw+36.0) }
     match kind {
-        "rect" | "rounded" | "notch-rect" => {},
+        "rect" | "rounded" | "notch-rect" | "tag-rect" | "datastore" => {},
+        "brace" | "brace-r" | "delay" => box.width = tw+48.0,
+        "braces" | "h-cyl" => box.width = tw+60.0,
+        "hourglass" => { box.width = 32.0; box.height = 40.0; box.label = false },
+        "cross-circ" => { box.width = 44.0; box.height = 44.0; box.label = false },
+        "bolt" => { box.width = 36.0; box.height = 56.0; box.label = false },
+        "notch-pent" => box.width = tw+36.0,
+        "curv-trap" => box.width = tw+64.8,
+        "bow-rect" => box.width = tw+55.2,
+        "win-pane" | "st-rect" => { box.width = tw+44.0; box.height = 56.0; box.dy = 4.0 },
+        "flag" => { box.width = tw+36.0; box.height = 64.0 },
+        "docs" => { box.width = tw+44.0; box.height = 66.0; box.dy = -1.0 },
+        "sl-rect" => { box.width = tw+36.0; box.height = 58.0; box.dy = 5.0 },
+        "doc" | "tag-doc" | "lin-doc" => {
+            box.width = tw+36.0 + if kind == "lin-doc" { 8.0 } else { 0.0 }
+            box.height = 58.0
+            box.dy = -5.0
+        },
+        "tri" | "flip-tri" => {
+            box.width = std.f64.max(1.6*tw+40.0,80.0)
+            box.height = 34.0/(1.0-(tw+8.0)/box.width)
+            box.dy = (box.height/2.0-22.0) * if kind == "tri" { 1.0 } else { -1.0 }
+        },
         "stadium" | "fr-rect" => box.width = tw+52.0,
         "lin-rect" => box.width = tw+44.0,
         "div-rect" => { box.width = tw+36.0; box.height = 56.0; box.dy = 4.0 },
-        "cyl" => {
+        "cyl" | "lin-cyl" => {
             box.width = std.f64.max(56.0,tw+36.0)
             let ry = std.f64.min(12.0,std.f64.max(6.0,box.width/14.0))
             box.height = 48.0 + 2.0*ry
             box.dy = ry/2.0
+            if kind == "lin-cyl" { box.dy += 4.0; box.height += 8.0 }
         },
         "circle" | "dbl-circ" => {
             let d = std.f64.max(44.0,(tw*tw+576.0).sqrt()+16.0)
@@ -51,6 +80,10 @@ priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
     .Some(move box)
 }
 
+priv fn flow_wave(x: f64, attrs: str) -> str {
+    "<path d=\"M${num(-x)},-29H${num(x)}V19q${num(-x/2.0)},-12 ${num(-x)},0t${num(-x)},0Z\"$attrs/>"
+}
+
 priv fn flow_box_outline(box: FlowBox) -> str {
     let x = box.width/2.0
     let y = box.height/2.0
@@ -62,6 +95,12 @@ priv fn flow_box_outline(box: FlowBox) -> str {
     let attrs = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
     let line = " fill=\"none\" stroke=\"var(--_b)\""
     let polygon = match box.kind {
+        "hourglass" => "$l,$t $r,$t $l,$b $r,$b",
+        "tri" => "0,$t $r,$b $l,$b",
+        "flip-tri" => "$l,$t $r,$t 0,$b",
+        "sl-rect" => "$l,${num(10.0-y)} $r,$t $r,$b $l,$b",
+        "notch-pent" => "${num(10.0-x)},$t ${num(x-10.0)},$t $r,${num(10.0-y)} $r,$b $l,$b $l,${num(10.0-y)}",
+        "bolt" => "5.4,-28 -18,4.48 -1.8,4.48 -5.4,28 18,-4.48 1.8,-4.48",
         "diam" => "0,$t $r,0 0,$b $l,0",
         "hex" => "-$s,$t $s,$t $r,0 $s,$b -$s,$b $l,0",
         "odd" => "$l,$t $r,$t $r,$b $l,$b -$s,0",
@@ -85,8 +124,52 @@ priv fn flow_box_outline(box: FlowBox) -> str {
         "stadium" => "$rect rx=\"24\"$attrs/>",
         "rounded" => "$rect rx=\"12\"$attrs/>",
         "text" => "$rect fill=\"none\" stroke=\"none\"/>",
-        "fr-rect" => "$pill<path d=\"M${num(8.0-x)},$t V$b M${num(x-8.0)},$t V$b\"$line/>".replace(" V","V").replace(" M","M"),
+        "fr-rect" => "$pill<path d=\"M${num(8.0-x)},${t}V${b}M${num(x-8.0)},${t}V$b\"$line/>",
         "lin-rect" => "$pill<path d=\"M${num(8.0-x)},${t}V$b\"$line/>",
+        "brace" | "brace-r" | "braces" => {
+            let base = "$rect fill=\"none\" stroke=\"none\"/>"
+            if box.kind != "brace-r" { base.push("<path d=\"M-$s,-24q-6,0 -6,6V-6q0,6 -6,6q6,0 6,6V18q0,6 6,6\"$line/>") }
+            if box.kind != "brace" { base.push("<path d=\"M$s,-24q6,0 6,6V-6q0,6 6,6q-6,0 -6,6V18q0,6 -6,6\"$line/>") }
+            move base
+        },
+        "lin-cyl" => {
+            let ry = num((box.dy-4.0)*2.0)
+            "<path d=\"M$l,-28A$r,$ry 0 0 1 $r,-28V28A$r,$ry 0 0 1 $l,28Z\"$attrs/><path d=\"M$l,-28A$r,$ry 0 0 0 $r,-28M$l,-20A$r,$ry 0 0 0 $r,-20\"$line/>"
+        },
+        "doc" => flow_wave(x,attrs),
+        "tag-doc" => "${flow_wave(x,attrs)}<path d=\"M$s,15L$r,3\"$line/>",
+        "lin-doc" => "${flow_wave(x,attrs)}<path d=\"M${num(8.0-x)},-29V23\"$line/>",
+        "docs" => {
+            let wave = flow_wave(x-4.0,attrs)
+            "<g transform=\"translate(4,-4)\">$wave</g><g transform=\"translate(0,0)\">$wave</g><g transform=\"translate(-4,4)\">$wave</g>"
+        },
+        "st-rect" => {
+            let out = ""
+            for i in 0..3u64 {
+                let k = i.to_f64()*4.0
+                out.push("<rect x=\"${num(8.0-x-k)}\" y=\"${num(k-y)}\" width=\"${num(box.width-8.0)}\" height=\"48\"$attrs style=\"rx:var(--_r)\"/>")
+            }
+            move out
+        },
+        "flag" => "<path d=\"M$l,-24q${num(x/2.0)},-10 $r,0t$r,0V24q${num(-x/2.0)},10 $l,0t$l,0Z\"$attrs/>",
+        "tag-rect" => "$pill<path d=\"M$s,${b}L$r,${num(y-12.0)}\"$line/>",
+        "datastore" => "$rect fill=\"var(--_s)\" stroke=\"none\"/><path d=\"M$l,${t}H${r}M$l,${b}H$r\"$line/>",
+        "cross-circ" => "$circle<path d=\"M-15.56,-15.56L15.56,15.56M15.56,-15.56L-15.56,15.56\"$line/>",
+        "div-rect" => "$pill<path d=\"M$l,-20H$r\"$line/>",
+        "win-pane" => "$pill<path d=\"M${num(8.0-x)},-28V28M$l,-20H$r\"$line/>",
+        "h-cyl" => "<path d=\"M-$s,-24H${s}A12,24 0 0 1 $s,24H-${s}A12,24 0 0 1 -$s,-24Z\"$attrs/><path d=\"M$s,-24A12,24 0 0 0 $s,24\"$line/>",
+        "curv-trap" => {
+            let k = num(x-14.4)
+            "<path d=\"M-$k,-24H${k}A14.4,24 0 0 1 $k,24H-${k}L$l,0Z\"$attrs/>"
+        },
+        "bow-rect" => {
+            let k = num(9.6-x)
+            "<path d=\"M$k,-24H${r}A9.6,24 0 0 0 $r,24H${k}A9.6,24 0 0 1 $k,-24Z\"$attrs/>"
+        },
+        "delay" => {
+            let k = num(x-24.0)
+            "<path d=\"M$l,-24H${k}A24,24 0 0 1 $k,24H${l}Z\"$attrs/>"
+        },
         "cyl" => {
             let ry = num(box.dy*2.0)
             "<path d=\"M$l,-24A$r,$ry 0 0 1 $r,-24V24A$r,$ry 0 0 1 $l,24Z\"$attrs/><path d=\"M$l,-24A$r,$ry 0 0 0 $r,-24\"$line/>"

@@ -167,7 +167,12 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
 }
 
 pub fn render_flowchart(source: str) -> str {
-    let .Some(g) = flow_parse(source) else { return "" }
+    render_flow_source(Source { text: source.clone(), front: "", title: "" })
+}
+
+pub fn render_flow_source(source: Source) -> str {
+    let .Some(g) = flow_parse(source.text) else { return "" }
+    g.title = source.title.clone()
     if flow_layers(mut g) is .Some(result) { return move result }
     flow_document(mut g, "flowchart")
 }
@@ -206,5 +211,11 @@ priv fn flow_emit(g: FlowGraph, kind: str, width: u64, height: u64) -> str {
         if body.len() > 4000000 { return "" }
     }
     body.push("</g>")
+    if !g.title.is_empty() {
+        let full = std.num.max(width,measure(g.title,16.0,true).ceil().to_u64()+16)
+        let title = flow_heading(g.title,full)
+        let offset = num((full-width).to_f64()/2.0)
+        return svg(kind,full,height+36,"$title<g transform=\"translate($offset,36)\">$body</g>")
+    }
     svg(kind, width, height, body)
 }

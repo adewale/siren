@@ -13,6 +13,31 @@ priv fn flow_point(horizontal: bool, along: f64, across: f64) -> str {
     if horizontal { "${num(along)},${num(across)}" } else { "${num(across)},${num(along)}" }
 }
 
+priv fn flow_trim(kind: str) -> f64 {
+    match kind { "point" => 7.0, "circle" => 8.0, "cross" => 4.0, _ => 0.0 }
+}
+
+priv fn flow_arrow(kind: str, horiz: bool, at: f64, cross: f64, d: f64) -> str {
+    if kind == "point" {
+        let base = at-d*8.0
+        let side = if horiz { d*3.36 } else { -d*3.36 }
+        let marker = "M${flow_point(horiz,at,cross)}L${flow_point(horiz,base,cross+side)}L${flow_point(horiz,base,cross-side)}Z"
+        return "<path class=\"pele-marker\" d=\"$marker\" fill=\"var(--_l)\" stroke=\"none\"/>"
+    }
+    let cx = if horiz { at-d*4.0 } else { cross }
+    let cy = if horiz { cross } else { at-d*4.0 }
+    if kind == "circle" {
+        return "<circle class=\"pele-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3.5\" fill=\"var(--_l)\" stroke=\"none\"/>"
+    }
+    if kind == "cross" {
+        let a = d*3.5
+        let dx = if horiz { a } else { -a }
+        let path = "M${num(cx-dx)},${num(cy-a)}L${num(cx+dx)},${num(cy+a)}M${num(cx-a)},${num(cy+dx)}L${num(cx+a)},${num(cy-dx)}"
+        return "<path class=\"pele-marker\" d=\"$path\"/>"
+    }
+    ""
+}
+
 priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, source_port: f64, dest_port: f64, mut paths: str, mut labels: str) {
     let link = edge.link
     if link.style == "invisible" { return }
@@ -24,13 +49,16 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
     let b = if horiz { dst.x - d*dst.width/2.0 } else { dst.y - d*dst.height/2.0 }
     let u = source_port + if horiz { src.y } else { src.x }
     let v = dest_port + if horiz { dst.y } else { dst.x }
-    let tip = if link.arrow { b - d*7.0 } else { b }
+    let end_kind = if link.arrow { "point" } else { link.tip.clone() }
+    let start_kind = if link.reverse { "point" } else { link.tail.clone() }
+    let tip = b - d*flow_trim(end_kind)
+    let start = a + d*flow_trim(start_kind)
     let style = match link.style {
         "thick" => " stroke-width=\"2.5\"",
         "dotted" => " stroke-dasharray=\"3 4\"",
         _ => ""
     }
-    let path = "M${flow_point(horiz,a,u)}"
+    let path = "M${flow_point(horiz,start,u)}"
     if (u-v).abs() > 0.001 {
         let stop = tip - d*6.0
         let mid = (a+stop)/2.0
@@ -38,15 +66,11 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
     }
     path.push("L${flow_point(horiz,tip,v)}")
     paths.push("<g class=\"pele-edge\" data-id=\"$id\"><path d=\"$path\"$style/>")
-    if link.arrow {
-        let base = b - d*8.0
-        let side = if horiz { d*3.36 } else { -d*3.36 }
-        let marker = "M${flow_point(horiz,b,v)}L${flow_point(horiz,base,v+side)}L${flow_point(horiz,base,v-side)}Z"
-        paths.push("<path class=\"pele-marker\" d=\"$marker\" fill=\"var(--_l)\" stroke=\"none\"/>")
-    }
+    paths.push(flow_arrow(start_kind,horiz,a,u,-d))
+    paths.push(flow_arrow(end_kind,horiz,b,v,d))
     paths.push("</g>")
     if !link.label.is_empty() {
-        let center = (a+tip)/2.0
+        let center = (a+b-d*7.0)/2.0
         let x = if horiz { center } else { (u+v)/2.0 }
         let y = if horiz { (u+v)/2.0 } else { center }
         let w = measure(link.label,14.0,false)+8.0
@@ -68,7 +92,6 @@ priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
     let leaving = Vec.filled<u64>(n,0)
     let seen = Set.new<u64>()
     for edge in g.edges {
-        if !edge.link.tip.is_empty() || !edge.link.tail.is_empty() || edge.link.reverse { return .None }
         if !seen.insert(edge.a*n+edge.b) { return .None }
         entering[edge.b] += 1
         leaving[edge.a] += 1
@@ -116,6 +139,17 @@ priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
         boxes[i].y = if g.horizontal { across } else { along_pos }
         spans[r] += span+40.0
     }
+    let width = if g.horizontal { main } else { cross }
+    let height = if g.horizontal { cross } else { main }
+    if !g.title.is_empty() {
+        let full = std.f64.max(width,measure(g.title,16.0,true)+16.0)
+        for entry in mut boxes {
+            entry.x += (full-width)/2.0
+            entry.y += 36.0
+        }
+        width = full
+        height += 36.0
+    }
     let paths = ""
     let labels = ""
     let out_index = Vec.filled<u64>(n,0)
@@ -130,13 +164,17 @@ priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
         out_index[a] += 1
         in_index[b] += 1
     }
-    let body = ""
+    let body = flow_heading(g.title,width.ceil().to_u64())
     if !paths.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
     if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
     body.push("<g class=\"pele-nodes\">")
     for i in 0..n { flow_box_svg(g.nodes[i],boxes[i],mut body) }
     body.push("</g>")
-    let width = if g.horizontal { main } else { cross }
-    let height = if g.horizontal { cross } else { main }
     .Some(svg("flowchart",width.ceil().to_u64(),height.ceil().to_u64(),body))
+}
+
+priv fn flow_heading(title: str, width: u64) -> str {
+    if title.is_empty() { return "" }
+    let center = num(width.to_f64()/2.0)
+    "<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"$center\" y=\"25.6\">${esc(title)}</tspan></text>"
 }
