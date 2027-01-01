@@ -56,7 +56,10 @@ test "sequence honors box contrast and keeps invalid rect colors out of styles" 
     assert doc.contains("fill:rgb(205, 220, 235);")
     assert doc.contains("--pele-fg-on-dark")
     assert doc.contains("--pele-fg-on-light")
-    let unsafe = render_sequence("sequenceDiagram\nrect rgb(0,0,0);background:url(bad)\nA->>B: Hello\nend")
+    // The semicolon begins another statement, which Pele rejects.
+    let invalid=render_sequence("sequenceDiagram\nrect rgb(0,0,0);background:url(bad)\nA->>B: Hello\nend")
+    assert invalid.is_empty()
+    let unsafe=render_sequence("sequenceDiagram\nrect url(bad)\nA->>B: Hello\nend")
     assert !unsafe.contains("url(")
     assert unsafe.contains("Hello")
 }
@@ -115,4 +118,29 @@ test "sequence metadata spans rows and message comments respect named entities" 
     assert out==render_sequence("$base@{ \"invalid\nkey\" }$messages #unterminated-$n")
     assert out==render_sequence("$base$messages\n/")
     assert render_sequence("$base@{\n$messages").is_empty()
+}
+
+test "sequence metadata can only start before aliases and comments" (seed:u64,mut t:std.Tape) {
+    let i=t.pick(999)
+    let row="A->>B: ok$i"
+    let base="sequenceDiagram\nactor A"
+    let doc=render_sequence("$base\n$row")
+    assert !doc.is_empty()
+    assert doc==render_sequence("$base # @{ discarded\n$row")
+    let alias=render_sequence("$base as Joe$i @{ literal\n$row")
+    assert alias.contains("Joe$i @{ literal") && alias.contains("ok$i")
+    assert alias==render_sequence("$base as Joe$i @{ literal # hidden\n$row")
+    assert render_sequence("$base@{\n$row").is_empty()
+}
+
+test "sequence terminators preserve config payload and event order" (seed:u64,mut t:std.Tape) {
+    let i=t.pick(999)
+    let meta="@{\n\"type\":\"database\",\n\"alias\":\"Store$i; shelf\"\n}"
+    let messages="A->>B: ok$i #9829;\nB->>A: reply$i"
+    let base="sequenceDiagram\nparticipant A$meta"
+    let doc=render_sequence("$base\n$messages")
+    assert !doc.is_empty() && doc.contains("Store$i; shelf") && doc.contains("database")
+    let compact="sequenceDiagram; participant\tA$meta # comment; ignored\n# @{ hidden\nA->>B: ok$i #9829;;B->>A: reply$i"
+    assert doc==render_sequence(compact)
+    assert (doc.find("ok$i") ?? doc.len()) < (doc.find("reply$i") ?? 0)
 }
