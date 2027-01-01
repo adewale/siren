@@ -50,7 +50,8 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
     flow_spaces(s,mut i)
     let shape = "rect"
     let label = id.clone()
-    let explicit = false
+    let update_label = false
+    let update_shape = false
     for (op,cl,kind) in [
         ("(((", ")))", "dbl-circ"), ("((", "))", "circle"), ("([", "])", "stadium"),
         ("[[", "]]", "subproc"), ("[(", ")]", "cyl"), ("{{", "}}", "hex"),
@@ -58,7 +59,6 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         (">", "]", "odd"), ("@{", "}", "attrs")
     ] {
         if !flow_at(s,i,op) { continue }
-        explicit = true
         i += op.len()
         let start = i
         let quoted = false
@@ -73,10 +73,18 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         if kind == "attrs" {
             for prop in raw.split(",") {
                 let part = prop.trim()
-                if part.starts_with("shape:") { shape = flow_label(part[6..].clone()) }
-                if part.starts_with("label:") { label = flow_label(part[6..].clone()) }
+                if part.starts_with("shape:") {
+                    shape = flow_label(part[6..])
+                    update_shape = true
+                }
+                if part.starts_with("label:") {
+                    label = flow_label(part[6..])
+                    update_label = true
+                }
             }
         } else {
+            update_shape = true
+            update_label = true
             shape = kind.clone()
             label = flow_label(raw)
             if kind == "rect" && raw.len() >= 2 && (raw.starts_with("/") || raw.starts_with("\\")) && (raw.ends_with("/") || raw.ends_with("\\")) {
@@ -95,10 +103,8 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         if flow_identifier(s,mut i).is_empty() { return .None }
     }
     if g.ids.lookup(id) is .Some(index) {
-        if explicit {
-            g.nodes[index].label = move label
-            g.nodes[index].shape = move shape
-        }
+        if update_label { g.nodes[index].label = move label }
+        if update_shape { g.nodes[index].shape = move shape }
         return .Some(index)
     }
     let index = g.nodes.len()

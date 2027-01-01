@@ -73,3 +73,16 @@ test "flow branch expansion preserves exact number of edges and nodes" (seed: u6
     assert output.split("class=\"node\"").len() == n+m+1
     assert render_flowchart(s) == output
 }
+
+test "flow metadata only updates fields present in a declaration" (seed: u64, mut tape: std.Tape) {
+    let name = "label${tape.pick(512)}"
+    let src = "flowchart LR\n A[$name] --> B((B))\n A@{ shape: diamond }\n B@{ label: $name }"
+    let result = flow_parse(src)
+    assert result.is_some()
+    if result is .Some(g) {
+        assert g.nodes[0].label == name
+        assert g.nodes[0].shape == "diamond"
+        assert g.nodes[1].label == name
+        assert g.nodes[1].shape == "circle"
+    }
+}
