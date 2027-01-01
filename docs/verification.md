@@ -1,40 +1,68 @@
 # Verification record
 
-See the [current comparison](COMPATIBILITY-AUDIT.md) for the release decision. Both strict commands currently reject the build.
+Use `npm run verify` or `npm test` for a fresh comparison with [pinned Pele](../upstream.lock). Both commands run the [same checks](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [historical audit](COMPATIBILITY-AUDIT.md) describes an earlier revision.
 
 ## Stateful behavior
 
-Independent reviewers applied the [audit prompt](../AGENTS.md) to separate implementation areas. The model suite checks 16,571 distinct states summed across eight bounded specifications. Each model has a deliberately faulty configuration. The local runner requires all positive checks to pass and each negative control to fail with an invariant violation.
+Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-| Model | Distinct states | What the check protects |
+Everystate exhausted **34,115 distinct states across 27 models**, summing the separate state counts. All 27 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
+
+| Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
-| [Font cache](../verification/FontCache.md) | 9,081 | Reject stale measurements after a font generation or face count change. |
-| [Compatibility](../verification/Compatibility.md) | 1,776 | A stale or overwritten diagnostic summary cannot authorize a release. |
-| [C4](../verification/C4.md) | 4,972 | Restore the parent on close and measure children before their enclosing frame. |
-| [Flow nodes](../verification/FlowNodes.md) | 181 | A shape update preserves a previously assigned label. |
-| [Git lanes](../verification/GitLanes.md) | 160 | Sorting branches cannot silently switch the current branch. |
-| [Packet](../verification/Packet.md) | 256 | A field starts where the previous field ended. |
-| [Pie](../verification/Pie.md) | 81 | Repeating a label preserves the first quantity, including zero. |
-| [Sequence](../verification/Sequence.md) | 64 | Pending creates and destroys survive until a matching message consumes them. |
+| [AgentMembership](../verification/AgentMembership.md) | 8,640 | Parent claims cannot form cycles. A collapsed group supplies the visible endpoint. |
+| [BlockVisibility](../verification/BlockVisibility.md) | 48 | Replacing a group with a leaf hides its descendants during measurement and drawing. |
+| [C4](../verification/C4.md) | 4,972 | Closing a frame restores its parent. Children are measured before their enclosing frame. |
+| [ChartDelimiter](../verification/ChartDelimiter.md) | 121 | Quoted quadrant and radar labels keep delimiters as text. |
+| [Compatibility](../verification/Compatibility.md) | 1,776 | Only a fresh, complete strict run can pass, even if another run overwrites the report. |
+| [CynefinScope](../verification/CynefinScope.md) | 25 | A title or transition closes the preceding list of domain items. |
+| [FlowAttributes](../verification/FlowAttributes.md) | 30 | Quoted separators in a flowchart attribute stay in one field. |
+| [FlowNodes](../verification/FlowNodes.md) | 181 | Updating a node’s label preserves its shape and vice versa. |
+| [FontCache](../verification/FontCache.md) | 9,081 | A font generation or face count change invalidates cached widths. |
+| [FrontMatter](../verification/FrontMatter.md) | 2,264 | Quoted braces and brackets leave the collection stack unchanged. |
+| [GanttRetry](../verification/GanttRetry.md) | 144 | Retrying dependencies refreshes provisional task dates. |
+| [GitLanes](../verification/GitLanes.md) | 160 | Sorting lanes preserves the selected branch and its head. |
+| [LayerOrientation](../verification/LayerOrientation.md) | 1,114 | Reversing back edges leaves an acyclic graph for ranking. |
+| [OutlineMarker](../verification/OutlineMarker.md) | 81 | Only a marker outside a quoted Kanban label starts metadata. |
+| [Packet](../verification/Packet.md) | 256 | Each bit field begins immediately after its predecessor. |
+| [Pie](../verification/Pie.md) | 81 | The first quantity for a repeated label wins, including zero. |
+| [Registry](../verification/Registry.md) | 156 | A parsed model keeps its original provider across later registrations. |
+| [RequirementStyle](../verification/RequirementStyle.md) | 1,421 | A requirement and an element sharing one name have independent style histories. |
+| [SchemaRows](../verification/SchemaRows.md) | 77 | A brace in a quoted ER identifier or comment cannot end a table. |
+| [Sequence](../verification/Sequence.md) | 848 | Each creation gets one header. Both message endpoints can receive a destruction cross. |
+| [SequenceFields](../verification/SequenceFields.md) | 81 | Dedenting from a nested field restores the participant alias scope. |
+| [SequenceTokens](../verification/SequenceTokens.md) | 1,421 | An alias cannot start participant metadata or swallow later messages. |
+| [StateNote](../verification/StateNote.md) | 683 | Dividers, comments and arrow continuations inside a note remain literal. |
+| [TreemapParents](../verification/TreemapParents.md) | 140 | The nearest less-indented section owns the row. Leaves cannot become parents. |
+| [VennText](../verification/VennText.md) | 104 | Indented text belongs to the current region. A style statement clears the implicit owner. |
+| [WardleyPipeline](../verification/WardleyPipeline.md) | 109 | Repeated child IDs still count toward the dashed pipeline segment. |
+| [XyTokens](../verification/XyTokens.md) | 101 | Closing a category or point list restores the enclosing axis or series mode. |
 
-The scope is finite. Read each model's assumptions before applying a result to real input. One intentional divergence is that Siren rejects ambiguous consecutive create or destroy directives that can replace pending state in the reference implementation.
+## Reproduce the checks
 
-## Port maintenance
-
-The baseline is keyed by family, position and a source hash. It rejects missing cases, lost type matches, invalid SVG and any previously exact SVG that stops matching. A changed non-exact hash requires review. The [strict comparison](ROOT-CAUSE.md) independently requires exact matches, including metadata and rejection details. The records below relate to the original build.
-
-A local trial built Pele 1.12.0 beside the pinned 1.13.0 reference. Nineteen paths changed in the monitored trees. Six documentation examples had different oracle output hashes. A separate candidate report protects the current baseline. Run `npm run upstream -- latest` on demand to detect a new release. No branch or scheduled task is needed.
-
-## Local commands
+Use the toolchain in the [README](../README.md). Full verification requires local Chromium. Set `CHROMIUM` if it is outside `/usr/bin/chromium`. The first run fetches the pinned Pele source unless `PELE` points to a clean checkout at that commit.
 
 ```sh
 npm ci --ignore-scripts
-MUTATIONS=6000 SEED=424242 npm run verify
-blood test --engine native --seeds 64
-npm run bench
-npm run visual
-node evaluation/gallery-test.mjs
-npm run trident -- ../trident ../mermaid
+npm run verify
 ```
 
-The last three commands need local Chromium, Bun and the relevant checkouts as described in the [measurement guide](../evaluation/README.md). Browser and Node use the same embedded WebAssembly binary. The WASI stream build has a smaller smoke set. PNG in DaveBench is browser conversion of SVG.
+The [comparison](../tests/compatibility.mjs) checks the public module in Node and Chromium, including metadata and rejection diagnostics. It also exercises rendering parsed models in Node. The [standalone checks](../tests/standalone.mjs) bypass the public model grammar and compare exact SVG or rejection separately for the native CLI and raw WebAssembly factory. The WASI stream build has a [four-input smoke test](../tests/wasm.mjs).
+
+The strict run uses at least 6,000 generated edits with the fixed seed 424242. Increase `MUTATIONS` for a larger run. The report records the revision, module hash, reference commit and directory of per-case results. A match covers the inputs and fields exercised by that run.
+
+| Local command | Scope |
+| --- | --- |
+| `node tools/models.mjs` | Run only the bounded models and negative controls. |
+| `blood test --engine native --seeds 64` | Repeat native properties with more seeds. |
+| `npm run unit` | Run host and Blood tests, the native build, generated properties and model checks. |
+| `npm run regression` | Check native snapshots and produce a diagnostic comparison. This mode can exit successfully with reported differences. |
+| `npm run corpus` | Require exact native output on the documentation corpus after building. |
+
+## Keeping the port in sync
+
+The [documentation baseline](../tests/coverage.json) keys each example by family, position and a source hash. The [regression check](../tests/contract.mjs) rejects changed IDs or order, failed renders, detection failures and the loss of an exact match. A recorded non-exact output must retain its hash or reach parity. The strict comparison always uses fresh observations.
+
+After building, run `npm run upstream -- latest` to check for a newer release or pass a specific version. A different release builds in a separate checkout. Review `dist/upstream.diff`, `dist/impact.json` and `dist/candidate.json` before [changing the pin](../README.md#track-pele). The candidate report compares the union of both documentation corpora and leaves the pinned baseline intact.
+
+For timing, visual comparisons and independent Trident measurements, follow the [measurement guide](../evaluation/README.md) after verification.
