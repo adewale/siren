@@ -1,0 +1,97 @@
+namespace siren
+
+// Pele src/diagrams/common/fit.ts and text/label.ts. Timeline labels
+// interpret explicit line breaks and entities. Other markup stays literal.
+priv fn timeline_breaks(raw:str) -> str {
+    let text=raw.replace("\\n","\n").replace("\\N","\n")
+    let lower=std.text.ascii_lower_str(text)
+    let result=""
+    let begin=0u64
+    let i=0u64
+    while i<text.len() {
+        if flow_at(lower,i,"<br") {
+            let end=i+3
+            while end<text.len() && (text.byte(end)==' ' || text.byte(end)=='\t') { end+=1 }
+            if flow_at(text,end,"/") { end+=1 }
+            if flow_at(text,end,">") {
+                result.push(text[begin..i])
+                result.push("\n")
+                i=end+1
+                begin=i
+                continue
+            }
+        }
+        i+=1
+    }
+    result.push(text[begin..])
+    decode_entities(result,true)
+}
+
+priv fn timeline_line(mut label:CardLabel,text:str) {
+    let part=text.trim()
+    label.width=std.f64.max(label.width,measure(part,label.size,label.bold))
+    label.lines.push(if part.is_empty() { " " } else { part.clone() })
+}
+
+priv fn timeline_label(raw:str,size:f64,bold:bool,room:f64,fit:bool) -> CardLabel {
+    let label=CardLabel {lines:[],size,bold}
+    if raw.is_empty() { return move label }
+    let text=timeline_breaks(raw)
+    // Cut only an unbreakable run that is still too wide after the columns
+    // have grown. Keep zero-width breaks and CJK boundaries when possible.
+    if fit {
+        let initial=timeline_label(raw,size,bold,room,false)
+        if initial.width<=room { return move initial }
+        let hard=""
+        let width:f64=0.0
+        for glyph in text.chars() {
+            if js_space(glyph) { width=0.0 }
+            else {
+                let unit=""
+                std.text.push_char(mut unit,glyph)
+                let w=measure(unit,size,bold)
+                if width>0.0 && width+w>room { hard.push("\n"); width=0.0 }
+                width+=w
+            }
+            std.text.push_char(mut hard,glyph)
+        }
+        text=move hard
+    }
+    for raw_line in text.split("\n") {
+        let line=raw_line.trim()
+        let begin=0u64
+        let i=0u64
+        let width:f64=0.0
+        while i<line.len() {
+            let end=flow_break_end(line,i)
+            let part=line[i..end]
+            if width>0.0 && width+measure(part.trim_end(),size,bold)>room {
+                timeline_line(mut label,line[begin..i])
+                begin=i
+                width=0.0
+            }
+            width+=measure(part,size,bold)
+            i=end
+        }
+        timeline_line(mut label,line[begin..])
+    }
+    let step=(size*(if label.lines.len()>1 { 1.3 } else { 1.5 })).round()
+    label.h=step*label.lines.len().to_f64()
+    move label
+}
+
+priv fn timeline_measure(mut d:Timeline) -> f64 {
+    let widest=152.0
+    for p in d.periods {
+        widest=std.f64.max(widest,timeline_label(p.text,16.0,false,152.0,false).width)
+        if !d.down {
+            for e in p.events { widest=std.f64.max(widest,timeline_label(e,14.0,false,152.0,false).width) }
+        }
+    }
+    let room=std.f64.min(216.0,widest.ceil())
+    for p in mut d.periods {
+        p.label=timeline_label(p.text,16.0,false,room,true)
+        d.chip_h=std.f64.max(d.chip_h,p.label.h+16.0)
+    }
+    room+24.0
+}

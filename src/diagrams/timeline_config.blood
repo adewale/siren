@@ -1,0 +1,47 @@
+namespace siren
+
+// Keep malformed YAML mappings out of the chart options. In particular,
+// a bare key or one with no whitespace after ':' invalidates its block.
+priv fn timeline_config(front:str) -> str {
+    let active=false
+    let root=std.u64.MAX
+    let settings=""
+    let directives=""
+    for line in front.lines() {
+        let item=line.trim()
+        if item.is_empty() || item.starts_with("#") { continue }
+        if item.starts_with("%%{") || !directives.is_empty() {
+            directives.push("$item\n")
+            continue
+        }
+        let depth=line.find(item) ?? 0
+        if depth<=root { active=false }
+        if item=="config:" { active=true; root=depth; continue }
+        if !active { continue }
+        let colon=item.find(":") ?? item.len()
+        if colon==item.len() || (colon+1<item.len() && item.byte(colon+1)!=' ' && item.byte(colon+1)!='\t') {
+            active=false
+            settings=""
+            continue
+        }
+        settings.push("$line\n")
+    }
+    for raw in directives.split("}%%") {
+        let item=raw.trim()
+        if !item.starts_with("%%{init:") && !item.starts_with("%%{initialize:") { continue }
+        let colon=item.find(":") ?? item.len()
+        let config=std.json.decode<std.json.Value>(item[colon+1..].clone().replace("'","\"")) ?? std.json.Value.Null
+        let timeline=config.get("timeline") ?? std.json.Value.Null
+        let disabled=timeline.get("disableMulticolor") ?? std.json.Value.Null
+        if disabled.is_bool() { settings.push("timeline:\n  disableMulticolor: $disabled\n") }
+        let vars=config.get("themeVariables") ?? std.json.Value.Null
+        settings.push("themeVariables:\n")
+        for i in 0..8u64 {
+            let entry=vars.get("cScale$i") ?? std.json.Value.Null
+            if entry.as_str() is .Some(value) {
+                if value.starts_with("#") && chart_hex(value[1..]) { settings.push("  cScale$i: '$value'\n") }
+            }
+        }
+    }
+    move settings
+}

@@ -29,3 +29,39 @@ test "timeline palette only accepts safe color values" {
     assert out.contains("--pele-fg-on-light")
     assert !out.contains("url(")
 }
+
+test "timeline long words widen all columns to a bounded common width" (seed:u64,mut t:std.Tape) {
+    let repeated="W"
+    for i in 0..(18+t.pick(80)) { repeated.push("W") }
+    let out=render_timeline(preprocess("timeline\nA : $repeated\nB : short"))
+    assert out.contains("width=\"536\"")
+    assert out.contains("width=\"240\"") && out.contains("<tspan x=")
+    let label=timeline_label(repeated,14.0,false,216.0,true)
+    assert label.width<=216.0 && label.lines.len()>=2
+    let joined=""
+    for line in label.lines { joined.push(line) }
+    assert joined==repeated
+}
+
+test "timeline literal markup keeps spaces and honors explicit line breaks" (seed:u64,mut t:std.Tape) {
+    let separators=["<br>","<BR>","<br/>","<br />","\\n"]
+    let sep=separators[t.pick(separators.len())]
+    let out=render_timeline(preprocess("timeline\nA : a  b${sep}&lt;b&gt; c"))
+    assert out.contains(">a  b</tspan>") && out.contains(">&lt;b&gt; c</tspan>")
+}
+
+test "timeline attachments after a section caption still belong to the preceding period" {
+    let out=render_timeline(preprocess("timeline TD\nA : first\nsection Phase : second\nB"))
+    assert out.split("pele-node pele-event").len()==3
+    assert out.contains("data-id=\"Phase\"") && out.contains(">second</text>")
+}
+
+test "timeline honors valid init directives and ignores malformed mappings" (seed:u64,mut t:std.Tape) {
+    let source="timeline\nA : item${t.pick(12)}\nB : end"
+    let bad="---\nconfig:\n  broken\n  timeline:\n    disableMulticolor: true\n---\n$source"
+    let directive="%%{init: {'timeline': {'disableMulticolor': true}}}%%\n$source"
+    let basic=render_timeline(preprocess(source))
+    assert basic==render_timeline(preprocess(bad))
+    assert basic.contains("var(--pele-series-2")
+    assert !render_timeline(preprocess(directive)).contains("var(--pele-series-2")
+}

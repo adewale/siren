@@ -2,7 +2,7 @@ namespace siren
 
 // Pele src/diagrams/timeline/{db,parser,render}.ts (MIT).
 priv struct TimelinePeriod {
-    text: str, label: CardLabel, events: Vec<CardLabel>
+    text: str, label: CardLabel, events: Vec<str>
 }
 
 priv struct TimelineGroup {
@@ -26,8 +26,11 @@ priv fn timeline_parse(mut d: Timeline, rows: ChartRows) -> bool {
         if follows_section || chart_keyword(std.text.ascii_lower_str(line), "section") {
             let name = if follows_section { line.clone() } else { line[7..].trim() }
             follows_section = name.is_empty()
-            if !follows_section { d.groups.push(TimelineGroup { name, start: d.periods.len() }) }
-            continue
+            if follows_section { continue }
+            let colon=name.find(":") ?? name.len()
+            d.groups.push(TimelineGroup { name:name[..colon].trim(), start: d.periods.len() })
+            if colon==name.len() { continue }
+            line=name[colon..].clone()
         }
         let colon = line.find(":") ?? line.len()
         let name = line[..colon].trim()
@@ -35,8 +38,7 @@ priv fn timeline_parse(mut d: Timeline, rows: ChartRows) -> bool {
             if d.groups.is_empty() { d.groups.push(TimelineGroup { name: "", start: 0 }) }
             let group = d.groups.len() - 1
             d.groups[group].count += 1
-            let label = card_lines(name, 16.0, false, 152.0)
-            d.chip_h = std.f64.max(d.chip_h, label.h + 16.0)
+            let label=CardLabel {size:16.0,bold:false,lines:[]}
             d.periods.push(TimelinePeriod { text: name, label, events: [] })
         }
         if colon < line.len() {
@@ -45,8 +47,7 @@ priv fn timeline_parse(mut d: Timeline, rows: ChartRows) -> bool {
             let idx = d.periods.len() - 1
             for part in parts {
                 if part.trim().is_empty() { return false }
-                let room = if d.down { 264.0 } else { 152.0 }
-                d.periods[idx].events.push(card_lines(part.trim(), 14.0, false, room))
+                d.periods[idx].events.push(part.trim())
                 d.events = true
             }
         }
@@ -66,20 +67,22 @@ priv fn timeline_axis(down: bool, x: f64, y: f64, tip: f64) -> str {
 }
 
 // One period, its branch on the spine, and any number of stacked events.
-priv fn timeline_period(p: TimelinePeriod, down: bool, color: str, ink: str, x: f64, y: f64, chip_h: f64, mut out: str) -> f64 {
+priv fn timeline_period(p: TimelinePeriod, down: bool, color: str, ink: str, x: f64, y: f64, chip_h: f64, col:f64, mut out: str) -> f64 {
+    let ew=if down { 288.0 } else { col }
+    let events=Vec.new<CardLabel>()
+    for raw in p.events { events.push(timeline_label(raw,14.0,false,ew-24.0,true)) }
     let h = if down { std.f64.max(40.0, p.label.h + 16.0) } else { chip_h }
-    let first = if p.events.is_empty() { h } else { std.f64.max(37.0, p.events[0].h + 16.0) }
+    let first = if p.events.is_empty() { h } else { std.f64.max(37.0, events[0].h + 16.0) }
     let cy = y + (if down { std.f64.max(first, h) } else { h }) / 2.0
-    let dx = if down { x + 196.0 } else { x + 88.0 }
+    let dx = if down { x + col + 20.0 } else { x + col / 2.0 }
     let dy = if down { cy } else { y + h + 20.0 }
     let ex = if down { dx + 28.0 } else { x }
     let ey = if down { cy - first / 2.0 } else { dy + 20.0 }
-    let ew = if down { 288.0 } else { 176.0 }
-    let edge = if down { "M${num(x + 176.0)},${num(cy)}H${num(dx)}" }
+    let edge = if down { "M${num(x + col)},${num(cy)}H${num(dx)}" }
         else { "M${num(dx)},${num(y + h)}V${num(if p.events.is_empty() { dy } else { ey })}" }
     let cards = ""
     let last = cy
-    for label in p.events {
+    for label in events {
         let eh = std.f64.max(37.0, label.h + 16.0)
         last = ey + eh / 2.0
         if down { edge.push("M${num(dx + 14.0)},${num(last)}H${num(ex)}") }
@@ -92,8 +95,8 @@ priv fn timeline_period(p: TimelinePeriod, down: bool, color: str, ink: str, x: 
     }
     if down && !cards.is_empty() { edge.push("M${num(dx)},${num(cy)}H${num(dx + 14.0)}V${num(last)}") }
     out.push("<g class=\"pele-node pele-period\" data-id=\"${esc(p.text)}\">")
-    out.push(card_rect(x, cy - h / 2.0, 176.0, h, " fill=\"$color\""))
-    out.push(card_text(p.label, x + 88.0, cy, " fill=\"$ink\""))
+    out.push(card_rect(x, cy - h / 2.0, col, h, " fill=\"$color\""))
+    out.push(card_text(p.label, x + col / 2.0, cy, " fill=\"$ink\""))
     out.push("<path class=\"pele-edge\" d=\"$edge\" fill=\"none\" stroke=\"var(--_b)\"/>")
     out.push("<circle class=\"pele-dot\" cx=\"${num(dx)}\" cy=\"${num(dy)}\" r=\"4\" fill=\"$color\" stroke=\"var(--_bg)\" stroke-width=\"2\"/>$cards</g>")
     std.f64.max(cy + h / 2.0, ey - 8.0)
@@ -103,22 +106,30 @@ pub fn render_timeline(source: Source) -> str {
     let .Some(rows) = chart_rows(source.text, "timeline") else { return "" }
     let d = Timeline { periods: [], groups: [] }
     if !timeline_parse(mut d, rows) { return "" }
-    let palette = chart_palette(source.front, "cScale")
-    let multi = !source.front.contains("disableMulticolor: true")
+    let col=timeline_measure(mut d)
+    let pitch=col+20.0
+    let config=timeline_config(source.front)
+    let palette = chart_palette(config, "cScale")
+    let opts=chart_options(config,"timeline")
+    let multi=(opts.get("disableMulticolor") ?? "false")!="true"
     let slots = 0u64
     let header = 0.0
     let drawn = !d.periods.is_empty()
     for group in d.groups {
         slots += std.num.max(1, group.count)
         if !group.name.is_empty() {
-            let room = std.num.max(1, group.count).to_f64() * 196.0 - 44.0
-            header = std.f64.max(header, card_lines(group.name, 16.0, true, room).h + 16.0)
+            let room = std.num.max(1, group.count).to_f64() * pitch - 44.0
+            header = std.f64.max(header, timeline_label(group.name,16.0,true,room,true).h + 16.0)
         }
     }
-    let body_w = if d.down { if d.events { 512.0 } else if drawn { 208.0 } else { 176.0 } }
-        else if slots == 0 { 0.0 } else { slots.to_f64() * 196.0 - (if drawn { 0.0 } else { 20.0 }) }
+    let body_w = if d.down { col + (if d.events { 336.0 } else if drawn { 32.0 } else { 0.0 }) }
+        else if slots == 0 { 0.0 } else { slots.to_f64() * pitch - (if drawn { 0.0 } else { 20.0 }) }
     let raw_title = if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() }
-    let title = card_lines(raw_title, 16.0, true, std.f64.max(body_w, 320.0))
+    for row in source.text.lines() {
+        let line=row.trim()
+        if chart_keyword(line,"title") && line.len()>5 { raw_title=line[5..].trim() }
+    }
+    let title=timeline_label(raw_title,16.0,true,std.f64.max(body_w,320.0),true)
     let width = std.f64.max(body_w, title.width)
     let left = 8.0 + (width - body_w) / 2.0
     let top = if title.h > 0.0 { title.h + 24.0 } else { 8.0 }
@@ -128,10 +139,10 @@ pub fn render_timeline(source: Source) -> str {
     let section = 0u64
     let gx = left
     for group in d.groups {
-        let span = std.num.max(1, group.count).to_f64() * 196.0
+        let span = std.num.max(1, group.count).to_f64() * pitch
         let w = if d.down { body_w } else { span - 20.0 }
         if !group.name.is_empty() {
-            let label = card_lines(group.name, 16.0, true, w - 24.0)
+            let label = timeline_label(group.name,16.0,true,w-24.0,true)
             let h = if d.down { std.f64.max(40.0, label.h + 16.0) } else { header }
             let y = if d.down { bottom } else { top }
             body.push("<g class=\"pele-cluster pele-section\" data-id=\"${esc(group.name)}\">")
@@ -144,10 +155,10 @@ pub fn render_timeline(source: Source) -> str {
             let i = group.start + k
             let color = if !group.name.is_empty() { chart_series(section) } else if header > 0.0 { "var(--_m)" }
                 else if multi { chart_series(i) } else { chart_series(0) }
-            let x = if d.down { left } else { gx + k.to_f64() * 196.0 }
+            let x = if d.down { left } else { gx + k.to_f64() * pitch }
             let y = if d.down { bottom } else { row }
             let series = if !group.name.is_empty() { section } else if multi { i } else { 0 }
-            let end = timeline_period(d.periods[i], d.down, color, palette.ink[series % 8], x, y, d.chip_h, mut body)
+            let end = timeline_period(d.periods[i], d.down, color, palette.ink[series % 8], x, y, d.chip_h, col, mut body)
             bottom = if d.down { end + 20.0 } else { std.f64.max(bottom, end) }
         }
         if !group.name.is_empty() { section += 1; body.push("</g>") }
@@ -157,7 +168,7 @@ pub fn render_timeline(source: Source) -> str {
     out.push(card_heading(title, width))
     if d.down && !d.groups.is_empty() { bottom -= 20.0 }
     if drawn {
-        if d.down { bottom += 20.0; out.push(timeline_axis(true, left + 196.0, top, bottom)) }
+        if d.down { bottom += 20.0; out.push(timeline_axis(true, left + pitch, top, bottom)) }
         else { out.push(timeline_axis(false, left, row + d.chip_h + 20.0, left + body_w)) }
     }
     out.push(body)
