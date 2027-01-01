@@ -65,8 +65,20 @@ priv fn xy_tokens(s:str) -> Option<Vec<XyToken>> {
                 at+=1
                 xy_skip_space(s,mut at)
                 let end=s.find_from(if multi { "}" } else { "\n" },at) ?? s.len()
-                if multi && end==s.len() { return .None }
-                tokens.push(XyToken {kind:if title { "acctitle" } else { "accdescr" },value:s[at..end].trim()})
+                // In the multiline state the EOF token is an empty value.
+                // It replaces the preceding unterminated description.
+                let value=s[at..end].trim()
+                if multi && end==s.len() { value="" }
+                else if multi {
+                    let normalized=""
+                    for part in value.lines() {
+                        if part.trim().is_empty() { continue }
+                        if !normalized.is_empty() { normalized.push("\n") }
+                        normalized.push(part.trim_start())
+                    }
+                    value=move normalized
+                }
+                tokens.push(XyToken {kind:if title { "acctitle" } else { "accdescr" },value})
                 i=if multi { end+1 } else { end }
                 continue
             }

@@ -96,3 +96,12 @@ test "xychart init settings apply within axis and chart scopes" {
     let .Some(chart)=xy_parse(preprocess(source)) else { assert false; return }
     assert chart.width==432.0 && !chart.x.line && chart.y.line
 }
+
+test "xychart multiline accessibility descriptions trim continuation indentation and clear at EOF" (seed:u64,mut t:std.Tape) {
+    let label="description${t.pick(999)}"
+    let base="xychart\nline [1,2]"
+    let start="$base\naccDescr { first\n   $label"
+    assert render_xychart(preprocess(start))==render_xychart(preprocess(base))
+    let closed=render_xychart(preprocess("$start\n}"))
+    assert closed.contains("<desc id=\"pele-desc\">first\n$label</desc>")
+}
