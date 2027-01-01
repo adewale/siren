@@ -7,14 +7,24 @@ priv fn req_field(mut node: FlowNode, line: str) -> bool {
     let value = flow_label(line[colon+1..])
     if value.is_empty() { return false }
     let lower = std.text.ascii_lower_str(value)
-    if node.annotation == "«element»" {
+    if node.annotation == "«Element»" {
         if key != "type" && key != "docref" { return false }
     } else if key == "risk" {
         if lower != "low" && lower != "medium" && lower != "high" { return false }
     } else if key == "verifymethod" {
         if lower != "analysis" && lower != "inspection" && lower != "test" && lower != "demonstration" { return false }
     } else if key != "text" && key != "id" { return false }
-    node.fields.push("${line[..colon].trim()}: $value")
+    let display = match key {
+        "verifymethod" => "Verification", "docref" => "Doc Ref", "id" => "ID",
+        "type" => "Type", "risk" => "Risk", _ => "Text"
+    }
+    let content = if key=="risk" || key=="verifymethod" {
+        match lower {
+            "low" => "Low", "medium" => "Medium", "high" => "High",
+            "test" => "Test", "inspection" => "Inspection", "analysis" => "Analysis", _ => "Demonstration"
+        }
+    } else { value.clone() }
+    node.fields.push("$display: $content")
     true
 }
 
@@ -24,14 +34,19 @@ priv fn req_declaration(mut g: FlowGraph, line: str) -> Option<u64> {
     let kind = line[..pos].clone()
     let name = flow_label(line[pos+1..line.len()-1])
     if name.is_empty() || g.ids.contains(name) { return .None }
-    match std.text.ascii_lower_str(kind) {
-        "requirement" | "functionalrequirement" | "performancerequirement" | "interfacerequirement" | "physicalrequirement" | "designconstraint" | "element" => {},
+    let title = match std.text.ascii_lower_str(kind) {
+        "requirement" => "Requirement", "element" => "Element",
+        "functionalrequirement" => "Functional Requirement",
+        "performancerequirement" => "Performance Requirement",
+        "interfacerequirement" => "Interface Requirement",
+        "physicalrequirement" => "Physical Requirement",
+        "designconstraint" => "Design Constraint",
         _ => return .None
     }
     let index = g.nodes.len()
     if index >= 2048 { return .None }
     g.ids.insert(name.clone(),index)
-    let annotation = if std.text.ascii_lower_str(kind) == "element" { "«element»" } else { "«$kind»" }
+    let annotation = "«$title»"
     g.nodes.push(FlowNode { id: name.clone(), label: name, annotation, shape: "entity" })
     .Some(index)
 }
@@ -109,4 +124,15 @@ test "requirement links resolve forward references and equivalent reverse arrows
     assert result == render_requirement("requirementDiagram\nr <- satisfies - e\n$declarations")
     assert render_requirement("requirementDiagram\n$declarations\nx - satisfies -> r").is_empty()
     assert render_requirement("requirementDiagram\n${declarations.replace("high","never")}").is_empty()
+}
+
+
+test "requirement headings and verification fields are readable regardless of input case" (seed:u64, mut t:std.Tape) {
+    let kinds = ["functionalRequirement","FunctionalRequirement","FUNCTIONALREQUIREMENT"]
+    let kind = kinds[t.pick(kinds.len())]
+    let method = ["test","Test","TEST"]
+    let how = method[t.pick(method.len())]
+    let out = render_requirement("requirementDiagram\n$kind item {\nverifyMethod: $how\n}")
+    assert out.contains("«Functional Requirement»")
+    assert out.contains("Verification: Test")
 }

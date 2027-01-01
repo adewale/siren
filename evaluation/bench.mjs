@@ -17,7 +17,9 @@ const median=values=>{
 const quantile=(values,p)=>values.toSorted((a,b)=>a-b)[Math.ceil(p*values.length)-1];
 const report={...meta,cpu:cpus()[0].model,platform:platform()+' '+arch(),files,count:cases.length,
   warmup:'One correctness pass followed by two unmeasured rounds',rounds:[],summary:{}};
-const times={siren:[],pele:[]};
+const times={siren:[],pele:[]},equalTimes={siren:[],pele:[]};
+const identical=new Set(cases.filter(c=>c.pele.svg===c.siren.svg).map(c=>c.id));
+report.identicalCases=identical.size;
 let consumed=0;
 for(let round=-2;round<10;round++) {
   const inputs=cases.slice();
@@ -41,6 +43,7 @@ for(let round=-2;round<10;round++) {
     const elapsed=Number(process.hrtime.bigint()-start)/1e6;
     if(round>=0) {
       times[name].push(...samples);
+      for(let i=0;i<inputs.length;i++) if (identical.has(inputs[i].id)) equalTimes[name].push(samples[i]);
       row[name]={ms:elapsed,medianUs:median(samples),p95Us:quantile(samples,0.95)};
     }
   }
@@ -51,6 +54,7 @@ for (const name of Object.keys(times)) {
   const ms=report.rounds.map(r=>r[name].ms);
   report.summary[name]={medianBatchMs:median(ms),fastestBatchMs:Math.min(...ms),slowestBatchMs:Math.max(...ms),
     medianUs:median(times[name]),p95Us:quantile(times[name],0.95),diagramsPerSecond:cases.length*1000/median(ms),
+    equalOutputMedianUs:median(equalTimes[name]),equalOutputP95Us:quantile(equalTimes[name],0.95),
     svgBytes:cases.reduce((sum,c)=>sum+Buffer.byteLength(c[name].svg),0)};
 }
 writeFileSync('dist/timing.json',JSON.stringify(report,null,2)+'\n');
