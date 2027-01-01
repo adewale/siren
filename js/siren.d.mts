@@ -44,3 +44,4 @@ export interface Siren {
   render(text: string, options?: RenderOptions): RenderResult
 }
 export function createSiren(bytes: WebAssembly.Module | BufferSource): Siren
+export function loadSiren(response: Response | PromiseLike<Response>): Promise<Siren>

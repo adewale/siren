@@ -106,3 +106,19 @@ This imports Trident’s input extractor and checks each example against the two
 For changes to stateful code, follow [the independent audit procedure](AGENTS.md). The bounded models cover specific transitions and invariants. They cannot prove that all possible inputs are handled correctly.
 
 Ported code, diagram styling and text metrics retain the [Pele license and notices](LICENSE.pele).
+
+## Static pages and streaming
+
+For a static page, compile the SVG during the site build and reference the file with an ordinary image tag. This delivers zero bytes of renderer JavaScript or WASM to the reader. The package includes the `siren-compile` executable. Without `-o` it writes SVG to stdout. It refuses to overwrite a destination and validates before creating one.
+
+```sh
+siren-compile --no-links --no-images diagram.mmd -o diagram.svg
+```
+
+An interactive app that needs only the Blood renderer can serve the binary separately with `Content-Type: application/wasm` and HTTP compression. The factory also handles a server that sends the wrong MIME type. This route omits public JS model constructors, plugins, the DOM adapter and detailed JS grammar diagnostics.
+
+```js
+import { loadSiren } from '@adewale/siren/factory'
+const engine = await loadSiren(fetch('/assets/siren-web.wasm'))
+const { svg } = engine.render('graph TD\nA-->B')
+```

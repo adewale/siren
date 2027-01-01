@@ -16,7 +16,7 @@
     "test": "bash tools/check.sh",
     "corpus": "node tests/corpus.mjs",
     "upstream": "bash tools/upstream.sh",
-    "web": "mkdir -p dist && node tools/web-target.mjs && node tools/model-binding.mjs && node tools/embed.mjs && node tests/web.mjs && node tests/fonts.mjs && node tests/models.mjs",
+    "web": "mkdir -p dist && node tools/web-target.mjs && node tools/model-binding.mjs && node tools/embed.mjs && node tests/web.mjs && node tests/fonts.mjs && node tests/models.mjs && node tests/delivery.mjs",
     "examples": "node tests/examples.mjs",
     "verify": "bash tools/check.sh",
     "trident": "bash tools/trident.sh",
@@ -46,7 +46,11 @@
     "LICENSE.pele",
     "upstream.lock",
     "LICENSE.blood.txt",
-    "UNICODE-LICENSE.txt"
+    "UNICODE-LICENSE.txt",
+    "js/compile.mjs"
   ],
-  "main": "./dist/index.js"
+  "main": "./dist/index.js",
+  "bin": {
+    "siren-compile": "js/compile.mjs"
+  }
 }

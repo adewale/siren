@@ -270,3 +270,15 @@ export function createSiren(bytes) {
   }
   return {render,detectType,supports,forgetTextWidths(){fontGeneration++}};
 }
+
+// For servers that can deliver the separate compressed binary. Accept a
+// Response so the application controls authentication, caching and aborts.
+export async function loadSiren(response) {
+  const body=await response;
+  if (!body.ok) throw Error('Could not load Siren WebAssembly (HTTP '+body.status+')');
+  const mime=body.headers.get('content-type')?.trim().toLowerCase();
+  const module=mime==='application/wasm' && WebAssembly.compileStreaming
+    ? await WebAssembly.compileStreaming(body)
+    : await WebAssembly.compile(await body.arrayBuffer());
+  return createSiren(module);
+}
