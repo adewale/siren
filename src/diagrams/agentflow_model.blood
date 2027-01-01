@@ -3,6 +3,35 @@ namespace siren
 // Agentflow supports a split solid arrow with an arbitrary text span.
 // For example a line of three dashes followed by an arrow starts a
 // label with a literal dash. Whitespace after a link is insignificant.
+// Pele agentflow/lexer.ts switches to edgeText after -- unless this is
+// already an arrow. The next unquoted pair must be an arrow, even when
+// it occurs on another line. A quoted string is one complete label.
+priv fn agent_arrow_end(s:str,i:u64) -> u64 {
+    let p=i+2
+    while flow_at(s,p,"-") { p+=1 }
+    if flow_at(s,p,">") || flow_at(s,p,"x") { return p+1 }
+    0
+}
+
+priv fn agent_edge_close(s:str,i:u64) -> u64 {
+    if agent_arrow_end(s,i)>0 { return i }
+    let p=i+2
+    while p<s.len() && s.byte(p)<=32 { p+=1 }
+    if flow_at(s,p,"\"") {
+        let close=s.find_from("\"",p+1) ?? s.len()
+        if close==s.len() { return close }
+        p=close+1
+        while p<s.len() && s.byte(p)<=32 { p+=1 }
+    } else {
+        while p<s.len() && !flow_at(s,p,"--") {
+            if s.byte(p)=='"' { return s.len() }
+            p+=1
+        }
+    }
+    if flow_at(s,p,"--") && agent_arrow_end(s,p)>0 { return p }
+    s.len()
+}
+
 priv fn agent_link(s:str,mut i:u64) -> Option<FlowLink> {
     if !flow_at(s,i,"--") {
         // The agentflow grammar only has unadorned dotted references.
@@ -10,27 +39,15 @@ priv fn agent_link(s:str,mut i:u64) -> Option<FlowLink> {
         if link.style!="dotted" || link.arrow || !link.tip.is_empty() { return .None }
         return .Some(move link)
     }
-    let p=i+2
-    while flow_at(s,p,"-") { p+=1 }
-    if flow_at(s,p,">") || flow_at(s,p,"x") { return flow_link(s,mut i) }
-    let begin=i+2
-    p=begin
-    while p<s.len() {
-        if flow_at(s,p,"--") {
-            let q=p+2
-            while flow_at(s,q,"-") { q+=1 }
-            if flow_at(s,q,">") || flow_at(s,q,"x") {
-                let raw=s[begin..p].trim()
-                i=p
-                let .Some(link)=flow_link(s,mut i) else { return .None }
-                link.label=flow_label(raw)
-                if flow_markdown(raw) { link.label_type="text" }
-                return .Some(move link)
-            }
-            p=q
-        } else { p+=1 }
-    }
-    .None
+    let close=agent_edge_close(s,i)
+    if close==s.len() { return .None }
+    if close==i { return flow_link(s,mut i) }
+    let raw=s[i+2..close].trim()
+    i=close
+    let .Some(link)=flow_link(s,mut i) else { return .None }
+    link.label=flow_label(raw)
+    if flow_markdown(raw) { link.label_type="text" }
+    .Some(move link)
 }
 
 priv fn agent_resolve(mut g:AgentGraph,commands:Vec<str>,curve:str) -> bool {

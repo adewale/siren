@@ -97,6 +97,13 @@ priv fn agent_rows(source:str) -> Vec<str> {
         if end!=0 {
             if c=='"' { quoted = !quoted }
             else if !quoted && c==end { end=0; metadata=false }
+        } else if c=='-' && flow_at(source,i,"--") {
+            // Label punctuation, including brackets and physical line
+            // breaks, belongs to this edge until the closing arrow.
+            let close=agent_edge_close(source,i)
+            if close<source.len() { i=agent_arrow_end(source,close) }
+            else { while i<source.len() && source.byte(i)=='-' { i+=1 } }
+            continue
         } else if c=='[' { end=']' }
         else if c=='{' { end='}'; metadata=i>0 && source.byte(i-1)=='@' }
         else if c=='(' { end=')' }

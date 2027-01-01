@@ -186,3 +186,24 @@ test "agentflow leaves multiline quoted scalars in an inline mapping intact" (se
     assert !plain.is_empty() && render_agentflow(src)==plain
     assert render_agentflow("agentflow-beta TB\nflow \nA$n\nend").is_empty()
 }
+
+test "agentflow reads edge text through line breaks and bracket characters" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(50)
+    let text=["[","@",";","("][t.pick(4)]
+    let arrow=["-->","--x","--->"][t.pick(3)]
+    let label="$text$n\n  next"
+    let root="agentflow-beta TB\nA --"
+    let doc=render_agentflow("$root$label $arrow B\nB -.- C")
+    assert !doc.is_empty() && doc==render_agentflow("$root \"$label\" $arrow B\nB -.- C")
+    assert doc.contains("L_B_C_0")
+    assert render_agentflow("$root first\n -- second $arrow B").is_empty()
+    assert !render_agentflow("$root \"first--second\" $arrow B").is_empty()
+}
+
+test "agentflow shape continuations must name one scalar" (seed:u64,mut t:std.Tape) {
+    let node=["tool","decision","input"][t.pick(3)]
+    let root="agentflow-beta TB\nA@{ shape:"
+    assert render_agentflow("$root\n    other: $node }").is_empty()
+    let ordinary=render_agentflow("$root $node }")
+    assert !ordinary.is_empty() && ordinary==render_agentflow("$root\n    $node }")
+}
