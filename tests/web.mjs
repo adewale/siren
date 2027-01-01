@@ -1,0 +1,37 @@
+import {render,detectType,SirenError} from '../js/node.mjs';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {siren,checkSvg} from './runner.mjs';
+
+const example = 'pie\n"violet":3\n"橙":1';
+const first = render(example);
+assert.equal(first.svg,siren(example));
+assert.equal(first.type,'pie');
+assert.equal(detectType('unknown'),null);
+assert.throws(()=>render('unknown'),SirenError);
+assert.throws(()=>render('info bad'),{code:'syntax'});
+assert.throws(()=>render('🌏'.repeat(25001)),{code:'limit'});
+assert.deepEqual(first,render(example));
+
+// Exercise resize and reuse of the same instance after a large response.
+const chain = 'graph TD\n'+Array.from({length:220},(_,i)=>'N'+i).join('-->');
+assert.ok(render(chain).svg.length>32768);
+assert.equal(render(chain).svg,siren(chain));
+assert.deepEqual(first,render(example));
+
+if (process.env.PELE) {
+  const {records} = JSON.parse(readFileSync('dist/corpus.json'));
+  let tested = 0;
+  for (const row of records) {
+    if (!row.actual) continue;
+    const [,family,index] = row.id.match(/^(.+)-(\d+)-[a-f0-9]+$/);
+    const src = JSON.parse(readFileSync(join(process.env.PELE,'tests/corpus',family+'-docs.json')))[Number(index)];
+    const result = render(src);
+    assert.equal(result.type,row.type);
+    checkSvg(result.svg,row.type);
+    assert.equal(result.svg,siren(src),'Native/WASM disagreement for '+row.id);
+    tested++;
+  }
+  console.log(tested,'native and browser outputs identical');
+}

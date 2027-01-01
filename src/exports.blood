@@ -1,0 +1,28 @@
+namespace siren
+
+// The caller owns both buffers. If the result exceeds capacity, return the
+// required byte count without partially writing into the output buffer.
+priv fn transfer(value: str, mut out: [u8]) -> i32 {
+    if value.len() <= out.len() {
+        for i in 0..value.len() { out[i] = value.byte(i) }
+    }
+    value.len().to_i32()
+}
+
+@export("siren_render")
+pub fn render_buffer(input: [u8], mut out: [u8]) -> i32 {
+    let text = std.text.from_utf8_slice(input) ?? ""
+    match try render(text) {
+        .Ok(value) => transfer(value,mut out)
+        .Err(.Unsupported) => -1
+        .Err(.Invalid) => -2
+        .Err(.Limit) => -3
+    }
+}
+
+@export("siren_detect")
+pub fn detect_buffer(input: [u8], mut out: [u8]) -> i32 {
+    let text = std.text.from_utf8_slice(input) ?? ""
+    let kind = detect(text)
+    transfer("${kind.kind}\t${kind.mermaid_type}",mut out)
+}

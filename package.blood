@@ -2,5 +2,6 @@ Package {
     name: "siren"
     version: "0.1.0"
     toolchain: "0.0.29"
+    ffi: Ffi { symbols: ["siren_render", "siren_detect"] }
     entry: "siren.main"
 }
