@@ -241,6 +241,11 @@ priv fn tree_glyph(row: TreeRow, x: u64, y: u64) -> str {
 }
 
 pub fn render_treeview(source: Source) -> str {
+    tree_render(source,host_inline("files",0.0,4)>0.0)
+}
+
+priv fn tree_render(source:Source,mono:bool) -> str {
+    let family=if mono { " font-family=\"var(--_fm)\"" } else { "" }
     let title = source.title.clone()
     for raw in source.text.lines() {
         let line = raw.trim()
@@ -269,8 +274,10 @@ pub fn render_treeview(source: Source) -> str {
         let r = rows[i]
         if r.highlight { inset = 12 }
         let x = r.depth * step + if rows[r.parent].slot { 22 } else { 0 }
-        right = std.f64.max(right,x.to_f64() + measure(r.name,16.0,r.directory))
-        desc = std.f64.max(desc, measure(r.note,16.0,false))
+        let style:u32=if r.directory { 1 } else { 0 }
+        if mono { style=style | 4 }
+        right = std.f64.max(right,x.to_f64() + styled_width(r.name,16.0,style))
+        desc = std.f64.max(desc, styled_width(r.note,16.0,2))
     }
     let width = right + if desc == 0.0 { 0.0 } else { 16.0 + desc }
     let w = std.f64.max(width,measure(title,16.0,true)).ceil().to_u64() + 2 * inset
@@ -303,7 +310,7 @@ pub fn render_treeview(source: Source) -> str {
         if !r.icon.is_empty() { body.push(tree_glyph(r,x,y+pitch/2-8)) }
         let label_x = x + if rows[r.parent].slot { 22 } else { 0 }
         let weight = if r.directory { " font-weight=\"var(--_hw)\"" } else { "" }
-        if !r.name.is_empty() { body.push("<text class=\"pele-label\" x=\"$label_x\" y=\"${y+pitch/2+5}.6\"${weight} xml:space=\"preserve\">${esc(r.name)}</text>") }
+        if !r.name.is_empty() { body.push("<text class=\"pele-label\" x=\"$label_x\" y=\"${y+pitch/2+5}.6\"${weight}${family} xml:space=\"preserve\">${esc(r.name)}</text>") }
         if !r.note.is_empty() {
             body.push("<text class=\"pele-tree-description\" x=\"${num(inset.to_f64()+right+16.0)}\" y=\"${y+pitch/2+5}.6\" font-style=\"italic\" fill=\"var(--_m)\" xml:space=\"preserve\">${esc(r.note)}</text>")
         }

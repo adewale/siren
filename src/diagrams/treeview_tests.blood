@@ -61,3 +61,17 @@ test "tree drawing mode rejects a mixed indentation-only child" (seed:u64,mut t:
     assert !render_treeview(preprocess("$raw\n$pad$branch child")).is_empty()
     assert !render_treeview(preprocess("treeView-beta\nparent\n${pad}child")).is_empty()
 }
+
+test "treeView monospace applies to files and directories but leaves notes and titles alone" (seed:u64,mut t:std.Tape) {
+    let suffix=t.pick(10000)
+    let source=preprocess("treeView-beta\ntitle Tree\n  Folder/\n    WWWW$suffix ## text")
+    let mono=tree_render(source,true)
+    let plain=tree_render(source,false)
+    assert mono.split("font-family=\"var(--_fm)\"").len()==3
+    assert mono.contains("font-weight=\"var(--_hw)\" font-family=\"var(--_fm)\"")
+    assert !plain.contains("font-family=\"var(--_fm)\"")
+    let name="WWWW$suffix"
+    let x=num(8.0+20.0+styled_width(name,16.0,4)+16.0)
+    assert mono.contains("class=\"pele-tree-description\" x=\"$x\"")
+    assert mono!=plain
+}
