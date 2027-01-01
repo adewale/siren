@@ -32,7 +32,7 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
     let detected = detect_clean(source.text)
     let kind = detected.kind
     if edited_flow {
-        if kind!="flowchart" { fail .Invalid }
+        if kind!="flowchart" && kind!="swimlane" { fail .Invalid }
         source.model_edits=(id_prefix ?? "").clone()
     }
     let access = GraphAccess {}

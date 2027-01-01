@@ -230,6 +230,50 @@ fc.assert(fc.property(fc.integer({min:0,max:3}),fc.constantFrom("",...editedLabe
     assert.deepEqual(candidate.render(models[0]),reference.render(source));
 }),{seed:35803,numRuns:64});
 
+// Like Pele, swimlane returns a FlowDb whose own type is 'flowchart'.
+// Select by the detected family so the lane renderer is exercised.
+{
+  let checked=0;
+  for(const {id,source} of docs.filter(({source})=>candidate.detectType(source)==='swimlane')) {
+    const baseline=reference.render(source);
+    const edits={
+      node:m=>{m.nodes.values().next().value.text='Edited caption'},
+      edge:m=>{m.edges[0].text='Modified step'},
+      title:m=>{m.title='New process'},
+      direction:m=>{m.direction=m.direction==='LR'?'TB':'LR'},
+    };
+    for(const [name,edit] of Object.entries(edits)) {
+      const model=candidate.parse(source),expected=reference.parse(source);
+      if(name==='edge' && !expected.edges.length)continue;
+      edit(model);
+      edit(expected);
+      const target=reference.render(expected);
+      assert.notEqual(target.svg,baseline.svg,id+' '+name+' must affect the oracle');
+      assert.deepEqual(candidate.render(model),target,id+' '+name);
+      checked++;
+    }
+    assert.deepEqual(candidate.render(source),baseline,id+' unedited source');
+  }
+  assert.ok(checked>=51);
+  console.log(checked,'swimlane edits matched Pele');
+}
+
+// A caption containing Mermaid syntax stays text. Only the selected
+// expanded edge changes, and a later edit starts from the original graph.
+fc.assert(fc.property(fc.constantFrom(...editedLabels),fc.nat(3),(text,i)=>{
+  const src='swimlane-beta LR\nsubgraph Intake\nA\nB\nend\nsubgraph Work\nC\nD\nend\nA & B -->|step| C & D';
+  const models=[candidate,reference].map(api=>api.parse(src));
+  const options={fontSize:18,maxWidth:220,autoDirection:true};
+  for(const m of models) {
+    assert.equal(m.edges.length,4);
+    m.edges[i].text=text;
+    m.direction='TB';
+  }
+  assert.deepEqual(candidate.render(models[0],options),reference.render(models[1],options));
+  for(const m of models){m.edges[i].text='step';m.direction='LR'}
+  assert.deepEqual(candidate.render(models[0]),reference.render(src));
+}),{seed:42129,numRuns:24});
+
 for(const source of ['info','pie\n"Section": 4']){
   const models=[independent,reference].map(api=>api.parse(source));
   for(const title of ['First\nSecond','Short','First\n\nThird','']){

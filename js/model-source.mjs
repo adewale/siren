@@ -40,7 +40,9 @@ function editableSource({model:m,family,config}, syntax) {
 }
 function snapshot(record,syntax) {
   record.initial = editableSource(record,syntax);
-  if(record.family.type==='flowchart') {
+  // Swimlane delegates parsing to flowchart and uses the same node and
+  // expanded edge identities. Keep each family's own header on replay.
+  if(record.family.type==='flowchart' || record.family.type==='swimlane') {
     record.labels = new Map(Array.from(record.model.nodes,([id,v])=>[id,{text:v.text,labelType:v.labelType}]));
     record.direction = record.model.direction;
     record.title = record.model.title;
@@ -82,7 +84,7 @@ function drawingSource(record,syntax) {
     if(model.direction!==record.direction && /^(LR|RL|TD|TB|BT)$/.test(model.direction)) {
       // Match the graph header as a whole, including ELK and the
       // single-character direction aliases accepted by the lexer.
-      source=source.replace(/^([ \t]*(?:graph|flowchart(?:-elk)?))\b(?:[ \t]*(?:(?:LR|RL|TD|TB|BT|BR|v)\b|[<>^]))?/m,
+      source=source.replace(/^([ \t]*(?:graph|flowchart(?:-elk)?|swimlane-beta))\b(?:[ \t]*(?:(?:LR|RL|TD|TB|BT|BR|v)\b|[<>^]))?/m,
         (_,header)=>header+' '+model.direction);
     }
     return source;
