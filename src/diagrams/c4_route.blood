@@ -75,9 +75,10 @@ priv fn c4_hit(box: C4Box,p: C4Point,q: C4Point) -> f64 {
         return std.f64.min(c4_rect_hit(x,y+26.0,r,b,p,q),c4_ellipse(c.x,y+14.0,13.0,13.0,p,q))
     }
     if box.form == "cyl" {
-        let top = c4_ellipse(c.x,y+12.0,box.w/2.0,12.0,p,q)
-        let bottom = c4_ellipse(c.x,b-12.0,box.w/2.0,12.0,p,q)
-        return std.f64.min(c4_rect_hit(x,y+12.0,r,b-12.0,p,q),std.f64.min(top,bottom))
+        let ry=c4_cap(box.w)
+        let top = c4_ellipse(c.x,y+ry,box.w/2.0,ry,p,q)
+        let bottom = c4_ellipse(c.x,b-ry,box.w/2.0,ry,p,q)
+        return std.f64.min(c4_rect_hit(x,y+ry,r,b-ry,p,q),std.f64.min(top,bottom))
     }
     if box.form == "h-cyl" {
         let left = c4_ellipse(x+12.0,c.y,12.0,box.h/2.0,p,q)
@@ -146,3 +147,7 @@ priv fn c4_loop(a: C4Box,start: f64,end: f64) -> C4Route {
     C4Route { path,start:p,end:q,sd,ed,a:c4_point(x+32.0,y),b:c4_point(x+32.0,y),nx:1.0,room:64.0 }
 }
 
+
+// The same cap radius controls SVG arcs, the text baseline and the
+// intersection used to trim each arrow on a narrow database.
+priv fn c4_cap(width:f64) -> f64 { (width/14.0).clamp(6.0,12.0) }

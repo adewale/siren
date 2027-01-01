@@ -154,6 +154,8 @@ priv struct C4Rel {
     a: u64 = 0, b: u64 = 0, reverse: bool = false
 }
 priv struct C4Diagram {
+    size:f64=16.0, small:f64=13.0, pad:f64=8.0, room:f64=0.0, gap:f64=120.0
+    squeezed:u64=0
     frames: Vec<C4Element> = [], cards: Vec<C4Element> = [], order: Vec<u64> = []
     rels: Vec<C4Rel> = [], boxes: Vec<C4Box> = []
     ids: Map<str,u64> = Map.new(), scopes: Map<str,u64> = Map.new(), pairs: Map<str,u64> = Map.new()
@@ -261,7 +263,7 @@ priv fn c4_endpoint(d: C4Diagram,id: str) -> Option<u64> {
 }
 
 pub fn render_c4_source(source: Source) -> str {
-    let d = C4Diagram { title: source.title.clone() }
+    let d=C4Diagram { title:source.title.clone(),size:source.font_size, small:(source.font_size*0.8125).round(),pad:source.padding }
     d.frames.push(C4Element {})
     if !c4_read(mut d,source.text) { return "" }
     for i in 0..d.cards.len() {
@@ -276,8 +278,26 @@ pub fn render_c4_source(source: Source) -> str {
         d.rels[i].b = b
         d.rels[i].reverse = reverse
     }
-    c4_rows(mut d)
-    c4_draw(mut d)
+    // A retry needs the original containment tree. Placement appends
+    // labels, traversal order and route reservations to its own copy.
+    if source.max_width<=0.0 { c4_rows(mut d); return c4_draw(mut d) }
+    let loose=d.clone()
+    c4_rows(mut loose)
+    let wide=c4_draw(mut loose)
+    let width=flow_width(wide)
+    if width<=source.max_width { return move wide }
+    d.room=std.f64.max(80.0,source.max_width-2.0*d.pad)
+    let best=""
+    let blocked=std.u64.MAX
+    for gap in [36.0f64,60.0,84.0,108.0] {
+        let retry=d.clone()
+        retry.gap=gap
+        c4_rows(mut retry)
+        let drawing=c4_draw(mut retry)
+        if retry.squeezed<blocked { blocked=retry.squeezed; best=move drawing }
+        if blocked==0 { break }
+    }
+    if flow_width(best)<width { move best } else { move wide }
 }
 
 pub fn render_c4(source: str) -> str { render_c4_source(preprocess(source)) }
@@ -400,4 +420,22 @@ test "C4 edge casings reflect filled boundaries and style slots" (seed:u64,mut t
     let filled=render_c4("$start,$$bgColor=\"#222\"$end")
     assert !plain.contains("pele-casings") && filled.contains("pele-casings")
     assert filled.contains("[orig]") && !filled.contains("[other]")
+}
+
+test "C4 narrow retries remeasure nodes and database caps from the original graph" (seed:u64,mut t:std.Tape) {
+    let doc=preprocess("C4Container\nPerson(p, \"User\")\nContainerDb(d, \"Data\")\nRel(p,d,\"read\")")
+    doc.font_size=(12+t.pick(8)).to_f64()
+    doc.padding=t.pick(12).to_f64()
+    let wide=render_c4_source(doc)
+    doc.max_width=112.0+t.pick(32).to_f64()
+    let compact=render_c4_source(doc)
+    let edge_size=num((doc.font_size*0.8125).round())
+    assert !compact.is_empty() && flow_width(compact)<flow_width(wide)
+    assert compact.contains("pele-edge-labels\" font-size=\"$edge_size\"")
+    assert compact.split("class=\"pele-node ").len()==3 && compact.contains("data-id=\"p-d\"")
+    let w=(doc.max_width-2.0*doc.padding-32.0).clamp(100.0,216.0)
+    let cap=c4_cap(w)
+    assert cap>=6.0 && cap<=12.0
+    doc.max_width=0.0
+    assert render_c4_source(doc)==wide
 }

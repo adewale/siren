@@ -4,9 +4,11 @@ namespace siren
 // axis, with a clearance from earlier routes and the enclosing frames.
 priv struct C4Lane { up: bool, at: f64, lo: f64, hi: f64, frame: bool = false }
 priv struct C4Lanes {
+    squeezed:u64=0
     taken: Vec<C4Lane> = [], ports: Vec<(u64,u64,f64)> = []
 }
 priv struct C4Way {
+    squeezed:bool=false
     pts: Vec<C4Point> = [], cost: u64 = 5, side: u64 = 0
     p: f64 = 0.0, q: f64 = 0.0, outside: bool = true, forward: bool
 }
@@ -140,6 +142,7 @@ priv fn c4_way(d: C4Diagram,e: C4Rel,lanes: C4Lanes,start: C4Point,end: C4Point,
         result.pts = pts.clone()
         if c4_free(lanes,c4_lane(pts[1],pts[2])) { result.cost = k; break }
     }
+    result.squeezed=result.cost>4
     result.cost += c4_crossings(lanes,result.pts)*8
     move result
 }
@@ -162,12 +165,14 @@ priv fn c4_route(d: C4Diagram,e: C4Rel,mut lanes: C4Lanes,start: f64,end: f64,ca
             lanes.ports.push((e.b,best.other,c4_across(best.pts[3],!best.up)))
             return c4_bent(best.pts,start,end,best.up,0.0)
         }
+        lanes.squeezed+=1
     }
     if blocked && (up || s.y==t.y) {
         let natural = if up { t.y>s.y } else { t.x<s.x }
         let way = c4_way(d,e,lanes,s,t,up,natural)
         let back = c4_way(d,e,lanes,s,t,up,!natural)
         if (back.outside && !way.outside) || (back.outside == way.outside && back.cost<way.cost) { way = move back }
+        if way.squeezed { lanes.squeezed+=1 }
         c4_take(mut lanes,way.pts)
         lanes.ports.push((e.a,way.side,way.p))
         lanes.ports.push((e.b,way.side,way.q))

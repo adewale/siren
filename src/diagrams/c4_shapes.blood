@@ -56,8 +56,8 @@ priv fn c4_boundary(e: C4Element) -> str {
         if l.lines.is_empty() { continue }
         let attrs = match i {
             0 => "class=\"pele-cluster-label\" font-weight=\"var(--_hw)\""
-            1 => "class=\"pele-c4-type\" font-size=\"13\""
-            _ => "class=\"pele-c4-descr\" font-size=\"13\""
+            1 => "class=\"pele-c4-type\" font-size=\"${num(l.size)}\""
+            _ => "class=\"pele-c4-descr\" font-size=\"${num(l.size)}\""
         }
         let ink = c4_ink(style,i != 0)
         let step = l.h/l.lines.len().to_f64()
@@ -96,16 +96,22 @@ priv fn c4_outline(e: C4Element,style: TmStyle,external: bool) -> str {
     }
     if b.form == "cyl" {
         let r = num(x)
-        let h = num(y-12.0)
-        let path = "M-$r,-${h}A$r,12 0 0 1 $r,-${h}V${h}A$r,12 0 0 1 -$r,${h}Z"
-        let cap = "M-$r,-${h}A$r,12 0 0 0 $r,-$h"
+        let cap_h=c4_cap(b.w)
+        let h=num(y-cap_h)
+        let ry=num(cap_h)
+        let left=num(-x)
+        let top=num(cap_h-y)
+        let path = "M$left,${top}A$r,$ry 0 0 1 $r,${top}V${h}A$r,$ry 0 0 1 $left,${h}Z"
+        let cap = "M$left,${top}A$r,$ry 0 0 0 $r,$top"
         return "<path d=\"$path\"$attrs/><path d=\"$cap\"$line/>"
     }
     if b.form == "h-cyl" {
         let r = num(x-12.0)
         let h = num(y)
-        let path = "M-$r,-${h}H${r}A12,$h 0 0 1 $r,${h}H-${r}A12,$h 0 0 1 -$r,-${h}Z"
-        let cap = "M$r,-${h}A12,$h 0 0 0 $r,$h"
+        let left=num(12.0-x)
+        let top=num(-y)
+        let path = "M$left,${top}H${r}A12,$h 0 0 1 $r,${h}H${left}A12,$h 0 0 1 $left,${top}Z"
+        let cap = "M$r,${top}A12,$h 0 0 0 $r,$h"
         return "<path d=\"$path\"$attrs/><path d=\"$cap\"$line/>"
     }
     "<rect x=\"${num(-x)}\" y=\"${num(-y)}\" width=\"${num(b.w)}\" height=\"${num(b.h)}\"$tint${c4_round(style)}/>"
@@ -118,15 +124,15 @@ priv fn c4_node(e: C4Element) -> str {
     let cls = if ext { " pele-c4-external" } else { "" }
     let contents = c4_outline(e,style,ext)
     let x = if b.form == "h-cyl" { -6.0 } else { 0.0 }
-    let y = (if b.form == "person" { 13.0 } else if b.form == "cyl" { 6.0 } else { 0.0 })-e.text_h/2.0
+    let y = (if b.form == "person" { 13.0 } else if b.form == "cyl" { c4_cap(b.w)/2.0 } else { 0.0 })-e.text_h/2.0
     for i in 0..e.labels.len() {
         if i == 3 { y += 4.0 }
         let label = e.labels[i]
         let attrs = match i {
-            0 => " class=\"pele-c4-type\" font-size=\"12\""
+            0 => " class=\"pele-c4-type\" font-size=\"${num(label.size)}\""
             1 => " class=\"pele-label\" font-weight=\"var(--_hw)\""
-            2 => " class=\"pele-c4-techn\" font-size=\"13\""
-            _ => " class=\"pele-c4-descr\" font-size=\"13\""
+            2 => " class=\"pele-c4-techn\" font-size=\"${num(label.size)}\""
+            _ => " class=\"pele-c4-descr\" font-size=\"${num(label.size)}\""
         }
         attrs.push(c4_ink(style,i == 0 || i == 2))
         contents.push(c4_text(label,x,y+label.h/2.0,attrs))

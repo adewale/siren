@@ -28,42 +28,52 @@ priv fn c4_form(e: C4Element) -> str {
 
 priv fn c4_tag(s: str) -> str { if s.is_empty() { "" } else { "[$s]" } }
 
-priv fn c4_measure(mut e: C4Element) {
+priv fn c4_measure(mut e: C4Element,size:f64,small:f64,width:f64) {
     let form = c4_form(e)
     let cap_w = if form == "h-cyl" { 36.0 } else { 0.0 }
     let cap_h = if form == "person" { 26.0 } else if form == "cyl" { 24.0 } else { 0.0 }
-    let room = 188.0-cap_w
+    let room = width-28.0-cap_w
     let name = e.kind.replace("_"," ")
-    e.labels.push(c4_lines("«$name»",12.0,false,room))
-    e.labels.push(c4_lines(e.fields.get("label") ?? "",16.0,true,room))
-    e.labels.push(c4_lines(c4_tag(e.fields.get("techn") ?? ""),13.0,false,room))
-    e.labels.push(c4_lines(e.fields.get("descr") ?? "",13.0,false,room))
+    e.labels.push(c4_lines("«$name»",small-1.0,false,room))
+    e.labels.push(c4_lines(e.fields.get("label") ?? "",size,true,room))
+    e.labels.push(c4_lines(c4_tag(e.fields.get("techn") ?? ""),small,false,room))
+    e.labels.push(c4_lines(e.fields.get("descr") ?? "",small,false,room))
     let tw = 0.0
     let th = if e.labels[3].h > 0.0 { 4.0 } else { 0.0 }
     for label in e.labels { tw = std.f64.max(tw,label.width); th += label.h }
     e.text_h = th
-    e.box = C4Box { form,w:std.f64.max(216.0,tw+28.0+cap_w),h:std.f64.max(64.0,th+24.0+cap_h) }
+    e.box = C4Box { form,w:std.f64.max(width,tw+28.0+cap_w),h:std.f64.max(64.0,th+24.0+cap_h) }
 }
 
 priv fn c4_rows(mut d: C4Diagram) {
+    let tight=d.room>0.0
+    let frame=if tight {12.0} else {28.0}
+    let heading_room=if tight { std.f64.max(80.0,d.room-144.0) } else {4000.0}
+    let depth=Vec.filled<u64>(d.frames.len(),0)
     d.order.push(0)
     for i in 0..d.frames.len() {
         let index = d.order[i]
         let f = d.frames[index]
-        for child in f.children { d.order.push(child) }
+        for child in f.children { depth[child]=depth[index]+1; d.order.push(child) }
     }
-    for e in mut d.cards { c4_measure(mut e) }
+    let size=d.size
+    let small=d.small
+    let available=d.room
+    for e in mut d.cards {
+        let width=if tight { (available-2.0*depth[e.parent].to_f64()*frame-32.0).clamp(100.0,216.0) } else { 216.0 }
+        c4_measure(mut e,size,small,width)
+    }
     for step in 0..d.order.len() {
         let i = d.order[d.order.len()-1-step]
-        let pad: f64 = if i == 0 { 0.0 } else { 28.0 }
+        let pad: f64 = if i == 0 { 0.0 } else { frame }
         let top = 0.0
         let width = 32.0
         if i != 0 {
             let f = d.frames[i]
             let labels: Vec<FlowLabel> = [
-                c4_lines(f.fields.get("label") ?? "",16.0,true,4000.0),
-                c4_lines(c4_tag(f.fields.get("type") ?? ""),13.0,false,4000.0),
-                c4_lines(f.fields.get("descr") ?? "",13.0,false,4000.0)
+                c4_lines(f.fields.get("label") ?? "",size,true,heading_room),
+                c4_lines(c4_tag(f.fields.get("type") ?? ""),small,false,heading_room),
+                c4_lines(f.fields.get("descr") ?? "",small,false,heading_room)
             ]
             for l in labels { top += l.h; width = std.f64.max(width,l.width+32.0) }
             top = if top > 0.0 { top+36.0 } else { pad }
@@ -73,9 +83,19 @@ priv fn c4_rows(mut d: C4Diagram) {
         }
         let kids = d.frames[i].children.clone()
         let nodes = d.frames[i].shapes.clone()
+        let cols=d.shapes
+        let groups=d.groups
+        if tight {
+            let widest=1.0
+            for n in nodes { widest=std.f64.max(widest,d.cards[n].box.w) }
+            cols=std.num.min(cols,std.f64.max(1.0,((available+d.gap-2.0*frame)/(widest+d.gap)).floor()).to_u64())
+            widest=1.0
+            for child in kids { widest=std.f64.max(widest,d.frames[child].box.w) }
+            groups=std.num.min(groups,std.f64.max(1.0,((available+48.0-2.0*frame)/(widest+48.0)).floor()).to_u64())
+        }
         let j = 0u64
         while j < nodes.len() {
-            let end = std.num.min(j+d.shapes,nodes.len())
+            let end = std.num.min(j+cols,nodes.len())
             let h = 0.0
             let x = pad
             for k in j..end { h = std.f64.max(h,d.cards[nodes[k]].box.h) }
@@ -84,9 +104,9 @@ priv fn c4_rows(mut d: C4Diagram) {
                 d.cards[n].box.h = h
                 d.cards[n].box.x = x
                 d.cards[n].box.y = top
-                x += d.cards[n].box.w+120.0
+                x += d.cards[n].box.w+d.gap
             }
-            width = std.f64.max(width,x-120.0+pad)
+            width = std.f64.max(width,x-d.gap+pad)
             top += h
             if end < nodes.len() { top += 88.0 }
             j = end
@@ -94,7 +114,7 @@ priv fn c4_rows(mut d: C4Diagram) {
         if !nodes.is_empty() && !kids.is_empty() { top += 48.0 }
         j = 0
         while j < kids.len() {
-            let end = std.num.min(j+d.groups,kids.len())
+            let end = std.num.min(j+groups,kids.len())
             let x = pad
             let h = 0.0
             for k in j..end {

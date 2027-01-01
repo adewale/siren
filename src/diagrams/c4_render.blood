@@ -63,17 +63,17 @@ priv fn c4_offset_value(e: C4Rel,key: str) -> f64 {
     std.f64.max(-2000.0,std.f64.min(2000.0,n))
 }
 
-priv fn c4_caption(mut canvas: C4Canvas,e: C4Rel,r: C4Route,prefix: str) -> str {
+priv fn c4_caption(mut canvas: C4Canvas,e: C4Rel,r: C4Route,prefix: str,small:f64,tight:bool) -> str {
     let name = e.fields.get("label") ?? ""
-    let text = c4_lines("$prefix$name",13.0,false,r.room)
-    let tech = schema_label(c4_tag(e.fields.get("techn") ?? ""),13.0,r.room,2,false)
+    let text = c4_lines("$prefix$name",small,false,r.room)
+    let tech = schema_label(c4_tag(e.fields.get("techn") ?? ""),small,r.room,2,false)
     let w = std.f64.max(text.width,tech.width)+8.0
     let h = text.h+tech.h
     if h==0.0 { return "" }
     let beside = r.nx.abs()*w/2.0+r.ny.abs()*h/2.0+2.0
     let aside = if r.lean>0.0 { std.f64.max(0.0,std.f64.min(r.lean,beside-14.0)) } else { beside }
-    let x = c4_offset_value(e,"offsetX")
-    let y = c4_offset_value(e,"offsetY")
+    let x=if tight { 0.0 } else { c4_offset_value(e,"offsetX") }
+    let y=if tight { 0.0 } else { c4_offset_value(e,"offsetY") }
     let dx = r.nx*aside+x
     let dy = r.ny*aside+y
     let at: f64 = 0.5
@@ -169,23 +169,24 @@ priv fn c4_draw(mut d: C4Diagram) -> str {
     }
     for i in 0..count {
         let prefix = if d.dynamic { "${i+1}: " } else { "" }
-        labels.push(c4_caption(mut canvas,d.rels[i],routes[i],prefix))
+        labels.push(c4_caption(mut canvas,d.rels[i],routes[i],prefix,d.small,d.room>0.0))
     }
-    let title = c4_lines(d.title,16.0,true,4000.0)
+    d.squeezed=lanes.squeezed
+    let title=c4_lines(d.title,d.size,true,if d.room>0.0 { d.room } else { 4000.0 })
     let heading = if title.h>0.0 { title.h+12.0 } else { 0.0 }
     let inner = std.f64.max(canvas.width-canvas.x,title.width)
-    let width = (inner+16.0).ceil()
-    let height = (canvas.height-canvas.y+heading+16.0).ceil()
-    let ox = 8.0-canvas.x+(inner-(canvas.width-canvas.x))/2.0
-    let oy = 8.0+heading-canvas.y
+    let width = (inner+2.0*d.pad).ceil()
+    let height = (canvas.height-canvas.y+heading+2.0*d.pad).ceil()
+    let ox = d.pad-canvas.x+(inner-(canvas.width-canvas.x))/2.0
+    let oy = d.pad+heading-canvas.y
     let body = chart_accessible("",d.description)
-    body.push(c4_text(title,width/2.0,8.0+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    body.push(c4_text(title,width/2.0,d.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
     body.push("<g transform=\"translate(${num(ox)},${num(oy)})\">")
     if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
     if !casings.is_empty() { body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>") }
     if !edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$edges</g>") }
     if !nodes.is_empty() { body.push("<g class=\"pele-nodes\">$nodes</g>") }
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"13\">$labels</g>") }
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(d.small)}\">$labels</g>") }
     body.push("</g>")
-    svg("c4",width.to_u64(),height.to_u64(),body)
+    svg_sized("c4",width.to_u64(),height.to_u64(),body,d.size)
 }
