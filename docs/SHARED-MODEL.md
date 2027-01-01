@@ -1,5 +1,7 @@
 # Flowcharts from a single validated graph
 
+This report describes the first implementation. The [current binding](../js/model-source.mjs) uses offsets and [retains decoded graphs](../verification/FlowHandles.md) across draws.
+
 [Renderer 37a6143](https://github.com/adewale/siren/tree/37a6143c6cc4b37a1753e8a1d6c2510ef70933cf) · [Previous measurements](PERFORMANCE.md) · [Tests](../tests/flow-model.mjs)
 
 The JavaScript binding used to validate a flowchart and then ask Blood to parse the graph again. It now sends the ordered node, edge, group and style fields to [Blood](../src/diagrams/flow_model.blood). That builds the same typed `FlowGraph` as the native parser. Both paths apply label and direction edits before measuring and share layout, fitting and SVG output. Source text still supplies the header, configuration and diagnostics.

@@ -1,5 +1,5 @@
 {
-  "distinct": 43590,
+  "distinct": 43618,
   "rows": [
     {
       "name": "AgentEdge",
@@ -763,6 +763,83 @@
               "step": "1",
               "best": "0",
               "initial": "3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FlowHandles",
+      "inputs": [
+        "76ea9492b738036768d9265f6536ea04f3c1a5ad3e553e0a9e6087938be2c917",
+        "53a6a3d22dfc01f962cfb18fa38f31447c8cb1a4f63613f522b71702d7c5db74",
+        "a51f5d21b0d79d5bf19904b00ffd28a22292b9534061b691de661eda2bce484f"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 138,
+        "distinct": 28,
+        "queue": 0,
+        "depth": 9
+      },
+      "mutant": {
+        "name": "Owned",
+        "distinct": 12,
+        "depth": 5,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "slot": "\"empty\"",
+              "instance": "1",
+              "generation": "0",
+              "issued": "{}",
+              "lost": "FALSE",
+              "lease": "<<0, 0>>"
+            }
+          },
+          {
+            "action": "Prepare",
+            "state": {
+              "slot": "\"ready\"",
+              "instance": "1",
+              "generation": "1",
+              "issued": "{<<1, 1>>}",
+              "lost": "FALSE",
+              "lease": "<<0, 0>>"
+            }
+          },
+          {
+            "action": "Replace",
+            "state": {
+              "slot": "\"empty\"",
+              "instance": "2",
+              "generation": "0",
+              "issued": "{<<1, 1>>}",
+              "lost": "FALSE",
+              "lease": "<<0, 0>>"
+            }
+          },
+          {
+            "action": "Prepare",
+            "state": {
+              "slot": "\"ready\"",
+              "instance": "2",
+              "generation": "1",
+              "issued": "{<<1, 1>>, <<2, 1>>}",
+              "lost": "FALSE",
+              "lease": "<<0, 0>>"
+            }
+          },
+          {
+            "action": "Next",
+            "state": {
+              "slot": "\"drawing\"",
+              "instance": "2",
+              "generation": "1",
+              "issued": "{<<1, 1>>, <<2, 1>>}",
+              "lost": "FALSE",
+              "lease": "<<1, 1>>"
             }
           }
         ]

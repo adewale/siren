@@ -118,7 +118,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **43,590 distinct states across 48 models**, summing the separate state counts. Each of the 48 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
+Everystate exhausted **43,618 distinct states across 49 models**, summing the separate state counts. Each of the 49 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -133,6 +133,7 @@ Everystate exhausted **43,590 distinct states across 48 models**, summing the se
 | [CynefinScope](../verification/CynefinScope.md) | 25 | A title or transition closes the preceding list of domain items. |
 | [FlowAttributes](../verification/FlowAttributes.md) | 30 | Quoted separators in a flowchart attribute stay in one field. |
 | [FlowFit](../verification/FlowFit.md) | 80 | Only a successful fit can replace the original drawing after wrapping. |
+| [FlowHandles](../verification/FlowHandles.md) | 28 | Replacing the renderer or retiring a graph invalidates its old handles. A draw holds an exclusive lease. |
 | [FlowNodes](../verification/FlowNodes.md) | 181 | Updating a node’s label preserves its shape and vice versa. |
 | [FontCache](../verification/FontCache.md) | 9,081 | A font generation or face count change invalidates cached widths. |
 | [FrontMatter](../verification/FrontMatter.md) | 2,264 | Quoted braces and brackets leave the collection stack unchanged. |
