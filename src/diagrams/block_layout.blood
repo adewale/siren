@@ -1,0 +1,115 @@
+namespace siren
+
+// Pele diagrams/block/layout.ts. A parent first measures children, then
+// distributes its final width and height back through each nested grid.
+priv struct BlockView {
+    box: FlowBox, label: CardLabel, dx: f64 = 0.0, head: f64 = 0.0
+    arrow: BlockArrow = BlockArrow {}, style: BlockPaint
+}
+
+priv fn block_view(node: FlowNode, styles: BlockStyles) -> BlockView {
+    let group = node.shape == "block-group"
+    let label = card_lines(node.label,16.0,false,if group { 4000.0 } else { 200.0 })
+    let tw = label.width
+    let th = label.h
+    let box = flow_box(node) ?? FlowBox { kind: node.shape.clone(), width: std.f64.max(48.0,tw+36.0), height: std.f64.max(48.0,th+24.0) }
+    let style = block_paint(node.id,styles)
+    let v = BlockView { box,label,style }
+    if group {
+        if th > 0.0 { v.head = th+4.0 }
+        v.box.width = tw+24.0
+        v.box.height = v.head+24.0
+    } else if node.shape == "block-arrow" {
+        block_arrow_size(mut v,node.annotation,node.label.replace(" "," ").trim().is_empty())
+    } else if node.shape == "cyl" {
+        v.box.height = std.f64.max(v.box.height,th+40.0)
+    } else if th > 24.0 {
+        if node.shape == "diamond" {
+            v.box.kind = "diam"
+            v.box.width = tw+16.0+1.6*(th+8.0)
+            v.box.height = (tw+16.0)/1.6+th+8.0
+        } else if node.shape == "circle" || node.shape == "dbl-circ" {
+            v.box.width = (tw*tw+th*th).sqrt() + if node.shape == "circle" { 16.0 } else { 26.0 }
+            v.box.height = v.box.width
+        } else if node.shape == "stadium" {
+            v.box.width = tw + 28.0 + v.box.height/2.0
+        } else if node.shape == "subproc" {
+            v.box.kind = "fr-rect"
+            v.box.width = tw+52.0
+        }
+    }
+    move v
+}
+
+priv fn block_measure(mut grid: BlockGrid, mut views: Vec<BlockView>) -> bool {
+    if grid.cells.is_empty() { return false }
+    let position = 0u64
+    let tallest = 0.0
+    let unit = 0.0
+    for cell in mut grid.cells {
+        if grid.columns > 0 {
+            cell.col = position%grid.columns
+            cell.row = position/grid.columns
+            cell.span = std.num.min(cell.span,grid.columns-cell.col)
+        } else { cell.col = position }
+        position += cell.span
+        grid.cols = std.num.max(grid.cols,cell.col+cell.span)
+        if cell.row == grid.heights.len() { grid.heights.push(0.0) }
+        if cell.node == std.u64.MAX { grid.heights[cell.row] = -1.0; continue }
+        let box = views[cell.node].box
+        if box.kind != "block-group" { grid.heights[cell.row] = -1.0 }
+        else if grid.heights[cell.row] >= 0.0 { grid.heights[cell.row] = std.f64.max(grid.heights[cell.row],box.height) }
+        let span = cell.span.to_f64()
+        unit = std.f64.max(unit,(box.width-12.0*(span-1.0))/span)
+        tallest = std.f64.max(tallest,box.height)
+    }
+    grid.width = grid.cols.to_f64()*unit+(grid.cols-1).to_f64()*12.0
+    grid.height = (grid.heights.len()-1).to_f64()*12.0
+    for i in 0..grid.heights.len() {
+        if grid.heights[i] < 0.0 { grid.heights[i] = tallest }
+        grid.height += grid.heights[i]
+    }
+    if grid.node != std.u64.MAX {
+        grid.width = std.f64.max(grid.width+24.0,views[grid.node].box.width)
+        grid.height += 24.0+views[grid.node].head
+        views[grid.node].box.width = grid.width
+        views[grid.node].box.height = grid.height
+    }
+    grid.width < 10000000.0 && grid.height < 10000000.0
+}
+
+priv fn block_place(grid: BlockGrid, mut views: Vec<BlockView>) {
+    let left = 8.0
+    let top = 8.0
+    let width = grid.width
+    let room = grid.height
+    if grid.node != std.u64.MAX {
+        let parent = views[grid.node]
+        left = parent.box.x-parent.box.width/2.0+12.0
+        top = parent.box.y-parent.box.height/2.0+12.0+parent.head
+        width = parent.box.width-24.0
+        room = parent.box.height-24.0-parent.head
+    }
+    let unit = (width-(grid.cols-1).to_f64()*12.0)/grid.cols.to_f64()
+    room -= (grid.heights.len()-1).to_f64()*12.0
+    let needed = 0.0
+    for h in grid.heights { needed += h }
+    let scale = if needed > 0.0 { room/needed } else { 0.0 }
+    let share = if needed > 0.0 { 0.0 } else { room/grid.heights.len().to_f64() }
+    let row = 0u64
+    for cell in grid.cells {
+        if cell.node == std.u64.MAX { continue }
+        while row < cell.row { top += grid.heights[row]*scale+share+12.0; row += 1 }
+        let w = unit*cell.span.to_f64()+12.0*(cell.span-1).to_f64()
+        let h = grid.heights[row]*scale+share
+        let index = cell.node
+        views[index].box.x = left+cell.col.to_f64()*(unit+12.0)+w/2.0
+        views[index].box.y = top+h/2.0
+        let kind = views[index].box.kind.clone()
+        if kind == "circle" || kind == "dbl-circ" || kind == "diam" { continue }
+        if kind != "block-arrow" || cell.span > 1 { views[index].box.width = w }
+        if kind == "block-arrow" || kind == "stadium" || kind == "hex" || kind == "odd" || kind.starts_with("lean-") || kind.starts_with("trap-") { continue }
+        views[index].box.height = h
+        if kind == "cyl" { views[index].box.dy = std.f64.min(12.0,std.f64.max(6.0,w/14.0))/2.0 }
+    }
+}

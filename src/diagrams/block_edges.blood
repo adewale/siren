@@ -1,0 +1,83 @@
+namespace siren
+
+priv fn block_marker(x: f64,y: f64,dx: f64,dy: f64) -> str {
+    let base_x = x-dx*8.0
+    let base_y = y-dy*8.0
+    "<path class=\"pele-marker\" d=\"M${num(x)},${num(y)}L${num(base_x-dy*3.36)},${num(base_y+dx*3.36)}L${num(base_x+dy*3.36)},${num(base_y-dx*3.36)}Z\" fill=\"var(--_l)\" stroke=\"none\"/>"
+}
+
+// A common row or column gets one straight segment. Otherwise round
+// the corner between facing sides and put the text on the longer leg.
+priv fn block_edge(a: FlowBox,b: FlowBox,link: FlowLink,id: str,mut labels: str) -> str {
+    let x1 = std.f64.max(a.x-a.width/2.0,b.x-b.width/2.0)
+    let x2 = std.f64.min(a.x+a.width/2.0,b.x+b.width/2.0)
+    let y1 = std.f64.max(a.y-a.height/2.0,b.y-b.height/2.0)
+    let y2 = std.f64.min(a.y+a.height/2.0,b.y+b.height/2.0)
+    let right: f64 = if b.x > a.x { 1.0 } else { -1.0 }
+    let down: f64 = if b.y > a.y { 1.0 } else { -1.0 }
+    let sx = a.x
+    let sy = a.y
+    let ex = b.x
+    let ey = b.y
+    let ax = 0.0
+    let ay = 0.0
+    let bx = 0.0
+    let by = 0.0
+    let start = if link.reverse { 7.0 } else { 0.0 }
+    let end = if link.arrow { 7.0 } else { 0.0 }
+    let joint = ""
+    let lx = 0.0
+    let ly = 0.0
+    if x2-x1 > 6.0 {
+        sx = (x1+x2)/2.0
+        ex = sx
+        ay = down
+        by = down
+        sy += down*a.height/2.0
+        ey -= down*b.height/2.0
+    } else if y2-y1 > 6.0 {
+        sy = (y1+y2)/2.0
+        ey = sy
+        ax = right
+        bx = right
+        sx += right*a.width/2.0
+        ex -= right*b.width/2.0
+    } else {
+        let cx = a.x
+        let cy = a.y
+        if (b.x-a.x).abs() >= (b.y-a.y).abs() {
+            cx = b.x
+            ax = right
+            by = down
+            sx += ax*a.width/2.0
+            ey -= by*b.height/2.0
+        } else {
+            cy = b.y
+            ay = down
+            bx = right
+            sy += ay*a.height/2.0
+            ex -= bx*b.width/2.0
+        }
+        let first = (cx-sx).abs()+(cy-sy).abs()
+        let last = (ex-cx).abs()+(ey-cy).abs()
+        let r = std.f64.max(0.0,std.f64.min(8.0,std.f64.min(first-start,last-end)))
+        joint = "L${num(cx-ax*r)},${num(cy-ay*r)}Q${num(cx)},${num(cy)} ${num(cx+bx*r)},${num(cy+by*r)}"
+        lx = (cx + if first >= last { sx } else { ex })/2.0
+        ly = (cy + if first >= last { sy } else { ey })/2.0
+    }
+    if joint.is_empty() { lx = (sx+ex)/2.0; ly = (sy+ey)/2.0 }
+    let d = "M${num(sx+ax*start)},${num(sy+ay*start)}${joint}L${num(ex-bx*end)},${num(ey-by*end)}"
+    let attrs = if link.style == "dotted" { " stroke-dasharray=\"3 4\"" } else if link.style == "thick" { " stroke-width=\"2.5\"" } else { "" }
+    let edge = "<g class=\"pele-edge\" data-id=\"$id\"><path d=\"$d\"$attrs/>"
+    if link.reverse { edge.push(block_marker(sx,sy,-ax,-ay)) }
+    if link.arrow { edge.push(block_marker(ex,ey,bx,by)) }
+    if !link.label.is_empty() {
+        let label = card_lines(link.label,14.0,false,200.0)
+        let w = label.width+8.0
+        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(lx-w/2.0)}\" y=\"${num(ly-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+        labels.push(card_text(label,lx,ly,""))
+        labels.push("</g>")
+    }
+    edge.push("</g>")
+    move edge
+}

@@ -1,0 +1,83 @@
+namespace siren
+
+// Pele diagrams/block/arrows.ts. Heads in a single axis extend beyond
+// their shafts. Directions on both axes use short points around a box.
+priv struct BlockArrow {
+    left: bool = false, right: bool = false, up: bool = false, down: bool = false
+}
+
+priv fn block_arrow_size(mut v: BlockView, directions: str, blank: bool) {
+    let a = BlockArrow {}
+    for part in directions.split(",") {
+        let d = part.trim()
+        if d == "right" || d == "x" { a.right = true }
+        if d == "left" || d == "x" { a.left = true }
+        if d == "up" || d == "y" { a.up = true }
+        if d == "down" || d == "y" { a.down = true }
+    }
+    let tw = if blank { 0.0 } else { v.label.width }
+    let th = if blank { 0.0 } else { v.label.h }
+    let horizontal = a.left || a.right
+    let vertical = a.up || a.down
+    let depth = 12.0
+    if horizontal && !vertical {
+        v.box.height = std.f64.max(th+8.0,14.0)+14.0
+        depth = std.f64.min(v.box.height/2.0,20.0)
+        v.box.width = std.f64.max(tw+12.0,16.0)
+    } else if vertical && !horizontal {
+        v.box.width = std.f64.max(tw+16.0,14.0)+14.0
+        depth = std.f64.min(v.box.width/2.0,20.0)
+        v.box.height = std.f64.max(th+8.0,16.0)
+    } else {
+        v.box.width = std.f64.max(tw+16.0,24.0)
+        v.box.height = std.f64.max(th+8.0,24.0)
+    }
+    if a.left { v.box.width += depth; v.dx += depth/2.0 }
+    if a.right { v.box.width += depth; v.dx -= depth/2.0 }
+    if a.up { v.box.height += depth; v.box.dy += depth/2.0 }
+    if a.down { v.box.height += depth; v.box.dy -= depth/2.0 }
+    v.arrow = a
+}
+
+priv fn block_arrow_svg(a: BlockArrow, x: f64, y: f64, attrs: str) -> str {
+    let p = ""
+    let horiz = a.left || a.right
+    let vert = a.up || a.down
+    if horiz && !vert {
+        let d = std.f64.min(y,20.0)
+        let s = num(y-7.0)
+        let l = num(if a.left { d-x } else { -x })
+        let r = num(if a.right { x-d } else { x })
+        p = "$l,-$s $r,-$s"
+        if a.right { p.push(" $r,${num(-y)} ${num(x)},0 $r,${num(y)}") }
+        p.push(" $r,$s $l,$s")
+        if a.left { p.push(" $l,${num(y)} ${num(-x)},0 $l,${num(-y)}") }
+    } else if vert && !horiz {
+        let d = std.f64.min(x,20.0)
+        let s = num(x-7.0)
+        let t = num(if a.up { d-y } else { -y })
+        let b = num(if a.down { y-d } else { y })
+        p = "$s,$t $s,$b"
+        if a.down { p.push(" ${num(x)},$b 0,${num(y)} ${num(-x)},$b") }
+        p.push(" -$s,$b -$s,$t")
+        if a.up { p.push(" ${num(-x)},$t 0,${num(-y)} ${num(x)},$t") }
+    } else {
+        let l = if a.left { 12.0-x } else { -x }
+        let r = if a.right { x-12.0 } else { x }
+        let t = if a.up { 12.0-y } else { -y }
+        let b = if a.down { y-12.0 } else { y }
+        let cx = (l+r)/2.0
+        let cy = (t+b)/2.0
+        let kx = std.f64.min(10.0,(r-l)/2.0)
+        let ky = std.f64.min(10.0,(b-t)/2.0)
+        p = "${num(l)},${num(t)}"
+        if a.up { p.push(" ${num(cx-kx)},${num(t)} ${num(cx)},${num(-y)} ${num(cx+kx)},${num(t)}") }
+        p.push(" ${num(r)},${num(t)}")
+        if a.right { p.push(" ${num(r)},${num(cy-ky)} ${num(x)},${num(cy)} ${num(r)},${num(cy+ky)}") }
+        p.push(" ${num(r)},${num(b)}")
+        if a.down { p.push(" ${num(cx+kx)},${num(b)} ${num(cx)},${num(y)} ${num(cx-kx)},${num(b)}") }
+        p.push(" ${num(l)},${num(b)}")
+        if a.left { p.push(" ${num(l)},${num(cy+ky)} ${num(-x)},${num(cy)} ${num(l)},${num(cy-ky)}") }
+    }
+    "<polygon points=\"$p\" stroke-linejoin=\"round\"$attrs/>"
+}

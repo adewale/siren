@@ -1,0 +1,87 @@
+namespace siren
+
+priv fn block_outline(v: BlockView) -> str {
+    let box = v.box
+    let css = v.style.shape
+    let paint = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
+    let line = " fill=\"none\" stroke=\"var(--_b)\""
+    let attrs = "$paint${block_style(css)}"
+    let stroke = "$line${block_style(v.style.line)}"
+    if box.kind == "block-arrow" { return block_arrow_svg(v.arrow,box.width/2.0,box.height/2.0,attrs) }
+    if box.kind == "cyl" {
+        let x = num(box.width/2.0)
+        let ry = num(box.dy*2.0)
+        let y = num(box.height/2.0-box.dy*2.0)
+        return "<path d=\"M-$x,-${y}A$x,$ry 0 0 1 $x,-${y}V${y}A$x,$ry 0 0 1 -$x,${y}Z\"$attrs/><path d=\"M-$x,-${y}A$x,$ry 0 0 0 $x,-$y\"$stroke/>"
+    }
+    let shape = flow_box_outline(box)
+    if box.kind == "stadium" { shape = shape.replace("rx=\"24\"","rx=\"${num(box.height/2.0)}\"") }
+    if css.is_empty() { return move shape }
+    if shape.contains("rx:var(--_r)") { shape = shape.replace("rx:var(--_r)","rx:var(--_r);$css") }
+    else { shape = shape.replace(paint,attrs) }
+    shape.replace(line,stroke)
+}
+
+priv fn block_cluster(v: BlockView, id: str) -> str {
+    let b = v.box
+    let top = b.y-b.height/2.0
+    let fill = if v.style.shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
+    let attrs = " fill=\"var(--_a)\"$fill stroke=\"var(--_b)\""
+    let rect = card_rect(b.x-b.width/2.0,top,b.width,b.height,attrs)
+    if !v.style.shape.is_empty() { rect = rect.replace("rx:var(--_r)","rx:var(--_r);${v.style.shape}") }
+    let ink = if v.style.text.is_empty() { " fill=\"var(--_m)\"" } else { v.style.text.clone() }
+    let label = card_text(v.label,b.x,top+(v.head+12.0)/2.0+2.0," class=\"pele-cluster-label\"$ink")
+    "<g class=\"pele-cluster${v.style.classes}\" data-id=\"${esc(id)}\">$rect$label</g>"
+}
+
+priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles) -> str {
+    let views = Vec.new<BlockView>()
+    for node in g.nodes { views.push(block_view(node,styles)) }
+    for k in 0..grids.len() {
+        let i = grids.len()-1-k
+        if !block_measure(mut grids[i],mut views) { return "" }
+    }
+    let max_depth = 0u64
+    for grid in grids {
+        block_place(grid,mut views)
+        max_depth = std.num.max(max_depth,grid.depth)
+    }
+
+    // Parents and leaves are emitted in breadth-first order, independent
+    // of when a nested declaration appeared in the input.
+    let clusters = ""
+    let nodes = ""
+    for depth in 0..=max_depth {
+        for grid in grids {
+            if grid.depth != depth { continue }
+            for cell in grid.cells {
+                if cell.node == std.u64.MAX { continue }
+                let v = views[cell.node]
+                let b = v.box
+                let id = g.nodes[cell.node].id
+                if b.kind == "block-group" { clusters.push(block_cluster(v,id)); continue }
+                nodes.push("<g class=\"pele-node pele-shape-${esc(b.kind)}${v.style.classes}\" data-id=\"${esc(id)}\" transform=\"translate(${num(b.x)},${num(b.y)})\">")
+                nodes.push(block_outline(v))
+                nodes.push(card_text(v.label,v.dx,b.dy," class=\"pele-label\"${v.style.text}"))
+                nodes.push("</g>")
+            }
+        }
+    }
+    let body = ""
+    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
+    let labels = ""
+    if !g.edges.is_empty() {
+        let ids = Map.new<str,u64>()
+        body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
+        for edge in g.edges {
+            let key = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
+            let count = (ids.get(key) ?? 0)+1
+            ids.insert(key.clone(),count)
+            body.push(block_edge(views[edge.a].box,views[edge.b].box,edge.link,"$count-$key",mut labels))
+        }
+        body.push("</g>")
+    }
+    body.push("<g class=\"pele-nodes\">$nodes</g>")
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    svg("block",(grids[0].width+16.0).ceil().to_u64(),(grids[0].height+16.0).ceil().to_u64(),body)
+}

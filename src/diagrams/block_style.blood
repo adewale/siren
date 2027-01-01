@@ -1,0 +1,63 @@
+namespace siren
+
+priv struct BlockStyles {
+    defs: Map<str,str> = Map.new(), classes: Map<str,str> = Map.new(), inline: Map<str,str> = Map.new()
+}
+priv struct BlockPaint {
+    classes: str = "", shape: str = "", line: str = "", text: str = ""
+}
+
+priv fn block_declare(mut styles: BlockStyles, line: str) {
+    let begin = (line.find(" ") ?? line.len())+1
+    if begin >= line.len() { return }
+    let fields = line[begin..].trim()
+    let split = fields.find(" ") ?? fields.len()
+    if split == fields.len() { return }
+    let ids = fields[..split].trim()
+    let body = fields[split+1..].trim()
+    if line.starts_with("classDef ") { styles.defs.insert(ids,body); return }
+    for raw in ids.split(",") {
+        let id = raw.trim()
+        if line.starts_with("class ") {
+            let key = body[..(body.find(";") ?? body.len())].trim()
+            if !key.is_empty() { styles.classes.insert(id,key) }
+        } else {
+            let prev = styles.inline.get(id) ?? ""
+            styles.inline.insert(id,"$prev;$body")
+        }
+    }
+}
+
+// Shape and label colours follow the same safe subset as the treemap.
+// Never splice unchecked declarations or dash patterns into style attributes.
+priv fn block_paint(id: str, styles: BlockStyles) -> BlockPaint {
+    let name = styles.classes.get(id) ?? ""
+    let classes = if name.is_empty() { "" } else { " ${esc(name)}" }
+    let key = if name.is_empty() { "default" } else { name.clone() }
+    let base = styles.defs.get(key) ?? ""
+    let local = styles.inline.get(id) ?? ""
+    let raw = "$base;$local"
+    let style = tm_style(raw)
+    for decl in raw.replace(";",",").split(",") {
+        let field = decl.trim()
+        if !field.starts_with("stroke-dasharray:") { continue }
+        let value = field[17..].trim()
+        if value.is_empty() || value.len() > 64 { continue }
+        let valid = true
+        for i in 0..value.len() {
+            let c = value.byte(i)
+            if !(c == ' ' || c == '.' || (c >= '0' && c <= '9')) { valid = false }
+        }
+        if valid { style.shape.push("stroke-dasharray:$value;") }
+    }
+    let line = ""
+    for part in style.shape.split(";") {
+        if part.starts_with("stroke") { line.push("$part;") }
+    }
+    let text = "${style.ink}${style.text}"
+    BlockPaint { classes, shape: style.shape.clone(), line, text }
+}
+
+priv fn block_style(css: str) -> str {
+    if css.is_empty() { "" } else { " style=\"$css\"" }
+}

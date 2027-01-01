@@ -1,0 +1,34 @@
+namespace siren
+
+test "block dimensions follow span across nested grids" (seed: u64, mut tape: std.Tape) {
+    let n = 1 + tape.pick(8)
+    let source = "block\ncolumns $n\nblock:group:$n\ncolumns 1\nA\nB\nend\n"
+    for k in 0..n { source.push("C$k ") }
+    let result = render_block(source)
+    assert result.split("class=\"pele-node ").len() == n+3
+    assert result.split("class=\"pele-cluster\"").len() == 2
+    assert result == render_block(source)
+    // Pele clips excess spans to the remaining columns of the current row.
+    assert render_block("block\ncolumns $n\nA:${n+1}") == render_block("block\ncolumns $n\nA:$n")
+    assert render_block("block\nblock:id\nA").is_empty()
+}
+
+test "block arrows draw a head per direction and never place markup in styles" (seed: u64, mut tape: std.Tape) {
+    let choices = ["right","left","up","down","x","y","x, down","left, y","x, y"]
+    let dir = choices[tape.pick(choices.len())]
+    let input = "block-beta\nA arrow<[\"a & b\"]>($dir) B\nA --> B\nclassDef hot fill:#123,stroke:url(bad);\nclass A,B hot;"
+    let out = render_block(input)
+    assert out.split("<polygon ").len() == 2
+    assert out.split("fill:#123;").len() == 3
+    assert out.contains("a &amp; b")
+    assert !out.contains("url(bad)")
+    assert !out.contains("NaN")
+}
+
+test "block spaces cross rows and links update existing labels" {
+    let out = render_block("block\ncolumns 2\nA space:2 B\nA(\"Start\") -- \"next\" --> B(\"Stop\")")
+    assert out.split("class=\"pele-node ").len() == 3
+    assert out.contains(">Start<") && out.contains(">Stop<") && out.contains(">next<")
+    assert out.contains("Q")
+    assert render_block("block\nA space:100001 B").is_empty()
+}
