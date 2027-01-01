@@ -3,6 +3,10 @@ namespace siren
 pub enum RenderError { Limit, Unsupported, Invalid }
 
 pub fn render(text: str) -> str fails { RenderError } {
+    render_sized(text,16.0,8.0,0.0,false)?
+}
+
+priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool) -> str fails { RenderError } {
     if text.len() > 150000 || utf16_len(text) > 50000 { fail .Limit }
     let source = preprocess(text)
     let kind = detect_clean(source.text).kind
@@ -11,8 +15,8 @@ pub fn render(text: str) -> str fails { RenderError } {
        (source.text.contains("accTitle") || source.text.contains("accDescr")) {
         if !graph_access(mut source,mut access) { fail .Invalid }
     }
-    let result = if kind == "info" { render_info(source) }
-        else if kind == "flowchart" { render_flow_source(source) }
+    let result = if kind == "info" { info_options(source,size,padding) }
+        else if kind == "flowchart" { render_flow_options(source,padding,max_width,auto_direction) }
         else if kind == "state" { render_state_source(source) }
         else if kind == "agentflow" { render_agentflow_source(source) }
         else if kind == "architecture" { render_architecture(source.text) }
@@ -38,7 +42,7 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "treemap" { render_treemap(source) }
         else if kind == "class" { render_class_source(source) }
         else if kind == "er" { render_er_source(source) }
-        else if kind == "sequence" { render_sequence(source.text) }
+        else if kind == "sequence" { render_sequence_source(source) }
         else if kind == "pie" { render_pie_source(source) }
         else if kind == "packet" { render_packet(source) }
         else if kind == "timeline" { render_timeline(source) }
@@ -47,6 +51,12 @@ pub fn render(text: str) -> str fails { RenderError } {
         else { fail .Unsupported }
     if result.is_empty() { fail .Invalid }
     if !access.title.is_empty() || !access.description.is_empty() { result = graph_aria(result,access) }
+    if source.front.contains("useMaxWidth") {
+        let options=chart_options(source.front,kind)
+        if (options.get("useMaxWidth") ?? "")=="false" {
+            result=result.replace("style=\"max-width:100%;height:auto;","style=\"")
+        }
+    }
     if result.len() > 4000000 && utf16_len(result) > 4000000 { fail .Limit }
     move result
 }

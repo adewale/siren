@@ -95,5 +95,11 @@ pub fn render_mindmap(source: Source) -> str {
     let dx = 8.0-left+(width-right+left)/2.0
     let content = card_heading(title,total-16.0)
     content.push("<g transform=\"translate(${num(dx)},${num(8.0+title_h-top)})\">$out</g>")
-    svg("mindmap",total.to_u64(),(bottom-top+title_h+16.0).ceil().to_u64(),content)
+    let vars=chart_options(source.front,"themeVariables")
+    let palette=""
+    for i in 1..9u64 {
+        let color=vars.get("cScale$i") ?? ""
+        if color.starts_with("#") && chart_hex(color[1..]) {palette.push(";--pele-series-$i:$color")}
+    }
+    chart_palette_svg("mindmap",total.to_u64(),(bottom-top+title_h+16.0).ceil().to_u64(),content,palette)
 }

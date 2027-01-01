@@ -49,6 +49,12 @@ function syntaxDiagnostic(source,kind) {
   if(kind.type==='flowchart' && /(?:--+>|--+-|==+>|-\.+->)$/.test(tail)) {
     return located(last,tail.length,"Expecting 'NODE_STRING', got 'EOF'");
   }
+  if(kind.type==='sequence'){
+    for(const i of body){
+      const token=lines[i].match(/--?>>?\s*(?=-x)/);
+      if(token) return located(i,token.index+token[0].length,"Expecting 'ACTOR', got 'SOLID_CROSS'");
+    }
+  }
   if(kind.type==='sequence' && /^\s*[^:<>\s]+\s*--?>>?\s*[^:<>\s]+$/.test(tail)) {
     return located(last,tail.length,"Expecting 'TXT', got 'NEWLINE'");
   }
@@ -100,7 +106,7 @@ export function createSiren(bytes) {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8',{fatal:true});
   let instance;
-  function call(symbol, text) {
+  function call(symbol, text, params=[]) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     if (text.length > 50000) throw new SirenError('limit');
     const src = encoder.encode(text);
@@ -120,7 +126,7 @@ export function createSiren(bytes) {
       for (;;) {
         q = api.blood_alloc(capacity,16) >>> 0;
         if (!q) throw new RangeError('Cannot allocate output');
-        const n = api[symbol](p,src.length,q,capacity);
+        const n = api[symbol](p,src.length,q,capacity,...params);
         if (n < 0) throw new SirenError(({'-1':'unsupported-diagram','-2':'syntax','-3':'limit'})[n]);
         if (n <= capacity) return decoder.decode(new Uint8Array(api.memory.buffer,q,n));
         api.blood_free(q,capacity);
@@ -165,7 +171,13 @@ export function createSiren(bytes) {
       throw new SirenError('limit','Edge limit exceeded. The limit is '+options.maxEdges+'.',detect(text));
     }
     let svg;
-    try { svg=call('siren_render',text) }
+    try {
+      if (options.padding!==undefined || options.fontSize!==undefined || options.maxWidth!==undefined) {
+        const size=options.fontSize??16, pad=options.padding??8, width=options.maxWidth??0;
+        const turn=options.autoDirection!==false && width<(options.directionBreakpoint??640);
+        svg=call('siren_render_options',text,[size,pad,width,Number(turn)]);
+      } else svg=call('siren_render',text);
+    }
     catch(e) {
       if(e instanceof SirenError && e.code==='syntax') throw syntaxDiagnostic(text,detect(text));
       throw e;
@@ -175,6 +187,18 @@ export function createSiren(bytes) {
         .replaceAll('class="pele-ticket" fill="var(--_c)"','class="pele-ticket" fill="var(--_m)"');
     }
     if (options.images===false) svg=svg.replace(/<image [^>]*\/>/g,'');
+    if (options.responsive === true) svg=svg.replace('style="--_bg:', 'style="max-width:100%;height:auto;--_bg:');
+    // Family names are CSS tokens. Restrict punctuation and never copy
+    // arbitrary host input to an XML attribute.
+    for (const [value,variable,fallback] of [[options.fontFamily,'font','sans-serif'],[options.fontFamilyMono,'font-mono','monospace']]) {
+      if(typeof value==='string' && /^[\p{L}\p{N}_ .,-]+$/u.test(value) && value.trim()) {
+        svg=svg.replace('var(--pele-'+variable+','+fallback+')','var(--pele-'+variable+','+value+')');
+      }
+    }
+    if (options.idPrefix!==undefined) {
+      const id=String(options.idPrefix).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      svg=svg.replace(/( (?:aria-labelledby|aria-describedby|id)=")pele-(title|desc)"/g,(_,attr,role)=>attr+id+'-'+role+'"');
+    }
     if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');
     const outputLimit=options.outputLimit ?? 4000000;
     const kind=detect(text);

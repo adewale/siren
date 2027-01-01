@@ -30,3 +30,12 @@ test "mindmap markdown styles and line breaks survive wrapping" (seed: u64, mut 
     assert text.contains("var(--_w)") && text.contains("font-style=\"italic\"")
     assert text.contains("&amp;") && !text.contains("*")
 }
+
+test "mindmap palettes start at cScale1 and do not copy active CSS" (seed:u64,mut t:std.Tape) {
+    let index=t.pick(8)+1
+    let source="---\nconfig:\n  themeVariables:\n    cScale$index: '#abcdef'\n    cScale0: '#001122'\n---\nmindmap\n  root\n    child"
+    let svg=render_mindmap(preprocess(source))
+    assert svg.contains("--pele-series-$index:#abcdef")
+    assert !svg.contains("#001122")
+    assert !render_mindmap(preprocess(source.replace("#abcdef","url(bad)"))).contains("url(bad)")
+}

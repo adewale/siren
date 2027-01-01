@@ -21,8 +21,17 @@ priv struct GanttDiagram {
 }
 
 priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
+    let config=std.u64.MAX
+    let config_section=std.u64.MAX
     for raw in front.lines() {
         let s = raw[..(raw.find("#") ?? raw.len())].trim()
+        if s.is_empty() {continue}
+        let depth=raw.find(s) ?? 0
+        if depth<=config {config=std.u64.MAX}
+        if depth<=config_section {config_section=std.u64.MAX}
+        if s=="config:" {config=depth;continue}
+        if s=="gantt:" && depth>config {config_section=depth;continue}
+        if depth<=config_section && !s.starts_with("displayMode:") {continue}
         let colon = s.find(":") ?? s.len()
         if colon == s.len() { continue }
         let value = unquote(s[colon+1..].trim())
@@ -208,4 +217,11 @@ priv fn gantt_schedule(mut d: GanttDiagram) -> bool {
         if !progress { break }
     }
     true
+}
+
+test "only config.gantt sets schedule width" (seed:u64,mut t:std.Tape) {
+    let width=t.pick(200)+400
+    let text="---\nconfig:\n  theme: forest\ngantt:\n    useWidth: $width\n---\ngantt\nsection Foods\nSample : 1982, 3y"
+    assert render_gantt(preprocess(text)).contains("width=\"800\"")
+    assert render_gantt(preprocess(text.replace("\ngantt:","\n  gantt:"))).contains("width=\"$width\"")
 }

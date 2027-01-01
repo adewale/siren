@@ -13,6 +13,14 @@ export class SirenError extends PeleError {
 }
 export interface RenderOptions {
   maxEdges?: number
+  idPrefix?: string
+  fontFamily?: string
+  fontFamilyMono?: string
+  fontSize?: number
+  padding?: number
+  maxWidth?: number
+  autoDirection?: boolean
+  directionBreakpoint?: number
   responsive?: boolean
   links?: boolean
   images?: boolean

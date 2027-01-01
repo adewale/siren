@@ -1,6 +1,10 @@
 namespace siren
 
 pub fn render_info(source: Source) -> str {
+    info_options(source,16.0,8.0)
+}
+
+priv fn info_options(source:Source, size:f64, pad:f64) -> str {
     let title = source.title.clone()
     let first = true
     let can_show = true
@@ -21,16 +25,27 @@ pub fn render_info(source: Source) -> str {
         }
     }
     let version = "Pele v${PELE_VERSION}"
-    let w = std.f64.max(measure(title,16.0,true), measure(version,16.0,false)).ceil().to_u64() + 16
-    let x = num(w.to_f64() / 2.0)
+    let line=(size*1.5+0.5).floor()
+    let w = (std.f64.max(measure(title,size,true),measure(version,size,false))+2.0*pad).ceil().to_u64()
+    let x = num(w.to_f64()/2.0)
     let body = ""
-    let h = 40u64
+    let y = pad+line/2.0+size*0.35
+    let height = line+2.0*pad
     if !acc.is_empty() { body.push("<title id=\"pele-title\">${esc(acc)}</title>") }
     if !desc.is_empty() { body.push("<desc id=\"pele-desc\">${esc(desc)}</desc>") }
     if !title.is_empty() {
-        body.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"${x}\" y=\"25.6\">${esc(title)}</tspan></text>")
-        h += 32
+        body.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"${x}\" y=\"${num(y)}\">${esc(title)}</tspan></text>")
+        y+=line+8.0
+        height+=line+8.0
     }
-    body.push("<text class=\"pele-version\" fill=\"var(--_m)\" x=\"${x}\" y=\"${h - 15}.6\" text-anchor=\"middle\">${version}</text>")
-    svg("info",w,h,body)
+    body.push("<text class=\"pele-version\" fill=\"var(--_m)\" x=\"${x}\" y=\"${num(y)}\" text-anchor=\"middle\">${version}</text>")
+    svg("info",w,height.ceil().to_u64(),body).replace(";font:16px sans-serif;",";font:${num(size)}px sans-serif;")
+}
+
+test "info title and version share the configured line box" (seed:u64, mut t:std.Tape) {
+    let size=(t.pick(24)+8)*2
+    let pad=t.pick(24)
+    let result=info_options(preprocess("info\ntitle Test"),size.to_f64(),pad.to_f64())
+    assert result.contains("height=\"${3*size+2*pad+8}\"")
+    assert result.contains(";font:${size}px sans-serif;")
 }
