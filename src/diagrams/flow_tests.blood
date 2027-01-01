@@ -809,3 +809,14 @@ test "flow title metrics and captions scale even without ordinary boxes" (seed:u
     assert image.contains("viewBox=\"0 0 64 ${step+70}\"")
     assert image.contains("y=\"${num(24.0+size*0.35)}\" text-anchor=\"middle\">Hi</text>")
 }
+
+test "closed empty groups keep their boundary and caption" (seed:u64,mut tape:std.Tape) {
+    let id="Group${tape.pick(99)}"
+    let dir=["LR","RL","TB","BT"][tape.pick(4)]
+    let prefix="flowchart $dir\nsubgraph $id"
+    assert render_flowchart(prefix).is_empty()
+    let out=render_flowchart("$prefix\nend")
+    assert out.contains("class=\"pele-cluster\" data-id=\"$id\"")
+    assert out.contains(">$id</text>")
+    assert out.contains("<g class=\"pele-nodes\"></g>")
+}

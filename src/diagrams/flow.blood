@@ -513,7 +513,8 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
             prev = move next
         }
     }
-    if !g.active.is_empty() || (g.nodes.is_empty() && !g.groups.is_empty()) { return .None }
+    // An empty subgraph still owns a title and a visible boundary.
+    if !g.active.is_empty() { return .None }
     flow_group_owners(mut g)
     if !flow_resolve(mut g,commands) { return .None }
     .Some(move g)

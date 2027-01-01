@@ -171,3 +171,12 @@ for(const source of [
     }
   }
 }
+
+for(const direction of ['LR','RL','TB','BT']){
+  const header='flowchart '+direction+'\nsubgraph A\n';
+  for(const body of ['end','end\nsubgraph B\nend','subgraph B\nend\nend']){
+    for(const options of [{},{fontSize:20,padding:12}]){
+      assert.deepEqual(siren.render(header+body,options),pele.render(header+body,options));
+    }
+  }
+}
