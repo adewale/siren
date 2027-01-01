@@ -24,61 +24,113 @@ function configuredText(pre, config, keepComments=false) {
   return (header?'---\n'+header+'---\n':'')+(keepComments?pre.withComments:pre.text);
 }
 
-// The public FlowDb has resolved node overrides, product expansion and
-// explicit edge IDs. Give Blood the ordered values before exposing any
-// mutable public object. Keep original source for diagnostics and features
-// that this model cannot express (in particular, an unpaired tail marker).
+// flow/2 has a base-63 directory followed by a UTF-8 string pool. Directory
+// bytes 2..64 terminate an integer, 65..127 continue it. This leaves NUL
+// and SOH for framing and lets both hosts encode the entire packet once.
+// Each string length is the delta from the preceding pool offset.
+const flowShapes={square:'rect',round:'rounded',lean_right:'lean-r',lean_left:'lean-l',
+  trapezoid:'trap-b',inv_trapezoid:'trap-t'};
+const flowMarkers={arrow_point:0,arrow_open:1,double_arrow_point:2,arrow_circle:3,
+  arrow_cross:4,double_arrow_circle:5,double_arrow_cross:6};
+const flowStrokes={normal:0,dotted:8,thick:16,invisible:24};
 function flowFields(m,source) {
   if(!m.nodes.size || m.nodes.size>2048 || m.edges.length>5000 || m.subgraphs.length>512 ||
       m.tooltips.size || m.defaultInterpolate ||
       /[\0\x01]|<[-.=]|(?:^|[\s\])}])[ox][-.=]{2}|#\w+;|\\,|(?:^|[\s;])(?:click|style)\s/.test(source))return;
-  const shapes={square:'rect',round:'rounded',lean_right:'lean-r',lean_left:'lean-l',
-    trapezoid:'trap-b',inv_trapezoid:'trap-t'};
-  const styles=[];
-  for(const [name,def] of m.classes)styles.push('def',name,def.styles.join(','));
-  if(m.defaultEdgeStyle)styles.push('link','default',m.defaultEdgeStyle.join(','));
-  // The pinned parser preserves the legacy BR spelling. Blood lays it
-  // out top to bottom, even when an edit later changes the direction.
   const direction=m.direction==='BR'?'TB':m.direction;
   if(!/^(LR|RL|TD|TB|BT)$/.test(direction))return;
-  const fields=['flow/1',direction,m.nodes.size,m.edges.length,m.subgraphs.length];
-  const mode=n=>n.labelType==='markdown'?'markdown':'text';
+  const styles=[],ordinal=new Map();
+  for(const [name,def] of m.classes)styles.push('def',name,def.styles.join(','));
+  if(m.defaultEdgeStyle)styles.push('link','default',m.defaultEdgeStyle.join(','));
+  let directory='flow/2\0',pool='';
+  function number(n){
+    while(n>=63){
+      directory+=String.fromCharCode(65+n%63);
+      n=Math.floor(n/63);
+    }
+    directory+=String.fromCharCode(2+n);
+  }
+  function put(s){
+    let bytes=s.length;
+    if(/[^\x00-\x7f]/.test(s)){
+      // Unpaired surrogates were replaced separately by the old transport.
+      // Never let two adjacent strings form a new surrogate pair.
+      s=s.replace(/[\ud800-\udfff]/gu,'\ufffd');
+      for(let i=0;i<s.length;i++){
+        const c=s.charCodeAt(i);
+        if(c<128)continue;
+        bytes+=c<2048?1:2;
+        if(c>=0xd800 && c<=0xdbff)i++;
+      }
+    }
+    number(bytes);
+    pool+=s;
+  }
+  // Preserve the previous projection budget in UTF-16 units, including
+  // separators and the original decimal counts, even for compact packets.
+  let units=12+String(m.nodes.size).length+String(m.edges.length).length+String(m.subgraphs.length).length;
+  number(direction==='LR'?1:direction==='RL'?3:direction==='BT'?2:0);
+  number(m.nodes.size);
+  number(m.edges.length);
+  number(m.subgraphs.length);
   for(const [id,n] of m.nodes){
     if(typeof n.text!=='string' || n.text.endsWith('\n') || n.link || n.icon || n.img ||
         n.styles.length || n.form || n.type==='collapsedGroup')return;
-    fields.push(id,shapes[n.type]??n.type??'rect',n.text,mode(n),n.classes.join(' '));
+    const shape=flowShapes[n.type]??n.type??'rect',classes=n.classes.join(' '),md=n.labelType==='markdown';
+    units+=5+id.length+shape.length+n.text.length+(md?8:4)+classes.length;
+    if(units>262144)return;
+    ordinal.set(id,ordinal.size);
+    number((md?1:0)|(n.text===id?2:0)|(classes?4:0)|(shape!=='rect'?8:0));
+    put(id);
+    if(shape!=='rect')put(shape);
+    if(n.text!==id)put(n.text);
+    if(classes)put(classes);
   }
-  for(const [i,e] of m.edges.entries()){
-    if(m.nodes.has(e.id) || !e.id ||
-        !m.nodes.has(e.start) || !m.nodes.has(e.end) || e.type==='INVALID' || !e.length)return;
+  for(let i=0;i<m.edges.length;i++){
+    const e=m.edges[i],a=ordinal.get(e.start),b=ordinal.get(e.end);
+    const marker=flowMarkers[e.type],stroke=flowStrokes[e.stroke],length=Math.min(e.length,10);
+    if(ordinal.has(e.id) || !e.id || a===undefined || b===undefined ||
+        marker===undefined || stroke===undefined || !Number.isSafeInteger(length) || length<1)return;
     if(e.classes.length)styles.push('class',e.id,e.classes.join(' '));
     if(e.style)styles.push('link',String(i),e.style.join(','));
     if(e.interpolate!=null && typeof e.interpolate!=='string')return;
     if(e.interpolate)styles.push('curve',e.id,e.interpolate);
-    fields.push(e.start,e.end,e.id,e.type,e.stroke==='normal'?'':e.stroke,Math.min(e.length,10),e.text,mode(e));
+    const md=e.labelType==='markdown';
+    units+=8+e.start.length+e.end.length+e.id.length+e.type.length+(stroke?e.stroke.length:0)+
+      (length===10?2:1)+e.text.length+(md?8:4);
+    if(units>262144)return;
+    number(a);
+    number(b);
+    number(marker|stroke|(md?32:0)|((length-1)<<6));
+    put(e.id);
+    put(e.text);
   }
   for(const group of m.subgraphs){
-    if(group.metadata ||
-        group.nodes.length>m.nodes.size || group.nodes.some(id=>!m.nodes.has(id)))return;
+    if(group.metadata || group.nodes.length>m.nodes.size)return;
     if(group.classes.length)styles.push('class',group.id,group.classes.join(' '));
-    // A missing title can have the default markdown mode too.
     if(group.labelType!=='markdown' && group.title.startsWith('\x60'))return;
     const title=group.title && group.labelType==='markdown'?'\x60'+group.title+'\x60':group.title;
-    fields.push(group.id,title,group.dir??'',group.nodes.length);
-    for(let i=group.nodes.length-1;i>=0;i--)fields.push(group.nodes[i]);
+    const dir=group.dir??'';
+    units+=4+group.id.length+title.length+dir.length+String(group.nodes.length).length;
+    put(group.id);
+    put(title);
+    put(dir);
+    number(group.nodes.length);
+    for(let i=group.nodes.length-1;i>=0;i--){
+      const id=group.nodes[i],member=ordinal.get(id);
+      if(member===undefined)return;
+      units+=1+id.length;
+      number(member);
+    }
   }
-  for(const value of styles)fields.push(value);
   // YAML escapes can introduce control characters absent from the source.
-  let units=fields.length;
-  for(const field of fields){
-    if(Number.isSafeInteger(field))continue;
-    // In particular, never let join() coerce an array supplied by YAML.
-    if(typeof field!=='string')return;
-    units+=field.length;
-    if(units>262144 || /[\0\x01]/.test(field))return;
+  // Only the optional style triples retain the old separated text format.
+  for(const field of styles){
+    if(typeof field!=='string' || /[\0\x01]/.test(field))return;
+    units+=1+field.length;
   }
-  const value=fields.join('\0');
-  if(value.length<=262144)return value+'\x01';
+  if(units>262144 || /[\0\x01]/.test(pool))return;
+  return [directory,'\0',pool,styles.length?'\0'+styles.join('\0'):'','\x01'].join('');
 }
 
 // A numeric Map entry is already a number, and captions are already model

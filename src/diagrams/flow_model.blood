@@ -1,90 +1,147 @@
 namespace siren
 
-// Consume the validated public graph in declaration order. The layout
-// receives exactly the same FlowGraph as a native source parse. Node IDs
-// are not edge keys. Parallel edges keep their separate vector positions.
-// The bounded protocol is private to the JS binding, not Mermaid syntax.
-priv fn flow_model(data:str,limit:u64) -> Option<FlowGraph> {
-    if data.len()>786432 { return .None }
-    let f=data.split("\x00")
-    if f.len()<5 || f[0]!="flow/1" { return .None }
-    let dir=f[1]
-    if dir!="LR" && dir!="RL" && dir!="TB" && dir!="TD" && dir!="BT" { return .None }
-    let nodes=std.num.parse_u64(f[2]) ?? 0
-    let edges=std.num.parse_u64(f[3]) ?? std.u64.MAX
-    let groups=std.num.parse_u64(f[4]) ?? std.u64.MAX
-    if nodes==0 || nodes>2048 || edges>limit || edges>5000 || groups>512 ||
-       f.len()<5+nodes*5+edges*8+groups*4 { return .None }
-    let g=FlowGraph { nodes:Vec.with_capacity<FlowNode>(nodes),edges:Vec.with_capacity<FlowEdge>(edges),
-        ids:Map.new<str,u64>(), horizontal:dir=="LR" || dir=="RL",reverse:dir=="RL" || dir=="BT" }
-    let at=5u64
+// flow/2 is an owned graph snapshot supplied by js/model-source.mjs. Read
+// the offset directory and UTF-8 string pool in parallel. Only the optional
+// style triples use a separate field vector. No slice escapes this call.
+@derive(Copy)
+priv struct FlowCursor { at:u64=7, stop:u64, pool:u64 }
+
+// Base 63, least significant digit first. Each byte fits ASCII and avoids
+// both field separators. Four bytes cover the full transfer limit. A bad
+// offset poisons the cursor so no valid prefix can be published as a graph.
+priv fn flow_number(data:str,mut c:FlowCursor) -> u64 {
+    let n=0u64
+    let scale=1u64
+    while c.at<c.stop && scale<=250047 {
+        let b=data.byte(c.at).to_u64()
+        c.at+=1
+        if b<2 || b>127 || (b==2 && scale>1) { break }
+        if b<65 { return n+(b-2)*scale }
+        n+=(b-65)*scale
+        scale*=63
+    }
+    c.at=c.stop+1
+    0
+}
+
+priv fn flow_field(data:str,mut c:FlowCursor) -> str {
+    let size=flow_number(data,mut c)
+    if size==0 { return "" }
+    let start=c.pool
+    let end=start+size
+    // The pool starts just after ASCII NUL. Every prior end has been
+    // checked, so the next start is necessarily a scalar boundary too.
+    if end>data.len() || !data.is_char_boundary(end) {
+        c.at=c.stop+1
+        return ""
+    }
+    c.pool=end
+    data[start..end].clone()
+}
+
+priv fn flow_model_label(data:str,mut c:FlowCursor) -> str {
+    let label=flow_field(data,mut c)
+    if !label.contains("<br") { return move label }
+    label.replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n")
+}
+
+priv fn flow_model(data:str,limit:u64,max_items:u64=8000) -> Option<FlowGraph> {
+    if data.len()>786432 || !data.starts_with("flow/2\x00") { return .None }
+    let stop=data.find_from("\x00",7) ?? data.len()
+    if stop==data.len() { return .None }
+    let c=FlowCursor {stop,pool:stop+1}
+    let dir=flow_number(data,mut c)
+    let nodes=flow_number(data,mut c)
+    let edges=flow_number(data,mut c)
+    let groups=flow_number(data,mut c)
+    if dir>3 || nodes==0 || nodes>2048 || edges>limit || edges>5000 || groups>512 || nodes+edges+groups>max_items ||
+       c.at+nodes*2+edges*5+groups*4>stop { return .None }
+    let g=FlowGraph {nodes:Vec.with_capacity<FlowNode>(nodes),edges:Vec.with_capacity<FlowEdge>(edges),
+        ids:Map.new<str,u64>(),horizontal:(dir & 1)!=0,reverse:(dir & 2)!=0}
     for i in 0..nodes {
-        let id=f[at]
-        let shape=f[at+1]
-        if id.is_empty() || g.ids.contains(id) || !flow_valid_shape(shape) { return .None }
+        let flags=flow_number(data,mut c)
+        let id=flow_field(data,mut c)
+        if flags>15 || id.is_empty() || g.ids.contains(id) { return .None }
+        let shape=if (flags & 8)!=0 { flow_field(data,mut c) } else { "rect" }
+        if shape!="rect" && !flow_valid_shape(shape) { return .None }
+        let label=if (flags & 2)!=0 { id.clone() } else { flow_model_label(data,mut c) }
+        let classes=if (flags & 4)!=0 { flow_field(data,mut c) } else { "" }
+        if c.at>stop { return .None }
         g.ids.insert(id.clone(),i)
-        g.nodes.push(FlowNode { id:id.clone(),shape:shape.clone(),label:flow_model_label(f[at+2]),
-            label_type:f[at+3].clone(),classes:f[at+4].clone() })
-        at+=5
+        g.nodes.push(FlowNode {id,shape,label,classes,label_type:if (flags & 1)!=0 { "markdown" } else { "text" }})
     }
     for _ in 0..edges {
-        let .Some(a)=g.ids.lookup(f[at]) else { return .None }
-        let .Some(b)=g.ids.lookup(f[at+1]) else { return .None }
-        let kind=f[at+3]
-        let length=std.num.parse_u64(f[at+5]) ?? 0
-        if length==0 || length>10 || f[at+2].is_empty() || g.ids.contains(f[at+2]) { return .None }
-        let link=FlowLink { id:f[at+2].clone(),length,style:f[at+4].clone(),
-            label:flow_model_label(f[at+6]),label_type:f[at+7].clone() }
-        match kind {
-            "arrow_point" => link.arrow=true
-            "double_arrow_point" => { link.arrow=true; link.reverse=true }
-            "arrow_open" => ()
-            "arrow_circle" => link.tip="circle"
-            "arrow_cross" => link.tip="cross"
-            "double_arrow_circle" => { link.tip="circle"; link.tail="circle" }
-            "double_arrow_cross" => { link.tip="cross"; link.tail="cross" }
+        let a=flow_number(data,mut c)
+        let b=flow_number(data,mut c)
+        let flags=flow_number(data,mut c)
+        let id=flow_field(data,mut c)
+        if a>=nodes || b>=nodes || id.is_empty() || g.ids.contains(id) || flags>=640 { return .None }
+        let style=match (flags & 24) {
+            8 => "dotted",16 => "thick",24 => "invisible",_ => ""
+        }
+        let link=FlowLink {id,length:1+flags/64,style,
+            label:flow_model_label(data,mut c),label_type:if (flags & 32)!=0 { "markdown" } else { "text" }}
+        match (flags & 7) {
+            0 => link.arrow=true
+            1 => ()
+            2 => { link.arrow=true; link.reverse=true }
+            3 => link.tip="circle"
+            4 => link.tip="cross"
+            5 => { link.tip="circle"; link.tail="circle" }
+            6 => { link.tip="cross"; link.tail="cross" }
             _ => return .None
         }
-        g.edges.push(FlowEdge { a,b,link:move link })
-        at+=8
+        if c.at>stop { return .None }
+        g.edges.push(FlowEdge {a,b,link:move link})
     }
-    // Closed, non-nested groups have already resolved their members.
     for i in 0..groups {
-        if at+4>f.len() { return .None }
-        let count=std.num.parse_u64(f[at+3]) ?? std.u64.MAX
-        if count>nodes || at+4+count>f.len() { return .None }
-        let group=FlowGroup { key:f[at].clone(),title:flow_model_label(f[at+1]),dir:f[at+2].clone(),
-            members:Vec.with_capacity<u64>(count),depth:1 }
-        at+=4
+        let key=flow_field(data,mut c)
+        let title=flow_model_label(data,mut c)
+        let direction=flow_field(data,mut c)
+        let count=flow_number(data,mut c)
+        if count>nodes || c.at+count>stop { return .None }
+        let group=FlowGroup {key,title,dir:direction,members:Vec.with_capacity<u64>(count),depth:1}
         for _ in 0..count {
-            let .Some(index)=g.ids.lookup(f[at]) else { return .None }
+            let index=flow_number(data,mut c)
+            if index>=nodes { return .None }
             group.members.push(index)
-            at+=1
         }
         g.groups.push(move group)
         g.closed.push(i)
         g.depth=1
     }
+    if c.at!=stop || (data.find_from("\x00",stop+1) ?? data.len())!=c.pool { return .None }
     flow_group_owners(mut g)
-    if !flow_resolve(mut g,[],f,at) { return .None }
+    if c.pool==data.len() {
+        if !flow_resolve(mut g,[]) { return .None }
+    } else {
+        if !flow_resolve(mut g,[],data[c.pool+1..].clone().split("\x00")) { return .None }
+    }
     .Some(move g)
 }
 
-priv fn flow_model_label(label:str) -> str {
-    if !label.contains("<br") { return label.clone() }
-    label.replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n")
-}
 
 test "one validated graph feeds drawing and edits without reading the graph syntax" (seed:u64,mut t:std.Tape) {
     let n=1+t.pick(8)
-    let dir=["TD","RL","LR","BT"][t.pick(4)]
-    let wire="flow/1\x00$dir\x002\x00$n\x000\x00A\x00rect\x00Alpha\x00text\x00\x00B\x00diamond\x00Ready\x00text\x00"
+    let orientation=t.pick(4)
+    let dir=["TD","LR","BT","RL"][orientation]
+    let wire="flow/2\x00"
+    std.text.push_char(mut wire,std.text.Char((orientation+2).to_u32()))
+    wire.push("\x04")
+    std.text.push_char(mut wire,std.text.Char((n+2).to_u32()))
+    // No groups. Nodes A[Alpha] and B{Ready}. Each edge uses another ID
+    // but the same two endpoint ordinals and a six-byte caption.
+    wire.push("\x02\x02\x03\x07\x0a\x03\x09\x07")
+    let pool="AAlphaBdiamondReady"
     let text="flowchart $dir\nA[Alpha]\nB{Ready}"
     for i in 0..n {
         let index=if i==0 { 0u64 } else { i+1 }
-        wire.push("\x00A\x00B\x00L_A_B_$index\x00arrow_point\x00\x001\x00step $i\x00text")
+        wire.push("\x02\x03\x02\x09\x08")
+        pool.push("L_A_B_$index")
+        pool.push("step $i")
         text.push("\nA -->|step $i| B")
     }
+    wire.push("\x00$pool")
     let raw=preprocess(text)
     let data=preprocess("flowchart LR\nA[unclosed")
     assert render_flow_options(data,8.0,0.0,false).is_empty()
@@ -97,10 +154,74 @@ test "one validated graph feeds drawing and edits without reading the graph synt
     let edited=render_flow_options(data,8.0,0.0,false)
     assert edited!=expected && edited==render_flow_options(raw,8.0,0.0,false)
     assert flow_model(wire,n-1).is_none()
-    assert flow_model(wire.replace("\x00A\x00B\x00","\x00A\x00missing\x00"),n).is_none()
-    assert flow_model(wire.replace("\x00B\x00diamond","\x00A\x00diamond"),n).is_none()
+    assert flow_model(wire,n,n+1).is_none()
+    assert flow_model(wire,n,n+2).is_some()
+    assert flow_model(wire.replace("\x02\x03\x02\x09\x08","\x02\x04\x02\x09\x08"),n).is_none()
+    assert flow_model(wire.replace("Bdiamond","Adiamond"),n).is_none()
     assert flow_model("$wire\x00class",n).is_none()
-    assert flow_model(wire.replace("\x00rect\x00","\x00unknown\x00"),n).is_none()
+    assert flow_model(wire.replace("diamond","unknown"),n).is_none()
     raw.model_edits=move wire
     assert render_flow_options(raw,8.0,0.0,false).is_empty()
+}
+
+test "graph pool offsets respect UTF-8 boundaries and reject truncation" (seed:u64,mut t:std.Tape) {
+    let n=[0u64,57,58,59,60,61,62,63,3964,3965,3966][t.pick(11)]
+    let label="x".repeat(n)
+    label.push("🌏")
+    // One node, ID é, with a variable-length label. The directory ends
+    // before the string pool and its lengths are byte counts.
+    let header="flow/2\x00\x02\x03\x02\x02\x02\x04"
+    let size=label.len()
+    while size>=63 {
+        std.text.push_char(mut header,std.text.Char((65+size%63).to_u32()))
+        size/=63
+    }
+    std.text.push_char(mut header,std.text.Char((size+2).to_u32()))
+    let wire="$header\x00é$label"
+    let .Some(g)=flow_model(wire,0) else { assert false; return }
+    assert g.nodes[0].id=="é" && g.nodes[0].label==label
+    let cut=std.text.floor_char_boundary(wire,t.pick(wire.len()))
+    assert flow_model(wire[..cut].clone(),0).is_none()
+    // Shorten the id into the middle of é. A bad delta must not slice.
+    assert flow_model(wire.replace("\x02\x02\x02\x04","\x02\x02\x02\x03"),0).is_none()
+    assert flow_model("$wire extra",0).is_none()
+    assert flow_model("flow/2\x00AAAAA\x00",0).is_none()
+}
+
+test "ordered graph member ordinals and optional styles use the same resolution" (seed:u64,mut t:std.Tape) {
+    // Two id-only nodes. Group G[box] contains one member.
+    let packet="flow/2\x00\x02\x04\x02\x03\x04\x03\x04\x03\x03\x05\x02\x03"
+    let member=t.pick(2)
+    std.text.push_char(mut packet,std.text.Char((member+2).to_u32()))
+    packet.push("\x00ABGbox\x00def\x00red\x00fill:red\x00class\x00G\x00red")
+    let .Some(g)=flow_model(packet,0) else { assert false; return }
+    assert g.groups[0].members[0]==member && g.groups[0].css.contains("fill:red")
+    assert g.nodes[0].label=="A" && g.nodes[1].label=="B"
+    assert flow_model(packet.replace("\x03\x05\x02\x03","\x03\x05\x02\x05"),0).is_none()
+}
+
+test "compact link flags preserve endpoints, labels, styles and arrow tips" (seed:u64,mut t:std.Tape) {
+    let stroke=t.pick(4)
+    let marker=t.pick(7)
+    let mode=t.pick(2)
+    let span=t.pick(10)
+    let flags=marker+8*stroke+32*mode+64*span
+    // A and B have implicit labels. B points to A, with ID e and label 🐟.
+    let packet="flow/2\x00\x02\x04\x03\x02\x04\x03\x04\x03\x03\x02"
+    if flags>=63 {
+        std.text.push_char(mut packet,std.text.Char((65+flags%63).to_u32()))
+        flags/=63
+    }
+    std.text.push_char(mut packet,std.text.Char((flags+2).to_u32()))
+    packet.push("\x03\x06\x00ABe🐟")
+    let .Some(g)=flow_model(packet,1) else { assert false; return }
+    let edge=g.edges[0]
+    assert edge.a==1 && edge.b==0 && edge.link.id=="e"
+    assert edge.link.length==span+1 && edge.link.label=="🐟"
+    assert edge.link.label_type==["text","markdown"][mode]
+    assert edge.link.style==["","dotted","thick","invisible"][stroke]
+    assert edge.link.arrow==(marker==0 || marker==2)
+    assert edge.link.reverse==(marker==2)
+    assert edge.link.tail==["","","","","","circle","cross"][marker]
+    assert edge.link.tip==["","","","circle","cross","circle","cross"][marker]
 }
