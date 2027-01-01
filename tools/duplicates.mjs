@@ -6,10 +6,10 @@ import {extname,join} from 'node:path';
 
 const buckets=new Map(),covered=new Set();
 let blocks=0,files=0;
-for(const dir of ['src','js','tools','evaluation','tests']){
-  for(const path of readdirSync(dir,{recursive:true}).sort()){
-    const file=join(dir,path),ext=extname(file);
-    if(!['.blood','.mjs','.c','.py'].includes(ext))continue;
+for(const dir of ['.','src','js','tools','evaluation','tests']){
+  for(const path of readdirSync(dir,{recursive:dir!=='.'}).sort()){
+    const file=join(dir,path),ext=file.endsWith('.blood.in')?'.blood':extname(file);
+    if(!['.blood','.mjs','.c','.py','.ts','.mts'].includes(ext))continue;
     const lines=readFileSync(file,'utf8').split('\n')
       .map((s,i)=>({s:s.trim(),n:i+1}))
       .filter(({s})=>s&&!s.startsWith(ext==='.py'?'#':'//'));
