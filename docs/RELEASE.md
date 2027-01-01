@@ -48,6 +48,17 @@ See [the independent review](FINAL-REVIEW.md) for the counterexamples, timing ch
 
 The Trident archive identifies 0711abf. The benchmarked portable module has SHA-256 `3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8`. Subsequent changes include test coverage, documentation, CLI usage errors and richer constructor declarations. Those edits change archive contents. The tested renderer identity is tracked separately from the tarball. An explicit release would require packaging and reviewing the intended distribution.
 
+## Independent verification
+
+Two clean checkouts of [7763941](https://github.com/adewale/siren/tree/7763941) installed the locked dependencies separately. Both reproduced the ten [build and input hashes](data/replay.json) and all 43 [observation digests](data/replay-check.json) from 0711abf. Each passed all 590 native tests, installed the 74-file package offline and reproduced the [44 model checks and their counterexamples](data/model-checks.json).
+
+| Local command | Exit | Finding |
+| --- | ---: | --- |
+| `npm test` | 0 | All 113,532 observations matched the reviewed record. The separate option sweep reproduced all 50 reviewed differences in 4,698 cases. |
+| `npm run verify` | 1 | All accept and reject decisions agreed with Pele. Of 66,804 drawings, 65,548 matched exactly and 1,256 differed. |
+
+Running the reviewed check against the second checkout’s unfiltered output also passed. It left the strict verdict unchanged. [Verification details](verification.md) explain the differences, including the 712 observations reproduced by restoring Pele’s headless font advances.
+
 ## Recheck
 
 Use the [toolchain](USAGE.md), install the locked packages with `npm ci --ignore-scripts` and run `npm run plan -- --complete` from a fresh checkout. This executes the complete reviewed regression suite, compares independent observation digests and recomputes the published tables from saved samples. To obtain the independent unfiltered verdict, run `npm run verify`. Its nonzero exit is expected on these intentional differences. Keep both verdicts when changing the pin.

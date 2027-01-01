@@ -1,6 +1,6 @@
 # Siren implementation plan
 
-The [specification](SPEC.md) governs this work. This plan supersedes the [earlier milestones](https://github.com/adewale/siren/blob/b00c499/PLAN.md). Verification, parity, upstream sync, model editing and performance are open again. Historical passes apply to their recorded builds only. Step 150 is out of scope by request.
+The [specification](SPEC.md) governs this work. This plan supersedes the [earlier milestones](https://github.com/adewale/siren/blob/b00c499/PLAN.md). All 179 in-scope tasks are complete. Step 150 is excluded by request. The [final report](docs/RELEASE.md) records the strict SVG differences and eight missed performance targets. Historical results apply to their recorded builds only.
 
 Run `npm run plan` to check dependencies and evidence, or `npm run plan -- --list` to see the IDs. Once the checklist is complete, `npm run plan -- --complete` requires a fresh integrated test and verifies the published measurements. Prerequisites gate completion. Parallel implementation can start earlier. A trial needs measured results and a decision. Reject changes that lose correctness or fail to improve the measured workload. The final task depends on all 178 other in-scope tasks. Local checks only. Keep the package private.
 
@@ -17,7 +17,7 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 4 | 2 | done | Separate acceptance, API, semantics, geometry and bytes | docs/ACCEPTANCE.md |
 | 5 | 4 | done | Document minimal examples and reasons for intentional differences | docs/UPSTREAM-ISSUES.md |
 | 6 | 3 | done | Report repeated and distinct sources | docs/data/baseline-agreement.json |
-| 7 | 4 | active | Keep reviewed tests green and strict verification independent | - |
+| 7 | 4 | done | Keep reviewed tests green and strict verification independent | docs/RELEASE.md |
 | 8 | 3 | done | Freeze competitor builds and benchmark revisions | docs/data/baseline.json |
 
 ## Verification
@@ -235,4 +235,4 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 177 | 174 | done | Verify clean onboarding | docs/FINAL-REVIEW.md |
 | 178 | 175,176,177 | done | Address findings from the final review | docs/FINAL-REVIEW.md |
 | 179 | 178 | done | Run integrated verification from a clean checkout | docs/data/replay-check.json |
-| 180 | * | active | Report evidence against every specification requirement | - |
+| 180 | * | done | Report evidence against every specification requirement | docs/RELEASE.md |
