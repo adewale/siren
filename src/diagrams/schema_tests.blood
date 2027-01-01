@@ -347,3 +347,21 @@ test "schema ER attributes require complete tuples and relationships require a r
         assert render_er("$prefix$row").is_empty()
     }
 }
+
+test "schema quoted ER comments keep braces and line breaks inside their field" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let a="A$n { int x \"first }\nlast$n\" }"
+    let b="B$n { string y }"
+    let together=render_er("erDiagram\n$a $b")
+    assert together==render_er("erDiagram\n$a\n$b")
+    assert together.contains("first }</tspan>") && together.contains("last$n</tspan>")
+    assert together.contains("data-id=\"B$n\"")
+}
+
+test "schema inline class members and multiline members retain colon tokens" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let row="+get$n(): String"
+    let a=render_class("classDiagram\nclass A { $row }")
+    assert a==render_class("classDiagram\nclass A {\n$row\n}")
+    assert a.contains("+get$n() : : String")
+}

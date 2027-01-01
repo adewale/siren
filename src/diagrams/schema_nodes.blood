@@ -40,7 +40,7 @@ priv fn schema_member_display(raw: str) -> (str,str) {
             mark = if rest.starts_with("*") { " pele-abstract\" font-style=\"italic" } else { " pele-static\" style=\"text-decoration:underline" }
             rest = rest[1..].trim()
         }
-        if !rest.is_empty() && !rest.starts_with(":") {
+        if !rest.is_empty() {
             return ("${schema_generic(prefix)} : ${schema_generic(rest)}",move mark)
         }
         if rest.is_empty() { return (schema_generic(prefix),move mark) }

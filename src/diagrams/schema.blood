@@ -43,6 +43,7 @@ priv fn schema_draw(n: FlowNode, mut body: str) {
 
 priv fn schema_vertex(mut g: FlowGraph, token: str, er: bool) -> Option<u64> {
     let raw = token.trim()
+    if er && raw.contains("\n") { return .None }
     let name = raw.clone()
     let label = ""
     let bracket = raw.find("[") ?? raw.len()
@@ -185,7 +186,7 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
     let order=Vec.new<u64>()
     let closed_at=Map.new<str,u64>()
     let counter = 0u64
-    for row in source.lines() {
+    for row in schema_rows(source,er) {
         let raw = row.trim()
         if !note_lines.is_empty() {
             note_lines.push("\n")
@@ -318,6 +319,8 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         let line = schema_strip(raw)
         if line.is_empty() { return "" }
         let colon=schema_find(line,':')
+        // Inside a class body a colon belongs to the member token.
+        if !er && line.starts_with("class ") && schema_find(line,'{')<colon { colon=line.len() }
         let subject = line[..colon].trim()
         let label = if colon == line.len() { "" } else if er { flow_label(line[colon+1..]) }
             else { line[colon+1..].trim().replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n") }
