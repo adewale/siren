@@ -41,7 +41,7 @@ Commit and push the plan, tooling, independent implementation milestones, regres
 
 The [original comparison](docs/COMPARISON.md) measures 45e5527. Its development milestones did not require parity. The [investigation](docs/ROOT-CAUSE.md) explains why. [Trident PR 109](https://github.com/adewale/trident/pull/109) carries the candidate integration and observer changes. All checks run locally.
 
-The [expanded check](docs/verification.md) follows the earlier strict match. Correcting upstream bugs deliberately changed drawings, so current releases cannot claim byte identity with that reference. `npm run verify:fixes` checks the reviewed corrections locally. The `PARITY` milestone continues to require strict identity. Family-wide option checks remain open.
+The [expanded check](docs/verification.md) follows the earlier strict match. Correcting upstream bugs deliberately changed drawings, so current releases cannot claim byte identity with that reference. `npm run verify:fixes` checks the reviewed corrections locally. The `PARITY` milestone continues to require strict identity. The broader option sweep now reproduces 4,657 of 4,698 results exactly. Independent measurements explain all 41 differences. The [edit audit](docs/verification.md#edits-and-alternate-builds) covers 51 more effective edits. `FAMILIES` remains open for broader model editing. See the [Trident comparison](docs/TRIDENT.md) for the corrections that changed the strict count.
 
 ## Closing the compatibility work
 

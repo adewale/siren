@@ -4,22 +4,22 @@ The target is [Pele 1.13.0](../upstream.lock). `npm run verify:fixes` checks rev
 
 ## Pinned replay
 
-The [43-suite report](data/replay.json) covers 113,532 comparisons across 18,675 distinct input hashes. A comparison is one case through one interface. Some suites repeat the same text. All accept and reject decisions agreed. **65,762 SVGs were byte-identical**, 46,728 rejections matched and 1,042 outputs differed in layout or paint. Raw agreement was 99.08% including rejections and 98.44% among drawings. The strict verdict remains `incompatible`.
+The [43-suite report](data/replay.json) covers 113,532 comparisons across 18,675 distinct input hashes. A comparison is one case through one interface. Some suites repeat the same text. All accept and reject decisions agreed. **65,738 SVGs were byte-identical**, 46,728 rejections matched and 1,066 drawings differed in geometry or paint. Raw agreement was 99.06% including rejections and 98.40% among drawings. The strict verdict remains `incompatible`.
 
 | Interface | Comparisons | Exact SVG | Both rejected | Changed drawing |
 | --- | ---: | ---: | ---: | ---: |
-| Node source | 19,936 | 11,296 | 8,432 | 208 |
-| Chromium source | 19,936 | 11,449 | 8,432 | 55 |
-| Node parsed model | 13,915 | 9,171 | 4,589 | 155 |
-| Native CLI | 19,915 | 11,282 | 8,425 | 208 |
-| Raw WASM | 19,915 | 11,282 | 8,425 | 208 |
-| WASI | 19,915 | 11,282 | 8,425 | 208 |
+| Node source | 19,936 | 11,292 | 8,432 | 212 |
+| Chromium source | 19,936 | 11,445 | 8,432 | 59 |
+| Node parsed model | 13,915 | 9,167 | 4,589 | 159 |
+| Native CLI | 19,915 | 11,278 | 8,425 | 212 |
+| Raw WASM | 19,915 | 11,278 | 8,425 | 212 |
+| WASI | 19,915 | 11,278 | 8,425 | 212 |
 
-The original 31 suites retained their [reviewed fingerprints](../tests/issue-layouts.json), including 691 changes for [upstream issues](UPSTREAM-ISSUES.md). No new acceptance, detection, metadata or public diagnostic mismatch, invalid SVG or WebAssembly trap appeared in the pinned comparison. The [510 native tests](../src/) and the state checks below run before the host comparison.
+The previous 1,042 differences kept their original hashes. All 24 new observations come from [four flowcharts](../tests/loop-clearance.mjs) on six interfaces. They include three overlapping-loop examples and a missing reverse arrow. The [reviewed fingerprints](../tests/issue-layouts.json) preserve each source and the two SVG hashes. No new acceptance, detection, metadata or public diagnostic mismatch, invalid SVG or WebAssembly trap appeared in the pinned comparison. All [554 native tests](../src/) passed. A separate run exercised all 494 seeded properties at 64 seeds each. The 60 unseeded tests run in the regular suite. `blood lint` still reports 60 warnings, mostly unused locals and exports.
 
 ### What happened to the 137 disagreements
 
-The previous public replay found 70 missed renders, 37 different drawings and 30 differing failures. We pinned all [2,125 inputs](../tests/corpora/README.md#pele-render-tests) and independently checked the extraction. On **each of six interfaces** there are now 1,511 byte-identical drawings, 613 matching rejections and one changed SVG. Of the previous 137 public disagreements, 136 reached exact agreement. The remaining one is the [Pele #138 correction](../tests/route-clearance.mjs). Two routes avoid five collisions without changing the 12 services, nine links, endpoints or markers. Those six observations bring the running total to 697.
+The previous public replay found 70 missed renders, 37 different drawings and 30 differing failures. We pinned all [2,125 inputs](../tests/corpora/README.md#pele-render-tests) and independently checked the extraction. On **each of six interfaces** there are now 1,511 byte-identical drawings, 613 matching rejections and one changed SVG. Of the previous 137 public disagreements, 136 reached exact agreement. The remaining one is the [Pele #138 correction](../tests/route-clearance.mjs). Two routes avoid five collisions without changing the 12 services, nine links, endpoints or markers. Those six observations and the 691 changes from the [first issue review](UPSTREAM-ISSUES.md) account for 697 differences.
 
 ### What the second sample caught
 
@@ -27,7 +27,7 @@ The second 6,000 seeded edits contain 5,997 distinct texts within that sample. T
 
 Chromium matched all 6,000 edits, including 3,820 rejections. Each headless path retained 69 corrected emoji layouts, adding 345 observations. Across **all** corpora the [measurement control](../tests/measure-control.mjs) restored Pele’s exact SVG with only the font advances changed for 153 records, covering 712 headless-only observations. The native and WASI controls use the raw Blood WASM renderer after reproducing both recorded hashes with the same stream text and clock. Neither executable accepts a JavaScript callback.
 
-The other 330 observations correspond to 55 records across six interfaces. These include 28 Gantt theme changes, 17 flowchart layout fixes, eight architecture reroutes and two strikethrough cases. The 1,042 changed observations represent 200 distinct source hashes. A different output for any of them requires review. This evidence applies to the pinned inputs and settings.
+The other 354 observations correspond to 59 records across six interfaces. These include 28 Gantt theme changes, 21 flowchart corrections, eight architecture reroutes and two strikethrough cases. The 1,066 changed observations represent 204 distinct source hashes. A different output for any of them requires review. This evidence applies to the pinned inputs and settings.
 
 ## Feature coverage
 
@@ -55,9 +55,17 @@ All 4,698 calls rendered. [4,657 matched and 41 differed](data/feature-matrix.js
 
 The option check pins every differing ID, setting, field list and pair of SVG hashes. `node evaluation/feature-matrix.mjs --strict` fails on any difference. `dist/option-differences.json` records the individual cases. The nine settings cannot establish correctness for every combination, plugin or [model edit](USAGE.md#interactive-diagrams).
 
+### Edits and alternate builds
+
+The [model tests](../tests/models.mjs) now mutate a node label, edge caption, title and direction independently on every applicable swimlane example. All 51 effective edits matched Pele. Another 24 seeded edits exercise individual edges in a Cartesian product. Separate controls check declarations after comments, front matter and inline configuration. Reordering edges, editing graph topology and arbitrary model changes remain outside the [supported edits](USAGE.md#interactive-diagrams).
+
+The optional [Linux Node-API check](../tests/addon.mjs) compares against Siren’s public WASM module on 7,915 cases, plus options, retry behavior and workers. That establishes agreement between two Siren builds. These comparisons are separate from the independent Pele count.
+
 ## Appearance
 
-The [raster check](data/replay-visual.json) rendered both headless SVGs independently at the same scale in Chromium 154. Pixels matched on 520 of 522 examples. The two changed layouts were `mindmap-12` and `treeview-11`, both with emoji. All 7,331 normalized word and number tokens from Pele’s text elements were retained. One Gantt input sets a tick interval and weekday without any tasks. Both outputs are blank. The [gallery](comparison.html) lets you inspect the drawings side by side after downloading the file.
+The [earlier raster check](data/replay-visual.json) rendered both headless SVGs independently at the same scale in Chromium 154. Pixels matched on 520 of 522 examples. The two changed layouts were `mindmap-12` and `treeview-11`, both with emoji. All 7,331 normalized word and number tokens from Pele’s text elements were retained. One Gantt input sets a tick interval and weekday without any tasks. Both outputs are blank. The [gallery](comparison.html) lets you inspect the drawings side by side after downloading the file.
+
+The [seven-engine gallery](PORTS.md#visual-review) shows a visible effect of the latest changes. The [Trident study](TRIDENT.md) checks label visibility, topology and layout separately.
 
 The [README examples](examples/) use the same SVG renderer with responsive sizing disabled. A surrounding SVG provides a pale background and CSS variables so the text stays legible on dark GitHub pages. [Regenerate or check them](../evaluation/readme.mjs) with `node evaluation/readme.mjs --write` or omit `--write` for verification.
 
