@@ -11,6 +11,7 @@ const ceilings={
 };
 for(const [file,[raw,gzip]] of Object.entries(ceilings)){
   const bytes=readFileSync('dist/'+file);
+  if(file.endsWith('.js'))assert.ok(bytes.every(b=>b<128),file+' contains non-ASCII source');
   const zipped=gzipSync(bytes,{level:9}).length;
   console.log(file,bytes.length,'raw',zipped,'gzip-9');
   assert.ok(bytes.length<=raw*1024 && zipped<=gzip*1024,file+' exceeds its reviewed growth limit');

@@ -53,15 +53,21 @@ export async function payload(bytes) {
   // outweigh the improved compression for a small selection of families.
   const useZstd=gzipSync(deflated).length>gzipSync(compressed).length+gzipSync(decoder).length+2000;
   const [data,inflate,fallback]=useZstd ?
-    [compressed,'zstdDecompressSync',`unzstd(packed,${compressed.length},${bytes.length},base64("${match[1]}"))`] :
+    [compressed,'zstdDecompressSync',`unzstd(packed,${compressed.length},${bytes.length},base64(sirenDecoder))`] :
     [deflated,'inflateRawSync',`unpack(base64(packed),${bytes.length})`];
+  // Constants outside the lazy initializer avoid reparsing megabytes of
+  // literal text on first draw. Unreferenced constants still tree-shake.
+  // A single native output chunk holds the exact module plus one byte
+  // of headroom so a completely full chunk never requests another one.
   const {code}=await transform(`
+    const sirenFrame="${data.toString('base64')}";
+    ${useZstd?'const sirenDecoder="'+match[1]+'";':''}
     function initializeSiren(){
       ${base64}
       ${useZstd?unzstd:unpack}
-      const packed="${data.toString('base64')}";
+      const packed=sirenFrame;
       const inflate=globalThis.process?.getBuiltinModule?.('node:zlib')?.${inflate};
-      const bytes=inflate?inflate(base64(packed),{maxOutputLength:${bytes.length}}):${fallback};
+      const bytes=inflate?inflate(base64(packed),{maxOutputLength:${bytes.length},chunkSize:${Math.max(64,bytes.length+1)}}):${fallback};
       return createSiren(new WebAssembly.Module(bytes));
     }`,{target:'es2022',minifyIdentifiers:true,minifyWhitespace:true,minifySyntax:true});
   return (useZstd?'/*! zstddec and Zstandard\n'+license+'*/\n':'')+code;

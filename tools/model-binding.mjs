@@ -2,6 +2,7 @@
 // grammar and value constructors from the same MIT source as the DOM host.
 // No renderer or layout imports are permitted across this boundary.
 import {build} from 'esbuild';
+import ts from 'typescript';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,dirname,resolve,relative} from 'node:path';
 import assert from 'node:assert/strict';
@@ -117,7 +118,27 @@ for(const name of sources){
   if(name==='diagrams/agentflow/render.ts'||name==='svg/builder.ts') continue;
   assert.doesNotMatch(name,/^(\.\.|layout\/|svg\/|core\.|index\.|mount\.)|\/render\w*\.ts$/,name);
 }
-const script=result.outputFiles[0].text;
+// esbuild's ASCII output preserves literal Unicode inside regexps. A few
+// such characters widen the entire embedded module in engines with Latin-1
+// strings. Escape only these tokens, leaving strings and templates alone.
+function asciiExpressions(code) {
+  if(!/[^\x00-\x7f]/.test(code))return code;
+  const file=ts.createSourceFile('models.js',code,ts.ScriptTarget.ESNext);
+  assert.equal(file.parseDiagnostics.length,0);
+  const parts=[];
+  let cursor=0;
+  function visit(node){
+    if(ts.isRegularExpressionLiteral(node) && /[^\x00-\x7f]/.test(node.text)){
+      assert.doesNotMatch(node.text,/\\[^\x00-\x7f]/,'Review escaped non-ASCII regex character');
+      parts.push(code.slice(cursor,node.getStart(file)),node.text.replace(/[^\x00-\x7f]/g,
+        ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0')));
+      cursor=node.end;
+    }else ts.forEachChild(node,visit);
+  }
+  visit(file);
+  return parts.join('')+code.slice(cursor);
+}
+const script=asciiExpressions(result.outputFiles[0].text);
 assert.doesNotMatch(script,/<svg[ >]|<path |<rect |<text |<polyline /);
 mkdirSync('dist',{recursive:true});
 writeFileSync('dist/model-syntax.js','// Public model syntax from '+lock.commit+' under LICENSE.pele\n'+script);
