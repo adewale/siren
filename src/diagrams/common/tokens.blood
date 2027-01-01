@@ -1,0 +1,115 @@
+namespace siren
+
+// Pele src/diagrams/common/tokens.ts. These grammars share quoted strings,
+// metadata, and one statement per line. Keep field parsing diagram-specific.
+priv fn chart_keyword(line: str, word: str) -> bool {
+    if !line.starts_with(word) { return false }
+    if line.len() == word.len() || line[word.len()..].starts_with("%%") { return true }
+    let b = line.byte(word.len())
+    b == ' ' || b == '\t'
+}
+
+priv fn chart_single(text: str) -> str {
+    let out = ""
+    let space = false
+    for c in text.trim().chars() {
+        let n: u32 = c
+        if n == 9 || n == 32 {
+            if !space { out.push(" ") }
+            space = true
+        } else {
+            std.text.push_char(mut out, c)
+            space = false
+        }
+    }
+    move out
+}
+
+priv fn chart_uncomment(line: str) -> str {
+    line[..(line.find("%%") ?? line.len())].trim()
+}
+
+priv fn chart_string(line: str) -> Option<(str, str)> {
+    if line.is_empty() { return .None }
+    let quote = line.byte(0)
+    if quote != '"' && quote != '\'' { return .None }
+    let label = ""
+    let start: u64 = 1
+    let i: u64 = 1
+    while i < line.len() {
+        let c = line.byte(i)
+        if c == quote { break }
+        if c == '\\' {
+            label.push(line[start..i])
+            i += 1
+            if i == line.len() { return .None }
+            start = i
+            match line.byte(i) {
+                'n' => { label.push("\n"); start += 1 }
+                'r' => { label.push("\r"); start += 1 }
+                't' => { label.push("\t"); start += 1 }
+                _ => {}
+            }
+        }
+        i += 1
+    }
+    if i == line.len() { return .None }
+    label.push(line[start..i])
+    .Some((move label, chart_uncomment(line[i+1..])))
+}
+
+priv struct ChartRows {
+    title: str = "", acc_title: str = "", description: str = "",
+    show_data: bool = false, fields: Vec<str>,
+}
+
+priv fn chart_rows(source: str, keyword: str) -> Option<ChartRows> {
+    let model = ChartRows { fields: [] }
+    let header = false
+    let in_description = false
+    for raw in source.lines() {
+        let line = raw.trim()
+        if line.is_empty() || line.starts_with("%%") { continue }
+        if !header {
+            let name = if keyword == "packet" && chart_keyword(line, "packet-beta") { "packet-beta" } else { keyword.clone() }
+            if !chart_keyword(line, name) { return .None }
+            header = true
+            line = line[name.len()..].trim()
+            if keyword == "pie" && chart_keyword(line, "showData") {
+                model.show_data = true
+                line = line[8..].trim()
+            }
+            if line.is_empty() || line.starts_with("%%") { continue }
+        }
+        if in_description || (line.starts_with("accDescr") && line[8..].trim().starts_with("{")) {
+            if !in_description {
+                line = line[8..].trim()[1..].trim()
+                model.description = ""
+            }
+            let end = line.find("}") ?? line.len()
+            if end < line.len() && !chart_uncomment(line[end+1..]).is_empty() { return .None }
+            in_description = end == line.len()
+            let part = line[..end].trim()
+            if !part.is_empty() {
+                if !model.description.is_empty() { model.description.push("\n") }
+                model.description.push(chart_single(part))
+            }
+        } else if chart_keyword(line, "title") {
+            model.title = chart_single(chart_uncomment(line[5..]))
+        } else if line.starts_with("accTitle") || line.starts_with("accDescr") {
+            let rest = line[8..].trim()
+            if !rest.starts_with(":") { return .None }
+            if line.starts_with("accTitle") { model.acc_title = chart_single(chart_uncomment(rest[1..])) }
+            else { model.description = chart_single(chart_uncomment(rest[1..])) }
+        } else { model.fields.push(move line) }
+    }
+    if !header || in_description { return .None }
+    .Some(move model)
+}
+
+priv fn chart_accessible(title: str, description: str) -> str {
+    let body = ""
+    if !title.is_empty() { body.push("<title id=\"pele-title\">${esc(title)}</title>") }
+    if !description.is_empty() { body.push("<desc id=\"pele-desc\">${esc(description)}</desc>") }
+    move body
+}

@@ -1,21 +1,6 @@
 namespace siren
 
 // Pele src/diagrams/pie/render.ts, fixed-size layout.
-priv fn pie_color(i: u64) -> str {
-    let k = i % 8
-    let color = match k {
-        0 => "#4c78a8"
-        1 => "#f58518"
-        2 => "#54a24b"
-        3 => "#e45756"
-        4 => "#72b7b2"
-        5 => "#eeca3b"
-        6 => "#b279a2"
-        _ => "#9d755d"
-    }
-    "var(--pele-series-${k + 1},$color)"
-}
-
 priv fn pie_point(angle: f64, r: f64) -> str {
     "${num(std.f64.sin(angle) * r)},${num(-std.f64.cos(angle) * r)}"
 }
@@ -81,7 +66,7 @@ priv fn pie_draw(model: PieModel, opts: PieOptions) -> PieDrawing {
         if share * 100.0 < 1.0 { continue }
         let end = angle + share * std.f64.TAU
         let path = pie_path(angle, end, opts.hole)
-        drawing.paths.push("<path class=\"pele-slice\" data-id=\"${esc(label)}\" d=\"$path\" fill=\"${pie_color(i)}\"/>")
+        drawing.paths.push("<path class=\"pele-slice\" data-id=\"${esc(label)}\" d=\"$path\" fill=\"${chart_series(i)}\"/>")
         let mid = (angle + end) / 2.0
         angle = end
         let text = "${std.f64.round(share * 100.0).to_u64()}%"
@@ -120,7 +105,7 @@ priv fn pie_legend(model: PieModel, drawing: PieDrawing, x: f64, top: f64) -> st
         let y = top + i.to_f64() * 26.0 + 13.0
         let tx = x + 20.0 + measure(entry, 14.0, false) / 2.0
         out.push("<g class=\"pele-legend-item\" data-id=\"$id\">")
-        out.push("<rect x=\"${num(x)}\" y=\"${num(y - 6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"${pie_color(i)}\"/>")
+        out.push("<rect x=\"${num(x)}\" y=\"${num(y - 6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"${chart_series(i)}\"/>")
         if !entry.is_empty() {
             out.push("<text x=\"${num(tx)}\" y=\"${num(y + 4.9)}\" text-anchor=\"middle\">${esc(entry)}</text>")
         }
@@ -164,9 +149,7 @@ priv fn pie_layout(model: PieModel, opts: PieOptions, drawing: PieDrawing) -> st
     }
     let w = std.f64.ceil(width + 16.0).to_u64()
     let h = std.f64.ceil(height + top + 8.0).to_u64()
-    let body = ""
-    if !model.acc_title.is_empty() { body.push("<title id=\"pele-title\">${esc(model.acc_title)}</title>") }
-    if !model.description.is_empty() { body.push("<desc id=\"pele-desc\">${esc(model.description)}</desc>") }
+    let body = chart_accessible(model.acc_title, model.description)
     if !model.title.is_empty() {
         body.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\">")
         body.push("<tspan x=\"${num(w.to_f64() / 2.0)}\" y=\"25.6\">${esc(model.title)}</tspan></text>")
@@ -180,12 +163,13 @@ priv fn pie_layout(model: PieModel, opts: PieOptions, drawing: PieDrawing) -> st
     svg("pie", w, h, body)
 }
 
-pub fn render_pie_configured(source: str, front_matter: str) -> str {
-    let .Some(model) = pie_parse(source) else { return "" }
-    let opts = pie_options(front_matter)
+pub fn render_pie_source(source: Source) -> str {
+    let .Some(model) = pie_parse(source.text) else { return "" }
+    if model.title.is_empty() { model.title = source.title.clone() }
+    let opts = pie_options(source.front)
     pie_layout(model, opts, pie_draw(model, opts))
 }
 
 pub fn render_pie(source: str) -> str {
-    render_pie_configured(source, "")
+    render_pie_source(preprocess(source))
 }

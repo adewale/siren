@@ -13,7 +13,7 @@ test "pie parses the first occurrence and rejects invalid values" {
 test "pie handles an empty chart and a full ring" {
     assert render_pie("pie").contains("<circle")
     assert render_pie("pie\n 'zero': 0").contains("<circle")
-    let donut = render_pie_configured("pie\n 'only': 1", "pie:\n  donutHole: 0.5")
+    let donut = render_pie("---\nconfig:\n  pie:\n    donutHole: 0.5\n---\npie\n 'only': 1")
     assert donut.contains("A60,60 0 1 0")
     assert donut.contains(">100%<")
 }

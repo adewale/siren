@@ -45,33 +45,6 @@ priv fn pie_options(front: str) -> PieOptions {
     move opts
 }
 
-priv fn pie_keyword(line: str, word: str) -> bool {
-    if !line.starts_with(word) { return false }
-    if line.len() == word.len() || line[word.len()..].starts_with("%%") { return true }
-    let b = line.byte(word.len())
-    b == ' ' || b == '\t'
-}
-
-priv fn pie_single(text: str) -> str {
-    let out = ""
-    let space = false
-    for c in text.trim().chars() {
-        let n: u32 = c
-        if n == 9 || n == 32 {
-            if !space { out.push(" ") }
-            space = true
-        } else {
-            std.text.push_char(mut out, c)
-            space = false
-        }
-    }
-    move out
-}
-
-priv fn pie_uncomment(line: str) -> str {
-    line[..(line.find("%%") ?? line.len())].trim()
-}
-
 // NUMBER_PIE has no exponent, no leading zero on integers, and digits on
 // both sides of a decimal point. Negative numbers are semantic errors.
 priv fn pie_number(text: str) -> f64 {
@@ -89,31 +62,7 @@ priv fn pie_number(text: str) -> f64 {
 }
 
 priv fn pie_section(mut model: PieModel, line: str) -> bool {
-    let quote = line.byte(0)
-    if quote != '"' && quote != '\'' { return false }
-    let label = ""
-    let start: u64 = 1
-    let i: u64 = 1
-    while i < line.len() {
-        let c = line.byte(i)
-        if c == quote { break }
-        if c == '\\' {
-            label.push(line[start..i])
-            i += 1
-            if i == line.len() { return false }
-            start = i
-            match line.byte(i) {
-                'n' => { label.push("\n"); start += 1 }
-                'r' => { label.push("\r"); start += 1 }
-                't' => { label.push("\t"); start += 1 }
-                _ => {}
-            }
-        }
-        i += 1
-    }
-    if i == line.len() { return false }
-    label.push(line[start..i])
-    let tail = pie_uncomment(line[i+1..])
+    let .Some((label, tail)) = chart_string(line) else { return false }
     if !tail.starts_with(":") { return false }
     let value = pie_number(tail[1..].trim())
     if value < 0.0 || !std.f64.is_finite(value) { return false }
@@ -125,47 +74,13 @@ priv fn pie_section(mut model: PieModel, line: str) -> bool {
 }
 
 priv fn pie_parse(source: str) -> Option<PieModel> {
+    let .Some(rows) = chart_rows(source, "pie") else { return .None }
     let model = PieModel {
-        title: "", acc_title: "", description: "",
-        show_data: false, sections: Map.new(), sum: 0.0,
+        title: rows.title.clone(), acc_title: rows.acc_title.clone(), description: rows.description.clone(),
+        show_data: rows.show_data, sections: Map.new(), sum: 0.0,
     }
-    let header = false
-    let in_description = false
-    for raw in source.lines() {
-        let line = raw.trim()
-        if line.is_empty() || line.starts_with("%%") { continue }
-        if !header {
-            if !pie_keyword(line, "pie") { return .None }
-            header = true
-            line = line[3..].trim()
-            if pie_keyword(line, "showData") {
-                model.show_data = true
-                line = line[8..].trim()
-            }
-            if line.is_empty() || line.starts_with("%%") { continue }
-        }
-        if in_description || (line.starts_with("accDescr") && line[8..].trim().starts_with("{")) {
-            if !in_description {
-                line = line[8..].trim()[1..].trim()
-                model.description = ""
-            }
-            let end = line.find("}") ?? line.len()
-            if end < line.len() && !pie_uncomment(line[end+1..]).is_empty() { return .None }
-            in_description = end == line.len()
-            let part = line[..end].trim()
-            if !part.is_empty() {
-                if !model.description.is_empty() { model.description.push("\n") }
-                model.description.push(pie_single(part))
-            }
-        } else if pie_keyword(line, "title") {
-            model.title = pie_single(pie_uncomment(line[5..]))
-        } else if line.starts_with("accTitle") || line.starts_with("accDescr") {
-            let rest = line[8..].trim()
-            if !rest.starts_with(":") { return .None }
-            if line.starts_with("accTitle") { model.acc_title = pie_single(pie_uncomment(rest[1..])) }
-            else { model.description = pie_single(pie_uncomment(rest[1..])) }
-        } else if !pie_section(mut model, line) { return .None }
+    for line in rows.fields {
+        if !pie_section(mut model, line) { return .None }
     }
-    if !header || in_description { return .None }
     .Some(move model)
 }

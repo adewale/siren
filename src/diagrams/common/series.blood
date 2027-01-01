@@ -1,0 +1,17 @@
+namespace siren
+
+// Pele src/svg/theme.ts, default series palette.
+priv fn chart_series(i: u64) -> str {
+    let k = i % 8
+    let color = match k {
+        0 => "#4c78a8"
+        1 => "#f58518"
+        2 => "#54a24b"
+        3 => "#e45756"
+        4 => "#72b7b2"
+        5 => "#eeca3b"
+        6 => "#b279a2"
+        _ => "#9d755d"
+    }
+    "var(--pele-series-${k + 1},$color)"
+}
