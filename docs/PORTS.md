@@ -1,6 +1,6 @@
 # What the other ports taught us
 
-We ran Pele 1.13, Siren, Ondine, pele-go, pele_dart and pele-rs on the same 5,790 source records. The [reproduction instructions](../evaluation/ports/README.md) identify each commit, executable, mode and toolchain. These external ports are comparison subjects only. They are absent from the Siren build and runtime.
+We ran Pele 1.13, Siren, Ondine, Bezel, pele-go, pele_dart and pele-rs on the same 5,790 source records. The [reproduction instructions](../evaluation/ports/README.md) identify each commit, executable, mode and toolchain. These external ports are comparison subjects only. They are absent from the Siren build and runtime. We also [reviewed five more implementations](PORT-NOTES.md).
 
 ## Compatibility has several meanings
 
@@ -8,37 +8,47 @@ Pele drew 5,634 inputs and rejected 156. Each suite column counts exact SVG stri
 
 | Engine | Docs / 522 | Drawing / 126 | DaveBench / 1,306 | Mermaid 13 / 3,680 | Same error code |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Siren 9134a70](https://github.com/adewale/siren/tree/9134a70) | 522 | 126 | 1,306 | 3,680 | 156 |
+| [Siren 00594e2](https://github.com/adewale/siren/tree/00594e2) | 520 | 117 | 1,296 | 3,612 | 156 |
+| Bezel 0.2.26 | 0 | 0 | 0 | 0 | unavailable |
 | Ondine 0.0.3 | 0 | 0 | 0 | 0 | 156 |
 | pele-go | 492 | 124 | 1,238 | 3,422 | 156 |
 | pele_dart | 522 | 126 | 1,304 | 3,670 | 156 |
 | pele-rs | 0 | 0 | 0 | 0 | 141 |
 
+* Siren drew all 5,634, with 5,545 exact SVGs and 89 [reviewed differences](verification.md). Its headless text metrics reserve more room for emoji. Comparing the same inputs in Chromium changes the counts.
+* Bezel drew exactly the same inputs. Its class names and CSS properties use its own prefix, so even a visually identical SVG fails the byte check. The tested adapter returns unclassified error messages. All 156 rejections agreed.
 * Ondine drew precisely the same 5,634 inputs as Pele. Its drawing language, typography and serialization differ. It is an excellent second opinion for input handling. Byte equality gives no credit for its deliberate visual changes.
 * Go drew that same set and produced 5,276 identical SVGs. Its own reference is **1.10.0**. A mismatch against 1.13.0 can represent a change in Pele. Recheck against the port's actual pin before filing a defect.
 * Dart used CSS variables for comparability. Its default flattened output serves a different use case. It drew 5,626 inputs, of which 5,622 matched exactly. Eight inputs accepted by Pele had no drawing, including two uncaught conversion faults. One involved a Gantt milestone without a duration. The other had an oversized Git branch order. A fault counts as a fault even when both engines produce no drawing.
 * The smaller Rust port advertises a subset of eight families. It drew 2,731 inputs, including two accepted only by that port. Review just the supported family before using this broader comparison to judge a drawing.
 
-See the [aggregate results and binary hashes](data/matched/ports.json). The [harness](../evaluation/ports.mjs) stores the source and output hashes for every port and fixture. It passes a fixed clock to engines that support it and runs in UTC. It does no XML, style or whitespace normalization. Comparing a Rust debug CLI, two native executables and two Node bindings by process elapsed time would conflate startup, serialization, and actual drawing time. Our speed comparison uses paired public calls against Pele.
+See the [aggregate results and binary hashes](data/performance/ports.json). The [harness](../evaluation/ports.mjs) stores the source and output hashes for every port and fixture. It passes a fixed clock to engines that support it and runs in UTC. It does no XML, style or whitespace normalization. Comparing a Rust debug CLI, two native executables and two Node bindings by process elapsed time would conflate startup, serialization, and actual drawing time. The [timings](BENCHMARKS.md) compare public calls and separate Trident exports.
 
 ## Visual review
 
-Download the [offline gallery](ports.html) and open it locally. It has eight sources, six cards per source with three per row on a wide screen, and an enlarged view. Compare the dimensions as well as the fitted cards.
+Download the [offline gallery](ports.html) and open it locally. It has eight sources, seven cards per source with three per row on a wide screen, and an enlarged view. Compare the dimensions as well as the fitted cards.
 
-* In the publication workflow (`drawing:3042977d4e6d813b`), Pele, Siren, Go and Dart occupy 770 × 125. Ondine uses 836 × 125. Stronger borders and monospaced labels make short identifiers easy to pick out. The longer return arrow and extra width leave less space for text after scaling down to the same card. The smaller Rust port looks very similar to Pele even though the markup differs.
+* In the publication workflow (`drawing:3042977d4e6d813b`), Pele, Siren, Bezel, Go and Dart occupy 770 × 125. Ondine uses 836 × 125. Stronger borders and monospaced labels make short identifiers easy to pick out. The longer return arrow and extra width leave less space for text after scaling down to the same card. The smaller Rust port looks very similar to Pele even though the markup differs.
 * In the Neovim workflow (`drawing:22e97a0fc1fff023`), Pele's muted rounded nodes leave the labels prominent. Ondine's heavier black outlines make group boundaries easier to trace. Its natural width is 384 instead of 332 at the same 800 height. Retain Pele's default theme for embedders expecting the existing CSS variables.
-* In the retry example (`drawing:90e78c1ed707e7e4`), all six drawings overprint repeated labels. Matching a reference can preserve a legibility defect. Keep the default rendering stable and track this separately in Trident's observer results.
+* In the reverse-arrow example (`drawing:e54c4b6195e240be`), `Top <--> Bot` and `Top <-.- Bot` call for three arrowheads. Only Siren and the smaller Rust port draw the third one. A label inventory alone would miss that.
+* In the retry example (`drawing:90e78c1ed707e7e4`), Pele and all five other ports overprint repeated labels. Siren places alternate loops on opposite faces. That reduces the number of overlapping caption pairs from 25 to zero. The drawing goes from 1,343 × 256 to 738 × 293. The [geometry tests](../tests/loop-clearance.mjs) check the three known failures and 312 generated cases. Trident now reads all eight retries.
+
+![Pele places all eight retries in the same small area to the right of Queue.](examples/retries-pele.png)
+
+![Siren separates the retries and keeps the start and end nodes aligned.](examples/retries-siren.png)
 
 ## Engineering decisions
 
 | Port | Useful practice | What we applied in Siren |
 | --- | --- | --- |
-| [Ondine](https://github.com/wevm/ondine/tree/51ba8db369fd8b355ba30fe517ce9e345c427a21) | Rust compiler with feature-selected families, lazy fast compiler, small browser modules, build-time Markdown and Vite paths | [Static SVG compilation](../js/compile.mjs), lazy embedded WASM, streaming via [the factory](../js/siren.mjs) and a no-WASM parse test. Keep one Blood renderer while graph families share layout. |
+| [Bezel](https://github.com/crabtalk/bezel/blob/79a1913fdc479ad5628f32c7f233675992347c21/crates/mermaid/src/text/label.rs) | Skip unnecessary rich text processing on simple labels | Bypass markup scans for plain labels and avoid decoding printable ASCII as multibyte text. |
+| [Pelers](PORT-NOTES.md) | Expose a native renderer to Node | A [local Linux build](USAGE.md) calls Blood through Node-API and falls back to WASM for callbacks. |
+| [Ondine](https://github.com/wevm/ondine/tree/51ba8db369fd8b355ba30fe517ce9e345c427a21) | Rust compiler with feature-selected families, lazy fast compiler, small browser modules, build-time Markdown and Vite paths | [Static SVG compilation](../js/compile.mjs), lazy embedded WASM, streaming via [the factory](../js/siren.mjs) a raw WASM loader for Node and [family-specific builds](../tools/subset.mjs). |
 | [Go](https://github.com/Broderick-Westrope/pele-go/blob/8e1d852eb7d9a613601558e7cc08b83fa7ebbbb0/docs/parity.md) | Replay upstream calls with equivalent text measurement, dates and fuzz inputs | Added an explicit CLI clock, UTC leap-day and epoch controls, parse-then-render comparisons and replay of all 6,000 edits through both host measurement paths. Trident separately runs original Mermaid callbacks. |
 | [Dart](https://github.com/tkinnis/pele_dart/blob/43a312718460dedb2f4ec9323917d7e1ecefd254/UPSTREAM.md) | One machine-readable upstream pin and per-module status | Keep [the lock](../upstream.lock) authoritative for source, model generation, differential testing and regeneration. Treat overflow and invalid dates as separate cases from ordinary parser rejections. |
 | [Rust subset](https://github.com/autistic-computer/pele-rs/tree/2be4e4a50ef557b8dd76f5cc1d005ee14e1ebf93) | Explicit support boundaries | Separate package APIs, plugin behavior and rendering from the standalone factory, CLI and WASI. Count unsupported, unknown, and failed observations separately. |
 
-Ondine's published all-family fast and size-oriented WASM binaries measured 3,678,935 and 1,477,928 bytes respectively, or 1,270,443 and 637,238 with gzip level 9. These binary sizes exclude loaders, JS grammar and optional integrations. Siren’s standalone browser binary from 9134a70 measured 2,034,489 bytes, or 791,172 with gzip. Its separate factory added 12,465 bytes, or 4,787 with gzip. The [factory](../js/siren.mjs) can load a binary independently. The default JS module still transfers the compressed binary on import. Lazy initialization defers decompression, compilation and memory allocation. Static pages can ship only the resulting SVG. Measure the whole delivery path used by the application.
+Ondine's published all-family fast and size-oriented WASM binaries measured 3,678,935 and 1,477,928 bytes respectively, or 1,270,443 and 637,238 with gzip level 9. These binary sizes exclude loaders, JS grammar and optional integrations. Siren’s standalone browser binary measured 2,366,932 bytes, or 929,763 with gzip. Its separate factory added 19,156 bytes, or 7,150 with gzip. The Bezel benchmark adapter includes the binary and glue in one file, 2,038,029 bytes compressed. That number applies only to the adapter used by Trident. The [factory](../js/siren.mjs) can load a binary independently. The default JS module still transfers the compressed binary on import. Lazy initialization defers decompression, compilation and memory allocation. Static pages can ship only the resulting SVG. Measure the whole delivery path used by the application.
 
 ## Dependencies and provenance
 

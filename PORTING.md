@@ -27,6 +27,8 @@ Build a small driver for the original before translating it. Save the ordered in
 
 [pele-oracle](https://github.com/firede/pele-oracle) separates the reference release from the version of its fixture writer. It exports parsed models, layout numbers and drawing operations. Borrow that separation even if, like Siren, you [execute the pinned original locally](tests/differential.mjs). A reference patch should assert how many places it touched. Keep it outside the port and disclose whether production uses any shared code.
 
+Test the comparison program on itself. Following [Nimaki](docs/PORT-NOTES.md), our [test](tests/contract.test.mjs) puts the original on both sides of the actual report writer. Three cases must match. Change one byte in the middle drawing's label. Require a single mismatch at that ID, both in the saved trace and in the failing strict run. This catches swapped case order and report writers that silently drop failures.
+
 Capture exact inputs at each boundary. A lone UTF-16 surrogate and a literal replacement character have the same UTF-8 encoding in Node. Our [seeded replay](tests/compatibility.mjs) hashes escaped JavaScript strings and records the exceptional code units. Native and WASI streams get the representable bytes. Run the original against those same bytes. Draw with both a fixed clock and a real browser where the host matters.
 
 ## 3. Give agents a failing trace and disjoint ownership
@@ -77,3 +79,9 @@ node evaluation/readme.mjs
 Inspect `dist/compatibility.json` and the per-case files under its run directory. The development check also reproduces the option report, including its known differences. Use `node evaluation/feature-matrix.mjs --strict` to reject any feature difference. Use `npm run verify` for strict identity. Compare [options](docs/verification.md) and real user workflows separately. Recheck the pictures with the target fonts. On an upstream update, [replay both pins](docs/USAGE.md#track-pele) and retire workarounds when their reproductions stop failing.
 
 Benchmark equivalent public calls with the same errors, input order, warm-up, output validation and timing boundary. Alternate engine order and isolate processes. Record cold startup, warm batches, compressed bytes, heap and process memory separately. Our [shared-process and isolated Node comparisons](docs/BENCHMARKS.md) reversed the apparent winner. Publish both results, the tested revision, the remaining gaps and the exact commands.
+
+### Three controls worth keeping
+
+* **Mutate the parsed object.** Rendering the original text after `parse` passed all 13 swimlane examples while silently discarding 51 node, edge, title and direction changes. Edit one field, require the reference to react, compare the drawing, then undo the edit. [Keep this test separate from the source corpus.](tests/models.mjs)
+* **Check the thing a reader sees.** Six renderers overprinted eight retry captions in [one diagram](docs/PORTS.md#visual-review). Count the rectangles, measure their intersections, verify each label's edge and check the arrowheads. A majority of ports can inherit the same defect.
+* **Separate reuse from throughput.** If any engine caches validation, publish a second run bypassing it for both engines with the same non-default budget. Verify each output before the timer. Compare warm passes with a first traversal and report the transferred bytes, retained heap and process memory separately.

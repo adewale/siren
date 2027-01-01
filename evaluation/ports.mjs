@@ -1,5 +1,6 @@
 // Compare exactly the same sources, without XML normalization or version
 // substitutions. Native probes receive and return one JSON value per line.
+import {runInNewContext} from 'node:vm';
 import {spawnSync} from 'node:child_process';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,resolve} from 'node:path';
@@ -23,12 +24,32 @@ const now=Date.UTC(2026,0,15,12);
 function result(api,source){
   try { const {svg}=api.render(source,{now});return {svg} }
   catch(error){
+    if(api===engines.Bezel){
+      if(typeof error!=='string' && error?.name!=='Error')throw error;
+      return {error:'unclassified'};
+    }
     if(!['syntax','semantic','unsupported-diagram','limit'].includes(error.code))throw error;
     return {error:error.code};
   }
 }
 const bin={Go:'go',Dart:'dart-reader',Rust:'rust/debug/pele'};
 const engines={Siren:siren,Ondine:ondine};
+// This is the pinned Trident adapter for bezel-mermaid 0.2.26, built from
+// its published crate. It throws messages with no structured error code.
+const bezel=process.argv[3];
+if(bezel){
+  const bundle=readFileSync(bezel);
+  const pinned=process.argv[4]??'5a2ea66dc75db98c34d9075b73d76955475caeadf67d01b01d84adbfc3009055';
+  assert.match(pinned,/^[a-f0-9]{64}$/);
+  assert.equal(hash(bundle),pinned);
+  const env={atob,TextDecoder,TextEncoder,Date:class extends Date {
+    static now(){return now}
+    constructor(...args){if(args.length)super(...args);else super(now)}
+  }};
+  runInNewContext(bundle.toString('utf8'),env);
+  assert.equal(typeof env.bezelRender,'function');
+  engines.Bezel={render:source=>({svg:env.bezelRender(source)})};
+}
 const examples=new Set([
   'drawing:22e97a0fc1fff023','drawing:3042977d4e6d813b','drawing:90e78c1ed707e7e4',
   'drawing:e54c4b6195e240be','sequence-0-b2066a62d878','class-3-2f728b32041c',
@@ -52,6 +73,7 @@ for(const [name,items] of Object.entries({documents:documents(),...Object.fromEn
   for(const key of [...Object.keys(engines),...Object.keys(bin)]) {
     const observed=engines[key]?items.map(i=>result(engines[key],i.source)):native(bin[key],items);
     const row=suite.ports[key]={drawn:0,exactSvg:0,faults:[],sameErrorCode:0,bothRejected:0,onlyCandidate:0,onlyPele:0};
+    if(key==='Bezel')row.sameErrorCode=null;
     const rows=observed.map((r,i)=>{
       const e=expected[i];
       if(pairs[i])pairs[i].drawings[key]=r;
@@ -60,7 +82,7 @@ for(const [name,items] of Object.entries({documents:documents(),...Object.fromEn
         return [items[i].id,hash(items[i].source),e.svg?hash(e.svg):e.error,{fault:r.fault}];
       }
       const error=r.error?.code??r.error;
-      assert.ok(typeof r.svg==='string' && r.svg.startsWith('<svg') || ['syntax','semantic','unsupported-diagram','limit'].includes(error),items[i].id);
+      assert.ok(typeof r.svg==='string' && r.svg.startsWith('<svg') || ['syntax','semantic','unsupported-diagram','limit'].includes(error) || (key==='Bezel' && error==='unclassified'),items[i].id);
       if (r.svg)row.drawn++;
       if (e.svg && e.svg===r.svg)row.exactSvg++;
       if (e.error && error===e.error)row.sameErrorCode++;
@@ -74,7 +96,7 @@ for(const [name,items] of Object.entries({documents:documents(),...Object.fromEn
   }
   gallery.push(...pairs.filter(Boolean));
 }
-for(const [id,file] of Object.entries({Pele:'node_modules/pele/dist/pele.js',Siren:'dist/index.js',SirenWasm:'dist/siren-web.wasm',SirenFactory:'js/siren.mjs',OndineSpeed:join(directory,'node_modules/ondine/dist/internal/all.fast.generated.wasm'),OndineSize:join(directory,'node_modules/ondine/dist/internal/all.generated.wasm')})){
+for(const [id,file] of Object.entries({...(bezel?{BezelAdapter:bezel}:{}),Pele:'node_modules/pele/dist/pele.js',Siren:'dist/index.js',SirenWasm:'dist/siren-web.wasm',SirenFactory:'js/siren.mjs',OndineSpeed:join(directory,'node_modules/ondine/dist/internal/all.fast.generated.wasm'),OndineSize:join(directory,'node_modules/ondine/dist/internal/all.generated.wasm')})){
   const bytes=readFileSync(file);
   stats.sizes[id]={bytes:bytes.length,gzip:gzipSync(bytes,{level:9}).length,sha256:hash(bytes)};
 }

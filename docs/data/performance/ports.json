@@ -1,0 +1,293 @@
+{
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "node": "v24.19.0",
+  "now": 1768478400000,
+  "suites": {
+    "documents": {
+      "total": 522,
+      "accepted": 522,
+      "ports": {
+        "Siren": {
+          "drawn": 522,
+          "exactSvg": 520,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Ondine": {
+          "drawn": 522,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Bezel": {
+          "drawn": 522,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": null,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Go": {
+          "drawn": 522,
+          "exactSvg": 492,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Dart": {
+          "drawn": 522,
+          "exactSvg": 522,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Rust": {
+          "drawn": 248,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 0,
+          "bothRejected": 0,
+          "onlyCandidate": 0,
+          "onlyPele": 274
+        }
+      }
+    },
+    "drawing": {
+      "total": 127,
+      "accepted": 126,
+      "ports": {
+        "Siren": {
+          "drawn": 126,
+          "exactSvg": 117,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Ondine": {
+          "drawn": 126,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Bezel": {
+          "drawn": 126,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": null,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Go": {
+          "drawn": 126,
+          "exactSvg": 124,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Dart": {
+          "drawn": 126,
+          "exactSvg": 126,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Rust": {
+          "drawn": 107,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 1,
+          "bothRejected": 1,
+          "onlyCandidate": 0,
+          "onlyPele": 19
+        }
+      }
+    },
+    "trident": {
+      "total": 1342,
+      "accepted": 1306,
+      "ports": {
+        "Siren": {
+          "drawn": 1306,
+          "exactSvg": 1296,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Ondine": {
+          "drawn": 1306,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Bezel": {
+          "drawn": 1306,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": null,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Go": {
+          "drawn": 1306,
+          "exactSvg": 1238,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Dart": {
+          "drawn": 1304,
+          "exactSvg": 1304,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 2
+        },
+        "Rust": {
+          "drawn": 613,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 36,
+          "bothRejected": 36,
+          "onlyCandidate": 0,
+          "onlyPele": 693
+        }
+      }
+    },
+    "mermaid13": {
+      "total": 3799,
+      "accepted": 3680,
+      "ports": {
+        "Siren": {
+          "drawn": 3680,
+          "exactSvg": 3612,
+          "faults": [],
+          "sameErrorCode": 119,
+          "bothRejected": 119,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Ondine": {
+          "drawn": 3680,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 119,
+          "bothRejected": 119,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Bezel": {
+          "drawn": 3680,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": null,
+          "bothRejected": 119,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Go": {
+          "drawn": 3680,
+          "exactSvg": 3422,
+          "faults": [],
+          "sameErrorCode": 119,
+          "bothRejected": 119,
+          "onlyCandidate": 0,
+          "onlyPele": 0
+        },
+        "Dart": {
+          "drawn": 3674,
+          "exactSvg": 3670,
+          "faults": [
+            [
+              "gantt/nightly-check/should-warn-when-a-milestone-is-declared-without-a-duration-issue-4121.mmd",
+              "Unsupported operation: Infinity or NaN toInt"
+            ],
+            [
+              "git/nightly-check/112-should-render-a-branch-order-too-large-for-a-number.mmd",
+              "FormatException: Positive input exceeds the limit of integer\n99999999999999999999"
+            ]
+          ],
+          "sameErrorCode": 119,
+          "bothRejected": 119,
+          "onlyCandidate": 0,
+          "onlyPele": 4
+        },
+        "Rust": {
+          "drawn": 1763,
+          "exactSvg": 0,
+          "faults": [],
+          "sameErrorCode": 104,
+          "bothRejected": 117,
+          "onlyCandidate": 2,
+          "onlyPele": 1919
+        }
+      }
+    }
+  },
+  "sizes": {
+    "BezelAdapter": {
+      "bytes": 6339416,
+      "gzip": 2038029,
+      "sha256": "5a2ea66dc75db98c34d9075b73d76955475caeadf67d01b01d84adbfc3009055"
+    },
+    "Pele": {
+      "bytes": 729332,
+      "gzip": 276067,
+      "sha256": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51"
+    },
+    "Siren": {
+      "bytes": 1615161,
+      "gzip": 1064729,
+      "sha256": "9bf7180b0c78feec029c5dc1212647d7820691c0114f15b6d399e8b6b55994d9"
+    },
+    "SirenWasm": {
+      "bytes": 2366932,
+      "gzip": 929763,
+      "sha256": "66a6e924369b5ed68139d13163cde0db72710cc9579cd12b15a0465b16e068e5"
+    },
+    "SirenFactory": {
+      "bytes": 19156,
+      "gzip": 7150,
+      "sha256": "cb258adf2c7a65ec9f817c1b93b06efd53a12f33dc250d864b66dadce80a13c3"
+    },
+    "OndineSpeed": {
+      "bytes": 3678935,
+      "gzip": 1270443,
+      "sha256": "90f5295b063318d9c22458dfac147ffd95ff1c402d4910dba448e82c7cdd7494"
+    },
+    "OndineSize": {
+      "bytes": 1477928,
+      "gzip": 637238,
+      "sha256": "dfc55a0542b71e496c5f7effbd3e02f7126c0012f8fd84ecb07d5ca7736e3890"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "trident": "48e9604f91ea99b296dce11acb1d8a0a6d36d927",
+  "mermaidDocs": "370c4af57f43cb0bda05f4a9fe2d99c912ba16dd",
+  "oracle": {
+    "mermaid": "12.3.0",
+    "@mermaid-js/parser": "2.0.1",
+    "jsdom": "26.1.0"
+  },
+  "catalog": "trident/docs/evidence/benchmark-campaign-2026-11-14/catalog.json",
+  "projects": {
+    "crabtalk/bezel": {
+      "version": "0.2.26",
+      "entrySha256": "5a2ea66dc75db98c34d9075b73d76955475caeadf67d01b01d84adbfc3009055",
+      "browserSha256": "5a2ea66dc75db98c34d9075b73d76955475caeadf67d01b01d84adbfc3009055",
+      "prepared": "bezel-frozen/community-browser-prepared.json",
+      "adapter": {
+        "revision": "79a1913fdc479ad5628f32c7f233675992347c21",
+        "version": "0.2.26",
+        "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+        "wasmBindgen": "wasm-bindgen 0.2.104",
+        "profile": "opt-level=3,lto=true,codegen-units=1",
+        "bundleSha256": "5a2ea66dc75db98c34d9075b73d76955475caeadf67d01b01d84adbfc3009055",
+        "wasmSha256": "410bf0714942a20b0d107009df0bbfcc60dc43c46639fbb7b3c08c63390e2e09",
+        "wasmBytes": 4751808,
+        "cargoLockSha256": "f5cf33dd67edc77651c685708029a8a131c4b8f30241e4d5affc3c1f5059db76",
+        "api": "mermaid::render(source, &Options::default(), &Metrics).svg"
+      },
+      "archiveSha256": "852acc744af1250025cc6f343fb03c081a6dba40120deec5848e832c50c965a1",
+      "archiveUrl": "https://static.crates.io/crates/bezel-mermaid/bezel-mermaid-0.2.26.crate",
+      "source": "Archive checksum matched the crates.io index. All 267 files in the sparse Git checkout under crates/mermaid match the archive, except tests omitted by the release. The adapter used the published .cargo_vcs_info.json Git revision and cached verified Cargo packages offline. Tests were excluded from the checkout to skip the unrelated npm fixture generator."
+    },
+    "wevm/ondine": {
+      "version": "0.0.3",
+      "entrySha256": "57edf049d726b8f4dd86443c75e0a18eff7fc18c3b3655d1fbb9fc5bb788834b",
+      "browserSha256": "0fd3420d1cc8f9e06174d4b0e29c624005a15ddc0903069a61980c8c1965738d",
+      "prepared": "ondine-frozen/community-browser-prepared.json",
+      "integrity": "sha512-O5lb0DvNhiQJQKitkTYEPRyR83uyGxB2SsLcyu1zD3zJeL+sWxAzW+kM+s8srliERxxx3fFUijEfs26EYXZ5OA==",
+      "source": "All 241 npm files match the archived package with the release SHA-512. No additional files."
+    }
+  },
+  "catalogSha256": "d90cea8d9732e0818c2703026f18e25ac41091d9550d806b53993b0aaf9511cb"
+}

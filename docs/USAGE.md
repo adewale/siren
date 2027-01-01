@@ -61,7 +61,7 @@ All 23 option names have a working example in the [API checks](../tests/features
 
 ### Interactive diagrams
 
-`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Blood re-parses the retained source when drawing. Edits include pie sections, multiline pie and info titles, flowchart direction, title, node captions and individual edge captions. Edges retain their original positions in the parsed array. Reparse edited source when changing topology, reordering edges, or changing fields outside this set. Plugins receive their own live model and own their output. Register trusted plugins only.
+`mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Blood re-parses the retained source when drawing. Edits include pie sections, multiline pie and info titles, direction, title, node captions and individual edge captions in flowcharts and swimlanes. Edges retain their original positions in the parsed array. Reparse edited source when changing topology, reordering edges, or changing fields outside this set. Plugins receive their own live model and own their output. Register trusted plugins only.
 
 ```js
 import { parse, registered, render } from '@adewale/siren'
@@ -75,6 +75,16 @@ The default ESM API validates source and creates JS objects with a generated syn
 String renders with default parsing limits reuse up to 1,024 successful validations, bounded to 262,144 UTF-16 code units. Registration clears this per-module cache. Supplying a custom configuration or non-default parser budget bypasses it. The cache never stores public models or SVGs. Every draw still parses and lays out the source in Blood.
 
 For Node, `import {render} from '@adewale/siren/node'` loads the local WASM file on first draw. Keep `dist/node.js` and `dist/siren-web.wasm` together. The static compiler uses this path. For browsers that use a known set of diagrams, `npm run build:subset -- flowchart pie` builds a standalone `dist/subset/index.js` containing those families. The detector still recognizes other headers. `supports()` and `registered()` report the selected providers.
+
+For a **local Linux** Node build, install a C compiler and Node-API headers. After `npm run build:web`, run the commands below. If `node_api.h` is outside the Node installation, set `NODE_INCLUDE` to its directory first.
+
+```sh
+npm run build:addon
+node tests/addon.mjs
+node -e "import('./dist/native.js').then(m => console.log(m.render('info').svg))"
+```
+
+This optional wrapper calls the Blood static library through [Node-API](../js/native.c) for headless rendering. Custom text measurement, Canvas and inline callbacks use the same WebAssembly fallback as the public package. Rebuild both targets after changing Blood sources. Keep the hashed `.node` and `.wasm` files beside `native.js` while any worker can still use them. The npm archive excludes this local build.
 
 The ES module embeds compressed WebAssembly and initializes it synchronously on the first built-in draw. Parsing alone avoids compilation and linear memory allocation but still transfers the embedded bytes. The factory supplies `env.siren_text_width` for text measurement and `env.siren_inline` for inline content and typography. A browser normally measures on a canvas. Without a canvas, Blood uses the pinned headless metrics with a 1.29 em estimate per emoji cluster. The native and WASI builds have no canvas dependency. Prefer the factory if the server can stream the separate binary with `Content-Type: application/wasm` and HTTP compression.
 

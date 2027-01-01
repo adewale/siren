@@ -12,7 +12,7 @@ small{color:#415969}select,button{font:inherit;color:inherit;padding:7px;border:
 details{margin:15px 0}summary,button,select{cursor:pointer}pre{overflow:auto;font-size:14px}figure.full{grid-column:1/-1;overflow:auto}figure.full img{width:auto;height:auto;min-width:70%;cursor:zoom-out}
 nav{display:flex;gap:12px;flex-wrap:wrap}p{max-width:80ch}
 </style>
-<h1>One diagram, six renderers</h1>
+<h1>One diagram, several renderers</h1>
 <p>Choose a source and click any drawing to enlarge it. The same input goes to each port. Byte equality compares the original SVG with Pele 1.13.0. The cards scale drawings to fit.</p>
 <nav><button id="previous">←</button><select aria-label="Diagram" id="choice"></select><button id="next">→</button></nav>
 <details><summary>Mermaid source</summary><pre></pre></details>
@@ -21,6 +21,7 @@ nav{display:flex;gap:12px;flex-wrap:wrap}p{max-width:80ch}
 const items=/*DRAWINGS*/null;
 const labels=['Pele','Siren','Ondine','Go','Dart','Rust'];
 const titles=['Pele 1.13.0','Siren · Blood','Ondine · Rust','pele-go','pele_dart','pele-rs'];
+if(items[0].drawings.Bezel){labels.push('Bezel');titles.push('Bezel · Rust')}
 const choice=document.querySelector('select');
 items.forEach(({id},i)=>choice.add(new Option((i+1)+' / '+items.length+'  ·  '+id,i)));
 function update(){

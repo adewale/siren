@@ -1,11 +1,68 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtempDisposableSync,readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {hash,checkRegression,exactDocument,compare,enforce,verifyMatrix,layoutFingerprint} from './contract.mjs';
 import {checkSvg} from './runner.mjs';
 const head='<svg xmlns="http://www.w3.org/2000/svg" aria-roledescription="state" width="20" height="20">';
 const correct=head+'<text>Still</text></svg>';
 const reference={svg:correct,type:'state',mermaidType:'stateDiagram',width:20,height:20,links:[]};
 const doc={id:'gate-control',actual:hash(correct),target:hash(correct),exact:true,dimensions:true,detected:true};
+
+test('the differential report locates a one-byte SVG change between two matching cases',async()=>{
+  // Nimaki's referee self-test, run through the real probe and report writer.
+  // Resolve only these two imports against Pele, even before dist exists.
+  const self=new URL('./differential.mjs?self',import.meta.url).href;
+  const changed=new URL('./differential.mjs?changed',import.meta.url).href;
+  const upstream=import.meta.resolve('pele');
+  const mutant='data:text/javascript,'+encodeURIComponent(`
+    import * as pele from ${JSON.stringify(upstream)};
+    export const {detectType,supports,PeleError:SirenError}=pele;
+    export function render(...args) {
+      const result=pele.render(...args);
+      return {...result,svg:result.svg.replace('>Sentinel<','>SentineX<')};
+    }
+  `);
+  const hooks=registerHooks({resolve(specifier,context,next){
+    const {parentURL}=context;
+    if(specifier==='@adewale/siren' && (parentURL===self || parentURL===changed))
+      return {shortCircuit:true,url:parentURL===self?upstream:mutant};
+    return next(specifier,context);
+  }});
+  let clean,dirty;
+  try { [clean,dirty]=await Promise.all([import(self),import(changed)]) }
+  finally { hooks.deregister() }
+  const inputs=[
+    {id:'first',source:'pie\n"North": 4'},
+    {id:'caption',source:'flowchart LR\nA[Sentinel]-->B'},
+    {id:'last',source:'sequenceDiagram\nA->>B: Last'},
+  ];
+  const work=mkdtempDisposableSync(join(tmpdir(),'siren-self-test-'));
+  try {
+    const baseline=clean.record('self',inputs.map(clean.probe),false,work.path);
+    assert.equal(baseline.exact,3);
+    assert.equal(baseline.incompatible,0);
+    const rows=inputs.map(dirty.probe);
+    const summary=dirty.record('changed',rows,true,work.path);
+    const saved=JSON.parse(readFileSync(join(work.path,'changed.json'),'utf8'));
+    assert.deepEqual(saved.summary,summary);
+    assert.equal(summary.total,3);
+    assert.equal(summary.exact,2);
+    assert.equal(summary.renderMatch,2);
+    assert.equal(summary.incompatible,1);
+    assert.deepEqual(summary.byField,{svg:1});
+    assert.deepEqual(saved.rows.map(r=>r.id),inputs.map(r=>r.id));
+    assert.deepEqual(saved.rows.filter(r=>r.differences.length).map(r=>r.id),['caption']);
+    const diff=saved.rows[1].firstDifference;
+    assert.equal(diff.pele[0],'l');
+    assert.equal(diff.siren[0],'X');
+    assert.equal(diff.pele.slice(1),diff.siren.slice(1));
+    assert.throws(()=>dirty.record('strict',rows,false,work.path),/1\/3 cases.*caption/);
+  } finally { work.remove() }
+});
+
 test('blank well-formed SVG with matching dimensions must fail',()=>{
   const empty=head+'</svg>';
   checkSvg(empty,'state');
