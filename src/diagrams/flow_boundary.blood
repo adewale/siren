@@ -27,6 +27,9 @@ priv fn flow_project(box:FlowBox,h:bool) -> FlowBox {
 priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
     let n=p.boxes.len()
     if n==0 || n>512 { return false }
+    for wire in p.wires {
+        if wire.a>=n || wire.b>=n { return false }
+    }
     let ranks=Vec.filled<u64>(n,0)
     let last=0u64
     for pass in 0..n {

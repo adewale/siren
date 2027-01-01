@@ -36,6 +36,13 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
         let axis = if group.dir.is_empty() { dir[group.parent].clone() } else { group.dir.clone() }
         dir.push(move axis)
     }
+    // A group mentioned by an outgoing link in another group's body
+    // remains in its lexical parent. It has no local child index there.
+    let named = Set.new<u64>()
+    for k in 1..=groups {
+        if !named.insert(slots[k]) { return .None }
+        owner[slots[k]]=parents[k]
+    }
     let n = g.nodes.len()
     let boxes = Vec.new<FlowBox>()
     let children = Vec.new<Vec<u64>>()

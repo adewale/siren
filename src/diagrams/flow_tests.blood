@@ -226,3 +226,12 @@ test "flow crossing titles move over edge strokes when every title position is o
     assert out.contains("class=\"pele-cluster-title\" data-id=\"T\"")
     assert out.split("class=\"pele-marker\"").len()==8
 }
+
+test "flow outgoing references to previously declared groups stay in the outer frame" (seed:u64, mut t:std.Tape) {
+    let n=t.pick(1000)
+    let src="flowchart TB\nsubgraph Beta$n\nC --> D\nend\nsubgraph Alpha$n\nA --> B\nB -->|batch| Beta$n\nA -->|msg| C\nend"
+    let out=render_flowchart(src)
+    assert out.contains("Alpha$n") && out.contains("Beta$n")
+    assert out.contains(">batch</text>") && out.contains(">msg</text>")
+    assert out==render_flowchart(src)
+}
