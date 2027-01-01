@@ -30,7 +30,9 @@ The retry fixture is a side effect of the generalized routing correction. Both e
 
 The [change inventory](../evaluation/review-changes.mjs) is specific to this migration. Run it after [replaying the frozen baseline](ACCEPTANCE.md#reviewing-a-change). The four benchmark suites contain 5,790 records and 4,585 distinct sources. Of 5,634 accepted records 5,522 match bytes. Counting each source once, 4,346 of 4,447 accepted sources match. All 156 rejections match, or 138 distinct rejections.
 
-The 64-seed native run exercised 524 properties. Unseeded examples run separately in the normal test command. The local build checks Blood warnings as well as errors, without suppressing advisory suggestions.
+The clean build at [7763941](https://github.com/adewale/siren/tree/7763941) passed all 590 native tests. The separate 64-seed run exercised 524 properties. The 66 unseeded tests run with the normal command.
+
+Blood 0.0.29 reported zero errors and zero warnings. The [local gate](../tools/check.sh) rejects warnings even if the compiler exits successfully. It leaves 61 lower-severity suggestions visible. Forty suggest making copies implicit, 16 offer alternative loop syntax, one identifies a shadowed size variable, and four concern storage or dictionary lookups. The candidate preserves existing ownership and growth behavior. These include two per-branch vectors in [railroad layout](../src/diagrams/railroad_render.blood), growing [block gaps](../src/diagrams/block_labels.blood) and a second [use-case lookup](../src/diagrams/usecase_symbols.blood). They have no measured performance claim.
 
 ### What happened to the 137 disagreements
 
@@ -87,7 +89,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **42,758 distinct states across 44 models**, summing the separate state counts. Each of the 44 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
+Everystate exhausted **42,758 distinct states across 44 models**, summing the separate state counts. Each of the 44 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
