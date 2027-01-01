@@ -5,5 +5,49 @@ Build and verify a clean checkout with `npm ci --ignore-scripts` and `npm run ve
 1. Run `npm run bench` on an otherwise idle machine. Both implementations see the same 522 texts in each shuffled order. The timed unit is a synchronous string-to-result call through the public ES module, with a fixed Gantt reference time for Pele. Neither engine is reimported between calls. Siren's result includes the cost of crossing the WebAssembly boundary, copying the string and identifying the family. The output object is consumed. We exclude module initialization, reading inputs, XML checking and display.
 2. Run `npm run visual` and `node evaluation/gallery-test.mjs`. Open `dist/comparison.html` locally. No sources or SVGs leave the browser. The harness verifies the source and native and reference SVG hashes before measuring. Rebuild after source changes.
 3. Inspect `dist/timing.json`, `dist/visual.json` and the per-case hashes in `dist/corpus.json`. Record the compiler, engine versions, revision and machine with the report. Compare measurements from the same host and collection. Two unmeasured timing rounds follow a full correctness pass. The measured rounds alternate implementation order to reduce bias. Medians and p95s use individual samples. Batch throughput uses the median of ten batch times. The separate equal-output subset uses just the samples where the entire SVG is identical in the correctness pass. Size covers the shipped JS module including embedded WASM, and gzip at level 9.
-4. The visual comparison centers both drawings in a white 960 × 640 viewport with the same scale and no enlargement. For exact SVG pairs the same raster is reused. An identical raster means no differing RGB pixels. An ink pixel has at least one channel below 247 in either drawing. The changed-ink count uses an absolute difference above 16 in at least one channel. Small shifts can change most visible pixels. Text retention counts a multiset intersection of NFKC-normalized, lowercased Unicode letter/number runs under SVG text elements. Tspan boundaries, repetition and line wrapping affect the measure. Neither metric establishes semantic equivalence or quality.
+4. The visual comparison centers both drawings in a white 960 × 640 viewport with the same scale and no enlargement. Each side is rasterized independently, even when its SVG bytes match. An identical raster means no differing RGB pixels. An ink pixel has at least one channel below 247 in either drawing. The changed-ink count uses an absolute difference above 16 in at least one channel. Small shifts can change most visible pixels. Text retention counts a multiset intersection of NFKC-normalized, lowercased Unicode letter/number runs under SVG text elements. Tspan boundaries, repetition and line wrapping affect the measure. Neither metric establishes semantic equivalence or quality.
 5. Use `npm run trident -- PATH_TO_TRIDENT PATH_TO_MERMAID` for an independent input collection. Trident's DaveBench browser runs use a packed candidate in a separate local checkout. They measure completion and time, with PNG conversion supplied by Trident.
+
+## Reproduce the compatibility audit
+
+Use a clean checkout with the tool versions and environment from the [README](../README.md). Work in a local shell. A nonzero compatibility verdict still leaves a full report and case diagnostics in `dist/` if verification reaches the comparison step. Check the status, paths and module digest before benchmarking. Do not time concurrent builds or observers.
+
+```sh
+export TZ=UTC
+node evaluation/profile.mjs
+node evaluation/memory.mjs
+node evaluation/browser-profile.mjs
+node evaluation/browser-profile.mjs --trident
+npm run bench
+```
+
+The two Node scripts also accept a path to an earlier self-contained index.js as an optional argument. To repeat the before/after comparison, build the module in a separate checkout at `36a7e01` with `npm ci --ignore-scripts && npm run build && npm run web` and leave PELE unset there. The primary benchmark and the timing profile import the public entry points. The public entry point must produce the entire same result on every input before timing. No recorded SVG is used for a timed call.
+
+* The CPU profile and the browser profile take twelve paired batches after three unmeasured rounds. Every engine sees each source once per round, in the same seeded shuffle. The CPU profile rotates and reverses engine order. The Chromium profile alternates which renderer starts. The browser test measures in-page synchronous calls, with input transfer and correctness checks outside the timer. The additional --trident run profiles the 1,306 successful drawings in that same browser harness. Use the separate Trident results for its own adapter, timing boundaries and coverage.
+* Node reports main-thread CPU time and elapsed time. The profile also times Pele parsing alone, rendering previously parsed Pele models, and adding a separate detection call after each Siren render. These are controlled changes to the work performed. Medians of separate loops need not add up, and the parsed-model API includes bookkeeping that the direct call can avoid.
+* The memory harness launches five fresh Node processes per entry point on Linux, alternating order. It measures import, first result including import, three full passes, and peak process RSS. Retained heap, external storage and RSS are changes from the pre-import baseline after two requested collections. Linear memory is the page allocation reported by the module. These metrics overlap. Peak RSS includes the Node runtime, input corpus and compilation. A fresh process may still see the OS file cache. These measurements do not estimate browser tab memory.
+* Module sizes use actual file lengths and gzip level 9. The archive includes both the embedded and separately loadable WASM. A normal import uses only the embedded entry point. The server-streaming alternative can send the factory and a compressed binary independently.
+
+## Independent Trident observations
+
+Use a separate Trident checkout at `a75ffc7679f6c71bbdb69730ec926e495836d421` with the local Siren candidate patch. Follow its setup and use its `versions` and `prepare` commands for `obsidianmd/pele`. Confirm version 1.13.0. Run `scripts/prepare-siren.ts` there for the clean, locally packed candidate. The Siren selection records only Siren in the version report. Select the Pele release from its own version report. Do not use the catalog's lineage parent as a surrogate version check.
+
+Run these commands from Trident twice, once with each project's prepared artifacts. Use fresh directories. Set PROJECT, CATALOG, ARTIFACTS, MERMAID and OUT for each project. ARTIFACTS is the directory containing both prepared manifests. MERMAID is the Mermaid documentation checkout with commit `370c4af`. Keep the required Mermaid parser reference separate.
+
+```sh
+bun commands.ts drawing:correctness --projects "$PROJECT" --formats svg --catalog "$CATALOG" --prepared "$ARTIFACTS/community-browser-prepared.json" --terminal-prepared "$ARTIFACTS/community-prepared.json" --out "$OUT/draw"
+bun commands.ts drawing:structure --run "$OUT/draw" --out "$OUT/structure"
+bun commands.ts layout:observe --run "$OUT/draw" --out "$OUT/layout"
+bun commands.ts davebench --projects "$PROJECT" --catalog "$CATALOG" --prepared "$ARTIFACTS/community-browser-prepared.json" --upstream "$MERMAID" --out "$OUT/time"
+```
+
+In a fresh Siren build, set P and S to the respective result directories. The pairing scripts check campaign, observer, source and output identities and require comparable workloads. Geometry totals use the intersection of assessed IDs for each metric. A missing pair stays in the report and has no visual side-by-side comparison.
+
+```sh
+node evaluation/trident-drawing.mjs "$P/draw" "$P/structure" "$S/draw" "$S/structure"
+node evaluation/trident-pairs.mjs layout "$P/layout" "$S/layout"
+node evaluation/trident-pairs.mjs time "$P/time" "$S/time"
+node evaluation/visual.mjs "$P/draw" "$S/draw"
+node evaluation/gallery.mjs "$P/draw" "$S/draw"
+node evaluation/gallery-test.mjs --drawing
+```
