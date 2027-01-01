@@ -10,4 +10,4 @@ Targets Pele 1.13.0. No registry release is enabled.
 - Keep parser-only clients independent of the renderer. Bound geometry scratch space, share typed paths and index crowded layouts. [Measurement notes](docs/LAYOUT-TRIALS.md) include extra memory costs.
 - Pin complete replay outcomes and test failure recovery, reentry, installation, declarations, browser geometry and upstream upgrade rehearsals. [Run the checks locally](docs/USAGE.md).
 
-The package is private. A public release needs a license decision for the original implementation and an explicit compatibility decision. Third-party notices remain in the package.
+Siren’s original code is [MIT licensed](LICENSE). Third-party notices remain in the package. A public release requires a version and an explicit compatibility decision.

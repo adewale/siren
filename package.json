@@ -1,6 +1,9 @@
 {
   "name": "@adewale/siren",
   "private": true,
+  "license": "MIT",
+  "description": "Render Mermaid diagrams as SVG with Siren, a Blood port of Pele.",
+  "repository": "github:adewale/siren",
   "type": "module",
   "devDependencies": {
     "@types/node": "24.19.5",

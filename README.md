@@ -138,4 +138,4 @@ Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links thro
 | pele-go and pele_dart | Pin upstream, freeze the clock and replay edits through both engines. |
 | [Agentic Mermaid’s Basalt branch](https://github.com/adewale/siren/blob/main/docs/BASALT.md) | Reuse a preview only when the source, options and font state allow it. |
 
-[Porting with AI agents](https://github.com/adewale/siren/blob/main/Porting_lessons.md) · [Tracking Pele](https://github.com/adewale/siren/blob/main/docs/USAGE.md#track-pele) · [Dependencies and other ports](https://github.com/adewale/siren/blob/main/docs/PORTS.md) · [Pele license](https://github.com/adewale/siren/blob/main/LICENSE.pele)
+[Porting with AI agents](https://github.com/adewale/siren/blob/main/Porting_lessons.md) · [Tracking Pele](https://github.com/adewale/siren/blob/main/docs/USAGE.md#track-pele) · [Dependencies and other ports](https://github.com/adewale/siren/blob/main/docs/PORTS.md) · [MIT license](https://github.com/adewale/siren/blob/main/LICENSE) · [Pele license](https://github.com/adewale/siren/blob/main/LICENSE.pele)

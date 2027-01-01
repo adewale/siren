@@ -14,6 +14,10 @@ const lock=JSON.parse(read('package-lock.json')).packages;
 const source='flowchart LR\n  Draft --> Review --> Publish';
 
 function dependencies(root) {
+  assert.equal(manifest.license,'MIT');
+  assert.equal(lock[''].license,manifest.license);
+  assert.equal(read(join(root,'LICENSE')),read('LICENSE'));
+  assert.match(read('LICENSE'),/^MIT License/);
   for(const [name,version] of Object.entries(manifest.devDependencies)) {
     const dep=lock['node_modules/'+name];
     assert.equal(dep.version,version,name+' must be pinned');
