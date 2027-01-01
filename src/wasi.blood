@@ -1,0 +1,7 @@
+namespace siren
+
+// WASI uses streams only, so a host does not have to grant filesystem access.
+pub fn wasi() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, RenderError } {
+    let input = std.sys.Stdio.read_all_bytes(150001)?.to_str()?
+    std.sys.Stdio.write_out(render(input)?)?
+}

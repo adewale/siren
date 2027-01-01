@@ -1,0 +1,17 @@
+namespace siren
+
+pub enum RenderError { Limit, Unsupported, Invalid }
+
+pub fn render(text: str) -> str fails { RenderError } {
+    if text.len() > 150000 || utf16_len(text) > 50000 { fail .Limit }
+    let source = preprocess(text)
+    let kind = detect_clean(source.text).kind
+    let result = if kind == "info" { render_info(source) }
+        else if kind == "flowchart" { render_flowchart(source.text) }
+        else if kind == "sequence" { render_sequence(source.text) }
+        else if kind == "pie" { render_pie_configured(source.text, source.front) }
+        else { fail .Unsupported }
+    if result.is_empty() { fail .Invalid }
+    if result.len() > 4000000 && utf16_len(result) > 4000000 { fail .Limit }
+    move result
+}

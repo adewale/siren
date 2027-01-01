@@ -1,0 +1,51 @@
+namespace siren
+
+pub struct Source {
+    text: str
+    front: str
+    title: str
+}
+
+pub fn utf16_len(text: str) -> u64 {
+    if text.len() == 0 { return 0 }
+    let units = 0u64
+    for c in text.chars() { units += if c >= 65536 { 2 } else { 1 } }
+    units
+}
+
+fn unquote(value: str) -> str {
+    if value.len() >= 2 && ((value.starts_with("\"") && value.ends_with("\"")) ||
+        (value.starts_with("'") && value.ends_with("'"))) {
+        return value[1..value.len()-1].clone()
+    }
+    value.clone()
+}
+
+// Extract delimited metadata and whole-line comments. Preserve significant indentation.
+pub fn preprocess(raw: str) -> Source {
+    let body = ""
+    let front = ""
+    let title = ""
+    let first = true
+    let metadata = false
+    for line in raw.replace("\r\n", "\n").replace("\r","\n").lines() {
+        let s = line.trim()
+        if first && s.is_empty() { continue }
+        if first && s == "---" {
+            first = false
+            metadata = true
+            continue
+        }
+        first = false
+        if metadata {
+            if s == "---" { metadata = false; continue }
+            if line.starts_with("title:") { title = unquote(s[6..s.len()].trim()).clone() }
+            front.push(line)
+            front.push("\n")
+        } else if !s.starts_with("%%") {
+            body.push(line)
+            body.push("\n")
+        }
+    }
+    Source { text: body.trim().clone(), front: move front, title: move title }
+}

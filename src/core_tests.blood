@@ -1,0 +1,25 @@
+namespace siren
+
+test "metadata and comments preserve detected kind" (seed: u64, mut t: std.Tape) {
+    let cases = ["graph LR", "flowchart TD", "sequenceDiagram", "pie", "info", "treeView-beta", "C4Deployment"]
+    let header = cases[t.pick(cases.len())]
+    let eol = if t.pick(2) == 0 { "\n" } else { "\r\n" }
+    let text = "---${eol}title: '🧭'${eol}---${eol}%% pie${eol}${header}"
+    assert detect(text).kind == detect(header).kind
+    assert preprocess(text).title == "🧭"
+    assert utf16_len("a🌏中") == 4
+}
+
+test "unsupported families are distinct from invalid syntax" {
+    let a = try render("unknown")
+    let b = try render("info bad")
+    assert match a { .Err(.Unsupported) => true, _ => false }
+    assert match b { .Err(.Invalid) => true, _ => false }
+}
+
+test "info diagram keeps its accessible name separate from the title" {
+    let out = render("info\naccTitle: AT&T\ntitle <Siren>")?
+    assert out.contains("aria-labelledby=\"pele-title\"")
+    assert out.contains("AT&amp;T")
+    assert out.contains("&lt;Siren&gt;")
+}

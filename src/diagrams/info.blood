@@ -1,0 +1,36 @@
+namespace siren
+
+pub fn render_info(source: Source) -> str {
+    let title = source.title.clone()
+    let first = true
+    let can_show = true
+    let acc = ""
+    let desc = ""
+    for line in source.text.lines() {
+        let s = line.trim()
+        if first {
+            if s != "info" && s != "info showInfo" { return "" }
+            can_show = s == "info"
+            first = false
+        } else if !s.is_empty() {
+            if s.starts_with("title ") { title = s[6..s.len()].trim() }
+            else if s.starts_with("accTitle:") { acc = s[9..s.len()].trim() }
+            else if s.starts_with("accDescr:") { desc = s[9..s.len()].trim() }
+            else if s != "showInfo" || !can_show { return "" }
+            can_show = false
+        }
+    }
+    let version = "Pele v1.13.0"
+    let w = std.f64.max(measure(title,16.0,true), measure(version,16.0,false)).ceil().to_u64() + 16
+    let x = num(w.to_f64() / 2.0)
+    let body = ""
+    let h = 40u64
+    if !acc.is_empty() { body.push("<title id=\"pele-title\">${esc(acc)}</title>") }
+    if !desc.is_empty() { body.push("<desc id=\"pele-desc\">${esc(desc)}</desc>") }
+    if !title.is_empty() {
+        body.push("<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"${x}\" y=\"25.6\">${esc(title)}</tspan></text>")
+        h += 32
+    }
+    body.push("<text class=\"pele-version\" fill=\"var(--_m)\" x=\"${x}\" y=\"${h - 15}.6\" text-anchor=\"middle\">${version}</text>")
+    svg("info",w,h,body)
+}
