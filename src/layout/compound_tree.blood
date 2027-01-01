@@ -1,0 +1,139 @@
+namespace siren
+
+// Pele src/layout/compound.ts. Indices in nodes and edges remain stable.
+// Parentless nodes belong to a synthetic root stored at levels[n].
+priv struct CompoundNode {
+    w:f64,h:f64,parent:u64=std.u64.MAX,is_group:bool=false,dir:str=""
+    pad_x:f64=0.0,pad_top:f64=0.0,pad_bottom:f64=0.0,min_w:f64=0.0
+    seq:u64=0,span:f64=0.0,x:f64=0.0,y:f64=0.0
+}
+priv struct CompoundEdge {
+    src:u64,dst:u64,minlen:u64=1,label_w:f64=0.0,label_h:f64=0.0
+    route:Vec<f64> = [],label_x:f64=0.0,label_y:f64=0.0
+}
+priv struct CompoundPort {
+    edge:u64,inner:u64,out:bool,child:u64,level:u64
+    side:u64=0,hint:f64= -1.0e30,px:f64=0.0,py:f64=0.0,route:Vec<f64> = []
+}
+priv struct CompoundLink {
+    edge:u64,a:u64,b:u64,source:u64,target:u64,route:Vec<f64> = []
+}
+priv struct CompoundLevel {
+    dir:str="",x:f64=0.0,y:f64=0.0,items:Vec<u64> = []
+    ports:Vec<u64> = [],links:Vec<CompoundLink> = []
+}
+priv struct CompoundTree {
+    levels:Vec<CompoundLevel>,order:Vec<u64>,depth:Vec<u64>,local:Vec<u64>
+    ports:Vec<CompoundPort> = [],stray:Vec<u64> = [],loops:Vec<u64> = []
+    key:Vec<f64>
+}
+
+priv fn compound_start(dir:str) -> u64 {
+    if dir=="LR" { 3 } else if dir=="RL" { 1 } else if dir=="BT" { 2 } else { 0 }
+}
+priv fn compound_vertical(dir:str) -> bool { dir!="LR" && dir!="RL" }
+priv fn compound_descend(mut tree:CompoundTree,nodes:Vec<CompoundNode>,from:u64) {
+    let i=from
+    while i<tree.order.len() {
+        let level=tree.order[i]
+        let dir=tree.levels[level].dir.clone()
+        let items=tree.levels[level].items.clone()
+        for item in items {
+            tree.depth[item]=if level==nodes.len() { 0 } else { tree.depth[level]+1 }
+            if nodes[item].is_group {
+                tree.levels[item].dir=if nodes[item].dir.is_empty() { dir.clone() } else { nodes[item].dir.clone() }
+                tree.order.push(item)
+            }
+        }
+        i+=1
+    }
+}
+priv fn compound_tree(mut nodes:Vec<CompoundNode>,dir:str) -> CompoundTree {
+    let n=nodes.len()
+    let tree=CompoundTree { levels:Vec.filled<CompoundLevel>(n+1,CompoundLevel {}),order:[n],depth:Vec.filled<u64>(n,std.u64.MAX),
+        local:Vec.filled<u64>(n,0),key:Vec.filled<f64>(n,-1.0e30) }
+    tree.levels[n].dir=dir.clone()
+    for i in 0..n {
+        let p=nodes[i].parent
+        if p<n && p!=i && nodes[p].is_group { tree.levels[p].items.push(i) }
+        else { nodes[i].parent=std.u64.MAX; tree.levels[n].items.push(i) }
+    }
+    compound_descend(mut tree,nodes,0)
+    // An unreachable group belongs to a containment cycle. Lift the
+    // first such member and traverse the new subtree before continuing.
+    for i in 0..n {
+        if tree.depth[i]!=std.u64.MAX { continue }
+        let p=nodes[i].parent
+        let items=Vec.new<u64>()
+        for v in tree.levels[p].items { if v!=i { items.push(v) } }
+        tree.levels[p].items=move items
+        tree.levels[n].items.push(i); tree.depth[i]=0
+        nodes[i].parent=std.u64.MAX
+        if nodes[i].is_group {
+            tree.levels[i].dir=if nodes[i].dir.is_empty() { dir.clone() } else { nodes[i].dir.clone() }
+            tree.order.push(i)
+            let index=tree.order.len()-1
+            compound_descend(mut tree,nodes,index)
+        }
+    }
+    for q in 0..tree.order.len() {
+        let id=tree.order[tree.order.len()-1-q]
+        let items=tree.levels[id].items.clone()
+        for j in 1..items.len() {
+            let a=items[j]
+            let k=j
+            while k>0 {
+                let b=items[k-1]
+                if nodes[b].seq<nodes[a].seq || (nodes[b].seq==nodes[a].seq && b<a) { break }
+                items[k]=b; k-=1
+            }
+            items[k]=a
+        }
+        for j in 0..items.len() { tree.local[items[j]]=j }
+        if id!=n && !items.is_empty() { nodes[id].seq=nodes[items[0]].seq }
+        tree.levels[id].items=move items
+    }
+    move tree
+}
+
+// Child links form a chain from each outer border to the original vertex.
+// The same chain carries offsets upward and assigned sides downward.
+priv fn compound_ports(mut tree:CompoundTree,nodes:Vec<CompoundNode>,path:Vec<u64>,edge:u64,out:bool) -> u64 {
+    let child=std.u64.MAX
+    for inner in path {
+        let level=nodes[inner].parent
+        let id=tree.ports.len()
+        tree.ports.push(CompoundPort { edge,inner,out,child,level })
+        tree.levels[level].ports.push(id)
+        child=id
+    }
+    child
+}
+priv fn compound_connect(mut tree:CompoundTree,nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>) -> bool {
+    let n=nodes.len()
+    for i in 0..edges.len() {
+        let a=edges[i].src
+        let b=edges[i].dst
+        edges[i].route=[]
+        if a>=n || b>=n { return false }
+        if a==b { tree.loops.push(i); continue }
+        let outward=Vec.new<u64>()
+        let inward=Vec.new<u64>()
+        while tree.depth[a]>tree.depth[b] { outward.push(a); a=nodes[a].parent }
+        while tree.depth[b]>tree.depth[a] { inward.push(b); b=nodes[b].parent }
+        if a==b { tree.stray.push(i); continue }
+        while nodes[a].parent!=nodes[b].parent {
+            outward.push(a); inward.push(b)
+            a=nodes[a].parent; b=nodes[b].parent
+        }
+        if tree.ports.len()+outward.len()+inward.len()>40000 {
+            edges[i].src=a; edges[i].dst=b
+            outward=[]; inward=[]
+        }
+        let source=compound_ports(mut tree,nodes,outward,i,true)
+        let target=compound_ports(mut tree,nodes,inward,i,false)
+        let level=std.num.min(n,nodes[a].parent)
+        tree.levels[level].links.push(CompoundLink { edge:i,a,b,source,target })
+    }
+    true
+}

@@ -1,0 +1,113 @@
+namespace siren
+
+// After layout, all local frames are placed in the drawing and port
+// fragments are joined to their shared ancestor route in traversal order.
+priv fn compound_append(mut route:Vec<f64>,part:Vec<f64>,ox:f64,oy:f64) {
+    for i in 0..part.len()/3 {
+        let x=part[3*i]+ox
+        let y=part[3*i+1]+oy
+        let n=route.len()
+        if n>=3 && (route[n-3]-x).abs()<0.01 && (route[n-2]-y).abs()<0.01 { continue }
+        route.push(x); route.push(y); route.push(part[3*i+2])
+    }
+}
+
+priv fn compound_join(mut tree:CompoundTree,mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>) {
+    for id in tree.order {
+        let ox=tree.levels[id].x
+        let oy=tree.levels[id].y
+        let items=tree.levels[id].items.clone()
+        for i in items {
+            nodes[i].x+=ox; nodes[i].y+=oy
+            if nodes[i].is_group {
+                tree.levels[i].x=nodes[i].x-nodes[i].w/2.0
+                tree.levels[i].y=nodes[i].y-nodes[i].h/2.0
+            }
+        }
+    }
+    for id in tree.order {
+        let level=tree.levels[id]
+        for link in level.links {
+            let route=Vec.new<f64>()
+            let outward=Vec.new<u64>()
+            let port=link.source
+            while port!=std.u64.MAX { outward.push(port); port=tree.ports[port].child }
+            for j in 0..outward.len() {
+                let p=tree.ports[outward[outward.len()-1-j]]
+                let parent=tree.levels[p.level]
+                compound_append(mut route,p.route,parent.x,parent.y)
+            }
+            compound_append(mut route,link.route,level.x,level.y)
+            port=link.target
+            while port!=std.u64.MAX {
+                let p=tree.ports[port]
+                let parent=tree.levels[p.level]
+                compound_append(mut route,p.route,parent.x,parent.y)
+                port=p.child
+            }
+            let i=link.edge
+            edges[i].route=move route
+            if edges[i].label_w>0.0 { edges[i].label_x+=level.x; edges[i].label_y+=level.y }
+        }
+    }
+    for id in tree.stray {
+        let a=nodes[edges[id].src]
+        let b=nodes[edges[id].dst]
+        edges[id].route=[a.x,a.y,0.0,b.x,b.y,0.0]
+        edges[id].label_x=(a.x+b.x)/2.0
+        edges[id].label_y=(a.y+b.y)/2.0
+    }
+    for id in tree.loops {
+        let a=nodes[edges[id].src]
+        edges[id].label_x=a.x+a.w/2.0+28.0+edges[id].label_w/2.0
+        edges[id].label_y=a.y
+    }
+}
+
+priv fn compound_layout(mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,dir:str,opt:LayerOptions) -> Option<(f64,f64)> {
+    let tree=compound_tree(mut nodes,dir)
+    if !compound_connect(mut tree,nodes,mut edges) { return .None }
+    let size=compound_place(mut tree,mut nodes,mut edges,opt)
+    if size==.None { return .None }
+    compound_join(mut tree,mut nodes,mut edges)
+    move size
+}
+
+test "compound layout keeps nested children inside their frames and routes across borders" (seed:u64,mut t:std.Tape) {
+    let dirs=["TB","BT","LR","RL"]
+    let dir=dirs[t.pick(4)]
+    let depth=1+t.pick(6)
+    let nodes=Vec.new<CompoundNode>()
+    let parent=std.u64.MAX
+    for i in 0..depth {
+        nodes.push(CompoundNode { w:0.0,h:0.0,is_group:true,parent,pad_x:10.0,pad_top:20.0,pad_bottom:12.0,dir:dirs[t.pick(4)].clone() })
+        parent=i
+    }
+    nodes.push(CompoundNode { w:48.0,h:32.0,parent })
+    nodes.push(CompoundNode { w:52.0,h:28.0 })
+    let out=t.pick(2)
+    let edges:Vec<CompoundEdge> = [CompoundEdge { src:depth+out,dst:depth+1-out,label_w:40.0,label_h:12.0 }]
+    let (w,h)=compound_layout(mut nodes,mut edges,dir,LayerOptions {}) ?? (0.0,0.0)
+    assert w>0.0 && h>0.0
+    let p=edges[0].route
+    assert p.len()%3==0 && p.len()>=6+depth*3
+    for i in 0..nodes.len() {
+        let v=nodes[i]
+        assert v.x>=v.w/2.0-0.01 && v.y>=v.h/2.0-0.01
+        assert v.x+v.w/2.0<=w+0.01 && v.y+v.h/2.0<=h+0.01
+        if v.parent!=std.u64.MAX {
+            let a=nodes[v.parent]
+            assert (v.x-a.x).abs()+v.w/2.0<=a.w/2.0+0.01
+            assert (v.y-a.y).abs()+v.h/2.0<=a.h/2.0+0.01
+        }
+        if v.is_group {
+            let seen=false
+            for j in 0..p.len()/3 {
+                let dx=(p[j*3]-v.x).abs()-v.w/2.0
+                let dy=(p[j*3+1]-v.y).abs()-v.h/2.0
+                if std.f64.max(dx,dy).abs()<0.01 { seen=true }
+            }
+            assert seen
+        }
+    }
+}

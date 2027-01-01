@@ -1,0 +1,166 @@
+namespace siren
+
+// Build a level of the compound graph. Each child is a box and each
+// border port in the flow direction takes its own rank outside the boxes.
+priv struct CompoundBuild {
+    nodes:Vec<LayerNode> = [],edges:Vec<LayerEdge> = [],dummies:Vec<u64> = []
+}
+priv fn compound_offset(tree:CompoundTree,nodes:Vec<CompoundNode>,id:u64,vertical:bool) -> f64 {
+    if id==std.u64.MAX { return 0.0 }
+    let p=tree.ports[id]
+    if vertical { p.px-nodes[p.level].w/2.0 } else { p.py-nodes[p.level].h/2.0 }
+}
+priv fn compound_build(tree:CompoundTree,nodes:Vec<CompoundNode>,edges:Vec<CompoundEdge>,level:CompoundLevel) -> CompoundBuild {
+    let vertical=compound_vertical(level.dir)
+    let start=compound_start(level.dir)
+    let build=CompoundBuild {}
+    for item in level.items {
+        let node=nodes[item]
+        let w=if vertical { node.w } else { node.h }
+        let h=if vertical { node.h } else { node.w }
+        let span=if node.is_group { std.f64.min(node.span,w-2.0*node.pad_x) } else { node.span }
+        build.nodes.push(LayerNode { w,h,span,key:tree.key[item] })
+    }
+    for link in level.links {
+        let e=edges[link.edge]
+        build.edges.push(LayerEdge { tail:tree.local[link.a],head:tree.local[link.b],minlen:e.minlen,
+            label_w:if vertical { e.label_w } else { e.label_h },label_h:if vertical { e.label_h } else { e.label_w },
+            tail_dx:compound_offset(tree,nodes,link.source,vertical),head_dx:compound_offset(tree,nodes,link.target,vertical),
+            tail_fixed:link.source!=std.u64.MAX,head_fixed:link.target!=std.u64.MAX })
+    }
+    for id in level.ports {
+        let port=tree.ports[id]
+        let v=tree.local[port.inner]
+        if port.side%2!=start%2 {
+            build.nodes[v].pin=if port.side==0 || port.side==3 { -1 } else { 1 }
+            build.dummies.push(std.u64.MAX)
+            continue
+        }
+        let d=build.nodes.len()
+        let e=edges[port.edge]
+        let key=tree.key[if port.out { e.dst } else { e.src }]
+        build.nodes.push(LayerNode { w:0.0,h:0.0,kind:if port.side==start { 3 } else { 4 },key,hint:port.hint })
+        let dx=compound_offset(tree,nodes,port.child,vertical)
+        let held=port.child!=std.u64.MAX
+        build.dummies.push(build.edges.len())
+        if port.out { build.edges.push(LayerEdge { tail:v,head:d,tail_dx:dx,tail_fixed:held }) }
+        else { build.edges.push(LayerEdge { tail:d,head:v,head_dx:dx,head_fixed:held }) }
+    }
+    move build
+}
+
+priv fn compound_sides(mut tree:CompoundTree,nodes:Vec<CompoundNode>,edges:Vec<CompoundEdge>) -> bool {
+    for id in tree.order {
+        let level=tree.levels[id]
+        for i in level.ports {
+            let child=tree.ports[i].child
+            if child!=std.u64.MAX { tree.ports[child].side=tree.ports[i].side }
+        }
+        let needed=false
+        for e in level.links { if e.source!=std.u64.MAX || e.target!=std.u64.MAX { needed=true; break } }
+        if !needed { continue }
+        let start=compound_start(level.dir)
+        let finish=(start+2)%4
+        let build=compound_build(tree,nodes,edges,level)
+        if !layer_orient(build.nodes,mut build.edges) { return false }
+        for j in 0..level.links.len() {
+            let e=level.links[j]
+            let back=build.edges[j].reversed
+            if e.source!=std.u64.MAX { tree.ports[e.source].side=if back { start } else { finish } }
+            if e.target!=std.u64.MAX { tree.ports[e.target].side=if back { finish } else { start } }
+        }
+    }
+    true
+}
+
+priv struct CompoundFrame { vertical:bool,flip:bool,height:f64,ox:f64,oy:f64,w:f64,h:f64 }
+priv fn compound_point(frame:CompoundFrame,x:f64,y:f64) -> (f64,f64) {
+    let along=if frame.flip { frame.height-y } else { y }
+    if frame.vertical { (frame.ox+x,frame.oy+along) } else { (frame.ox+along,frame.oy+x) }
+}
+priv fn compound_convert(frame:CompoundFrame,p:Vec<f64>) -> Vec<f64> {
+    let route=Vec.new<f64>()
+    let axis=if frame.vertical { 0.0 } else { 1.0 }
+    for i in 0..p.len()/2 {
+        let (x,y)=compound_point(frame,p[i*2],p[i*2+1])
+        route.push(x); route.push(y); route.push(axis)
+    }
+    move route
+}
+priv fn compound_port_route(tree:CompoundTree,nodes:Vec<CompoundNode>,build:CompoundBuild,frame:CompoundFrame,i:u64,id:u64) -> (f64,f64,Vec<f64>) {
+    let p=tree.ports[id]
+    let axis=if p.side%2==0 { 0.0 } else { 1.0 }
+    let inner=nodes[p.inner]
+    let x=inner.x
+    let y=inner.y
+    let route=Vec.new<f64>()
+    if build.dummies[i]!=std.u64.MAX {
+        route=compound_convert(frame,build.edges[build.dummies[i]].points)
+        let at=if p.out { route.len()-3 } else { 0u64 }
+        x=route[at]; y=route[at+1]
+    } else {
+        if p.child!=std.u64.MAX {
+            x+=tree.ports[p.child].px-inner.w/2.0; y+=tree.ports[p.child].py-inner.h/2.0
+        } else if p.side==0 { y-=inner.h/2.0 }
+        else if p.side==2 { y+=inner.h/2.0 }
+        else if p.side==3 { x-=inner.w/2.0 }
+        else { x+=inner.w/2.0 }
+        route=[x,y,axis]
+    }
+    if p.side==0 { y=0.0 } else if p.side==2 { y=frame.h }
+    else if p.side==3 { x=0.0 } else { x=frame.w }
+    if p.out { route.push(x); route.push(y); route.push(axis) }
+    else {
+        let result:Vec<f64> = [x,y,axis]
+        for v in route { result.push(v) }
+        route=move result
+    }
+    (x,y,move route)
+}
+
+priv fn compound_place(mut tree:CompoundTree,mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,opt:LayerOptions) -> Option<(f64,f64)> {
+    if !compound_sides(mut tree,nodes,edges) { return .None }
+    for q in 0..tree.order.len() {
+        let id=tree.order[tree.order.len()-1-q]
+        let level=tree.levels[id].clone()
+        let build=compound_build(tree,nodes,edges,level)
+        let (width,height)=layered(mut build.nodes,mut build.edges,opt) ?? (-1.0,-1.0)
+        if width<0.0 { return .None }
+        let vertical=compound_vertical(level.dir)
+        let flip=level.dir=="BT" || level.dir=="RL"
+        let cw=if vertical { width } else { height }
+        let ch=if vertical { height } else { width }
+        let w=cw
+        let h=ch
+        let oy=0.0
+        if id<nodes.len() {
+            w=std.f64.max(cw+2.0*nodes[id].pad_x,nodes[id].min_w)
+            h=ch+nodes[id].pad_top+nodes[id].pad_bottom
+            oy=nodes[id].pad_top
+            nodes[id].w=w; nodes[id].h=h
+        }
+        let frame=CompoundFrame { vertical,flip,height,ox:(w-cw)/2.0,oy,w,h }
+        for j in 0..level.items.len() {
+            let item=level.items[j]
+            let v=build.nodes[j]
+            let (x,y)=compound_point(frame,v.x,v.y)
+            nodes[item].x=x; nodes[item].y=y
+        }
+        for j in 0..level.links.len() {
+            let i=level.links[j].edge
+            let e=build.edges[j]
+            tree.levels[id].links[j].route=compound_convert(frame,e.points)
+            if edges[i].label_w>0.0 {
+                let (x,y)=compound_point(frame,e.label_x,e.label_y)
+                edges[i].label_x=x; edges[i].label_y=y
+            }
+        }
+        for j in 0..level.ports.len() {
+            let port=level.ports[j]
+            let (x,y,route)=compound_port_route(tree,nodes,build,frame,j,port)
+            tree.ports[port].px=x; tree.ports[port].py=y; tree.ports[port].route=move route
+        }
+        if id==nodes.len() { return .Some((w,h)) }
+    }
+    .None
+}
