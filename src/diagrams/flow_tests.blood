@@ -768,3 +768,29 @@ test "flow inactive markup keeps physical lines and style fragments stay inert" 
     assert paint.stroke=="#abc:-width:${n}px" && !paint.filled
     assert flow_parse("flowchart LR\nA\nclick A \"url\" \"label\" _bad \"url$n\"").is_none()
 }
+
+test "flow font inheritance measures the same text at the same size as the browser" (seed:u64,mut tape:std.Tape) {
+    let size=8.0+tape.pick(121).to_f64()/4.0
+    let src=preprocess("flowchart TD\nA[Word]")
+    let original=render_flow_options(src,8.0,0.0,false)
+    src.font_size=size
+    let out=render_flow_options(src,8.0,0.0,false)
+    let w=(measure("Word",size,false)+52.0).ceil().to_u64()
+    let h=(size*1.5+0.5).floor().to_u64()+40
+    assert out.contains("viewBox=\"0 0 $w $h\"")
+    assert out.contains(";font:${num(size)}px sans-serif;")
+    assert out.contains("y=\"${num(size*0.35)}\" text-anchor=\"middle\">Word</text>")
+    assert render_flowchart(src.text)==original
+}
+
+test "flow edge labels round the inherited size independently of class and node overrides" (seed:u64,mut tape:std.Tape) {
+    let size=10.0+tape.pick(47).to_f64()/2.0
+    let src=preprocess("---\ntitle: Overview\n---\nflowchart LR\nsubgraph team [Team]\nA[Fixed] -->|next| B[Share]\nend\nstyle A font-size:16px")
+    src.font_size=size
+    let out=render_flow_options(src,8.0,0.0,false)
+    let edge=(size*0.875+0.5).floor()
+    assert out.contains("class=\"pele-edge-labels\" font-size=\"${num(edge)}\"")
+    assert out.contains("y=\"5.6\" text-anchor=\"middle\">Fixed</text>")
+    assert out.contains("y=\"${num(size*0.35)}\" text-anchor=\"middle\">Share</text>")
+    assert out.contains("pele-cluster-label") && out.contains("pele-title")
+}

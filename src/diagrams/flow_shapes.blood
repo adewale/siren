@@ -39,10 +39,14 @@ priv fn flow_marked_text(s: str) -> (CardLabel,str) {
 // Label geometry and insets follow src/svg/shapes.ts. Keep the text
 // height separate from the shape so line wrapping also moves end caps.
 priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
-    if !n.asset.is_empty() { return .Some(flow_asset_box(n)) }
+    flow_sized_box(n,16.0)
+}
+
+priv fn flow_sized_box(n:FlowNode,size:f64) -> Option<FlowBox> {
+    let style=flow_sized_paint(n.css,size)
+    if !n.asset.is_empty() { return .Some(flow_asset_box(n,style)) }
     let kind=flow_shape_name(n.shape)
-    let style=flow_paint(n.css)
-    let tw=measure(n.label,16.0,false)
+    let tw=if style.size==16.0 { measure(n.label,16.0,false) } else { 0.0 }
     let th=if n.label.is_empty() { 0.0 } else { 24.0 }
     if n.label_type=="markdown" || style.base!=0 || style.size!=16.0 || tw>n.wrap || flow_label_markup(n.label) {
         let label=flow_typed_label(n.label,style.size,n.wrap,style.base,n.label_type)
@@ -298,7 +302,11 @@ priv fn flow_box_outline(box: FlowBox) -> str {
 }
 
 priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
-    let style = flow_paint(n.css)
+    flow_sized_box_svg(n,box,16.0,mut out)
+}
+
+priv fn flow_sized_box_svg(n:FlowNode,box:FlowBox,size:f64,mut out:str) {
+    let style=flow_sized_paint(n.css,size)
     let classes=flow_classes(n.classes)
     let (open,close) = flow_click(n.click)
     out.push("<g class=\"pele-node pele-shape-${box.kind}$classes\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">$open")

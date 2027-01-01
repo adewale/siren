@@ -194,6 +194,7 @@ priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction
     g.swim=swim
     g.title = source.title.replace("\\\"","\"")
     g.pad=padding
+    if !swim { g.font_size=source.font_size }
     if source.front.contains("flowchart") {
         let options=flow_config(source.front)
         g.rank_gap=flow_number_option(options,"rankSpacing:",48.0)

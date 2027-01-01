@@ -16,6 +16,7 @@ priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
 priv struct FlowGroup { label_type:str="", wrap:f64=4000.0, css:str="", classes:str="", key: str = "", dir: str = "", title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
 priv struct FlowGraph {
     title: str = ""
+    font_size:f64=16.0
     pad:f64=8.0, rank_gap:f64=48.0, node_gap:f64=40.0, tight:bool=false
     notes: Vec<StateNote> = []
     access:GraphAccess=GraphAccess {},swim:bool=false,agent:bool=false, wrap:f64=200.0, curve:str="", closed:Vec<u64>=[], groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0

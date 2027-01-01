@@ -64,7 +64,7 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
             if refs[id]!=std.u64.MAX || g.nodes[id].shape=="collapsedGroup" { return .None }
             refs[id]=i
         }
-        let style=flow_paint(group.css)
+        let style=flow_sized_paint(group.css,g.font_size)
         let label=flow_typed_label(group.title,style.size,group.wrap,style.base,group.label_type)
         let top=if label.h>0.0 { label.h+16.0 } else { 20.0 }
         let dir=if group.dir=="TD" { "TB" } else { group.dir.clone() }
@@ -83,7 +83,7 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
             if owner[j]>0 && slot[owner[j]]!=refs[j] { s.nodes[refs[j]].parent=slot[owner[j]] }
             continue
         }
-        let .Some(box)=flow_box(g.nodes[j]) else { return .None }
+        let .Some(box)=flow_sized_box(g.nodes[j],g.font_size) else { return .None }
         let i=s.nodes.len()
         refs[j]=i
         s.nodes.push(CompoundNode { w:box.width,h:box.height,seq:i,parent:slot[owner[j]] })
@@ -100,7 +100,7 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
         let a=refs[edge.a]
         let b=refs[edge.b]
         if a!=b && groups>0 { flow_crossed(mut s.nodes,depth,a,b) }
-        let label=flow_typed_label(edge.link.label,14.0,g.wrap,0,edge.link.label_type)
+        let label=flow_typed_label(edge.link.label,flow_edge_size(g),g.wrap,0,edge.link.label_type)
         s.edges.push(CompoundEdge { src:a,dst:b,minlen:edge.link.length,
             label_w:if label.width>0.0 { label.width+12.0 } else { 0.0 },
             label_h:if label.h>0.0 { label.h+4.0 } else { 0.0 } })
@@ -207,7 +207,7 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
         }
         w-=left
     }
-    let title=flow_layout_label(g.title,16.0,4000.0,1)
+    let title=flow_layout_label(g.title,g.font_size,4000.0,1)
     let room=if title.h==0.0 { 0.0 } else { title.h+12.0 }
     let inner=std.f64.max(w,title.width)
     let ox=g.pad+(inner-w)/2.0-left
@@ -246,16 +246,16 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
             group.depth=1
             let parent=s.nodes[i].parent
             while parent<s.nodes.len() && group.depth<8 { group.depth+=1; parent=s.nodes[parent].parent }
-            clusters.push(flow_boundary_cluster(group,s.boxes[i],crossings,mut titles))
+            clusters.push(flow_sized_cluster(group,s.boxes[i],crossings,g.font_size,mut titles))
         } else {
-            flow_box_svg(g.nodes[s.order[i]],s.boxes[i],mut nodes)
+            flow_sized_box_svg(g.nodes[s.order[i]],s.boxes[i],g.font_size,mut nodes)
         }
     }
     if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
     let .Some(paths)=flow_scene_paths(g,s,titles) else { return .None }
     body.push(paths)
     body.push("<g class=\"pele-nodes\">$nodes</g>")
-    .Some(svg(if g.swim { "swimlane" } else { "flowchart" },width,height,body))
+    .Some(svg_sized(if g.swim { "swimlane" } else { "flowchart" },width,height,body,g.font_size))
 }
 
 // Collapse an entire subtree into its outermost folded card. Keep the

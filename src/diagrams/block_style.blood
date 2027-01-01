@@ -166,3 +166,13 @@ test "block styles preserve suffixes after the last color delimiter in rendered 
     let report=render_block("block\n  A\n  style A fill:#969,stroke:#333;🦕")
     assert report.contains("style=\"rx:var(--_r);fill:#969;stroke:#333🦕;\"")
 }
+
+test "block label paint retains non-ASCII color segments and declaration order" (seed:u64,mut t:std.Tape) {
+    let suffix=["地","é","🦕","道"][t.pick(4)]
+    let n=t.pick(10)
+    let color="#fff${suffix}troke-dasharray: $n 5"
+    for prefix in ["style B","classDef default"] {
+        let out=render_block("block\nB\n$prefix fill:#bbf,color:$color")
+        assert out.contains("class=\"pele-label\" style=\"fill:$color;\"")
+    }
+}

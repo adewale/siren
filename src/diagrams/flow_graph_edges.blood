@@ -1,5 +1,9 @@
 namespace siren
 
+priv fn flow_edge_size(g:FlowGraph) -> f64 {
+    (g.font_size*0.875+0.5).floor()
+}
+
 // Determine a route end's side before clipping to the visible outline.
 // A loop may have enlarged the layout box relative to that outline.
 priv fn flow_side(route:Vec<f64>,i:u64,node:CompoundNode) -> u64 {
@@ -164,6 +168,6 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
     if !casings.is_empty() { out.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>") }
     if !paths.is_empty() { out.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
     if !titles.is_empty() { out.push("<g class=\"pele-cluster-titles\">$titles</g>") }
-    if !labels.is_empty() { out.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    if !labels.is_empty() { out.push("<g class=\"pele-edge-labels\" font-size=\"${num(flow_edge_size(g))}\">$labels</g>") }
     .Some(move out)
 }

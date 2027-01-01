@@ -9,7 +9,13 @@ priv struct FlowPaint {
     base:u32=0,size:f64=16.0,filled:bool=false, paints:bool=false, edge_ink:str=""
 }
 priv fn flow_paint(css:str) -> FlowPaint {
-    let style=FlowPaint {}
+    flow_sized_paint(css,16.0)
+}
+
+// The diagram supplies the inherited size. An explicit declaration wins,
+// including a declaration resetting just one node to 16px.
+priv fn flow_sized_paint(css:str,default_size:f64) -> FlowPaint {
+    let style=FlowPaint { size:default_size }
     if !css.contains(":") { return move style }
     let values=Map.new<str,str>()
     let keys=Vec.new<str>()
@@ -22,6 +28,9 @@ priv fn flow_paint(css:str) -> FlowPaint {
         let safe=true
         for i in 0..value.len() {
             let c=value.byte(i)
+            // A color may be an inert non-ASCII identifier. Preserve it
+            // like a shape fill, keeping ASCII delimiters under the same checks.
+            if prop=="color" && c>=128 { continue }
             if !flow_word(c) && c!=35 && c!=37 && c!=46 && c!=45 && c!=43 && c!=47 && c!=32 && c!='@' && c!=':' && c!='[' && c!=']' { safe=false; break }
         }
         if !safe { continue }

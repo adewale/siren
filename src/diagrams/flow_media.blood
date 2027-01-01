@@ -68,9 +68,9 @@ priv fn flow_asset(raw: str) -> FlowAsset {
     move asset
 }
 
-priv fn flow_asset_box(node: FlowNode) -> FlowBox {
+priv fn flow_asset_box(node:FlowNode,style:FlowPaint) -> FlowBox {
     let media = flow_asset(node.asset)
-    let caption=flow_layout_label(node.label,16.0,200.0,0)
+    let caption=flow_typed_label(node.label,style.size,node.wrap,style.base,node.label_type)
     let width = std.f64.max(media.width,caption.width+8.0)
     let label = !node.label.is_empty()
     let height = media.height + if label { caption.h+6.0 } else { 0.0 }
