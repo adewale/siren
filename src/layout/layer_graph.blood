@@ -103,17 +103,22 @@ priv struct LayerAdjacency {
 }
 
 priv fn layer_adjacency(n:u64,segments:Vec<FlowSegment>,incoming:bool) -> LayerAdjacency {
-    let offsets=Vec.filled<u64>(n+1,0)
-    for seg in segments {
-        let v=if incoming { seg.b } else { seg.a }
-        offsets[v]+=1
+    layer_index(n,segments.len()) { i =>
+        if incoming { segments[i].b } else { segments[i].a }
     }
+}
+
+// All three passes use the same compact index. Build it before traversal
+// so orienting a back edge never changes the active DFS iterator.
+priv fn layer_index(n:u64,count:u64,endpoint:u64 -> u64) -> LayerAdjacency {
+    let offsets=Vec.filled<u64>(n+1,0)
+    for i in 0..count { offsets[endpoint(i)]+=1 }
     for v in 1..n+1 { offsets[v]+=offsets[v-1] }
-    let ids=Vec.filled<u64>(segments.len(),0)
-    let i=segments.len()
+    let ids=Vec.filled<u64>(count,0)
+    let i=count
     while i>0 {
         i-=1
-        let v=if incoming { segments[i].b } else { segments[i].a }
+        let v=endpoint(i)
         offsets[v]-=1
         ids[offsets[v]]=i
     }

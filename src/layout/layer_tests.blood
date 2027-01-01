@@ -169,3 +169,42 @@ test "one centred column stays aligned but explicit port shifts survive" (seed:u
     let .Some(offset)=layer_balance(rows,edges,widths,widths,conflict) else { assert false; return }
     assert offset[1]-offset[0]==shift
 }
+
+test "rank incidence skips pinned reversals without dropping cycles or parallel edges" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(40)+3
+    let nodes=Vec.filled<LayerNode>(n,LayerNode {w:24.0,h:18.0})
+    nodes.push(LayerNode {w:0.0,h:0.0,kind:3})
+    nodes.push(LayerNode {w:0.0,h:0.0,kind:4})
+    let edges:Vec<LayerEdge>=[LayerEdge {tail:0,head:n},LayerEdge {tail:n+1,head:n-1}]
+    for i in 0..n-1 {
+        for j in 0..1+t.pick(4) { edges.push(LayerEdge {tail:i,head:i+1}) }
+    }
+    edges.push(LayerEdge {tail:n-1,head:0})
+    assert layer_orient(nodes,mut edges)
+    for i in 0..edges.len() { assert edges[i].reversed==(i<2 || i+1==edges.len()) }
+    let step=t.pick(2)+1
+    assert layer_rank(mut nodes,edges,step)
+    assert nodes[n].rank==0 && nodes[n+1].rank==(n+1)*step
+    for i in 0..n { assert nodes[i].rank==(i+1)*step }
+}
+
+test "centred single ports retain incidence without reserving adjustable lanes" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(20)+2
+    let nodes=Vec.filled<LayerNode>(n,LayerNode {w:32.0,h:26.0,span:20.0})
+    let edges=Vec.new<LayerEdge>()
+    for i in 0..n {
+        nodes[i].rank=i
+        if i+1<n { edges.push(LayerEdge {tail:i,head:i+1}) }
+    }
+    let g=layer_graph(nodes,edges,1,LayerOptions {})
+    let f=layer_spread(mut g)
+    assert f.sides.is_empty()
+    for i in 0..n {
+        assert f.incoming[i]==(if i==0 { 0u64 } else { 1u64 })
+        assert f.outgoing[i]==(if i+1<n { 1u64 } else { 0u64 })
+    }
+    let selected=t.pick(edges.len())
+    g.seg[selected].u=2.0
+    let shifted=layer_spread(mut g)
+    assert shifted.sides.len()==1 && shifted.sides[0].ids[0]==selected
+}
