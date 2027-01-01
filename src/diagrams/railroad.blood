@@ -1,307 +1,216 @@
 namespace siren
 
-// Pele src/diagrams/railroad. A track enters at x,y and exits at x+w,y.
-// Store children by index so deeply nested productions never clone subtrees.
-priv struct RailBox {
-    kind: str, label: str = "", kids: Vec<u64> = []
-    width: u64 = 0, up: u64 = 16, down: u64 = 16
-}
-priv struct RailGrammar {
-    notation: str, boxes: Vec<RailBox>, names: Vec<str>, roots: Vec<u64>, title: str
+// Pele src/diagrams/railroad/{ir,abnf,ebnf,peg}.ts. One frame per
+// constructor or bracket, with the prefix restored when it closes.
+priv struct RailFrame {
+    close: str = ";", prefix: str = ""
+    items: Vec<u64> = [], branches: Vec<u64> = [], except: bool = false
 }
 
-priv fn rail_add(mut grammar: RailGrammar, move item: RailBox) -> u64 {
-    let i = grammar.boxes.len()
-    grammar.boxes.push(move item)
-    i
+priv fn rail_constructor(name: str) -> bool {
+    name == "sequence" || name == "choice" || name == "terminal" || name == "nonterminal" ||
+        name == "special" || name == "optional" || name == "oneOrMore" || name == "zeroOrMore"
 }
 
-priv fn rail_leaf(mut g: RailGrammar, kind: str, label: str) -> u64 {
-    let width = std.num.max(36u64,measure(label,16.0,false).ceil().to_u64()+28)
-    rail_add(mut g,RailBox { kind: kind.clone(), label: label.clone(), width })
-}
-
-priv fn rail_combine(mut g: RailGrammar, kind: str, move kids: Vec<u64>) -> u64 {
-    if kids.len() == 1 { return kids[0] }
-    let item = RailBox { kind: kind.clone() }
-    if kind == "choice" {
-        let full = 0u64
-        item.up = g.boxes[kids[0]].up
-        for i in kids {
-            let child = g.boxes[i]
-            item.width = std.num.max(item.width,child.width+64)
-            full += child.up+child.down+16
-        }
-        item.down = full - 16 - item.up
-    } else {
-        for i in kids {
-            let child = g.boxes[i]
-            item.width += child.width + 24
-            item.up = std.num.max(item.up,child.up)
-            item.down = std.num.max(item.down,child.down)
-        }
-        item.width -= 24
-    }
-    item.kids = move kids
-    rail_add(mut g,move item)
-}
-
-priv fn rail_repeat(mut g: RailGrammar, id: u64, op: str) -> u64 {
-    let child = g.boxes[id]
-    let up = child.up + if op == "+" { 0u64 } else { 18u64 }
-    let down = child.down + if op == "?" { 0u64 } else { 18u64 }
-    let box = RailBox { kind: "repeat", label: op.clone(), width: child.width+50, up, down, kids: [id] }
-    rail_add(mut g,move box)
-}
-
-priv fn rail_quoted(source: str, mut pos: u64) -> Option<str> {
-    if pos >= source.len() { return .None }
-    let quote = source.byte(pos)
-    if quote != '"' && quote != 39 { return .None }
-    pos += 1
-    let start = pos
-    while pos < source.len() && source.byte(pos) != quote {
-        if source.byte(pos) == '\\' && pos+1 < source.len() { pos += 1 }
-        pos += 1
-    }
-    if pos == source.len() { return .None }
-    let token = source[start..pos].clone().replace("\\\"","\"")
-    pos += 1
-    .Some(move token)
-}
-
-// Function-call IR notation, as in sequence(terminal("x"), nonterminal("y")).
-priv fn rail_ir(mut g: RailGrammar, s: str, mut p: u64, depth: u64) -> Option<u64> {
-    if depth > 48 { return .None }
-    flow_spaces(s,mut p)
-    let fn_name = flow_identifier(s,mut p)
-    flow_spaces(s,mut p)
-    if !flow_at(s,p,"(") { return .None }
-    p += 1
-    flow_spaces(s,mut p)
-    let root = 0u64
-    if fn_name == "terminal" || fn_name == "nonterminal" || fn_name == "special" {
-        let .Some(value) = rail_quoted(s,mut p) else { return .None }
-        root = rail_leaf(mut g,fn_name,value)
-    } else if fn_name == "choice" || fn_name == "sequence" {
-        let kids = Vec.new<u64>()
-        loop {
-            let .Some(kid) = rail_ir(mut g,s,mut p,depth+1) else { return .None }
-            kids.push(kid)
-            flow_spaces(s,mut p)
-            if !flow_at(s,p,",") { break }
-            p += 1
-        }
-        root = rail_combine(mut g,fn_name,move kids)
-    } else {
-        let op = match fn_name {
-            "optional" => "?", "oneOrMore" => "+", "zeroOrMore" => "*", _ => ""
-        }
-        if op.is_empty() { return .None }
-        let .Some(child) = rail_ir(mut g,s,mut p,depth+1) else { return .None }
-        root = rail_repeat(mut g,child,op)
-    }
-    flow_spaces(s,mut p)
-    if !flow_at(s,p,")") { return .None }
-    p += 1
-    .Some(root)
-}
-
-priv fn rail_expression(mut g: RailGrammar, s: str, mut p: u64, close: str, depth: u64) -> Option<u64> {
-    if depth > 48 { return .None }
-    let choices = Vec.new<u64>()
-    let items = Vec.new<u64>()
-    let separator = if g.notation == "ebnf" { "|" } else { "/" }
+priv fn rail_ir(mut g: RailGrammar, t: Vec<RailToken>, mut p: u64) -> Option<u64> {
+    let stack = Vec.new<RailFrame>()
     loop {
-        flow_spaces(s,mut p)
-        if p == s.len() { return .None }
-        if flow_at(s,p,close) || flow_at(s,p,separator) {
-            if items.is_empty() { return .None }
-            choices.push(rail_combine(mut g,"sequence",move items))
-            items = Vec.new<u64>()
-            let ended = flow_at(s,p,close)
-            p += 1
-            if ended { break }
+        if t[p].kind != "name" || !rail_constructor(t[p].text) || t[p+1].kind != "(" { return .None }
+        let name = t[p].text
+        p += 2
+        if name != "terminal" && name != "nonterminal" && name != "special" {
+            stack.push(RailFrame { prefix: name.clone() })
             continue
         }
-        let op = ""
-        if g.notation == "abnf" {
-            if flow_at(s,p,"1*") { op = "+"; p += 2 }
-            else if flow_at(s,p,"*") { op = "*"; p += 1 }
-        }
-        if g.notation == "peg" && (flow_at(s,p,"!") || flow_at(s,p,"&")) {
-            items.push(rail_leaf(mut g,"special",s[p..p+1]))
-            p += 1
-        }
-        let value = 0u64
-        if flow_at(s,p,"\"") || flow_at(s,p,"'") {
-            let .Some(label) = rail_quoted(s,mut p) else { return .None }
-            value = rail_leaf(mut g,"terminal",label)
-        } else if flow_at(s,p,"(") || flow_at(s,p,"[") || flow_at(s,p,"{") {
-            let stop = if flow_at(s,p,"(") { ")" } else if flow_at(s,p,"[") { "]" } else { "}" }
-            p += 1
-            let .Some(child) = rail_expression(mut g,s,mut p,stop,depth+1) else { return .None }
-            value = child
-            if stop == "]" { value = rail_repeat(mut g,value,"?") }
-            if stop == "}" { value = rail_repeat(mut g,value,"*") }
-        } else {
-            let start = p
-            while p < s.len() {
-                let c = s.byte(p)
-                if !((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == '-' || c == '_' || c >= 128) { break }
-                p += 1
+        if t[p].kind != "terminal" || t[p+1].kind != ")" { return .None }
+        let value = rail_leaf(mut g,name,t[p].text)
+        p += 2
+        loop {
+            if stack.is_empty() { return .Some(value) }
+            let top = stack.len()-1
+            let fn_name = stack[top].prefix.clone()
+            if fn_name == "sequence" || fn_name == "choice" {
+                stack[top].items.push(value)
+                if t[p].kind == "," { p += 1; break }
+                let frame = stack.pop() ?? RailFrame {}
+                value = rail_combine(mut g,fn_name,move frame.items)
+            } else {
+                let frame = stack.pop() ?? RailFrame {}
+                let op = if frame.prefix == "optional" { "?" } else if frame.prefix == "oneOrMore" { "+" } else { "*" }
+                value = rail_repeat(mut g,value,op)
             }
-            if p == start { return .None }
-            value = rail_leaf(mut g,"nonterminal",s[start..p])
-        }
-        if g.notation != "abnf" && (flow_at(s,p,"+") || flow_at(s,p,"?") || flow_at(s,p,"*")) {
-            op = s[p..p+1].clone()
+            if t[p].kind != ")" { return .None }
             p += 1
         }
-        if !op.is_empty() { value = rail_repeat(mut g,value,op) }
-        items.push(value)
-        flow_spaces(s,mut p)
-        if flow_at(s,p,",") && g.notation == "ebnf" { p += 1 }
     }
-    .Some(rail_combine(mut g,"choice",move choices))
 }
 
-priv fn rail_parse(source: str) -> Option<RailGrammar> {
-    let g = RailGrammar { notation: "", boxes: [], names: [], roots: [], title: "" }
-    let text = ""
-    for row in source.lines() {
-        let line = row.trim()
-        if line.is_empty() || line.starts_with("%%") { continue }
-        if g.notation.is_empty() {
-            g.notation = match std.text.ascii_lower_str(line) {
-                "railroad-beta" => "ir", "railroad-ebnf-beta" => "ebnf",
-                "railroad-abnf-beta" => "abnf", "railroad-peg-beta" => "peg", _ => ""
-            }
-            if g.notation.is_empty() { return .None }
-        } else if line.starts_with("title ") {
-            g.title = flow_label(line[6..])
-        } else if !line.starts_with("accTitle:") && !line.starts_with("accDescr:") {
-            text.push(line)
-            text.push(" ")
-        }
-    }
-    let p = 0u64
-    while p < text.len() {
-        flow_spaces(text,mut p)
-        if p == text.len() { break }
-        let name = flow_identifier(text,mut p)
-        if name.is_empty() { return .None }
-        flow_spaces(text,mut p)
-        if g.notation == "peg" && flow_at(text,p,"<-") { p += 2 }
-        else if flow_at(text,p,"=") { p += 1 }
-        else { return .None }
-        let root = 0u64
-        if g.notation == "ir" {
-            let .Some(expr) = rail_ir(mut g,text,mut p,0) else { return .None }
-            flow_spaces(text,mut p)
-            if !flow_at(text,p,";") { return .None }
+priv fn rail_predicate(mut g: RailGrammar, prefix: str, id: u64) -> u64 {
+    let child = g.boxes[id]
+    let label = if child.kind == "terminal" { "\"${child.label}\"" }
+        else if child.kind == "nonterminal" || child.kind == "special" { child.label.clone() }
+        else { "(...)" }
+    let text = "$prefix$label"
+    rail_leaf(mut g,"special",text)
+}
+
+priv fn rail_expression(mut g: RailGrammar,t: Vec<RailToken>,mut p: u64) -> Option<u64> {
+    let ebnf = g.notation == "ebnf"
+    let abnf = g.notation == "abnf"
+    let peg = g.notation == "peg"
+    let separator = if ebnf { "|" } else { "/" }
+    let stack = Vec.new<RailFrame>()
+    let top = RailFrame {}
+    loop {
+        let prefix = ""
+        if abnf && t[p].kind == "repeat" { prefix = t[p].text.clone(); p += 1 }
+        if peg && (t[p].kind == "!" || t[p].kind == "&") { prefix = t[p].kind.clone(); p += 1 }
+        let kind = t[p].kind
+        let value = 0u64
+        if kind == "terminal" || kind == "special" { value = rail_leaf(mut g,kind,t[p].text) }
+        else if kind == "name" { value = rail_leaf(mut g,"nonterminal",t[p].text) }
+        else if peg && kind == "." { value = rail_leaf(mut g,"special",".") }
+        else if kind == "(" || (!peg && kind == "[") || (ebnf && kind == "{") {
+            let close = if kind == "(" { ")" } else if kind == "[" { "]" } else { "}" }
+            stack.push(move top)
+            top = RailFrame { close: move close, prefix: move prefix }
             p += 1
-            root = expr
-        } else {
-            let .Some(expr) = rail_expression(mut g,text,mut p,";",0) else { return .None }
-            root = expr
+            continue
+        } else { return .None }
+        p += 1
+        loop {
+            if top.except {
+                let prior = top.items.pop() ?? value
+                let minus = rail_leaf(mut g,"terminal","-")
+                value = rail_combine(mut g,"sequence",[prior,minus,value])
+                top.except = false
+            }
+            if !abnf {
+                while t[p].kind == "?" || t[p].kind == "+" || t[p].kind == "*" {
+                    value = rail_repeat(mut g,value,t[p].kind)
+                    p += 1
+                    if peg { break }
+                }
+            }
+            if !prefix.is_empty() {
+                if peg { value = rail_predicate(mut g,prefix,value) }
+                else { value = rail_repeat(mut g,value,prefix) }
+            }
+            top.items.push(value)
+            let next = t[p].kind
+            if next == separator || next == top.close {
+                let seq = rail_combine(mut g,"sequence",move top.items)
+                top.items = Vec.new<u64>()
+                top.branches.push(seq)
+                p += 1
+                if next == separator { break }
+                value = rail_combine(mut g,"choice",move top.branches)
+                if stack.is_empty() { return .Some(value) }
+                if next == "]" { value = rail_bypass(mut g,value) }
+                if next == "}" { value = rail_repeat(mut g,value,"*") }
+                prefix = move top.prefix
+                top = stack.pop() ?? RailFrame {}
+                continue
+            }
+            if ebnf && next == "-" { top.except = true; p += 1 }
+            else if ebnf && next == "," { p += 1 }
+            break
         }
-        if g.boxes.len() > 10000 || g.roots.len() > 1000 { return .None }
-        g.names.push(move name)
-        g.roots.push(root)
     }
-    if g.roots.is_empty() { return .None }
+}
+
+priv fn rail_parse(source: Source) -> Option<RailGrammar> {
+    let text = source.text
+    let notation = ""
+    let start = 0u64
+    for (header,kind) in [("railroad-beta","ir"),("railroad-ebnf-beta","ebnf"),("railroad-abnf-beta","abnf"),("railroad-peg-beta","peg")] {
+        if text.starts_with(header) {
+            start = header.len()
+            notation = kind.clone()
+            break
+        }
+    }
+    if start == 0 || (start < text.len() && text.byte(start) > 32 && !flow_at(text,start,"%%")) { return .None }
+    let g = RailGrammar { notation, title: rail_title(source.title), m: rail_metrics(source.front) }
+    let t = Vec.new<RailToken>()
+    if !rail_tokens(mut g,text[start..].clone(),mut t) { return .None }
+    let p = 0u64
+    while t[p].kind != "end" {
+        if t[p].kind != "name" || (g.notation == "ir" && rail_constructor(t[p].text)) { return .None }
+        let name = t[p].text
+        p += 1
+        if g.notation == "peg" {
+            if t[p].kind != "<-" { return .None }
+        } else if t[p].kind != "=" && !(g.notation == "ebnf" && t[p].kind == "::=") { return .None }
+        p += 1
+        if g.notation == "ir" {
+            let .Some(root) = rail_ir(mut g,t,mut p) else { return .None }
+            if t[p].kind != ";" { return .None }
+            p += 1
+            g.roots.push(root)
+        } else {
+            let .Some(root) = rail_expression(mut g,t,mut p) else { return .None }
+            g.roots.push(root)
+        }
+        g.names.push(name.clone())
+    }
     .Some(move g)
 }
 
-priv fn rail_line(mut body: str, path: str) {
-    body.push("<path stroke=\"var(--_l)\" fill=\"none\" d=\"$path\"/>")
-}
-
-priv fn rail_paint(g: RailGrammar, id: u64, x: u64, y: u64, mut body: str) {
-    let item = g.boxes[id]
-    let right = x + item.width
-    if item.kind == "sequence" {
-        let cursor = x
-        for kid in item.kids {
-            if cursor > x { rail_line(mut body,"M$cursor $y h24"); cursor += 24 }
-            rail_paint(g,kid,cursor,y,mut body)
-            cursor += g.boxes[kid].width
-        }
-    } else if item.kind == "choice" {
-        let top = y - item.up
-        for kid in item.kids {
-            let child = g.boxes[kid]
-            let row = top + child.up
-            let end = x + 32 + child.width
-            if row == y {
-                rail_line(mut body,"M$x $y h32 M$end $row H$right")
-            } else {
-                rail_line(mut body,"M$x $y q16 0 16 16 V${row-16} q0 16 16 16 M$end $row H${right-32} q16 0 16 -16 V${y+16} q0 -16 16 -16")
-            }
-            rail_paint(g,kid,x+32,row,mut body)
-            top = row + child.down + 16
-        }
-    } else if item.kind == "repeat" {
-        let child = item.kids[0]
-        let end = x+25+g.boxes[child].width
-        rail_line(mut body,"M$x $y h25 M$end $y h25")
-        if item.label != "+" {
-            let bypass = y - item.up + 3
-            rail_line(mut body,"M$x $y q10 0 10 -10 V${bypass+10} q0 -10 10 -10 H${right-20} q10 0 10 10 V${y-10} q0 10 10 10")
-        }
-        if item.label != "?" {
-            let loop_y = y + item.down - 4
-            rail_line(mut body,"M$end $y q15 0 15 10 V${loop_y-10} q0 10 -10 10 H${x+20} q-10 0 -10 -10 V${y+10} q0 -10 15 -10 M${x+item.width/2} $loop_y l7 -4 m0 8 l-7 -4")
-        }
-        rail_paint(g,child,x+25,y,mut body)
-    } else {
-        let radius = if item.kind == "terminal" { 16u64 } else { 3u64 }
-        let fill = if item.kind == "terminal" { "var(--_a)" } else { "var(--_s)" }
-        body.push("<rect class=\"pele-${item.kind}\" x=\"$x\" y=\"${y-16}\" width=\"${item.width}\" height=\"32\" fill=\"$fill\" stroke=\"var(--_b)\" rx=\"$radius\"/>")
-        body.push("<text x=\"${x+item.width/2}\" y=\"${y+5}\" text-anchor=\"middle\" xml:space=\"preserve\">${esc(item.label)}</text>")
-    }
-}
-
-pub fn render_railroad(source: str) -> str {
+pub fn render_railroad_source(source: Source) -> str {
     let .Some(g) = rail_parse(source) else { return "" }
-    let width = 64u64
-    let top = 16u64
-    let body = ""
-    if !g.title.is_empty() {
-        width = measure(g.title,18.0,true).ceil().to_u64()+32
-        body.push("<text x=\"16\" y=\"30\" font-weight=\"bold\" font-size=\"18\">${esc(g.title)}</text>")
-        top += 34
-    }
-    for i in 0..g.roots.len() {
-        let name = g.names[i]
-        let root = g.roots[i]
-        let box = g.boxes[root]
-        let y = top + 26 + box.up
-        let right = box.width + 40
-        width = std.num.max(width,std.num.max(right+40,measure(name,16.0,true).ceil().to_u64()+32))
-        body.push("<g class=\"pele-rule\"><text x=\"16\" y=\"${top+16}\" font-weight=\"bold\">${esc(name)}</text>")
-        rail_line(mut body,"M16 ${y-8}v16M21 ${y-8}v16M21 $y H40M$right $y h19M${right+19} ${y-8}v16M${right+24} ${y-8}v16")
-        rail_paint(g,root,40,y,mut body)
-        body.push("</g>")
-        top = y + box.down + 18
-    }
-    svg("railroad",width,top,body)
+    rail_draw(g)
 }
+
+pub fn render_railroad(text: str) -> str { render_railroad_source(preprocess(text)) }
 
 test "railroad alternatives and quoted separators survive nesting" (seed: u64, mut tape: std.Tape) {
-    let count = tape.pick(10) + 1
+    let count = tape.pick(10)+1
     let source = "railroad-ebnf-beta\nvalue = ( \"|\""
     for i in 0..count { source.push(" | \"<$i>\"") }
     source.push(" )* ;")
     let result = render_railroad(source)
-    assert result.split("class=\"pele-terminal\"").len() == count+2
+    assert result.split("class=\"pele-node pele-terminal\"").len() == count+2
     assert result.contains("&lt;0&gt;")
+    assert result.contains("class=\"pele-edge pele-track\"")
     assert render_railroad(source.replace(")*","*")).is_empty()
 }
 
-test "railroad function and EBNF spellings produce the same track" {
-    let ir = render_railroad("railroad-beta\nr = sequence(terminal(\"a\"),oneOrMore(nonterminal(\"b\"))) ;")
+test "railroad IR EBNF ABNF and PEG share a track" (seed: u64, mut tape: std.Tape) {
+    let tag = "q${tape.pick(99)}"
+    let ir = render_railroad("railroad-beta\nr = sequence(terminal(\"$tag\"),oneOrMore(nonterminal(\"b\"))) ;")
     assert !ir.is_empty()
-    assert ir == render_railroad("railroad-ebnf-beta\nr = \"a\" b+ ;")
+    assert ir == render_railroad("railroad-ebnf-beta\nr ::= \"$tag\" , b+ ;")
+    assert ir == render_railroad("railroad-peg-beta\nr <- \"$tag\" b+ ;")
+    assert ir == render_railroad("railroad-abnf-beta\nr = \"$tag\" 1*b ;")
+}
+
+test "railroad counted repetition keeps labels and optional limits" (seed: u64, mut tape: std.Tape) {
+    let lo = 1+tape.pick(9)
+    let hi = lo+1+tape.pick(8)
+    let out = render_railroad("railroad-abnf-beta\nD = $lo*$hi%x30-39 ;")
+    assert out.contains(">$lo–$hi×</text>")
+    assert out.contains(">%x30-39</text>")
+    assert render_railroad("railroad-abnf-beta\nr = 0*1A ;") == render_railroad("railroad-abnf-beta\nr = [ A ] ;")
+}
+
+test "railroad metadata and lookahead are distinct from literal grammar text" {
+    let source = "---\nconfig:\n  railroad:\n    strokeWidth: 2\n    showMarkers: false\n---\nrailroad-peg-beta\ntitle Test\naccTitle: A & B\nr <- !\"x\" . \"<br> #9829;\" ; # hidden"
+    let out = render_railroad(source)
+    assert out.contains("stroke-width=\"2\"") && !out.contains("<circle")
+    assert out.contains("<title id=\"pele-title\">A &amp; B</title>")
+    assert out.contains("!&quot;x&quot;") && out.contains("&lt;br&gt; ♥")
+    assert !out.contains("hidden")
+    assert render_railroad("railroad-peg-beta\nr <- x** ;").is_empty()
+    assert render_railroad("railroad-beta\nx = optional(terminal(\"y\"), terminal(\"z\"));").is_empty()
+    assert render_railroad("railroad-ebnf-beta\nx = y, ;").is_empty()
+}
+
+test "railroad constructor stack closes deep grammars without recursive descent" {
+    let source = "railroad-beta\nq = "
+    for i in 0..80 { source.push("optional(") }
+    source.push("terminal(\"lit\")")
+    for i in 0..80 { source.push(")") }
+    source.push(";")
+    assert render_railroad(source).contains(">lit</text>")
 }

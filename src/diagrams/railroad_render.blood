@@ -1,0 +1,148 @@
+namespace siren
+
+priv struct RailPaint { track: str = "", arrows: str = "", nodes: str = "" }
+priv struct RailPlace { box: u64, x: f64, y: f64 }
+
+priv fn rail_line(mut ink: RailPaint,x: f64,y: f64,end: f64) {
+    if end > x { ink.track.push("M${num(x)},${num(y)}H${num(end)}") }
+}
+
+priv fn rail_node(b: RailBox, x: f64, y: f64, m: RailMetrics) -> str {
+    let space = if b.label.starts_with(" ") || b.label.ends_with(" ") || b.label.contains("  ") { " xml:space=\"preserve\"" } else { "" }
+    let shape = "<rect x=\"${num(x)}\" y=\"${num(y-b.up)}\" width=\"${num(b.width)}\" height=\"${num(m.height)}\""
+    let label = "<text x=\"${num(x+b.width/2.0)}\" y=\"${num(y+m.size*0.35)}\"$space"
+    let stroke = m.stroke
+    let text = esc(b.label)
+    if b.kind == "terminal" {
+        return "<g class=\"pele-node pele-terminal\">$shape rx=\"${num(b.up)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\"$stroke/>$label font-family=\"var(--_fm)\">$text</text></g>"
+    }
+    if b.kind == "nonterminal" {
+        return "<g class=\"pele-node pele-nonterminal\" data-id=\"${esc(b.id)}\">$shape fill=\"var(--_bg)\" stroke=\"var(--_b)\"$stroke style=\"rx:var(--_r)\"/>$label>$text</text></g>"
+    }
+    "<g class=\"pele-node pele-special\">$shape fill=\"var(--_bg)\" stroke=\"var(--_b)\" stroke-dasharray=\"4 3\"$stroke style=\"rx:var(--_r)\"/>$label font-style=\"italic\"><tspan fill=\"var(--_m)\">? </tspan>$text<tspan fill=\"var(--_m)\"> ?</tspan></text></g>"
+}
+
+// Emit the tracks for each parent before entering its children. Stack order
+// matters here. Pele draws sequence segments from the right, branches from
+// the top, and all node text in reading order.
+priv fn rail_paint(g: RailGrammar, root: u64, left: f64, baseline: f64, mut ink: RailPaint) {
+    let arc = g.m.arc
+    let a = num(arc)
+    let es = "a$a,$a 0 0 1 $a,$a"
+    let se = "a$a,$a 0 0 0 $a,$a"
+    let en = "a$a,$a 0 0 0 $a,-$a"
+    let ne = "a$a,$a 0 0 1 $a,-$a"
+    let sw = "a$a,$a 0 0 0 -$a,$a"
+    let wn = "a$a,$a 0 0 0 -$a,-$a"
+    let todo: Vec<RailPlace> = [RailPlace { box: root, x: left, y: baseline }]
+    while !todo.is_empty() {
+        let place = todo.pop() ?? RailPlace { box: root, x: left, y: baseline }
+        let x = place.x
+        let y = place.y
+        let box = g.boxes[place.box]
+        let right = x + box.width
+        if box.kind == "sequence" {
+            let kx = right
+            let i = box.kids.len()
+            while i > 0 {
+                i -= 1
+                let id = box.kids[i]
+                kx -= g.boxes[id].width
+                todo.push(RailPlace { box: id, x: kx, y })
+                if i > 0 { rail_line(mut ink,kx-g.m.gap,y,kx) }
+                kx -= g.m.gap
+            }
+        } else if box.kind == "choice" {
+            let inner = box.width - 4.0*arc
+            let offset = 0.0
+            let branches = Vec.new<RailPlace>()
+            for i in 0..box.kids.len() {
+                let id = box.kids[i]
+                let kid = g.boxes[id]
+                if i > 0 { offset = rail_offset(offset,g.boxes[box.kids[i-1]],kid,g.m) }
+                let ky = y + offset
+                let kx = x + 2.0*arc + (inner-kid.width)/2.0
+                if i == 0 {
+                    rail_line(mut ink,x,y,kx)
+                    rail_line(mut ink,kx+kid.width,y,right)
+                } else {
+                    let last = i+1 == box.kids.len()
+                    if last { ink.track.push("M${num(x)},${num(y)}${es}V${num(ky-arc)}") }
+                    else { ink.track.push("M${num(x+arc)},${num(ky-arc)}") }
+                    ink.track.push(se)
+                    if kx > x+arc+arc { ink.track.push("H${num(kx)}") }
+                    ink.track.push("M${num(kx+kid.width)},${num(ky)}")
+                    if kx > x+arc+arc { ink.track.push("H${num(right-arc-arc)}") }
+                    ink.track.push(en)
+                    if last { ink.track.push("V${num(y+arc)}$ne") }
+                }
+                branches.push(RailPlace { box: id, x: kx, y: ky })
+            }
+            while !branches.is_empty() {
+                let branch = branches.pop() ?? RailPlace { box: root, x, y }
+                todo.push(move branch)
+            }
+        } else if box.kind == "bypass" || box.kind == "loop" {
+            let id = box.kids[0]
+            let kid = g.boxes[id]
+            let kx = if box.kind == "bypass" { x + 2.0*arc } else { x + (box.width-kid.width)/2.0 }
+            rail_line(mut ink,x,y,kx)
+            rail_line(mut ink,kx+kid.width,y,right)
+            if box.kind == "bypass" {
+                ink.track.push("M${num(x)},${num(y)}${en}V${num(y-box.reach+arc)}${ne}H${num(right-2.0*arc)}${es}V${num(y-arc)}$se")
+            } else {
+                let ly = y + box.reach
+                let mid = x + box.width/2.0
+                ink.track.push("M${num(x+arc)},${num(y)}${sw}V${num(ly-arc)}${se}H${num(right-arc)}${en}V${num(y+arc)}$wn")
+                ink.arrows.push("M${num(mid-3.5)},${num(ly)}l7,-3.5v7z")
+                if !box.label.is_empty() {
+                    ink.nodes.push("<text class=\"pele-edge-label pele-count\" x=\"${num(mid)}\" y=\"${num(ly+15.0)}\" font-size=\"12\" fill=\"var(--_m)\">${esc(box.label)}</text>")
+                }
+            }
+            todo.push(RailPlace { box: id, x: kx, y })
+        } else { ink.nodes.push(rail_node(box,x,y,g.m)) }
+    }
+}
+
+priv fn rail_draw(g: RailGrammar) -> str {
+    let title = card_lines(g.title,16.0,true,4000.0)
+    let top = 8.0 + if title.h > 0.0 { title.h+16.0 } else { 0.0 }
+    let width = title.width
+    let bottom = 8.0+title.h
+    let head = g.m.head_size
+    let head_height = (head*1.5).round()
+    let radius = g.m.radius
+    let rules = ""
+    for i in 0..g.roots.len() {
+        let name = g.names[i]
+        let root = g.roots[i]
+        let box = g.boxes[root]
+        let y = top+head_height+6.0+box.up
+        let start = 8.0+2.0*radius
+        let left = start+12.0
+        let end = left+box.width+12.0
+        let ink = RailPaint {}
+        rail_line(mut ink,start,y,left)
+        rail_line(mut ink,left+box.width,y,end)
+        rail_paint(g,root,left,y,mut ink)
+        rules.push("<g class=\"pele-rule\" data-id=\"${esc(name)}\"><text class=\"pele-rule-name\" x=\"8\" y=\"${num(top+head_height/2.0+head*0.35)}\" font-size=\"${num(head)}\" font-weight=\"var(--_hw)\" text-anchor=\"start\">${esc(name)}</text>")
+        rules.push("<path class=\"pele-edge pele-track\" d=\"${ink.track}\" fill=\"none\" stroke=\"var(--_l)\"${g.m.stroke}/>")
+        if !ink.arrows.is_empty() { rules.push("<path class=\"pele-marker\" d=\"${ink.arrows}\" fill=\"var(--_l)\"/>") }
+        if radius > 0.0 {
+            rules.push("<circle class=\"pele-marker pele-start\" cx=\"${num(8.0+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
+            rules.push("<circle class=\"pele-marker pele-end\" cx=\"${num(end+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
+        }
+        rules.push(ink.nodes)
+        rules.push("</g>")
+        width = std.f64.max(width,std.f64.max(end+2.0*radius-8.0,measure(name,head,true)))
+        bottom = y+box.down
+        top = bottom+g.m.sep+18.0
+    }
+    let total = (width+16.0).ceil()
+    let body = chart_accessible(g.acc_title,g.description)
+    body.push(card_heading(title,total-16.0))
+    if !rules.is_empty() {
+        body.push("<g class=\"pele-rules\" transform=\"translate(0.5,0.5)\" font-size=\"${num(g.m.size)}\" text-anchor=\"middle\">$rules</g>")
+    }
+    svg("railroad",total.to_u64(),(bottom+8.0).ceil().to_u64(),body)
+}

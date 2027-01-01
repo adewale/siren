@@ -1,0 +1,137 @@
+namespace siren
+
+// Pele src/diagrams/railroad/render.ts. A track has one baseline, with
+// independent clearance above and below. Stable indices keep nested rules
+// cheap to assemble from the leaves up, without copying entire subtrees.
+priv struct RailBox {
+    kind: str, label: str = "", kids: Vec<u64> = []
+    width: f64 = 0.0, up: f64 = 0.0, down: f64 = 0.0, reach: f64 = 0.0
+    id: str = ""
+}
+
+priv struct RailMetrics {
+    size: f64, head_size: f64, padding: f64, height: f64
+    gap: f64, sep: f64, arc: f64, radius: f64, stroke: str
+}
+
+priv struct RailGrammar {
+    notation: str, m: RailMetrics, boxes: Vec<RailBox> = []
+    names: Vec<str> = [], roots: Vec<u64> = []
+    title: str, acc_title: str = "", description: str = ""
+}
+
+priv fn rail_even(v: f64) -> f64 { (v/2.0).ceil()*2.0 }
+
+priv fn rail_metrics(front: str) -> RailMetrics {
+    let opts = chart_options(front,"railroad")
+    let font = chart_length(opts,"fontSize",0.0,200.0)
+    let size = if font > 0.0 { font } else { 14.0 }
+    let pad = chart_length(opts,"padding",-1.0,200.0)
+    let stroke = chart_length(opts,"strokeWidth",0.0,20.0)
+    let radius = chart_length(opts,"markerRadius",4.0,50.0)
+    RailMetrics {
+        size, head_size: if font > 0.0 { font } else { 16.0 },
+        padding: if pad < 0.0 { 12.0 } else { pad },
+        height: rail_even((size*1.5).round()+if pad < 0.0 { 9.0 } else { pad*2.0 }),
+        gap: chart_length(opts,"horizontalSeparation",16.0,500.0),
+        sep: chart_length(opts,"verticalSeparation",10.0,500.0),
+        arc: chart_length(opts,"arcRadius",10.0,200.0),
+        radius: if (opts.get("showMarkers") ?? "") == "false" { 0.0 } else { radius },
+        stroke: if stroke > 0.0 { " stroke-width=\"${num(stroke)}\"" } else { "" }
+    }
+}
+
+priv fn rail_add(mut g: RailGrammar, move item: RailBox) -> u64 {
+    let i = g.boxes.len()
+    g.boxes.push(move item)
+    i
+}
+
+priv fn rail_mono(text: str, size: f64) -> f64 {
+    let units = 0u64
+    for c in text.chars() {
+        if c < 32 || c == 173 || (c >= 768 && c <= 879) || (c >= 8203 && c <= 8207) ||
+            (c >= 65024 && c <= 65039) || c == 65279 { continue }
+        if (c >= 4352 && c <= 4447) || (c >= 11904 && c <= 42191) ||
+           (c >= 44032 && c <= 55203) || (c >= 63744 && c <= 64255) ||
+           (c >= 65072 && c <= 65103) || (c >= 65280 && c <= 65376) ||
+           (c >= 65504 && c <= 65510) || c >= 65536 { units += 1200 }
+        else { units += 600 }
+    }
+    units.to_f64()*size/1000.0
+}
+
+priv fn rail_leaf(mut g: RailGrammar, kind: str, raw: str) -> u64 {
+    let label = decode_entities(raw,false).replace("\n","\\n").replace("\r","\\r").replace("\t","\\t")
+    if kind == "terminal" && label.replace(" ","").is_empty() { label = label.replace(" ","␣") }
+    let w = if kind == "terminal" { rail_mono(label,g.m.size) }
+        else if kind == "special" { measure("? $label ?",g.m.size,false) }
+        else { measure(label,g.m.size,false) }
+    let width = std.f64.max(rail_even(w+2.0*g.m.padding),g.m.height)
+    let half = g.m.height/2.0
+    let id = if kind == "nonterminal" { decode_entities(raw,true) } else { "" }
+    rail_add(mut g,RailBox { kind: kind.clone(), label: move label, width, up: half, down: half, id: move id })
+}
+
+priv fn rail_offset(offset: f64, above: RailBox, next: RailBox, m: RailMetrics) -> f64 {
+    std.f64.max(offset+above.down+m.sep+next.up, 2.0*m.arc)
+}
+
+priv fn rail_combine(mut g: RailGrammar, kind: str, move kids: Vec<u64>) -> u64 {
+    if kids.len() == 1 { return kids[0] }
+    let item = RailBox { kind: kind.clone() }
+    if kind == "choice" {
+        let offset = 0.0
+        for i in 0..kids.len() {
+            let c = g.boxes[kids[i]]
+            item.width = std.f64.max(item.width,c.width)
+            if i > 0 { offset = rail_offset(offset,g.boxes[kids[i-1]],c,g.m) }
+            else { item.up = c.up }
+            item.down = offset+c.down
+        }
+        item.width += 4.0*g.m.arc
+    } else {
+        item.width = (kids.len()-1).to_f64()*g.m.gap
+        for i in kids {
+            let c = g.boxes[i]
+            item.width += c.width
+            item.up = std.f64.max(item.up,c.up)
+            item.down = std.f64.max(item.down,c.down)
+        }
+    }
+    item.kids = move kids
+    rail_add(mut g,move item)
+}
+
+priv fn rail_bypass(mut g: RailGrammar, id: u64) -> u64 {
+    let child = g.boxes[id]
+    let reach = std.f64.max(child.up+g.m.sep,2.0*g.m.arc)
+    let item = RailBox { kind: "bypass", width: child.width+4.0*g.m.arc, up: reach, down: child.down, reach, kids: [id] }
+    rail_add(mut g,move item)
+}
+
+priv fn rail_repeat(mut g: RailGrammar, id: u64, op: str) -> u64 {
+    if op == "?" { return rail_bypass(mut g,id) }
+    let low = if op == "+" { 1u64 } else { 0u64 }
+    let high = std.u64.MAX
+    if op != "+" && op != "*" {
+        let star = op.find("*") ?? op.len()
+        low = std.num.parse_u64(op[..star]) ?? 0
+        if star == op.len() { high = low }
+        else if star+1 < op.len() { high = std.num.parse_u64(op[star+1..]) ?? std.u64.MAX }
+    }
+    if low == 0 && high == 1 { return rail_bypass(mut g,id) }
+    if low == 1 && high == 1 { return id }
+    let count = if high == std.u64.MAX && low <= 1 { "" }
+        else if low == high { "$low×" }
+        else if high == std.u64.MAX { "≥$low×" }
+        else if low == 0 { "≤$high×" }
+        else { "$low–$high×" }
+    let child = g.boxes[id]
+    let reach = std.f64.max(child.down+g.m.sep,2.0*g.m.arc)
+    let down = reach+if count.is_empty() { 4.5 } else { 18.0 }
+    let width = std.f64.max(child.width,rail_even(measure(count,12.0,false))) + 2.0*g.m.arc
+    let item = RailBox { kind: "loop", label: move count, width, up: child.up, down, reach, kids: [id] }
+    let i = rail_add(mut g,move item)
+    if low == 0 { rail_bypass(mut g,i) } else { i }
+}

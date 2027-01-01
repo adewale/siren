@@ -1,0 +1,160 @@
+namespace siren
+
+// The grammars share quoted text, metadata and whitespace, but interpret
+// punctuation differently. Tokenize before parsing so delimiters inside
+// comments, strings and EBNF special sequences stay literal.
+priv struct RailToken { kind: str, text: str = "" }
+
+priv fn rail_quoted(s: str,mut p: u64,abnf: bool) -> Option<str> {
+    let quote = s.byte(p)
+    p += 1
+    let start = p
+    let value = ""
+    while p < s.len() {
+        let c = s.byte(p)
+        if c == quote {
+            value.push(s[start..p])
+            p += 1
+            return .Some(move value)
+        }
+        if !abnf && c == '\\' {
+            value.push(s[start..p])
+            p += 1
+            if p == s.len() { return .None }
+            start = p
+            match s.byte(p) {
+                'n' => { value.push("\n"); start += 1 }
+                't' => { value.push("\t"); start += 1 }
+                'r' => { value.push("\r"); start += 1 }
+                _ => {}
+            }
+        }
+        p += 1
+    }
+    .None
+}
+
+priv fn rail_alpha(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') }
+priv fn rail_hex(c: u8) -> bool { entity_digit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') }
+
+priv fn rail_title(text: str) -> str {
+    let value = text.clone()
+    // Presentation tags apply only to the diagram title. The same strings
+    // in grammar terminals and special sequences always remain literal.
+    for tag in ["b","strong","i","em","u","s","sub","sup","span"] {
+        value = value.replace("<$tag>","").replace("</$tag>","")
+    }
+    decode_entities(value,true)
+}
+
+priv fn rail_tokens(mut g: RailGrammar, s: str, mut tokens: Vec<RailToken>) -> bool {
+    let abnf = g.notation == "abnf"
+    let ebnf = g.notation == "ebnf"
+    let peg = g.notation == "peg"
+    let p = 0u64
+    while p < s.len() {
+        let c = s.byte(p)
+        if c == ' ' || c == '\t' || c == '\n' || c == '\r' { p += 1; continue }
+        if flow_at(s,p,"%%") || (peg && c == '#') ||
+            (abnf && c == ';' && p+1 < s.len() && s.byte(p+1) != '\n') {
+            p = s.find_from("\n",p) ?? s.len()
+            continue
+        }
+        if (ebnf && flow_at(s,p,"(*")) || ((ebnf || g.notation == "ir") && flow_at(s,p,"/*")) {
+            let stop = if c == '(' { "*)" } else { "*/" }
+            let end = s.find_from(stop,p+2) ?? s.len()
+            if end == s.len() { return false }
+            p = end+2
+            continue
+        }
+        let start = p
+        if rail_alpha(c) || (!abnf && c == '_') {
+            p += 1
+            while p < s.len() {
+                let ch = s.byte(p)
+                if !rail_alpha(ch) && !entity_digit(ch) && ch != '-' && (abnf || ch != '_') { break }
+                p += 1
+            }
+            let name = s[start..p]
+            if name == "title" || name == "accTitle" || name == "accDescr" {
+                let rest = p
+                flow_spaces(s,mut rest)
+                if name == "accDescr" && flow_at(s,rest,"{") {
+                    if !tokens.is_empty() { return false }
+                    let end = s.find_from("}",rest+1) ?? s.len()
+                    if end == s.len() { return false }
+                    let description = ""
+                    for row in s[rest+1..end].lines() {
+                        let part = chart_single(row)
+                        if part.is_empty() { continue }
+                        if !description.is_empty() { description.push("\n") }
+                        description.push(part)
+                    }
+                    g.description = decode_entities(description,true)
+                    p = end+1
+                    continue
+                }
+                if name == "title" || flow_at(s,rest,":") {
+                    if !tokens.is_empty() { return false }
+                    if name != "title" { rest += 1 }
+                    let end = s.find_from("\n",rest) ?? s.len()
+                    let text = chart_single(chart_uncomment(s[rest..end]))
+                    if name == "title" {
+                        if text.len() >= 2 && (text.byte(0) == '"' || text.byte(0) == '\'') && text.byte(0) == text.byte(text.len()-1) {
+                            let q = 0u64
+                            if rail_quoted(text,mut q,abnf) is .Some(value) { text = value.clone() }
+                        }
+                        if !text.is_empty() { g.title = rail_title(text) }
+                    } else if name == "accTitle" { g.acc_title = decode_entities(text,true) }
+                    else { g.description = decode_entities(text,true) }
+                    p = end
+                    continue
+                }
+            }
+            tokens.push(RailToken { kind: "name", text: name.clone() })
+            continue
+        }
+        if c == '"' || (!abnf && c == '\'') {
+            let .Some(label) = rail_quoted(s,mut p,abnf) else { return false }
+            tokens.push(RailToken { kind: "terminal", text: move label })
+            continue
+        }
+        if abnf && (entity_digit(c) || c == '*') {
+            while p < s.len() && entity_digit(s.byte(p)) { p += 1 }
+            if flow_at(s,p,"*") {
+                p += 1
+                while p < s.len() && entity_digit(s.byte(p)) { p += 1 }
+            }
+            tokens.push(RailToken { kind: "repeat", text: s[start..p].clone() })
+            continue
+        }
+        if abnf && c == '%' {
+            if p+1 >= s.len() || !rail_alpha(s.byte(p+1)) || !"xXdDbB".contains(s[p+1..p+2]) { return false }
+            p += 2
+            loop {
+                if p == s.len() || !rail_hex(s.byte(p)) { return false }
+                while p < s.len() && rail_hex(s.byte(p)) { p += 1 }
+                if p == s.len() || (s.byte(p) != '-' && s.byte(p) != '.') { break }
+                p += 1
+            }
+            tokens.push(RailToken { kind: "terminal", text: s[start..p].clone() })
+            continue
+        }
+        if ebnf && c == '?' {
+            let end = p+1
+            while end < s.len() && s.byte(end) != '?' && s.byte(end) != ';' { end += 1 }
+            if end < s.len() && s.byte(end) == '?' && !s[p+1..end].trim().is_empty() {
+                tokens.push(RailToken { kind: "special", text: s[p+1..end].trim().clone() })
+                p = end+1
+                continue
+            }
+        }
+        if peg && flow_at(s,p,"<-") { p += 2 }
+        else if ebnf && flow_at(s,p,"::=") { p += 3 }
+        else if c < 128 && "=;,/|(){}[]?-*+&!.".contains(s[p..p+1]) { p += 1 }
+        else { return false }
+        tokens.push(RailToken { kind: s[start..p].clone() })
+    }
+    tokens.push(RailToken { kind: "end" })
+    true
+}
