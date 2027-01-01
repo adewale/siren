@@ -606,3 +606,14 @@ test "flow lexer separates link ids from quoted labels and split edge text" (see
     assert flow_parse("$chart$bad").is_none()
     assert flow_parse("flowchart $dir N$n --> B").is_none()
 }
+
+test "flow quoted edge delimiters and callback arguments stay in their fields" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let edge=["-->|\"a | b\"|","-- \"a -- b\" -->","== \"a == b\" ==>"][t.pick(3)]
+    let chart="graph TB\nA $edge B\nclick A call hello(\"arg$n\")"
+    let .Some(g)=flow_parse(chart) else { assert false; return }
+    assert g.edges.len()==1
+    assert !render_flowchart(chart).contains("<title>arg")
+    assert render_flowchart("$chart \"tip$n\"").contains("<title>tip$n</title>")
+    assert g.edges[0].link.label.starts_with("a ") && g.edges[0].link.label.ends_with(" b")
+}

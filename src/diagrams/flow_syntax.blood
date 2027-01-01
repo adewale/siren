@@ -95,6 +95,14 @@ priv fn flow_directive_valid(cmd:str) -> bool {
     if next==rest.len() { return false }
     if cmd.starts_with("click ") {
         let args=rest[next+1..].trim()
+        // The call-argument lexer consumes quoted parameters before
+        // the optional tooltip and target are parsed.
+        if args.starts_with("call ") {
+            let open=args.find("(") ?? args.len()
+            let close=args.find(")") ?? args.len()
+            if open>=close || close==args.len() { return false }
+            args=args[close+1..].trim()
+        }
         let parts=args.split("\"")
         if parts.len()%2==0 { return false }
         if parts.len()>1 {

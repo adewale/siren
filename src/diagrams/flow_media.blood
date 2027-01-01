@@ -4,6 +4,15 @@ namespace siren
 // Callbacks contribute an inert title. Siren never emits executable handlers.
 priv fn flow_click(raw: str) -> (str,str) {
     if raw.is_empty() { return ("","") }
+    if raw.starts_with("call ") {
+        let end=raw.find(")") ?? raw.len()
+        if end>=raw.len() { return ("","") }
+        let tip=raw[end+1..].trim()
+        if tip.len()>2 && tip.starts_with("\"") && tip.ends_with("\"") {
+            return ("<title>${esc(tip[1..tip.len()-1])}</title>","")
+        }
+        return ("","")
+    }
     let parts = raw.split("\"")
     if parts.len() < 3 { return ("","") }
     let target = parts[0].trim()
