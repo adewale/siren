@@ -188,6 +188,16 @@ for(const side of [stuck.siren,stuck.pele]){
   assert.equal(side.replay.topology,'unassessed');
 }
 
+const fidelity=campaign('fidelity-raw');
+assert.equal(fidelity.candidate.archiveSha256,access.tarball);
+assert.equal(fidelity.candidate.moduleSha256,replay.moduleHash);
+assert.equal(fidelity.candidate.revision,replay.revision);
+assert.equal(fidelity.candidate.stockScored['trident-blocked'],4844);
+assert.deepEqual(fidelity.candidate.vitestStatuses,fidelity.previous.vitestStatuses);
+assert.deepEqual(fidelity.rawChangedFiles,[]);
+assert.equal(fidelity.files.length,352);
+assert.equal(fidelity.fullTraceChangedFiles.length,3);
+
 const wins=(a,b)=>node.rounds.filter(r=>r[a].median<r[b].median).length;
 assert.deepEqual([wins('native','ondine'),wins('siren','ondine'),wins('siren','previous'),wins('siren','pele')],[11,0,11,12]);
 const sharedWins=k=>panel.rounds.filter(r=>median(r.samples.Siren.timesMs)<median(r.samples[k].timesMs)).length;

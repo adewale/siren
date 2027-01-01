@@ -116,6 +116,12 @@ The [paired drawing check](data/performance/current/drawing.json) found 122 byte
 
 One [structure observation](data/performance/current/observer-replay.json) for drawing dbc553f665d05c10 expired after eight seconds and again at 60 seconds. Pele and Siren returned identical SVGs. The retained Pele observation also exceeded both deadlines. Both topology and layout stay unassessed. A useful Trident change would record the time spent in individual observation stages and avoid repeating identical analysis when the source, output, observer, profile and environment digests all match. Timing runs must still execute every export.
 
+### Mermaid Fidelity
+
+The unmodified [Trident version policy](https://github.com/adewale/trident/blob/2e0df3ef766f06a89a5445261f6981f31126c92a/unified/mermaid-fidelity/views/reviewed-versions.mjs#L24-L39) has no review for the new archive and revision. The official result for this build is **blocked**, including all 4,844 scored callbacks. We kept that verdict. The prior reviewed score belongs to the [previous candidate](TRIDENT.md#mermaid-fidelity).
+
+We ran the 352 selected files against the same Mermaid 12.3.0 control. The [raw comparison](data/performance/current/fidelity-raw.json) found no changes across files in test status, pre-stack failure messages, setup refusals, recorded operations, calls or rejections. Three files had different full stack traces. Both versions had 20 files marked missing by Trident and the same 6,364 audited callbacks. Vitest reported 3,407 passes, 2,957 failures, 73 skips and 2 todos in both. Those raw counts include unsupported surfaces and setup limitations. They do not constitute a passing fidelity score. With both local runs and their original files retained, [recheck the receipts](../evaluation/fidelity-observations.py) using the two output directories.
+
 ## Compiler and allocation trials
 
 A controlled [native allocation experiment](../evaluation/blood-allocations.py) applied four patches to ca30294 under 0.0.29. The 522 drawings were byte-identical. Allocations fell from 166,855 to 142,496 (14.6%) and allocated bytes from 30,421,196 to 27,055,124 (11.1%). On 16 labelled chains, allocations fell from 41,366 to 22,718. These are cumulative Blood heap counters. They exclude host allocations.
