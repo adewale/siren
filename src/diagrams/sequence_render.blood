@@ -1,6 +1,6 @@
 namespace siren
 
-priv fn seq_backed(d: SeqDiagram,label: CardLabel,x: f64,y: f64,frame: bool) -> str {
+priv fn seq_backed(d: SeqDiagram,label: CardLabel,x: f64,y: f64,frame: bool,ink: str) -> str {
     let left = x-label.width/2.0
     let out = ""
     for a in d.actors {
@@ -10,6 +10,7 @@ priv fn seq_backed(d: SeqDiagram,label: CardLabel,x: f64,y: f64,frame: bool) -> 
         }
     }
     let attrs = if frame { " class=\"pele-frame-label\" fill=\"var(--_m)\" stroke=\"none\"" } else { "" }
+    if !frame && !ink.is_empty() && out.is_empty() { attrs = " fill=\"$ink\"" }
     out.push(card_text(label,x,y,attrs))
     move out
 }
@@ -50,6 +51,10 @@ priv fn seq_draw_message(d: SeqDiagram, i: u64, y: f64, mut page: SeqPage, mut s
     let b = d.actors[e.b]
     let label = card_lines(e.text,14.0,false,4000.0)
     let bw = seq_badge_width(e)
+    let ink = if a.group == b.group { a.ink.clone() } else { "" }
+    for f in stack { if !f.ink.is_empty() { ink = f.ink.clone() } }
+    let stroke = if ink.is_empty() { "" } else { " stroke=\"$ink\"" }
+    let color = if ink.is_empty() { "var(--_l)" } else { ink.clone() }
     let dash = if e.style.contains("--") { " stroke-dasharray=\"4 4\"" } else { "" }
     let trim: f64 = if e.style.ends_with(">>") { 7.0 } else if e.style.ends_with("x") { 4.0 } else { 0.0 }
     let dual = e.style.starts_with("<<")
@@ -96,13 +101,13 @@ priv fn seq_draw_message(d: SeqDiagram, i: u64, y: f64, mut page: SeqPage, mut s
         text = card_text(label,outer+8.0+label.width/2.0,start+11.0,"")
         seq_extend(mut page,mut stack,a.x,a.x+46.0+label.width+bw,20.0)
     } else {
-        text = seq_backed(d,label,(x0+x1)/2.0,line-4.0-label.h/2.0,false)
+        text = seq_backed(d,label,(x0+x1)/2.0,line-4.0-label.h/2.0,false,ink)
         seq_extend(mut page,mut stack,std.f64.min(a.x,b.x),std.f64.max(a.x,b.x),20.0)
     }
     path.push("H${num(to)}")
-    page.edges.push("<g class=\"pele-edge pele-message\" data-id=\"i${e.index}\"><path d=\"$path\"$dash/>")
-    if dual { page.edges.push(seq_marker(e.style,x0,start,-forward)) }
-    page.edges.push(seq_marker(e.style,x1,line,dir))
+    page.edges.push("<g class=\"pele-edge pele-message\" data-id=\"i${e.index}\"$stroke><path d=\"$path\"$dash/>")
+    if dual { page.edges.push(seq_marker(e.style,x0,start,-forward).replace("var(--_l)",color)) }
+    page.edges.push(seq_marker(e.style,x1,line,dir).replace("var(--_l)",color))
     page.edges.push("$extra_svg</g>")
     if !text.is_empty() { page.labels.push("<g class=\"pele-edge-label\" data-id=\"i${e.index}\">$text</g>") }
     if same { std.f64.max(line,start+11.0+label.h/2.0) } else { line }
@@ -141,7 +146,9 @@ priv fn seq_draw_frame(d: SeqDiagram,f: SeqFrame,bottom: f64,mut page: SeqPage,m
     }
     seq_extend(mut page,mut stack,left,right,10.0)
     if f.kind == "rect" {
-        page.rects.push("<rect class=\"pele-rect\" x=\"${num(left)}\" y=\"${num(f.top)}\" width=\"${num(right-left)}\" height=\"${num(bottom-f.top)}\" fill-opacity=\"0.5\" style=\"rx:var(--_r)\"/>")
+        let paint = seq_paint(f.label)
+        let attrs = if paint.0.is_empty() { "fill-opacity=\"0.5\" style=\"rx:var(--_r)\"" } else { "style=\"rx:var(--_r);fill:${paint.0};\"" }
+        page.rects.push("<rect class=\"pele-rect\" x=\"${num(left)}\" y=\"${num(f.top)}\" width=\"${num(right-left)}\" height=\"${num(bottom-f.top)}\" $attrs/>")
         return
     }
     page.frames.push("<g class=\"pele-frame pele-frame-${f.kind}\">")
@@ -149,11 +156,11 @@ priv fn seq_draw_frame(d: SeqDiagram,f: SeqFrame,bottom: f64,mut page: SeqPage,m
     for (text,dy) in f.branches {
         let cond = seq_condition(text)
         page.frames.push("<path d=\"M${num(left)},${num(dy)}H${num(right)}\" stroke-dasharray=\"4 4\"/>")
-        page.frames.push(seq_backed(d,cond,left+8.0+cond.width/2.0,dy+2.0+cond.h/2.0,true))
+        page.frames.push(seq_backed(d,cond,left+8.0+cond.width/2.0,dy+2.0+cond.h/2.0,true,""))
     }
     page.frames.push(card_rect(left,f.top,tab,20.0," fill=\"var(--_s)\""))
     page.frames.push("<text class=\"pele-frame-kind\" x=\"${num(left+tab/2.0)}\" y=\"${num(f.top+14.2)}\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" stroke=\"none\">${f.kind}</text>")
-    page.frames.push(seq_backed(d,label,left+tab+8.0+label.width/2.0,f.top+std.f64.max(20.0,label.h)/2.0,true))
+    page.frames.push(seq_backed(d,label,left+tab+8.0+label.width/2.0,f.top+std.f64.max(20.0,label.h)/2.0,true,""))
     page.frames.push("</g>")
 }
 
@@ -164,15 +171,10 @@ priv fn seq_layer(mut out: str,kind: str,attrs: str,content: str) {
 pub fn render_sequence(source: str) -> str {
     let d = SeqDiagram { actors: [], events: [], title: "", frames: [], depth: 0, next: 1, step: 1, numbered: false }
     if !seq_parse(mut d,source) || !seq_lifetimes(mut d) { return "" }
-    let page = SeqPage { activations: [] }
+    let page = SeqPage { activations: [], rects: [] }
     seq_layout(mut d,mut page)
     let stack: Vec<SeqFrame> = []
-    let box_top: f64 = 0.0
-    for e in d.events {
-        if e.style == "box" && e.kind == "frame" {
-            box_top = std.f64.max(box_top,14.0+card_lines(e.text,14.0,false,4000.0).h)
-        }
-    }
+    let box_top = seq_box_inks(mut d)
     let head = page.row + box_top
     for a in mut d.actors { a.top = head - a.h }
     let y = head+6.0
@@ -191,7 +193,8 @@ pub fn render_sequence(source: str) -> str {
             "frame" => {
                 y += if e.style == "rect" { 8.0 } else { 12.0 }
                 let kind = if e.style == "par_over" { "par" } else { e.style.clone() }
-                stack.push(SeqFrame { kind, label: e.text.clone(), top: y, branches: [] })
+                let ink = if kind == "rect" { seq_paint(e.text).1.clone() } else { "" }
+                stack.push(SeqFrame { kind, ink, label: e.text.clone(), top: y, branches: [] })
                 if e.style != "rect" { y += std.f64.max(20.0,seq_condition(e.text).h+2.0) }
             }
             "branch" => {
@@ -246,21 +249,24 @@ pub fn render_sequence(source: str) -> str {
     if box_top > 0.0 {
         bottom += 10.0
         let first = 0u64
-        let name = ""
+        let raw = ""
         for e in d.events {
             if e.style != "box" { continue }
-            if e.kind == "frame" { first = e.a; name = e.text.clone(); continue }
+            if e.kind == "frame" { first = e.a; raw = e.text.clone(); continue }
             if e.a <= first { continue }
             let a = d.actors[first]
             let b = d.actors[e.a-1]
             let left = a.x-a.w/2.0-10.0
             let right = b.x+b.w/2.0+10.0
+            let (name,fill,ink) = seq_box_title(raw)
             let label = card_lines(name,14.0,false,right-left)
             page.l = std.f64.min(page.l,left)
             page.r = std.f64.max(page.r,right)
             page.boxes.push("<g class=\"pele-cluster pele-box\" data-id=\"${esc(name)}\">")
-            page.boxes.push(card_rect(left,0.0,right-left,bottom," fill=\"var(--_a)\" stroke=\"var(--_b)\" fill-opacity=\"0.5\""))
-            page.boxes.push(card_text(label,(left+right)/2.0,7.0+label.h/2.0," class=\"pele-cluster-label\" fill=\"var(--_m)\""))
+            let paint = if fill.is_empty() { "fill-opacity=\"0.5\" style=\"rx:var(--_r)\"" } else { "style=\"rx:var(--_r);fill:$fill;\"" }
+            let color = if ink.is_empty() { "var(--_m)" } else { ink.clone() }
+            page.boxes.push("<rect x=\"${num(left)}\" y=\"0\" width=\"${num(right-left)}\" height=\"${num(bottom)}\" fill=\"var(--_a)\" stroke=\"var(--_b)\" $paint/>")
+            page.boxes.push(card_text(label,(left+right)/2.0,7.0+label.h/2.0," class=\"pele-cluster-label\" fill=\"$color\""))
             page.boxes.push("</g>")
         }
     }
@@ -273,7 +279,9 @@ pub fn render_sequence(source: str) -> str {
     let body = "<g transform=\"translate(${num(8.0-page.l)},${num(8.0+th)})\">"
     body.push(card_text(title,cx,title.h/2.0-th," class=\"pele-title\" font-weight=\"var(--_tw)\""))
     seq_layer(mut body,"boxes"," font-size=\"14\"",page.boxes)
-    seq_layer(mut body,"rects"," fill=\"var(--_a)\"",page.rects)
+    let rects = ""
+    for i in 0..page.rects.len() { rects.push(page.rects[page.rects.len()-i-1]) }
+    seq_layer(mut body,"rects"," fill=\"var(--_a)\"",rects)
     seq_layer(mut body,"lifelines"," fill=\"none\" stroke=\"var(--_b)\"",page.lines)
     let activations = ""
     for i in 0..page.activations.len() { activations.push(page.activations[page.activations.len()-i-1]) }

@@ -5,12 +5,12 @@ namespace siren
 priv struct SeqPage {
     l: f64 = 1.0e12, r: f64 = -1.0e12, row: f64 = 0.0,
     lines: str = "", edges: str = "", labels: str = "", notes: str = "",
-    frames: str = "", rects: str = "", crosses: str = "",
+    frames: str = "", rects: Vec<str>, crosses: str = "",
     activations: Vec<str>, heads: str = "", boxes: str = ""
 }
 priv struct SeqFrame {
     kind: str, label: str, top: f64, left: f64 = 1.0e12, right: f64 = -1.0e12,
-    branches: Vec<(str,f64)>
+    ink: str = "", branches: Vec<(str,f64)>
 }
 priv fn seq_extend(mut page: SeqPage, mut stack: Vec<SeqFrame>, l: f64, r: f64, pad: f64) {
     page.l = std.f64.min(page.l,l)

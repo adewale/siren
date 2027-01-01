@@ -15,6 +15,8 @@ priv struct SeqActor {
     activations: Vec<f64>
     title: CardLabel
     alive: bool = true
+    group: u64 = 0
+    ink: str = ""
 }
 
 priv struct SeqEvent {
