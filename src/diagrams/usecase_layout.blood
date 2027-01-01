@@ -19,94 +19,13 @@ priv fn uc_draw(mut g: FlowGraph,mut groups: Vec<UcBoundary>,styles: BlockStyles
         for node in g.groups[i].members { views[node].group = i }
     }
     for edge in g.edges {
-        let a = views[edge.a].group
-        let b = views[edge.b].group
-        if a != b {
-            if a < groups.len() { groups[a].exited = true }
-            if b < groups.len() { groups[b].entered = true }
-        }
         let label = uc_label(edge.link.label,14.0,false,200.0)
-        let minlen = if edge.link.to_text == "long" { 2u64 } else { 1u64 }
+        let minlen = std.num.parse_u64(edge.link.to_text) ?? 1
         l.arcs.push(RelArc { a: edge.a,b: edge.b,label,minlen })
     }
-    // A boundary reserves a title band and 20px margins. A crossing
-    // relation needs another 20px to negotiate the port at each side.
-    flow_ranks(mut g)
-    let first = Vec.filled<u64>(groups.len(),std.u64.MAX)
-    let last = Vec.filled<u64>(groups.len(),0)
-    for i in 0..views.len() {
-        let group = views[i].group
-        if group >= groups.len() { continue }
-        let r = g.nodes[i].rank
-        first[group] = std.num.min(first[group],r)
-        last[group] = std.num.max(last[group],r)
-    }
-    let offsets = Vec.new<(f64,f64)>()
-    for i in 0..views.len() {
-        let v = views[i]
-        let w = v.w
-        let h = v.h
-        let dx = 0.0
-        let dy = 0.0
-        if v.group < groups.len() {
-            let group = groups[v.group]
-            let rank = g.nodes[i].rank
-            let start = rank == first[v.group]
-            let end = rank == last[v.group]
-            let head = group.label.h + if group.package { 28.0 } else { 16.0 }
-            let entry = if group.entered { 40.0 } else { 20.0 }
-            let exit = if group.exited { 40.0 } else { 20.0 }
-            let left = if !l.side { 20.0 } else if start { entry } else { 0.0 }
-            let right = if !l.side { 20.0 } else if end { exit } else { 0.0 }
-            let top = if l.side { head } else if start { head+entry-20.0 } else { 0.0 }
-            let bottom = if l.side { 20.0 } else if end { exit } else { 0.0 }
-            dx = (left-right)/2.0
-            dy = (top-bottom)/2.0
-            w += left+right
-            h += top+bottom
-            if start && end { w = std.f64.max(w,group.label.width+40.0) }
-        }
-        l.v.push(rel_vertex(w,h,l.side))
-        offsets.push((dx,dy))
-    }
-    rel_layout(mut l,mut g)
-    for i in 0..views.len() {
-        let v = l.v[i]
-        let (dx,dy) = offsets[i]
-        let x = if l.side { v.along } else { v.cross }
-        let y = if l.side { v.cross } else { v.along }
-        views[i].x = x+dx
-        views[i].y = y+dy
-        let k = views[i].group
-        if k < groups.len() {
-            let w = (if l.side { v.depth } else { v.span })/2.0
-            let h = (if l.side { v.span } else { v.depth })/2.0
-            groups[k].left = std.f64.min(groups[k].left,x-w)
-            groups[k].right = std.f64.max(groups[k].right,x+w)
-            groups[k].top = std.f64.min(groups[k].top,y-h)
-            groups[k].bottom = std.f64.max(groups[k].bottom,y+h)
-        }
-    }
-    // A port along a boundary aligns the unbranched outside service
-    // with the inner use case, below the boundary title.
-    if l.side && !groups.is_empty() {
-        let anchored = Vec.filled<bool>(views.len(),false)
-        for i in 0..views.len() { anchored[i] = views[i].group < groups.len() }
-        for pass in 0..views.len() {
-            let changed = false
-            for e in g.edges {
-                if anchored[e.a] == anchored[e.b] { continue }
-                let a = if anchored[e.a] { e.a } else { e.b }
-                let b = if anchored[e.a] { e.b } else { e.a }
-                if l.bands[l.v[b].rank].len() > 1 || l.bands[l.v[a].rank].len() > 1 { continue }
-                views[b].y = views[a].y
-                l.h = std.num.max(l.h,(views[b].y+views[b].h/2.0+8.0).ceil().to_u64())
-                anchored[b] = true
-                changed = true
-            }
-            if !changed { break }
-        }
-    }
+    let paths = Vec.new<UcPath>()
+    uc_compound(mut l,mut views,mut groups,g,mut paths)
+    uc_ends(l,views,mut paths)
     let body = flow_heading(g.title,l.w)
     if !groups.is_empty() {
         body.push("<g class=\"pele-clusters\">")
@@ -116,12 +35,14 @@ priv fn uc_draw(mut g: FlowGraph,mut groups: Vec<UcBoundary>,styles: BlockStyles
     let labels = ""
     if !g.edges.is_empty() {
         body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
+        let unnamed = 0u64
         for i in 0..g.edges.len() {
             let link = g.edges[i].link
-            let id = if link.id.is_empty() { "edge-$i" } else { link.id.clone() }
+            let id = if link.id.is_empty() { "edge-$unnamed" } else { link.id.clone() }
+            if link.id.is_empty() { unnamed += 1 }
             let ink = rel_ink(styles,id)
             let speed = animation.get(id) ?? ""
-            body.push(uc_edge(l,i,views,groups,link,esc(id),ink,speed,mut labels))
+            body.push(uc_edge(l,i,views,paths[i],link,esc(id),ink,speed,mut labels))
         }
         body.push("</g>")
     }

@@ -6,14 +6,14 @@ namespace siren
 priv struct RelVertex {
     depth: f64, span: f64, rank: u64 = 0, order: u64 = 0
     along: f64 = 0.0, cross: f64 = 0.0
-    prev: Vec<u64> = [], next: Vec<u64> = []
+    prev: Vec<u64> = [], next: Vec<u64> = [], port: bool = false
 }
 priv struct RelArc {
     a: u64, b: u64, label: RelText, via: Vec<u64> = []
-    minlen: u64 = 1
+    minlen: u64 = 1, source_shift: f64 = 0.0, target_shift: f64 = 0.0
 }
 priv struct RelLayout {
-    side: bool, reverse: bool, sep: f64, gap: f64
+    side: bool, reverse: bool, sep: f64, gap: f64, protect_inner: bool = false
     real: u64 = 0, v: Vec<RelVertex> = [], arcs: Vec<RelArc> = []
     bands: Vec<Vec<u64>> = [], length: f64 = 0.0, breadth: f64 = 0.0
     w: u64 = 0, h: u64 = 0
@@ -191,13 +191,54 @@ priv struct RelBlock {
 }
 
 priv fn rel_room(l: RelLayout,i: u64) -> f64 {
-    l.v[i].span/2.0 + if i < l.real { l.sep/2.0 } else { 8.0 }
+    l.v[i].span/2.0 + if i < l.real && !l.v[i].port { l.sep/2.0 } else { 8.0 }
 }
 
 // Brandes–Köpf alignment from each corner. An aligned chain shares a
 // coordinate. Adjacent nodes in each rank impose minimum chain spacing.
 priv fn rel_align(l: RelLayout,down: bool,right: bool) -> Vec<f64> {
     let n = l.v.len()
+    // A compound node can fix each incident edge at its own port. Aligned
+    // vertices then have the same port position, not the same centre.
+    let shifts = Map.new<u64,f64>()
+    let offset = Vec.filled<f64>(n,0.0)
+    for a in l.arcs {
+        if a.source_shift != 0.0 {
+            let child = if a.via.is_empty() { a.b } else { a.via[0] }
+            shifts.insert(a.a*n+child,a.source_shift)
+        }
+        if a.target_shift != 0.0 {
+            let child = if a.via.is_empty() { a.a } else { a.via[a.via.len()-1] }
+            shifts.insert(a.b*n+child,a.target_shift)
+        }
+    }
+    // Protect inner (dummy-to-dummy) chords when a crossing would
+    // otherwise align a real node to the wrong side of a long edge.
+    let conflicts = Map.new<u64,bool>()
+    for r in 1..l.bands.len() {
+        if !l.protect_inner { break }
+        let band = l.bands[r]
+        let lo = 0u64
+        let scan = 0u64
+        for i in 0..band.len() {
+            let v = band[i]
+            let inner = v >= l.real && !l.v[v].prev.is_empty() && l.v[v].prev[0] >= l.real
+            if !inner && i+1 != band.len() { continue }
+            let hi = if inner { l.v[l.v[v].prev[0]].order } else { l.bands[r-1].len() }
+            for j in scan..=i {
+                let w = band[j]
+                for u in l.v[w].prev {
+                    if w >= l.real && u >= l.real { continue }
+                    if l.v[u].order < lo || hi < l.v[u].order {
+                        conflicts.insert(w*n+u,true)
+                        conflicts.insert(u*n+w,true)
+                    }
+                }
+            }
+            scan = i+1
+            lo = hi
+        }
+    }
     let root = Vec.new<u64>()
     let blocks = Vec.new<RelBlock>()
     for i in 0..n { root.push(i); blocks.push(RelBlock {}) }
@@ -211,8 +252,9 @@ priv fn rel_align(l: RelLayout,down: bool,right: bool) -> Vec<f64> {
             for trial in 0..2u64 {
                 let u = ids[if (trial == 0) == right { ids.len()/2 } else { (ids.len()-1)/2 }]
                 let pos = if right { n-l.v[u].order } else { l.v[u].order }
-                if pos < cursor { continue }
+                if pos < cursor || (conflicts.get(v*n+u) ?? false) { continue }
                 root[v] = root[u]
+                offset[v] = offset[u]+(shifts.get(u*n+v) ?? 0.0)-(shifts.get(v*n+u) ?? 0.0)
                 cursor = pos+1
                 break
             }
@@ -222,7 +264,7 @@ priv fn rel_align(l: RelLayout,down: bool,right: bool) -> Vec<f64> {
         for j in 1..band.len() {
             let a = band[if right { band.len()-j } else { j-1 }]
             let b = band[if right { band.len()-1-j } else { j }]
-            let sep = rel_room(l,a)+rel_room(l,b)
+            let sep = rel_room(l,a)+rel_room(l,b)+(if right { offset[b]-offset[a] } else { offset[a]-offset[b] })
             blocks[root[a]].to.push((root[b],sep))
             blocks[root[b]].incoming += 1
         }
@@ -249,7 +291,7 @@ priv fn rel_align(l: RelLayout,down: bool,right: bool) -> Vec<f64> {
     let result = Vec.new<f64>()
     for i in 0..n {
         let x = blocks[root[i]].x
-        result.push(if right { -x } else { x })
+        result.push((if right { -x } else { x })+offset[i])
     }
     move result
 }

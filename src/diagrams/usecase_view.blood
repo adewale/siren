@@ -3,7 +3,6 @@ namespace siren
 priv struct UcBoundary {
     id: str, package: bool, label: RelText = RelText { size: 16.0 }
     left: f64 = 1.0e16, top: f64 = 1.0e16, right: f64 = -1.0e16, bottom: f64 = -1.0e16
-    entered: bool = false, exited: bool = false
 }
 priv struct UcView {
     kind: str, label: RelText, tag: RelText, ink: RelInk
@@ -24,7 +23,7 @@ priv fn uc_label(text: str,size: f64,bold: bool,room: f64) -> RelText {
     if text.len() >= 2 && text.byte(0) == 96 && text.byte(text.len()-1) == 96 {
         return rel_text(text[1..text.len()-1],size,bold,true,room)
     }
-    rel_text(text,size,bold,false,room)
+    rel_text(decode_entities(text,true),size,bold,false,room)
 }
 
 priv fn uc_view(n: FlowNode,styles: BlockStyles) -> UcView {

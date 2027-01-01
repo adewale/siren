@@ -1,0 +1,222 @@
+namespace siren
+
+// The crossing minimizer compares positions at the port, not just the
+// order of the enclosing boundary. See Pele layout/layered.ts.
+priv fn uc_pos(l: RelLayout,dx: Map<u64,f64>,i: u64,j: u64) -> f64 {
+    let v = l.v[i]
+    let shift = dx.get(i*l.v.len()+j) ?? 0.0
+    v.order.to_f64() + if v.span > 0.0 { shift/v.span } else { 0.0 }
+}
+
+priv fn uc_count(l: RelLayout,dx: Map<u64,f64>) -> u64 {
+    let total = 0u64
+    for band in l.bands {
+        let pairs = Vec.new<(f64,f64)>()
+        for a in band {
+            for b in l.v[a].next {
+                let x = uc_pos(l,dx,a,b)
+                let y = uc_pos(l,dx,b,a)
+                for (px,py) in pairs {
+                    if (px-x)*(py-y) < 0.0 { total += 1 }
+                }
+                pairs.push((x,y))
+            }
+        }
+    }
+    total
+}
+
+priv fn uc_wrong(l: RelLayout) -> u64 {
+    let wrong = 0u64
+    for band in l.bands {
+        for k in 0..band.len() {
+            if band[k] >= l.real { continue }
+            for j in k+1..band.len() { if band[k] > band[j] { wrong += 1 } }
+        }
+    }
+    wrong
+}
+
+priv fn uc_settle(mut l: RelLayout) {
+    for band in l.bands { for k in 0..band.len() { l.v[band[k]].order = k } }
+}
+
+// In the ordering pass only, members of a boundary stay together and
+// compete against outside items using the mean barycentre of the group.
+priv fn uc_arrange(mut l: RelLayout,r: u64,owner: Vec<u64>) {
+    let row = l.bands[r].clone()
+    let total = Map.new<u64,f64>()
+    let count = Map.new<u64,u64>()
+    let first = Map.new<u64,u64>()
+    for i in row {
+        let k = owner[i]
+        if k == std.u64.MAX { continue }
+        let n = count.get(k) ?? 0
+        if n == 0 { first.insert(k,l.v[i].order) }
+        let sum = total.get(k) ?? 0.0
+        total.insert(k,sum+l.v[i].cross)
+        count.insert(k,n+1)
+    }
+    for k in 1..row.len() {
+        let i = row[k]
+        let j = k
+        while j > 0 {
+            let other = row[j-1]
+            let a = owner[i]
+            let b = owner[other]
+            let x = l.v[i].cross
+            let y = l.v[other].cross
+            let u = l.v[i].order
+            let v = l.v[other].order
+            if a != b {
+                if a != std.u64.MAX {
+                    x = (total.get(a) ?? 0.0)/(count.get(a) ?? 1).to_f64()
+                    u = first.get(a) ?? u
+                }
+                if b != std.u64.MAX {
+                    y = (total.get(b) ?? 0.0)/(count.get(b) ?? 1).to_f64()
+                    v = first.get(b) ?? v
+                }
+            }
+            if x > y || (x == y && u >= v) { break }
+            row[j] = other
+            j -= 1
+        }
+        row[j] = i
+    }
+    for j in 0..row.len() { l.v[row[j]].order = j }
+    l.bands[r] = move row
+}
+
+priv fn uc_sweep(mut l: RelLayout,dx: Map<u64,f64>,down: bool,right: bool,owner: Vec<u64>) {
+    for k in 1..l.bands.len() {
+        let r = if down { k } else { l.bands.len()-1-k }
+        if l.bands[r].len() < 2 { continue }
+        let moving = Vec.new<u64>()
+        let slots = Vec.new<u64>()
+        for i in l.bands[r] {
+            let around = if down { l.v[i].prev.clone() } else { l.v[i].next.clone() }
+            if around.is_empty() {
+                let other = if down { r-1 } else { r+1 }
+                l.v[i].cross = l.v[i].order.to_f64()*l.bands[other].len().to_f64()/l.bands[r].len().to_f64()
+                continue
+            }
+            let sum: f64 = 0.0
+            for j in around { sum += uc_pos(l,dx,j,i) }
+            l.v[i].cross = sum/around.len().to_f64()
+            slots.push(l.v[i].order)
+            moving.push(i)
+        }
+        if !owner.is_empty() { uc_arrange(mut l,r,owner); continue }
+        if right { moving.reverse() }
+        rel_sort(mut moving,l.v,false)
+        for j in 0..slots.len() {
+            l.bands[r][slots[j]] = moving[j]
+            l.v[moving[j]].order = slots[j]
+        }
+    }
+}
+
+priv fn uc_between(l: RelLayout,dx: Map<u64,f64>,a: u64,b: u64) -> u64 {
+    let count = 0u64
+    for i in l.v[a].prev {
+        let from = uc_pos(l,dx,i,a)
+        for j in l.v[b].prev { if from > uc_pos(l,dx,j,b) { count += 1 } }
+    }
+    for i in l.v[a].next {
+        let from = uc_pos(l,dx,i,a)
+        for j in l.v[b].next { if from > uc_pos(l,dx,j,b) { count += 1 } }
+    }
+    count
+}
+
+priv fn uc_transpose(mut l: RelLayout,dx: Map<u64,f64>,owner: Vec<u64>) {
+    for pass in 0..8 {
+        let changed = false
+        for r in 0..l.bands.len() {
+            for i in 1..l.bands[r].len() {
+                let a = l.bands[r][i-1]
+                let b = l.bands[r][i]
+                if !owner.is_empty() && owner[a] != owner[b] { continue }
+                if uc_between(l,dx,b,a) >= uc_between(l,dx,a,b) { continue }
+                l.bands[r].swap(i-1,i)
+                l.v[a].order = i
+                l.v[b].order = i-1
+                changed = true
+            }
+        }
+        if !changed { break }
+    }
+}
+
+priv fn uc_reduce(mut l: RelLayout,owner: Vec<u64>) {
+    // Large graphs use bounded sweeps rather than enumerating pairs.
+    if l.v.len() > 600 || l.arcs.len()>600 { rel_order(mut l); return }
+    let dx = Map.new<u64,f64>()
+    let n = l.v.len()
+    for a in l.arcs {
+        if a.source_shift != 0.0 {
+            let j = if a.via.is_empty() { a.b } else { a.via[0] }
+            dx.insert(a.a*n+j,a.source_shift)
+        }
+        if a.target_shift != 0.0 {
+            let j = if a.via.is_empty() { a.a } else { a.via[a.via.len()-1] }
+            dx.insert(a.b*n+j,a.target_shift)
+        }
+    }
+    let declared = uc_count(l,dx)
+    if !owner.is_empty() {
+        for v in mut l.v { v.cross = v.order.to_f64() }
+        for r in 0..l.bands.len() { uc_arrange(mut l,r,owner) }
+    }
+    let start = std.num.min(declared,uc_count(l,dx))
+    if start > 0 {
+        let initial = l.bands.clone()
+        let chosen = initial.clone()
+        let wrong = std.u64.MAX
+        let best = start
+        for attempt in 0..2u64 {
+            l.bands = initial.clone()
+            uc_settle(mut l)
+            let found = start
+            let current = initial.clone()
+            let stale = 0u64
+            for i in 0..24u64 {
+                if stale == 4 { break }
+                uc_sweep(mut l,dx,(i+attempt)%2 == 0,i%4>=2,owner)
+                let score = uc_count(l,dx)
+                if score < found {
+                    found = score
+                    current = l.bands.clone()
+                    stale = 0
+                    if found == 0 { break }
+                }
+                stale += 1
+            }
+            l.bands = move current
+            uc_settle(mut l)
+            if found > 0 { uc_transpose(mut l,dx,owner); found = uc_count(l,dx) }
+            let out = uc_wrong(l)
+            if found < best || (found == best && out < wrong) {
+                best = found
+                wrong = out
+                chosen = l.bands.clone()
+            }
+        }
+        l.bands = chosen.clone()
+        if wrong > 0 {
+            for band in mut l.bands { band.reverse() }
+            uc_settle(mut l)
+            if uc_count(l,dx)>best || uc_wrong(l)>=wrong { l.bands = move chosen }
+        }
+        uc_settle(mut l)
+    }
+    for i in 0..l.v.len() {
+        let prev = l.v[i].prev.clone()
+        let next = l.v[i].next.clone()
+        rel_sort(mut prev,l.v,true)
+        rel_sort(mut next,l.v,true)
+        l.v[i].prev = move prev
+        l.v[i].next = move next
+    }
+}

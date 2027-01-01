@@ -1,5 +1,15 @@
 namespace siren
 
+priv fn uc_key(text: str) -> str {
+    let out = ""
+    for c in text.chars() {
+        if c < 128 && entity_word(c.to_u8()) { std.text.push_char(mut out,c) }
+        else if c > 65535 { out.push("__") }
+        else { out.push("_") }
+    }
+    move out
+}
+
 priv fn uc_vertex(mut g: FlowGraph, text: str) -> Option<u64> {
     let name = text.trim()
     let quoted = name.len() > 1 && name.starts_with("\"") && name.ends_with("\"")
@@ -9,7 +19,7 @@ priv fn uc_vertex(mut g: FlowGraph, text: str) -> Option<u64> {
         if id.is_empty() || pos != name.len() { return .None }
     }
     let label = flow_label(name)
-    let id = label.replace(" ","_")
+    let id = if quoted { uc_key(label) } else { label.clone() }
     if g.ids.lookup(id) is .Some(index) {
         flow_include(mut g,index)
         return .Some(index)
@@ -109,7 +119,12 @@ priv fn uc_relation(mut g: FlowGraph, line: str) -> bool {
     let .Some(b) = uc_vertex(mut g,target) else { return false }
     if g.edges.len() >= 5000 { return false }
     link.id = name
-    if rest.contains("--->") { link.to_text = "long" }
+    let run = 0u64
+    let longest = 0u64
+    for c in rest.chars() {
+        if c == 45 { run += 1; longest = std.num.max(longest,run) } else { run = 0 }
+    }
+    if longest > 2 { link.to_text = "${std.num.min(longest-1,100)}" }
     g.edges.push(FlowEdge { a, b, link })
     true
 }
@@ -208,7 +223,7 @@ pub fn render_usecase_source(input: Source) -> str {
             if bracket < title.len() && title.ends_with("]") { title = title[bracket+1..title.len()-1].clone() }
             let id = flow_label(line[15..meta].trim())
             if bracket < id.len() && id.is_char_boundary(bracket) { id = id[..bracket].trim() }
-            id = id.replace(" ","_")
+            if line[15..meta].trim().starts_with("\"") { id = uc_key(id) }
             let package = line.contains("package")
             uc_class(mut styles,decorated,id)
             groups.push(UcBoundary { id,package })
@@ -223,9 +238,13 @@ pub fn render_usecase_source(input: Source) -> str {
             let pos = 0u64
             let key = flow_identifier(text,mut pos)
             uc_class(mut styles,decorated,key)
+            if text.starts_with("\"") && text.contains("\"@{") {
+                pos = (text.find("\"@{") ?? 0)+1
+                key = uc_key(flow_label(text[..pos]))
+            }
             if flow_at(text,pos,"@{") {
                 for group in mut groups { if group.id == key && text.contains("package") { group.package = true } }
-                if text.contains("animation: fast") { animation.insert(key.clone(),"fast") }
+                if text.contains("animation: fast") || text.contains("animate: true") { animation.insert(key.clone(),"fast") }
                 if text.contains("animation: slow") { animation.insert(key.clone(),"slow") }
             }
             if !uc_decl(mut g,line) { return "" }
@@ -273,4 +292,17 @@ test "use cases flatten nested JSON in source order and escape its keys" {
     assert out.contains("Alpha &amp; Beta")
     assert (out.find("first") ?? out.len()) < (out.find("second") ?? 0)
     assert render_usecase("usecase-beta\njson State@{ \"key\": }").is_empty()
+}
+
+test "use cases route both ways across system boundaries without merging parallel paths" (seed:u64,mut tape:std.Tape) {
+    let dir = ["LR","RL","TB","BT"][tape.pick(4)]
+    let id = tape.pick(999)
+    let source = "usecase-beta\ndirection $dir\nsystemBoundary \"Order-entry\"\nEnter$id\nend\nsystemBoundary Billing\nPay$id\nend\nEnter$id --> Pay$id\nPay$id ..> : include Enter$id"
+    let result = render_usecase(source)
+    assert result.contains("data-id=\"Order_entry\"")
+    assert result.contains("data-id=\"Billing\"")
+    assert result.split("class=\"pele-edge ").len() == 3
+    assert result.split("class=\"pele-marker\"").len() == 3
+    assert result.contains("«include»") && !result.contains("NaN")
+    assert result == render_usecase(source)
 }

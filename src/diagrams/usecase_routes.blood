@@ -1,0 +1,41 @@
+namespace siren
+
+priv fn uc_route(side: bool, line: UcPath, sx: f64,sy: f64,ex: f64,ey: f64, st: f64,et: f64) -> str {
+    let pts = Vec.new<UcPoint>()
+    let d: f64 = if line.forward { 1.0 } else { -1.0 }
+    let start = sx+st*d
+    let end = ex-et*d
+    pts.push(UcPoint { at:start,cross:sy })
+    for p in line.tail { pts.push(p.clone()) }
+    for p in line.middle { pts.push(p.clone()) }
+    for p in line.head { pts.push(p.clone()) }
+    let last = pts.len()-1
+    let final = UcPoint { at:end,cross:ey }
+    if et > 0.0 && (pts[last].cross-ey).abs() >= 0.01 {
+        let lead = std.f64.min((end-pts[last].at).abs()/4.0,6.0)
+        if lead >= 1.0 { pts.push(UcPoint { at:end-d*lead,cross:ey }) }
+    }
+    pts.push(move final)
+    let path = "M${flow_point(side,start,sy)}"
+    if st > 0.0 && (sy-pts[1].cross).abs() >= 0.01 {
+        let lead = std.f64.min((pts[1].at-start).abs()/4.0,6.0)
+        if lead >= 1.0 { pts[0].at += d*lead; path.push("L${flow_point(side,pts[0].at,sy)}") }
+    }
+    let x = pts[0].at
+    let y = sy
+    for i in 1..pts.len() {
+        let p = pts[i]
+        if (x-p.at).abs() < 0.01 && (y-p.cross).abs() < 0.01 { continue }
+        if (p.cross-y).abs() < 0.01 || (p.at-x).abs() < 0.01 {
+            if i+1 < pts.len() && (pts[i+1].cross-y).abs() < 0.01 && (p.at-x)*(pts[i+1].at-p.at)>0.0 { continue }
+            path.push("L${flow_point(side,p.at,p.cross)}")
+        } else {
+            let ratio = std.f64.min(0.5,std.f64.max(0.25,4.0*(x-p.at).abs()/(y-p.cross).abs()))
+            let k = ratio*(p.at-x)
+            path.push("C${flow_point(side,x+k,y)} ${flow_point(side,p.at-k,p.cross)} ${flow_point(side,p.at,p.cross)}")
+        }
+        x = p.at
+        y = p.cross
+    }
+    move path
+}
