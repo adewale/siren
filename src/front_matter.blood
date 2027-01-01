@@ -231,3 +231,57 @@ test "compact YAML list entries validate all sibling fields and escapes" (seed:u
     assert !yaml_valid("x: |2\n  value$n\n stray: 1")
     assert yaml_valid("x: |2\n  value$n\ny: 2")
 }
+
+// The scalar readers in each family need only genuine configuration
+// entries. Anything indented under a plain scalar continues its value,
+// even if the continuation looks like another option. Only a mapping
+// rooted at config supplies settings. displayMode is a root Gantt key.
+priv fn yaml_settings(front:str) -> str {
+    let settings=""
+    let config=false
+    let root=std.u64.MAX
+    let scalar=std.u64.MAX
+    let quote=0u8
+    for raw in front.lines() {
+        let row=raw.trim()
+        if quote!=0 {
+            if !row.is_empty() && row.byte(row.len()-1)==quote { quote=0 }
+            continue
+        }
+        if row.is_empty() || row.starts_with("#") { continue }
+        let depth=raw.find(row) ?? 0
+        if root==std.u64.MAX { root=depth }
+        if depth==root {
+            config=row.starts_with("config:") && yaml_key(row)>0
+            if !config && !row.starts_with("displayMode:") { continue }
+        } else if !config { continue }
+        if depth>scalar { continue }
+        let key=yaml_key(row)
+        if key==0 {
+            // A nested scalar without a key consumes sibling lines at that
+            // same indentation too.
+            scalar=if depth>0 { depth-1 } else { 0u64 }
+            continue
+        }
+        scalar=if key<row.len() && row.byte(key)!=35 { depth } else { std.u64.MAX }
+        if key<row.len() && (row.byte(key)==34 || row.byte(key)==39) {
+            let pos=key
+            if !yaml_quote(row,mut pos) { quote=row.byte(key); continue }
+        }
+        settings.push(raw[root..])
+        settings.push("\n")
+    }
+    move settings
+}
+
+test "scalar continuation and unrelated root keys cannot turn on diagram settings" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(300)
+    let bad="extra$n:\n  gantt:\n    numberSectionStyles: 1\n"
+    let data="config:\n  pie:\n    textPosition: 0.25\n      donutHole: 0.8\n  radar:\n    width: $n\n"
+    let settings=yaml_settings("$bad$data")
+    assert yaml_settings("  config:\n    class:\n      a: $n")=="config:\n  class:\n    a: $n\n"
+    assert !settings.contains("gantt") && !settings.contains("donutHole")
+    assert settings.contains("width: $n")
+    assert !yaml_settings("config:\n  pie:\n    textPosition:@$n\n    donutHole: 0.5").contains("donutHole")
+    assert preprocess("---\ntitle:-$n\n---\ninfo").title.is_empty()
+}

@@ -31,7 +31,13 @@ priv fn tree_icons(front: str) -> TreeIcons {
         if depth <= level { section = "" }
         if section == "filenameIcons" { opts.files.insert(key.clone(), value.clone()) }
         else if section == "extensionIcons" { opts.extensions.insert(key.clone(),value.clone()) }
-        else if key == "showIcons" { opts.show = value == "true" }
+        else if key == "showIcons" {
+            // iconConfig applies JavaScript Boolean() to the YAML value.
+            // Quoted strings remain strings even if they spell "false".
+            let scalar=std.text.ascii_lower_str(s[colon+1..].trim())
+            opts.show=!value.is_empty() && scalar!="false" && scalar!="null" && scalar!="~" &&
+                (std.num.parse_f64(scalar) ?? 1.0)!=0.0
+        }
         else if key == "defaultIconPack" { opts.pack = value.clone() }
         else if key == "filenameIcons" || key == "extensionIcons" {
             section = key.clone()
@@ -92,7 +98,8 @@ priv fn tree_config(front:str) -> str {
 
 // After a quoted name or annotation the lexer can start another name
 // without an intervening newline. Preserve its own indentation.
-priv fn tree_entries(line:str,mut entries:Vec<str>) {
+priv fn tree_entries(raw:str,mut entries:Vec<str>,lines:Vec<str>,mut next:u64) -> bool {
+    let line=raw.clone()
     let start=0u64
     let i=tree_branch(line)
     if i==line.len() { i=0 }
@@ -100,15 +107,23 @@ priv fn tree_entries(line:str,mut entries:Vec<str>) {
         i+=3
         while flow_at(line,i,"─") || flow_at(line,i,"━") { i+=3 }
     }
-    if i>0 && line[i..].trim().is_empty() { entries.push(line.clone()); return }
+    if i>0 && line[i..].trim().is_empty() { entries.push(line.clone()); return true }
     while i<line.len() {
         flow_spaces(line,mut i)
         if i==line.len() { break }
         if line.byte(i)==34 || line.byte(i)==39 {
             let quote=line.byte(i)
             i+=1
-            while i<line.len() && line.byte(i)!=quote { i+=1 }
-            if i<line.len() { i+=1 }
+            // The quoted-name token can cross physical newlines. Its
+            // interior indentation belongs to the name, not to a child.
+            while true {
+                while i<line.len() && line.byte(i)!=quote { i+=1 }
+                if i<line.len() { i+=1; break }
+                if next>=lines.len() { return false }
+                line.push("\n")
+                line.push(lines[next])
+                next+=1
+            }
         } else {
             while i<line.len() {
                 if line.byte(i)==' ' || line.byte(i)=='\t' {
@@ -138,6 +153,7 @@ priv fn tree_entries(line:str,mut entries:Vec<str>) {
         entries.push(line[start..i].clone())
         start=i
     }
+    true
 }
 
 priv fn tree_parse(source: Source) -> Vec<TreeRow> {
@@ -161,9 +177,16 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
     }
     let entries=Vec.new<str>()
     let indent_only=""
-    for i in 1..lines.len() {
-        if !lines[i].is_empty() && lines[i].trim().is_empty() { indent_only=lines[i].clone(); continue }
-        let line = if !indent_only.is_empty() && lines[i].trim()==lines[i] { "$indent_only${lines[i]}" } else { lines[i].clone() }
+    let next=1u64
+    while next<lines.len() {
+        let i=next
+        next+=1
+        if lines[i].is_empty() { continue }
+        // NL is hidden but INDENTATION is a token. Two consecutive
+        // indentation tokens cannot introduce the same node.
+        if !indent_only.is_empty() && lines[i].trim_start()!=lines[i] { return [] }
+        if lines[i].trim().is_empty() { indent_only=lines[i].clone(); continue }
+        let line = if !indent_only.is_empty() { "$indent_only${lines[i]}" } else { lines[i].clone() }
         indent_only=""
         // Validate physical lines before splitting off metadata and any
         // subsequent entries. A continuation is not a new indented line.
@@ -173,7 +196,7 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
             if line.trim_start()!=line && !line.contains("│") && !line.contains("┃") &&
                 !line.contains("─") && !line.contains("━") { return [] }
         }
-        tree_entries(line,mut entries)
+        if !tree_entries(line,mut entries,lines,mut next) { return [] }
     }
     for raw in entries {
         let line = raw.replace("\t","    ")
@@ -192,10 +215,17 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
         while stack.len() > 1 && rows[stack[stack.len()-1]].indent >= indent { let _ = stack.pop() ?? 0 }
         let parent = stack[stack.len()-1]
         let row = TreeRow { indent, parent, depth: stack.len()-1 }
-        let hash = s.find(" ##") ?? s.len()
+        // Quoted names may themselves contain annotation markers.
+        let after=0u64
+        if s.starts_with("\"") || s.starts_with("'") {
+            let end=s.find_from(s[..1],1) ?? s.len()
+            if end==s.len() { return [] }
+            after=end+1
+        }
+        let hash = s.find_from(" ##",after) ?? s.len()
         if hash < s.len() { row.note = decode_entities(s[hash+3..].trim(),true) }
         let entry = s[..hash].trim()
-        let marker = entry.find(" icon(") ?? entry.len()
+        let marker = entry.find_from(" icon(",after) ?? entry.len()
         if marker < entry.len() {
             let end = entry.find_from(")",marker+6) ?? entry.len()
             if end == entry.len() { return [] }
@@ -203,7 +233,7 @@ priv fn tree_parse(source: Source) -> Vec<TreeRow> {
             if row.icon.is_empty() { row.icon = "none" }
             entry = "${entry[..marker]}${entry[end+1..]}"
         }
-        let colon = entry.find(" :::") ?? entry.len()
+        let colon = entry.find_from(" :::",after) ?? entry.len()
         if colon < entry.len() {
             row.classes = branch_classes(entry[colon+4..].trim())
             row.highlight = " ${row.classes} ".contains(" highlight ")

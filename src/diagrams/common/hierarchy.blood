@@ -94,8 +94,35 @@ priv fn branch_marker(s:str) -> u64 {
 
 // Kanban accepts a flat YAML mapping in braces. Only split values at
 // unquoted separators so a name like "Smith, Alex" stays with its card.
+// Pele reads YAML collections as values. A sequence converted to text
+// joins its members with commas, with an empty field for each null.
+priv fn branch_value(raw:str,depth:u64) -> str {
+    if raw.is_empty() || depth>64 { return "" }
+    if raw.starts_with("[") && raw.ends_with("]") {
+        let out=""
+        let first=true
+        let i=1u64
+        while i<raw.len()-1 {
+            yaml_skip(raw,mut i)
+            let start=i
+            if i>=raw.len()-1 || !yaml_value(raw,mut i,93,false,depth) || i==start { break }
+            if !first { out.push(",") }
+            first=false
+            out.push(branch_value(raw[start..i].trim(),depth+1))
+            yaml_skip(raw,mut i)
+            if i<raw.len() && raw.byte(i)==44 { i+=1 } else { break }
+        }
+        return move out
+    }
+    if raw=="~" || std.text.ascii_lower_str(raw)=="null" || (depth==0 && (raw=="0" || std.text.ascii_lower_str(raw)=="false")) { return "" }
+    unquote(raw)
+}
+
 priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
     let clean=raw.trim()
+    // Multiline payloads use block YAML and keep the indentation of
+    // their opening line. Single-line payloads are flow mappings.
+    if raw.contains("\n") && !yaml_valid(raw) { return false }
     // The metadata reader accepts a YAML sequence but reads named
     // properties only from mappings. Check nested collections even on
     // unknown keys so malformed values cannot pass through silently.
@@ -120,20 +147,20 @@ priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
         while i < raw.len() && (raw.byte(i) == ' ' || raw.byte(i) == '\t') { i += 1 }
         let start = i
         if i < raw.len() && (raw.byte(i) == '"' || raw.byte(i) == '\'') {
-            let quote = raw.byte(i)
-            i += 1
-            while i < raw.len() && raw.byte(i) != quote {
-                if quote == '"' && raw.byte(i) == '\\' { i += 1 }
-                i += 1
-            }
-            if i >= raw.len() { return false }
-            i += 1
-        } else if i<raw.len() && (raw.byte(i)=='[' || raw.byte(i)=='{') {
+            if !yaml_quote(raw,mut i) { return false }
+        } else if i<raw.len() && raw.byte(i)=='[' {
             if !yaml_value(raw,mut i,0,false,0) { return false }
         } else {
-            while i < raw.len() && raw.byte(i) != ',' && raw.byte(i) != '\n' { i += 1 }
+            while i < raw.len() && raw.byte(i) != ',' && raw.byte(i) != '\n' {
+                // Outside a double-quoted DATA_STR, the first } closes
+                // the metadata token. A nested map cannot follow it.
+                if raw.byte(i)=='}' || raw.byte(i)=='{' { return false }
+                i += 1
+            }
         }
-        let val = unquote(raw[start..i].trim())
+        let val=branch_value(raw[start..i].trim(),0)
+        flow_spaces(raw,mut i)
+        if i<raw.len() && raw.byte(i)!=',' && raw.byte(i)!='\n' { return false }
         if val.is_empty() { continue }
         match key {
             "assigned" => b.assigned = val.clone()
@@ -169,7 +196,13 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
             let last = rows.len()-1
             rows[last].classes = branch_classes(s[3..])
         }
-        if s.is_empty() || s.starts_with("classDef ") || s.starts_with(":::") || std.text.ascii_lower_str(s).starts_with("::icon(") { continue }
+        if std.text.ascii_lower_str(s).starts_with("::icon(") {
+            while !s.contains(")") && i<lines.len() { s.push("\n"); s.push(lines[i]); i+=1 }
+            let close=s.find(")") ?? s.len()
+            if close==s.len() || !s[close+1..].trim().is_empty() { return [] }
+            continue
+        }
+        if s.is_empty() || s.starts_with("classDef ") || s.starts_with(":::") { continue }
         if kind=="treemap" && s.starts_with("::") { continue }
         let indent = raw.find(s) ?? 0
         if kind!="treemap" {
@@ -192,7 +225,7 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
                 i+=1
             }
             if kind=="kanban" && branch_marker(s)<s.len() {
-                while i<lines.len() && !s.ends_with("}") { s.push("\n"); s.push(lines[i].trim()); i+=1 }
+                while i<lines.len() && !s.ends_with("}") { s.push("\n"); s.push(lines[i].trim_end()); i+=1 }
                 if !s.ends_with("}") { return [] }
             }
         }
@@ -232,6 +265,9 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
                 }
             }
             branch_label(text[..tag].trim(),mut b)
+            if kind=="mindmap" && text==s && b.node_id==s && raw.trim()==s {
+                b.node_id=raw.trim_start().clone()
+            }
             b.node_id=decode_entities(outline_id(b.node_id),true)
             if tag < text.len() {
                 if !text.ends_with("}") || !branch_metadata(outline_id(text[tag+2..text.len()-1].clone()),mut b) { return [] }
@@ -333,4 +369,27 @@ test "kanban checks ignored collections before committing a card" (seed:u64,mut 
     assert render_kanban(preprocess("$raw@{\n - x\n}"))==expected
     assert render_kanban(preprocess("$raw@{ a: [x, y] }"))==expected
     assert render_kanban(preprocess("$raw@{ a: [ }")).is_empty()
+}
+
+test "mindmap bare IDs retain trailing blanks and an icon needs a terminator" (seed:u64,mut t:std.Tape) {
+    let spaces=" "
+    for _ in 0..t.pick(5) { spaces.push(" ") }
+    let body="mindmap\n  Root$spaces\n    A$spaces"
+    let out=render_mindmap(preprocess(body))
+    assert out.contains("data-id=\"Root$spaces\"") && out.contains("data-id=\"A$spaces\"")
+    assert out.contains(">Root</text>") && out.contains(">A</text>")
+    assert render_mindmap(preprocess("$body\n::icon(test) extra")).is_empty()
+    assert !render_mindmap(preprocess("$body\n::icon(test)$spaces")).is_empty()
+}
+
+test "kanban metadata honors opening indentation and rejects trailing scalar debris" (seed:u64,mut t:std.Tape) {
+    let name="user${t.pick(100)}"
+    let base="kanban\nTodo\n  T[Task]"
+    let list=branches(preprocess("$base@{ assigned: [X, '$name'] }"),"kanban")
+    assert list.len()==3 && list[2].assigned=="X,$name"
+    for bad in [" assigned: '$name'\nticket: T"," assigned: \"$name\"extra: T"," assigned: {a: b}"] {
+        assert branches(preprocess("$base@{$bad}"),"kanban").is_empty()
+    }
+    let good=branches(preprocess("$base@{ assigned: '$name'\n ticket: T }"),"kanban")
+    assert good.len()==3 && good[2].assigned==name && good[2].ticket=="T"
 }

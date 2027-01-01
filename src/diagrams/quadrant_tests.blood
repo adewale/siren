@@ -7,7 +7,7 @@ test "quadrant points inherit class styles and override individual fields" {
     assert out.contains("fill:#123;stroke-width:2px;")
     assert !out.contains("#ABC")
     for style in ["color: red", "color: #123456;bad", "stroke-width: -1px", "radius: NaN"] {
-        assert render_quadrant(preprocess("quadrantChart\n A: [0,0] $style")).is_empty()
+        assert render_quadrant(preprocess("quadrantChart\n A: [0, 0] $style")).is_empty()
     }
 }
 
@@ -83,4 +83,15 @@ test "quadrant coordinates tokenize before the numeric range filter" (seed:u64,m
     let point="C: [0.5, 0.5]"
     assert render_quadrant(preprocess("$before$point"))==render_quadrant(preprocess("quadrantChart\n$point"))
     assert render_quadrant(preprocess("${before}D: [0,0]")).is_empty()
+}
+
+test "quadrant keywords consume optional spaces and the full axis dash run" (seed:u64,mut t:std.Tape) {
+    let axis=if t.pick(2)==0 { "x-axis" } else { "y-axis" }
+    let dashes="--"
+    for _ in 0..t.pick(8) { dashes.push("-") }
+    let out=render_quadrant(preprocess("quadrantChart\n${axis}+++ $dashes> End"))
+    assert !out.is_empty() && out==render_quadrant(preprocess("quadrantChart\n$axis +++ --> End"))
+    let bad=""
+    std.text.push_char(mut bad,std.text.Char(t.pick(8).to_u32()))
+    assert render_quadrant(preprocess("quadrantChart\nA${bad}B: [0.1, 0.2]")).is_empty()
 }

@@ -38,10 +38,13 @@ test "radar quoted names keep escaped delimiters and embedded line breaks" (seed
     assert out==render_radar(preprocess(source.replace("top\nbottom","top\\nbottom")))
 }
 
-test "radar malformed config invalidates palette and axis options" (seed:u64,mut t:std.Tape) {
+test "radar scalar section leaves independent palette available" (seed:u64,mut t:std.Tape) {
     let source="radar-beta\naxis A,B,C\ncurve c{1,2,${t.pick(12)}}"
     let config="---\nconfig:\n  radar:\n    malformed\n    axisScaleFactor: 0.2\n  themeVariables:\n    cScale0: '#ff0000'\n---"
-    assert render_radar(preprocess("$config\n$source"))==render_radar(preprocess(source))
+    let palette="---\nconfig:\n  themeVariables:\n    cScale0: '#ff0000'\n---"
+    let svg=render_radar(preprocess("$config\n$source"))
+    assert svg==render_radar(preprocess("$palette\n$source"))
+    assert svg.contains("--pele-series-1:#ff0000")
 }
 
 test "radar curve separators are inert inside quoted labels" (seed:u64,mut t:std.Tape) {

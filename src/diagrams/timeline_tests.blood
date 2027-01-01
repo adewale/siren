@@ -72,3 +72,15 @@ test "timeline reserves its header keyword at a word boundary" (seed:u64,mut t:s
     assert render_timeline(preprocess("timeline\n $word of events : x$n")).is_empty()
     assert !render_timeline(preprocess("timeline\n $word$n : x$n")).is_empty()
 }
+
+test "timeline colon eats exactly one separator before its event" (seed:u64,mut t:std.Tape) {
+    let text="event${t.pick(200)}"
+    let first=if t.pick(2)==0 { "A : earlier" } else { "A" }
+    let prefix="timeline\n$first :"
+    let out=render_timeline(preprocess("$prefix $text"))
+    assert !out.is_empty() && out==render_timeline(preprocess("$prefix\n$text"))
+    assert render_timeline(preprocess("$prefix \n$text")).is_empty()
+    assert render_timeline(preprocess("$prefix\n\n$text")).is_empty()
+    let titled=render_timeline(preprocess("timeline\ntitle History:\nA : $text"))
+    assert titled.contains("History:") && titled.contains("data-id=\"A\"")
+}

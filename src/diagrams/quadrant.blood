@@ -97,7 +97,11 @@ priv fn quad_separator(text:str,delimiter:str) -> u64 {
 priv fn quad_valid(raw:str) -> bool {
     if raw.is_empty() || raw.starts_with("-") { return false }
     if raw.starts_with("\"") { return raw.len()>2 && raw.ends_with("\"") }
-    for mark in ["[","]","{","}","\""] { if raw.contains(mark) { return false } }
+    for i in 0..raw.len() {
+        let c=raw.byte(i)
+        if c>=128 || entity_word(c) || (c>=9 && c<=12) { continue }
+        if !yaml_special(c,":+,=*#.&- ;!$%'`?\\/") { return false }
+    }
     true
 }
 
@@ -141,14 +145,16 @@ priv fn quad_parse(source: Source) -> Option<QuadChart> {
         let line=raw[..quad_separator(raw,"%%")].trim()
         let token=std.text.ascii_lower_str(line.clone())
         if token.starts_with("quadrant-") {
-            if line.len() < 12 || line.byte(9) < '1' || line.byte(9) > '4' { return .None }
+            if line.len() < 11 || line.byte(9) < '1' || line.byte(9) > '4' { return .None }
             let text=line[10..].trim()
             if !quad_valid(text) { return .None }
             chart.headings[line.byte(9).to_u64()-49] = move text
-        } else if token.starts_with("x-axis ") || token.starts_with("y-axis ") {
-            let axis=line[7..].trim()
+        } else if token.starts_with("x-axis") || token.starts_with("y-axis") {
+            let axis=line[6..].trim()
             let sep=quad_separator(axis,"-->")
-            let a=axis[..sep].trim()
+            let start=sep
+            if sep<axis.len() { while start>0 && axis.byte(start-1)=='-' { start-=1 } }
+            let a=axis[..start].trim()
             let b=if sep<axis.len() { axis[sep+3..].trim() } else { "" }
             if quad_separator(b,"-->")<b.len() { return .None }
             if !quad_valid(a) || (!b.is_empty() && !quad_valid(b)) { return .None }

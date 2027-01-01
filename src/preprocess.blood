@@ -49,7 +49,7 @@ priv fn js_trim(text: str) -> str {
 pub fn preprocess(raw: str) -> Source {
     if !raw.contains("\r") && !raw.contains("%%") && !raw.contains("---") {
         let t=js_trim(raw)
-        if t!="ishikawa" && t!="ishikawa-beta" && t!="mindmap" && t!="kanban" &&
+        if t!="ishikawa" && t!="ishikawa-beta" && !t.starts_with("mindmap") && t!="kanban" &&
             !(t.starts_with("journey") && t.ends_with(":")) && !(t.starts_with("wardley-beta") && t.ends_with(";")) {
             return Source {text:t.clone(),front:"",title:""}
         }
@@ -83,7 +83,7 @@ pub fn preprocess(raw: str) -> Source {
         first = false
         if metadata {
             if s == "---" { metadata = false; continue }
-            if line.starts_with("title:") { title = unquote(s[6..s.len()].trim()).clone() }
+            if line.starts_with("title:") && yaml_key(line)>0 { title = unquote(s[6..s.len()].trim()).clone() }
             front.push(line)
             front.push("\n")
         } else if pending_directive || (s.starts_with("%%{") && !s.ends_with("}%%") && body.is_empty()) {
@@ -103,6 +103,7 @@ pub fn preprocess(raw: str) -> Source {
         }
     }
     let valid=front.is_empty() || yaml_valid(front)
+    if valid && !front.is_empty() { front=yaml_settings(front) }
     let cleaned = js_trim(body)
     if cleaned.starts_with("sequenceDiagram") || cleaned.starts_with("gitGraph") ||
             cleaned.starts_with("xychart") || cleaned.starts_with("timeline") || cleaned.starts_with("gantt") ||
@@ -121,6 +122,15 @@ pub fn preprocess(raw: str) -> Source {
         let last=normalized.len()
         while last>0 && normalized.byte(last-1)!=10 {last-=1}
         if normalized[last..].trim_start()!=cleaned { text.push("\n") }
+    }
+    // A bare outline node uses the entire line as its ID. Its visible
+    // label is trimmed independently by the text layout.
+    if cleaned.starts_with("mindmap") && cleaned!="mindmap" {
+        let end=body.len()
+        while end>0 && yaml_space(body.byte(end-1)) { end-=1 }
+        let tail=end
+        flow_spaces(body,mut tail)
+        if tail>end { text.push(body[end..tail]) }
     }
     if (cleaned.starts_with("wardley-beta") && cleaned.ends_with(";")) ||
        (cleaned.starts_with("journey") && cleaned.ends_with(":")) {

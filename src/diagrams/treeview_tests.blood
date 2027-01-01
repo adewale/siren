@@ -75,3 +75,29 @@ test "treeView monospace applies to files and directories but leaves notes and t
     assert mono.contains("class=\"pele-tree-description\" x=\"$x\"")
     assert mono!=plain
 }
+
+test "tree quoted names can span lines while a second indentation token fails" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let q=if t.pick(2)==0 { "\"" } else { "'" }
+    let first="part $n"
+    let rows=tree_parse(preprocess("treeView-beta\nroot/\n  $q$first\n    ${q}tail$q"))
+    assert rows.len()==4 && rows[2].parent==1 && rows[2].name=="$first\n    "
+    assert rows[3].name=="tail$q"
+    assert tree_parse(preprocess("treeView-beta\nroot/\n  \n file$n")).is_empty()
+    assert tree_parse(preprocess("treeView-beta\nroot/\n  \nfile$n")).len()==3
+}
+
+test "tree showIcons distinguishes YAML scalars from quoted strings" (seed:u64,mut t:std.Tape) {
+    let off=["false","0","null","~"][t.pick(4)]
+    let key="treeView:\n  showIcons:"
+    assert !tree_icons("$key $off").show
+    assert tree_icons("$key '$off'").show
+    assert tree_icons("$key yes${t.pick(200)}").show
+}
+
+test "tree annotations stay inactive in quoted names and incomplete quotes fail" (seed:u64,mut t:std.Tape) {
+    let name=["a ## literal","b :::literal","c icon(none)"][t.pick(3)]
+    let rows=tree_parse(preprocess("treeView-beta\n\"$name\" ## note"))
+    assert rows.len()==2 && rows[1].name==name && rows[1].note=="note"
+    assert tree_parse(preprocess("treeView-beta\nA :::cls\"$name\nB")).is_empty()
+}

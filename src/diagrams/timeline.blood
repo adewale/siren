@@ -23,6 +23,7 @@ priv fn timeline_parse(mut d: Timeline, rows: ChartRows) -> bool {
         }
         let line = row.replace("\t", " ").trim()
         if line.starts_with("#") { continue }
+        if line.ends_with(":") { return false }
         // The lexer reserves the diagram keyword at a word boundary.
         if !follows_section && std.text.ascii_lower_str(line).starts_with("timeline") &&
             (line.len()==8 || !flow_word(line.byte(8))) { return false }
@@ -105,8 +106,27 @@ priv fn timeline_period(p: TimelinePeriod, down: bool, color: str, ink: str, x: 
     std.f64.max(cy + h / 2.0, ey - 8.0)
 }
 
+// A colon consumes one whitespace character. A newline in that
+// position starts the event text on the following physical line. Titles
+// and accessibility directives own their full line, including colons.
+priv fn timeline_lines(text:str) -> str {
+    if !text.contains(":\n") { return text.clone() }
+    let out=""
+    let continuation=false
+    for raw in text.lines() {
+        let s=raw.trim_start()
+        let data=continuation || (!chart_keyword(s,"title") && !s.starts_with("accTitle") &&
+            !s.starts_with("accDescr") && !s.starts_with("#"))
+        continuation=data && raw.ends_with(":")
+        out.push(raw)
+        if continuation { out.push(" ") } else { out.push("\n") }
+    }
+    move out
+}
+
 pub fn render_timeline(source: Source) -> str {
-    let .Some(rows) = chart_rows(source.text, "timeline") else { return "" }
+    let text=timeline_lines(source.text)
+    let .Some(rows) = chart_rows(text, "timeline") else { return "" }
     let d = Timeline { periods: [], groups: [] }
     if !timeline_parse(mut d, rows) { return "" }
     let col=timeline_measure(mut d)
