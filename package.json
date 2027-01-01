@@ -45,7 +45,7 @@
       "default": "./dist/browser.js"
     },
     "./node": {
-      "types": "./js/index.d.ts",
+      "types": "./js/node.d.ts",
       "default": "./dist/node.js"
     },
     "./factory": "./js/siren.mjs",
@@ -56,6 +56,7 @@
     "js/siren.mjs",
     "js/siren.d.mts",
     "js/index.d.ts",
+    "js/node.d.ts",
     "dist/index.js",
     "dist/node.js",
     "dist/browser.js",

@@ -2,11 +2,30 @@
 
 Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Siren is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run) with native, WASI and synchronous JavaScript builds.
 
-![An approval flow. Approved drafts go to publication and rejected drafts return for revision.](docs/examples/review.svg)
+![An approval flow. Approved drafts go to publication and rejected drafts return for revision.](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/review.svg)
 
-## Try it
+## Use the local npm package
 
-From a checkout with [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and Clang 16+ on your path, render the [flowchart above](docs/examples/review.mmd).
+Siren is private and unpublished. With Node 24.4 or newer in the 24 series, install a [locally built archive](#build-from-source) in your application.
+
+```sh
+npm install /path/to/adewale-siren-0.1.0-dev.0.tgz
+```
+
+Save this as `diagram.mjs` and run `node diagram.mjs > review.svg`.
+
+```js
+import { render } from '@adewale/siren/node'
+
+const { svg } = render('flowchart LR\n  Draft --> Review --> Publish')
+console.log(svg)
+```
+
+For a browser, import `@adewale/siren` with a bundler or copy the self-contained `dist/index.js` from the package. The [distribution guide](https://github.com/adewale/siren/blob/main/docs/USAGE.md#choose-a-build) explains when to ship a separate WebAssembly file.
+
+## Build from source
+
+From a checkout with [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and Clang 16+ on your path, render the [flowchart above](https://github.com/adewale/siren/blob/main/docs/examples/review.mmd).
 
 ```sh
 blood build siren.main -o siren
@@ -19,33 +38,28 @@ For JavaScript, add Node 24.4+, Git and LLD with `wasm-ld`. Build the unpublishe
 npm ci --ignore-scripts
 npm run upstream
 npm run build:web
+npm pack --ignore-scripts
 ```
 
-```js
-import { render } from './dist/index.js'
+[Usage and options](https://github.com/adewale/siren/blob/main/docs/USAGE.md) · [Browser controls](https://github.com/adewale/siren/blob/main/docs/USAGE.md#interactive-diagrams) · [Static sites](https://github.com/adewale/siren/blob/main/docs/USAGE.md#static-pages-and-streaming)
 
-const { svg } = render('flowchart LR\n  Draft --> Review --> Publish')
-```
+![Power from wind, solar and hydro flows through the grid and a battery to homes, industry and transit.](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/power.svg)
 
-[Usage and options](docs/USAGE.md) · [Browser controls](docs/USAGE.md#interactive-diagrams) · [Static sites](docs/USAGE.md#static-pages-and-streaming)
-
-![Power from wind, solar and hydro flows through the grid and a battery to homes, industry and transit.](docs/examples/power.svg)
-
-[Power diagram source](docs/examples/power.mmd) · [Cache sequence](docs/examples/cache.svg) · [Rebuild these illustrations](evaluation/readme.mjs)
+[Power diagram source](https://github.com/adewale/siren/blob/main/docs/examples/power.mmd) · [Cache sequence](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/cache.svg) · [Rebuild these illustrations](https://github.com/adewale/siren/blob/main/evaluation/readme.mjs)
 
 ## Compatibility
 
-Siren renders all [522 examples](COMPATIBILITY.md) from [Pele 1.13.0](upstream.lock). In Node, 520 SVGs match byte for byte. Two reserve more room for emoji. Across [2,125 additional inputs](tests/corpora/README.md#pele-render-tests), both renderers accept 1,512 and reject 613. One SVG differs because Siren reroutes two connections around services.
+Siren renders all [522 examples](https://github.com/adewale/siren/blob/main/COMPATIBILITY.md) from [Pele 1.13.0](https://github.com/adewale/siren/blob/main/upstream.lock). In Node, 520 SVGs match byte for byte. Two reserve more room for emoji. Across [2,125 additional inputs](https://github.com/adewale/siren/blob/main/tests/corpora/README.md#pele-render-tests), both renderers accept 1,512 and reject 613. One SVG differs because Siren reroutes two connections around services.
 
-[Bug fixes](docs/PORTS.md#visual-review) change some drawings. ZenUML is unsupported. See [verification and model editing limits](docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
+[Bug fixes](https://github.com/adewale/siren/blob/main/docs/PORTS.md#visual-review) change some drawings. ZenUML is unsupported. See [verification and model editing limits](https://github.com/adewale/siren/blob/main/docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
 
 ## How Siren compares
 
-**Siren passed 126 of 127 Trident label checks. Ondine was fastest of the four browser engines at SVG export.** In a [longer Node 24 benchmark](docs/BENCHMARKS.md#the-522-documentation-examples) on 522 repeated diagrams, the [Linux binding](docs/USAGE.md) took 42.8 ms, Ondine 48.3 ms, standard Siren 80.0 ms and Pele 111.9 ms. Pele’s first draw beat standard Siren’s (49.3 vs 69.0 ms) and its bundle was smaller.
+**Siren passed 126 of 127 Trident label checks. Ondine was fastest of the four browser engines at SVG export.** In a [longer Node 24 benchmark](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#the-522-documentation-examples) on 522 repeated diagrams, the [Linux binding](https://github.com/adewale/siren/blob/main/docs/USAGE.md) took 42.8 ms, Ondine 48.3 ms, standard Siren 80.0 ms and Pele 111.9 ms. Pele’s first draw beat standard Siren’s (49.3 vs 69.0 ms) and its bundle was smaller.
 
 ### Browser exports
 
-[Trident](docs/TRIDENT.md) measured visible labels separately from export time. All four engines completed the same 1,306 of 1,342 exports. Times are medians of three Chromium runs.
+[Trident](https://github.com/adewale/siren/blob/main/docs/TRIDENT.md) measured visible labels separately from export time. All four engines completed the same 1,306 of 1,342 exports. Times are medians of three Chromium runs.
 
 <!-- browser -->
 | Renderer | Label checks passed / 127 | SVG / batch | PNG / batch |
@@ -58,7 +72,7 @@ Siren renders all [522 examples](COMPATIBILITY.md) from [Pele 1.13.0](upstream.l
 
 ### Headless rendering
 
-The [study](docs/PORTS.md) covers 25 renderers and measures Siren in three builds. We timed the same 247 diagrams across 8 families that **every** build drew. The eight-family Rust port limits this sample, which includes 112 flowcharts. See the [33-family results](docs/BENCHMARKS.md#how-warm-up-affects-the-comparison) for the broader workload. Times cover one batch, with three warm-ups and seven timed passes in each of eight fresh processes.
+The [study](https://github.com/adewale/siren/blob/main/docs/PORTS.md) covers 25 renderers and measures Siren in three builds. We timed the same 247 diagrams across 8 families that **every** build drew. The eight-family Rust port limits this sample, which includes 112 flowcharts. See the [33-family results](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#how-warm-up-affects-the-comparison) for the broader workload. Times cover one batch, with three warm-ups and seven timed passes in each of eight fresh processes.
 
 **RSS** is median peak process memory, including startup. **Raw / gzip** counts the JS or WASM bundle, native executable with driver, or Kotlin JARs. Node and the JVM are excluded from file size. Compare sizes within a host.
 
@@ -98,15 +112,15 @@ The [study](docs/PORTS.md) covers 25 renderers and measures Siren in three build
 | pele_kotlin (Reaziii) | Kotlin/JVM | 139.31 | 252.2 | 4,095 / 3,874 | 5,632 | 2 | 5,627 |
 <!-- /resources -->
 
-[Swift and Business Central](docs/PORTS.md#platform-specific-ports) require other hosts. [Raw samples](docs/data/performance/resources-all.json) · [Versions and reproduction](evaluation/ports/resources/README.md) · [Gallery](docs/PORTS.md#visual-review)
+[Swift and Business Central](https://github.com/adewale/siren/blob/main/docs/PORTS.md#platform-specific-ports) require other hosts. [Raw samples](https://github.com/adewale/siren/blob/main/docs/data/performance/resources-all.json) · [Versions and reproduction](https://github.com/adewale/siren/blob/main/evaluation/ports/resources/README.md) · [Gallery](https://github.com/adewale/siren/blob/main/docs/PORTS.md#visual-review)
 
 ### What the numbers miss
 
-The [Agentic Mermaid review](docs/AGENTIC-MERMAID.md) found editing and contrast gaps in Siren and four drawing errors shared with Pele. In the original Trident order, Siren reused 634 previews. Separating identical neighbors preserved every result and reduced preview hits to zero.
+The [Agentic Mermaid review](https://github.com/adewale/siren/blob/main/docs/AGENTIC-MERMAID.md) found editing and contrast gaps in Siren and four drawing errors shared with Pele. In the original Trident order, Siren reused 634 previews. Separating identical neighbors preserved every result and reduced preview hits to zero.
 
-Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links through unrelated services in [three examples](docs/ENGINEERING.md#three-bugs-in-pele-1130). Siren assigns crowded self-loops on the same node to separate bands before routing. That prevents those captions from sharing a slot by construction. [Geometry tests](tests/loop-clearance.mjs) check the result.
+Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links through unrelated services in [three examples](https://github.com/adewale/siren/blob/main/docs/ENGINEERING.md#three-bugs-in-pele-1130). Siren assigns crowded self-loops on the same node to separate bands before routing. That prevents those captions from sharing a slot by construction. [Geometry tests](https://github.com/adewale/siren/blob/main/tests/loop-clearance.mjs) check the result.
 
-[Next experiments](docs/ENGINEERING.md#what-to-try-next) include merging wide ranks as Limu does, indexing label candidates like imuxin and borrowing [Mermaid 13’s flat adjacency arrays and geometry checks](docs/ENGINEERING.md#what-to-borrow-from-mermaid-13). The browser priorities are reducing duplicate parsing and loading less code on first draw.
+[Next experiments](https://github.com/adewale/siren/blob/main/docs/ENGINEERING.md#what-to-try-next) include merging wide ranks as Limu does, indexing label candidates like imuxin and borrowing [Mermaid 13’s flat adjacency arrays and geometry checks](https://github.com/adewale/siren/blob/main/docs/ENGINEERING.md#what-to-borrow-from-mermaid-13). The browser priorities are reducing duplicate parsing and loading less code on first draw.
 
 ## Ideas we borrowed
 
@@ -117,6 +131,6 @@ Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links thro
 | Pelers | Write coordinates directly into the SVG buffer. Offer a native Node binding. |
 | Nimaki | Change one byte and check that the comparison catches it. |
 | pele-go and pele_dart | Pin upstream, freeze the clock and replay edits through both engines. |
-| [Agentic Mermaid’s Basalt branch](docs/BASALT.md) | Reuse a preview only when the source, options and font state allow it. |
+| [Agentic Mermaid’s Basalt branch](https://github.com/adewale/siren/blob/main/docs/BASALT.md) | Reuse a preview only when the source, options and font state allow it. |
 
-[Porting with AI agents](Porting_lessons.md) · [Tracking Pele](docs/USAGE.md#track-pele) · [Dependencies and other ports](docs/PORTS.md) · [Pele license](LICENSE.pele)
+[Porting with AI agents](https://github.com/adewale/siren/blob/main/Porting_lessons.md) · [Tracking Pele](https://github.com/adewale/siren/blob/main/docs/USAGE.md#track-pele) · [Dependencies and other ports](https://github.com/adewale/siren/blob/main/docs/PORTS.md) · [Pele license](https://github.com/adewale/siren/blob/main/LICENSE.pele)

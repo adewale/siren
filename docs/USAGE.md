@@ -11,6 +11,23 @@ printf 'graph LR\n A --> B\n' | ./siren --detect
 
 The CLI reads one UTF-8 diagram on stdin. Both the native command and `siren-compile` accept `--no-responsive`, `--max-width PX` and `--direction-breakpoint PX`. Use `--no-responsive` to omit the responsive CSS when printing. For Gantt charts, `./siren --now 1768478400000` reproduces the test clock in epoch milliseconds. The native program without that flag, the Blood convenience method and the stream-only WASI program use the Unix epoch. The lower-level Blood method `siren.render_at(text, seconds)` takes seconds. The JS package defaults to the current instant and accepts `now` in milliseconds or as a Date. `siren-compile` uses the current instant and has no `--now` flag. A failed render exits nonzero and emits diagnostics on stderr. Detection prints the family and Mermaid type separated by a tab. In Blood, `siren.render(text)` returns SVG or fails with `RenderError`. Use `siren.detect(text)` for the two type names.
 
+## Choose a build
+
+The private npm archive contains the JavaScript entry points, the browser WebAssembly binary, types, contrast stylesheet, compiler script and notices. It runs without installing Pele or Blood. Use a local build for the native CLI, WASI command or Node addon.
+
+| Target | What to deploy | How to use it |
+| --- | --- | --- |
+| Native Linux CLI | `siren` and applicable notices | Build for the target with Blood and Clang. Pipe UTF-8 input to stdin. |
+| WASI preview 1 | `dist/siren.wasm` and notices | Run `npm run wasm` after the native build. This command uses stdin and stdout. |
+| Node | The installed archive | Import `@adewale/siren/node`. Keep its adjacent `siren-web.wasm` file. The declarations work without the DOM type library. |
+| Static SVG | Only the generated image | Run `siren-compile` from the installed archive during your site build. |
+| Browser, one file | `dist/index.js` | Use `@adewale/siren` with a bundler or copy the self-contained module. |
+| Browser, streaming | `dist/browser.js` and `dist/siren-web.wasm` side by side | Import `@adewale/siren/browser`. Serve the binary as `application/wasm`. |
+| Raw WebAssembly | `@adewale/siren/factory` and the `@adewale/siren/siren.wasm` package export | Load the browser binary with your own host. It is distinct from the WASI command. |
+| Linux Node addon | `dist/native.js` and its matching hashed `.node` and `.wasm` files | Build locally for the target machine using the instructions below. |
+
+Keep [Pele](../LICENSE.pele), [Blood](../LICENSE.blood.txt) and [Unicode](../UNICODE-LICENSE.txt) notices alongside redistributed code. The embedded build includes the [zstddec and Zstandard notices](../LICENSE.zstddec). The [dependency review](PORTS.md) describes the generated source and test dependencies.
+
 ## Browser and Node
 
 From a checkout, install the locked test dependencies and build the self-contained ES module.
@@ -23,6 +40,8 @@ npm pack --ignore-scripts
 ```
 
 Use `npm run build` followed by `npm run web` to include the native comparison and offline browser tests. Those tests require Chromium at `/usr/bin/chromium` or `CHROMIUM` set to its executable. Run `node evaluation/readme.mjs --write` to regenerate the themed README illustrations.
+
+Run `node tests/package.mjs` after building the web module to pack a temporary copy and install it offline in an isolated application. This runs the installed README example, compiler, Node entry points, factory and streamed browser module. It compiles strict TypeScript consumers with and without DOM types and checks notices and dependencies. Set `CHROMIUM` as above if needed.
 
 Install the resulting local tarball in a consumer with `npm install /path/to/adewale-siren-0.1.0-dev.0.tgz`. This package is private and unpublished. Alternatively, import `./dist/index.js` directly.
 

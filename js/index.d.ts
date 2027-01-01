@@ -1,18 +1,10 @@
-import type { Siren } from './siren.mjs'
-export * from './siren.mjs'
-import type { DiagramModel } from '../dist/model-types/models.js'
-import type { Diagram } from '../dist/model-types/types.js'
-import type { DiagramType, MermaidType } from '../dist/model-types/detect.js'
-export type * from '../dist/model-types/models.js'
-export type { Diagram, DiagramType, MermaidType }
-export type ParsedDiagramModel = DiagramModel & { readonly mermaidType: MermaidType }
-export type ParseOptions = Pick<RenderOptions, 'limit' | 'maxEdges' | 'config'>
-export function parse(text: string, options?: ParseOptions): ParsedDiagramModel
-export function register(...diagrams: Diagram<any>[]): void
-export function registered(type: DiagramType): boolean
-export function render(source: string | DiagramModel, options?: RenderOptions): RenderResult
-export const detectType: Siren['detectType']
-export const supports: Siren['supports']
+export * from './node.js'
+import type { RenderOptions, RenderResult } from './siren.mjs'
+
+// The embedded module can be used in a process without a DOM. In that
+// case mount and enableZoom have no usable target.
+type DOMInstance<Name extends string> =
+  typeof globalThis extends Record<Name, { prototype: infer T }> ? T : never
 
 export interface ZoomOptions {
   always?: boolean
@@ -29,11 +21,10 @@ export interface Zoom {
   refresh(): void
   destroy(): void
 }
-import type { RenderOptions, RenderResult } from './siren.mjs'
 export interface MountOptions extends RenderOptions {
   onRender?: (result: RenderResult) => void
   onError?: (error: unknown) => void
-  sanitize?: (svg: string) => Node
+  sanitize?: (svg: string) => DOMInstance<'Node'>
   zoom?: boolean | 'auto' | ZoomOptions
 }
 export interface Mounted {
@@ -45,6 +36,5 @@ export interface Mounted {
   refresh(): void
   destroy(): void
 }
-export function mount(element: HTMLElement, text: string, options?: MountOptions): Mounted
-export function enableZoom(element: HTMLElement, options?: ZoomOptions): Zoom
-export function forgetTextWidths(): void
+export function mount(element: DOMInstance<'HTMLElement'>, text: string, options?: MountOptions): Mounted
+export function enableZoom(element: DOMInstance<'HTMLElement'>, options?: ZoomOptions): Zoom
