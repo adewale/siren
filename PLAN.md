@@ -1,0 +1,21 @@
+# Siren port plan
+
+The table tracks work against the [specification](SPEC.md). The first milestones record the implementation already present at `f9b739b`. New work starts from 522 valid documents and 279 exact SVGs. The three diagram work packages run independently. Use `node tools/plan.mjs` to check dependencies, or add `--complete` to reject unfinished work. Evidence links are relative to the repository unless a commit is named.
+
+| ID | Depends on | State | Deliverable | Evidence |
+| --- | --- | --- | --- | --- |
+| REF | - | done | Pin compiler, upstream release and tools. Provide generated detection, text widths and version. | upstream.lock |
+| CORE | REF | done | Implement the native pipeline, graph, text and SVG libraries and family dispatch. | src/core.blood |
+| ABI | CORE | done | Provide the native CLI, WASI and typed browser/Node package. | src/exports.blood |
+| PBT | ABI | done | Exercise native properties, shrinking, oracle comparisons and mutation recovery. | tests/mutations.mjs |
+| AUDIT | CORE | done | Run independent state-machine audits, fix lost updates and check positive and broken Everystate models. | verification/Sequence.md |
+| SYNC | PBT | done | Verify candidate isolation and detect six changed outputs between 1.12.0 and 1.13.0. | tools/upstream.sh |
+| WP-G | CORE,PBT | active | Improve class and ER readability and fidelity, then exercise generated relationships. | - |
+| WP-H | CORE,PBT | active | Improve hierarchy layout, especially mindmaps and Kanban, and test structural invariants. | - |
+| WP-B | CORE,PBT | active | Improve block placement, shapes, and routing with generated layouts. | - |
+| MEASURE | ABI,PBT | active | Implement reproducible paired timing, size and visual comparison tools. | - |
+| VERIFY | WP-G,WP-H,WP-B,AUDIT,SYNC,MEASURE | pending | Check the integrated port, protect exact cases and validate the public clone and packaged API. | - |
+| TRIDENT | VERIFY | pending | Compare the full external documentation corpus and run the opt-in candidate in Chromium. | - |
+| REPORT | MEASURE,TRIDENT | pending | Publish comparison data, a visual review, known differences and a release recommendation. | - |
+
+Commit and push the plan, tooling, independent implementation milestones, regression baseline and final evidence separately. Keep benchmarks local. Advance only after prerequisites are met. A completed development plan is distinct from the compatibility release criteria in the specification.
