@@ -12,14 +12,28 @@ priv fn flow_space_loops(g:FlowGraph,mut s:FlowScene) {
     let extent=Vec.filled<f64>(n,0.0)
     let crowded=Vec.filled<bool>(n,false)
     let conflict=false
+    let incoming=Vec.filled<u64>(n,0)
+    let outgoing=Vec.filled<u64>(n,0)
+    for i in 0..s.edges.len() {
+        let e=s.edges[i]
+        if e.src==e.dst || g.edges[i].link.style=="invisible" { continue }
+        incoming[e.dst]+=1
+        outgoing[e.src]+=1
+    }
     // The regular loop renderer advances each label's near edge by 8px.
-    // Preserve it unless two visible captions on the same node intersect.
+    // A single wide caption can also occupy the first turn of a
+    // diverging branch. Reserve the caption on the rank axis too.
     for i in 0..s.edges.len() {
         let e=s.edges[i]
         let a=e.src
         if a!=e.dst || s.nodes[a].is_group || g.edges[i].link.style=="invisible" { continue }
         let label=s.labels[i]
         if label.width>0.0 {
+            if incoming[a]>1 || outgoing[a]>1 {
+                let cross=if s.sideways[a] { label.width+8.0 } else { label.h }
+                let span=if s.sideways[a] { s.boxes[a].width } else { s.boxes[a].height }
+                if cross+16.0>span { crowded[a]=true; conflict=true }
+            }
             let start=count[a].to_f64()*8.0
             if extent[a]>start { crowded[a]=true; conflict=true }
             let length=if s.sideways[a] { label.h } else { label.width+8.0 }
@@ -94,4 +108,59 @@ priv fn flow_band_path(box:FlowBox,side:bool,b:FlowLoopBand,start:f64,end:f64) -
     }
     FlowPath {d:path,sx:box.x+d*(box.width/2.0-a),sy:box.y-p,sdx: -d,
         ex:box.x+d*(box.width/2.0-z),ey:box.y+p,edx: -d}
+}
+
+// Clipping moves the first/last knot from the reserved layout boundary
+// back to the shape. Keep a knot at the original boundary too, so that
+// the first turn of a fan cannot start inside a loop's label lane.
+priv fn flow_loop_lead(s:FlowScene,v:u64,path:Vec<f64>,at:u64) -> bool {
+    let side=flow_side(path,at,s.nodes[v])
+    if side>=4 || s.nodes[v].is_group { return false }
+    if s.sideways[v] { return side%2==1 && s.nodes[v].w-s.boxes[v].width>=16.0 }
+    side%2==0 && s.nodes[v].h-s.boxes[v].height>=16.0
+}
+
+priv fn flow_protect_turns(mut s:FlowScene) {
+    if s.bands.is_empty() { return }
+    for i in 0..s.edges.len() {
+        let e=s.edges[i]
+        if e.src==e.dst || e.route.len()<6 { continue }
+        let last=e.route.len()-3
+        let start=flow_loop_lead(s,e.src,e.route,0)
+        let end=flow_loop_lead(s,e.dst,e.route,last)
+        if !start && !end { continue }
+        let route=Vec.with_capacity<f64>(e.route.len()+6)
+        if start { for k in 0..3 { route.push(e.route[k]) } }
+        for value in e.route { route.push(value) }
+        if end { for k in last..e.route.len() { route.push(e.route[k]) } }
+        s.edges[i].route=move route
+    }
+}
+
+test "flow wide self-loop reserves both rank and branch clearance" (seed:u64,mut t:std.Tape) {
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let sideways=dir=="LR" || dir=="RL"
+    let label=if sideways { "temporarily skipped" } else { "a<br/>b<br/>c<br/>d" }
+    let count=t.pick(10)+2
+    let fanout=t.pick(2)==0
+    let text="flowchart $dir\nB-->|$label|B"
+    for i in 0..count {
+        text.push(if fanout { "\nB-->N$i" } else { "\nN$i-->B" })
+    }
+    let .Some(g)=flow_parse(text) else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    assert s.bands.len()==count+1
+    let v=s.edges[0].src
+    let half=if sideways { s.labels[0].width/2.0+4.0 } else { s.labels[0].h/2.0 }
+    assert s.bands[0].lane>=half+8.0
+    assert compound_layout(mut s.nodes,mut s.edges,dir,LayerOptions {}).is_some()
+    flow_protect_turns(mut s)
+    for i in 1..s.edges.len() {
+        let p=s.edges[i].route
+        let at=if fanout { 0u64 } else { p.len()-3 }
+        let k=if fanout { 3u64 } else { p.len()-6 }
+        assert p.len()>=9 && p[at]==p[k] && p[at+1]==p[k+1]
+        let away=if sideways { p[k]-s.nodes[v].x } else { p[k+1]-s.nodes[v].y }
+        assert away.abs()>=half+7.99
+    }
 }

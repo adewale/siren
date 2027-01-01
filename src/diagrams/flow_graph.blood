@@ -134,7 +134,7 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
         if s.sideways[e.src] { s.nodes[e.src].h+=52.0+if label.h>0.0 { 2.0*(label.h+8.0) } else { 0.0 } }
         else { s.nodes[e.src].w+=52.0+if label.width>0.0 { 2.0*(label.width+12.0) } else { 0.0 } }
     }
-    if loops>1 && !g.swim && !g.agent { flow_space_loops(g,mut s) }
+    if loops>0 && !g.swim && !g.agent { flow_space_loops(g,mut s) }
     .Some(move s)
 }
 
@@ -183,6 +183,7 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
             if flow_unwind_fans(mut s,dir,opt) is .Some(size) { w=size.0; h=size.1 }
         } else { flow_ancestor_links(mut s) }
     }
+    flow_protect_turns(mut s)
     let trim=if g.swim || g.agent || !s.bands.is_empty() { 0.0 } else { flow_loop_top(s) }
     // Self-loops and links to an enclosing frame get their final label
     // centers after ranking. A wide or tall caption can exceed both sides.
