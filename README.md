@@ -12,7 +12,15 @@ Siren is private and unpublished. With Node 24.4 or newer in the 24 series, inst
 npm install /path/to/adewale-siren-0.1.0-dev.0.tgz
 ```
 
-Save this as `diagram.mjs` and run `node diagram.mjs > review.svg`.
+Render a file or check a diagram from stdin. The CLI writes errors to stderr and refuses to overwrite an existing output file.
+
+```sh
+npx --no-install siren diagram.mmd -o diagram.svg
+echo 'flowchart LR
+  Draft --> Publish' | npx --no-install siren --check --json
+```
+
+For the JavaScript API, save this as `diagram.mjs` and run `node diagram.mjs > review.svg`.
 
 ```js
 import { render } from '@adewale/siren/node'
@@ -58,6 +66,10 @@ Siren renders all [522 examples](https://github.com/adewale/siren/blob/main/COMP
 The tables below compare [Siren 0711abf](https://github.com/adewale/siren/tree/0711abf) with pinned builds on Linux. Browser timings for the other engines come from earlier runs on this host.
 
 On [522 repeated diagrams](https://github.com/adewale/siren/blob/main/docs/BENCHMARKS.md#the-522-documentation-examples), the Linux binding took 44.1 ms, Ondine 61.7 ms, standard Siren 79.9 ms and Pele 118.0 ms. On the final timed pass Ondine led the binding, 40.2 to 42.5 ms. Pele had the quicker first Node draw (52.9 vs 76.6 ms) and smaller bundle.
+
+![Four Siren charts comparing Node render time, peak memory, gzip size and browser SVG export time for Siren, Pele, Ondine and Bezel](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/performance.svg)
+
+Lower is better in each panel. Siren rendered the [four charts](https://github.com/adewale/siren/blob/main/evaluation/scorecard.mjs) from the saved measurements.
 
 ### Browser exports
 
