@@ -179,3 +179,23 @@ test "state horizontal notes follow their owner while a long exit bypasses the c
     assert out.split("class=\"pele-marker\"").len()==10
     assert out.contains("data-id=\"Phase_start\"")
 }
+
+test "state horizontal bypass arrow follows the vertical final tangent" (seed:u64,mut tape:std.Tape) {
+    let dirs=["LR","RL"]
+    let count=tape.pick(7)+3
+    let src="stateDiagram-v2\ndirection ${dirs[tape.pick(2)]}\n[*] --> S0\nS1 --> S0: revise\n"
+    for i in 0..count { src.push("S$i --> S${i+1}: move\n") }
+    src.push("S0 --> S$count: shortcut\nS$count --> [*]")
+    let out=render_state(src)
+    let parts=out.split("data-route=\"outer\"")
+    assert parts.len()==2
+    let path=parts[1].split("\" fill=")[0]
+    let tail=path.split(" H")
+    assert tail.len()==2
+    let coords=tail[1].split(" V")
+    assert coords.len()==2
+    let x=std.num.parse_f64(coords[0]) ?? -1.0
+    let y=std.num.parse_f64(coords[1]) ?? -1.0
+    assert x>0.0 && y>0.0
+    assert parts[1].contains("class=\"pele-marker\" d=\"M${num(x)},${num(y)}L${num(x-3.36)},${num(y-8.0)}")
+}

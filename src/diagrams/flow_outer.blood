@@ -57,7 +57,7 @@ priv fn flow_outer(a: FlowNode, b: FlowNode, link: FlowLink, h: bool, span: u64,
         let angle = if near { 270u64 } else { 90u64 }
         marks.push(flow_marker(link.tail,"",a.x,y1,angle))
         marks.push(flow_marker(link.tip,"",b.x,y2,angle))
-        if link.arrow { marks.push(flow_arrow("point",false,b.x.to_f64(),y2.to_f64(),if near { 1.0 } else { -1.0 })) }
+        if link.arrow { marks.push(flow_arrow("point",false,y2.to_f64(),b.x.to_f64(),if near { 1.0 } else { -1.0 })) }
     } else if h {
         path = "M$src ${a.y} H$turn_a V${num(lane)} H$turn_b V${b.y} H$dst"
         marks.push(flow_marker(link.tail,"",src,a.y,if forward { 0 } else { 180 }))
