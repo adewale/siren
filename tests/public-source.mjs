@@ -139,4 +139,22 @@ for(const [length,capacity] of [[0,1024],[40000,6]]){
   assert.deepEqual(subject.render(source(0),fixed),first);
   assert.equal(subject.reads,reads+2,'expected validation eviction');
 }
+// Six roughly 43,600-unit sources alone fit. Together with their immutable
+// four-edge projections only five fit. Repeat the eviction to check that
+// a hit leaves the oldest entry in place.
+subject.register({type:'unrelated'});
+const chart=i=>('%% '+i+' ').padEnd(43570,'x')+'\nflowchart LR\nA & B --> C & D';
+assert.ok(chart(0).length*6<262144);
+for(let i=0;i<5;i++)subject.render(chart(i),fixed);
+for(let i=0;i<8;i++){
+  const count=subject.reads;
+  subject.render(chart(i),fixed);
+  assert.equal(subject.reads,count,'evicted too early');
+  subject.render(chart(i+5),fixed);
+  subject.render(chart(i+1),fixed);
+  assert.equal(subject.reads,count+1,'failed to release evicted graph');
+}
+const count=subject.reads;
+subject.render(chart(7),fixed);
+assert.equal(subject.reads,count+1,'projected fields must count against the cap');
 console.log('Only completed static checks are reused within both validation caps');
