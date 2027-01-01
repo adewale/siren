@@ -81,17 +81,17 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 48 | 3 | done | Describe editable fields by family | tests/model-capabilities.mjs |
 | 49 | 48 | done | Reject unsupported structural edits explicitly | tests/model-capabilities.mjs |
 | 50 | 45,46,47,49 | done | Check edits against independently updated models | tests/model-capabilities.mjs |
-| 51 | 3 | active | Reduce duplicate parsing between JS and Blood | - |
-| 52 | 51 | active | Evaluate moving the remaining shared grammar to Blood | - |
-| 53 | 52 | active | Keep the authoritative parser available throughout trials | - |
+| 51 | 3 | done | Reduce duplicate parsing between JS and Blood | docs/HOST-TRIALS.md |
+| 52 | 51 | done | Evaluate moving the remaining shared grammar to Blood | docs/HOST-TRIALS.md |
+| 53 | 52 | done | Keep the authoritative parser available throughout trials | docs/HOST-TRIALS.md |
 | 54 | 34 | done | Share authoritative shape outlines | src/diagrams/flow_polygon.blood |
 | 55 | 3 | done | Replace path serialization round trips with typed commands | src/diagrams/flow_commands.blood |
 | 56 | 55 | done | Separate placement, routing, paint and emission | src/diagrams/flow_graph_edges.blood |
 | 57 | 56 | done | Replace post-render regex rewrites with structured SVG | js/siren.mjs |
 | 58 | 3 | done | Assign ownership of configuration, IDs, measurement and colors | js/siren.mjs |
-| 59 | 56 | active | Compare intermediate geometry with final output | - |
-| 60 | 37 | done | Detect infeasible port fitting explicitly | src/diagrams/sankey_tests.blood |
-| 61 | 60 | done | Assign ports before routing | src/diagrams/sankey_tests.blood |
+| 59 | 56 | done | Compare intermediate geometry with final output | src/diagrams/flow_serialization_tests.blood |
+| 60 | 37 | done | Detect infeasible port fitting explicitly | src/diagrams/flow_ports.blood |
+| 61 | 60 | done | Assign ports before routing | src/diagrams/flow_ports_tests.blood |
 | 62 | 3 | done | Publish complete render results atomically | tests/preview-commit.mjs |
 | 63 | 62 | done | Isolate nested render caches | tests/preview-commit.mjs |
 | 64 | 48 | done | Derive capabilities from authoritative descriptors | tests/model-capabilities.mjs |
@@ -143,36 +143,36 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 95 | 94 | done | Construct adjacency by degree, prefix and fill | docs/data/performance/adjacency.json |
 | 96 | 95 | done | Reuse bounded scratch space | docs/data/performance/adjacency.json |
 | 97 | 3 | done | Benchmark stable wide merges inspired by Limu | docs/data/performance/adjacency.json |
-| 98 | 3 | active | Index group crossings by rounded ordinate | - |
-| 99 | 3 | active | Index label collisions spatially | - |
-| 100 | 3 | active | Index routing obstacles | - |
-| 101 | 55 | active | Measure typed path emission | - |
+| 98 | 3 | done | Index group crossings by rounded ordinate | docs/LAYOUT-TRIALS.md |
+| 99 | 3 | done | Index label collisions spatially | docs/LAYOUT-TRIALS.md |
+| 100 | 3 | done | Index routing obstacles | docs/LAYOUT-TRIALS.md |
+| 101 | 55 | done | Measure typed path emission | docs/LAYOUT-TRIALS.md |
 | 102 | 3 | active | Trial bounded writer storage and arenas | - |
-| 103 | 3 | active | Avoid unused generic routes | - |
-| 104 | 3 | active | Retry only titles with conflicts | - |
-| 105 | 3 | active | Bound alternative layout searches | - |
-| 106 | 105 | active | Score completed layouts | - |
-| 107 | 3 | active | Profile first visits in Chromium | - |
-| 108 | 107 | active | Reduce JS and WASM crossings | - |
-| 109 | 107 | active | Cache measurements per request by style and font | - |
-| 110 | 107 | active | Avoid redundant validation and model work | - |
-| 111 | 107 | active | Reduce JS and WASM copies | - |
-| 112 | 107 | active | Evaluate deferred family loading and asynchronous preparation | - |
+| 103 | 3 | done | Avoid unused generic routes | docs/LAYOUT-TRIALS.md |
+| 104 | 3 | done | Retry only titles with conflicts | docs/LAYOUT-TRIALS.md |
+| 105 | 3 | done | Bound alternative layout searches | docs/LAYOUT-TRIALS.md |
+| 106 | 105 | done | Score completed layouts | docs/LAYOUT-TRIALS.md |
+| 107 | 3 | done | Profile first visits in Chromium | docs/HOST-TRIALS.md |
+| 108 | 107 | done | Reduce JS and WASM crossings | docs/HOST-TRIALS.md |
+| 109 | 107 | done | Cache measurements per request by style and font | docs/HOST-TRIALS.md |
+| 110 | 107 | done | Avoid redundant validation and model work | docs/HOST-TRIALS.md |
+| 111 | 107 | done | Reduce JS and WASM copies | docs/HOST-TRIALS.md |
+| 112 | 107 | done | Evaluate deferred family loading and asynchronous preparation | docs/HOST-TRIALS.md |
 | 113 | 107 | active | Compare the browser gap with Ondine fairly | - |
 | 114 | 107 | active | Measure first visible diagram latency | - |
-| 115 | 3 | active | Attribute bundle size to components | - |
-| 116 | 115 | active | Remove duplicate implementation and data | - |
-| 117 | 115 | active | Evaluate compact immutable tables | - |
-| 118 | 115 | active | Compare tree shaking and family subsets | - |
-| 119 | 115 | active | Avoid duplicate WebAssembly payloads | - |
+| 115 | 3 | done | Attribute bundle size to components | docs/HOST-TRIALS.md |
+| 116 | 115 | done | Remove duplicate implementation and data | docs/HOST-TRIALS.md |
+| 117 | 115 | done | Evaluate compact immutable tables | docs/HOST-TRIALS.md |
+| 118 | 115 | done | Compare tree shaking and family subsets | docs/HOST-TRIALS.md |
+| 119 | 115 | done | Avoid duplicate WebAssembly payloads | docs/HOST-TRIALS.md |
 | 120 | 115 | active | Measure raw, gzip, Brotli and network bytes | - |
 | 121 | 120 | active | Enforce explicit size budgets | - |
 | 122 | 3 | done | Profile allocations and temporary storage | docs/data/performance/adjacency.json |
-| 123 | 122 | active | Separate peak and retained memory | - |
-| 124 | 123 | active | Exercise cache eviction and unique-input churn | - |
-| 125 | 123 | active | Measure heap, external, linear memory and RSS | - |
-| 126 | 123 | active | Verify recovery after oversized input | - |
-| 127 | 123 | active | Detect deliberate retention with a positive control | - |
+| 123 | 122 | done | Separate peak and retained memory | docs/data/performance/churn.json |
+| 124 | 123 | done | Exercise cache eviction and unique-input churn | docs/data/performance/churn.json |
+| 125 | 123 | done | Measure heap, external, linear memory and RSS | docs/data/performance/churn.json |
+| 126 | 123 | done | Verify recovery after oversized input | docs/data/performance/churn.json |
+| 127 | 123 | done | Detect deliberate retention with a positive control | docs/data/performance/churn.json |
 
 ## Performance, Trident and independent validation
 
@@ -193,12 +193,12 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 140 | 129,130,135,137,139 | active | Repeat comparison across 25 renderers | - |
 | 141 | 8 | done | Check Swift and Business Central availability | docs/PORTS.md |
 | 142 | 3 | done | Review Trident PR 109 feedback | docs/UPSTREAM-ISSUES.md |
-| 143 | 142 | active | Extend Trident visible topology checks | - |
-| 144 | 143 | active | Check marker visibility, clipping and overlap | - |
-| 145 | 143 | active | Classify missing content and observation errors | - |
+| 143 | 142 | done | Extend Trident visible topology checks | docs/ACCEPTANCE.md |
+| 144 | 143 | done | Check marker visibility, clipping and overlap | docs/ACCEPTANCE.md |
+| 145 | 143 | done | Classify missing content and observation errors | docs/ACCEPTANCE.md |
 | 146 | 129 | active | Report sensitivity to duplicates | - |
 | 147 | 129 | active | Separate fresh and preview rendering | - |
-| 148 | 142 | active | Preserve existing Trident rankings | - |
+| 148 | 142 | done | Preserve existing Trident rankings | docs/ACCEPTANCE.md |
 | 149 | 137,144,145,148 | active | Run Trident against the final packed build | - |
 | 150 | - | excluded | Excluded by request | - |
 
@@ -215,9 +215,9 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 157 | 154,155,156 | done | Install and test the packed artifact in isolation | tests/package.mjs |
 | 158 | 3 | done | Audit runtime and development dependencies | tests/package.mjs |
 | 159 | 158 | done | Verify licenses and notices | docs/USAGE.md |
-| 160 | 3 | active | Resolve Blood lint diagnostics | - |
-| 161 | 3 | active | Remove obsolete tooling and dead code | - |
-| 162 | 157 | active | Write a release candidate changelog | - |
+| 160 | 3 | done | Resolve Blood lint diagnostics | tools/check.sh |
+| 161 | 3 | done | Remove obsolete tooling and dead code | tools/report.mjs |
+| 162 | 157 | done | Write a release candidate changelog | CHANGELOG.md |
 | 163 | 2 | done | Keep publication manual and disabled | package.json |
 | 164 | 6 | active | Keep the README concise | - |
 | 165 | 164 | active | Include verified diagrams | - |
@@ -225,9 +225,9 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 167 | 164 | active | Credit borrowed ideas in a table | - |
 | 168 | 158 | done | Explain dependency provenance | docs/PORTS.md |
 | 169 | 64 | done | Publish machine-readable capabilities | docs/data/model-capabilities.json |
-| 170 | 93 | active | Capture transferable lessons in Porting_lessons.md | - |
+| 170 | 93 | done | Capture transferable lessons in Porting_lessons.md | Porting_lessons.md |
 | 171 | 4 | done | Separate historical reports from current results | docs/ACCEPTANCE.md |
-| 172 | 19 | active | Compare aesthetics visually | - |
+| 172 | 19 | done | Compare aesthetics visually | docs/examples/comparison.png |
 | 173 | 113,135,146 | pending | Explain performance with controlled experiments | - |
 | 174 | 157,166 | pending | Run an independent final swarm review | - |
 | 175 | 174 | pending | Challenge compatibility claims | - |
