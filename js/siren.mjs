@@ -309,7 +309,17 @@ function bindSiren(module,accelerator) {
     // supplies only the system time-zone offset, including historic DST.
     // Field 6 maps instants to local calendar time. Field 7 resolves
     // a local calendar time with Date's fold and gap disambiguation.
-    if(field===6)return -new Date(Math.round(size*1000)).getTimezoneOffset()*60;
+    if(field===6){
+      // Date#getTimezoneOffset truncates historical offsets to minutes.
+      // Rebuild the civil time in UTC so a midnight with a seconds
+      // offset does not fall onto the previous day. UTC setters also
+      // handle years 0..99 without Date.UTC's 1900 adjustment.
+      const instant=new Date(Math.round(size*1000));
+      const wall=new Date(0);
+      wall.setUTCFullYear(instant.getFullYear(),instant.getMonth(),instant.getDate());
+      wall.setUTCHours(instant.getHours(),instant.getMinutes(),instant.getSeconds(),instant.getMilliseconds());
+      return (wall-instant)/1000;
+    }
     if(field===7){
       const wall=new Date(Math.round(size*1000));
       const local=new Date(0);
