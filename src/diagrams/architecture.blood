@@ -76,6 +76,7 @@ priv fn render_architecture_source(source: Source) -> str {
     let rows = Vec.new<Vec<u64>>()
     let columns = Vec.new<Vec<u64>>()
     let started = false
+    let routes = Vec.new<str>()
     for raw in source.text.lines() {
         let line = raw.trim()
         if line.is_empty() || line.starts_with("%%") { continue }
@@ -92,6 +93,11 @@ priv fn render_architecture_source(source: Source) -> str {
             if !arch_declare(mut g,mut clusters,mut groups,line) { return "" }
             continue
         }
+        routes.push(line.clone())
+    }
+    // The grammar permits a route to refer to a service declared later.
+    // Resolve endpoints after all declarations, retaining route order.
+    for line in routes {
         if line.starts_with("align row ") || line.starts_with("align column ") {
             let row = line.starts_with("align row ")
             let start: u64 = if row { 10 } else { 13 }
@@ -173,4 +179,13 @@ test "architecture preserves visible heading and independent accessible descript
     let .Ok(out) = try render(raw) else { assert false; return }
     assert out.contains(">$locale</title>") && out.contains(">Read &amp; write</desc>")
     assert out.contains(">City Cloud</tspan>") && out.contains(">Storage</text>")
+}
+
+test "service order is independent of forward references" (seed:u64,mut t:std.Tape) {
+    let k = t.pick(1000)
+    let edge = "server:R --> L:out$k"
+    let service = "service out$k(internet)[Internet]"
+    let src = "architecture-beta\nservice server(server)[Server]\n"
+    let direct = render_architecture("$src$service\n$edge")
+    assert !direct.is_empty() && render_architecture("$src$edge\n$service")==direct
 }

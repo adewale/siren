@@ -15,7 +15,7 @@ priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:
     let detected = detect_clean(source.text)
     let kind = detected.kind
     let access = GraphAccess {}
-    if (kind == "flowchart" || kind == "class" || kind == "architecture" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase") &&
+    if (kind == "info" || kind == "treeView" || kind == "flowchart" || kind == "class" || kind == "architecture" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase") &&
        (source.text.contains("accTitle") || source.text.contains("accDescr")) {
         if !graph_access(mut source,mut access) { fail .Invalid }
     }

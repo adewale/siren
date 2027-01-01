@@ -16,3 +16,16 @@ test "each file is attached to its nearest less indented parent" (seed: u64, mut
         for prev in p+1..i { assert rows[prev].indent >= rows[i].indent }
     }
 }
+
+test "branch columns survive variable width and heavy tree glyphs" (seed:u64,mut t:std.Tape) {
+    let width = t.pick(7)+1
+    let bar = if t.pick(2)==0 { "│" } else { "┃" }
+    for _ in 1..width { bar.push(" ") }
+    let twig = ["└─","┗━━","├───","┣━"][t.pick(4)]
+    let source = preprocess("treeView-beta\nroot/\n$twig child/\n$bar$twig a #35; b\n$twig other")
+    let rows = tree_parse(source)
+    assert rows.len()==5 && rows[3].parent==2 && rows[4].parent==1
+    assert rows[3].name=="a # b"
+    source.front="treeView:\n  paddingY: $width"
+    assert render_treeview(source).contains("height=\"${112+8*width}\"")
+}

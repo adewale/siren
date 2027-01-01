@@ -47,3 +47,12 @@ test "graph descriptions preserve lines and bind to the root only" (seed: u64, m
     assert result.split("id=\"pele-desc\"").len() == 2
     assert (try render("graph LR\naccDescr {\nA --> B")) is .Err(_)
 }
+
+test "multiline access blocks do not add tree or version rows" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let block = "accTitle: Name$n\naccDescr {\n One\n Two\n}"
+    for header in ["info","treeView-beta"] {
+        let out = render("$header\n$block")?
+        assert out.contains(">Name$n</title>") && out.contains(">One\nTwo</desc>")
+    }
+}
