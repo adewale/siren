@@ -2,7 +2,7 @@
   "budgetMs": 8000,
   "replayBudgetMs": 60000,
   "pele": "25867d84cca10afdd8ab63902e50dc8131cd0ac150c1fdc73aa0d51364ffa75f",
-  "siren": "bf23aaeeda6db5c7e01ff2f5e9d650fb743c045ee30d5c05531d15725b54e712",
+  "siren": "0a7329ce1ae6cadd5ec859344a13427558b543473cf2d2c150a02a1393f20f9c",
   "cases": {
     "drawing:cd771fca2659a460": {
       "sourceSha256": "cd771fca2659a4602374e2056bf5c02e9fb82a3fe6ce9864b46a39d692f58ca0",
@@ -28,16 +28,22 @@
       },
       "siren": {
         "original": {
-          "topology": "passed",
-          "layout": "passed",
-          "timeouts": []
+          "topology": "unassessed",
+          "layout": "unassessed",
+          "timeouts": [
+            {
+              "stage": "SVG structural observation",
+              "budgetMs": 8000,
+              "elapsedMs": 8004
+            }
+          ]
         },
         "replay": {
           "topology": "passed",
           "layout": "passed",
           "timeouts": []
         },
-        "replaySha256": "45da12cede232497790ae5e1b5c06522ade821dd8b636244cf4fa7624969db8d"
+        "replaySha256": "5396ca72c052cfaa21284ae1d738281b4bb53acb2b50a19fe5f664b54d6b5e28"
       }
     },
     "drawing:dbc553f665d05c10": {
@@ -76,7 +82,7 @@
             {
               "stage": "SVG structural observation",
               "budgetMs": 8000,
-              "elapsedMs": 8011
+              "elapsedMs": 8054
             }
           ]
         },
@@ -91,8 +97,13 @@
             }
           ]
         },
-        "replaySha256": "71b3486ad03dd52a7befe432ddba0b794103583668480e9f6d80a8e377bcea52"
+        "replaySha256": "dda0b87539c4cd7ea9f2245c6758af3ce0b14e62749732c825c8ab895b34c1a2"
       }
     }
-  }
+  },
+  "unreplayed": [
+    "drawing:3042977d4e6d813b",
+    "drawing:4e4550d086c4e288",
+    "drawing:587429a5094fbb28"
+  ]
 }

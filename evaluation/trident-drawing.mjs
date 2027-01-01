@@ -7,7 +7,7 @@ import {gunzipSync} from 'node:zlib';
 import {hash} from '../tests/contract.mjs';
 
 const args=process.argv.slice(2);
-assert.equal(args.length,4,'Usage: node evaluation/trident-drawing.mjs PELE_DRAW PELE_STRUCTURE SIREN_DRAW SIREN_STRUCTURE');
+assert.ok(args.length===4||args.length===6,'Expected Pele, Siren and optional previous Siren draw/ and structure/ pairs');
 const sha=/^[a-f0-9]{64}$/;
 const labelStates=['correct','incorrect','unknown','renderer-failure','invalid-format','unrun'];
 const structureStates=['passed','failed','unassessed','not-applicable'];
@@ -104,7 +104,15 @@ function load(project,drawDir,structureDir) {
     if (axis!=='labels') assert.deepEqual(totals,summary[axis],'Stale '+axis+' summary');
     counts[axis]=totals;
   }
-  return {draw,structure,rows,report:{project,version,revision:operand.revision,artifactSha256:operand.sha256,
+  // Whole collection windows include launch/observation overhead. Only
+  // DaveBench reports render timings.
+  const window=(start,end)=>{
+    const elapsedMs=Date.parse(end)-Date.parse(start);
+    assert.ok(Number.isFinite(elapsedMs)&&elapsedMs>=0);
+    return {start,end,elapsedMs};
+  };
+  const collection={drawing:window(draw.startedAt,draw.updatedAt),structure:window(structure.startedAt,structure.assessedAt)};
+  return {draw,structure,rows,report:{project,version,revision:operand.revision,artifactSha256:operand.sha256,collection,
     planSha256:identity,drawingSha256,structureSha256,retained:outputs.size,timeouts,...counts}};
 }
 
@@ -143,6 +151,26 @@ const report={benchmark:'Trident Drawing Correctness',format:'svg',cases:corpus.
   labelsPolicy:assessmentPolicy,labelsProfileSha256:assessmentProfiles.svg,
   structureProfile:pele.structure.profile,runtime:{node,bun,chromium,platform},
   pele:pele.report,siren:siren.report,deltas,issues,svg};
+// An earlier capture can distinguish changed bytes from a deadline on
+// the same SVG. Keep the new verdict even when an old observation passed.
+if(args.length===6){
+  const previous=load('adewale/siren',args[4],args[5]);
+  for(const key of ['corpus','assessmentPolicy','assessmentProfiles','assessmentEnvironments','observerChecks','observerSources']){
+    assert.deepEqual(previous.draw[key],siren.draw[key],key);
+  }
+  const {revision,drawingSha256,structureSha256}=previous.report;
+  const summary={revision,drawingSha256,structureSha256,identical:0,different:[],neither:[],labelChanges:[]};
+  for(const [id,row] of siren.rows){
+    const old=previous.rows.get(id);
+    if(old.svg&&row.svg)assert.equal(old.source,row.source,id);
+    if(!old.svg&&!row.svg)summary.neither.push(id);
+    else if(old.svg===row.svg)summary.identical++;
+    else summary.different.push(id);
+    if(old.labels!==row.labels)summary.labelChanges.push({id,previous:old.labels,current:row.labels,
+      previousSha256:old.svg,currentSha256:row.svg});
+  }
+  report.previousSiren=summary;
+}
 for(const {project,timeouts} of [report.pele,report.siren]){
   if(timeouts.length)console.warn(project,'observer timeouts',timeouts);
 }

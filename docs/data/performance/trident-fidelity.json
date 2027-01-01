@@ -89,6 +89,13 @@
       "unsupported": 243,
       "trident-blocked": 1115
     },
+    "moduleSha256": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+    "evidence": {
+      "job.json": "2a4eb6aa189c60ed5678076d258546f916ababd832454edeaff107e7c7d6f947",
+      "vitest.json": "6c3bf0c67c0bb8ef673fa32030ef48c904005aa48266b3906bcb2addde9db4f2",
+      "audit.jsonl": "179f0786d6c54ed93189ef938045b66c278113441036d9d3c41e85bfd0677d19",
+      "environments.jsonl": "4088669f4025fa18e04c42ec2915f741f869fa221159a6b15b17e602295cc405"
+    },
     "missingFiles": [
       "packages/examples/src/example.spec.ts",
       "packages/mermaid-example-diagram/src/exampleDiagram.spec.js",
@@ -115,8 +122,8 @@
   "siren": {
     "project": "adewale/siren",
     "version": "0.1.0-dev.0",
-    "revision": "7446825e7a53526cb611a39fa77fe6c59bc1a566",
-    "sha256": "cceb9fbb36ac022764b6835b4e82adbaf2b99a9ec446525217b21ed9aa7656ac",
+    "revision": "0711abfa2145df35a96c5cb02c936ec080789085",
+    "sha256": "866c844969f1bddec17a43ed75061dbbae1952daac4efe722a5345e15380210f",
     "counts": {
       "passed": 3402,
       "failed": 94,
@@ -131,6 +138,14 @@
       "failed": 94,
       "unsupported": 243,
       "trident-blocked": 1115
+    },
+    "moduleSha256": "3daa1fc7d0d327b1a44ac404a43763d8f323eda2a9e3e654573ffa1d6bdce7a8",
+    "archiveSha256": "ad3ac55594df2f34fb828465f27a8a461e5c170aa1832e9d7fbbd6e460f3485d",
+    "evidence": {
+      "job.json": "3cc6e3fb36d08a8b73578f7e0e6464d6d6b94bbe5f44740448615e47ed236292",
+      "vitest.json": "00aa17ac67b729d5f93645bab75df040f514761de5faa6f96281a2e2470415c0",
+      "audit.jsonl": "dabb4227206945afd3d71e828dbede70773017fa042a72386fde8960adcc81e3",
+      "environments.jsonl": "bac6a90058321944182a8e4fff299341e2488ef7fb57792c83ae945a1db9f15e"
     },
     "missingFiles": [
       "packages/examples/src/example.spec.ts",
@@ -161,87 +176,87 @@
     {
       "key": "[\"packages/mermaid/src/diagrams/agentflow/parser/agentflow-metadata-no-validation.spec.ts\",\"issue #64: parser does not validate metadata (semantics owns it) removed semantic checks no longer fire does not resolve/validate connectorRef\"]#0",
       "pele": "e006efbd56a3ea66658acf6ea8f88c7ab456e5df407310ff3f263d54547ca6ec",
-      "siren": "cfa44a291374378cdc9592ceaf22a79a75ed999dda3a320a31152e79d30cddc0"
+      "siren": "275b92cf6092097ecea8f62f9b35723b07c343c967b452150e7f97248517db64"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: square brackets + no space before edge id [A[bla]e1@--> B]\"]#0",
       "pele": "b9016030b498a707e4414c13e7bf61f5c404b29a1ae7fd51a06281f110ddde11",
-      "siren": "b7f853e033cb43cb6996c36d7360ad6afd7c752e18f2b872474c87180eecaa71"
+      "siren": "f86a15d28a40899db8195c0bc3b709a5819b66a31f12dc9e05d7a711168c41f8"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: shape data (full) + space before edge id [A@{shape:circle, label: bla} e1@--> B]\"]#0",
       "pele": "1b66cea424d6cc2deb554e4b312ac843659ebd47604a4c01c9d89de10cc2e947",
-      "siren": "4b8e0a950078f1ede515ab34aab9a27d1f951e1574bc9560500a90a34ae464ff"
+      "siren": "60f08be1b7fed8b3bce8b49473527523bd11b39fe8bf83fd26d1bb099f1a5085"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: shape data, trailing comma [A@{shape:circle,}e1@--> B]\"]#0",
       "pele": "1afca97dc1cad5afd5ad049319266521bde75cf5c9eb94c62e0f6557f8f9e88e",
-      "siren": "fdfce96afc365beb718c2dce0e165064f815f7ad162fc6cf87643f32787475b0"
+      "siren": "93c7a83595945b1c00aa14268a304ebf1c4d5b2c5f4f898b6e68ccfd92a6ef83"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: shape data, no trailing comma [A@{shape:circle}e1@--> B]\"]#0",
       "pele": "731bf5395c5b905d74020b26fd7962bcc1b2e1c2e0d2ab50396804aeb08f8077",
-      "siren": "9392636f3282ccb97d797d147eb41764177076aa0b8c3f60b765f1db0232aea8"
+      "siren": "78d7ade97ae48f39085938323e2cfcda90dc562b4b430aa6a65b8add62f4ae35"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: round node + no space before edge id [A(bla)e1@--> B]\"]#0",
       "pele": "3577a8cf3711ef3f9c8d8974b39f1445527798f8560b01773778d18bb689e44a",
-      "siren": "c5d4b7fc6a8817246f0dfa31874a33278239663699b70b0eea4ebe73fc08354b"
+      "siren": "2f2ce802f9fac316b5eeff61c69119f42e111874ff782ecfb476f638d839a385"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: diamond node + no space before edge id [A{bla}e1@--> B]\"]#0",
       "pele": "e6fc28392a36184e0109fa0f32282f567f92211f68a71f6a36d25ce7f1005a7a",
-      "siren": "a03621e62c51d19d1a952b1d93d5793c5edf4a4527c9241b6ee540d3d8636c85"
+      "siren": "152e8343630b9ab2383b2475538e63695aa73f4e83d3167660f51054d6e51d76"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: circle node + no space before edge id [A((bla))e1@--> B]\"]#0",
       "pele": "ec4e64584720b23afbf3e854171454c6a5b381114343eb93dd6a0939cd0a7943",
-      "siren": "58ec5a8c89301a9bbf5ffe40e00d913b182705ec8dbec0d1ee0edfb903ca1253"
+      "siren": "a0a27303e13b57651120f4461ffc4351ff10d9ee30a55620e99c27a343a8749d"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: odd node + no space before edge id [A>bla]e1@--> B]\"]#0",
       "pele": "f62c5a17d9c40c539820cba235200d3f898cd9da0af3489b364910185ccba42d",
-      "siren": "df3c3a652daf88e508b8271ac37e12162122306766664cf37ffd20d6815e677f"
+      "siren": "c61cf62ab5ef60f16627dde85df1bedd29889425c2e7a09984dfa314da8ad663"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: stadium node + no space before edge id [A([bla])e1@--> B]\"]#0",
       "pele": "7e5f32887809546a55dbb9e438340d2c0c79b469883ed1ea75162f905152539e",
-      "siren": "34a0af40a7cc6885e06a392b664644df88c6c4e0e9c7a1de72c048560eb0645d"
+      "siren": "a9ad76a4a9e4481c1f3d6ab64b3ee32d3e79135e48eb0c6f2e28efac214dd594"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: subroutine node + no space before edge id [A[[bla]]e1@--> B]\"]#0",
       "pele": "1c9aca41a31509589d6e8f38f1ec807e30c38ac434e695fca850d97f59ac0233",
-      "siren": "d93d11bdee2fff38b5e2696f46fc435c0eedcc7d90d75befd3661c2f00f59d73"
+      "siren": "61137ec229937a331b6e679e1c8cba77e53e7bad083e022ae8c412bcda9a8068"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: cylinder node + no space before edge id [A[(bla)]e1@--> B]\"]#0",
       "pele": "791b96289f10118752bf1b1b9f21000b24e2c471343cd2a9a76d396453b74e2a",
-      "siren": "80226203abc90380ae1bd4fac6aa220cfa960bcae136d53aeb056ad538e05e6c"
+      "siren": "b1b887032a7ac39592dc2a10f042778b36c3bd44b3d9bba2fe23cf3d850f2cd6"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: hexagon node + no space before edge id [A{{bla}}e1@--> B]\"]#0",
       "pele": "af729f6b0b4c17f1b4a65f9e7ee8fc6cb3f5012ace5dc8935442cb7fb748c524",
-      "siren": "7f43244d90674ad9ed0ca65bcab6678c2b1c1d43a799376694fc806a32a03f8a"
+      "siren": "8cadb98297a328fb44e89d63a18e58080f74309420b461bb4a9851d76834970d"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should parse and set the edge id to e1: trapezoid node + no space before edge id [A[/bla/]e1@--> B]\"]#0",
       "pele": "00c537285baea8ffdb8e53f9e8b2397688d0627e056ba7301174ca8201b6151f",
-      "siren": "80a3d8b636f45168e68ccb7dcc56cfb99ff5b337a61cf1da9b5fb1c58e84ffda"
+      "siren": "2108270831e754c4dd860b577962163a2c2e0652f1341dfb0a6aab0f7a8dbdd3"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should handle a chain of shape data nodes with edge ids\"]#0",
       "pele": "4185b3fefd5b018f28cde84c4d56b0747d492cd71f134329233487508ca5f695",
-      "siren": "fe7cd2fb6aab0e6e8a2f9333666abd11e96af8a0c6cb08382b7fd056a2795073"
+      "siren": "a20fe1ed2457d32b743ff81a9e31997b59dcf5f515265ef85af3c3f75049f716"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-edges.spec.js\",\"[Edges] when parsing edge ids attached to the preceding node (#7032) should keep the shape data of nodes followed by spaces\"]#0",
       "pele": "5cbc8a51434349d6df81e4410ec24df613c58e7814e8fa9215e37b227651febd",
-      "siren": "fb4e087631caf7665284406f7c65b50063f7072caec96e3482f01396dad2801c"
+      "siren": "055a43ffa951d136ef51d0ed8f2bafadd81dcdf434adf39b73ffcbef5db59d6c"
     },
     {
       "key": "[\"packages/mermaid/src/diagrams/flowchart/parser/flow-style.spec.js\",\"[Style] when parsing should keep node label text (if already defined) when a style is applied\"]#0",
       "pele": "78e6dd5c854d5a9ed68811c969b92923baa231ac9aeb848b6a6812e7f397d923",
-      "siren": "6f03ef30ae7cb736188dae42cb9bfa8fafd47bc7a0a2502d38acf79e7419d885"
+      "siren": "fb1d58142f2f9afc081274232a3fd6f828fc6beebc23211b4c0ded3931fe2c55"
     }
   ]
 }
