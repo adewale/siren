@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {hash} from '../tests/contract.mjs';
 const read=file=>JSON.parse(readFileSync('docs/data/'+file+'.json'));
-const {observations,sizes,input,order,browser}=read('performance/first-visit');
+const current=process.argv.includes('--current');
+const {observations,sizes,input,order,browser}=read('performance/'+(current?'current/':'')+'first-visit');
 const preview=read('performance/draw-order');
-const prior=read('baseline').builds;
-const release=read('replay').builds;
+const prior=read(current?'replay':'baseline').builds;
+const release=read(current?'performance/current/replay':'replay').builds;
 const ports=read('performance/ports').sizes;
 const median=samples=>samples.toSorted((a,b)=>a-b)[Math.floor(samples.length/2)];
 const data=name=>observations.filter(row=>row.name===name);
@@ -26,9 +27,9 @@ const orders={official,repeat:official,distinct,split,shuffled};
 assert.equal(hash(JSON.stringify(orders)),order);
 assert.equal(hash(JSON.stringify(inputRows)),input);
 assert.equal(input,preview.corpus);
-assert.equal(preview.current,release['dist/index.js']);
+assert.equal(preview.current,(current?prior:release)['dist/index.js']);
 assert.equal(preview.chromium,browser);
-assert.equal(sizes.siren.sha256,preview.current);
+assert.equal(sizes.siren.sha256,release['dist/index.js']);
 assert.equal(sizes.stream.sha256,release['dist/browser.js']);
 assert.equal(sizes['siren-web.wasm'].sha256,release['dist/siren-web.wasm']);
 assert.equal(sizes.previous.sha256,prior['dist/index.js']);
@@ -42,7 +43,7 @@ const table=[
   '| Module | Brotli KiB | Import | First SVG | Second frame | Official | Repeat | Distinct | Separated | Shuffled |',
   '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
 ];
-for(const [key,label] of Object.entries({siren:'Siren',stream:'Siren streaming',previous:'Siren b00c499',pele:'Pele',ondine:'Ondine'})){
+for(const [key,label] of Object.entries({siren:'Siren',stream:'Siren streaming',previous:current?'Siren 0711abf':'Siren b00c499',pele:'Pele',ondine:'Ondine'})){
   const rows=data(key);
   for(const field of ['round','position'])assert.deepEqual(rows.map(r=>r[field]).sort(),[0,1,2,3,4]);
   const files=key==='stream'?[key,'siren-web.wasm']:key==='ondine'?[key,'all.wasm']:[key];
@@ -72,7 +73,7 @@ for(const [key,label] of Object.entries({siren:'Siren',stream:'Siren streaming',
   table.push('| '+[label,kb,...times].map(x=>typeof x==='number'?x.toFixed(1):x).join(' | ')+' |');
 }
 assert.deepEqual(data('siren').map(r=>r.rows.official.units),data('stream').map(r=>r.rows.official.units));
-const path='docs/BENCHMARKS.md';
+const path=current?'docs/PERFORMANCE.md':'docs/BENCHMARKS.md';
 const old=readFileSync(path,'utf8'),marker=/<!-- browser-network -->[\s\S]*?<!-- \/browser-network -->/g;
 assert.equal(old.match(marker)?.length,1);
 const text=old.replace(marker,['<!-- browser-network -->',...table,'<!-- /browser-network -->'].join('\n'));
