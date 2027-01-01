@@ -1,0 +1,91 @@
+{
+  "baseline": "16bd565343064c7f134cd69a70dd234103a292dd",
+  "patchSha256": "a6e3f26ff329748c93a6fa96467aecbdc4e46a9c6b71cd5c542d55f93afd4f52",
+  "probeSha256": "6f4c2dec7bc2117759b95b40145250c04d9640edd9a3d8bb894d23e90286c9f0",
+  "cases": [
+    {
+      "viewport": 96,
+      "widths": [
+        514,
+        494,
+        227
+      ],
+      "eagerBytes": [
+        2247,
+        2245,
+        2533
+      ],
+      "trialBytes": [
+        2247,
+        2245,
+        0
+      ],
+      "resultBytes": 2245,
+      "hookCalls": 258,
+      "hookTraceSha256": "70947a87fde56fcbd100632be16d332305500f774d4f838aaaee620929cd0c21"
+    },
+    {
+      "viewport": 304,
+      "widths": [
+        514,
+        494,
+        328,
+        262
+      ],
+      "eagerBytes": [
+        2247,
+        2245,
+        2371,
+        2430
+      ],
+      "trialBytes": [
+        2247,
+        2245,
+        0,
+        2430
+      ],
+      "resultBytes": 2430,
+      "hookCalls": 352,
+      "hookTraceSha256": "02409b735909a378e53619e5c1f32425c7ff5b59bd57c6132b0cd746d88f1d31"
+    },
+    {
+      "viewport": 342,
+      "widths": [
+        514,
+        494,
+        348,
+        314
+      ],
+      "eagerBytes": [
+        2247,
+        2245,
+        2374,
+        2376
+      ],
+      "trialBytes": [
+        2247,
+        2245,
+        0,
+        2376
+      ],
+      "resultBytes": 2376,
+      "hookCalls": 348,
+      "hookTraceSha256": "ecd5d7d7ca354cdf9f2776586f0cecd98745858ba7afc4564c7d2569620bafac"
+    },
+    {
+      "viewport": 960,
+      "widths": [
+        514
+      ],
+      "eagerBytes": [
+        2247
+      ],
+      "trialBytes": [
+        2247
+      ],
+      "resultBytes": 2247,
+      "hookCalls": 74,
+      "hookTraceSha256": "8c5b39e40186cacdc0c707104549f0228784584a42c4641c5fda3c1b1c7eecd5"
+    }
+  ]
+}

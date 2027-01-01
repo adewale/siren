@@ -1,0 +1,166 @@
+diff --git a/src/diagrams/flow_graph.blood b/src/diagrams/flow_graph.blood
+index 542d89983e9626eb637942f7c54a48016e28e78a..f22050dfb171eb073e3fea55d6d4254439aa1ba7 100644
+--- a/src/diagrams/flow_graph.blood
++++ b/src/diagrams/flow_graph.blood
+@@ -164,2 +164,6 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
+     let frame=flow_frame(g,s,w,h)
++    flow_paint_frame(g,mut s,frame)
++}
++
++priv fn flow_paint_frame(g:FlowGraph,mut s:FlowScene,frame:FlowFrame) -> Option<str> {
+     flow_position_scene(mut s,frame)
+diff --git a/src/diagrams/flow_render.blood b/src/diagrams/flow_render.blood
+index df90c807e34ad6b809b359575a907bbe783559a2..8370dfbe4f3b59af803c5ad95a1578f81926bbae 100644
+--- a/src/diagrams/flow_render.blood
++++ b/src/diagrams/flow_render.blood
+@@ -254,5 +254,7 @@ priv fn flow_wrap_fit(g:FlowGraph,original:str,available:f64) -> str {
+         }
+-        let narrow=flow_draw(mut candidate)
+-        let w=flow_width(narrow)
+-        if w>0.0 && w<width { width=w; best=move narrow }
++        let (w,narrow)=flow_retry(mut candidate,width,available)
++        if w>0.0 && w<width {
++            width=w
++            if w<=available { best=move narrow }
++        }
+         if wrap<=72.0 && (g.groups.is_empty() || title<=72.0) { break }
+@@ -283,4 +285,5 @@ priv fn flow_fit(g:FlowGraph,available:f64) -> str {
+         compact.node_gap*=0.5
+-        let narrow=flow_draw(mut compact)
+-        if !narrow.is_empty() && flow_width(narrow)<flow_width(out) { return move narrow }
++        let width=flow_width(out)
++        let (w,narrow)=flow_retry(mut compact,width,width)
++        if !narrow.is_empty() && w<width { return move narrow }
+     }
+@@ -294,2 +297,6 @@ priv fn flow_draw(mut g:FlowGraph) -> str {
+     }
++    flow_draw_fallback(mut g)
++}
++
++priv fn flow_draw_fallback(mut g:FlowGraph) -> str {
+     if g.swim { return "" }
+diff --git a/src/diagrams/flow_retry.blood b/src/diagrams/flow_retry.blood
+new file mode 100644
+index 0000000000000000000000000000000000000000..63587a376dc32d96ae5529b7eaf1919852b94f7d
+--- /dev/null
++++ b/src/diagrams/flow_retry.blood
+@@ -0,0 +1,46 @@
++namespace siren
++
++// Width fitting needs the width even when a wrap is still too wide to
++// keep. Compact spacing, in contrast, wins whenever it reduces the width.
++// For a flat graph the frame is final before any paths are serialized.
++priv fn flow_retry(mut g:FlowGraph,incumbent:f64,available:f64) -> (f64,str) {
++    if !g.swim && !g.agent && g.groups.is_empty() {
++        if flow_scene(g) is .Some(s) {
++            if flow_place_scene(g,mut s) is .Some(size) {
++                let frame=flow_frame(g,s,size.0,size.1)
++                let width=frame.width.to_f64()
++                if (width>=incumbent || width>available) && flow_discardable(g,s) {
++                    flow_caption_calls(g,s,frame)
++                    return (width,"")
++                }
++                if flow_paint_frame(g,mut s,frame) is .Some(svg) {
++                    if !g.access.title.is_empty() || !g.access.description.is_empty() { svg=graph_aria(svg,g.access) }
++                    return (width,move svg)
++                }
++            }
++        }
++        let svg=flow_draw_fallback(mut g)
++        return (flow_width(svg),move svg)
++    }
++    let svg=flow_draw(mut g)
++    (flow_width(svg),move svg)
++}
++
++// Marker resolution is the one remaining fallible scene operation.
++// If it can fail the fallback renderer must run. An inline edge object
++// can trigger further host calls during paint, so retain that path too.
++priv fn flow_discardable(g:FlowGraph,s:FlowScene) -> bool {
++    for label in s.labels {
++        for line in label.lines { if inline_placed(line) { return false } }
++    }
++    flow_marker_reach(g,s).is_some()
++}
++
++priv fn flow_caption_calls(g:FlowGraph,s:FlowScene,frame:FlowFrame) {
++    let scratch=flow_label_svg(frame.title,frame.width.to_f64()/2.0,g.pad+frame.title.h/2.0," class=\"pele-title\"")
++    for i in 0..s.nodes.len() {
++        let n=g.nodes[s.order[i]]
++        let style=flow_sized_paint(n.css,g.font_size)
++        flow_box_caption(n,s.boxes[i],style,true,mut scratch)
++    }
++}
+diff --git a/src/diagrams/flow_retry_tests.blood b/src/diagrams/flow_retry_tests.blood
+new file mode 100644
+index 0000000000000000000000000000000000000000..c903b1f2a4839ad0084f3d37e4743bb3c2add7c5
+--- /dev/null
++++ b/src/diagrams/flow_retry_tests.blood
+@@ -0,0 +1,46 @@
++namespace siren
++
++test "flow retry matches eager width and preserves selection at fit boundaries" (seed:u64,mut t:std.Tape) {
++    let dir=["LR","TB","RL","BT"][t.pick(4)]
++    let label=["A short caption","A long label with spaces for wrapping","<b>Bold</b> title","one<br/>two"][t.pick(4)]
++    let last=["C --> A","C -->|again| C","C o--o A","B -.-> C","C --> D"][t.pick(5)]
++    let body="A[$label] -->|go| B{Check}\nB --> C\n$last"
++    let grouped=t.pick(5)==0
++    let source=if grouped { "flowchart $dir\nsubgraph S\n$body\nend" } else { "flowchart $dir\n$body" }
++    let .Some(g)=flow_parse(source) else { assert false; return }
++    g.font_size=[14.0f64,16.0,18.0][t.pick(3)]
++    g.tight=true
++    g.wrap=(72+t.pick(129)).to_f64()
++    for n in mut g.nodes { n.wrap=g.wrap }
++    if t.pick(2)==0 { g.access.title="accessible" }
++    let eager=g.clone()
++    let expected=flow_draw(mut eager)
++    let w=flow_width(expected)
++    assert w>0.0
++    let incumbent=w+t.pick(3).to_f64()-1.0
++    let available=w+t.pick(3).to_f64()-1.0
++    let (width,svg)=flow_retry(mut g,incumbent,available)
++    assert width==w
++    if grouped || (w<incumbent && w<=available) { assert svg==expected }
++    else { assert svg.is_empty() }
++}
++
++test "flow retry retains invalid routes and embedded edge measurements for regular paint" {
++    let .Some(g)=flow_parse("flowchart LR\nA-->|caption|B") else { assert false; return }
++    let .Some(s)=flow_scene(g) else { assert false; return }
++    assert !flow_discardable(g,s)
++    let .Some(_)=flow_place_scene(g,mut s) else { assert false; return }
++    assert flow_discardable(g,s)
++    s.labels[0].lines[0][0].slot=1
++    assert !flow_discardable(g,s)
++}
++
++test "flow retry follows eager fallback if the scene cannot be placed" {
++    let .Some(g)=flow_parse("flowchart TB\nA --> B") else { assert false; return }
++    // The compound path declines incomplete close records before placement.
++    g.closed.push(0)
++    let eager=g.clone()
++    let expected=flow_draw(mut eager)
++    let (width,svg)=flow_retry(mut g,1.0,1.0)
++    assert width==flow_width(expected) && svg==expected
++}
+diff --git a/src/diagrams/flow_shapes.blood b/src/diagrams/flow_shapes.blood
+index 9ee4d539c6365d475881ac93b2fbeb9a64d96cdb..35b4c8d567a9e9c94a2d32af325ed1b18492fe7b 100644
+--- a/src/diagrams/flow_shapes.blood
++++ b/src/diagrams/flow_shapes.blood
+@@ -335,4 +335,12 @@ priv fn flow_sized_box_svg(n:FlowNode,box:FlowBox,size:f64,mut out:str) {
+     if bare || box.under.r>=0.0 { flow_auto_ink(mut style,box.under,bare) }
++    flow_box_caption(n,box,style,false,mut out)
++    out.push(end); out.push(close); out.push("</g>")
++}
++
++// A losing fit trial still owes the host every text and inline measurement
++// in the original order. Rich runs can measure again during inline_draw.
++priv fn flow_box_caption(n:FlowNode,box:FlowBox,style:FlowPaint,discard:bool,mut out:str) {
+     let paint="${style.ink}${style.text}"
+     if box.label && n.label_type!="markdown" && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=n.wrap {
++        if discard { return }
+         out.push("<text class=\"pele-label\""); out.push(paint); out.push(" x=\"0\" y=\"")
+@@ -344,3 +352,2 @@ priv fn flow_sized_box_svg(n:FlowNode,box:FlowBox,size:f64,mut out:str) {
+     }
+-    out.push(end); out.push(close); out.push("</g>")
+ }
