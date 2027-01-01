@@ -131,7 +131,7 @@ test "a failed wrapping retry preserves the complete compact drawing" (seed:u64,
     let text="flowchart TB\nA[Read the incoming request] --> B[Write the response]\nA --> C[Handle the error]"
     let width=1.0+t.pick(90).to_f64()
     let .Some(graph)=flow_parse(text) else { assert false; return }
-    let incumbent=flow_fit(graph,width)
+    let incumbent=flow_chosen(flow_fit_choice(graph,width,false))
     let result=render_flow_options(preprocess(text),8.0,width,true)
     assert flow_width(result)>width && result==incumbent
 }

@@ -191,6 +191,10 @@ priv fn flow_emit_edge(mut paths:str,mut casings:str,path:FlowPath,link:FlowLink
 
 priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
     let .Some(reach)=flow_marker_reach(g,s) else { return .None }
+    .Some(flow_ready_paths(g,s,titles,reach))
+}
+
+priv fn flow_ready_paths(g:FlowGraph,s:FlowScene,titles:str,reach:Vec<f64>) -> str {
     let fills=flow_cluster_fills(g,s)
     let seen=Vec.filled<u64>(s.nodes.len(),0)
     let scratch=Vec.new<FlowCommand>()
@@ -240,5 +244,5 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
         out.push("<g class=\"pele-edge-labels\" font-size=\""); svg_num(mut out,flow_edge_size(g))
         out.push("\">"); out.push(labels); out.push("</g>")
     }
-    .Some(move out)
+    move out
 }

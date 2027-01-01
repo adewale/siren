@@ -308,6 +308,19 @@ priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
 
 priv fn flow_sized_box_svg(n:FlowNode,box:FlowBox,size:f64,mut out:str) {
     let style=flow_sized_paint(n.css,size)
+    let caption=flow_caption(n,box,style)
+    flow_measured_box(n,box,mut style,caption,mut out)
+}
+
+// None uses the direct single-line writer or an unlabeled shape. The
+// full runs belong to this attempt and are never measured again at paint.
+priv fn flow_caption(n:FlowNode,box:FlowBox,style:FlowPaint) -> Option<FlowLabel> {
+    if !box.label { return .None }
+    if n.label_type!="markdown" && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=n.wrap { return .None }
+    .Some(flow_typed_label(n.label,style.size,n.wrap,style.base,n.label_type))
+}
+
+priv fn flow_measured_box(n:FlowNode,box:FlowBox,mut style:FlowPaint,caption:Option<FlowLabel>,mut out:str) {
     let classes=flow_classes(n.classes)
     let (open,close) = flow_click(n.click)
     out.push("<g class=\"pele-node pele-shape-")
@@ -334,13 +347,12 @@ priv fn flow_sized_box_svg(n:FlowNode,box:FlowBox,size:f64,mut out:str) {
     let bare=box.kind=="text" || box.kind=="brace" || box.kind=="brace-r" || box.kind=="braces" || !n.asset.is_empty()
     if bare || box.under.r>=0.0 { flow_auto_ink(mut style,box.under,bare) }
     let paint="${style.ink}${style.text}"
-    if box.label && n.label_type!="markdown" && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=n.wrap {
+    if caption is .Some(rich) {
+        flow_append_label(mut out,rich,0.0,box.dy," class=\"pele-label\"$paint")
+    } else if box.label {
         out.push("<text class=\"pele-label\""); out.push(paint); out.push(" x=\"0\" y=\"")
         svg_num(mut out,5.6+box.dy)
         out.push("\" text-anchor=\"middle\">"); svg_escape(mut out,n.label); out.push("</text>")
-    } else if box.label {
-        let rich=flow_typed_label(n.label,style.size,n.wrap,style.base,n.label_type)
-        flow_append_label(mut out,rich,0.0,box.dy," class=\"pele-label\"$paint")
     }
     out.push(end); out.push(close); out.push("</g>")
 }

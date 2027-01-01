@@ -160,11 +160,16 @@ priv fn flow_scene_svg(g:FlowGraph) -> Option<str> {
 
 priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
     let .Some(s)=flow_scene(g) else { return .None }
+    let .Some(frame)=flow_positioned(g,mut s) else { return .None }
+    flow_emit_scene(g,s,frame)
+}
+
+priv fn flow_positioned(g:FlowGraph,mut s:FlowScene) -> Option<FlowFrame> {
     let .Some((w,h))=flow_place_scene(g,mut s) else { return .None }
     let frame=flow_frame(g,s,w,h)
     flow_position_scene(mut s,frame)
     flow_backgrounds(g,mut s)
-    flow_emit_scene(g,s,frame)
+    .Some(move frame)
 }
 
 priv fn flow_place_scene(g:FlowGraph,mut s:FlowScene) -> Option<(f64,f64)> {
@@ -262,13 +267,27 @@ priv fn flow_position_scene(mut s:FlowScene,frame:FlowFrame) {
 }
 
 priv fn flow_emit_scene(g:FlowGraph,s:FlowScene,frame:FlowFrame) -> Option<str> {
+    let parts=flow_scene_parts(g,s,frame,FlowCaptions {})
+    let .Some(reach)=flow_marker_reach(g,s) else { return .None }
+    .Some(flow_join_scene(g,s,frame,reach,move parts))
+}
+
+priv struct FlowParts { body:str, nodes:str, titles:str, clusters:str }
+
+priv fn flow_scene_cluster(group:FlowGroup,box:FlowBox,xs:Vec<f64>,size:f64,inset:f64,labels:FlowCaptions,i:u64,mut titles:str) -> str {
+    if labels.groups.is_empty() { return flow_sized_cluster(group,box,xs,size,inset,mut titles) }
+    let style=flow_sized_paint(group.css,size)
+    if box.under.r>=0.0 { flow_auto_ink(mut style,box.under,false) }
+    flow_measured_cluster(group,box,xs,inset,style,labels.groups[i],mut titles)
+}
+
+priv fn flow_scene_parts(g:FlowGraph,s:FlowScene,frame:FlowFrame,labels:FlowCaptions) -> FlowParts {
     let title=frame.title
     let width=frame.width
-    let height=frame.height
     let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
-    let nodes=std.text.with_capacity(s.nodes.len()*230)
+    let nodes=std.text.with_capacity((s.nodes.len()-g.groups.len())*230)
     let titles=""
-    let clusters=""
+    let clusters=std.text.with_capacity(g.groups.len()*220)
     let index=flow_index_crossings(s,g.groups.len())
     for i in 0..s.nodes.len() {
         if s.nodes[i].is_group {
@@ -283,15 +302,24 @@ priv fn flow_emit_scene(g:FlowGraph,s:FlowScene,frame:FlowFrame) -> Option<str> 
             let inset=if g.tight { 6.0 } else { 14.0 }
             if index.row.is_empty() {
                 let crossings=flow_scan_crossings(s,i)
-                clusters.push(flow_sized_cluster(group,s.boxes[i],crossings,g.font_size,inset,mut titles))
+                clusters.push(flow_scene_cluster(group,s.boxes[i],crossings,g.font_size,inset,labels,i,mut titles))
             } else {
-                clusters.push(flow_sized_cluster(group,s.boxes[i],index.xs[index.row[i]],g.font_size,inset,mut titles))
+                clusters.push(flow_scene_cluster(group,s.boxes[i],index.xs[index.row[i]],g.font_size,inset,labels,i,mut titles))
             }
+        } else if !labels.nodes.is_empty() {
+            let n=g.nodes[s.order[i]]
+            let style=flow_sized_paint(n.css,g.font_size)
+            flow_measured_box(n,s.boxes[i],mut style,labels.nodes[i-g.groups.len()],mut nodes)
         } else {
             flow_sized_box_svg(g.nodes[s.order[i]],s.boxes[i],g.font_size,mut nodes)
         }
     }
-    let .Some(paths)=flow_scene_paths(g,s,titles) else { return .None }
+    FlowParts {body:move body,nodes:move nodes,titles:move titles,clusters:move clusters}
+}
+
+priv fn flow_join_scene(g:FlowGraph,s:FlowScene,frame:FlowFrame,reach:Vec<f64>,move parts:FlowParts) -> str {
+    let FlowParts {body,nodes,titles,clusters}=move parts
+    let paths=flow_ready_paths(g,s,titles,reach)
     if body.is_empty() && clusters.is_empty() { body=move paths }
     else {
         std.text.reserve(mut body,clusters.len()+paths.len()+nodes.len()+64)
@@ -300,7 +328,7 @@ priv fn flow_emit_scene(g:FlowGraph,s:FlowScene,frame:FlowFrame) -> Option<str> 
     }
     std.text.reserve(mut body,nodes.len()+32)
     body.push("<g class=\"pele-nodes\">"); body.push(nodes); body.push("</g>")
-    .Some(svg_sized(if g.swim { "swimlane" } else { "flowchart" },width,height,body,g.font_size))
+    svg_sized(if g.swim { "swimlane" } else { "flowchart" },frame.width,frame.height,body,g.font_size)
 }
 
 // Collapse an entire subtree into its outermost folded card. Keep the

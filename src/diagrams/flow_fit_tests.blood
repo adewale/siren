@@ -1,0 +1,41 @@
+namespace siren
+
+test "placed flow preserves the complete eager drawing across fit retries" (seed:u64, mut t:std.Tape) {
+    let direction=["LR","TB","RL","BT"][t.pick(4)]
+    let label=["Book the appointment","Wide label with multiple words for wrapping","<b>Bold</b> heading","one<br/>two"][t.pick(4)]
+    let edge=["C --> A","C -->|retry| C","C o--o A","B -.-> C","C --> D"][t.pick(5)]
+    let chain="A[$label] -->|go| B{Check}\nB --> C\n$edge"
+    let source=if t.pick(2)==0 { "flowchart $direction\nsubgraph S[Long title to wrap]\n$chain\nend" }
+        else { "flowchart $direction\n$chain" }
+    let .Some(g)=flow_parse(source) else { assert false; return }
+    g.font_size=(14+t.pick(3)*2).to_f64()
+    g.access.title="Flow description"
+    if !g.groups.is_empty() { g.groups[0].css="fill:#000" }
+    let width=(60+t.pick(480)).to_f64()
+    assert flow_can_place(g)
+    let eager=flow_fit_choice(g,width,false)
+    let plan=flow_fit_choice(g,width,true)
+    assert plan.placed.is_some() && plan.drawn.is_empty() && plan.width==eager.width
+    if plan.width>width {
+        plan=flow_wrap_fit(g,move plan,width,true)
+        eager=flow_wrap_fit(g,move eager,width,false)
+    }
+    let .Some(p)=plan.placed else { assert false; return }
+    let first=flow_paint_placed(p)
+    assert !first.is_empty() && first==eager.drawn && flow_width(first)==plan.width
+    assert flow_paint_placed(p)==first
+}
+
+test "flow fit protects inline callbacks and preserves layout fallback" {
+    let .Some(g)=flow_parse("flowchart TB\nA --> B") else { assert false; return }
+    g.nodes[0].label="fa:fa-star"
+    assert !flow_can_place(g)
+    g.nodes[0].label="plain"
+    g.edges[0].link.label="caption $$$$x$$$$"
+    assert !flow_can_place(g)
+    g.edges[0].link.label=""
+    g.closed.push(0)
+    let expected=flow_draw(mut g)
+    let choice=flow_attempt(move g,true)
+    assert choice.placed.is_none() && choice.drawn==expected
+}
