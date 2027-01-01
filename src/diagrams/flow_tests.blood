@@ -455,7 +455,8 @@ test "flow bend sorting preserves unavoidable crossings without exchanging their
 test "flow mapping quote modes protect delimiters and preserve prior attributes" (seed:u64,mut t:std.Tape) {
     let n=t.pick(40)
     let quote=if t.pick(2)==0 { "'" } else { "\"" }
-    let label="a, } b $n"
+    let label=if quote=="'" { "a, b $n" } else { "a, } b $n" }
+    assert render_flowchart("flowchart TD\nA@{ label: 'a, } b $n' } --> B").is_empty()
     let out=render_flowchart("flowchart TD\nA@{ shape: 'ellipse' }\nA@{ label: $quote$label$quote } --> B")
     assert out.contains("pele-shape-ellipse")
     assert out.contains(">$label</text>")
