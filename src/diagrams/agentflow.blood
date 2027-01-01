@@ -1,45 +1,169 @@
 namespace siren
 
-// Lower agent-specific declarations to graph nodes. Connector details are
-// inert metadata. The renderer never needs a network or process capability.
-pub fn render_agentflow(source: str) -> str {
-    let lines = source.lines()
-    if lines.is_empty() || !chart_keyword(lines[0],"agentflow-beta") { return "" }
-    let dir = lines[0][14..].trim()
-    let graph = if dir.is_empty() { "flowchart TB\n" } else { "flowchart $dir\n" }
-    let shapes = Map.new<str,str>()
-    for i in 1..lines.len() {
-        let line = lines[i].trim()
-        if line.starts_with("flow ") { graph.push("subgraph ${line[5..]}\n"); continue }
-        if line == "global" { graph.push("subgraph global\n"); continue }
-        let s = if line.starts_with("connector ") { line[10..].trim() } else { line.trim() }
-        let marker = s.find("@{") ?? s.len()
-        if marker < s.len() {
-            if !s.ends_with("}") { return "" }
-            let id = s[..s.find("[") ?? marker].trim()
-            for field in s[marker+2..s.len()-1].clone().split(",") {
-                let prop = field.trim()
-                if prop.starts_with("shape:") {
-                    let kind = match unquote(prop[6..].trim()) {
-                        "input" => "lean-r", "decision" => "diamond", "tool" => "hex",
-                        "refdoc" => "doc", "action" => "stadium", _ => "rect"
-                    }
-                    shapes.insert(id.clone(),kind.clone())
-                }
-            }
-        }
-        graph.push(s[..marker])
-        graph.push("\n")
-    }
-    let .Some(g) = flow_parse(graph) else { return "" }
-    for node in mut g.nodes {
-        if shapes.lookup(node.id) is .Some(kind) { node.shape = kind.clone() }
-    }
-    flow_document(mut g,"agentflow")
+// Pele src/diagrams/agentflow/{db,graph}.ts. Keep ownership independent
+// from edge endpoints. A later block can move a task to a deeper frame.
+priv struct AgentNode {
+    id: str, name: str, kind: str = "task", shape: str = "rounded"
+    parent: u64 = 0, depth: u64 = 0, shared: bool = false
+    group: bool = false, collapsed: bool = false, visible: u64 = 0
+    children: Vec<u64> = [], edges: Vec<u64> = []
+    loops: u64 = 0, extra: f64 = 0.0
+    entering: bool = false, leaving: bool = false
+    label: CardLabel = CardLabel { lines: [], size: 16.0, bold: false }
+    slot: u64 = 1, rank: u64 = 0, order: u64 = 0
+    w: f64 = 0.0, h: f64 = 0.0, dy: f64 = 0.0
+    x: f64 = 0.0, y: f64 = 0.0
 }
 
-test "agent decisions preserve branch labels" (seed: u64, mut t: std.Tape) {
-    let i = t.pick(999)
-    let doc = render_agentflow("agentflow-beta LR\nflow Group\na[Ready?]@{ shape: decision }\na -- yes --> b[Deploy $i]\nend")
-    assert doc.contains("Deploy $i") && doc.contains("yes") && doc.contains("Ready?")
+priv struct AgentEdge {
+    id: str, link: FlowLink, label: CardLabel, a: u64, b: u64
+    // Endpoints as seen in the common frame, for ranking and routing.
+    src: u64 = 0, dst: u64 = 0
+    hidden: bool = false, back: bool = false
+    loop_index: u64 = 0
+    bends: Vec<AgentBend> = [], scope: u64 = 0
 }
+
+priv struct AgentGraph {
+    ids: Map<str,u64>, nodes: Vec<AgentNode> = [], edges: Vec<AgentEdge> = []
+    frames: Vec<u64> = [], horizontal: bool, reverse: bool
+    rank_sep: f64, node_sep: f64, min_width: f64, wrap: f64
+}
+
+priv fn agent_kind(kind: str) -> str {
+    match kind {
+        "tool" | "subroutine" | "subprocess" | "subproc" | "framed-rectangle" => "tool"
+        "input" | "lean-right" => "input"
+        "decision" | "diamond" => "decision"
+        "action" | "hex" | "hexagon" => "action"
+        "refdoc" | "lin-doc" | "lined-document" => "refdoc"
+        _ => "task"
+    }
+}
+
+// Read a quoted label or metadata block without treating brackets inside
+// strings as delimiters. Connector metadata remains inert.
+priv fn agent_field(s: str, mut i: u64, closing: str) -> Option<str> {
+    let start = i
+    let quoted = false
+    while i < s.len() {
+        if !quoted && flow_at(s,i,closing) {
+            let value = s[start..i].clone()
+            i += closing.len()
+            return .Some(move value)
+        }
+        if s.byte(i) == '"' { quoted = !quoted }
+        i += 1
+    }
+    .None
+}
+
+priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bool) -> Option<u64> {
+    flow_spaces(s,mut i)
+    let id = flow_identifier(s,mut i)
+    if id.is_empty() { return .None }
+    let index = g.ids.lookup(id) ?? g.nodes.len()
+    if index >= 2048 { return .None }
+    let depth = g.nodes[frame].depth + 1
+    if index == g.nodes.len() {
+        g.ids.insert(id.clone(),index)
+        g.nodes.push(AgentNode { id: id.clone(), name: id.clone(), parent: frame, depth, shared })
+    } else if !g.nodes[index].group && !g.nodes[index].shared && (shared || g.nodes[index].depth < depth) {
+        g.nodes[index].parent = frame
+        g.nodes[index].depth = depth
+        g.nodes[index].shared = shared
+    }
+    flow_spaces(s,mut i)
+    if flow_at(s,i,"[") {
+        i += 1
+        let .Some(raw) = agent_field(s,mut i,"]") else { return .None }
+        g.nodes[index].name = flow_label(raw)
+        flow_spaces(s,mut i)
+    }
+    if flow_at(s,i,"@{") {
+        i += 2
+        let .Some(raw) = agent_field(s,mut i,"}") else { return .None }
+        for part in flow_properties(raw) {
+            let colon = part.find(":") ?? part.len()
+            if colon == part.len() { continue }
+            let key = part[..colon].trim()
+            let value = unquote(part[colon+1..].trim())
+            if key == "shape" { g.nodes[index].kind = agent_kind(value) }
+            if key == "label" { g.nodes[index].name = value.clone() }
+            if key == "view" { g.nodes[index].collapsed = value == "collapsed" }
+        }
+        flow_spaces(s,mut i)
+    }
+    .Some(index)
+}
+
+priv fn agent_length(opts: Map<str,str>, key: str, fallback: f64) -> f64 {
+    let n = chart_length(opts,key,fallback,2000.0)
+    if n > 0.0 { n } else { fallback }
+}
+
+priv fn agent_parse(source: Source) -> Option<AgentGraph> {
+    let lines = source.text.lines()
+    if lines.is_empty() || !chart_keyword(lines[0],"agentflow-beta") { return .None }
+    let dir = chart_uncomment(lines[0][14..])
+    if dir != "TB" && dir != "TD" && dir != "BT" && dir != "LR" && dir != "RL" && !dir.is_empty() { return .None }
+    let opts = chart_options(source.front,"agentflow")
+    let g = AgentGraph { ids: Map.new<str,u64>(), horizontal: dir == "LR" || dir == "RL", reverse: dir == "BT" || dir == "RL",
+        rank_sep: agent_length(opts,"rankSpacing",48.0), node_sep: agent_length(opts,"nodeSpacing",40.0),
+        min_width: agent_length(opts,"minNodeWidth",120.0), wrap: agent_length(opts,"wrappingWidth",120.0) }
+    g.nodes.push(AgentNode { id: "", name: "", group: true })
+    let stack = Vec.new<u64>()
+    stack.push(0)
+    let counts = Map.new<str,u64>()
+    for row in 1..lines.len() {
+        let s = lines[row].trim()
+        if s.is_empty() || s.starts_with("%%") { continue }
+        if s == "end" {
+            if stack.len() < 2 { return .None }
+            let done = stack[stack.len()-1]
+            if done != 0 { g.frames.push(done) }
+            let closed = stack.pop() ?? 0
+            continue
+        }
+        if stack.len() > 128 { return .None }
+        if s == "global" { stack.push(0); continue }
+        let frame = stack[stack.len()-1]
+        let shared = frame == 0 && stack.len() > 1
+        let group = chart_keyword(s,"flow")
+        let connector = chart_keyword(s,"connector")
+        let i: u64 = if group { 4 } else if connector { 9 } else { 0 }
+        let .Some(first) = agent_node(mut g,s,mut i,frame,shared || connector) else { return .None }
+        if group {
+            if g.nodes[first].group || first == frame { return .None }
+            g.nodes[first].group = true
+            g.nodes[first].parent = frame
+            g.nodes[first].depth = g.nodes[frame].depth + 1
+            stack.push(first)
+            continue
+        }
+        if connector { g.nodes[first].kind = "connector" }
+        let a = first
+        while i < s.len() && !flow_at(s,i,"%%") && !flow_at(s,i,";") {
+            let .Some(link) = flow_link(s,mut i) else { return .None }
+            let .Some(b) = agent_node(mut g,s,mut i,frame,shared) else { return .None }
+            if g.edges.len() >= 4096 { return .None }
+            let key = "L_${g.nodes[a].id}_${g.nodes[b].id}"
+            let serial = counts.get(key) ?? 0
+            counts.insert(key.clone(),serial+1)
+            let label = card_lines(link.label,14.0,false,g.wrap)
+            g.edges.push(AgentEdge { a,b,link,label,id:"${key}_$serial" })
+            a = b
+        }
+    }
+    if stack.len() != 1 { return .None }
+    g.frames.push(0)
+    .Some(move g)
+}
+
+pub fn render_agentflow_source(source: Source) -> str {
+    let .Some(g) = agent_parse(source) else { return "" }
+    agent_document(mut g,source.title)
+}
+
+pub fn render_agentflow(source: str) -> str { render_agentflow_source(preprocess(source)) }
+

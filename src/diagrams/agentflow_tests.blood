@@ -1,0 +1,43 @@
+namespace siren
+
+test "agent decisions preserve branch labels" (seed: u64, mut t: std.Tape) {
+    let i = t.pick(999)
+    let doc = render_agentflow("agentflow-beta LR\nflow Group\na[Ready?]@{ shape: decision }\na -- yes --> b[Deploy $i]\nend")
+    assert doc.contains("Deploy $i") && doc.contains("yes") && doc.contains("Ready?")
+    assert doc.contains("pele-shape-diam pele-kind-decision") && doc.contains("pele-edge-label")
+}
+
+test "agentflow collapse redirects external links and hides internal links" (seed: u64, mut t: std.Tape) {
+    let i = t.pick(999)
+    let direction = if t.pick(2) == 0 { "LR" } else { "TB" }
+    let raw = "agentflow-beta $direction\nflow pipeline[Stage $i]\nflow sub[Inner]\na[First] --> b[Second]\nend\nend\npipeline@{ view: collapsed }\nb --> finish[Done]"
+    let doc = render_agentflow(raw)
+    assert doc.contains("Stage $i") && doc.contains("Done")
+    assert doc.contains("pele-collapsed-mark") && doc.contains("L_b_finish_0")
+    assert !doc.contains("Inner") && !doc.contains("First") && !doc.contains("L_a_b_0")
+}
+
+test "agentflow frame boundaries preserve global membership" (seed: u64, mut t: std.Tape) {
+    let count = 1+t.pick(7)
+    let raw = "agentflow-beta TB\nglobal\ncorpus[Shared]@{ shape: refdoc }\nend\n"
+    for i in 0..count {
+        raw.push("flow team$i\nworker$i -.- corpus\nend\n")
+    }
+    let .Some(g) = agent_parse(preprocess(raw)) else { assert false; return }
+    let (w,h) = agent_layout(mut g,card_lines("",16.0,true,4000.0))
+    assert g.nodes[1].parent == 0 && g.nodes[1].shape == "lin-doc"
+    let gap = std.f64.max(48.0,236.0*(count-1).to_f64()/16.0)
+    assert w == 16+196*count+40*(count-1) && h == 202+gap.ceil().to_u64()
+    for edge in g.edges {
+        assert edge.scope == 0 && edge.dst == 1
+        assert g.nodes[edge.src].group && g.nodes[edge.src].leaving
+    }
+}
+
+test "agentflow unterminated declarations are rejected" (seed: u64, mut t: std.Tape) {
+    let k = t.pick(500)
+    let header = "agentflow-beta TB\nflow g$k\n"
+    assert render_agentflow("${header}a[Pending]\n").is_empty()
+    assert render_agentflow("${header}a[Pending\nend").is_empty()
+    assert render_agentflow("${header}a@{ shape: tool\nend").is_empty()
+}

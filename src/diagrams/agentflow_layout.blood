@@ -1,0 +1,194 @@
+namespace siren
+
+// Compound layout, following Pele src/layout/{compound,layered}.ts. A
+// crossing edge reserves a port band inside every frame it passes through.
+priv struct AgentBend { along: f64, cross: f64, radius: f64, label: bool }
+
+priv fn agent_prepare(mut g: AgentGraph) {
+    let wrap = g.wrap
+    let minimum = g.min_width
+    for i in 1..g.nodes.len() {
+        let p = g.nodes[i].parent
+        let visible = i
+        while p != 0 {
+            if g.nodes[p].collapsed { visible = p }
+            p = g.nodes[p].parent
+        }
+        g.nodes[i].visible = visible
+        if visible != i { continue }
+        agent_measure(mut g.nodes[i],wrap,minimum)
+        let parent = g.nodes[i].parent
+        g.nodes[i].order = g.nodes[parent].children.len()
+        g.nodes[parent].children.push(i)
+    }
+    for k in 0..g.edges.len() {
+        let a = g.nodes[g.edges[k].a].visible
+        let b = g.nodes[g.edges[k].b].visible
+        if a == b && g.edges[k].a != g.edges[k].b {
+            g.edges[k].hidden = true
+            continue
+        }
+        g.edges[k].a = a
+        g.edges[k].b = b
+        if a == b {
+            g.edges[k].loop_index = g.nodes[a].loops
+            g.nodes[a].loops += 1
+            let label = g.edges[k].label
+            let padding = if g.horizontal { label.h+8.0 } else { label.width+12.0 }
+            g.nodes[a].extra += 2.0*(26.0+(if label.width > 0.0 { padding } else { 0.0 }))
+        }
+        let src = a
+        let dst = b
+        while g.nodes[src].parent != g.nodes[dst].parent {
+            if g.nodes[src].depth > g.nodes[dst].depth {
+                src = g.nodes[src].parent
+                if src != b { g.nodes[src].leaving = true }
+            } else {
+                dst = g.nodes[dst].parent
+                if dst != a { g.nodes[dst].entering = true }
+            }
+        }
+        g.edges[k].src = src
+        g.edges[k].dst = dst
+        let scope = g.nodes[src].parent
+        g.edges[k].scope = scope
+        if src != dst { g.nodes[scope].edges.push(k) }
+    }
+}
+
+// Agentflow ports attach at the center. Leave each edge's intermediate
+// ranks at the balanced coordinates instead of spreading end points.
+priv fn agent_layers(mut l: RelLayout, mut part: FlowGraph, doubled: bool) -> Vec<f64> {
+    l.real = l.v.len()
+    rel_rank(mut l,mut part)
+    if !doubled {
+        let count = (l.bands.len()+1)/2
+        l.bands = []
+        for i in 0..count { l.bands.push(Vec.new<u64>()) }
+        for v in mut l.v { v.rank /= 2 }
+    }
+    rel_split(mut l)
+    rel_order(mut l)
+    rel_balance(mut l)
+    let sizes = Vec.new<f64>()
+    let usual = if doubled { l.gap/2.0 } else { l.gap }
+    let low = 1.0e16
+    let high = -1.0e16
+    for r in 0..l.bands.len() {
+        let size = 0.0
+        let gap = usual
+        for i in l.bands[r] {
+            let v = l.v[i]
+            low = std.f64.min(low,v.cross-v.span/2.0)
+            high = std.f64.max(high,v.cross+v.span/2.0)
+            size = std.f64.max(size,v.depth)
+            for j in v.next {
+                gap = std.f64.max(gap,std.f64.min(3.0*usual,(v.cross-l.v[j].cross).abs()/8.0))
+            }
+        }
+        sizes.push(size)
+        for i in l.bands[r] { l.v[i].along = (l.length+(l.length+size))/2.0 }
+        l.length += size+(if r+1 < l.bands.len() { gap } else { 0.0 })
+    }
+    if l.real != 0 { l.breadth = high-low }
+    for v in mut l.v { v.cross -= low }
+    move sizes
+}
+
+priv fn agent_frame(mut g: AgentGraph, frame: u64) {
+    let children = g.nodes[frame].children.clone()
+    let edges = g.nodes[frame].edges.clone()
+    let side = g.horizontal
+    let reverse = g.reverse
+    let part = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: side, reverse }
+    let l = RelLayout { side,reverse,sep:g.node_sep,gap:g.rank_sep }
+    for i in children {
+        let n = g.nodes[i]
+        part.nodes.push(FlowNode { id:"", label:"", shape:"" })
+        let vertex = rel_vertex(n.w,n.h,side)
+        vertex.span += n.extra
+        l.v.push(move vertex)
+    }
+    let seen = Set.new<u64>()
+    let doubled = false
+    for k in edges {
+        let edge = g.edges[k]
+        let a = g.nodes[edge.src].order
+        let b = g.nodes[edge.dst].order
+        let key = std.num.min(a,b)*children.len()+std.num.max(a,b)
+        if edge.label.width > 0.0 || seen.contains(key) { doubled = true }
+        seen.insert(key)
+        let label = RelText { size:14.0, width:edge.label.width, h:edge.label.h }
+        part.edges.push(FlowEdge { a,b,link:FlowLink {} })
+        l.arcs.push(RelArc { a,b,label })
+    }
+    let sizes = agent_layers(mut l,mut part,doubled)
+    let before = if g.nodes[frame].entering { 20.0 } else { 0.0 }
+    let after = if g.nodes[frame].leaving { 20.0 } else { 0.0 }
+    let length = before+l.length+after
+    let width = if side { length } else { l.breadth }
+    let height = if side { l.breadth } else { length }
+    let top = 0.0
+    if frame != 0 {
+        let title = g.nodes[frame].label
+        top = if title.h > 0.0 { title.h+16.0 } else { 20.0 }
+        width = std.f64.max(width+40.0,title.width+28.0)
+        height += top+20.0
+    }
+    g.nodes[frame].w = width
+    g.nodes[frame].h = height
+    // Local origins are the top-left corners of each frame. Keep the
+    // page translation separate to avoid rounding on half-cent pixels.
+    let dx = (width-(if side { length } else { l.breadth }))/2.0
+    let dy = top
+    for v in mut l.v {
+        v.along += before
+        if reverse { v.along = length-v.along }
+        v.along += if side { dx } else { dy }
+        v.cross += if side { dy } else { dx }
+    }
+    for j in 0..children.len() {
+        let i = children[j]
+        let v = l.v[j]
+        g.nodes[i].rank = v.rank
+        g.nodes[i].x = if side { v.along } else { v.cross }
+        g.nodes[i].y = if side { v.cross } else { v.along }
+    }
+    for j in 0..edges.len() {
+        let k = edges[j]
+        let arc = l.arcs[j]
+        g.edges[k].back = l.v[arc.a].rank > l.v[arc.b].rank
+        for via in arc.via {
+            let v = l.v[via]
+            let depth = sizes[v.rank]
+            if depth == 0.0 && l.bands[v.rank].len() == 1 { continue }
+            let label = v.depth > 0.0
+            let radius = if label || !doubled || v.rank%2 == 0 { depth/2.0 } else { depth/4.0 }
+            g.edges[k].bends.push(AgentBend { along:v.along,cross:v.cross,radius,label })
+        }
+    }
+}
+
+priv fn agent_layout(mut g: AgentGraph, title: CardLabel) -> (u64,u64) {
+    agent_prepare(mut g)
+    let frames = g.frames.clone()
+    for i in frames {
+        if g.nodes[i].visible == i && !g.nodes[i].collapsed { agent_frame(mut g,i) }
+    }
+    let inner = std.f64.max(title.width,g.nodes[0].w)
+    let heading = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
+    let height = g.nodes[0].h
+    let ox = 8.0+(inner-g.nodes[0].w)/2.0
+    let oy = 8.0+heading
+    for j in 0..frames.len() {
+        let i = frames[frames.len()-1-j]
+        let x = if i == 0 { 0.0 } else { g.nodes[i].x-g.nodes[i].w/2.0 }
+        let y = if i == 0 { 0.0 } else { g.nodes[i].y-g.nodes[i].h/2.0 }
+        let children = g.nodes[i].children.clone()
+        for k in children { g.nodes[k].x += x; g.nodes[k].y += y }
+    }
+    g.nodes[0].x = g.nodes[0].w/2.0
+    g.nodes[0].y = height/2.0
+    for n in mut g.nodes { n.x += ox; n.y += oy }
+    ((inner+16.0).ceil().to_u64(),(height+heading+16.0).ceil().to_u64())
+}
