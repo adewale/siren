@@ -4,39 +4,68 @@ namespace siren
 // descendants, so bottom-up aggregation is a single reverse pass.
 priv struct Branch {
     name: str, indent: u64, parent: u64, children: Vec<u64> = []
-    detail: str = "", value: f64 = 0.0, shape: str = "round"
+    detail: str = "", value: f64 = 0.0, shape: str = ""
+    node_id: str = "", classes: str = "", ticket: str = "", assigned: str = "", priority: str = ""
     x: f64 = 0.0, y: f64 = 0.0, w: f64 = 0.0, h: f64 = 0.0
 }
 
+// Pele src/svg/theme.ts classNames accepts ASCII identifiers separated by spaces.
+priv fn branch_classes(raw: str) -> str {
+    let classes = ""
+    let gap = false
+    for c in raw.chars() {
+        if (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 95 {
+            if gap { classes.push(" "); gap = false }
+            std.text.push_char(mut classes,c)
+        } else { gap = !classes.is_empty() }
+    }
+    move classes
+}
+
 priv fn branch_label(raw: str, mut b: Branch) {
-    let tags = [("((","))","circle"),("{{","}}","hex"),("))","((","diamond"),("(",")","round"),(")","(","round"),("[","]","rect")]
+    let tags = [("((","))","circle"),("{{","}}","hex"),("))","((","bang"),("(",")","rounded"),(")","(","cloud"),("[","]","rect")]
     for (left,right,shape) in tags {
         let start = raw.find(left) ?? raw.len()
         if start + left.len() + right.len() <= raw.len() && raw.ends_with(right) {
-            b.name = unquote(raw[start+left.len()..raw.len()-right.len()].trim()).replace("`","").replace("**","")
+            b.name = unquote(raw[start+left.len()..raw.len()-right.len()].trim()).replace("`","")
+            b.node_id = if start == 0 { b.name.clone() } else { raw[..start].clone() }
             b.shape = shape.clone()
             return
         }
     }
     b.name = unquote(raw)
+    b.node_id = b.name.clone()
 }
 
 priv fn branches(source: Source, kind: str) -> Vec<Branch> {
     let rows: Vec<Branch> = [Branch { name: "", indent: 0, parent: 0 }]
     let stack: Vec<u64> = [0]
     let lines = source.text.lines()
+    let misplaced = false
     let i = 1u64
     while i < lines.len() {
         let raw = lines[i].clone()
         i += 1
         let s = raw.trim().clone()
+        if s.starts_with(":::") && rows.len() > 1 {
+            let last = rows.len()-1
+            rows[last].classes = branch_classes(s[3..])
+        }
         if s.is_empty() || s.starts_with("classDef ") || s.starts_with("::") { continue }
         let indent = raw.find(s) ?? 0
         if s.contains("[\"`") && !s.contains("`\"]") {
-            while i < lines.len() && !s.contains("`\"]") { s.push(" "); s.push(lines[i].trim()); i += 1 }
+            while i < lines.len() && !s.contains("`\"]") { s.push("\n"); s.push(lines[i].trim()); i += 1 }
             if !s.contains("`\"]") { return [] }
         }
-        while stack.len() > 1 && rows[stack[stack.len()-1]].indent >= indent { let _ = stack.pop() ?? 0 }
+        if kind == "kanban" && rows.len() > 1 {
+            if misplaced { return [] }
+            misplaced = indent < rows[1].indent
+            // Every distinct indent relative to the first column is a card.
+            let level = if indent == rows[1].indent { 1u64 } else { 2u64 }
+            while stack.len() > level { let _ = stack.pop() ?? 0 }
+        } else {
+            while stack.len() > 1 && rows[stack[stack.len()-1]].indent >= indent { let _ = stack.pop() ?? 0 }
+        }
         let p = stack[stack.len()-1]
         if stack.len() > 128 || rows.len() > 2048 { return [] }
         let b = Branch { name: "", indent, parent: p }
@@ -60,6 +89,12 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
                 for pair in text[tag+2..text.len()-1].clone().split(",") {
                     let cut = pair.find(":") ?? pair.len()
                     if cut == pair.len() { return [] }
+                    let key = pair[..cut].trim()
+                    let val = unquote(pair[cut+1..].trim())
+                    if key == "assigned" { b.assigned = val.clone() }
+                    if key == "ticket" { b.ticket = val.clone() }
+                    if key == "priority" { b.priority = val.clone() }
+                    if key == "label" { b.name = val.clone() }
                     if !b.detail.is_empty() { b.detail.push(" · ") }
                     b.detail.push(unquote(pair[cut+1..].trim()))
                 }
@@ -74,17 +109,6 @@ priv fn branches(source: Source, kind: str) -> Vec<Branch> {
     move rows
 }
 
-pub fn render_mindmap(source: Source) -> str {
-    let rows = branches(source,"mindmap")
-    if rows.len() < 2 || rows[0].children.len() != 1 { return "" }
-    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: true, reverse: false }
-    for i in 1..rows.len() {
-        let r = rows[i]
-        g.nodes.push(FlowNode { id: "$i", label: flow_label(r.name), shape: r.shape.clone() })
-        if r.parent > 0 { g.edges.push(FlowEdge { a: r.parent-1, b: i-1, link: FlowLink {} }) }
-    }
-    flow_document(mut g,"mindmap")
-}
 
 test "nested source assigns exactly one parent per entry" (seed: u64, mut t: std.Tape) {
     let text = "mindmap\nRoot"

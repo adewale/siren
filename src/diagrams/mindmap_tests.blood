@@ -1,0 +1,32 @@
+namespace siren
+
+test "mindmap splits branches without overlapping peers" (seed: u64, mut t: std.Tape) {
+    let text = "mindmap\nroot((Root))"
+    let count = 2+t.pick(20)
+    for i in 0..count {
+        text.push("\n  b$i[Branch $i]")
+        for j in 0..t.pick(6) { text.push("\n    leaf $j") }
+    }
+    let rows = branches(preprocess(text),"mindmap")
+    let boxes = mind_layout(mut rows,200.0)
+    let last = 0u64
+    for i in rows[1].children {
+        if last != 0 && boxes[last].dir == boxes[i].dir {
+            assert boxes[last].band+boxes[last].extent+28.0 <= boxes[i].band+0.0001
+        }
+        assert rows[i].x.abs() >= rows[i].w/2.0+rows[1].w/2.0
+        for c in rows[i].children {
+            assert boxes[c].dir == boxes[i].dir
+            assert boxes[c].section == boxes[i].section
+        }
+        last = i
+    }
+    assert rows[2].x > 0.0 && rows[last].x < 0.0
+}
+
+test "mindmap markdown styles and line breaks survive wrapping" (seed: u64, mut t: std.Tape) {
+    let (label,text) = mind_label("**One** *two three* & four\nFive",60.0+t.pick(55).to_f64())
+    assert label.lines.len() > 2
+    assert text.contains("var(--_w)") && text.contains("font-style=\"italic\"")
+    assert text.contains("&amp;") && !text.contains("*")
+}

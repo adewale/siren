@@ -1,0 +1,99 @@
+namespace siren
+
+priv fn mind_shape(r: Branch, attrs: str) -> str {
+    let x = r.w/2.0
+    let y = r.h/2.0
+    if r.shape == "text" { return "" }
+    if r.shape == "circle" { return "<circle r=\"${num(x)}\"$attrs/>" }
+    if r.shape == "hex" {
+        let m = x-y/2.0
+        let points = "${num(-m)},${num(-y)} ${num(m)},${num(-y)} ${num(x)},0 ${num(m)},${num(y)} ${num(-m)},${num(y)} ${num(-x)},0"
+        return "<polygon points=\"$points\"$attrs/>"
+    }
+    if r.shape == "bang" {
+        let points = ""
+        for i in 0..28 {
+            let a = 3.141592653589793*i.to_f64()/14.0-1.5707963267948966
+            let radius = if i%2 == 0 { 1.0 } else { 0.82 }
+            if i > 0 { points.push(" ") }
+            points.push("${num(a.cos()*x*radius)},${num(a.sin()*y*radius)}")
+        }
+        return "<polygon points=\"$points\"$attrs/>"
+    }
+    if r.shape == "cloud" {
+        let c = y*0.55
+        let path = "M${num(-x+c)},${num(y)}A${num(c)},${num(c)} 0 0 1 ${num(-x+c*0.6)},${num(-y*0.1)}"
+        path.push("A${num(x*0.42)},${num(y*0.7)} 0 0 1 ${num(-x*0.1)},${num(-y*0.72)}")
+        path.push("A${num(x*0.4)},${num(y*0.62)} 0 0 1 ${num(x*0.62)},${num(-y*0.42)}")
+        path.push("A${num(c*1.05)},${num(c*1.05)} 0 0 1 ${num(x-c)},${num(y)}Z")
+        return "<path d=\"$path\"$attrs/>"
+    }
+    if r.shape == "rect" { return card_rect(-x,-y,r.w,r.h,attrs) }
+    let radius = if r.shape == "rounded" { 12.0 } else { y }
+    "<rect x=\"${num(-x)}\" y=\"${num(-y)}\" width=\"${num(r.w)}\" height=\"${num(r.h)}\" rx=\"${num(radius)}\"$attrs/>"
+}
+
+priv fn mind_inset(shape: str) -> f64 {
+    if shape == "cloud" { 2.0 } else if shape == "bang" { 3.0 } else { 0.0 }
+}
+
+priv fn mind_edge(r: Branch, p: Branch, dir: f64) -> str {
+    let start = p.x+dir*(p.w/2.0-mind_inset(p.shape))
+    let end = r.x-dir*r.w/2.0+dir*mind_inset(r.shape)
+    let mid = num((start+end)/2.0)
+    "<path class=\"pele-edge\" d=\"M${num(start)},${num(p.y)}C$mid,${num(p.y)} $mid,${num(r.y)} ${num(end)},${num(r.y)}\"/>"
+}
+
+pub fn render_mindmap(source: Source) -> str {
+    let rows = branches(source,"mindmap")
+    if rows.len() < 2 || rows[0].children.len() != 1 { return "" }
+    let opts = chart_options(source.front,"mindmap")
+    let wrap = chart_length(opts,"maxNodeWidth",200.0,2000.0)
+    let boxes = mind_layout(mut rows,if wrap > 0.0 { wrap } else { 200.0 })
+    let left: f64 = 0.0
+    let top: f64 = 0.0
+    let right: f64 = 0.0
+    let bottom: f64 = 0.0
+    let out = ""
+    let body = ""
+    let edges = ""
+    let color = ""
+    let section = 0u64
+    for k in 1..rows.len() {
+        let i = if k+1 == rows.len() { 1u64 } else { k+1 }
+        let r = rows[i]
+        let box = boxes[i]
+        left = std.f64.min(left,r.x-r.w/2.0)
+        right = std.f64.max(right,r.x+r.w/2.0)
+        top = std.f64.min(top,r.y-r.h/2.0)
+        bottom = std.f64.max(bottom,r.y+r.h/2.0)
+        if r.parent <= 1 {
+            if !body.is_empty() {
+                out.push("<g class=\"pele-branch pele-section-$section\"><g class=\"pele-edges\" fill=\"none\" stroke=\"$color\" stroke-width=\"1.5\">$edges</g>$body</g>")
+                body = ""
+                edges = ""
+            }
+            section = box.section
+            color = chart_series(section)
+        }
+        let cls = if i == 1 { " pele-root" } else { "" }
+        if !r.classes.is_empty() { cls.push(" ${esc(r.classes)}") }
+        let attrs = if i == 1 { " fill=\"var(--_s)\" stroke=\"var(--_b)\"" } else {
+            edges.push(mind_edge(r,rows[r.parent],box.dir))
+            " fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""
+        }
+        body.push("<g class=\"pele-node pele-shape-${r.shape}$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(${num(r.x)},${num(r.y)})\">")
+        body.push(mind_shape(r,attrs))
+        body.push(box.label)
+        body.push("</g>")
+    }
+    out.push(body)
+    let title = card_lines(source.title,16.0,true,2000.0)
+    let title_h = if title.h > 0.0 { title.h+16.0 } else { 0.0 }
+    let width = std.f64.max(right-left,title.width)
+    let total = (width+16.0).ceil()
+    let dx = 8.0-left+(width-right+left)/2.0
+    let content = card_heading(title,total-16.0)
+    content.push("<g transform=\"translate(${num(dx)},${num(8.0+title_h-top)})\">$out</g>")
+    svg("mindmap",total.to_u64(),(bottom-top+title_h+16.0).ceil().to_u64(),content)
+}

@@ -1,0 +1,102 @@
+namespace siren
+
+// Pele src/diagrams/mindmap/render.ts. A node has a band as tall as its
+// subtree. stack() aligns each parent midway between its outer children.
+priv struct MindBox {
+    extent: f64 = 0.0, own: f64 = 0.0, kids: f64 = 0.0,
+    rel: f64 = 0.0, band: f64 = 0.0, dir: f64 = 1.0, section: u64 = 0,
+    label: str = "",
+}
+
+priv fn mind_size(mut r: Branch, label: CardLabel, root: bool) {
+    let tw = label.width
+    let th = std.f64.max(label.h,24.0)
+    if r.shape.is_empty() {
+        r.shape = if root { "stadium" } else if !r.children.is_empty() { "branch" } else { "text" }
+    }
+    r.h = th+24.0
+    r.w = std.f64.max(tw+36.0,48.0)
+    match r.shape {
+        "branch" => { r.w = tw+24.0; r.h = th+6.0 }
+        "text" => { r.w = tw+12.0; r.h = th }
+        "circle" => { r.w = std.f64.max((tw*tw+th*th).sqrt()+16.0,44.0); r.h = r.w }
+        "stadium" => r.w = tw+r.h/2.0+28.0
+        "cloud" => { r.w = tw+68.0; r.h = th+48.0 }
+        "bang" => { r.w = tw+64.0; r.h = th+48.0 }
+        "hex" => r.w = tw+36.0+r.h/2.0
+        _ => {}
+    }
+}
+
+priv fn mind_stack(rows: Vec<Branch>, mut boxes: Vec<MindBox>, ids: Vec<u64>, start: u64, end: u64, gap: f64) -> (f64,f64) {
+    let y: f64 = 0.0
+    for i in start..end {
+        let c = ids[i]
+        boxes[c].rel = y
+        y += boxes[c].extent
+        if i+1 < end {
+            let group = !rows[c].children.is_empty() || !rows[ids[i+1]].children.is_empty()
+            y += if group { std.f64.max(gap,18.0) } else { gap }
+        }
+    }
+    let a = ids[start]
+    let b = ids[end-1]
+    let center = (boxes[a].rel+boxes[a].own+rows[a].h/2.0+boxes[b].rel+boxes[b].own+rows[b].h/2.0)/2.0
+    (center,y)
+}
+
+priv fn mind_layout(mut rows: Vec<Branch>, wrap: f64) -> Vec<MindBox> {
+    let boxes: Vec<MindBox> = [MindBox {}]
+    for i in 1..rows.len() {
+        let (label,text) = mind_label(rows[i].name,wrap)
+        mind_size(mut rows[i],label,i == 1)
+        boxes.push(MindBox { extent: rows[i].h, label: move text })
+    }
+    for k in 1..rows.len()-1 {
+        let i = rows.len()-k
+        let list = rows[i].children
+        if list.is_empty() { continue }
+        let (center,stacked) = mind_stack(rows,mut boxes,list,0,list.len(),8.0)
+        let top = center-rows[i].h/2.0
+        let low = std.f64.min(0.0,top)
+        boxes[i].extent = std.f64.max(stacked,top+rows[i].h)-low
+        boxes[i].own = top-low
+        boxes[i].kids = -low
+    }
+
+    // Split root branches into two groups to minimize the height difference.
+    let ids = rows[1].children.clone()
+    let total: f64 = 0.0
+    for c in ids { total += boxes[c].extent }
+    let split = ids.len()
+    let best: f64 = 1.0e20
+    let right: f64 = 0.0
+    for k in 1..ids.len() {
+        right += boxes[ids[k-1]].extent
+        let diff = (2.0*right-total+(2.0*k.to_f64()-ids.len().to_f64())*28.0).abs()
+        if diff < best { split = k; best = diff }
+    }
+    let groups: Vec<(u64,u64,f64)> = [(0u64,split,1.0),(split,ids.len(),-1.0)]
+    for (start,end,dir) in groups {
+        if start == end { continue }
+        let (center,_) = mind_stack(rows,mut boxes,ids,start,end,28.0)
+        for i in start..end {
+            let c = ids[i]
+            boxes[c].band = boxes[c].rel-center
+            boxes[c].dir = dir
+            boxes[c].section = i%11
+        }
+    }
+    for i in 2..rows.len() {
+        let p = rows[i].parent
+        let gap = if p == 1 { 52.0 } else { 36.0 }
+        if p != 1 {
+            boxes[i].dir = boxes[p].dir
+            boxes[i].band = boxes[p].band+boxes[p].kids+boxes[i].rel
+            boxes[i].section = boxes[p].section
+        }
+        rows[i].y = boxes[i].band+boxes[i].own+rows[i].h/2.0
+        rows[i].x = rows[p].x+boxes[i].dir*(rows[p].w/2.0+gap+rows[i].w/2.0)
+    }
+    move boxes
+}
