@@ -234,5 +234,5 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 176 | 174 | done | Reproduce performance measurements | docs/FINAL-REVIEW.md |
 | 177 | 174 | done | Verify clean onboarding | docs/FINAL-REVIEW.md |
 | 178 | 175,176,177 | done | Address findings from the final review | docs/FINAL-REVIEW.md |
-| 179 | 178 | active | Run integrated verification from a clean checkout | - |
+| 179 | 178 | done | Run integrated verification from a clean checkout | docs/data/replay-check.json |
 | 180 | * | active | Report evidence against every specification requirement | - |
