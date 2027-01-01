@@ -168,6 +168,7 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
 
 pub fn render_flowchart(source: str) -> str {
     let .Some(g) = flow_parse(source) else { return "" }
+    if flow_layers(mut g) is .Some(result) { return move result }
     flow_document(mut g, "flowchart")
 }
 

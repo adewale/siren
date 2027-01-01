@@ -69,8 +69,8 @@ test "flow branch expansion preserves exact number of edges and nodes" (seed: u6
     s.push(" --> R0")
     for k in 1..m { s.push(" & R$k") }
     let output = render_flowchart(s)
-    assert output.split("class=\"edge\"").len() == n*m+1
-    assert output.split("class=\"node\"").len() == n+m+1
+    assert output.split("class=\"pele-edge\"").len() == n*m+1
+    assert output.split("class=\"pele-node pele-shape-").len() == n+m+1
     assert render_flowchart(s) == output
 }
 
