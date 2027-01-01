@@ -22,6 +22,12 @@ function compare(source,options={now},id){
 }
 const source='flowchart LR\nA-->B';
 if(isMainThread){
+  // Loading the library first on the parent thread can conceal a worker
+  // teardown bug. Let each of these workers be the only live user.
+  for(let i=0;i<3;i++){
+    const worker=new Worker(new URL(import.meta.url));
+    assert.deepEqual(await once(worker,'exit'),[0]);
+  }
   const wasm=WebAssembly.Instance;
   let instances=0;
   try {

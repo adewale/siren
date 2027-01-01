@@ -1,12 +1,16 @@
 // A single synchronous ES module works in browsers, Node and bundlers.
 // The raw WASM remains available for hosts that can stream WebAssembly.
-import {readFileSync,writeFileSync} from 'node:fs';
+import {linkSync,readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {join} from 'node:path';
 import {deflateRawSync} from 'node:zlib';
 import {transform} from 'esbuild';
 import {unpack} from '../js/unpack.mjs';
 import assert from 'node:assert/strict';
 const addon=process.argv.includes('--addon');
-const bytes=readFileSync('dist/siren-web.wasm');
+const inputs=addon?process.argv[process.argv.indexOf('--addon')+1]:'dist';
+if(addon)assert.ok(inputs && !process.argv.includes('--subset'),'Use tools/addon.mjs to stage the full native binding');
+const bytes=readFileSync(join(inputs,'siren-web.wasm'));
 const module=new WebAssembly.Module(bytes);
 const subset=process.argv.includes('--subset');
 const imports=WebAssembly.Module.imports(module).sort((a,b)=>a.name.localeCompare(b.name));
@@ -16,7 +20,7 @@ const js=['siren','browser','dom','model-source','registry'].map(name=>readFileS
 const compressed=deflateRawSync(bytes,{level:9});
 assert.ok(bytes.equals(unpack(compressed,bytes.length)),'Embedded bytes changed');
 const decoder=readFileSync('js/unpack.mjs','utf8').replace('export function unpack','function unpack');
-const syntax=readFileSync('dist/model-syntax.js','utf8');
+const syntax=readFileSync(join(inputs,'model-syntax.js'),'utf8');
 // Keep public class names, error types and the model grammar stable.
 // Only compact the adapter and decoder. Never parse the binary as JS.
 const {code:binding}=await transform(js+'\n'+decoder,{
@@ -59,13 +63,31 @@ function initializeSiren(){
   return createSiren(new WebAssembly.Module(bytes));
 }
 `+registry);
-if(addon)writeFileSync('dist/native.js',`
+if(addon){
+  // Publish complete inodes under content names without replacing any
+  // existing loader target. Two identical builds can safely share a file.
+  // Old wrappers may load either asset long after a newer build succeeds.
+  function publish(file,ext,content){
+    const digest=createHash('sha256').update(content).digest('hex');
+    const name='siren-'+digest+'.'+ext;
+    const target=join('dist',name);
+    try{linkSync(join(inputs,file),target)}
+    catch(error){
+      if(error.code!=='EEXIST')throw error;
+      assert.ok(readFileSync(target).equals(content),'Corrupt addon asset: '+target);
+    }
+    return './'+name;
+  }
+  const binary=publish('siren.node','node',readFileSync(join(inputs,'siren.node')));
+  const fallback=publish('siren-web.wasm','wasm',bytes);
+  writeFileSync(join(inputs,'native.js'),`
 import {createRequire as nativeRequire} from 'node:module';
 import {readFileSync as readWasm} from 'node:fs';
 `+binding+syntax+`
 function initializeSiren(){
-  const draw=nativeRequire(import.meta.url)('./siren.node');
-  const load=()=>new WebAssembly.Module(readWasm(new URL('./siren-web.wasm',import.meta.url)));
+  const draw=nativeRequire(import.meta.url)('${binary}');
+  const load=()=>new WebAssembly.Module(readWasm(new URL('${fallback}',import.meta.url)));
   return bindSiren(undefined,{draw,load});
 }
 `+registry);
+}

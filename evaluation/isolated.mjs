@@ -1,3 +1,4 @@
+import {addonAssets} from './addon-assets.mjs';
 // End-to-end synchronous API calls in one fresh process per engine and
 // pair. The parent validates the complete workload and the child verifies
 // the exact module, sources and SVG digests before starting its timer.
@@ -15,8 +16,9 @@ const median=values=>{
 };
 const warmups=4,batches=7,pairs=6;
 if(process.argv[2]==='--worker'){
-  const {file,digest,rows,seed,customLimit}=JSON.parse(readFileSync(0,'utf8'));
+  const {file,digest,rows,seed,customLimit,library}=JSON.parse(readFileSync(0,'utf8'));
   assert.equal(hash(readFileSync(file)),digest);
+  if(library)assert.equal(hash(readFileSync(library.file)),library.digest);
   const {render}=await import(new URL('../'+file,import.meta.url));
   // A non-default parser budget deliberately bypasses Siren's validation
   // map. Both engines receive the same budget and must return the same SVGs.
@@ -48,18 +50,25 @@ if(process.argv[2]==='--worker'){
   const customLimit=process.argv.includes('--custom-limit');
   const {cases,...meta}=(await import('./inputs.mjs')).inputs();
   const files={pele:'node_modules/pele/dist/pele.js',siren:'dist/index.js'};
+  if(process.argv.includes('--addon'))files.native='dist/native.js';
   const modules={},rounds=[];
   const different=cases.filter(c=>c.pele.svg!==c.siren.svg).map(c=>c.id);
   for(const [name,file] of Object.entries(files)){
     const bytes=readFileSync(file);
     modules[name]={file,bytes:bytes.length,gzip9:gzipSync(bytes,{level:9}).length,digest:hash(bytes)};
   }
+  if(files.native){
+    const {node,wasm}=addonAssets();
+    modules.native.fallback=wasm;
+    const binary=readFileSync(node.file);
+    modules.native.library={...node,bytes:binary.length,gzip9:gzipSync(binary,{level:9}).length};
+  }
   for(let i=0;i<pairs;i++){
     const order=Object.keys(files);
     if(i%2)order.reverse();
     const seed=424242+i,round={seed,order};
     for(const name of order){
-      const rows=cases.map(c=>({id:c.id,source:c.source,svg:hash(c[name].svg)}));
+      const rows=cases.map(c=>({id:c.id,source:c.source,svg:hash(c[name==='native'?'siren':name].svg)}));
       const input=JSON.stringify({...modules[name],rows,seed,customLimit});
       round[name]=JSON.parse(execFileSync(process.execPath,[fileURLToPath(import.meta.url),'--worker'],{input}));
     }

@@ -1,3 +1,4 @@
+import {addonAssets} from './addon-assets.mjs';
 // Fresh Node processes isolate the allocator, compiler and live JS graph.
 // Report RSS as well as external, ArrayBuffer and linear memory. They
 // overlap. Never add them together or treat JS heap as the entire process.
@@ -46,11 +47,13 @@ if(process.argv[2]==='--measure'){
   const sources=(selected?.cases??documents()).map(r=>r.source);
   const paths={pele:'node_modules/pele/dist/pele.js',siren:'dist/index.js'};
   if(process.argv.includes('--node'))paths.split='dist/node.js';
+  if(process.argv.includes('--addon'))paths.native='dist/native.js';
   const before=process.argv.slice(2).find(v=>!v.startsWith('--'));
   if(before)paths.before=before;
   const median=list=>list.toSorted((a,b)=>a-b)[list.length>>1];
   const report={node:process.version,excluded:selected?.excluded??[],cases:sources.length,passes:3,versions:{},runs:{},summary:{}};
-  if(paths.split)report.versions.wasm=hash(readFileSync('dist/siren-web.wasm'));
+  if(paths.native)report.versions.addon=addonAssets().node.digest;
+  if(paths.split||paths.native)report.versions.wasm=hash(readFileSync('dist/siren-web.wasm'));
   for(const [name,file] of Object.entries(paths)){
     report.versions[name]=hash(readFileSync(file));
     report.runs[name]=[];
