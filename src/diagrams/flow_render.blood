@@ -175,12 +175,61 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
 }
 
 pub fn render_flowchart(source: str) -> str {
-    render_flow_source(Source { text: source.clone(), front: "", title: "" })
+    render_flow_source(preprocess(source))
 }
 
 pub fn render_flow_source(source: Source) -> str {
+    render_flow_options(source,8.0,0.0,false)
+}
+
+// Preserve Pele's fit order. Try natural spacing first, then tighten if
+// that reduces the width. A horizontal graph may turn at narrow widths.
+pub fn render_flow_options(source:Source,padding:f64,max_width:f64,auto_direction:bool) -> str {
+    if !padding.is_finite() || padding<0.0 || padding>100000000.0 { return "" }
     let .Some(g) = flow_parse(source.text) else { return "" }
     g.title = source.title.clone()
+    g.pad=padding
+    if source.front.contains("curve") {
+        let options=source.front.replace("\"","").replace("'","").replace(" ","")
+        if options.contains("curve:linear") {
+            for edge in mut g.edges { if edge.link.curve.is_empty() { edge.link.curve = "linear" } }
+        }
+    }
+    if max_width<=0.0 { return flow_draw(mut g) }
+    let out=flow_fit(g,max_width)
+    if g.horizontal && auto_direction && max_width>0.0 && max_width<640.0 && flow_width(out)>max_width {
+        g.horizontal=false
+        g.reverse=false
+        let down=flow_fit(g,max_width)
+        if !down.is_empty() && flow_width(down)<flow_width(out) { return move down }
+    }
+    move out
+}
+
+priv fn flow_width(output:str) -> f64 {
+    let key=" width=\""
+    let at=output.find(key) ?? output.len()
+    if at==output.len() { return 0.0 }
+    let first=at+key.len()
+    let end=output.find_from("\"",first) ?? first
+    std.num.parse_f64(output[first..end]) ?? 0.0
+}
+
+priv fn flow_fit(g:FlowGraph,available:f64) -> str {
+    let graph=g.clone()
+    let out=flow_draw(mut graph)
+    if available>0.0 && flow_width(out)>available {
+        let compact=g.clone()
+        compact.tight=true
+        compact.rank_gap*=0.75
+        compact.node_gap*=0.5
+        let narrow=flow_draw(mut compact)
+        if !narrow.is_empty() && flow_width(narrow)<flow_width(out) { return move narrow }
+    }
+    move out
+}
+
+priv fn flow_draw(mut g:FlowGraph) -> str {
     if flow_layers(mut g,false) is .Some(result) { return move result }
     flow_document(mut g, "flowchart")
 }

@@ -145,7 +145,7 @@ priv fn flow_plane(mut p:FlowPlane,g:FlowGraph,outer:bool) -> bool {
     let along=0.0
     for r in 0..=end {
         if r>0 {
-            let gap=if (p.start && r==1) || (p.finish && r==end) { 20.0 } else { 48.0 }
+            let gap=if (p.start && r==1) || (p.finish && r==end) { 20.0 } else { g.rank_gap }
             for w in p.wires {
                 let label=g.edges[w.id].link.label
                 if ranks[w.a]+1!=r || ranks[w.b]!=r || label.is_empty() || !outer { continue }
@@ -301,8 +301,8 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
     for i in 0..outer.indices.len() {
         let b=flow_project(outer.boxes[i],h)
         let key=outer.indices[i]
-        boxes[key].x=8.0+b.x
-        boxes[key].y=8.0+b.y
+        boxes[key].x=g.pad+b.x
+        boxes[key].y=g.pad+b.y
     }
     for k in 1..slots.len() {
         let p=planes[k]
@@ -328,10 +328,10 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
         let j=w.id
         for pt in heads[j] { paths[j].push(pt.clone()) }
         for pt in w.points {
-            paths[j].push(FlowWaypoint {x:pt.x+8.0,y:pt.y+8.0})
+            paths[j].push(FlowWaypoint {x:pt.x+g.pad,y:pt.y+g.pad})
             if w.reversed && !g.edges[j].link.label.is_empty() && pt.y==w.points[0].y {
                 // Reserve the straight interval of a returning label.
-                paths[j].push(FlowWaypoint {x:w.points[w.points.len()-1].x+8.0,y:pt.y+35.5})
+                paths[j].push(FlowWaypoint {x:w.points[w.points.len()-1].x+g.pad,y:pt.y+35.5})
             }
         }
         for pt in tails[j] { paths[j].push(pt.clone()) }
@@ -351,6 +351,15 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
         let axis=axes[j]
         let path=flow_waypoints(points,axis,shared[e.a],d)
         let tip=points[len-1]
+        if e.link.curve=="linear" && (points[len-2].x-tip.x).abs()<0.01 {
+            path="M${flow_point(axis,points[0].y,points[0].x)}"
+            for i in 1..len {
+                if (points[i-1].x-points[i].x).abs()>0.01 {
+                    path.push("L${flow_point(axis,points[i].y,points[i].x)}")
+                }
+            }
+            path.push("L${flow_point(axis,tip.y-d*7.0,tip.x)}")
+        }
         let cx=0.0
         let cy=0.0
         if !e.link.label.is_empty() {
@@ -358,9 +367,9 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
             let wire=outer.wires[promoted[j]]
             let head=wire.points[0]
             let tail=wire.points[wire.points.len()-1]
-            cx=8.0+(head.y+tail.y)/2.0
-            cy=8.0+(head.x+tail.x)/2.0
-            if wire.reversed { cx+=3.5; cy=tail.x+8.0 }
+            cx=g.pad+(head.y+tail.y)/2.0
+            cy=g.pad+(head.x+tail.x)/2.0
+            if wire.reversed { cx+=3.5; cy=tail.x+g.pad }
         }
         flow_routed_edge(g,e,path,axis,tip.y,tip.x,d,cx,cy,mut lines,mut labels)
     }
@@ -371,7 +380,7 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
         let crossings=Vec.new<f64>()
         if !h {
             for wire in outer.wires {
-                if outer.indices[wire.b]==slots[k] { crossings.push(wire.points[wire.points.len()-1].x+8.0) }
+                if outer.indices[wire.b]==slots[k] { crossings.push(wire.points[wire.points.len()-1].x+g.pad) }
             }
         }
         body.push(flow_boundary_cluster(g.groups[k-1],boxes[slots[k]],crossings,mut titles))
@@ -384,7 +393,7 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
     body.push("</g>")
     let width=if h { outer.height } else { outer.width }
     let height=if h { outer.width } else { outer.height }
-    .Some(flow_titled_svg("flowchart",g.title,width+16.0,height+16.0,body))
+    .Some(flow_titled_svg("flowchart",g.title,width+2.0*g.pad,height+2.0*g.pad,body))
 }
 
 // Preserve held ports on a group border. Pool free ends that would

@@ -16,6 +16,7 @@ priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
 priv struct FlowGroup { key: str = "", dir: str = "", title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
 priv struct FlowGraph {
     title: str = ""
+    pad:f64=8.0, rank_gap:f64=48.0, node_gap:f64=40.0, tight:bool=false
     notes: Vec<StateNote> = []
     groups: Vec<FlowGroup> = [], active: Vec<u64> = [], depth: u64 = 0
     nodes: Vec<FlowNode>, edges: Vec<FlowEdge>, ids: Map<str, u64>
@@ -365,8 +366,8 @@ priv fn flow_layout(mut g: FlowGraph) -> (u64, u64) {
         spans[n.rank] += width
         if spans[n.rank] > max_span { max_span = spans[n.rank] }
     }
-    let padding = 44 + 32*g.depth
-    let gap = 48 + g.depth * 32
+    let padding = 36 + g.pad.to_u64() + 32*g.depth
+    let gap = g.rank_gap.to_u64() + g.depth * 32
     for edge in g.edges {
         if edge.link.label.is_empty() { continue }
         let length = measure(edge.link.label, 14.0, false).to_u64() + 24

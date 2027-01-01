@@ -49,6 +49,7 @@ pub fn preprocess(raw: str) -> Source {
     let body = ""
     let front = ""
     let title = ""
+    let flow_init = ""
     let first = true
     let metadata = false
     for line in raw.replace("\r\n", "\n").replace("\r","\n").lines() {
@@ -65,10 +66,15 @@ pub fn preprocess(raw: str) -> Source {
             if line.starts_with("title:") { title = unquote(s[6..s.len()].trim()).clone() }
             front.push(line)
             front.push("\n")
+        } else if body.is_empty() && s.starts_with("%%{init:") && s.ends_with("}%%") {
+            flow_init.push(s)
+            flow_init.push("\n")
         } else if !s.starts_with("%%") {
             body.push(line)
             body.push("\n")
         }
     }
-    Source { text: js_trim(body).clone(), front: move front, title: move title }
+    let cleaned = js_trim(body)
+    if cleaned.starts_with("flowchart") || cleaned.starts_with("graph ") { front.push(flow_init) }
+    Source { text: cleaned.clone(), front: move front, title: move title }
 }

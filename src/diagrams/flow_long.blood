@@ -81,9 +81,9 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
     let .Some(xs)=flow_balance(layers,links,boxes) else { return .None }
     let low=1000000000.0
     let high= -1000000000.0
-    let bottom=8.0
+    let bottom=g.pad
     for r in 0..=last {
-        if r>0 { bottom+=48.0/step.to_f64() }
+        if r>0 { bottom+=g.rank_gap/step.to_f64() }
         for i in layers[r] {
             low=std.f64.min(low,xs[i]-boxes[i].width/2.0)
             high=std.f64.max(high,xs[i]+boxes[i].width/2.0)
@@ -92,7 +92,7 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
         }
         bottom+=heights[r]
     }
-    for box in mut boxes { box.x+=8.0-low }
+    for box in mut boxes { box.x+=g.pad-low }
     let paths=""
     let labels=""
     for j in 0..runs.len() {
@@ -146,7 +146,7 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
     body.push("<g class=\"pele-nodes\">")
     for i in 0..n { flow_box_svg(g.nodes[i],boxes[i],mut body) }
     body.push("</g>")
-    .Some(flow_titled_svg("flowchart",g.title,high-low+16.0,bottom+8.0,body))
+    .Some(flow_titled_svg("flowchart",g.title,high-low+2.0*g.pad,bottom+g.pad,body))
 }
 
 // Store points as (across, along), so the same clipping and lead-in

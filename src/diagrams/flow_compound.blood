@@ -82,7 +82,7 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
     let routes = Vec.filled<StateBend>(g.edges.len(),StateBend {})
     let width: f64 = 0.0
     let height: f64 = 0.0
-    let pad = if state { 16.0 } else { 20.0 }
+    let pad = if state { 16.0 } else if g.tight { 12.0 } else { 20.0 }
     let top = if state { 52.0 } else { 40.0 }
     for level in 0..=groups {
         let k = groups-level
@@ -90,6 +90,9 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
         let axis = dir[k]
         let h = axis == "LR" || axis == "RL"
         let part = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: h, reverse: axis=="BT" || axis=="RL" }
+        part.node_gap=g.node_gap
+        part.rank_gap=g.rank_gap
+        if k==0 { part.pad=g.pad }
         let local = Vec.new<FlowBox>()
         for i in children[k] {
             if boxes[i].width <= 0.0 { return .None }
@@ -191,6 +194,10 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
         g.reverse = axis=="BT" || axis=="RL"
         if !routes[i].mode.is_empty() {
             state_bend_path(e,boxes[a],boxes[b],routes[i],mut paths,mut labels)
+            continue
+        }
+        if state && !h && !g.reverse && entering[b]>1 && boxes[b].kind=="final" && !e.link.label.is_empty() {
+            state_bend_path(e,boxes[a],boxes[b],StateBend {mode:"join"},mut paths,mut labels)
             continue
         }
         let u = flow_port(starts[a],leaving[a],if h { boxes[a].height } else { boxes[a].width })

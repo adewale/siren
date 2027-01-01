@@ -227,6 +227,48 @@ test "flow crossing titles move over edge strokes when every title position is o
     assert out.split("class=\"pele-marker\"").len()==8
 }
 
+test "flow options apply padding to coordinates and viewport across layouts" (seed:u64,mut t:std.Tape) {
+    let pad=t.pick(36)
+    let margin=pad.to_f64()
+    let src=preprocess("flowchart LR\nA --> B")
+    let output=render_flow_options(src,margin,0.0,false)
+    assert output.contains("viewBox=\"0 0 ${144+2*pad} ${48+2*pad}\"")
+    assert output.contains("translate(${24+pad},${24+pad})")
+    assert render_flow_options(src,8.0,90.0,true)==render_flowchart("flowchart TD\nA --> B")
+    assert render_flow_options(src,8.0,90.0,false).contains("viewBox=\"0 0 148 64\"")
+    for body in ["A --> B --> C\nC --> A","subgraph One\nA --> B\nend","X --> B\nsubgraph One\nA --> B\nend","A --> A"] {
+        let graph=preprocess("flowchart TB\n$body")
+        let base=render_flow_options(graph,0.0,0.0,false)
+        let padded=render_flow_options(graph,margin,0.0,false)
+        assert flow_width(padded)==flow_width(base)+2.0*margin
+    }
+}
+
+test "flow init interpolation survives preprocessing only on flowcharts" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let directive="%%{init: { \"flowchart\": { \"curve\": \"linear\" } } }%%\n"
+    let body="graph TD\nA$n --> B\nA$n --> C\nsubgraph section\nB\nC\nend"
+    assert !preprocess("${directive}info").front.contains("curve")
+    assert render_flowchart("${directive}$body")!=render_flowchart(body)
+    assert render_flowchart("${directive}$body").contains("data-id=\"L_A${n}_B_0\"")
+}
+
+test "flow wraps phrases without splitting long identifiers" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let id="/workspace/folder/long-path-$n/filename"
+    let out=render_flowchart("flowchart LR\nA[Open $id] --> B[First<br/>Second]")
+    assert out.contains(">$id</tspan>")
+    assert out.contains(">Second</tspan>")
+    assert out.split("height=\"66\"").len()==3
+}
+
+test "flow reciprocal arrows have separate ports" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let out=render_flowchart("flowchart LR\nA$n --> B$n\nB$n --> A$n")
+    assert out.split("class=\"pele-marker\"").len()==3
+    assert out.contains(",24L") && out.contains(",40L")
+}
+
 test "flow outgoing references to previously declared groups stay in the outer frame" (seed:u64, mut t:std.Tape) {
     let n=t.pick(1000)
     let src="flowchart TB\nsubgraph Beta$n\nC --> D\nend\nsubgraph Alpha$n\nA --> B\nB -->|batch| Beta$n\nA -->|msg| C\nend"

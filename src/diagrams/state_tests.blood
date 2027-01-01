@@ -145,3 +145,11 @@ test "state short cycles keep labels on opposite sides" (seed:u64, mut t:std.Tap
     assert result.contains(">open $n</text>")
     assert result.contains(">cancel $n</text>")
 }
+
+test "state reciprocal labels can align directly above the corresponding ports" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(10)
+    let out=render_state("stateDiagram-v2\nPlaying$n --> Paused$n: pause\nPaused$n --> Playing$n: play")
+    assert out.split("class=\"pele-marker\"").len()==3
+    assert out.contains(">pause</text>") && out.contains(">play</text>")
+    assert !out.contains("C")
+}
