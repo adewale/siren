@@ -1,0 +1,110 @@
+namespace siren
+
+// Keep clear of the whole service (icon and caption), not just its
+// centre. For a group only its heading is solid. The six-unit margin
+// covers the radius of the corners produced by arch_route.
+@derive(Copy)
+priv struct ArchObstacle { left:f64, top:f64, right:f64, bottom:f64 }
+
+priv fn arch_obstacles(sites:Vec<ArchSite>,groups:Vec<ArchGroup>) -> Vec<ArchObstacle> {
+    let out=Vec.with_capacity<ArchObstacle>(sites.len()+groups.len())
+    for n in sites {
+        out.push(ArchObstacle {left:n.x-n.w/2.0,right:n.x+n.w/2.0,top:n.y,bottom:n.y+n.h})
+    }
+    for g in groups {
+        if g.head_w<=0.0 { continue }
+        out.push(ArchObstacle {left:g.l,right:g.l+10.0+g.head_w,top:g.t,bottom:g.t+12.0+g.head_h})
+    }
+    move out
+}
+
+priv fn arch_clear_leg(a:ArchPoint,b:ArchPoint,boxes:Vec<ArchObstacle>,src:u64,dst:u64) -> bool {
+    let x0=std.f64.min(a.x,b.x)-6.0
+    let x1=std.f64.max(a.x,b.x)+6.0
+    let y0=std.f64.min(a.y,b.y)-6.0
+    let y1=std.f64.max(a.y,b.y)+6.0
+    for i in 0..boxes.len() {
+        if i==src || i==dst { continue }
+        let q=boxes[i]
+        if x0<q.right && q.left<x1 && y0<q.bottom && q.top<y1 { return false }
+    }
+    true
+}
+
+priv fn arch_clear_path(path:Vec<ArchPoint>,boxes:Vec<ArchObstacle>,src:u64,dst:u64) -> bool {
+    for i in 1..path.len() {
+        let from=if i==1 { src } else { boxes.len() }
+        let to=if i+1==path.len() { dst } else { boxes.len() }
+        if !arch_clear_leg(path[i-1],path[i],boxes,from,to) { return false }
+    }
+    true
+}
+
+priv fn arch_escape(p:ArchPort) -> ArchPoint {
+    let x=if p.dx<0.0 { p.left-14.0 } else if p.dx>0.0 { p.right+14.0 } else { p.x }
+    let y=if p.dy<0.0 { p.top-14.0 } else if p.dy>0.0 { p.bottom+14.0 } else { p.y }
+    ArchPoint {x,y}
+}
+
+// Cap the number of alternate lanes, always including both exterior
+// lanes. Keep distinct alternatives sorted for stable reverse routes.
+priv fn arch_channels(boxes:Vec<ArchObstacle>,a:f64,b:f64,vertical:bool) -> Vec<f64> {
+    let lanes:Vec<f64> = [a,b,(a+b)/2.0]
+    let lo=std.f64.min(a,b)
+    let hi=std.f64.max(a,b)
+    for box in boxes {
+        let start=if vertical { box.left } else { box.top }
+        let end=if vertical { box.right } else { box.bottom }
+        lo=std.f64.min(lo,start-14.0)
+        hi=std.f64.max(hi,end+14.0)
+        if lanes.len()<45 {
+            lanes.push(start-14.0)
+            lanes.push(end+14.0)
+        }
+    }
+    lanes.push(lo); lanes.push(hi)
+    lanes.sort()
+    move lanes
+}
+
+priv fn arch_alternative(s:ArchPort,e:ArchPort,a:ArchPoint,b:ArchPoint,lane:f64,vertical:bool) -> Vec<ArchPoint> {
+    let q=Vec.new<ArchPoint>()
+    arch_add(mut q,s.x,s.y)
+    arch_add(mut q,a.x,a.y)
+    if vertical { arch_add(mut q,lane,a.y); arch_add(mut q,lane,b.y) }
+    else { arch_add(mut q,a.x,lane); arch_add(mut q,b.x,lane) }
+    arch_add(mut q,b.x,b.y)
+    arch_add(mut q,e.x,e.y)
+    move q
+}
+
+// A turn can coalesce away the outward lead or even reverse it. Reject
+// the whole candidate in that case, before assigning either endpoint.
+priv fn arch_stem(p:ArchPort,a:ArchPoint) -> bool {
+    (a.x-p.x)*p.dx+(a.y-p.y)*p.dy>=10.0
+}
+
+priv fn arch_avoid(s:ArchPort,e:ArchPort,edge:FlowEdge,boxes:Vec<ArchObstacle>,mut points:Vec<ArchPoint>) -> bool {
+    if s.wire || e.wire || points.len()<2 || arch_clear_path(points,boxes,edge.a,edge.b) { return false }
+    let a=arch_escape(s)
+    let b=arch_escape(e)
+    let cost:f64=1.0e30
+    let best=Vec.new<ArchPoint>()
+    for vertical in [false,true] {
+        let lanes=if vertical { arch_channels(boxes,a.x,b.x,true) } else { arch_channels(boxes,a.y,b.y,false) }
+        for k in 0..lanes.len() {
+            if k>0 && lanes[k]==lanes[k-1] { continue }
+            let q=arch_alternative(s,e,a,b,lanes[k],vertical)
+            if q.len()<2 || !arch_stem(s,q[1]) || !arch_stem(e,q[q.len()-2]) { continue }
+            let length=8.0*q.len().to_f64()
+            for i in 1..q.len() { length+=(q[i].x-q[i-1].x).abs()+(q[i].y-q[i-1].y).abs() }
+            if length>=cost-0.01 || !arch_clear_path(q,boxes,edge.a,edge.b) { continue }
+            best=move q
+            cost=length
+        }
+    }
+    if best.is_empty() { return false }
+    points.clear()
+    for p in best { points.push(p.clone()) }
+    true
+}
