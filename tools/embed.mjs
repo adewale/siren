@@ -14,8 +14,14 @@ const decoder=readFileSync('js/unpack.mjs','utf8').replace('export function unpa
 writeFileSync('dist/index.js',js+decoder+`
 function initializeSiren() {
   const data = "${compressed.toString('base64')}";
-  const packed = Uint8Array.fromBase64 ? Uint8Array.fromBase64(data) :
-    Uint8Array.from(atob(data), c=>c.charCodeAt(0));
+  let packed;
+  if (Uint8Array.fromBase64) packed = Uint8Array.fromBase64(data);
+  else {
+    // Avoid allocating an intermediate array of individual JS characters.
+    const raw = atob(data);
+    packed = new Uint8Array(raw.length);
+    for (let i=0;i<raw.length;i++) packed[i]=raw.charCodeAt(i);
+  }
   return createSiren(new WebAssembly.Module(unpack(packed,${bytes.length})));
 }
 export const {render,detectType,supports}=initializeSiren();
