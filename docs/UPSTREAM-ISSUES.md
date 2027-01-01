@@ -121,3 +121,9 @@ Two fixed-seed edits exposed a state parser regression while adding internal lin
 - To review a new pin, inspect each changed row in `dist/runs/compatibility-*/` and rerun the issue reproductions. Remove patches that upstream has fixed, particularly in [the zoom adapter](../tools/browser-zoom.patch) and [public model generator](../tools/model-binding.mjs). Review the new differences before updating fingerprints.
 
 In a separate replay of [2,125 additional inputs from Pele’s tests](data/benchmark-review.json), public JS disagreements fell from 146 to 137 and raw WASM disagreements from 158 to 149. Ten public results reached parity. Six were previously rejected architecture diagrams and four had missing styles or links. One more SVG differs because the architecture fix reroutes a line around a service. Of the 1,512 sources Pele rendered in this additional set, Siren then rejected 70 and changed 37 SVGs. The expanded suites now pin all 2,125. One drawing still differs by design. The [geometry check](../tests/route-clearance.mjs) verifies the two reroutes in that drawing.
+
+## Follow-up review
+
+The [open issue inventory](data/open-issues.json) records titles and links for a new pass over 36 repositories, including Siren. The query included all open issues, without filtering on labels. The 36 Pele issues still match the list above. The 16 other issues include Ondine's width report, ten language or packaging requests across pele-r and Nimaki, two performance discussions, two more Ondine requests and a dependency dashboard. The added Swift performance discussion does not describe a new renderer defect. Reports tied to an unavailable platform remain unverified there.
+
+[Trident PR 109](https://github.com/adewale/trident/pull/109) was open at 48e9604 with no discussion or review comments in the GitHub timeline at this check.
