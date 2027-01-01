@@ -202,3 +202,34 @@ priv fn flow_resolve(mut g: FlowGraph, commands: Vec<str>) -> bool {
     }
     true
 }
+
+// Pele wraps a single-line shape-data string in a YAML flow mapping.
+// A real newline outside double quotes switches to block mapping rules:
+// only top-level keys start fields and commas belong to the scalar.
+priv fn flow_mapping(raw:str) -> Vec<str> {
+    let quoted=false
+    let start=0u64
+    let lines=Vec.new<str>()
+    for i in 0..raw.len() {
+        if raw.byte(i)==34 { quoted=!quoted }
+        if raw.byte(i)==10 && !quoted {
+            lines.push(raw[start..i].clone())
+            start=i+1
+        }
+    }
+    if lines.is_empty() { return flow_properties(raw) }
+    lines.push(raw[start..].clone())
+    let result=Vec.new<str>()
+    let base=std.u64.MAX
+    for line in lines {
+        let part=line.trim()
+        if part.is_empty() || part.starts_with("#") { continue }
+        let indent=line.len()-line.trim_start().len()
+        if base==std.u64.MAX { base=indent }
+        if indent!=base { continue }
+        let colon=part.find(":") ?? part.len()
+        if colon==part.len() || part[..colon].contains(",") { break }
+        result.push(part.clone())
+    }
+    move result
+}

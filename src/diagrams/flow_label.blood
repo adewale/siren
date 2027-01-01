@@ -164,7 +164,7 @@ priv fn flow_typed_label(raw:str,size:f64,max_width:f64,base:u32,kind:str) -> Fl
     if raw.is_empty() { return move label }
     let quoted=kind.is_empty() && flow_markdown(raw)
     let markdown=quoted || kind=="markdown"
-    let text=if quoted { raw[1..raw.len()-1].trim() } else { raw.trim() }
+    let text=if quoted { raw[1..raw.len()-1].trim() } else if kind=="markdown" { raw.clone() } else { raw.trim() }
     let open=FlowFormatting {style:base}
     for part in text.replace("\\n","\n").replace("\\N","\n").replace("<BR/>","\n").replace("<BR>","\n").split("\n") {
         let spans=flow_inline(part.trim(),markdown,base,mut open)

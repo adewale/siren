@@ -575,3 +575,20 @@ test "flow punctuation belongs to IDs and inline link markers take precedence" (
     let out=render_flowchart("flowchart TD\nA:$n --end${c}-->\n B*$n")
     assert out.contains("L_A:${n}_B*${n}_0") && out.contains(">end</text>")
 }
+
+test "flow mapping colons require separation and quoted line breaks remain visible" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let out=render_flowchart("flowchart TD\nA@{shape:circle, label: \"one $n\n\"}")
+    assert out.contains("pele-shape-rect") && out.contains(">one $n</tspan>")
+    assert out.contains("> </tspan>")
+    let other=render_flowchart("flowchart TD\nA@{shape: circle, label: 'one $n'}")
+    assert other.contains("pele-shape-circle")
+}
+
+test "flow multiline inline labels and quoted tooltips close before the next statement" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let out=render_flowchart("flowchart LR\nA <-- \"one $n\ntwo\" --> B\nclick A callback \"hint\n ---\n hint\"\nB --> C")
+    assert out.contains(">one $n</tspan>") && out.contains(">two</tspan>")
+    assert out.contains("L_B_C_0") && out.split("class=\"pele-marker\"").len()==4
+    assert !out.contains("data-id=\"hint\"")
+}
