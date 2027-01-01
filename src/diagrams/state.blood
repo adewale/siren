@@ -29,6 +29,11 @@ priv fn state_vertex(mut g: FlowGraph, raw: str, final: bool, section: u64) -> O
     .Some(index)
 }
 
+priv fn state_description(mut n: FlowNode, label: str) {
+    if n.annotation == "described" { n.fields.push(label.clone()) }
+    else { n.label = label.clone(); n.annotation = "described" }
+}
+
 priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
     let block = raw.ends_with("{")
     let decl = if block { raw[..raw.len()-1].trim() } else { raw.trim() }
@@ -51,7 +56,7 @@ priv fn state_declare(mut g: FlowGraph, raw: str) -> bool {
         }
     }
     let .Some(vertex) = state_vertex(mut g,id,false,0) else { return false }
-    if !label.is_empty() { g.nodes[vertex].label = move label }
+    if !label.is_empty() { state_description(mut g.nodes[vertex],label) }
     if !shape.is_empty() {
         g.nodes[vertex].shape = move shape
         g.nodes[vertex].label = ""
@@ -150,10 +155,10 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
             let .Some(a) = state_vertex(mut g,subject[..arrow],false,section) else { return .None }
             let .Some(b) = state_vertex(mut g,subject[arrow+3..],true,section) else { return .None }
             if g.edges.len() >= 5000 { return .None }
-            g.edges.push(FlowEdge { a, b, link: FlowLink { label, arrow: true } })
+            g.edges.push(FlowEdge { a, b, link: FlowLink { id: "edge${g.edges.len()}", label, arrow: true } })
         } else {
             let .Some(vertex) = state_vertex(mut g,subject,false,section) else { return .None }
-            if colon < line.len() { g.nodes[vertex].label = move label }
+            if colon < line.len() { state_description(mut g.nodes[vertex],label) }
         }
     }
     if multiline || !g.active.is_empty() || g.nodes.is_empty() { return .None }
@@ -162,5 +167,11 @@ priv fn state_parse(source: str) -> Option<FlowGraph> {
 
 pub fn render_state(source: str) -> str {
     let .Some(g) = state_parse(source) else { return "" }
+    if flow_layers(mut g,true) is .Some(result) { return move result }
+    for i in 0..g.nodes.len() {
+        let suffix = ""
+        for field in g.nodes[i].fields { suffix.push("\n$field") }
+        g.nodes[i].label.push(suffix)
+    }
     flow_document(mut g,"state")
 }
