@@ -16,6 +16,10 @@ priv fn flow_outline(n: FlowNode) -> str {
     if n.shape == "fork" || n.shape == "join" {
         return "<rect width=\"100\" height=\"8\" rx=\"3\" fill=\"var(--_fg)\"/>"
     }
+    if n.shape == "oval" { return "<ellipse cx=\"$x\" cy=\"$y\" rx=\"$x\" ry=\"$y\"/>" }
+    if n.shape == "use-actor" {
+        return "<g transform=\"translate($x 10)\" stroke=\"var(--_l)\" stroke-width=\"2\"><circle cx=\"0\" cy=\"8\" r=\"8\"/><path fill=\"none\" d=\"M0 16V36M-14 23H14M-13 50L0 36L13 50\"/></g>"
+    }
     if n.shape == "text" { return "" }
     let path = match n.shape {
         "diamond" | "decision" | "diam" => "M$x 0L$w $y $x $h 0 $y Z",
@@ -52,7 +56,7 @@ priv fn flow_draw_node(n: FlowNode, mut body: str) {
     body.push("<g fill=\"var(--_s)\" stroke=\"var(--_b)\">${flow_outline(n)}</g>")
     if n.label.is_empty() { body.push("</g>"); return }
     let lines = n.label.split("\n")
-    let base_y = y - (lines.len() - 1) * 10 + 5
+    let base_y = y - (lines.len() - 1) * 10 + if n.shape == "use-actor" { 29u64 } else { 5u64 }
     for k in 0..lines.len() {
         body.push("<text x=\"$x\" y=\"${base_y + k*20}\">${esc(lines[k])}</text>")
     }

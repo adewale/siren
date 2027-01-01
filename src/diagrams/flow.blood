@@ -296,6 +296,8 @@ priv fn flow_size(mut n: FlowNode) {
         if w > n.w { n.w = w }
         n.h += 20
     }
+    if n.shape == "use-actor" { n.h += 48 }
+    if n.shape == "oval" { n.w += n.w/3; n.h += 16 }
     if n.shape == "diamond" {
         n.w *= 2
         n.h *= 2
