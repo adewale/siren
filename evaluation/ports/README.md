@@ -108,3 +108,5 @@ The final argument selects Trident’s own ranking function after a source diges
 Run [Nimaki and MoonBit](portable.md) and the [Rust readers](extra-README.md) after generating the four Siren reports. From the Siren root, run `node evaluation/ports/combine.mjs "$artifacts" "$rust_scratch"` with the two output directories. This verifies the ID, source hash and Pele observation on every row and recomputes the [published totals](../../docs/data/performance/extra-ports.json). Compare the row hashes for reproducibility. Native executable hashes may vary with build paths.
 
 From the Siren root, run `node evaluation/check-readme.mjs` to check the 12 published rows and Node medians against the committed reports. This needs no external ports or browser.
+
+For the shared headless workloads, see the [resource probe instructions](resources/README.md). They cover render time, peak process RSS and the size of each runnable build.

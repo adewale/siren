@@ -1,0 +1,41 @@
+namespace siren
+
+// Install as main.blood in an isolated copy of the native package.
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Clock }
+    fails { std.sys.IoError, std.Malformed, RenderError } {
+    let args=std.os.args()
+    let verify=args.len()==1 && args[0]=="--verify"
+    let input=std.sys.Stdio.read_all_bytes(18000000)?
+    let reader=std.bytes.Reader.new(input)
+    let sources=Vec.new<str>()
+    while !reader.is_empty() {
+        let .Some(size)=reader.u32_le() else { fail .Invalid }
+        let .Some(bytes)=reader.take(size.to_u64()) else { fail .Invalid }
+        sources.push(std.text.from_utf8_slice(bytes)?)
+    }
+    if verify {
+        for source in sources {
+            let svg=render_at(source,1768478400.0)?
+            let prefix=std.bytes.Bytes.new()
+            prefix.push_u32_le(svg.len().to_u32())
+            std.sys.Stdio.write_out(prefix)?
+            std.sys.Stdio.write_out(svg)?
+        }
+        return
+    }
+    let times=Vec.new<str>()
+    let expected=0u64
+    for round in 0..10 {
+        let total=0u64
+        let start=std.time.Timer.start()
+        for source in sources {
+            total+=render_at(source,1768478400.0)?.len()
+        }
+        let elapsed=start.elapsed_ns().to_f64()/1000000.0
+        if round==0 { expected=total }
+        if total!=expected { fail .Invalid }
+        if round>=3 { times.push("$elapsed") }
+    }
+    let csv=std.text.join(times,",")
+    std.sys.Stdio.write_out("{\"times\":[$csv],\"bytes\":$expected}\n")?
+}
