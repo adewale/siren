@@ -2,10 +2,11 @@
 
 ## Stateful behavior
 
-Independent reviewers applied the [audit prompt](../AGENTS.md) to separate implementation areas. The model suite checks 5,714 distinct states summed across six bounded specifications. Each model has a deliberately faulty configuration. The local runner requires all positive checks to pass and each negative control to fail with an invariant violation.
+Independent reviewers applied the [audit prompt](../AGENTS.md) to separate implementation areas. The model suite checks 7,490 distinct states summed across seven bounded specifications. Each model has a deliberately faulty configuration. The local runner requires all positive checks to pass and each negative control to fail with an invariant violation.
 
 | Model | Distinct states | What the check protects |
 | --- | ---: | --- |
+| [Compatibility](../verification/Compatibility.md) | 1,776 | A stale or overwritten diagnostic summary cannot authorize a release. |
 | [C4](../verification/C4.md) | 4,972 | Restore the parent on close and measure children before their enclosing frame. |
 | [Flow nodes](../verification/FlowNodes.md) | 181 | A shape update preserves a previously assigned label. |
 | [Git lanes](../verification/GitLanes.md) | 160 | Sorting branches cannot silently switch the current branch. |

@@ -22,3 +22,7 @@ node_modules/.bin/everystate -json -config verification/CompatibilityBroken.cfg 
 Everystate 0.4.14 checked 1,776 distinct states (4,444 generated). Each suite is reduced to one pass or fail observation. Index zero represents the export check. One process can abort before deciding, and other writers can replace its summary arbitrarily. Terminal states stop. This is a safety check of the decision logic. It assumes the observations themselves are correct and excludes partial writes, build races, live code changes and the behavior of untested inputs.
 
 The negative control reads the shared report for the release decision. Everystate exited 12 on `FreshFullPass`. The fifth suite fails, a different run replaces the failure report with a pass, then the mutated process authorizes release. The inspected strict code reads its own observations, so this counterexample applies to the mutant.
+
+## Implementation follow-up
+
+The integrated check now unsets the executable override before building, serializes local verification with flock where supported and writes a building marker before the first test. Each differential run saves its observations and summary in a unique directory, records the revision and module digest, then atomically publishes the summary. Failed or interrupted verification cannot certify a release. Keep separate worktrees when running concurrent builds.
