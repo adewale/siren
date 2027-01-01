@@ -1,0 +1,705 @@
+diff --git a/src/layout/layer_align.blood b/src/layout/layer_align.blood
+index 67347a9..1fb0d9a 100644
+--- a/src/layout/layer_align.blood
++++ b/src/layout/layer_align.blood
+@@ -118,39 +118,41 @@ priv fn layer_can_move(g:LayerGraph,x:Vec<f64>,blocks:[LayerBlock],id:u64,shift:
+ // A straight run forms one block. Move the smaller adjoining block first,
+ // provided all its members stay clear of neighbours on their own ranks.
+ priv fn layer_snap(g:LayerGraph,mut x:Vec<f64>,empty:Vec<bool>) {
+-    let blocks=Vec.filled<LayerBlock>(x.len(),LayerBlock { id:0,next:x.len(),tail:0 })
+-    for i in 0..x.len() { blocks[i].id=i; blocks[i].tail=i }
+-    let lines=Vec.new<FlowSegment>()
+-    let near=Vec.new<u64>()
+-    let offsets=Vec.new<f64>()
+-    for i in 0..g.seg.len() {
+-        let line=g.seg[i].clone()
+-        if empty[g.nodes[line.a].rank] { continue }
+-        let lower=g.seg[layer_follow(g,empty,i,false)]
+-        line.b=lower.b; line.v=lower.v
+-        let d=(x[line.b]+line.v-x[line.a]-line.u).abs()
+-        if d<0.01 { layer_join(mut blocks,line.a,line.b) }
+-        else if d<=24.0 { near.push(lines.len()); lines.push(move line); offsets.push(d) }
+-    }
+-    layer_sort(mut near,offsets,false)
+-    for i in near {
+-        let line=lines[i]
+-        let a=line.a
+-        let b=line.b
+-        let d=x[b]+line.v-x[a]-line.u
+-        if d.abs()<0.01 { layer_join(mut blocks,a,b); continue }
+-        let upper=blocks[a].id
+-        let lower=blocks[b].id
+-        if d.abs()>24.0 || upper==lower { continue }
+-        let first=if blocks[upper].count<=blocks[lower].count { upper } else { lower }
+-        let second=if first==upper { lower } else { upper }
+-        for id in [first,second] {
+-            let shift=if id==upper { d } else { -d }
+-            if !layer_can_move(g,x,blocks,id,shift) { continue }
+-            let v=id
+-            while v<blocks.len() { x[v]+=shift; v=blocks[v].next }
+-            layer_join(mut blocks,a,b)
+-            break
++    provide { std.mem.Arena } {
++        let blocks=std.slice.new<LayerBlock>(x.len(),LayerBlock { id:0,next:x.len(),tail:0 })
++        for i in 0..x.len() { blocks[i].id=i; blocks[i].tail=i }
++        let lines=Vec.new<FlowSegment>()
++        let near=Vec.new<u64>()
++        let offsets=Vec.new<f64>()
++        for i in 0..g.seg.len() {
++            let line=g.seg[i].clone()
++            if empty[g.nodes[line.a].rank] { continue }
++            let lower=g.seg[layer_follow(g,empty,i,false)]
++            line.b=lower.b; line.v=lower.v
++            let d=(x[line.b]+line.v-x[line.a]-line.u).abs()
++            if d<0.01 { layer_join(mut blocks,line.a,line.b) }
++            else if d<=24.0 { near.push(lines.len()); lines.push(move line); offsets.push(d) }
++        }
++        layer_sort(mut near,offsets,false)
++        for i in near {
++            let line=lines[i]
++            let a=line.a
++            let b=line.b
++            let d=x[b]+line.v-x[a]-line.u
++            if d.abs()<0.01 { layer_join(mut blocks,a,b); continue }
++            let upper=blocks[a].id
++            let lower=blocks[b].id
++            if d.abs()>24.0 || upper==lower { continue }
++            let first=if blocks[upper].count<=blocks[lower].count { upper } else { lower }
++            let second=if first==upper { lower } else { upper }
++            for id in [first,second] {
++                let shift=if id==upper { d } else { -d }
++                if !layer_can_move(g,x,blocks,id,shift) { continue }
++                let v=id
++                while v<blocks.len() { x[v]+=shift; v=blocks[v].next }
++                layer_join(mut blocks,a,b)
++                break
++            }
+         }
+     }
+ }
+diff --git a/src/layout/layer_balance.blood b/src/layout/layer_balance.blood
+index 2848f88..cbca119 100644
+--- a/src/layout/layer_balance.blood
++++ b/src/layout/layer_balance.blood
+@@ -10,8 +10,8 @@ priv struct FlowSegment { a:u64, b:u64, u:f64=0.0, v:f64=0.0 }
+ // neighbors on one side of a vertex belong to the same adjacent rank.
+ @derive(Copy)
+ priv struct LayerMedians { count:u64=0, seen:u64=0, lo:u64=0, hi:u64=0 }
+-priv fn layer_medians(pos:Vec<u64>,links:Vec<FlowSegment>,up:bool,mut middle:Vec<LayerMedians>,
+-                      mut first:Vec<u64>,mut next:Vec<u64>) {
++priv fn layer_medians(pos:[u64],links:Vec<FlowSegment>,up:bool,mut middle:[LayerMedians],
++                      mut first:[u64],mut next:[u64]) {
+     for index in mut first { index=links.len() }
+     for m in mut middle { m.count=0; m.seen=0 }
+     let i=links.len()
+@@ -41,7 +41,7 @@ priv fn layer_medians(pos:Vec<u64>,links:Vec<FlowSegment>,up:bool,mut middle:Vec
+ @derive(Copy)
+ priv struct LayerConstraint { node:u64, delta:f64, next:u64 }
+
+-priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64>,gap:Vec<f64>,conflict:Vec<bool>) -> Option<Vec<f64>> {
++priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:[f64],gap:[f64],conflict:[bool]) -> Option<Vec<f64>> {
+     let n=widths.len()
+     // With at most one centre per rank and all ports centred there are
+     // neither separation constraints nor relative offsets. Each variant
+@@ -52,130 +52,134 @@ priv fn layer_balance(layers:Vec<Vec<u64>>,links:Vec<FlowSegment>,widths:Vec<f64
+         for edge in links { if edge.u!=0.0 || edge.v!=0.0 { column=false; break } }
+         if column { return .Some(Vec.filled<f64>(n,0.0)) }
+     }
+-    let pos=Vec.filled<u64>(n,0)
+-    for row in layers {
+-        for i in 0..row.len() { pos[row[i]]=i }
+-    }
+-    let layouts=Vec.with_capacity<f64>(4*n)
+-    let middle=Vec.filled<LayerMedians>(n,LayerMedians {})
+-    let root=Vec.filled<u64>(n,0)
+-    let shift=Vec.filled<f64>(n,0.0)
+-    let head=Vec.filled<u64>(n,n)
+-    // A tail is read only after its current head was installed.
+-    let tail=Vec.filled<u64>(n,n)
+-    let blocks=Vec.with_capacity<LayerConstraint>(n)
+-    let pending=Vec.filled<u64>(n,0)
+-    let x=Vec.filled<f64>(n,0.0)
+-    let queue=Vec.with_capacity<u64>(n)
+-    let low:[f64;4]=[0.0;4]
+-    let high:[f64;4]=[0.0;4]
+-    let next_link=Vec.filled<u64>(links.len(),0)
+-    let best = 0u64
+-    for variant in 0..4 {
+-        let up = variant<2
+-        let right = variant%2==1
+-        let sign = if right { -1.0 } else { 1.0 }
+-        // The median buckets and constraint lists never coexist. Each
+-        // rebuilds all its heads before following any links.
+-        if !right { layer_medians(pos,links,up,mut middle,mut head,mut next_link) }
+-        blocks.clear()
+-        queue.clear()
+-        for i in 0..n {
+-            root[i]=i
+-            shift[i]=0.0
+-            head[i]=n
+-            x[i]=0.0
++    provide { std.mem.Arena } {
++        // Scratch dies on every exit. Only the owned x leaves this scope.
++        let pos=std.slice.new<u64>(n,0)
++        for row in layers {
++            for i in 0..row.len() { pos[row[i]]=i }
+         }
+-        for step in 0..layers.len() {
+-            let rank = if up { step } else { layers.len()-step-1 }
+-            let row = layers[rank]
+-            let next = 0u64
+-            for j in 0..row.len() {
+-                let v = row[if right { row.len()-j-1 } else { j }]
+-                if middle[v].count==0 { continue }
+-                for k in 0..2 {
+-                    let id=if (k==0)==right { middle[v].hi } else { middle[v].lo }
+-                    if conflict[id] { continue }
+-                    let e=links[id]
+-                    let node=if up { e.a } else { e.b }
+-                    let at=if right { n-pos[node] } else { pos[node] }
+-                    if at<next { continue }
+-                    next=at+1
+-                    root[v]=root[node]
+-                    shift[v]=if up { shift[node]+e.u-e.v } else { shift[node]+e.v-e.u }
+-                    break
++        let layouts=std.slice.new<f64>(4*n,0.0)
++        let middle=std.slice.new<LayerMedians>(n,LayerMedians {})
++        let root=std.slice.new<u64>(n,0)
++        let shift=std.slice.new<f64>(n,0.0)
++        let head=std.slice.new<u64>(n,n)
++        // A tail is read only after its current head was installed.
++        let tail=std.slice.new<u64>(n,n)
++        let blocks=std.slice.new<LayerConstraint>(n,LayerConstraint {node:n,delta:0.0,next:n})
++        let pending=std.slice.new<u64>(n,0)
++        let x=Vec.filled<f64>(n,0.0)
++        let queue=std.slice.new<u64>(n,0)
++        let low:[f64;4]=[0.0;4]
++        let high:[f64;4]=[0.0;4]
++        let next_link=std.slice.new<u64>(links.len(),0)
++        let best = 0u64
++        for variant in 0..4 {
++            let up = variant<2
++            let right = variant%2==1
++            let sign = if right { -1.0 } else { 1.0 }
++            // The median buckets and constraint lists never coexist. Each
++            // rebuilds all its heads before following any links.
++            if !right { layer_medians(pos,links,up,mut middle,mut head,mut next_link) }
++            let used=0u64
++            let queued=0u64
++            for i in 0..n {
++                root[i]=i
++                shift[i]=0.0
++                head[i]=n
++                x[i]=0.0
++            }
++            for step in 0..layers.len() {
++                let rank = if up { step } else { layers.len()-step-1 }
++                let row = layers[rank]
++                let next = 0u64
++                for j in 0..row.len() {
++                    let v = row[if right { row.len()-j-1 } else { j }]
++                    if middle[v].count==0 { continue }
++                    for k in 0..2 {
++                        let id=if (k==0)==right { middle[v].hi } else { middle[v].lo }
++                        if conflict[id] { continue }
++                        let e=links[id]
++                        let node=if up { e.a } else { e.b }
++                        let at=if right { n-pos[node] } else { pos[node] }
++                        if at<next { continue }
++                        next=at+1
++                        root[v]=root[node]
++                        shift[v]=if up { shift[node]+e.u-e.v } else { shift[node]+e.v-e.u }
++                        break
++                    }
+                 }
+             }
+-        }
+-        for row in layers {
+-            for i in 1..row.len() {
+-                let a = if right { row[i] } else { row[i-1] }
+-                let b = if right { row[i-1] } else { row[i] }
+-                let delta = gap[a]+gap[b]+sign*shift[a]-sign*shift[b]
+-                let r=root[a]
+-                if head[r]==n { head[r]=blocks.len() }
+-                else { blocks[tail[r]].next=blocks.len() }
+-                tail[r]=blocks.len()
+-                blocks.push(LayerConstraint { node:root[b], delta, next:n })
+-                pending[root[b]] += 1
++            for row in layers {
++                for i in 1..row.len() {
++                    let a = if right { row[i] } else { row[i-1] }
++                    let b = if right { row[i-1] } else { row[i] }
++                    let delta = gap[a]+gap[b]+sign*shift[a]-sign*shift[b]
++                    let r=root[a]
++                    if head[r]==n { head[r]=used }
++                    else { blocks[tail[r]].next=used }
++                    tail[r]=used
++                    blocks[used]=LayerConstraint { node:root[b], delta, next:n }
++                    used+=1
++                    pending[root[b]] += 1
++                }
+             }
+-        }
+-        for i in 0..n { if root[i]==i && pending[i]==0 { queue.push(i) } }
+-        let j = 0u64
+-        while j<queue.len() {
+-            let v=queue[j]
+-            let i=head[v]
+-            while i<n {
+-                let edge=blocks[i]
+-                i=edge.next
+-                let w = edge.node
+-                x[w]=std.f64.max(x[w],x[v]+edge.delta)
+-                pending[w]-=1
+-                if pending[w]==0 { queue.push(w) }
++            for i in 0..n { if root[i]==i && pending[i]==0 { queue[queued]=i; queued+=1 } }
++            let j = 0u64
++            while j<queued {
++                let v=queue[j]
++                let i=head[v]
++                while i<n {
++                    let edge=blocks[i]
++                    i=edge.next
++                    let w = edge.node
++                    x[w]=std.f64.max(x[w],x[v]+edge.delta)
++                    pending[w]-=1
++                    if pending[w]==0 { queue[queued]=w; queued+=1 }
++                }
++                j+=1
+             }
+-            j+=1
+-        }
+-        while j>0 {
+-            j-=1
+-            let v = queue[j]
+-            if head[v]==n { continue }
+-            let bound = 1000000000.0
+-            let i=head[v]
+-            while i<n {
+-                let edge=blocks[i]
+-                bound=std.f64.min(bound,x[edge.node]-edge.delta)
+-                i=edge.next
++            while j>0 {
++                j-=1
++                let v = queue[j]
++                if head[v]==n { continue }
++                let bound = 1000000000.0
++                let i=head[v]
++                while i<n {
++                    let edge=blocks[i]
++                    bound=std.f64.min(bound,x[edge.node]-edge.delta)
++                    i=edge.next
++                }
++                x[v]=std.f64.max(x[v],bound)
+             }
+-            x[v]=std.f64.max(x[v],bound)
++            let lo=1000000000.0
++            let hi= -1000000000.0
++            for i in 0..n {
++                // Every pending count must be drained before its workspace
++                // can be reused. A constraint cycle has no valid placement.
++                if pending[i]>0 { return .None }
++                let center=sign*x[root[i]]+shift[i]
++                layouts[variant*n+i]=center
++                lo=std.f64.min(lo,center-widths[i]/2.0)
++                hi=std.f64.max(hi,center+widths[i]/2.0)
++            }
++            low[variant]=lo
++            high[variant]=hi
++            if hi-lo<high[best]-low[best] { best=variant }
+         }
+-        let lo=1000000000.0
+-        let hi= -1000000000.0
++        // Align each solution with the narrowest one, then average the middle
++        // two coordinates, independently for each node.
++        // The final values can reuse the exhausted constraint solver scratch.
+         for i in 0..n {
+-            // Every pending count must be drained before its workspace
+-            // can be reused. A constraint cycle has no valid placement.
+-            if pending[i]>0 { return .None }
+-            let center=sign*x[root[i]]+shift[i]
+-            layouts.push(center)
+-            lo=std.f64.min(lo,center-widths[i]/2.0)
+-            hi=std.f64.max(hi,center+widths[i]/2.0)
++            let a = layouts[i]+(low[best]-low[0])
++            let b = layouts[n+i]+(high[best]-high[1])
++            let c = layouts[2*n+i]+(low[best]-low[2])
++            let d = layouts[3*n+i]+(high[best]-high[3])
++            let left = std.f64.max(std.f64.min(a,b),std.f64.min(c,d))
++            let right = std.f64.min(std.f64.max(a,b),std.f64.max(c,d))
++            x[i]=(left+right)/2.0
+         }
+-        low[variant]=lo
+-        high[variant]=hi
+-        if hi-lo<high[best]-low[best] { best=variant }
+-    }
+-    // Align each solution with the narrowest one, then average the middle
+-    // two coordinates, independently for each node.
+-    // The final values can reuse the exhausted constraint solver scratch.
+-    for i in 0..n {
+-        let a = layouts[i]+(low[best]-low[0])
+-        let b = layouts[n+i]+(high[best]-high[1])
+-        let c = layouts[2*n+i]+(low[best]-low[2])
+-        let d = layouts[3*n+i]+(high[best]-high[3])
+-        let left = std.f64.max(std.f64.min(a,b),std.f64.min(c,d))
+-        let right = std.f64.min(std.f64.max(a,b),std.f64.max(c,d))
+-        x[i]=(left+right)/2.0
++        .Some(move x)
+     }
+-    .Some(move x)
+ }
+
+ priv fn layer_room(g:LayerGraph,v:u64) -> f64 {
+@@ -184,37 +188,39 @@ priv fn layer_room(g:LayerGraph,v:u64) -> f64 {
+ }
+
+ priv fn layer_position(g:LayerGraph) -> Option<Vec<f64>> {
+-    // Inner segments join two bends or labels. Do not align through
+-    // these when a segment between boxes crosses their path.
+-    let conflict=Vec.filled<bool>(g.seg.len(),false)
+-    for r in 1..g.rows.len() {
+-        let lo=0u64
+-        let scan=0u64
+-        let row=g.rows[r]
+-        for i in 0..row.len() {
+-            let v=row[i]
+-            let hi=g.rows[r-1].len()
+-            if v>=g.real {
+-                let u=g.seg[layer_neighbors(g.pred,v)[0]].a
+-                if u>=g.real { hi=g.pos[u] }
+-            }
+-            if hi==g.rows[r-1].len() && i+1<row.len() { continue }
+-            while scan<=i {
+-                let w=row[scan]
+-                for id in layer_neighbors(g.pred,w) {
+-                    let u=g.seg[id].a
+-                    if w>=g.real && u>=g.real { continue }
+-                    if g.pos[u]<lo || g.pos[u]>hi { conflict[id]=true }
++    provide { std.mem.Arena } {
++        // Inner segments join two bends or labels. Do not align through
++        // these when a segment between boxes crosses their path.
++        let conflict=std.slice.new<bool>(g.seg.len(),false)
++        for r in 1..g.rows.len() {
++            let lo=0u64
++            let scan=0u64
++            let row=g.rows[r]
++            for i in 0..row.len() {
++                let v=row[i]
++                let hi=g.rows[r-1].len()
++                if v>=g.real {
++                    let u=g.seg[layer_neighbors(g.pred,v)[0]].a
++                    if u>=g.real { hi=g.pos[u] }
++                }
++                if hi==g.rows[r-1].len() && i+1<row.len() { continue }
++                while scan<=i {
++                    let w=row[scan]
++                    for id in layer_neighbors(g.pred,w) {
++                        let u=g.seg[id].a
++                        if w>=g.real && u>=g.real { continue }
++                        if g.pos[u]<lo || g.pos[u]>hi { conflict[id]=true }
++                    }
++                    scan+=1
+                 }
+-                scan+=1
++                lo=hi
+             }
+-            lo=hi
+         }
++        let widths=std.slice.new<f64>(g.nodes.len(),0.0)
++        let gap=std.slice.new<f64>(g.nodes.len(),0.0)
++        for i in 0..g.nodes.len() {
++            widths[i]=g.nodes[i].w; gap[i]=layer_room(g,i)
++        }
++        layer_balance(g.rows,g.seg,widths,gap,conflict)
+     }
+-    let widths=Vec.with_capacity<f64>(g.nodes.len())
+-    let gap=Vec.with_capacity<f64>(g.nodes.len())
+-    for i in 0..g.nodes.len() {
+-        widths.push(g.nodes[i].w); gap.push(layer_room(g,i))
+-    }
+-    layer_balance(g.rows,g.seg,widths,gap,conflict)
+ }
+diff --git a/src/layout/layer_rank.blood b/src/layout/layer_rank.blood
+index c299373..141851a 100644
+--- a/src/layout/layer_rank.blood
++++ b/src/layout/layer_rank.blood
+@@ -28,118 +28,124 @@ priv fn layer_lists(n:u64) -> Vec<Vec<u64>> {
+ // Orient the edges of a DFS forest. Reverse only back edges to active
+ // ancestors. A sibling or cross edge into a finished subtree stays put.
+ priv fn layer_orient(nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>) -> bool {
+-    let n=nodes.len()
+-    for i in 0..edges.len() {
+-        let a=edges[i].tail
+-        let b=edges[i].head
+-        if a>=n || b>=n || a==b { return false }
+-        edges[i].reversed=nodes[b].kind==3 || nodes[a].kind==4
+-    }
+-    // Pinned reverse edges are omitted from DFS. Give them a sentinel
+-    // row after the n real vertices. No traversal visits that row.
+-    let successors=layer_index(n+1,edges.len()) { i =>
+-        if edges[i].reversed { n } else { edges[i].tail }
+-    }
+-    let status=Vec.filled<u64>(n,0)
+-    let cursor=Vec.filled<u64>(n,0)
+-    let stack=Vec.with_capacity<u64>(n)
+-    for root in 0..n {
+-        if status[root]!=0 { continue }
+-        stack.push(root)
+-        status[root]=1
+-        while !stack.is_empty() {
+-            let v=stack[stack.len()-1]
+-            let next=layer_neighbors(successors,v)
+-            if cursor[v]==next.len() {
+-                status[v]=2
+-                let _done=stack.pop() ?? 0
+-                continue
++    provide { std.mem.Arena } {
++        let n=nodes.len()
++        for i in 0..edges.len() {
++            let a=edges[i].tail
++            let b=edges[i].head
++            if a>=n || b>=n || a==b { return false }
++            edges[i].reversed=nodes[b].kind==3 || nodes[a].kind==4
++        }
++        // Pinned reverse edges are omitted from DFS. Give them a sentinel
++        // row after the n real vertices. No traversal visits that row.
++        let successors=layer_index(n+1,edges.len()) { i =>
++            if edges[i].reversed { n } else { edges[i].tail }
++        }
++        let status=std.slice.new<u64>(n,0)
++        let cursor=std.slice.new<u64>(n,0)
++        let stack=std.slice.new<u64>(n,0)
++        for root in 0..n {
++            if status[root]!=0 { continue }
++            let depth=1u64
++            stack[0]=root
++            status[root]=1
++            while depth>0 {
++                let v=stack[depth-1]
++                let next=layer_neighbors(successors,v)
++                if cursor[v]==next.len() {
++                    status[v]=2
++                    depth-=1
++                    continue
++                }
++                let id=next[cursor[v]]
++                cursor[v]+=1
++                let w=edges[id].head
++                if status[w]==1 { edges[id].reversed=true }
++                else if status[w]==0 { status[w]=1; stack[depth]=w; depth+=1 }
+             }
+-            let id=next[cursor[v]]
+-            cursor[v]+=1
+-            let w=edges[id].head
+-            if status[w]==1 { edges[id].reversed=true }
+-            else if status[w]==0 { status[w]=1; stack.push(w) }
+         }
++        true
+     }
+-    true
+ }
+
+ @derive(Copy)
+ priv struct LayerArc { from:u64,to:u64,distance:u64 }
+
+ priv fn layer_rank(mut nodes:Vec<LayerNode>,edges:Vec<LayerEdge>,step:u64) -> bool {
+-    let n=nodes.len()
+-    let arcs=Vec.with_capacity<LayerArc>(edges.len())
+-    for i in 0..edges.len() {
+-        let e=edges[i]
+-        let a=if e.reversed { e.head } else { e.tail }
+-        let b=if e.reversed { e.tail } else { e.head }
+-        if e.minlen>20000 { return false }
+-        // Ports represent one crossing of a border and are pinned to
+-        // the outermost rank. Only a unit edge to a box can be pinned.
+-        if nodes[a].kind>=3 || nodes[b].kind>=3 {
+-            if e.minlen!=1 || (nodes[a].kind>=3 && nodes[b].kind>=3) { return false }
+-        }
+-        arcs.push(LayerArc { from:a,to:b,distance:std.num.max(1u64,e.minlen)*step })
+-    }
+-    let pred=layer_index(n,arcs.len()) { i => arcs[i].to }
+-    let succ=layer_index(n,arcs.len()) { i => arcs[i].from }
+-    // One extra step keeps entry ports nonnegative throughout relaxation.
+-    let ranks=Vec.filled<u64>(n,step)
+-    let pending=Vec.with_capacity<u64>(n)
+-    let topo=Vec.with_capacity<u64>(n)
+-    let ports=false
+-    for i in 0..n {
+-        if nodes[i].kind==3 { ranks[i]=0; ports=true }
+-        let degree=layer_neighbors(pred,i).len()
+-        pending.push(degree)
+-        if degree==0 { topo.push(i) }
+-    }
+-    let cursor=0u64
+-    while cursor<topo.len() {
+-        let v=topo[cursor]
+-        cursor+=1
+-        for i in layer_neighbors(succ,v) {
+-            let w=arcs[i].to
+-            ranks[w]=std.num.max(ranks[w],ranks[v]+arcs[i].distance)
+-            pending[w]-=1
+-            if pending[w]==0 { topo.push(w) }
++    provide { std.mem.Arena } {
++        let n=nodes.len()
++        let arcs=std.slice.new<LayerArc>(edges.len(),LayerArc {from:0,to:0,distance:0})
++        for i in 0..edges.len() {
++            let e=edges[i]
++            let a=if e.reversed { e.head } else { e.tail }
++            let b=if e.reversed { e.tail } else { e.head }
++            if e.minlen>20000 { return false }
++            // Ports represent one crossing of a border and are pinned to
++            // the outermost rank. Only a unit edge to a box can be pinned.
++            if nodes[a].kind>=3 || nodes[b].kind>=3 {
++                if e.minlen!=1 || (nodes[a].kind>=3 && nodes[b].kind>=3) { return false }
++            }
++            arcs[i]=LayerArc { from:a,to:b,distance:std.num.max(1u64,e.minlen)*step }
+         }
+-    }
+-    if topo.len()!=n { return false }
+-    // Pull a loosely attached node toward its more connected side.
+-    for pass in 0..8 {
+-        let changed=false
++        let pred=layer_index(n,arcs.len()) { i => arcs[i].to }
++        let succ=layer_index(n,arcs.len()) { i => arcs[i].from }
++        // One extra step keeps entry ports nonnegative throughout relaxation.
++        let ranks=std.slice.new<u64>(n,step)
++        let pending=std.slice.new<u64>(n,0)
++        let topo=std.slice.new<u64>(n,0)
++        let count=0u64
++        let ports=false
+         for i in 0..n {
+-            let v=topo[n-1-i]
+-            let next=ranks[v]
+-            let incoming=layer_neighbors(pred,v)
+-            let outgoing=layer_neighbors(succ,v)
+-            if outgoing.len()>incoming.len() {
+-                next=std.u64.MAX
+-                for j in outgoing { next=std.num.min(next,ranks[arcs[j].to]-arcs[j].distance) }
+-            } else if incoming.len()>outgoing.len() {
+-                next=0
+-                for j in incoming { next=std.num.max(next,ranks[arcs[j].from]+arcs[j].distance) }
++            if nodes[i].kind==3 { ranks[i]=0; ports=true }
++            let degree=layer_neighbors(pred,i).len()
++            pending[i]=degree
++            if degree==0 { topo[count]=i; count+=1 }
++        }
++        let cursor=0u64
++        while cursor<count {
++            let v=topo[cursor]
++            cursor+=1
++            for i in layer_neighbors(succ,v) {
++                let w=arcs[i].to
++                ranks[w]=std.num.max(ranks[w],ranks[v]+arcs[i].distance)
++                pending[w]-=1
++                if pending[w]==0 { topo[count]=w; count+=1 }
+             }
+-            if ranks[v]!=next { changed=true; ranks[v]=next }
+         }
+-        if !changed { break }
+-    }
+-    let low=std.u64.MAX
+-    let high=0u64
+-    for i in 0..n {
+-        if nodes[i].kind>=3 { continue }
+-        low=std.num.min(low,ranks[i]); high=std.num.max(high,ranks[i])
+-    }
+-    if low==std.u64.MAX { low=0 }
+-    let offset=if ports { step } else { 0u64 }
+-    for i in 0..n {
+-        nodes[i].rank=if nodes[i].kind==3 { 0 } else if nodes[i].kind==4 { high-low+offset+step } else { ranks[i]-low+offset }
+-        if nodes[i].rank>40000 { return false }
++        if count!=n { return false }
++        // Pull a loosely attached node toward its more connected side.
++        for pass in 0..8 {
++            let changed=false
++            for i in 0..n {
++                let v=topo[n-1-i]
++                let next=ranks[v]
++                let incoming=layer_neighbors(pred,v)
++                let outgoing=layer_neighbors(succ,v)
++                if outgoing.len()>incoming.len() {
++                    next=std.u64.MAX
++                    for j in outgoing { next=std.num.min(next,ranks[arcs[j].to]-arcs[j].distance) }
++                } else if incoming.len()>outgoing.len() {
++                    next=0
++                    for j in incoming { next=std.num.max(next,ranks[arcs[j].from]+arcs[j].distance) }
++                }
++                if ranks[v]!=next { changed=true; ranks[v]=next }
++            }
++            if !changed { break }
++        }
++        let low=std.u64.MAX
++        let high=0u64
++        for i in 0..n {
++            if nodes[i].kind>=3 { continue }
++            low=std.num.min(low,ranks[i]); high=std.num.max(high,ranks[i])
++        }
++        if low==std.u64.MAX { low=0 }
++        let offset=if ports { step } else { 0u64 }
++        for i in 0..n {
++            nodes[i].rank=if nodes[i].kind==3 { 0 } else if nodes[i].kind==4 { high-low+offset+step } else { ranks[i]-low+offset }
++            if nodes[i].rank>40000 { return false }
++        }
++        true
+     }
+-    true
+ }
+
+ test "layered rank separates every oriented endpoint including back edges" (seed:u64,mut t:std.Tape) {
+diff --git a/src/layout/layer_tests.blood b/src/layout/layer_tests.blood
+index d2f954d..9abf354 100644
+--- a/src/layout/layer_tests.blood
++++ b/src/layout/layer_tests.blood
+@@ -246,3 +246,52 @@ test "saved rank orders survive repeated sweeps and restore inverse positions" (
+         }
+     }
+ }
++
++test "balance keeps coordinates owned across nested arena resets" (seed:u64,mut t:std.Tape) {
++    let n=2+t.pick(60)
++    let gap=(2+t.pick(100)).to_f64()
++    let shift=(1+t.pick(12)).to_f64()
++    let top=Vec.new<u64>()
++    let bottom=Vec.new<u64>()
++    let links=Vec.new<FlowSegment>()
++    for i in 0..n {
++        top.push(i)
++        bottom.push(n+i)
++        links.push(FlowSegment { a:i,b:n+i,u:shift })
++    }
++    let rows:Vec<Vec<u64>>=[move top,move bottom]
++    let widths=Vec.filled<f64>(2*n,gap)
++    let conflicts=Vec.filled<bool>(n,false)
++    provide { std.mem.Arena } {
++        let saved=std.slice.new<u64>(n,seed)
++        let .Some(first)=layer_balance(rows,links,widths,widths,conflicts) else { assert false; return }
++        for link in mut links { link.u= -shift }
++        let .Some(second)=layer_balance(rows,links,widths,widths,conflicts) else { assert false; return }
++        for i in 0..n {
++            assert saved[i]==seed
++            assert first[n+i]-first[i]==shift
++            assert second[n+i]-second[i]== -shift
++            if i>0 { assert first[i]-first[i-1]==gap*2.0 }
++        }
++    }
++}
++
++test "rank scratch stays local after a failed cycle and a maximal DFS stack" (seed:u64,mut t:std.Tape) {
++    let n=3+t.pick(120)
++    let step=1+t.pick(4)
++    let nodes=Vec.filled<LayerNode>(n,LayerNode { w:12.0,h:14.0 })
++    let edges=Vec.new<LayerEdge>()
++    for i in 1..n { edges.push(LayerEdge {tail:i-1,head:i}) }
++    edges.push(LayerEdge {tail:n-1,head:0})
++    provide { std.mem.Arena } {
++        let canary=std.slice.new<u64>(n,seed)
++        assert !layer_rank(mut nodes,edges,step)
++        assert layer_orient(nodes,mut edges)
++        assert edges[n-1].reversed
++        assert layer_rank(mut nodes,edges,step)
++        for i in 0..n {
++            assert nodes[i].rank==i*step
++            assert canary[i]==seed
++        }
++    }
++}
