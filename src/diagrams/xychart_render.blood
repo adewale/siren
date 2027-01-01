@@ -53,7 +53,7 @@ priv fn xy_line(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n
         if !visible { continue }
         let (cx,cy) = xy_point(p,c,v)
         if p.span >= 12.0 { dots.push("<circle cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3\"/>") }
-        let caption=xy_rich(point.label,12.0,4000.0,0)
+        let caption=xy_rich(point.label,chart.tiny,4000.0,0)
         if caption.h>0.0 {
             if p.vertical {
                 let half = caption.width / 2.0
@@ -90,12 +90,13 @@ priv fn xy_bars(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n
         if !chart.values { continue }
         let text = xy_decimal(value)
         if p.vertical {
-            if measure(text,12.0,false) + 2.0 > p.span / total { continue }
-            let ty = if v >= base { y - 11.0 } else { y + h + 11.0 }
-            out.values.push(xy_label(text,x+w/2.0,ty,12.0,"middle"))
-        } else if h >= 12.0 {
+            if measure(text,chart.tiny,false) + 2.0 > p.span / total { continue }
+            let away=(chart.tiny*1.5).round()/2.0+2.0
+            let ty = if v >= base { y - away } else { y + h + away }
+            out.values.push(xy_label(text,x+w/2.0,ty,chart.tiny,"middle"))
+        } else if h >= chart.tiny {
             let tx = if v >= base { x+w+6.0 } else { x-6.0 }
-            out.values.push(xy_label(text,tx,y+h/2.0,12.0,if v >= base { "start" } else { "end" }))
+            out.values.push(xy_label(text,tx,y+h/2.0,chart.tiny,if v >= base { "start" } else { "end" }))
         }
     }
     out.bars.push("</g>")
@@ -115,7 +116,7 @@ priv fn xy_series(chart: XyChart, p: XyLayout) -> XyDrawing {
         if plot.bar { xy_bars(mut out,chart,p,plot,n,color,id,bar); bar += 1 }
         else { xy_line(mut out,chart,p,plot,n,color,id) }
         if chart.legend && !plot.title.is_empty() && ly<chart.height {
-            let label=xy_rich(plot.title,14.0,chart.width*0.3,0)
+            let label=xy_rich(plot.title,chart.small,chart.width*0.3,0)
             let row=std.f64.max(26.0,label.h+6.0)
             if ly+row>chart.height { ly=chart.height; continue }
             let y=ly+row/2.0
@@ -167,30 +168,39 @@ priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
         if base > 0.0 && base < 1.0 { axis.push(xy_rule(p,base)) }
     }
     if p.left_title.h>0.0 {
-        titles.push("<g transform=\"translate(${num(8.0+p.left_title.h/2.0)},${num(p.top+p.h/2.0)}) rotate(-90)\">")
+        titles.push("<g transform=\"translate(${num(chart.pad+p.left_title.h/2.0)},${num(p.top+p.h/2.0)}) rotate(-90)\">")
         titles.push(flow_label_svg(p.left_title,0.0,0.0,""))
         titles.push("</g>")
     }
-    titles.push(flow_label_svg(p.bottom_title,p.left+p.w/2.0,chart.height-8.0-p.bottom_title.h/2.0,""))
+    titles.push(flow_label_svg(p.bottom_title,p.left+p.w/2.0,chart.height-chart.pad-p.bottom_title.h/2.0,""))
     let drawing = xy_series(chart,p)
     let body = chart.metadata.clone()
-    let title=flow_label_svg(p.title,chart.width/2.0,8.0+p.title.h/2.0," class=\"pele-title\"")
+    let title=flow_label_svg(p.title,chart.width/2.0,chart.pad+p.title.h/2.0," class=\"pele-title\"")
     body.push(title.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     if !grid.is_empty() { body.push("<path class=\"pele-grid\" d=\"$grid\" stroke=\"var(--_a)\"/>") }
     body.push("<g class=\"pele-plot\">${drawing.bars}${drawing.lines}</g>")
     if !axis.is_empty() { body.push("<path class=\"pele-axis\" d=\"$axis\" fill=\"none\" stroke=\"var(--_b)\"/>") }
-    xy_group(mut body,"axis-labels","font-size=\"14\" fill=\"var(--_m)\"",labels)
-    xy_group(mut body,"axis-titles","font-size=\"14\"",titles)
-    xy_group(mut body,"data-labels","font-size=\"12\"",drawing.values)
-    xy_group(mut body,"point-labels","font-size=\"12\"",drawing.notes)
-    xy_group(mut body,"legend","font-size=\"14\"",drawing.legend)
-    let result=chart_palette_svg("xychart",chart.width.to_u64(),chart.height.to_u64(),body,chart.palette)
+    xy_group(mut body,"axis-labels","font-size=\"${num(chart.small)}\" fill=\"var(--_m)\"",labels)
+    xy_group(mut body,"axis-titles","font-size=\"${num(chart.small)}\"",titles)
+    xy_group(mut body,"data-labels","font-size=\"${num(chart.tiny)}\"",drawing.values)
+    xy_group(mut body,"point-labels","font-size=\"${num(chart.tiny)}\"",drawing.notes)
+    xy_group(mut body,"legend","font-size=\"${num(chart.small)}\"",drawing.legend)
+    let result=chart_palette_sized("xychart",chart.width.to_u64(),chart.height.to_u64(),body,chart.palette,chart.size)
     if chart.responsive { return move result }
     result.replace("max-width:100%;height:auto;","")
 }
 
 pub fn render_xychart(source: Source) -> str {
     let .Some(chart) = xy_parse(source) else { return "" }
+    chart.size=source.font_size
+    chart.small=(chart.size*0.875).round()
+    chart.tiny=(chart.size*0.75).round()
+    chart.pad=source.padding
+    if source.max_width>0.0 {
+        let natural=chart.width
+        chart.width=std.num.clamp(source.max_width,std.f64.min(natural,240.0),natural)
+        chart.height=(chart.height*std.f64.max(0.6,chart.width/natural)).round()
+    }
     if chart.horizontal { xy_draw(chart, chart.x, chart.y) }
     else { xy_draw(chart, chart.y, chart.x) }
 }

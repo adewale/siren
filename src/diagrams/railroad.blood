@@ -131,7 +131,7 @@ priv fn rail_parse(source: Source) -> Option<RailGrammar> {
         }
     }
     if start == 0 || (start < text.len() && text.byte(start) > 32 && !flow_at(text,start,"%%")) { return .None }
-    let g = RailGrammar { notation, title: rail_title(source.title), m: rail_metrics(source.front) }
+    let g = RailGrammar { notation, title: rail_title(source.title), m: rail_metrics(source.front,source.font_size) }
     let t = Vec.new<RailToken>()
     if !rail_tokens(mut g,text[start..].clone(),mut t) { return .None }
     let p = 0u64
@@ -159,7 +159,12 @@ priv fn rail_parse(source: Source) -> Option<RailGrammar> {
 
 pub fn render_railroad_source(source: Source) -> str {
     let .Some(g) = rail_parse(source) else { return "" }
-    rail_draw(g)
+    let wide=rail_draw(g,source,4000.0)
+    if source.max_width<=0.0 || flow_width(wide)<=source.max_width { return move wide }
+    let room=source.max_width-2.0*source.padding
+    rail_fold(mut g,std.f64.max(80.0,room-4.0*g.m.radius-25.0))
+    let tight=rail_draw(g,source,std.f64.max(80.0,room))
+    if flow_width(tight)<flow_width(wide) { move tight } else { move wide }
 }
 
 pub fn render_railroad(text: str) -> str { render_railroad_source(preprocess(text)) }
@@ -213,4 +218,25 @@ test "railroad constructor stack closes deep grammars without recursive descent"
     for i in 0..80 { source.push(")") }
     source.push(";")
     assert render_railroad(source).contains(">lit</text>")
+}
+
+test "narrow railroad tracks retain sequence order and connectors" (seed:u64,mut t:std.Tape) {
+    let count=6+t.pick(8)
+    let raw="railroad-ebnf-beta\nword ="
+    for i in 0..count { raw.push(" \"token$i\"") }
+    raw.push(" ;")
+    let source=preprocess(raw)
+    source.font_size=12.0+t.pick(10).to_f64()
+    source.padding=t.pick(21).to_f64()
+    let wide=render_railroad_source(source)
+    source.max_width=120.0+t.pick(75).to_f64()
+    let tight=render_railroad_source(source)
+    assert flow_width(tight)<flow_width(wide)
+    assert tight.contains("l7,3.5l-7,3.5z")
+    let last=0u64
+    for i in 0..count {
+        let next=tight.find(">token$i<") ?? 0
+        assert next>last
+        last=next
+    }
 }

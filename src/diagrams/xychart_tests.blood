@@ -20,7 +20,7 @@ test "xychart tick labels stay ordered in their range" (seed: u64, mut t: std.Ta
     let a = (t.pick(20000).to_f64() - 10000.0) / 100.0
     let b = a + (t.pick(20000).to_f64() + 1.0) / 100.0
     let range = XyScale { low: a, high: b, exact: true }
-    let marks = xy_ticks(mut range, 500.0, 56.0, 0.0)
+    let marks = xy_ticks(mut range, 500.0, 56.0, 0.0,14.0)
     assert !marks.is_empty()
     let prev: f64 = -1.0
     for mark in marks {
@@ -104,4 +104,16 @@ test "xychart multiline accessibility descriptions trim continuation indentation
     assert render_xychart(preprocess(start))==render_xychart(preprocess(base))
     let closed=render_xychart(preprocess("$start\n}"))
     assert closed.contains("<desc id=\"pele-desc\">first\n$label</desc>")
+}
+
+test "xychart shrinks the plot with a floor on height" (seed:u64,mut t:std.Tape) {
+    let source=preprocess("xychart-beta\nx-axis [A, B, C]\nline [1,2,3]")
+    source.max_width=1.0+t.pick(800).to_f64()
+    source.font_size=10.0+t.pick(16).to_f64()
+    source.padding=t.pick(36).to_f64()
+    let w=std.num.clamp(source.max_width,240.0,700.0)
+    let h=(500.0*std.f64.max(0.6,w/700.0)).round()
+    let svg=render_xychart(source)
+    assert svg.contains("width=\"${num(w)}\" height=\"${num(h)}\"")
+    assert svg.contains("font-size=\"${num((source.font_size*0.875).round())}\"")
 }

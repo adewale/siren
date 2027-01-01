@@ -11,6 +11,8 @@ priv struct WardPoint {
 }
 
 priv struct WardMap {
+    small:f64=13.0, tiny:f64=11.0, tight:bool=false,
+    room:f64=4000.0, anchor_room:f64=4000.0,
     title: str, metadata: str, w: f64, h: f64, grid: bool, stages: Vec<str>,
     nodes: Vec<WardPoint>, ids: Map<str,u64>, edges: Vec<WardEdge>,
     boundaries:Vec<f64>=[], batch:Map<str,u64> = Map.new(), responsive:bool,
@@ -147,7 +149,7 @@ priv fn ward_edge(tokens:Vec<WardToken>,mut i:u64) -> Option<WardEdge> {
     .Some(WardEdge { from,to,flow,label,dashed })
 }
 
-priv fn ward_parse(source: Source) -> Option<WardMap> {
+priv fn ward_model(source: Source) -> Option<WardMap> {
     let tokens=ward_lex(source.text)
     if tokens.is_empty() { return .None }
     let opts=ward_options(source.front)
@@ -285,10 +287,30 @@ priv fn ward_parse(source: Source) -> Option<WardMap> {
     for i in 0..m.nodes.len() {
         let name = m.nodes[i].name.clone()
         if !m.ids.contains(name) { m.ids.insert(move name,i) }
-        m.nodes[i].x *= m.w
-        m.nodes[i].y = m.h-m.nodes[i].y*m.h
     }
-    for n in mut m.extras { n.x *= m.w; n.y = m.h-n.y*m.h }
+    m.small=(source.font_size*0.8125).round()
+    m.tiny=(source.font_size*0.6875).round()
+    .Some(move m)
+}
+
+// Retain fractional coordinates between fit attempts. Each projection
+// starts with independent pipeline ordering and unoccupied labels.
+priv fn ward_project(mut m:WardMap,width:f64,tight:bool) {
+    m.tight=tight
+    m.h*=std.f64.max(0.75,width/m.w)
+    m.w=width
+    if tight {
+        m.room=std.num.clamp(width/2.0,64.0,120.0)
+        m.anchor_room=std.f64.max(64.0,width/2.0)
+    }
+    for n in mut m.nodes { n.x*=m.w; n.y=m.h-n.y*m.h }
+    for n in mut m.extras { n.x*=m.w; n.y=m.h-n.y*m.h }
+}
+
+priv fn ward_parse(source:Source) -> Option<WardMap> {
+    let .Some(m)=ward_model(source) else { return .None }
+    let width=m.w
+    ward_project(mut m,width,false)
     .Some(move m)
 }
 

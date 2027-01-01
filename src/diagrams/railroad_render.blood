@@ -52,6 +52,26 @@ priv fn rail_paint(g: RailGrammar, root: u64, left: f64, baseline: f64, mut ink:
                 if i > 0 { rail_line(mut ink,kx-g.m.gap,y,kx) }
                 kx -= g.m.gap
             }
+        } else if box.kind=="folded" {
+            let start=x+2.0*arc
+            rail_line(mut ink,x,y,start)
+            let offset:f64=0.0
+            let rows=Vec.new<RailPlace>()
+            for i in 0..box.kids.len() {
+                let id=box.kids[i]
+                let row=g.boxes[id]
+                let ky=y+offset
+                rows.push(RailPlace { box:id,x:start,y:ky })
+                ink.track.push("M${num(start+row.width)},${num(ky)}")
+                if i+1<box.kids.len() {
+                    let gap=std.f64.max(g.m.sep,2.0*arc)
+                    let mid=ky+row.down+gap/2.0
+                    offset+=row.down+gap+g.boxes[box.kids[i+1]].up
+                    ink.track.push("H${num(right-2.0*arc)}V${num(mid)}H${num(x+arc)}V${num(y+offset)}H${num(start)}")
+                    ink.arrows.push("M${num(start-7.0)},${num(y+offset-3.5)}l7,3.5l-7,3.5z")
+                } else { ink.track.push("H${num(right-arc)}V${num(y)}H${num(right)}") }
+            }
+            while !rows.is_empty() { todo.push(rows.pop() ?? RailPlace {box:root,x,y}) }
         } else if box.kind == "choice" {
             let inner = box.width - 4.0*arc
             let offset = 0.0
@@ -104,11 +124,12 @@ priv fn rail_paint(g: RailGrammar, root: u64, left: f64, baseline: f64, mut ink:
     }
 }
 
-priv fn rail_draw(g: RailGrammar) -> str {
-    let title = card_lines(g.title,16.0,true,4000.0)
-    let top = 8.0 + if title.h > 0.0 { title.h+16.0 } else { 0.0 }
+priv fn rail_draw(g: RailGrammar,source:Source,room:f64) -> str {
+    let pad=source.padding
+    let title = xy_rich(g.title,source.font_size,room,1)
+    let top = pad + if title.h > 0.0 { title.h+16.0 } else { 0.0 }
     let width = title.width
-    let bottom = 8.0+title.h
+    let bottom = pad+title.h
     let head = g.m.head_size
     let head_height = (head*1.5).round()
     let radius = g.m.radius
@@ -118,31 +139,31 @@ priv fn rail_draw(g: RailGrammar) -> str {
         let root = g.roots[i]
         let box = g.boxes[root]
         let y = top+head_height+6.0+box.up
-        let start = 8.0+2.0*radius
+        let start = pad+2.0*radius
         let left = start+12.0
         let end = left+box.width+12.0
         let ink = RailPaint {}
         rail_line(mut ink,start,y,left)
         rail_line(mut ink,left+box.width,y,end)
         rail_paint(g,root,left,y,mut ink)
-        rules.push("<g class=\"pele-rule\" data-id=\"${esc(name)}\"><text class=\"pele-rule-name\" x=\"8\" y=\"${num(top+head_height/2.0+head*0.35)}\" font-size=\"${num(head)}\" font-weight=\"var(--_hw)\" text-anchor=\"start\">${esc(name)}</text>")
+        rules.push("<g class=\"pele-rule\" data-id=\"${esc(name)}\"><text class=\"pele-rule-name\" x=\"${num(pad)}\" y=\"${num(top+head_height/2.0+head*0.35)}\" font-size=\"${num(head)}\" font-weight=\"var(--_hw)\" text-anchor=\"start\">${esc(name)}</text>")
         rules.push("<path class=\"pele-edge pele-track\" d=\"${ink.track}\" fill=\"none\" stroke=\"var(--_l)\"${g.m.stroke}/>")
         if !ink.arrows.is_empty() { rules.push("<path class=\"pele-marker\" d=\"${ink.arrows}\" fill=\"var(--_l)\"/>") }
         if radius > 0.0 {
-            rules.push("<circle class=\"pele-marker pele-start\" cx=\"${num(8.0+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
+            rules.push("<circle class=\"pele-marker pele-start\" cx=\"${num(pad+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
             rules.push("<circle class=\"pele-marker pele-end\" cx=\"${num(end+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
         }
         rules.push(ink.nodes)
         rules.push("</g>")
-        width = std.f64.max(width,std.f64.max(end+2.0*radius-8.0,measure(name,head,true)))
+        width = std.f64.max(width,std.f64.max(end+2.0*radius-pad,measure(name,head,true)))
         bottom = y+box.down
         top = bottom+g.m.sep+18.0
     }
-    let total = (width+16.0).ceil()
+    let total = (width+2.0*pad).ceil()
     let body = chart_accessible(g.acc_title,g.description)
-    body.push(card_heading(title,total-16.0))
+    body.push(gantt_title_at(title,total,pad))
     if !rules.is_empty() {
         body.push("<g class=\"pele-rules\" transform=\"translate(0.5,0.5)\" font-size=\"${num(g.m.size)}\" text-anchor=\"middle\">$rules</g>")
     }
-    svg("railroad",total.to_u64(),(bottom+8.0).ceil().to_u64(),body)
+    svg_sized("railroad",total.to_u64(),(bottom+pad).ceil().to_u64(),body,source.font_size)
 }

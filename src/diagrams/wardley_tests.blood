@@ -76,3 +76,16 @@ test "Wardley description whitespace and link caption boundaries" (seed:u64,mut 
     assert render_wardley(preprocess(s)).is_empty()
     assert render_wardley(preprocess("$s note")).contains(">hello</desc>")
 }
+
+test "Wardley retries preserve all services and normalize width" (seed:u64,mut t:std.Tape) {
+    let source=preprocess("wardley-beta\ncomponent A [0.3,0.2]\ncomponent B [0.7,0.8]\nA -> B")
+    source.font_size=11.0+t.pick(13).to_f64()
+    source.padding=t.pick(23).to_f64()
+    let wide=render_wardley(source)
+    source.max_width=90.0+t.pick(230).to_f64()
+    let narrow=render_wardley(source)
+    assert !narrow.is_empty() && flow_width(narrow)<flow_width(wide)
+    assert narrow.split("pele-node pele-wardley-").len()==3
+    source.max_width=0.0
+    assert wide==render_wardley(source)
+}

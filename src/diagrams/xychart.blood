@@ -9,6 +9,7 @@ priv struct XyAxis {
     show_title: bool = true, labels: bool = true, tick: f64 = 4.0, line: bool = true,
 }
 priv struct XyChart {
+    size:f64=16.0, small:f64=14.0, tiny:f64=12.0, pad:f64=8.0,
     title: str = "", metadata: str = "",
     width: f64 = 700.0, height: f64 = 500.0, horizontal: bool = false,
     responsive: bool = true, values: bool = false, show_title: bool = true, legend: bool = true, palette: str = "",

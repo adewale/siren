@@ -22,15 +22,15 @@ priv struct RailGrammar {
 
 priv fn rail_even(v: f64) -> f64 { (v/2.0).ceil()*2.0 }
 
-priv fn rail_metrics(front: str) -> RailMetrics {
+priv fn rail_metrics(front: str,base:f64) -> RailMetrics {
     let opts = chart_options(front,"railroad")
     let font = chart_length(opts,"fontSize",0.0,200.0)
-    let size = if font > 0.0 { font } else { 14.0 }
+    let size = if font > 0.0 { font } else { (base*0.875).round() }
     let pad = chart_length(opts,"padding",-1.0,200.0)
     let stroke = chart_length(opts,"strokeWidth",0.0,20.0)
     let radius = chart_length(opts,"markerRadius",4.0,50.0)
     RailMetrics {
-        size, head_size: if font > 0.0 { font } else { 16.0 },
+        size, head_size: if font > 0.0 { font } else { base },
         padding: if pad < 0.0 { 12.0 } else { pad },
         height: rail_even((size*1.5).round()+if pad < 0.0 { 9.0 } else { pad*2.0 }),
         gap: chart_length(opts,"horizontalSeparation",16.0,500.0),
@@ -120,4 +120,73 @@ priv fn rail_repeat(mut g: RailGrammar, id: u64, op: str) -> u64 {
     let item = RailBox { kind: "loop", label: move count, width, up: child.up, down, reach, kids: [id] }
     let i = rail_add(mut g,move item)
     if low == 0 { rail_bypass(mut g,i) } else { i }
+}
+
+// Parsing appends parents after their children. Propagate the budget
+// backwards, then remeasure in creation order, including nested choices.
+priv fn rail_fold(mut g:RailGrammar,room:f64) {
+    g.m.gap=std.f64.min(12.0,g.m.gap)
+    g.m.arc=std.f64.min(6.0,g.m.arc)
+    let count=g.boxes.len()
+    let budgets=Vec.filled<f64>(count,room)
+    let i=count
+    while i>0 {
+        i-=1
+        let b=g.boxes[i]
+        let turns=if b.kind=="sequence" { 6.0 } else if b.kind=="loop" { 2.0 } else { 4.0 }
+        let inner=std.f64.max(40.0,budgets[i]-turns*g.m.arc)
+        for id in b.kids { budgets[id]=inner }
+    }
+    for j in 0..count {
+        let b=g.boxes[j].clone()
+        if b.kids.is_empty() { continue }
+        if b.kind=="bypass" {
+            let child=g.boxes[b.kids[0]]
+            b.reach=std.f64.max(child.up+g.m.sep,2.0*g.m.arc)
+            b.up=b.reach
+            b.down=child.down
+            b.width=child.width+4.0*g.m.arc
+        } else if b.kind=="loop" {
+            let child=g.boxes[b.kids[0]]
+            b.reach=std.f64.max(child.down+g.m.sep,2.0*g.m.arc)
+            b.up=child.up
+            b.down=b.reach+if b.label.is_empty() { 4.5 } else { 18.0 }
+            b.width=std.f64.max(child.width,rail_even(measure(b.label,12.0,false)))+2.0*g.m.arc
+        } else {
+            let combined=rail_combine(mut g,b.kind,b.kids.clone())
+            b=g.boxes[combined].clone()
+            if b.kind=="sequence" && b.width>budgets[j] && b.kids.len()>1 {
+                b=rail_rows(mut g,b.kids,std.f64.max(40.0,budgets[j]-6.0*g.m.arc))
+            }
+        }
+        g.boxes[j]=move b
+    }
+}
+
+priv fn rail_rows(mut g:RailGrammar,kids:Vec<u64>,room:f64) -> RailBox {
+    let rows=Vec.new<u64>()
+    let row=Vec.new<u64>()
+    let width:f64=0.0
+    for id in kids {
+        let w=g.boxes[id].width
+        if !row.is_empty() && width+g.m.gap+w>room {
+            rows.push(rail_combine(mut g,"sequence",move row))
+            row=[]
+            width=0.0
+        }
+        if !row.is_empty() { width+=g.m.gap }
+        width+=w
+        row.push(id)
+    }
+    rows.push(rail_combine(mut g,"sequence",move row))
+    let result=RailBox { kind:"folded",up:g.boxes[rows[0]].up }
+    for i in 0..rows.len() {
+        let box=g.boxes[rows[i]]
+        result.width=std.f64.max(result.width,box.width)
+        if i>0 { result.down+=std.f64.max(g.m.sep,2.0*g.m.arc)+box.up }
+        result.down+=box.down
+    }
+    result.width+=6.0*g.m.arc
+    result.kids=move rows
+    move result
 }

@@ -62,8 +62,8 @@ priv fn ward_frame(m: WardMap, mut b: WardBounds) -> str {
         if i > 0 {
             paths.push("<path class=\"pele-wardley-stage\" d=\"M${num(start*w)},0V${num(h)}\" stroke=\"var(--_b)\" stroke-dasharray=\"4 4\"/>")
         }
-        let label = ward_label_data(name,13.0,false,std.f64.max(48.0,(end-start).abs()*w-12.0))
-        labels.push(ward_center(mut b,label,(start+end)/2.0*w,h+8.0+label.h/2.0," class=\"pele-wardley-stage-label\" font-size=\"13\" fill=\"var(--_m)\""))
+        let label = ward_label_data(name,m.small,false,std.f64.max(48.0,(end-start).abs()*w-12.0))
+        labels.push(ward_center(mut b,label,(start+end)/2.0*w,h+8.0+label.h/2.0," class=\"pele-wardley-stage-label\" font-size=\"${num(m.small)}\" fill=\"var(--_m)\""))
         bottom = std.f64.max(bottom,h+8.0+label.h)
         start = end
     }
@@ -73,9 +73,9 @@ priv fn ward_frame(m: WardMap, mut b: WardBounds) -> str {
         }
     }
     paths.push("<path class=\"pele-wardley-axis\" d=\"M0,0V${num(h)}H${num(w)}\" stroke=\"var(--_l)\"/></g>")
-    let attrs = " class=\"pele-wardley-axis-label\" font-size=\"13\" font-weight=\"var(--_hw)\""
-    let x_title = ward_label_data("Evolution",13.0,false,4000.0)
-    let y_title = ward_label_data("Visibility",13.0,false,4000.0)
+    let attrs = " class=\"pele-wardley-axis-label\" font-size=\"${num(m.small)}\" font-weight=\"var(--_hw)\""
+    let x_title = ward_label_data("Evolution",m.small,false,m.room)
+    let y_title = ward_label_data("Visibility",m.small,false,m.room)
     labels.push(ward_center(mut b,x_title,w/2.0,bottom+6.0+x_title.h/2.0,attrs))
     labels.push(ward_text(y_title,-16.0,h/2.0,"$attrs transform=\"rotate(-90 -16 ${num(h/2.0)})\""))
     b.left = std.f64.min(b.left,-16.0-y_title.h/2.0)
@@ -94,11 +94,11 @@ priv fn ward_annotations(m: WardMap,mut b: WardBounds) -> str {
         let p = m.extras[i]
         if p.kind == "annotations" && !positioned { positioned = true; x = p.x; y = p.y }
         if p.kind != "annotation" { continue }
-        let label = ward_label_data("${p.number}",11.0,true,4000.0)
+        let label = ward_label_data("${p.number}",m.tiny,true,4000.0)
         let radius = std.f64.max(10.0,label.width/2.0+4.0)
         ward_grow(mut b,p.x-radius,p.y-radius,2.0*radius,2.0*radius)
         body.push("<g class=\"pele-wardley-annotation\" data-id=\"${p.number}\"><circle cx=\"${num(p.x)}\" cy=\"${num(p.y)}\" r=\"${num(radius)}\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
-        body.push(ward_text(label,p.x,p.y," font-size=\"11\" font-weight=\"var(--_hw)\""))
+        body.push(ward_text(label,p.x,p.y," font-size=\"${num(m.tiny)}\" font-weight=\"var(--_hw)\""))
         body.push("</g>")
         if p.name.is_empty() { continue }
         let j = order.len()
@@ -115,7 +115,7 @@ priv fn ward_annotations(m: WardMap,mut b: WardBounds) -> str {
     let h: f64 = 14.0
     for i in order {
         let p = m.extras[i]
-        let line = ward_label_data("${p.number}. ${p.name}",13.0,false,320.0)
+        let line = ward_label_data("${p.number}. ${p.name}",m.small,false,if m.tight { std.f64.max(80.0,m.w-20.0) } else { 320.0 })
         w = std.f64.max(w,line.width+20.0)
         h += line.h
         lines.push(move line)
@@ -129,7 +129,7 @@ priv fn ward_annotations(m: WardMap,mut b: WardBounds) -> str {
     body.push(card_rect(x,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
     y += 7.0
     for line in lines {
-        body.push(ward_start(line,x+10.0,y+line.h/line.lines.len().to_f64()/2.0+4.55," font-size=\"13\""))
+        body.push(ward_start(line,x+10.0,y+line.h/line.lines.len().to_f64()/2.0+m.small*0.35," font-size=\"${num(m.small)}\""))
         y += line.h
     }
     body.push("</g>")
@@ -142,9 +142,9 @@ priv fn ward_extras(m: WardMap,mut b: WardBounds) -> str {
         for p in m.extras {
             if p.kind != kind { continue }
             if kind == "note" {
-                let note = ward_label_data(p.name,13.0,true,std.f64.min(360.0,m.w*0.6))
-                ward_grow(mut b,p.x,p.y-13.0,note.width,note.h+4.0)
-                body.push(ward_start(note,p.x,p.y," class=\"pele-wardley-note\" font-size=\"13\" font-weight=\"var(--_hw)\""))
+                let note = ward_label_data(p.name,m.small,true,std.f64.min(360.0,m.w*0.6))
+                ward_grow(mut b,p.x,p.y-m.small,note.width,note.h+4.0)
+                body.push(ward_start(note,p.x,p.y," class=\"pele-wardley-note\" font-size=\"${num(m.small)}\" font-weight=\"var(--_hw)\""))
                 continue
             }
             let forward = kind == "accelerator"
@@ -154,7 +154,7 @@ priv fn ward_extras(m: WardMap,mut b: WardBounds) -> str {
             let d = "M$tail,${num(p.y-15.0)}H${neck}V${num(p.y-23.0)}L$tip,${num(p.y)}L$neck,${num(p.y+23.0)}V${num(p.y+15.0)}H${tail}Z"
             ward_grow(mut b,p.x,p.y-23.0,60.0,46.0)
             body.push("<g class=\"pele-wardley-$kind\" data-id=\"${ward_id(p.name)}\"><path d=\"$d\" fill=\"var(--_s)\" stroke=\"var(--_l)\"/>")
-            body.push(ward_center(mut b,ward_label_data(p.name,12.0,true,160.0),p.x+30.0,p.y+35.0," font-size=\"12\" font-weight=\"var(--_hw)\""))
+            body.push(ward_center(mut b,ward_label_data(p.name,m.tiny+1.0,true,160.0),p.x+30.0,p.y+35.0," font-size=\"${num(m.tiny+1.0)}\" font-weight=\"var(--_hw)\""))
             body.push("</g>")
         }
     }

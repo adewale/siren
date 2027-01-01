@@ -61,9 +61,9 @@ priv fn ward_symbol(p: WardPoint) -> str {
     move body
 }
 
-priv fn ward_label(p: WardPoint,mut b: WardBounds) -> str {
-    let attrs = " class=\"pele-label\" font-size=\"13\""
-    let l = ward_label_data(p.name,13.0,p.kind == "anchor",4000.0)
+priv fn ward_label(m:WardMap,p: WardPoint,mut b: WardBounds) -> str {
+    let attrs = " class=\"pele-label\" font-size=\"${num(m.small)}\""
+    let l = ward_label_data(p.name,m.small,p.kind == "anchor",if p.kind=="anchor" { m.anchor_room } else { m.room })
     if p.kind == "anchor" {
         return ward_center(mut b,l,p.x,p.y-3.0,"$attrs font-weight=\"var(--_hw)\"")
     }
@@ -78,14 +78,33 @@ priv fn ward_label(p: WardPoint,mut b: WardBounds) -> str {
         while bit < 16 && (p.busy & bit) != 0 { bit *= 2 }
         if bit == 16 { bit = 1 }
         x += if bit <= 2 { lift } else { -lift-l.width }
-        y += if bit == 1 || bit == 4 { -lift } else { lift+9.75 }
+        y += if bit == 1 || bit == 4 { -lift } else { lift+m.small*0.75 }
     }
-    ward_grow(mut b,x,y-13.0,l.width,l.h+4.0)
+    ward_grow(mut b,x,y-m.small,l.width,l.h+4.0)
     ward_start(l,x,y,attrs)
 }
 
 pub fn render_wardley(source: Source) -> str {
-    let .Some(m) = ward_parse(source) else { return "" }
+    let .Some(model) = ward_model(source) else { return "" }
+    let plot=model.w
+    let least=std.f64.min(160.0,plot)
+    let drawing=""
+    for pass in 0..5 {
+        let m=model.clone()
+        ward_project(mut m,plot,pass>0)
+        drawing=ward_draw(mut m,source)
+        let excess=flow_width(drawing)-source.max_width
+        if source.max_width<=0.0 || excess<=0.0 { break }
+        if pass>0 {
+            if plot<=least { break }
+            plot=std.f64.max(least,plot-excess)
+        }
+    }
+    move drawing
+}
+
+priv fn ward_draw(mut m:WardMap,source:Source) -> str {
+    let pad=source.padding
     let b = WardBounds { right:m.w, bottom:m.h }
     let body = ward_frame(m,mut b)
     if body.is_empty() { return "" }
@@ -96,21 +115,21 @@ pub fn render_wardley(source: Source) -> str {
         let kind=if p.parent && p.kind!="anchor" { "pipeline-parent" } else { p.kind.clone() }
         body.push("<g class=\"pele-node pele-wardley-$kind\" data-id=\"${ward_id(p.id)}\">")
         body.push(ward_symbol(p))
-        body.push(ward_label(p,mut b))
+        body.push(ward_label(m,p,mut b))
         body.push("</g>")
         ward_grow(mut b,p.x-12.0,p.y-12.0,44.0,24.0)
     }
     body.push(ward_extras(m,mut b))
-    let title = ward_label_data(m.title,16.0,true,4000.0)
+    let title = ward_label_data(m.title,source.font_size,true,if m.tight { std.f64.max(80.0,m.w) } else { 4000.0 })
     let th = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
     let left = std.f64.min(b.left,m.w/2.0-title.width/2.0)
     let right = std.f64.max(b.right,m.w/2.0+title.width/2.0)
-    let tx = 8.0-left
-    let ty = 8.0+th-b.top
+    let tx = pad-left
+    let ty = pad+th-b.top
     let out = m.metadata.clone()
-    out.push(ward_text(title,tx+m.w/2.0,8.0+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    out.push(ward_text(title,tx+m.w/2.0,pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
     out.push("<g transform=\"translate(${num(tx)},${num(ty)})\">$body</g>")
-    let result=svg("wardley",(right-left+16.0).ceil().to_u64(),(b.bottom-b.top+th+16.0).ceil().to_u64(),out)
+    let result=svg_sized("wardley",(right-left+2.0*pad).ceil().to_u64(),(b.bottom-b.top+th+2.0*pad).ceil().to_u64(),out,source.font_size)
     if !m.responsive { return result.replace("style=\"max-width:100%;height:auto;","style=\"") }
     move result
 }

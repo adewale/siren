@@ -2,10 +2,10 @@ namespace siren
 
 // Trim each edge at the shape perimeter. A label should avoid a quadrant
 // already occupied by a diagonal link at either end.
-priv fn ward_reach(p: WardPoint, ux: f64, uy: f64) -> f64 {
+priv fn ward_reach(m:WardMap,p: WardPoint, ux: f64, uy: f64) -> f64 {
     if p.kind == "anchor" {
-        let x = ux/(ward_label_data(p.name,13.0,true,4000.0).width/2.0+5.0)
-        let y = uy/10.4
+        let x = ux/(ward_label_data(p.name,m.small,true,m.anchor_room).width/2.0+5.0)
+        let y = uy/(m.small*0.8)
         return 1.0/(x*x+y*y).sqrt()
     }
     if p.parent { return 10.0/std.f64.sqrt(2.0) }
@@ -32,8 +32,8 @@ priv fn ward_link(mut m: WardMap,mut b: WardBounds,edge:WardEdge) -> Option<str>
     if length < 0.01 { return .Some("") }
     let ux = dx/length
     let uy = dy/length
-    let r1 = ward_reach(p,ux,uy)
-    let r2 = ward_reach(q,ux,uy)
+    let r1 = ward_reach(m,p,ux,uy)
+    let r2 = ward_reach(m,q,ux,uy)
     if r1+r2 >= length { return .Some("") }
     m.nodes[a].busy = p.busy | ward_occupied(ux,uy)
     m.nodes[z].busy = q.busy | ward_occupied(-ux,-uy)
@@ -54,11 +54,11 @@ priv fn ward_link(mut m: WardMap,mut b: WardBounds,edge:WardEdge) -> Option<str>
         y1 += uy*7.0
     }
     if !caption.is_empty() {
-        let label = ward_label_data(caption,12.0,false,200.0)
+        let label = ward_label_data(caption,m.tiny+1.0,false,200.0)
         let px = if ux >= 0.0 { uy } else { -uy }
         let py = -ux.abs()
         let away = 5.0+px.abs()*label.width/2.0+py.abs()*label.h/2.0
-        heads.push(ward_center(mut b,label,(p.x+q.x)/2.0+px*away,(p.y+q.y)/2.0+py*away," class=\"pele-edge-label\" font-size=\"12\" fill=\"var(--_m)\""))
+        heads.push(ward_center(mut b,label,(p.x+q.x)/2.0+px*away,(p.y+q.y)/2.0+py*away," class=\"pele-edge-label\" font-size=\"${num(m.tiny+1.0)}\" fill=\"var(--_m)\""))
     }
     let dashed = edge.dashed
     let cls = if dashed { " pele-wardley-dashed" } else { "" }
@@ -100,7 +100,7 @@ priv fn ward_links(mut m: WardMap,mut b: WardBounds) -> Option<str> {
         if length > 0.0 {
             let ux = dx/length
             let uy = dy/length
-            let reach = ward_reach(p,ux,uy)
+            let reach = ward_reach(m,p,ux,uy)
             if length > reach+10.0 {
                 let ex = x-ux*8.0
                 let ey = y-uy*8.0
