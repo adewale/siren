@@ -1,4 +1,6 @@
-# Compatibility and performance audit
+# Compatibility and performance audit at d133594
+
+> Historical results from the incomplete port. The [verification guide](verification.md) describes the current gate. The [dependency plan](../PLAN.md) tracks the work since this audit.
 
 **Development preview. The release gate fails.** Siren [d133594](https://github.com/adewale/siren/tree/d133594) reproduces the 522 documentation examples and all 1,342 DaveBench outcomes on both tested hosts. A wider test matrix still finds failures. Use the [per-family breakdown](data/audit/families.json) and [work plan](../PLAN.md) for the remaining work.
 
