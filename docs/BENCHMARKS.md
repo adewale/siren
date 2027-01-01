@@ -65,6 +65,8 @@ The wider panel has thirteen builds. Each appears once in each position across t
 | pele-rs (Hexuria) | Rust | 57.3 | 56.8 | 56.9 | 6.0 |
 <!-- /wide -->
 
+On the wider workload Ondine's median timed pass fell from 124.0 to 57.9 ms. Siren's portable build moved from 101.8 to 83.3 ms. The first and seventh pass give different answers to which was faster. The 521- and 522-input tests also use different drivers. On the wider resource panel the timed process starts with three warm-ups, each timed batch reads UTF-8 output lengths and the order is fixed within a process. The Node-only experiment uses an additional untimed verification pass, four warm-ups, per-batch shuffling and JavaScript string lengths. Do not interpret the difference in their scores as the marginal cost of adding one document.
+
 ## Why Ondine still wins in the browser
 
 Ondine sends source through one compiled Rust path and reuses an arena. Siren also runs a public JavaScript grammar on most new inputs to preserve Pele's model and diagnostic behavior. The [grammar experiment](HOST-TRIALS.md#grammar-authority) found that bypassing it changed 2,853 diagnostics and accepted two invalid diagrams. The [earlier isolated controls](https://github.com/adewale/siren/blob/b00c499/docs/BENCHMARKS.md#why-ondine-still-wins-in-the-browser) also put the raw Blood factory behind Ondine, so dropping JS validation alone would not have closed that measured gap.
