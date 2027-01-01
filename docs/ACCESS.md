@@ -8,6 +8,8 @@ Open a prepared `siren.html` in a browser with JavaScript and WebAssembly. Try t
 
 The page embeds the same browser module as the npm package, the examples and all notices. Links and external images are disabled. Use trusted inputs. Rendering runs on the page’s main thread. The page is a development artifact and has no hosted service or persistence.
 
+For saved drafts, syntax highlighting and zoom, [compare the standalone page with Blood By Example’s workbench](EDITOR.md).
+
 To prepare it for someone else, run `node tools/offline.mjs` after `npm run build:web` in a checkout. Give them just `dist/siren.html`. The [offline Chromium test](../tests/offline.mjs) loads the complete HTML document into an offline context and exercises both downloads, errors and recovery. Browser or device policies may restrict opening local HTML files.
 
 ## Start with a local archive
