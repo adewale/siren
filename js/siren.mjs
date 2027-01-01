@@ -175,7 +175,14 @@ export function createSiren(bytes) {
       for (;;) {
         q = api.blood_alloc(capacity,16) >>> 0;
         if (!q) throw new RangeError('Cannot allocate output');
-        const n = api[symbol](p,written,q,capacity,...params);
+        let n;
+        try { n = api[symbol](p,written,q,capacity,...params) }
+        catch (error) {
+          // An exception crossing back from the Canvas import unwinds
+          // the WASM frame too, even when it is an ordinary host Error.
+          instance=undefined;
+          throw error;
+        }
         if (n < 0) throw new SirenError(({'-1':'unsupported-diagram','-2':'syntax','-3':'limit'})[n]);
         if (n <= capacity) return decoder.decode(new Uint8Array(api.memory.buffer,q,n));
         api.blood_free(q,capacity);

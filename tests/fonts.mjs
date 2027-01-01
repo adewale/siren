@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import {createSiren} from '@adewale/siren/factory';
 import * as fc from 'fast-check';
 
-let unit=10,ready=true;
+let unit=10,ready=true,failure;
 globalThis.OffscreenCanvas=class {
-  getContext(){return {font:'',measureText(text){return {width:text.length*unit}}}}
+  getContext(){return {font:'',measureText(text){if(failure)throw failure;return {width:text.length*unit}}}}
 };
 globalThis.fonts={size:1,check(){return ready}};
 const engine=createSiren(readFileSync('dist/siren-web.wasm'));
@@ -28,3 +28,23 @@ fc.assert(fc.property(fc.integer({min:11,max:30}),delta=>{
   assert.equal(width(),base+6*(unit-10));
 }),{seed:424242,numRuns:50});
 console.log('Font readiness, new faces and reentrant invalidation matched 50 trials');
+
+const Native=WebAssembly.Instance;
+let allocations=0;
+try {
+  WebAssembly.Instance=class extends Native {
+    constructor(...args){super(...args);allocations++}
+  };
+  for(const E of [Error,WebAssembly.RuntimeError]){
+    const fresh=createSiren(readFileSync('dist/siren-web.wasm'));
+    const before=allocations;
+    failure=new E('measurement unavailable');
+    assert.throws(()=>fresh.render(source),e=>e===failure);
+    failure=undefined;
+    assert.equal(fresh.render(source).width,width());
+    assert.equal(allocations,before+2,'Interrupted instance reused');
+    assert.throws(()=>fresh.render('info bad'),{code:'syntax'});
+    assert.equal(fresh.render(source).width,width());
+    assert.equal(allocations,before+2,'Ordinary syntax error discarded instance');
+  }
+} finally { WebAssembly.Instance=Native }
