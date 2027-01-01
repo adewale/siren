@@ -33,7 +33,7 @@ priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:
         else if kind == "gantt" { render_gantt(source) }
         else if kind == "radar" { render_radar(source) }
         else if kind == "venn" { render_venn(source) }
-        else if kind == "swimlane" { render_swimlane(source) }
+        else if kind == "swimlane" { render_swim_options(source,padding,max_width,auto_direction) }
         else if kind == "sankey" { render_sankey(source) }
         else if kind == "railroad" { render_railroad_source(source) }
         else if kind == "block" { render_block_source(source) }
