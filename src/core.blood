@@ -15,6 +15,10 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "ishikawa" { render_ishikawa(source) }
         else if kind == "requirement" { render_requirement(source.text) }
         else if kind == "c4" { render_c4(source.text) }
+        else if kind == "cynefin" { render_cynefin(source) }
+        else if kind == "usecase" { render_usecase(source.text) }
+        else if kind == "gitGraph" { render_git(source) }
+        else if kind == "quadrantChart" { render_quadrant(source) }
         else if kind == "xychart" { render_xychart(source) }
         else if kind == "mindmap" { render_mindmap(source) }
         else if kind == "treemap" { render_treemap(source) }
