@@ -184,6 +184,7 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
         } else { flow_ancestor_links(mut s) }
     }
     flow_protect_turns(mut s)
+    flow_backgrounds(g,mut s)
     let trim=if g.swim || g.agent || !s.bands.is_empty() { 0.0 } else { flow_loop_top(s) }
     // Self-loops and links to an enclosing frame get their final label
     // centers after ranking. A wide or tall caption can exceed both sides.

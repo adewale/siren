@@ -55,7 +55,8 @@ priv fn flow_ink(p:FlowSurface) -> str {
 }
 
 priv fn flow_auto_ink(mut style:FlowPaint,under:FlowSurface,bare:bool) {
-    style.surface=if bare { under } else { flow_over(style.surface,under) }
+    if bare { style.surface=under }
+    else if under.r>=0.0 { style.surface=flow_over(style.surface,under) }
     style.edge_ink=flow_ink(style.surface)
     style.ink=if style.text.contains("fill:") || style.edge_ink.is_empty() { "" } else { " fill=\"${style.edge_ink}\"" }
 }
@@ -212,5 +213,35 @@ priv fn flow_named_rgb(name:str) -> str {
         "yellow" => "ffff00",
         "yellowgreen" => "9acd32",
         _ => ""
+    }
+}
+
+// The compound tree is already acyclic. Resolve ancestors first even
+// for a group referenced before it was declared. A swimlane paints only
+// a heading strip, so its members cannot inherit the strip's pigment.
+priv fn flow_backgrounds(g:FlowGraph,mut s:FlowScene) {
+    let groups=g.groups.len()
+    if groups==0 || g.swim { return }
+    let ready=Vec.filled<bool>(groups,false)
+    let surfaces=Vec.filled<FlowSurface>(groups,FlowSurface {})
+    let stack=Vec.new<u64>()
+    for i in 0..groups {
+        let p=i
+        while p<groups && !ready[p] {
+            ready[p]=true
+            stack.push(p)
+            p=s.nodes[p].parent
+        }
+        while !stack.is_empty() {
+            let k=stack.pop() ?? 0
+            let parent=s.nodes[k].parent
+            if parent<groups { s.boxes[k].under=surfaces[parent] }
+            let own=flow_paint(g.groups[s.order[k]].css)
+            surfaces[k]=flow_over(own.surface,s.boxes[k].under)
+        }
+    }
+    for i in groups..s.nodes.len() {
+        let parent=s.nodes[i].parent
+        if parent<groups { s.boxes[i].under=surfaces[parent] }
     }
 }
