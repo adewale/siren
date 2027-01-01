@@ -1,0 +1,105 @@
+namespace siren
+
+// Single-line geometry from Pele src/svg/shapes.ts. Retain fractional
+// measurements until serialization so rounding does not propagate along ranks.
+priv struct FlowBox {
+    kind: str, width: f64, height: f64 = 48.0, dy: f64 = 0.0
+    x: f64 = 0.0, y: f64 = 0.0, label: bool = true
+}
+
+priv fn flow_box(n: FlowNode) -> Option<FlowBox> {
+    let tw = measure(n.label,16.0,false)
+    if tw > 200.0 || n.label.contains("\n") || n.label.is_empty() { return .None }
+    let kind = match n.shape {
+        "question" | "decision" | "diamond" => "diam",
+        "framed-circle" | "stop" => "fr-circ",
+        "subproc" | "subroutine" | "subprocess" => "fr-rect",
+        "terminal" | "pill" => "stadium",
+        "event" => "rounded", "circ" => "circle",
+        "db" | "database" | "cylinder" => "cyl",
+        _ => n.shape.clone()
+    }
+    let box = FlowBox { kind: kind.clone(), width: std.f64.max(48.0,tw+36.0) }
+    match kind {
+        "rect" | "rounded" | "notch-rect" => {},
+        "stadium" | "fr-rect" => box.width = tw+52.0,
+        "lin-rect" => box.width = tw+44.0,
+        "div-rect" => { box.width = tw+36.0; box.height = 56.0; box.dy = 4.0 },
+        "cyl" => {
+            box.width = std.f64.max(56.0,tw+36.0)
+            let ry = std.f64.min(12.0,std.f64.max(6.0,box.width/14.0))
+            box.height = 48.0 + 2.0*ry
+            box.dy = ry/2.0
+        },
+        "circle" | "dbl-circ" => {
+            let d = std.f64.max(44.0,(tw*tw+576.0).sqrt()+16.0)
+            box.width = if kind == "circle" { d } else { d+10.0 }
+            box.height = box.width
+        },
+        "diam" => { box.width = tw+16.0+51.2; box.height = (tw+16.0)/1.6+32.0 },
+        "hex" | "lean-r" | "lean-l" | "trap-t" | "trap-b" => box.width = tw+60.0,
+        "odd" => box.width = tw+48.0,
+        "text" => { box.width = tw+8.0; box.height = 32.0 },
+        "sm-circ" | "f-circ" | "fr-circ" => {
+            box.width = if kind == "fr-circ" { 18.0 } else { 14.0 }
+            box.height = box.width
+            box.label = false
+        },
+        "fork" => { box.width = 72.0; box.height = 8.0; box.label = false },
+        _ => return .None
+    }
+    .Some(move box)
+}
+
+priv fn flow_box_outline(box: FlowBox) -> str {
+    let x = box.width/2.0
+    let y = box.height/2.0
+    let r = num(x)
+    let b = num(y)
+    let l = num(-x)
+    let t = num(-y)
+    let s = num(x-12.0)
+    let attrs = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
+    let line = " fill=\"none\" stroke=\"var(--_b)\""
+    let polygon = match box.kind {
+        "diam" => "0,$t $r,0 0,$b $l,0",
+        "hex" => "-$s,$t $s,$t $r,0 $s,$b -$s,$b $l,0",
+        "odd" => "$l,$t $r,$t $r,$b $l,$b -$s,0",
+        "lean-r" => "-$s,$t $r,$t $s,$b $l,$b",
+        "lean-l" => "$l,$t $s,$t $r,$b -$s,$b",
+        "trap-b" => "-$s,$t $s,$t $r,$b $l,$b",
+        "trap-t" => "$l,$t $r,$t $s,$b -$s,$b",
+        "notch-rect" => "${num(10.0-x)},$t $r,$t $r,$b $l,$b $l,${num(10.0-y)}",
+        _ => ""
+    }
+    if !polygon.is_empty() { return "<polygon points=\"$polygon\"$attrs/>" }
+    let rect = "<rect x=\"$l\" y=\"$t\" width=\"${num(box.width)}\" height=\"${num(box.height)}\""
+    let pill = "$rect$attrs style=\"rx:var(--_r)\"/>"
+    let circle = "<circle r=\"$r\"$attrs/>"
+    match box.kind {
+        "circle" | "sm-circ" => circle.clone(),
+        "dbl-circ" => "$circle<circle r=\"${num(x-5.0)}\"$line/>",
+        "f-circ" => "<circle r=\"$r\" fill=\"var(--_l)\" stroke=\"var(--_b)\"/>",
+        "fr-circ" => "$circle<circle r=\"5\" fill=\"var(--_l)\" stroke=\"var(--_b)\"/>",
+        "fork" => "$rect rx=\"2\" fill=\"var(--_l)\" stroke=\"var(--_b)\"/>",
+        "stadium" => "$rect rx=\"24\"$attrs/>",
+        "rounded" => "$rect rx=\"12\"$attrs/>",
+        "text" => "$rect fill=\"none\" stroke=\"none\"/>",
+        "fr-rect" => "$pill<path d=\"M${num(8.0-x)},$t V$b M${num(x-8.0)},$t V$b\"$line/>".replace(" V","V").replace(" M","M"),
+        "lin-rect" => "$pill<path d=\"M${num(8.0-x)},${t}V$b\"$line/>",
+        "cyl" => {
+            let ry = num(box.dy*2.0)
+            "<path d=\"M$l,-24A$r,$ry 0 0 1 $r,-24V24A$r,$ry 0 0 1 $l,24Z\"$attrs/><path d=\"M$l,-24A$r,$ry 0 0 0 $r,-24\"$line/>"
+        },
+        _ => move pill
+    }
+}
+
+priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {
+    out.push("<g class=\"pele-node pele-shape-${box.kind}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    out.push(flow_box_outline(box))
+    if box.label {
+        out.push("<text class=\"pele-label\" x=\"0\" y=\"${num(5.6+box.dy)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
+    }
+    out.push("</g>")
+}

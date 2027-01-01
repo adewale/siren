@@ -1,0 +1,142 @@
+namespace siren
+
+// Adjacent ranks use Pele's 48px edge gap, 40px node separation and 8px
+// outside padding. A port offset is measured across the flow direction.
+priv fn flow_port(index: u64, total: u64, extent: f64) -> f64 {
+    if total <= 1 { return 0.0 }
+    let width = std.f64.max(0.0,extent-24.0)
+    let step = std.f64.min(16.0,width/(total-1).to_f64())
+    (index.to_f64() - (total-1).to_f64()/2.0)*step
+}
+
+priv fn flow_point(horizontal: bool, along: f64, across: f64) -> str {
+    if horizontal { "${num(along)},${num(across)}" } else { "${num(across)},${num(along)}" }
+}
+
+priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, source_port: f64, dest_port: f64, mut paths: str, mut labels: str) {
+    let link = edge.link
+    if link.style == "invisible" { return }
+    let name = if link.id.is_empty() { "L_${g.nodes[edge.a].id}_${g.nodes[edge.b].id}_0" } else { link.id.clone() }
+    let id = esc(name)
+    let d = if g.reverse { -1.0 } else { 1.0 }
+    let horiz = g.horizontal
+    let a = if horiz { src.x + d*src.width/2.0 } else { src.y + d*src.height/2.0 }
+    let b = if horiz { dst.x - d*dst.width/2.0 } else { dst.y - d*dst.height/2.0 }
+    let u = source_port + if horiz { src.y } else { src.x }
+    let v = dest_port + if horiz { dst.y } else { dst.x }
+    let tip = if link.arrow { b - d*7.0 } else { b }
+    let style = match link.style {
+        "thick" => " stroke-width=\"2.5\"",
+        "dotted" => " stroke-dasharray=\"3 4\"",
+        _ => ""
+    }
+    let path = "M${flow_point(horiz,a,u)}"
+    if (u-v).abs() > 0.001 {
+        let stop = tip - d*6.0
+        let mid = (a+stop)/2.0
+        path.push("C${flow_point(horiz,mid,u)} ${flow_point(horiz,mid,v)} ${flow_point(horiz,stop,v)}")
+    }
+    path.push("L${flow_point(horiz,tip,v)}")
+    paths.push("<g class=\"pele-edge\" data-id=\"$id\"><path d=\"$path\"$style/>")
+    if link.arrow {
+        let base = b - d*8.0
+        let side = if horiz { d*3.36 } else { -d*3.36 }
+        let marker = "M${flow_point(horiz,b,v)}L${flow_point(horiz,base,v+side)}L${flow_point(horiz,base,v-side)}Z"
+        paths.push("<path class=\"pele-marker\" d=\"$marker\" fill=\"var(--_l)\" stroke=\"none\"/>")
+    }
+    paths.push("</g>")
+    if !link.label.is_empty() {
+        let center = (a+tip)/2.0
+        let x = if horiz { center } else { (u+v)/2.0 }
+        let y = if horiz { (u+v)/2.0 } else { center }
+        let w = measure(link.label,14.0,false)+8.0
+        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/>")
+        labels.push("<text x=\"${num(x)}\" y=\"${num(y+4.9)}\" text-anchor=\"middle\">${esc(link.label)}</text></g>")
+    }
+}
+
+// Compound groups, long edges and cycles require the general routing pass.
+priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
+    if !g.groups.is_empty() { return .None }
+    let n = g.nodes.len()
+    let boxes = Vec.new<FlowBox>()
+    for node in g.nodes {
+        let .Some(box) = flow_box(node) else { return .None }
+        boxes.push(move box)
+    }
+    let entering = Vec.filled<u64>(n,0)
+    let leaving = Vec.filled<u64>(n,0)
+    let seen = Set.new<u64>()
+    for edge in g.edges {
+        if !edge.link.tip.is_empty() || !edge.link.tail.is_empty() || edge.link.reverse { return .None }
+        if !seen.insert(edge.a*n+edge.b) { return .None }
+        entering[edge.b] += 1
+        leaving[edge.a] += 1
+    }
+    flow_ranks(mut g)
+    let widths = Vec.filled<f64>(n,0.0)
+    let gaps = Vec.filled<f64>(n,48.0)
+    let spans = Vec.filled<f64>(n,0.0)
+    let max_span = 0.0
+    for edge in g.edges {
+        let r = g.nodes[edge.a].rank
+        if g.nodes[edge.b].rank != r+1 { return .None }
+        if !edge.link.label.is_empty() {
+            let label_w = measure(edge.link.label,14.0,false) + 12.0
+            gaps[r] = std.f64.max(gaps[r],if g.horizontal { 48.0 + label_w } else { 73.0 })
+            if !g.horizontal { max_span = std.f64.max(max_span,label_w) }
+        }
+    }
+    for i in 0..n {
+        let r = g.nodes[i].rank
+        let span = if g.horizontal { boxes[i].height } else { boxes[i].width }
+        let extent = if g.horizontal { boxes[i].width } else { boxes[i].height }
+        widths[r] = std.f64.max(widths[r],extent)
+        if spans[r] > 0.0 { spans[r] += 40.0 }
+        spans[r] += span
+        max_span = std.f64.max(max_span,spans[r])
+    }
+    let along = 8.0
+    for i in 0..n {
+        if widths[i] == 0.0 { break }
+        if i > 0 { along += gaps[i-1] }
+        let extent = widths[i]
+        widths[i] = along + extent/2.0
+        along += extent
+        spans[i] = 8.0 + (max_span-spans[i])/2.0
+    }
+    let main = along+8.0
+    let cross = max_span+16.0
+    for i in 0..n {
+        let r = g.nodes[i].rank
+        let span = if g.horizontal { boxes[i].height } else { boxes[i].width }
+        let across = spans[r]+span/2.0
+        let along_pos = if g.reverse { main-widths[r] } else { widths[r] }
+        boxes[i].x = if g.horizontal { along_pos } else { across }
+        boxes[i].y = if g.horizontal { across } else { along_pos }
+        spans[r] += span+40.0
+    }
+    let paths = ""
+    let labels = ""
+    let out_index = Vec.filled<u64>(n,0)
+    let in_index = Vec.filled<u64>(n,0)
+    for edge in g.edges {
+        let a = edge.a
+        let b = edge.b
+        let start = flow_port(out_index[a],leaving[a],if g.horizontal { boxes[a].height } else { boxes[a].width })
+        let end = flow_port(in_index[b],entering[b],if g.horizontal { boxes[b].height } else { boxes[b].width })
+        flow_adjacent(g,edge,boxes[a],boxes[b],start,end,mut paths,mut labels)
+        if paths.len()+labels.len() > 4000000 { return .Some("") }
+        out_index[a] += 1
+        in_index[b] += 1
+    }
+    let body = ""
+    if !paths.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
+    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    body.push("<g class=\"pele-nodes\">")
+    for i in 0..n { flow_box_svg(g.nodes[i],boxes[i],mut body) }
+    body.push("</g>")
+    let width = if g.horizontal { main } else { cross }
+    let height = if g.horizontal { cross } else { main }
+    .Some(svg("flowchart",width.ceil().to_u64(),height.ceil().to_u64(),body))
+}

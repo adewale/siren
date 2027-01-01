@@ -21,11 +21,14 @@ property('info preserves inert plain titles across newline styles', label, name 
   assert.equal(siren('%% test\r\n'+input.replaceAll('\n','\r\n')),svg);
   assert.ok(checkSvg(svg,'info').documentElement.textContent.includes(name));
 });
-property('generated DAGs preserve all node identities', values,fc.constantFrom('LR','RL','TD','BT'),(ns,direction) => {
+property('generated flowchart chains match Pele SVG and preserve node identity', values,fc.constantFrom('LR','RL','TD','BT'),(ns,direction) => {
   const input = ['flowchart '+direction,...ns.map((n,i)=>`id${i}["N${n}"] --> id${i+1}`)].join('\n');
   const svg = siren(input);
   assert.equal(siren(input),svg);
-  const ids = Array.from(checkSvg(svg,'flowchart').getElementsByTagName('g')).map(g=>g.getAttribute('data-id')).filter(Boolean);
+  assert.equal(svg,reference(input).svg);
+  const ids = Array.from(checkSvg(svg,'flowchart').getElementsByTagName('g'))
+    .filter(g=>g.getAttribute('class')?.split(' ').includes('pele-node'))
+    .map(g=>g.getAttribute('data-id'));
   assert.deepEqual(ids.sort(),Array.from({length:ns.length+1},(_,i)=>'id'+i).sort());
 });
 property('sequence messages survive source order and repeats',values,ns => {

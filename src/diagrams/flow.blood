@@ -7,6 +7,7 @@ priv struct FlowNode {
     rank: u64 = 0, x: u64 = 0, y: u64 = 0, w: u64 = 0, h: u64 = 0
 }
 priv struct FlowLink {
+    id: str = ""
     label: str = "", arrow: bool = false, reverse: bool = false, style: str = ""
     tail: str = "", tip: str = "", from_text: str = "", to_text: str = ""
 }
@@ -229,7 +230,7 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
                 i += 1
             }
             if prev.len() * next.len() > 5000 - g.edges.len() { return .None }
-            label_bytes += prev.len() * next.len() * link.label.len()
+            label_bytes += prev.len() * next.len() * (link.label.len()+link.id.len())
             if label_bytes > 1000000 { return .None }
             for a in prev {
                 for b in next {
@@ -239,12 +240,14 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
             if i == source.len() || source.byte(i) == ';' || source.byte(i) == '\n' || flow_at(source,i,"%%") { break }
             let pos = i
             let eid = flow_identifier(source,mut pos)
-            if !eid.is_empty() && flow_at(source,pos,"@") {
-                if !edge_ids.insert(move eid) { return .None }
+            let named = !eid.is_empty() && flow_at(source,pos,"@")
+            if named {
+                if !edge_ids.insert(eid.clone()) { return .None }
                 i = pos + 1
             }
             let .Some(parsed) = flow_link(source,mut i) else { return .None }
             link = move parsed
+            if named { link.id = move eid }
             prev = move next
         }
     }
@@ -255,6 +258,7 @@ priv fn flow_parse(source: str) -> Option<FlowGraph> {
 // Longest-path ranking, preserving source order on ties. When only cycles
 // remain, break one at its earliest unvisited vertex. All edges are kept for drawing.
 priv fn flow_ranks(mut g: FlowGraph) {
+    for node in mut g.nodes { node.rank = 0 }
     let count = g.nodes.len()
     let pending = Vec.filled<u64>(count, 0)
     let done = Vec.filled<bool>(count, false)
@@ -286,8 +290,8 @@ priv fn flow_ranks(mut g: FlowGraph) {
 }
 
 priv fn flow_size(mut n: FlowNode) {
-    if n.shape == "initial" || n.shape == "final" { n.w = 22; n.h = 22; return }
-    if n.shape == "fork" || n.shape == "join" { n.w = 100; n.h = 8; return }
+    if n.shape == "initial" || n.shape == "final" { n.label = ""; n.w = 22; n.h = 22; return }
+    if n.shape == "fork" || n.shape == "join" { n.label = ""; n.w = 100; n.h = 8; return }
     if n.shape == "class" || n.shape == "entity" { schema_size(mut n); return }
     n.w = 48
     n.h = 24
