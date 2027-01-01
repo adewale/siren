@@ -263,5 +263,5 @@ Keep step 150 excluded. Use the original eight budgets, including the portable a
 | F9 | F7 | Complete | Select [placed layouts](src/diagrams/flow_fit.blood) before SVG and [reserve writer space](src/diagrams/sequence_render.blood) |
 | F10 | F9 | Complete | [Cumulative work limits and structured failures](src/limits.blood), [bounded model](verification/RenderWork.md) |
 | F11 | F8, F9 | Complete | [Positioned flowchart scene](src/scene/scene.blood), [terminal and static SVG tests](tests/scene.mjs) |
-| F12 | F10, F11 | In progress | Peer tests, generated properties and complete compatibility replay |
+| F12 | F10, F11 | Complete | [Peer tests](docs/data/performance/seven/blood-peer.json), [generated properties](src/scene/scene_tests.blood) and [complete replay](docs/data/performance/seven/replay-check.json) |
 | F13 | F12 | In progress | Compare native Blood engines, portable renderers and Trident, then review release gates |

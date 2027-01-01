@@ -6,7 +6,7 @@ The [Agentic Mermaid review](AGENTIC-MERMAID.md) now guards small numeric model 
 
 ## Pinned replay
 
-The [43-suite report](data/performance/current/replay.json) covers **113,532 comparisons** through six interfaces for 18,675 distinct input hashes. All acceptance decisions agreed. There were 65,548 exact SVGs, 46,728 shared rejections and 1,256 different drawings. Agreement was 98.89% including rejections and 98.12% among drawings. The strict verdict is **incompatible**. The [reviewed check](../tests/issue-regression.mjs) binds every row, including successful matches and diagnostics, to a suite fingerprint and checks the local build.
+The [43-suite report](data/performance/seven/replay.json) covers **113,532 comparisons** through six interfaces for 18,675 distinct input hashes. All acceptance decisions agreed. There were 65,548 exact SVGs, 46,728 shared rejections and 1,256 different drawings. Agreement was 98.89% including rejections and 98.12% among drawings. The strict verdict is **incompatible**. The [reviewed check](../tests/issue-regression.mjs) binds every row, including successful matches and diagnostics, to a suite fingerprint and checks the local build.
 
 | Interface | Comparisons | Exact SVG | Both rejected | Changed drawing |
 | --- | ---: | ---: | ---: | ---: |
@@ -16,6 +16,8 @@ The [43-suite report](data/performance/current/replay.json) covers **113,532 com
 | Native CLI | 19,915 | 11,246 | 8,425 | 244 |
 | Raw WASM | 19,915 | 11,246 | 8,425 | 244 |
 | WASI | 19,915 | 11,246 | 8,425 | 244 |
+
+[cdfb11e](https://github.com/adewale/siren/tree/cdfb11e) passed **627 native tests** plus the separate zero-capability library consumer. Both clean checkouts passed the review map for 259 Blood files. The [comparison with 16bd565](data/performance/seven/replay-check.json) holds every observation digest fixed, including rejection details. The [native peer probe](data/performance/seven/blood-peer.json) checks the complete framed output of Siren and Blood Mermaid on 522 documents against separate expected fingerprints. On all 114 documentation flowcharts we additionally checked JSON geometry, static SVG elements and attributes, bounded ASCII, and equality of checked and ordinary draws. The option sweep still found 50 differences in 4,698 probes.
 
 We built [bd85769](https://github.com/adewale/siren/tree/bd85769) with Blood 0.0.29 and [16bd565](https://github.com/adewale/siren/tree/16bd565) with 0.0.30, with a reviewed and an unfiltered checkout of each. All four checks reproduced the same ten build and input hashes. The [comparison against ca30294](data/replay-check.json) matched all 43 observation digests despite the renderer changing. The older [0711abf report](data/replay.json) remains the pin for the earlier timing study.
 

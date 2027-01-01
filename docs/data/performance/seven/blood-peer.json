@@ -1,0 +1,718 @@
+{
+  "corpus": {
+    "pele": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+    "examples": 522,
+    "framed_input_sha256": "3aad2044002b8b25892800b80fd127da601d263c1389d1c11e916498c70a9bda"
+  },
+  "siren": {
+    "revision": "cdfb11e5b2aaabc35da705dbbe1b5d18e54b91fc",
+    "now_ms": 1768478400000,
+    "total": {
+      "svg": 522,
+      "Empty": 0,
+      "LimitExceeded": 0,
+      "Syntax": 0,
+      "UnsupportedDiagram": 0,
+      "InvalidSVG": 0
+    },
+    "framed_output_sha256": "e9407e6702c2e8820cc726b11bf4655f046f9961fd1eac72829eb3be1430ab28"
+  },
+  "mermaid": {
+    "repository": "https://github.com/anomalyco/blood",
+    "revision": "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309",
+    "tag": "v0.0.30",
+    "package": "pkg/mermaid",
+    "entry": "render_svg(src, Style.light())",
+    "non_svg": {
+      "UnsupportedDiagram": [
+        "agentflow-0",
+        "agentflow-1",
+        "agentflow-2",
+        "agentflow-3",
+        "agentflow-4",
+        "agentflow-5",
+        "agentflow-6",
+        "agentflow-7",
+        "agentflow-8",
+        "agentflow-9",
+        "agentflow-10",
+        "agentflow-11",
+        "architecture-0",
+        "architecture-1",
+        "architecture-2",
+        "architecture-3",
+        "architecture-4",
+        "architecture-5",
+        "block-0",
+        "block-1",
+        "block-2",
+        "block-3",
+        "block-4",
+        "block-5",
+        "block-6",
+        "block-7",
+        "block-8",
+        "block-9",
+        "block-10",
+        "block-11",
+        "block-12",
+        "block-13",
+        "block-14",
+        "block-15",
+        "block-16",
+        "block-17",
+        "block-18",
+        "block-19",
+        "block-20",
+        "block-21",
+        "block-22",
+        "block-23",
+        "block-24",
+        "block-25",
+        "block-26",
+        "block-27",
+        "block-28",
+        "block-29",
+        "c4-0",
+        "c4-1",
+        "c4-2",
+        "c4-3",
+        "c4-4",
+        "c4-5",
+        "cynefin-0",
+        "cynefin-1",
+        "cynefin-2",
+        "er-0",
+        "er-1",
+        "er-2",
+        "er-3",
+        "er-4",
+        "er-5",
+        "er-6",
+        "er-7",
+        "er-8",
+        "er-9",
+        "er-10",
+        "er-11",
+        "er-12",
+        "er-13",
+        "er-14",
+        "er-15",
+        "er-16",
+        "er-17",
+        "er-18",
+        "er-19",
+        "er-20",
+        "er-21",
+        "er-22",
+        "er-23",
+        "er-24",
+        "eventmodeling-0",
+        "eventmodeling-1",
+        "eventmodeling-2",
+        "eventmodeling-3",
+        "eventmodeling-4",
+        "eventmodeling-5",
+        "eventmodeling-6",
+        "eventmodeling-7",
+        "eventmodeling-8",
+        "eventmodeling-9",
+        "eventmodeling-10",
+        "eventmodeling-11",
+        "gantt-0",
+        "gantt-1",
+        "gantt-2",
+        "gantt-3",
+        "gantt-4",
+        "gantt-5",
+        "gantt-6",
+        "gantt-7",
+        "gantt-8",
+        "gantt-9",
+        "gantt-10",
+        "git-0",
+        "git-1",
+        "git-2",
+        "git-3",
+        "git-4",
+        "git-5",
+        "git-6",
+        "git-7",
+        "git-8",
+        "git-9",
+        "git-10",
+        "git-11",
+        "git-12",
+        "git-13",
+        "git-14",
+        "git-15",
+        "git-16",
+        "git-17",
+        "git-18",
+        "git-19",
+        "git-20",
+        "git-21",
+        "git-22",
+        "git-23",
+        "git-24",
+        "git-25",
+        "git-26",
+        "git-27",
+        "git-28",
+        "git-29",
+        "git-30",
+        "git-31",
+        "git-32",
+        "git-33",
+        "git-34",
+        "info-0",
+        "info-1",
+        "ishikawa-0",
+        "journey-0",
+        "kanban-0",
+        "kanban-1",
+        "kanban-2",
+        "mindmap-0",
+        "mindmap-1",
+        "mindmap-2",
+        "mindmap-3",
+        "mindmap-4",
+        "mindmap-5",
+        "mindmap-6",
+        "mindmap-7",
+        "mindmap-8",
+        "mindmap-9",
+        "mindmap-10",
+        "mindmap-11",
+        "mindmap-12",
+        "packet-0",
+        "packet-1",
+        "packet-2",
+        "packet-3",
+        "quadrant-0",
+        "quadrant-1",
+        "quadrant-2",
+        "radar-0",
+        "radar-1",
+        "radar-2",
+        "railroad-0",
+        "railroad-1",
+        "railroad-2",
+        "railroad-3",
+        "railroad-4",
+        "railroad-5",
+        "railroad-6",
+        "railroad-7",
+        "railroad-8",
+        "railroad-9",
+        "railroad-10",
+        "railroad-11",
+        "railroad-12",
+        "railroad-13",
+        "requirement-0",
+        "requirement-1",
+        "requirement-2",
+        "requirement-3",
+        "requirement-4",
+        "requirement-5",
+        "requirement-6",
+        "requirement-7",
+        "requirement-8",
+        "sankey-0",
+        "sankey-1",
+        "sankey-2",
+        "sankey-3",
+        "sankey-4",
+        "sankey-5",
+        "sankey-6",
+        "sankey-7",
+        "swimlane-0",
+        "swimlane-1",
+        "swimlane-2",
+        "swimlane-3",
+        "swimlane-4",
+        "swimlane-5",
+        "swimlane-6",
+        "swimlane-7",
+        "swimlane-8",
+        "swimlane-9",
+        "swimlane-10",
+        "swimlane-11",
+        "swimlane-12",
+        "timeline-0",
+        "timeline-1",
+        "timeline-2",
+        "timeline-3",
+        "timeline-4",
+        "timeline-5",
+        "timeline-6",
+        "timeline-7",
+        "timeline-8",
+        "timeline-9",
+        "timeline-10",
+        "timeline-11",
+        "timeline-12",
+        "timeline-13",
+        "treemap-0",
+        "treemap-1",
+        "treemap-2",
+        "treemap-3",
+        "treemap-4",
+        "treemap-5",
+        "treemap-6",
+        "treemap-7",
+        "treeview-0",
+        "treeview-1",
+        "treeview-2",
+        "treeview-3",
+        "treeview-4",
+        "treeview-5",
+        "treeview-6",
+        "treeview-7",
+        "treeview-8",
+        "treeview-9",
+        "treeview-10",
+        "treeview-11",
+        "treeview-12",
+        "usecase-0",
+        "usecase-1",
+        "usecase-2",
+        "usecase-3",
+        "usecase-4",
+        "usecase-5",
+        "usecase-6",
+        "usecase-7",
+        "usecase-8",
+        "usecase-9",
+        "usecase-10",
+        "usecase-11",
+        "usecase-12",
+        "usecase-13",
+        "usecase-14",
+        "usecase-15",
+        "usecase-16",
+        "usecase-17",
+        "usecase-18",
+        "usecase-19",
+        "usecase-20",
+        "usecase-21",
+        "usecase-22",
+        "usecase-23",
+        "venn-0",
+        "venn-1",
+        "venn-2",
+        "venn-3",
+        "venn-4",
+        "venn-5",
+        "venn-6",
+        "venn-7",
+        "wardley-0",
+        "wardley-1",
+        "wardley-2",
+        "wardley-3",
+        "wardley-4",
+        "wardley-5",
+        "wardley-6",
+        "wardley-7",
+        "wardley-8",
+        "wardley-9",
+        "wardley-10",
+        "wardley-11",
+        "wardley-12",
+        "wardley-13",
+        "wardley-14",
+        "wardley-15",
+        "wardley-16",
+        "wardley-17",
+        "wardley-18",
+        "xychart-0",
+        "xychart-1",
+        "xychart-2",
+        "xychart-3",
+        "xychart-4",
+        "xychart-5",
+        "xychart-6",
+        "xychart-7"
+      ],
+      "Syntax": [
+        "class-0",
+        "class-6",
+        "class-15",
+        "class-16",
+        "class-20",
+        "class-23",
+        "class-28",
+        "flowchart-21",
+        "flowchart-22",
+        "flowchart-23",
+        "flowchart-24",
+        "flowchart-25",
+        "flowchart-26",
+        "flowchart-27",
+        "flowchart-28",
+        "flowchart-29",
+        "flowchart-30",
+        "flowchart-31",
+        "flowchart-32",
+        "flowchart-33",
+        "flowchart-34",
+        "flowchart-35",
+        "flowchart-36",
+        "flowchart-37",
+        "flowchart-38",
+        "flowchart-39",
+        "flowchart-40",
+        "flowchart-41",
+        "flowchart-42",
+        "flowchart-43",
+        "flowchart-44",
+        "flowchart-45",
+        "flowchart-46",
+        "flowchart-47",
+        "flowchart-48",
+        "flowchart-49",
+        "flowchart-50",
+        "flowchart-51",
+        "flowchart-52",
+        "flowchart-53",
+        "flowchart-54",
+        "flowchart-55",
+        "flowchart-56",
+        "flowchart-57",
+        "flowchart-58",
+        "flowchart-59",
+        "flowchart-60",
+        "flowchart-61",
+        "flowchart-62",
+        "flowchart-63",
+        "flowchart-64",
+        "flowchart-65",
+        "flowchart-66",
+        "flowchart-67",
+        "flowchart-68",
+        "flowchart-69",
+        "flowchart-85",
+        "flowchart-86",
+        "flowchart-87",
+        "flowchart-88",
+        "flowchart-101",
+        "flowchart-106",
+        "sequence-16",
+        "sequence-34",
+        "state-19"
+      ]
+    },
+    "total": {
+      "UnsupportedDiagram": 308,
+      "Syntax": 65,
+      "svg": 149,
+      "Empty": 0,
+      "LimitExceeded": 0,
+      "InvalidSVG": 0
+    },
+    "framed_output_sha256": "a42732766fb47313c895eb30b381d218319e3c9adcbafeb6191ddd738e672baf"
+  },
+  "families": {
+    "agentflow": {
+      "siren": {
+        "svg": 12
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 12,
+        "svg": 0
+      }
+    },
+    "architecture": {
+      "siren": {
+        "svg": 6
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 6,
+        "svg": 0
+      }
+    },
+    "block": {
+      "siren": {
+        "svg": 30
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 30,
+        "svg": 0
+      }
+    },
+    "c4": {
+      "siren": {
+        "svg": 6
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 6,
+        "svg": 0
+      }
+    },
+    "class": {
+      "siren": {
+        "svg": 38
+      },
+      "mermaid": {
+        "Syntax": 7,
+        "svg": 31
+      }
+    },
+    "cynefin": {
+      "siren": {
+        "svg": 3
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 3,
+        "svg": 0
+      }
+    },
+    "er": {
+      "siren": {
+        "svg": 25
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 25,
+        "svg": 0
+      }
+    },
+    "eventmodeling": {
+      "siren": {
+        "svg": 12
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 12,
+        "svg": 0
+      }
+    },
+    "flowchart": {
+      "siren": {
+        "svg": 114
+      },
+      "mermaid": {
+        "svg": 59,
+        "Syntax": 55
+      }
+    },
+    "gantt": {
+      "siren": {
+        "svg": 11
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 11,
+        "svg": 0
+      }
+    },
+    "git": {
+      "siren": {
+        "svg": 35
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 35,
+        "svg": 0
+      }
+    },
+    "info": {
+      "siren": {
+        "svg": 2
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 2,
+        "svg": 0
+      }
+    },
+    "ishikawa": {
+      "siren": {
+        "svg": 1
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 1,
+        "svg": 0
+      }
+    },
+    "journey": {
+      "siren": {
+        "svg": 1
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 1,
+        "svg": 0
+      }
+    },
+    "kanban": {
+      "siren": {
+        "svg": 3
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 3,
+        "svg": 0
+      }
+    },
+    "mindmap": {
+      "siren": {
+        "svg": 13
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 13,
+        "svg": 0
+      }
+    },
+    "packet": {
+      "siren": {
+        "svg": 4
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 4,
+        "svg": 0
+      }
+    },
+    "pie": {
+      "siren": {
+        "svg": 2
+      },
+      "mermaid": {
+        "svg": 2
+      }
+    },
+    "quadrant": {
+      "siren": {
+        "svg": 3
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 3,
+        "svg": 0
+      }
+    },
+    "radar": {
+      "siren": {
+        "svg": 3
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 3,
+        "svg": 0
+      }
+    },
+    "railroad": {
+      "siren": {
+        "svg": 14
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 14,
+        "svg": 0
+      }
+    },
+    "requirement": {
+      "siren": {
+        "svg": 9
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 9,
+        "svg": 0
+      }
+    },
+    "sankey": {
+      "siren": {
+        "svg": 8
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 8,
+        "svg": 0
+      }
+    },
+    "sequence": {
+      "siren": {
+        "svg": 38
+      },
+      "mermaid": {
+        "svg": 36,
+        "Syntax": 2
+      }
+    },
+    "state": {
+      "siren": {
+        "svg": 22
+      },
+      "mermaid": {
+        "svg": 21,
+        "Syntax": 1
+      }
+    },
+    "swimlane": {
+      "siren": {
+        "svg": 13
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 13,
+        "svg": 0
+      }
+    },
+    "timeline": {
+      "siren": {
+        "svg": 14
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 14,
+        "svg": 0
+      }
+    },
+    "treemap": {
+      "siren": {
+        "svg": 8
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 8,
+        "svg": 0
+      }
+    },
+    "treeview": {
+      "siren": {
+        "svg": 13
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 13,
+        "svg": 0
+      }
+    },
+    "usecase": {
+      "siren": {
+        "svg": 24
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 24,
+        "svg": 0
+      }
+    },
+    "venn": {
+      "siren": {
+        "svg": 8
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 8,
+        "svg": 0
+      }
+    },
+    "wardley": {
+      "siren": {
+        "svg": 19
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 19,
+        "svg": 0
+      }
+    },
+    "xychart": {
+      "siren": {
+        "svg": 8
+      },
+      "mermaid": {
+        "UnsupportedDiagram": 8,
+        "svg": 0
+      }
+    }
+  },
+  "illustration": {
+    "source": "flowchart LR\n  A[Design] --> B[Review] --> C[Ship]",
+    "mermaid_text": "┌─────────┐     ┌─────────┐     ┌───────┐\n│ Design  ├────▶│ Review  ├────▶│ Ship  │\n└─────────┘     └─────────┘     └───────┘"
+  },
+  "blood": "blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)"
+}
