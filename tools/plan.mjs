@@ -50,6 +50,7 @@ if(process.argv.includes('--complete')){
   for(const dir of ['tools','tests'])
     execFileSync(process.execPath,[dir+'/offline.mjs'],{stdio:'inherit'});
   execFileSync(process.execPath,['evaluation/access.mjs','--check'],{stdio:'inherit'});
+  execFileSync(process.execPath,['evaluation/png-test.mjs'],{stdio:'inherit'});
   execFileSync(process.execPath,['evaluation/network-report.mjs','--current'],{stdio:'inherit'});
   for(const name of ['network-report','status'])
     execFileSync(process.execPath,['evaluation/'+name+'.mjs','--historical'],{stdio:'inherit'});

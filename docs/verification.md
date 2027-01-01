@@ -114,7 +114,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **43,557 distinct states across 47 models**, summing the separate state counts. Each of the 47 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
+Everystate exhausted **43,590 distinct states across 48 models**, summing the separate state counts. Each of the 48 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -143,6 +143,7 @@ Everystate exhausted **43,557 distinct states across 47 models**, summing the se
 | [Preview](../verification/Preview.md) | 27 | An eligible repeat uses the current font generation and source. |
 | [Registry](../verification/Registry.md) | 156 | A parsed model keeps its original provider across later registrations. |
 | [RenderScope](../verification/RenderScope.md) | 6 | Reentrant callbacks own separate slots and clean up after failures. |
+| [Recurring](../verification/Recurring.md) | 33 | A retained preview needs a current source validation and matching font generation. |
 | [RenderWork](../verification/RenderWork.md) | 108 | Multiple layout trials draw on one balance and cannot turn exhaustion into success. |
 | [RequirementStyle](../verification/RequirementStyle.md) | 1,421 | A requirement and an element sharing one name have independent style histories. |
 | [SankeyFit](../verification/SankeyFit.md) | 1,454 | Retries use fresh graph columns at each candidate width. |

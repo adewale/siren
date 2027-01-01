@@ -1,5 +1,5 @@
 {
-  "distinct": 43557,
+  "distinct": 43590,
   "rows": [
     {
       "name": "AgentEdge",
@@ -1672,6 +1672,78 @@
               "completed": "FALSE",
               "nested": "FALSE",
               "phase": "\"project\""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Recurring",
+      "inputs": [
+        "7618e3e07e905258109460b6f89ea1a038cdd3a4d893ae874812909967d1ef1b",
+        "386784e145a6036bec4e4ea1d5a5a1c1cd9d2c01218e8ee339e8fc7ca89fca39",
+        "6eb7793d486f14efbccbb5337cb28e3be1c162f2b4fb22b898ad5cd9c2e25b32"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 176,
+        "distinct": 33,
+        "queue": 0,
+        "depth": 6
+      },
+      "mutant": {
+        "name": "CurrentFonts",
+        "distinct": 25,
+        "depth": 5,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "entries": "<<0, 0>>",
+              "validated": "{}",
+              "epoch": "1",
+              "expected": "0",
+              "hit": "0"
+            }
+          },
+          {
+            "action": "Complete",
+            "state": {
+              "entries": "<<0, 0>>",
+              "validated": "{1}",
+              "epoch": "1",
+              "expected": "1",
+              "hit": "1"
+            }
+          },
+          {
+            "action": "Complete",
+            "state": {
+              "entries": "<<1, 0>>",
+              "validated": "{1}",
+              "epoch": "1",
+              "expected": "1",
+              "hit": "1"
+            }
+          },
+          {
+            "action": "FontChange",
+            "state": {
+              "entries": "<<1, 0>>",
+              "validated": "{1}",
+              "epoch": "2",
+              "expected": "1",
+              "hit": "1"
+            }
+          },
+          {
+            "action": "Complete",
+            "state": {
+              "entries": "<<2, 0>>",
+              "validated": "{1}",
+              "epoch": "2",
+              "expected": "2",
+              "hit": "1"
             }
           }
         ]
