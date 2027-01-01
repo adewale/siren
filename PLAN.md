@@ -10,12 +10,12 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | PBT | ABI | done | Exercise native properties, shrinking, oracle comparisons and mutation recovery. | tests/mutations.mjs |
 | AUDIT | CORE | done | Run independent state-machine audits, fix lost updates and check positive and broken Everystate models. | verification/Sequence.md |
 | SYNC | PBT | done | Verify candidate isolation and detect six changed outputs between 1.12.0 and 1.13.0. | tools/upstream.sh |
-| WP-G | CORE,PBT | active | Improve class and ER readability and fidelity, then exercise generated relationships. | - |
-| WP-H | CORE,PBT | active | Improve hierarchy layout, especially mindmaps and Kanban, and test structural invariants. | - |
-| WP-B | CORE,PBT | active | Improve block placement, shapes, and routing with generated layouts. | - |
+| WP-G | CORE,PBT | done | Improve class and ER readability and fidelity, then exercise generated relationships. | src/diagrams/schema_tests.blood |
+| WP-H | CORE,PBT | done | Improve hierarchy layout, especially mindmaps and Kanban, and test structural invariants. | src/diagrams/mindmap_tests.blood |
+| WP-B | CORE,PBT | done | Improve block placement, shapes, and routing with generated layouts. | src/diagrams/block_tests.blood |
 | MEASURE | ABI,PBT | done | Implement reproducible paired timing, size and visual comparison tools. | evaluation/visual.mjs |
-| WP-C | MEASURE | active | Recover C4 group metadata and reduce crowding in nested deployments identified by the visual review. | - |
-| VERIFY | WP-G,WP-H,WP-B,WP-C,AUDIT,SYNC,MEASURE | pending | Check the integrated port, protect exact cases and validate the public clone and packaged API. | - |
+| WP-C | MEASURE | done | Recover C4 group metadata and reduce crowding in nested deployments identified by the visual review. | verification/C4.md |
+| VERIFY | WP-G,WP-H,WP-B,WP-C,AUDIT,SYNC,MEASURE | active | Check the integrated port, protect exact cases and validate the public clone and packaged API. | - |
 | TRIDENT | VERIFY | pending | Compare the full external documentation corpus and run the opt-in candidate in Chromium. | - |
 | REPORT | MEASURE,TRIDENT | pending | Publish comparison data, a visual review, known differences and a release recommendation. | - |
 

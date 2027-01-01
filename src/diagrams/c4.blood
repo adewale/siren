@@ -18,8 +18,17 @@ priv fn c4_arguments(input: str) -> Vec<str> {
 }
 
 priv fn c4_element(kind: str) -> bool {
-    let canonical = kind.replace("_Ext","").replace("Db","").replace("Queue","")
-    canonical == "Person" || canonical == "System" || canonical == "Container" || canonical == "Component"
+    let stem = if kind.ends_with("_Ext") { kind[..kind.len()-4].clone() } else { kind.clone() }
+    match stem {
+        "Person" | "System" | "SystemDb" | "SystemQueue" | "Container" | "ContainerDb" | "ContainerQueue" | "Component" | "ComponentDb" | "ComponentQueue" => true
+        _ => false
+    }
+}
+
+// Resolve aliases only after all shapes are known. Ordered endpoint pairs
+// retain their first position when a later relationship updates the label.
+priv struct C4Pending {
+    a: str, b: str, kind: str, label: str, tech: str = ""
 }
 
 pub fn render_c4(source: str) -> str {
@@ -31,6 +40,10 @@ pub fn render_c4(source: str) -> str {
     let shapes = 4u64
     let groups = 2u64
     let cards = Vec.new<C4Card>()
+    let owners = Vec.new<u64>()
+    let pending = Vec.new<C4Pending>()
+    let pairs = Map.new<str,u64>()
+    let scopes = Map.new<str,u64>()
     let started = false
     let dynamic = false
     let title = ""
@@ -57,21 +70,23 @@ pub fn render_c4(source: str) -> str {
         let kind = call[..open].trim()
         let args = c4_arguments(call[open+1..call.len()-1])
         if args.is_empty() || args[0].is_empty() { return "" }
+        if scope && kind != "Boundary" && kind != "Enterprise_Boundary" && kind != "System_Boundary" && kind != "Container_Boundary" &&
+            kind != "Deployment_Node" && kind != "Node" && kind != "Node_L" && kind != "Node_R" { return "" }
         if kind == "UpdateLayoutConfig" {
-            for option in args {
+            for slot in 0..std.num.min(2u64,args.len()) {
+                let option = args[slot]
                 let eq = option.find("=") ?? option.len()
-                if eq == option.len() { continue }
-                let n = std.num.parse_u64(unquote(option[eq+1..].trim())) ?? 0
+                let value = if eq == option.len() { option.clone() } else { unquote(option[eq+1..].trim()) }
+                let n = std.num.parse_u64(value) ?? 0
                 if n < 1 || n > 2048 { continue }
-                if option.starts_with("$$c4ShapeInRow") { shapes = n }
-                if option.starts_with("$$c4BoundaryInRow") { groups = n }
+                if slot==0 { shapes = n }
+                if slot==1 { groups = n }
             }
             continue
         }
         if kind == "UpdateElementStyle" || kind == "UpdateRelStyle" { continue }
         if args.len() < 2 || args[1].is_empty() { return "" }
         if scope {
-            if !kind.ends_with("Boundary") && kind != "Deployment_Node" && kind != "Node" && kind != "Node_L" && kind != "Node_R" { return "" }
             if depth >= 32 || frames.len()>512 { return "" }
             let deployment = !kind.ends_with("Boundary")
             let tag = match kind {
@@ -81,7 +96,18 @@ pub fn render_c4(source: str) -> str {
                 _ => if args.len()>2 {args[2].replace("\n"," ")} else if deployment {"node"} else {"system"}
             }
             let detail = if tag.is_empty() { "" } else { "[$tag]" }
+            if scopes.lookup(args[0]) is .Some(existing) {
+                // Do not permit a back edge into an open ancestor.
+                if frames[existing].parent != current { return "" }
+                frames[existing].label = args[1].clone()
+                frames[existing].detail = move detail
+                frames[existing].deployment = deployment
+                current = existing
+                depth += 1
+                continue
+            }
             let next = frames.len()
+            scopes.insert(args[0].clone(),next)
             frames[current].children.push(next)
             frames.push(C4Frame { parent:current, label:args[1].clone(), detail, deployment })
             current = next
@@ -89,21 +115,41 @@ pub fn render_c4(source: str) -> str {
             continue
         }
         if kind == "Rel" || kind.starts_with("Rel_") || kind == "BiRel" {
-            let .Some(a) = g.ids.lookup(args[0]) else { return "" }
-            let .Some(b) = g.ids.lookup(args[1]) else { return "" }
-            if g.edges.len() >= 5000 || args.len() < 3 { return "" }
-            let label = if dynamic { "${g.edges.len()+1}. ${args[2]}" } else { args[2].clone() }
-            if args.len() > 3 && !args[3].starts_with("$$") && !args[3].is_empty() { label.push(" [${args[3]}]") }
-            let link = FlowLink { label, arrow: kind != "Rel_Back", reverse: kind == "Rel_Back" || kind == "BiRel" }
-            g.edges.push(FlowEdge { a, b, link })
+            if args.len()<3 { return "" }
+            let key = "${args[0].len()}:${args[0]}${args[1]}"
+            let at = pairs.lookup(key) ?? pending.len()
+            if at == pending.len() {
+                if at >= 5000 { return "" }
+                pairs.insert(move key,at)
+                pending.push(C4Pending { a:args[0].clone(), b:args[1].clone(), kind:kind.clone(), label:args[2].clone() })
+            } else {
+                pending[at].kind = kind.clone()
+                pending[at].label = args[2].clone()
+            }
+            if args.len()>3 && !args[3].starts_with("$$") { pending[at].tech = args[3].clone() }
             continue
         }
-        if !c4_element(kind) || g.ids.contains(args[0]) { return "" }
+        if !c4_element(kind) { return "" }
         let .Some(index) = schema_vertex(mut g,args[0],true) else { return "" }
-        frames[current].shapes.push(index)
-        cards.push(c4_card(kind,args,mut g.nodes[index]))
+        let next = c4_card(kind,args,mut g.nodes[index])
+        if index < cards.len() {
+            cards[index] = move next
+            owners[index] = current
+        } else {
+            owners.push(current)
+            cards.push(move next)
+        }
     }
     if current != 0 || g.nodes.is_empty() { return "" }
+    for i in 0..owners.len() { frames[owners[i]].shapes.push(i) }
+    for rel in pending {
+        let .Some(a) = g.ids.lookup(rel.a) else { return "" }
+        let .Some(b) = g.ids.lookup(rel.b) else { return "" }
+        let label = if dynamic { "${g.edges.len()+1}: ${rel.label}" } else { rel.label.clone() }
+        if !rel.tech.is_empty() { label.push(" [${rel.tech}]") }
+        let link = FlowLink { label, arrow: rel.kind != "Rel_Back", reverse: rel.kind == "Rel_Back" || rel.kind == "BiRel" }
+        g.edges.push(FlowEdge { a, b, link })
+    }
     c4_rows(mut frames,mut g,shapes,groups)
     c4_draw(mut frames,mut g,cards,title)
 }
@@ -111,10 +157,10 @@ pub fn render_c4(source: str) -> str {
 test "C4 dynamics number each relation in input order" (seed: u64, mut tape: std.Tape) {
     let count = 1 + tape.pick(8)
     let source = "C4Dynamic\nPerson(a, \"A, User\")\nContainer(b, \"Server\")\n"
-    for i in 0..count { source.push("Rel(a,b,\"<send>\")\n") }
+    for i in 0..count { source.push("System(s$i,\"Target\")\nRel(a,s$i,\"<send>\")\n") }
     let result = render_c4(source)
     assert result.contains("A, User")
-    for i in 1..=count { assert result.contains("$i. &lt;send&gt;") }
+    for i in 1..=count { assert result.contains("$i: &lt;send&gt;") }
     assert result.split("class=\"edge\"").len() == count+1
     assert render_c4("C4Context\nPerson(a,\"User\")\nRel(a,b,\"send\")").is_empty()
 }
@@ -145,4 +191,26 @@ test "C4 grouped layouts honor the requested row size" (seed: u64, mut t: std.Ta
     let narrow = render_c4(source)
     assert narrow.contains("width=\"232\"")
     assert wide != narrow
+}
+
+test "C4 ordered endpoint updates resolve after declaration and shape reassignment" (seed:u64,mut t:std.Tape) {
+    let n = t.pick(8)+1
+    let source = "C4Dynamic\nRel(a,b,\"initial\")\nPerson(a,\"old\")\nSystem(b,\"system\")\nRel(b,a,\"other\")\n"
+    for i in 1..=n { source.push("Person(a,\"name$i\")\nRel(a,b,\"label$i\")\n") }
+    let out = render_c4(source)
+    assert out.contains("name$n") && out.contains("1: label$n") && out.contains("2: other")
+    assert out.split("class=\"edge\"").len()==3
+    assert !out.contains("initial")
+}
+
+test "C4 layout slots and malformed scopes" {
+    let base = "C4Context\nPerson(a,\"User\")\nSystem(b,\"API\")\n"
+    assert render_c4("${base}UpdateLayoutConfig(\"1\",\"2\")")==render_c4("${base}UpdateLayoutConfig($$c4BoundaryInRow=\"1\")")
+    for bad in ["UpdateElementStyle(a,\"red\"){","UpdateLayoutConfig(1){","InvalidBoundary(x,\"X\"){\n}","PersonQueueDb_Ext(c,\"C\")"] {
+        assert render_c4("$base$bad").is_empty()
+    }
+    let scope = "System_Boundary(x,\"Old\"){\nPerson(a,\"User\")\n}\nSystem_Boundary(x,\"New\"){\nSystem(b,\"API\")\n}"
+    let result = render_c4("C4Context\n$scope")
+    assert result.contains("New") && !result.contains("Old")
+    assert result.split("class=\"pele-cluster\"").len()==2
 }
