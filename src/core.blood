@@ -16,12 +16,12 @@ pub fn render_at(text:str,now:f64) -> str fails { RenderError } {
 priv struct RenderedDocument { drawing:str, detected:Detected }
 
 priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64) -> RenderedDocument fails { RenderError } {
-    render_sized_prefixed(text,size,padding,max_width,auto_direction,now,.None,max_width>=640.0,padding!=8.0,false)?
+    render_sized_prefixed(text,size,padding,max_width,auto_direction,now,.None,max_width>=640.0,padding!=8.0,false,0)?
 }
 
-priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64,id_prefix:Option<str>,wide_graph_only:bool,padding_set:bool,edited_model:bool) -> RenderedDocument fails { RenderError } {
+priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64,id_prefix:Option<str>,wide_graph_only:bool,padding_set:bool,edited_model:bool,budget:i32=0) -> RenderedDocument fails { RenderError } {
     // UTF-16 units never exceed the UTF-8 byte count. Scan only ambiguous inputs.
-    if text.len() > 150000 || (text.len()>50000 && utf16_len(text) > 50000) { fail .Limit }
+    if (budget & 64)==0 && (text.len() > 150000 || (text.len()>50000 && utf16_len(text) > 50000)) { fail .Limit }
     let source = preprocess(text)
     if !source.valid { fail .Invalid }
     source.font_size=size
@@ -29,6 +29,8 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
     source.max_width=max_width
     source.auto_direction=auto_direction && !wide_graph_only
     source.padding_set=padding_set
+    if budget>=256 { source.edge_limit=(budget/256).to_u64() }
+    source.extended_output=(budget & 128)!=0
     let detected = detect_clean(source.text)
     let kind = detected.kind
     if edited_model {
@@ -82,6 +84,6 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
             result=result.replace("style=\"max-width:100%;height:auto;","style=\"")
         }
     }
-    if result.len() > 4000000 && utf16_len(result) > 4000000 { fail .Limit }
+    if !source.extended_output && result.len() > 4000000 && utf16_len(result) > 4000000 { fail .Limit }
     RenderedDocument { drawing:move result,detected }
 }

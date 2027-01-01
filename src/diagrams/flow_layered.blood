@@ -212,7 +212,7 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
             target.inset=target.x-target.width/2.0-left
         }
         flow_adjacent(g,edge,boxes[a],target,start,end,state,branch_label,mut paths,mut labels)
-        if paths.len()+labels.len() > 4000000 { return .Some("") }
+        if !g.extended_output && paths.len()+labels.len()>12000000 { return .Some("") }
         out_index[a] += 1
         in_index[b] += 1
     }

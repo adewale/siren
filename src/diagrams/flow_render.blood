@@ -190,7 +190,8 @@ pub fn render_flow_options(source:Source,padding:f64,max_width:f64,auto_directio
 }
 
 priv fn flow_render_graph(source:Source,padding:f64,max_width:f64,auto_direction:bool,swim:bool) -> str {
-    let .Some(g) = flow_parse_graph(source.text,swim) else { return "" }
+    let .Some(g) = flow_parse_graph(source.text,swim,source.edge_limit) else { return "" }
+    g.extended_output=source.extended_output
     g.swim=swim
     g.title = source.title.replace("\\\"","\"")
     if !source.model_edits.is_empty() && !flow_edits(mut g,source.model_edits) { return "" }
@@ -334,11 +335,11 @@ priv fn flow_emit(g: FlowGraph, kind: str, width: u64, height: u64) -> str {
         if detour && (a.rank > b.rank+1 || b.rank > a.rank+1) {
             flow_outer(a,b,edge.link,across,if across { height } else { width },mut lanes,mut body)
         } else { flow_draw_edge(a,b,edge.link,across,mut body) }
-        if body.len() > 4000000 { return "" }
+        if !g.extended_output && body.len() > 12000000 { return "" }
     }
     for node in g.nodes {
         flow_draw_node(node, mut body)
-        if body.len() > 4000000 { return "" }
+        if !g.extended_output && body.len() > 12000000 { return "" }
     }
     body.push("</g>")
     let w = width

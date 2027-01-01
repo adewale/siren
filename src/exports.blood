@@ -41,7 +41,11 @@ priv fn render_document_buffer(input:[u8],mut out:[u8],size:f64,padding:f64,max_
     // Bit 2 permits the wide-print graph correction only. Bit 3 distinguishes
     // explicit padding from a family-specific default in front matter.
     // Bit 4 tags the optional slice as typed model fields, never source text.
-    match try render_sized_prefixed(text,size,padding,max_width,turn%2!=0,now,id_prefix,(turn & 4)!=0,(turn & 8)!=0,(turn & 16)!=0) {
+    // Bit 5 permits a host overflow callback. Bits 6 and 7 allow
+    // caller-checked larger input and output budgets respectively.
+    // Bits 8..30 carry a raised edge budget (zero keeps the default).
+    if turn<0 { return -3 }
+    match try render_sized_prefixed(text,size,padding,max_width,turn%2!=0,now,id_prefix,(turn & 4)!=0,(turn & 8)!=0,(turn & 16)!=0,turn) {
         .Ok(value) => {
             if turn<2 { return transfer(value.drawing,mut out) }
             // The JS binding requests both type names and the SVG in one
@@ -87,4 +91,15 @@ test "edge budget counts the expanded graph" (seed:u64, mut t:std.Tape) {
     for i in 1..n { text.push(" --> C$i") }
     let .Some(g) = flow_parse(text) else { assert false; return }
     assert g.edges.len() == n+1
+}
+
+test "edge budget is scoped to the complete Cartesian product" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(8)+1
+    let text="flowchart LR\nA & B --> C & D"
+    for i in 0..n { text.push("\nA & B --> X$i") }
+    let limit=4+n*2
+    assert flow_parse_graph(text,false,limit-1).is_none()
+    let .Some(g)=flow_parse_graph(text,false,limit) else { assert false; return }
+    assert g.edges.len()==limit
+    assert flow_parse_graph(text,false,0).is_none()
 }

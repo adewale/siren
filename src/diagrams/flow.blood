@@ -15,6 +15,7 @@ priv struct FlowLink {
 priv struct FlowEdge { a: u64, b: u64, link: FlowLink }
 priv struct FlowGroup { label_type:str="", wrap:f64=4000.0, css:str="", classes:str="", key: str = "", dir: str = "", title: str, members: Vec<u64>, depth: u64, parent: u64 = 0 }
 priv struct FlowGraph {
+    extended_output:bool=false
     title: str = ""
     font_size:f64=16.0
     pad:f64=8.0, rank_gap:f64=48.0, node_gap:f64=40.0, tight:bool=false, title_room:f64=4000.0
@@ -284,17 +285,17 @@ priv fn flow_include(mut g: FlowGraph, index: u64) {
 }
 
 priv fn flow_parse(source: str) -> Option<FlowGraph> {
-    flow_parse_graph(source,false)
+    flow_parse_graph(source,false,5000)
 }
 
-priv fn flow_parse_graph(raw:str,swim:bool) -> Option<FlowGraph> {
+priv fn flow_parse_graph(raw:str,swim:bool,limit:u64) -> Option<FlowGraph> {
     if raw.contains(";") && raw.contains("#") && (raw.contains("style") || raw.contains("classDef")) {
-        return flow_parse_statements(flow_color_semicolons(flow_color_semicolons(raw,"style"),"classDef"),swim)
+        return flow_parse_statements(flow_color_semicolons(flow_color_semicolons(raw,"style"),"classDef"),swim,limit)
     }
-    flow_parse_statements(raw,swim)
+    flow_parse_statements(raw,swim,limit)
 }
 
-priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
+priv fn flow_parse_statements(source:str,swim:bool,limit:u64) -> Option<FlowGraph> {
     let i = 0u64
     let keyword = flow_identifier(source,mut i)
     if keyword != "graph" && keyword != "flowchart" && keyword != "flowchart-elk" { return .None }
@@ -472,7 +473,7 @@ priv fn flow_parse_statements(source:str,swim:bool) -> Option<FlowGraph> {
                 i += 1
                 if i==source.len() || (source.byte(i)!=' ' && source.byte(i)!='\t') { return .None }
             }
-            if prev.len() * next.len() > 5000 - g.edges.len() { return .None }
+            if prev.len() * next.len() > limit - g.edges.len() { return .None }
             label_bytes += prev.len() * next.len() * (link.label.len()+link.id.len())
             if label_bytes > 1000000 { return .None }
             for a in prev {

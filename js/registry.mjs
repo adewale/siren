@@ -137,8 +137,7 @@ function createRegistry(native, syntax) {
     const model = checked(()=>syntax.locatingIn({parsed,find:origin(text,keep)},
       ()=>provider.parse(parsed,config,pre.title,pre.lineOffset,{maxEdges})),family);
     // Send explicit configuration through the native front matter reader.
-    // For an extended parse budget discard consumed comments before the ABI.
-    if (builtins.has(provider) && (text.length>50000 || extra && Object.keys(extra).some(key=>!Object.hasOwn(pre.config,key)))) {
+    if (builtins.has(provider) && extra && Object.keys(extra).some(key=>!Object.hasOwn(pre.config,key))) {
       text=configuredText(pre,config,keep);
     }
     // Leave dynamic validation and Sankey error reconstruction on their
@@ -152,7 +151,7 @@ function createRegistry(native, syntax) {
       validated.set(text,{provider,family,config,text});
       units+=text.length;
     }
-    return {provider, model, family, config, text};
+    return {provider, model, family, config, text, maxEdges};
   }
   function parse(text, options={}) {
     return checked(()=>{
@@ -176,7 +175,12 @@ function createRegistry(native, syntax) {
       if (family.type==='gantt' && options.now==null) options={...options,now:Date.now()};
       if(model)checked(()=>validateForDrawing(record,options.now),family);
       try {
-        return native.render(drawingSource(record,syntax),{...options,config,responsive,limit:50000,maxEdges:undefined},modelEdits(record,syntax),
+        const drawing=drawingSource(record,syntax);
+        // Source and edge limits are parse-time contracts. Count only the
+        // authored source, never generated option headers or typed fields.
+        const drawingOptions={...options,config,responsive,limit:drawing.length,maxEdges:undefined};
+        if(record.maxEdges>5000)drawingOptions[expandedEdges]=record.maxEdges;
+        return native.render(drawing,drawingOptions,modelEdits(record,syntax),
           typeof source==='string' && arguments[1]===undefined && family.type!=='gantt');
       } catch(error) {
         if(family.type==='sankey' && error instanceof SirenError && error.code==='syntax')
