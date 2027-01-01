@@ -1,0 +1,478 @@
+{
+  "control": "55a44aa8f87b1a3c53e39bdfe45ef907b96d89aaead1670720ef44bab62ede1e",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "arch": "x86_64",
+  "linux": "6.18.64",
+  "driver": "35e082854902fa1124ac26d5e9bf9e8b517f04d4f8f37846a1158c9aa5f1382c",
+  "warmups": 3,
+  "batches": 7,
+  "engines": {
+    "siren": {
+      "files": [
+        {
+          "file": "siren",
+          "sha256": "7597ae759a55aa1cd8cd0b12c0f12bb695373f85300d8227fc4ec7b43d7a27b1",
+          "bytes": 4115184,
+          "gzip9": 2002710
+        }
+      ],
+      "runtime": "native",
+      "bytes": 4115184,
+      "gzip9": 2002710,
+      "svgBytes": 417301,
+      "outputHashes": "edd7715e3d81542b3a4f0f282939a2b155637bf59c80ad92a41a813a8013a165",
+      "medianMs": 6.066821,
+      "rangeMs": [
+        5.289061,
+        6.740105
+      ],
+      "peakKiB": 3686.0
+    },
+    "mermaid": {
+      "files": [
+        {
+          "file": "timing",
+          "sha256": "94a2e0d96da3e8edd9e24ee7ce21281a3d186412a6435936805766a0cd30538e",
+          "bytes": 990848,
+          "gzip9": 504707
+        }
+      ],
+      "runtime": "native",
+      "bytes": 990848,
+      "gzip9": 504707,
+      "svgBytes": 853466,
+      "outputHashes": "b6472c53b16c87ec84f7d7775b956d4b8db56cc2a12ce74ea283ea1e00951331",
+      "medianMs": 3.3546605,
+      "rangeMs": [
+        2.953619,
+        4.08576
+      ],
+      "peakKiB": 1780.0
+    }
+  },
+  "rounds": [
+    {
+      "seed": 424242,
+      "order": [
+        "mermaid",
+        "siren"
+      ],
+      "inputSha256": "5daa3da099152cc9860f7b108e5551abdea45d7f59f5d484c0fae4d636a81ed0",
+      "samples": {
+        "mermaid": {
+          "timesMs": [
+            2.988481,
+            2.964639,
+            4.017407,
+            3.418095,
+            4.455278,
+            3.295443,
+            2.924441
+          ],
+          "peakKiB": 1720
+        },
+        "siren": {
+          "timesMs": [
+            6.405491,
+            5.656882,
+            5.449872,
+            7.009207,
+            5.944854,
+            6.47715,
+            6.046358
+          ],
+          "peakKiB": 3584
+        }
+      }
+    },
+    {
+      "seed": 424243,
+      "order": [
+        "siren",
+        "mermaid"
+      ],
+      "inputSha256": "ab33bb448b1680c8dd42067b83b268e6a9551f8f0251eb4a9978d26ff64ed555",
+      "samples": {
+        "siren": {
+          "timesMs": [
+            7.828217,
+            5.792217,
+            5.211599,
+            5.270218,
+            5.267322,
+            5.396613,
+            5.289061
+          ],
+          "peakKiB": 3848
+        },
+        "mermaid": {
+          "timesMs": [
+            2.918123,
+            3.088326,
+            3.290383,
+            3.112236,
+            2.938616,
+            3.01127,
+            2.900406
+          ],
+          "peakKiB": 1744
+        }
+      }
+    },
+    {
+      "seed": 424244,
+      "order": [
+        "mermaid",
+        "siren"
+      ],
+      "inputSha256": "82a05e7cca4b9edf97b87e47fbf7d62660faf7ae6b469969c0a561c1158c543f",
+      "samples": {
+        "mermaid": {
+          "timesMs": [
+            3.029082,
+            3.042987,
+            2.953619,
+            3.023634,
+            2.935462,
+            2.905877,
+            2.919767
+          ],
+          "peakKiB": 1752
+        },
+        "siren": {
+          "timesMs": [
+            16.835079,
+            13.416203,
+            6.073638,
+            6.807104,
+            6.589762,
+            5.820947,
+            6.579253
+          ],
+          "peakKiB": 3788
+        }
+      }
+    },
+    {
+      "seed": 424245,
+      "order": [
+        "siren",
+        "mermaid"
+      ],
+      "inputSha256": "bd58085fa80932bed3803fb818790e838c6ea0ff395de69976406293787a1b69",
+      "samples": {
+        "siren": {
+          "timesMs": [
+            6.843428,
+            5.643702,
+            5.906089,
+            8.850876,
+            6.740105,
+            10.126595,
+            6.052466
+          ],
+          "peakKiB": 3732
+        },
+        "mermaid": {
+          "timesMs": [
+            3.537762,
+            3.274998,
+            3.10782,
+            3.413878,
+            3.613237,
+            3.524037,
+            3.104985
+          ],
+          "peakKiB": 1736
+        }
+      }
+    },
+    {
+      "seed": 424246,
+      "order": [
+        "mermaid",
+        "siren"
+      ],
+      "inputSha256": "922138523e147525b0ac5555a3f7147ff15e29955bddd2ee5449e29e8278bce4",
+      "samples": {
+        "mermaid": {
+          "timesMs": [
+            3.64898,
+            4.08576,
+            4.320117,
+            3.715,
+            4.137971,
+            4.386539,
+            3.45133
+          ],
+          "peakKiB": 1808
+        },
+        "siren": {
+          "timesMs": [
+            7.145745,
+            9.040136,
+            6.164383,
+            5.694449,
+            5.624616,
+            5.68398,
+            6.816154
+          ],
+          "peakKiB": 3596
+        }
+      }
+    },
+    {
+      "seed": 424247,
+      "order": [
+        "siren",
+        "mermaid"
+      ],
+      "inputSha256": "0daf1f70636fcbfc76e482936bdb10a487efe9515b29e48dcdf954d4f4960a96",
+      "samples": {
+        "siren": {
+          "timesMs": [
+            5.552576,
+            5.506745,
+            5.352377,
+            5.391143,
+            5.329752,
+            5.402541,
+            6.502271
+          ],
+          "peakKiB": 3648
+        },
+        "mermaid": {
+          "timesMs": [
+            3.311391,
+            3.277336,
+            3.16254,
+            3.960846,
+            4.038535,
+            3.939958,
+            3.653265
+          ],
+          "peakKiB": 1808
+        }
+      }
+    },
+    {
+      "seed": 424248,
+      "order": [
+        "mermaid",
+        "siren"
+      ],
+      "inputSha256": "7070c752b8a6ad1764fa8fe9978fc3c36c54ee8c562eb51e7ee26cad57333dfa",
+      "samples": {
+        "mermaid": {
+          "timesMs": [
+            3.854734,
+            3.231971,
+            3.269865,
+            3.021172,
+            3.608941,
+            3.121756,
+            3.428285
+          ],
+          "peakKiB": 1808
+        },
+        "siren": {
+          "timesMs": [
+            5.447554,
+            5.477358,
+            5.476227,
+            5.60929,
+            5.702722,
+            5.467329,
+            5.178987
+          ],
+          "peakKiB": 3656
+        }
+      }
+    },
+    {
+      "seed": 424249,
+      "order": [
+        "siren",
+        "mermaid"
+      ],
+      "inputSha256": "418679b1ba2db4426170c26a5507b39a8fda4d14ce1a9950585bd405318ded87",
+      "samples": {
+        "siren": {
+          "timesMs": [
+            6.087284,
+            6.751428,
+            5.702614,
+            5.837032,
+            5.87897,
+            6.573221,
+            7.587606
+          ],
+          "peakKiB": 3716
+        },
+        "mermaid": {
+          "timesMs": [
+            4.129464,
+            4.656743,
+            3.623206,
+            3.327369,
+            3.571604,
+            4.718515,
+            3.38684
+          ],
+          "peakKiB": 1816
+        }
+      }
+    }
+  ],
+  "ids": [
+    "class-1",
+    "class-2",
+    "class-3",
+    "class-4",
+    "class-5",
+    "class-7",
+    "class-8",
+    "class-9",
+    "class-10",
+    "class-11",
+    "class-12",
+    "class-13",
+    "class-14",
+    "class-17",
+    "class-18",
+    "class-19",
+    "class-21",
+    "class-22",
+    "class-24",
+    "class-25",
+    "class-26",
+    "class-27",
+    "class-29",
+    "class-30",
+    "class-31",
+    "class-32",
+    "class-33",
+    "class-34",
+    "class-35",
+    "class-36",
+    "class-37",
+    "flowchart-0",
+    "flowchart-1",
+    "flowchart-2",
+    "flowchart-3",
+    "flowchart-4",
+    "flowchart-5",
+    "flowchart-6",
+    "flowchart-7",
+    "flowchart-8",
+    "flowchart-9",
+    "flowchart-10",
+    "flowchart-11",
+    "flowchart-12",
+    "flowchart-13",
+    "flowchart-14",
+    "flowchart-15",
+    "flowchart-16",
+    "flowchart-17",
+    "flowchart-18",
+    "flowchart-19",
+    "flowchart-20",
+    "flowchart-70",
+    "flowchart-71",
+    "flowchart-72",
+    "flowchart-73",
+    "flowchart-74",
+    "flowchart-75",
+    "flowchart-76",
+    "flowchart-77",
+    "flowchart-78",
+    "flowchart-79",
+    "flowchart-80",
+    "flowchart-81",
+    "flowchart-82",
+    "flowchart-83",
+    "flowchart-84",
+    "flowchart-89",
+    "flowchart-90",
+    "flowchart-91",
+    "flowchart-92",
+    "flowchart-93",
+    "flowchart-94",
+    "flowchart-95",
+    "flowchart-96",
+    "flowchart-97",
+    "flowchart-98",
+    "flowchart-99",
+    "flowchart-100",
+    "flowchart-102",
+    "flowchart-103",
+    "flowchart-104",
+    "flowchart-105",
+    "flowchart-107",
+    "flowchart-108",
+    "flowchart-109",
+    "flowchart-110",
+    "flowchart-111",
+    "flowchart-112",
+    "flowchart-113",
+    "pie-0",
+    "pie-1",
+    "sequence-0",
+    "sequence-1",
+    "sequence-2",
+    "sequence-3",
+    "sequence-4",
+    "sequence-5",
+    "sequence-6",
+    "sequence-7",
+    "sequence-8",
+    "sequence-9",
+    "sequence-10",
+    "sequence-11",
+    "sequence-12",
+    "sequence-13",
+    "sequence-14",
+    "sequence-15",
+    "sequence-17",
+    "sequence-18",
+    "sequence-19",
+    "sequence-20",
+    "sequence-21",
+    "sequence-22",
+    "sequence-23",
+    "sequence-24",
+    "sequence-25",
+    "sequence-26",
+    "sequence-27",
+    "sequence-28",
+    "sequence-29",
+    "sequence-30",
+    "sequence-31",
+    "sequence-32",
+    "sequence-33",
+    "sequence-35",
+    "sequence-36",
+    "sequence-37",
+    "state-0",
+    "state-1",
+    "state-2",
+    "state-3",
+    "state-4",
+    "state-5",
+    "state-6",
+    "state-7",
+    "state-8",
+    "state-9",
+    "state-10",
+    "state-11",
+    "state-12",
+    "state-13",
+    "state-14",
+    "state-15",
+    "state-16",
+    "state-17",
+    "state-18",
+    "state-20",
+    "state-21"
+  ]
+}
