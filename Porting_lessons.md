@@ -148,3 +148,11 @@ Three practical checks are worth repeating on another port.
 3. **Freeze the experiment before delegating it.** Resolve both revisions *before* starting a build. A branch can advance while a worker compiles. Give each worker its own checkout. Compare the delivered artifact hash as well as the Git revision. Run timings on an idle machine, include paired same-binary controls, and report changes in allocations separately. A 13% improvement on a large obstacle set can coexist with a slowdown on small charts.
 
 Record environmental assumptions with the reproduction. A zoom test compared the page's inherited serif font to a direct draw with the default sans-serif face. For calendar parity, a one-hour transition in the US missed both a half-hour change on Lord Howe Island and historical sub-minute offsets in Kathmandu. Keep the original failing example even after adding generated cases.
+
+## 10. Make your conclusions survive a second reviewer
+
+Ask one agent to recompute the headline from raw samples, another to challenge the categories, and a third to run the instructions outside the checkout. Give them the artifact digest and the exact claim. Three corrections from [our final review](docs/FINAL-REVIEW.md) are worth reusing.
+
+- **Name the horizon.** On 522 examples Siren's Node binding beat Ondine by the planned median, 44.1 vs 61.7 ms. On the last pass Ondine led, 40.2 vs 42.5 ms. Even an untimed verification pass warms a process. Publish the first and last passes next to the median, and record how many times each process has seen the inputs.
+- **Separate a changed example from a failing example.** A routing repair moved a label in a second diagram that was already clear. Using that second reference as a mandatory failure broke both test hosts. Keep the real collision as a witness. For the second diagram, check both renderers and deliberately move an edge through the caption to prove the detector works.
+- **Treat observer failure as its own outcome.** A Trident label check exceeded eight seconds during concurrent builds. With the same deadline on a quiet host it passed. The SVG hashes were identical. Retain both results, the deadline and the stage that expired. A timeout does not establish missing content.
