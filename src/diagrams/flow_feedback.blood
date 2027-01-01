@@ -1,0 +1,194 @@
+namespace siren
+
+// Merge nearly straight segments into rigid runs. A short bend can be
+// removed only if every rank still has enough room for the moved block.
+priv fn flow_snap_runs(mut xs:Vec<f64>,boxes:Vec<FlowBox>,layers:Vec<Vec<u64>>,links:Vec<FlowSegment>) {
+    let n=xs.len()
+    let block=Vec.new<u64>()
+    for i in 0..n { block.push(i) }
+    for pass in 0..2 {
+        for link in links {
+            let a=link.a
+            let b=link.b
+            if block[a]==block[b] { continue }
+            let shift=xs[b]+link.v-xs[a]-link.u
+            if shift.abs()>12.0 || (pass==0 && shift.abs()>0.01) { continue }
+            let one=0u64
+            let two=0u64
+            for k in block {
+                if k==block[a] { one+=1 }
+                if k==block[b] { two+=1 }
+            }
+            for turn in 0..2 {
+                let before=(turn==0)==(one<=two)
+                let who=if before { block[a] } else { block[b] }
+                let into=if before { block[b] } else { block[a] }
+                let delta=if before { shift } else { -shift }
+                let free=true
+                if delta.abs()>0.01 {
+                    for row in layers {
+                        for i in 1..row.len() {
+                            let v=row[i-1]
+                            let w=row[i]
+                            if (block[v]==who)==(block[w]==who) { continue }
+                            let gap=xs[w]-xs[v]+if block[v]==who { -delta } else { delta }
+                            let low=boxes[v].width/2.0+if boxes[v].kind=="dummy" || boxes[v].kind=="edge-label" { 8.0 } else { 20.0 }
+                            let high=boxes[w].width/2.0+if boxes[w].kind=="dummy" || boxes[w].kind=="edge-label" { 8.0 } else { 20.0 }
+                            if gap<low+high-0.01 { free=false }
+                        }
+                    }
+                }
+                if !free { continue }
+                for i in 0..n { if block[i]==who { block[i]=into; xs[i]+=delta } }
+                break
+            }
+        }
+    }
+}
+
+priv fn flow_feedback(mut runs:Vec<FlowRun>,mut xs:Vec<f64>,boxes:Vec<FlowBox>,layers:Vec<Vec<u64>>,sides:Vec<u64>,step:u64,rank:Vec<u64>) {
+    // The empty half-ranks between labelled ranks do not hold an end.
+    let n=rank.len()
+    let adj=Vec.new<Vec<u64>>()
+    for i in 0..2*n { adj.push([]) }
+    let segs=Vec.new<FlowSegment>()
+    let order=Vec.filled<u64>(xs.len(),0)
+    for row in layers { for j in 0..row.len() { order[row[j]]=j } }
+    // A return route may share a later rank with another label. Move
+    // its bends first so each label sees the occupied part of its row.
+    if step==2 {
+        for r in runs {
+            if !r.backward || r.pieces.len()<3 { continue }
+            let chain=Vec.new<u64>()
+            let clean=true
+            let lo= -1000000000.0
+            let hi=1000000000.0
+            for k in 0..r.pieces.len() {
+                let z=r.pieces[k]
+                if boxes[z].kind!="dummy" { clean=false; break }
+                let row=rank[r.a]+1+k
+                let held=false
+                for j in layers[row] { if boxes[j].kind!="dummy" { held=true } }
+                if !held { continue }
+                chain.push(z)
+                let index=order[z]
+                if index>0 {
+                    let prev=layers[row][index-1]
+                    let room=if prev<n { 28.0 } else if boxes[prev].kind=="edge-label" { 8.0 } else { 16.0 }
+                    lo=std.f64.max(lo,xs[prev]+boxes[prev].width/2.0+room)
+                }
+                if index+1<layers[row].len() {
+                    let next=layers[row][index+1]
+                    let room=if next<n { 28.0 } else if boxes[next].kind=="edge-label" { 8.0 } else { 16.0 }
+                    hi=std.f64.min(hi,xs[next]-boxes[next].width/2.0-room)
+                }
+            }
+            if chain.is_empty() || !clean || lo>hi { continue }
+            let x=xs[r.a]+r.start
+            let y=xs[r.b]+r.end
+            let na=sides[2*r.a+1]
+            let nb=sides[2*r.b]
+            let prefer=na<nb || (na==nb && (x-xs[chain[0]]).abs()<=(y-xs[chain[0]]).abs())
+            let first=if prefer { x } else { y }
+            let second=if prefer { y } else { x }
+            let at=if first>=lo && first<=hi { first } else if second>=lo && second<=hi { second } else { std.f64.max(lo,std.f64.min(hi,first)) }
+            for z in chain { xs[z]=at }
+        }
+    }
+    for j in 0..runs.len() {
+        let r=runs[j]
+        let a=r.a
+        let u=r.start
+        for k in 0..r.pieces.len() {
+            let z=r.pieces[k]
+            let row=rank[r.a]+1+k
+            if row%step!=0 && boxes[z].kind=="dummy" { continue }
+            if step==2 && boxes[z].kind=="edge-label" && r.pieces.len()==1 {
+                let left= -1000000000.0
+                let right=1000000000.0
+                let pos=order[z]
+                if pos>0 {
+                    let prev=layers[row][pos-1]
+                    left=xs[prev]+(boxes[z].width+boxes[prev].width)/2.0+if boxes[prev].kind=="dummy" { 8.0 } else { 16.0 }
+                }
+                if pos+1<layers[row].len() {
+                    let next=layers[row][pos+1]
+                    right=xs[next]-(boxes[z].width+boxes[next].width)/2.0+if boxes[next].kind=="dummy" { -8.0 } else { -16.0 }
+                }
+                let x=xs[a]+u
+                let y=xs[r.b]+r.end
+                let na=sides[2*a+1]
+                let nb=sides[2*r.b]
+                let prefer=na<nb || (na==nb && (x-xs[z]).abs()<=(y-xs[z]).abs())
+                let first=if prefer { x } else { y }
+                let second=if prefer { y } else { x }
+                if first>=left && first<=right { xs[z]=first }
+                else if second>=left && second<=right { xs[z]=second }
+                else { xs[z]=std.f64.max(left,std.f64.min(right,first)) }
+            }
+            if a==r.a { adj[2*a+1].push(segs.len()) }
+            segs.push(FlowSegment { a,b:z,u })
+            a=z
+            u=0.0
+        }
+        if a==r.a { adj[2*a+1].push(segs.len()) }
+        adj[2*r.b].push(segs.len())
+        segs.push(FlowSegment {a,b:r.b,u,v:r.end})
+    }
+    for side in 0..2*n {
+        let ids=adj[side].clone()
+        if ids.len()<2 { continue }
+        let up=side%2==0
+        for k in 1..ids.len() {
+            let j=k
+            while j>0 {
+                let x=segs[ids[j-1]]
+                let y=segs[ids[j]]
+                if (if up { x.v<=y.v } else { x.u<=y.u }) { break }
+                let first=ids[j-1]
+                ids[j-1]=ids[j]
+                ids[j]=first
+                j-=1
+            }
+        }
+        adj[side]=move ids
+    }
+    for pass in 0..6 {
+        for side in 0..2*n {
+            let ids=adj[side]
+            if ids.len()<2 { continue }
+            let v=side/2
+            let up=side%2==0
+            let span=flow_span(boxes[v])
+            let wants=Vec.new<f64>()
+            for i in ids {
+                let seg=segs[i]
+                let z=if up { seg.a } else { seg.b }
+                let offset=if up { seg.u } else { seg.v }
+                let target=xs[z]+offset-xs[v]
+                let other=if up { 2*z+1 } else { 2*z }
+                let want=flow_wanted(span,target)
+                if z<n && sides[other]>1 && (pass==0 || target.abs()>span/2.0+0.5) {
+                    let width=flow_span(boxes[z])
+                    if (xs[z]-xs[v]).abs()<=(span+width)/2.0+0.5 && span+width>0.0 {
+                        want=(xs[z]-xs[v])*span/(span+width)
+                    }
+                }
+                wants.push(want)
+            }
+            let places=flow_pool(wants,span)
+            for k in 0..ids.len() {
+                if up { segs[ids[k]].v=places[k] }
+                else { segs[ids[k]].u=places[k] }
+            }
+        }
+    }
+    flow_snap_runs(mut xs,boxes,layers,segs)
+    let idx=0u64
+    for r in mut runs {
+        r.start=segs[idx].u
+        while segs[idx].b!=r.b { idx+=1 }
+        r.end=segs[idx].v
+        idx+=1
+    }
+}

@@ -69,9 +69,39 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
             } else { boxes.push(FlowBox { kind:"dummy", width:0.0, height:0.0 }) }
         }
     }
+    let feedback=0u64
+    for r in runs { if r.backward { feedback+=1 } }
+    let settle=!h && feedback>1 && boxes.len()<512 && runs.len()<512
+    let left=Vec.filled<bool>(runs.len(),false)
+    if settle {
+        for j in 0..runs.len() {
+            let r=runs[j]
+            if !r.backward || sides[2*r.a+1]!=2 { continue }
+            if layers[rank[r.b]][0]!=r.b { continue }
+            left[j]=true
+            for k in 0..r.pieces.len() {
+                let row=rank[r.a]+1+k
+                let m=0u64
+                while m<layers[row].len() && layers[row][m]!=r.pieces[k] { m+=1 }
+                if m==layers[row].len() { return .None }
+                while m>0 { layers[row][m]=layers[row][m-1]; m-=1 }
+                layers[row][0]=r.pieces[k]
+            }
+        }
+    }
     let positions=Vec.filled<u64>(sides.len(),0)
+    for j in 0..runs.len() {
+        if left[j] {
+            positions[2*runs[j].a+1]+=1
+            positions[2*runs[j].b]+=1
+        }
+    }
     let links=Vec.new<FlowSegment>()
+    let next=0u64
     for r in mut runs {
+        let first=left[next]
+        next+=1
+        if first { positions[r.a*2+1]=0; positions[r.b*2]=0 }
         r.start=flow_port(positions[r.a*2+1],sides[r.a*2+1],boxes[r.a].width)
         r.end=flow_port(positions[r.b*2],sides[r.b*2],boxes[r.b].width)
         positions[r.a*2+1]+=1
@@ -82,6 +112,7 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
         links.push(FlowSegment { a,b:r.b,u,v:r.end })
     }
     let .Some(xs)=flow_balance(layers,links,boxes) else { return .None }
+    if settle { flow_feedback(mut runs,mut xs,boxes,layers,sides,step,rank) }
     let low=1000000000.0
     let high= -1000000000.0
     let bottom=g.pad
@@ -109,7 +140,7 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
         let side=2*e.b+if run.backward { 1u64 } else { 0u64 }
         if a.kind=="sl-rect" && !h { u=0.0 }
         if b.kind=="sl-rect" && !h { v=0.0 }
-        if sides[side]>1 && (b.kind=="rect" || b.kind=="diam") && (!run.backward || run.pieces.len()>=step) {
+        if !settle && sides[side]>1 && (b.kind=="rect" || b.kind=="diam") && (!run.backward || run.pieces.len()>=step) {
             let x=if run.pieces.len()<step && e.link.label.is_empty() { a.x+u } else if run.backward { boxes[run.pieces[0]].x } else { boxes[run.pieces[run.pieces.len()-1]].x }
             if (x-b.x).abs()<=b.width/2.0-12.0 { v=x-b.x }
             else if sides[side]==2 && !e.link.label.is_empty() && !run.backward {
@@ -117,7 +148,7 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
                 v=if x<b.x { -lean } else { lean }
             }
         }
-        if run.backward && (a.kind=="rect" || a.kind=="diam") && run.pieces.len()>=step {
+        if !settle && run.backward && (a.kind=="rect" || a.kind=="diam") && run.pieces.len()>=step {
             let x=boxes[run.pieces[run.pieces.len()-1]].x
             if (x-a.x).abs()<=a.width/2.0-12.0 { u=x-a.x }
         }

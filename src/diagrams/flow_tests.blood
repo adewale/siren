@@ -384,3 +384,22 @@ test "flow child edges keep local labels when an outer node enters the group" (s
     assert out.split("class=\"pele-edge-label\"").len()==3
     assert out.split("class=\"pele-marker\"").len()==5
 }
+
+test "flow port fitting keeps attachments ordered and inside the face" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(12)+2
+    let span=t.pick(200).to_f64()
+    let wants=Vec.new<f64>()
+    for i in 0..n { wants.push(t.pick(500).to_f64()-250.0) }
+    let out=flow_pool(wants,span)
+    assert out.len()==n && out[0]>= -span/2.0-0.001 && out[n-1]<=span/2.0+0.001
+    let pitch=std.f64.min(16.0,span/(n-1).to_f64())
+    for i in 1..n { assert out[i]-out[i-1]>=pitch-0.001 }
+}
+
+test "flow multiple feedback loops preserve independent return paths" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(99)
+    let out=render_flowchart("flowchart TD\nA --> B\nB --> C{Go?}\nC --> D\nC --> E[Try $n]\nE --> B\nD --> F\nF --> B")
+    assert out.split("class=\"pele-marker\"").len()==8
+    assert out.contains("data-id=\"L_E_B_0\"") && out.contains("data-id=\"L_F_B_0\"")
+    assert !out.contains("NaN") && out.contains(">Try $n</text>")
+}
