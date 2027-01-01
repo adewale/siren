@@ -131,15 +131,11 @@ priv fn flow_inset(box:FlowBox,h:bool,positive:bool,t:f64) -> f64 {
     let span=if h { height } else { w }
     let depth=if h { w } else { height }
     match box.kind {
-        "diam" => t.abs()*depth/span,
-        "tri" | "flip-tri" | "bolt" => if h { w/4.0 } else { 0.0 },
-        "lean-r" | "lean-l" | "trap-b" | "trap-t" => if h { height/8.0 } else { 0.0 },
-        "hourglass" => if h { w/2.0 } else { 0.0 },
+        "diam" | "hex" | "lean-r" | "lean-l" | "trap-b" | "trap-t" | "odd" |
+        "hourglass" | "sl-rect" | "bolt" | "tri" | "flip-tri" | "notch-rect" | "notch-pent" =>
+            flow_polygon_inset(flow_polygon(box),h,positive,t.clamp(-span/2.0,span/2.0),depth),
         "doc" | "lin-doc" | "tag-doc" | "docs" => if !h && positive { 10.0 } else { 0.0 },
-        "sl-rect" => if !h && !positive { 5.0 } else { 0.0 },
         "flag" => if h { 0.0 } else { 8.0 },
-        "odd" => if h && !positive { height/4.0 } else { 0.0 },
-        "hex" => if h { t.abs()/2.0 } else { 0.0 },
         "bucket" => if h { height/12.0 } else { 0.0 },
         "bang" => 3.0,
         "cloud" => if h { 2.0 } else { 1.0 },
@@ -186,32 +182,13 @@ priv fn flow_box_outline(box: FlowBox) -> str {
     let l = num(-x)
     let t = num(-y)
     let s = num(x-12.0)
-    let corner=num(x-y/2.0)
-    // Half ties round toward positive infinity on both sides of the origin.
-    let negative_corner=num(y/2.0-x)
     if box.kind == "collapsedGroup" {
         let fill = " fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\""
         return "<rect x=\"${num(6.0-x)}\" y=\"${num(8.0-y)}\" width=\"${num(box.width-12.0)}\" height=\"${num(box.height-8.0)}\"$fill/><rect x=\"$l\" y=\"$t\" width=\"${num(box.width)}\" height=\"${num(box.height-4.0)}\"$fill/>"
     }
     let attrs = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
     let line = " fill=\"none\" stroke=\"var(--_b)\""
-    let polygon = match box.kind {
-        "hourglass" => "$l,$t $r,$t $l,$b $r,$b",
-        "tri" => "0,$t $r,$b $l,$b",
-        "flip-tri" => "$l,$t $r,$t 0,$b",
-        "sl-rect" => "$l,${num(10.0-y)} $r,$t $r,$b $l,$b",
-        "notch-pent" => "${num(10.0-x)},$t ${num(x-10.0)},$t $r,${num(10.0-y)} $r,$b $l,$b $l,${num(10.0-y)}",
-        "bolt" => "5.4,-28 -18,4.48 -1.8,4.48 -5.4,28 18,-4.48 1.8,-4.48",
-        "diam" => "0,$t $r,0 0,$b $l,0",
-        "hex" => "$negative_corner,$t $corner,$t $r,0 $corner,$b $negative_corner,$b $l,0",
-        "odd" => "$l,$t $r,$t $r,$b $l,$b $negative_corner,0",
-        "lean-r" => "$negative_corner,$t $r,$t $corner,$b $l,$b",
-        "lean-l" => "$l,$t $corner,$t $r,$b $negative_corner,$b",
-        "trap-b" => "$negative_corner,$t $corner,$t $r,$b $l,$b",
-        "trap-t" => "$l,$t $r,$t $corner,$b $negative_corner,$b",
-        "notch-rect" => "${num(10.0-x)},$t $r,$t $r,$b $l,$b $l,${num(10.0-y)}",
-        _ => ""
-    }
+    let polygon=flow_polygon_points(flow_polygon(box))
     if !polygon.is_empty() { return "<polygon points=\"$polygon\"$attrs/>" }
     let rect = "<rect x=\"$l\" y=\"$t\" width=\"${num(box.width)}\" height=\"${num(box.height)}\""
     let pill = "$rect$attrs style=\"rx:var(--_r)\"/>"

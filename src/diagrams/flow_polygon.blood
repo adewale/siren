@@ -1,0 +1,52 @@
+namespace siren
+
+// Polygon vertices in node-local SVG coordinates, shared by paint and
+// attachment. Keep the full precision of the box until writing the path.
+priv fn flow_polygon(box:FlowBox) -> Vec<(f64,f64)> {
+    let x=box.width/2.0
+    let y=box.height/2.0
+    let c=x-y/2.0
+    match box.kind {
+        "hourglass" => [(-x,-y),(x,-y),(-x,y),(x,y)],
+        "tri" => [(0.0,-y),(x,y),(-x,y)],
+        "flip-tri" => [(-x,-y),(x,-y),(0.0,y)],
+        "sl-rect" => [(-x,10.0-y),(x,-y),(x,y),(-x,y)],
+        "notch-pent" => [(10.0-x,-y),(x-10.0,-y),(x,10.0-y),(x,y),(-x,y),(-x,10.0-y)],
+        "bolt" => [(0.3*x,-y),(-x,0.16*y),(-0.1*x,0.16*y),(-0.3*x,y),(x,-0.16*y),(0.1*x,-0.16*y)],
+        "diam" => [(0.0,-y),(x,0.0),(0.0,y),(-x,0.0)],
+        "hex" => [(-c,-y),(c,-y),(x,0.0),(c,y),(-c,y),(-x,0.0)],
+        "odd" => [(-x,-y),(x,-y),(x,y),(-x,y),(-c,0.0)],
+        "lean-r" => [(-c,-y),(x,-y),(c,y),(-x,y)],
+        "lean-l" => [(-x,-y),(c,-y),(x,y),(-c,y)],
+        "trap-b" => [(-c,-y),(c,-y),(x,y),(-x,y)],
+        "trap-t" => [(-x,-y),(x,-y),(c,y),(-c,y)],
+        "notch-rect" => [(10.0-x,-y),(x,-y),(x,y),(-x,y),(-x,10.0-y)],
+        _ => []
+    }
+}
+
+priv fn flow_polygon_points(vertices:Vec<(f64,f64)>) -> str {
+    let points=""
+    for (x,y) in vertices {
+        if !points.is_empty() { points.push(" ") }
+        svg_point(mut points,"",x,y)
+    }
+    move points
+}
+
+// A ray from outside can cross a concave outline several times. Use
+// the first hit, even when the entire cross-section is off centre.
+priv fn flow_polygon_inset(vertices:Vec<(f64,f64)>,h:bool,positive:bool,t:f64,depth:f64) -> f64 {
+    let inset=depth
+    for i in 0..vertices.len() {
+        let (ax,ay)=vertices[i]
+        let (bx,by)=vertices[(i+1)%vertices.len()]
+        let a=if h { ay } else { ax }
+        let b=if h { by } else { bx }
+        if a==b || t<std.f64.min(a,b) || t>std.f64.max(a,b) { continue }
+        let k=(t-a)/(b-a)
+        let v=if h { ax+k*(bx-ax) } else { ay+k*(by-ay) }
+        inset=std.f64.min(inset,depth/2.0+if positive { -v } else { v })
+    }
+    inset
+}
