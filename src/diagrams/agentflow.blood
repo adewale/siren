@@ -210,6 +210,7 @@ priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bo
             let key = part[..colon].trim()
             let value = flow_attr_value(part[colon+1..])
             if key=="shape" && !value.is_empty() && !g.nodes[index].group && g.nodes[index].kind!="connector" {
+                if agent_shape_absent(part[colon+1..].trim()) { continue }
                 let normal=agent_kind(value)
                 if normal=="task" && value!="task" && value!="round" && value!="constructor" && !flow_valid_shape(value) { return .None }
                 g.nodes[index].kind=normal.clone()

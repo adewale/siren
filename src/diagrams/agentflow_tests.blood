@@ -207,3 +207,26 @@ test "agentflow shape continuations must name one scalar" (seed:u64,mut t:std.Ta
     let ordinary=render_agentflow("$root $node }")
     assert !ordinary.is_empty() && ordinary==render_agentflow("$root\n    $node }")
 }
+
+test "agentflow edge labels allow a single leading quoted token" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let root="agentflow-beta TB\nA --"
+    let suffix=[" tail","tail","\nnext"][t.pick(3)]
+    let first=render_agentflow("$root \"one$n\"$suffix --> B")
+    assert !first.is_empty() && first==render_agentflow("$root one$n$suffix --> B")
+    for invalid in ["","\"\"","prefix \"quote\"","\"one\" \"two\""] {
+        assert render_agentflow("$root $invalid --> B").is_empty()
+    }
+}
+
+test "agentflow distinguishes shape scalar types before applying a kind" (seed:u64,mut t:std.Tape) {
+    let empty=["false","null","0","~","False","NULL","-0"][t.pick(7)]
+    let root="agentflow-beta TB\nA{Decision}@{\n  shape:"
+    let doc=render_agentflow("agentflow-beta TB\nA{Decision}")
+    assert !doc.is_empty() && doc==render_agentflow("$root $empty\n}")
+    assert doc==render_agentflow("$root\n    $empty\n}")
+    assert render_agentflow("$root \"$empty\"\n}").is_empty()
+    assert doc==render_agentflow("$root\n---\n}")
+    assert render_agentflow("$root $empty\n    extra\n}").is_empty()
+    assert render_agentflow("$root\n  tool\n  label: Hello\n}").is_empty()
+}

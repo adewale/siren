@@ -10,6 +10,7 @@ priv fn agent_mapping(raw:str,strip:bool) -> Option<str> {
     let depth=0u64
     let block=std.u64.MAX
     let shape=std.u64.MAX
+    let pending=false
     for line in raw.split("\n") {
         let indent=line.len()-line.trim_start().len()
         if block!=std.u64.MAX && (indent>block || line.trim().is_empty()) {
@@ -35,22 +36,34 @@ priv fn agent_mapping(raw:str,strip:bool) -> Option<str> {
         // A mapping cannot name a shape, even if its key looks like a
         // separate node declaration.
         if shape!=std.u64.MAX && !code.is_empty() {
+            if code.trim()=="---" || code.trim()=="..." {
+                shape=std.u64.MAX
+                result.push("$code\n")
+                continue
+            }
             if indent>shape {
+                // A second physical line becomes part of the same plain
+                // scalar. No valid shape has a space or newline in its name.
+                if !pending { return .None }
                 if code.contains(": ") || code.ends_with(":") || code.trim_start().starts_with("- ") { return .None }
                 result=result.trim_end()
                 result.push(" ")
                 result.push(code.trim())
                 result.push("\n")
-                shape=std.u64.MAX
+                pending=false
                 continue
             }
+            if !code.contains(": ") && !code.ends_with(":") { return .None }
             shape=std.u64.MAX
         }
         if quote!=0 || depth>0 { result.push("$line\n"); continue }
         let colon=code.find(":") ?? code.len()
         if colon<code.len() {
             let value=code[colon+1..].trim()
-            if value.is_empty() && code[..colon].trim()=="shape" { shape=indent }
+            if code[..colon].trim()=="shape" && (value.is_empty() || agent_shape_absent(value)) {
+                shape=indent
+                pending=value.is_empty()
+            }
             if value.starts_with("|") || value.starts_with(">") {
                 let scalar=true
                 for k in 1..value.len() {
@@ -65,4 +78,13 @@ priv fn agent_mapping(raw:str,strip:bool) -> Option<str> {
     }
     // Preserve whether the final break was inside a quoted scalar.
     .Some(result[..result.len()-1].clone())
+}
+
+// db.ts tests the decoded YAML scalar for truthiness. In particular,
+// quoted "false" is a shape name, while the boolean false is not.
+priv fn agent_shape_absent(s:str) -> bool {
+    match s {
+        "null" | "Null" | "NULL" | "~" | "false" | "False" | "FALSE" | ".nan" | ".NaN" | ".NAN" => true
+        _ => (std.num.parse_f64(s) ?? 1.0)==0.0
+    }
 }
