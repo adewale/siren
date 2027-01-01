@@ -2,7 +2,7 @@
 
 Siren retained typed path commands, a reusable edge buffer, and three spatial indices. The clearest measured wins were for many frames, C4 captions and large architecture diagrams. **The results do not establish a general speedup.**
 
-Each comparison checks SVG bytes before measuring fresh Blood 0.0.29 release processes in alternating order. One pair primes the executable and filesystem caches. Timings include process startup, input and full rendering. They use child CPU time. The tables show median microseconds per document and the median of the paired CPU reductions. These are different statistics. Allocation deltas cover one pass over each workload. The number of buffer copies stayed constant in every retained comparison. Browser and WASM costs are outside these trials.
+Each timed comparison checks SVG bytes before measuring fresh Blood 0.0.29 release processes in alternating order. One pair primes the executable and filesystem caches. Timings include process startup, input and full rendering. They use child CPU time. The timing tables show median microseconds per document and the median of the paired CPU reductions. These are different statistics. Allocation deltas cover one pass over each workload. The number of buffer copies stayed constant in every retained comparison. Browser and WASM costs are outside these trials.
 
 ## Typed paths and storage
 
@@ -17,7 +17,33 @@ Each comparison checks SVG bytes before measuring fresh Blood 0.0.29 release pro
 | Reuse and crossing index | 114 flowcharts | 21.2 → 22.7 | −4.2% | −58 | −22,224 |
 | Reuse and crossing index | 16 labelled chains | 379.6 → 370.0 | 4.5% | −724 | −285,856 |
 
-The two comparisons have different baselines. CPU samples varied considerably. The second includes the frame index, inactive on the chains. Those chains recover 724 of 740 extra allocations. The remaining cost buys one geometry representation shared by paint, casing tests and output. Only buffers holding up to 128 commands are retained between edges, and none survive the render. A scene-wide arena would also retain outlier storage until the last edge. We did not implement a separate arena allocator.
+The two comparisons have different baselines. CPU samples varied considerably. The second includes the frame index, inactive on the chains. Those chains recover 724 of 740 extra allocations. The remaining cost buys one geometry representation shared by paint, casing tests and output. Only buffers holding up to 128 commands are retained between edges, and none survive the render.
+
+### Scene arena trial
+
+**Keep the bounded edge buffer.** A [standalone Blood replay](../evaluation/command-arena.py) compared clearing a vector after each path and releasing it above 128 commands with appending directly to one contiguous scene arena. A third policy reserved the exact scene total up front. This favors the arena by excluding the cost of predicting command counts and indexing edge spans.
+
+We counted commands on the first path of each rendered flowchart edge in paint order. The 114 documentation examples had 47 scenes with edges, 109 edges and 277 commands. The longest path had seven commands. The chains and a 170-branch fan also used real rendered paths. Two synthetic stress cases tested retention beyond that range. The single outlier sits between two runs of 64 short edges. The repeated outliers end with one short edge. Long edges have 257 commands and short ones have two.
+
+The [raw results](data/layout-trials/arena.json) include runs with and without an unrelated 192-byte allocation kept alive after each edge. The table shows the interleaved run. Each cell gives **edge buffer / growing arena / exact arena**. Requests and moves are totals. Peak is the largest command buffer at any step. End is the largest buffer remaining after the final edge and before scene disposal. They exclude unrelated allocations and transient allocator overhead.
+
+| Trace | Heap requests | Peak bytes | End bytes | Payload moves | Bytes moved |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Flowchart docs | 51 / 81 / 47 | 520 / 2,056 / 1,544 | 520 / 2,056 / 1,544 | 0 / 24 / 0 | 0 / 11,088 / 0 |
+| Labelled chains | 16 / 88 / 16 | 264 / 14,344 / 11,208 | 264 / 14,344 / 11,208 | 0 / 72 / 0 | 0 / 113,344 / 0 |
+| Fan | 1 / 10 / 1 | 264 / 114,696 / 76,056 | 264 / 114,696 / 76,056 | 0 / 6 / 0 | 0 / 77,504 / 0 |
+| One outlier | 9 / 9 / 1 | 28,680 / 57,352 / 28,736 | 264 / 57,352 / 28,736 | 1 / 7 / 0 | 224 / 43,680 / 0 |
+| Eight outliers | 65 / 11 / 1 | 28,680 / 229,384 / 115,256 | 264 / 229,384 / 115,256 | 0 / 1 / 0 | 0 / 28,672 / 0 |
+
+Repeated outliers favor an arena on request count. Revisit the cutoff if this distribution becomes common. On the rendered traces, exact reservation saved at most four requests per workload and increased peak storage on all three.
+
+A move counts an address change during vector growth with live commands. Bytes moved count that payload at 56 bytes per command. In-place growth counts as zero. Blood's separate `buffer_copies` counter stayed zero throughout. The allocator matters. With no intervening allocations the chain arena grew entirely in place. This tests command storage in isolation using synthetic coordinates and the same policy for all paths, including loops. It measures neither whole-render memory nor execution time.
+
+Run from the repository root with a built Siren entry, pinned Pele checkout and Blood 0.0.29. This run used Siren `0711abf`, Node 24.19.0, Linux x86-64, glibc 2.41 and Clang 19. The harness instruments vector growth in the temporary probe's LLVM IR only. Check the trace hashes first when comparing allocator results.
+
+```bash
+python3 evaluation/command-arena.py --renderer dist/index.js > arena.json
+```
 
 ## Spatial queries
 

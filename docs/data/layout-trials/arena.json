@@ -1,0 +1,362 @@
+{
+  "flowcharts": {
+    "scenes": 114,
+    "active_scenes": 47,
+    "edges": 109,
+    "commands": 277,
+    "max_edge": 7,
+    "trace_sha256": "4c46ddb4068ed32582d706eda531472c0d264daf56286bfd5f43aee4acc2d257",
+    "bare": {
+      "scratch": {
+        "heap_requests": 51,
+        "heap_bytes": 14488,
+        "buffer_copies": 0,
+        "peak_bytes": 520,
+        "retained_bytes": 520,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 896
+      },
+      "arena": {
+        "heap_requests": 81,
+        "heap_bytes": 40840,
+        "buffer_copies": 0,
+        "peak_bytes": 2056,
+        "retained_bytes": 2056,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 13328
+      },
+      "exact": {
+        "heap_requests": 47,
+        "heap_bytes": 19576,
+        "buffer_copies": 0,
+        "peak_bytes": 1544,
+        "retained_bytes": 1544,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    },
+    "interleaved": {
+      "scratch": {
+        "heap_requests": 51,
+        "heap_bytes": 14488,
+        "buffer_copies": 0,
+        "peak_bytes": 520,
+        "retained_bytes": 520,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 896
+      },
+      "arena": {
+        "heap_requests": 81,
+        "heap_bytes": 40840,
+        "buffer_copies": 0,
+        "peak_bytes": 2056,
+        "retained_bytes": 2056,
+        "relocation_count": 24,
+        "relocated_bytes": 11088,
+        "all_growth_payload_bytes": 13328
+      },
+      "exact": {
+        "heap_requests": 47,
+        "heap_bytes": 19576,
+        "buffer_copies": 0,
+        "peak_bytes": 1544,
+        "retained_bytes": 1544,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    }
+  },
+  "labelled_chains": {
+    "scenes": 16,
+    "active_scenes": 16,
+    "edges": 740,
+    "commands": 1480,
+    "max_edge": 2,
+    "trace_sha256": "cf19bcac78f9eaae2487b7f9a63c591a1c917cb8ee0e393977a2123b0fa45e95",
+    "bare": {
+      "scratch": {
+        "heap_requests": 16,
+        "heap_bytes": 4224,
+        "buffer_copies": 0,
+        "peak_bytes": 264,
+        "retained_bytes": 264,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      },
+      "arena": {
+        "heap_requests": 88,
+        "heap_bytes": 225984,
+        "buffer_copies": 0,
+        "peak_bytes": 14344,
+        "retained_bytes": 14344,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 113344
+      },
+      "exact": {
+        "heap_requests": 16,
+        "heap_bytes": 85760,
+        "buffer_copies": 0,
+        "peak_bytes": 11208,
+        "retained_bytes": 11208,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    },
+    "interleaved": {
+      "scratch": {
+        "heap_requests": 16,
+        "heap_bytes": 4224,
+        "buffer_copies": 0,
+        "peak_bytes": 264,
+        "retained_bytes": 264,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      },
+      "arena": {
+        "heap_requests": 88,
+        "heap_bytes": 225984,
+        "buffer_copies": 0,
+        "peak_bytes": 14344,
+        "retained_bytes": 14344,
+        "relocation_count": 72,
+        "relocated_bytes": 113344,
+        "all_growth_payload_bytes": 113344
+      },
+      "exact": {
+        "heap_requests": 16,
+        "heap_bytes": 85760,
+        "buffer_copies": 0,
+        "peak_bytes": 11208,
+        "retained_bytes": 11208,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    }
+  },
+  "fan": {
+    "scenes": 1,
+    "active_scenes": 1,
+    "edges": 340,
+    "commands": 1358,
+    "max_edge": 4,
+    "trace_sha256": "8fb2633d38ed0a9adc1fd1eb7ae2bf46bd075ac931c57167a2c9d309c55eeb60",
+    "bare": {
+      "scratch": {
+        "heap_requests": 1,
+        "heap_bytes": 264,
+        "buffer_copies": 0,
+        "peak_bytes": 264,
+        "retained_bytes": 264,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      },
+      "arena": {
+        "heap_requests": 10,
+        "heap_bytes": 230224,
+        "buffer_copies": 0,
+        "peak_bytes": 114696,
+        "retained_bytes": 114696,
+        "relocation_count": 1,
+        "relocated_bytes": 4088,
+        "all_growth_payload_bytes": 115360
+      },
+      "exact": {
+        "heap_requests": 1,
+        "heap_bytes": 76056,
+        "buffer_copies": 0,
+        "peak_bytes": 76056,
+        "retained_bytes": 76056,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    },
+    "interleaved": {
+      "scratch": {
+        "heap_requests": 1,
+        "heap_bytes": 264,
+        "buffer_copies": 0,
+        "peak_bytes": 264,
+        "retained_bytes": 264,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      },
+      "arena": {
+        "heap_requests": 10,
+        "heap_bytes": 230224,
+        "buffer_copies": 0,
+        "peak_bytes": 114696,
+        "retained_bytes": 114696,
+        "relocation_count": 6,
+        "relocated_bytes": 77504,
+        "all_growth_payload_bytes": 115360
+      },
+      "exact": {
+        "heap_requests": 1,
+        "heap_bytes": 76056,
+        "buffer_copies": 0,
+        "peak_bytes": 76056,
+        "retained_bytes": 76056,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    }
+  },
+  "tail": {
+    "scenes": 1,
+    "active_scenes": 1,
+    "edges": 129,
+    "commands": 513,
+    "max_edge": 257,
+    "trace_sha256": "faa44707f69d87d1a2cc83d87309bad87cfd663836aa5406041125976f8c38fc",
+    "bare": {
+      "scratch": {
+        "heap_requests": 9,
+        "heap_bytes": 58440,
+        "buffer_copies": 0,
+        "peak_bytes": 28680,
+        "retained_bytes": 264,
+        "relocation_count": 1,
+        "relocated_bytes": 1008,
+        "all_growth_payload_bytes": 29344
+      },
+      "arena": {
+        "heap_requests": 9,
+        "heap_bytes": 115528,
+        "buffer_copies": 0,
+        "peak_bytes": 57352,
+        "retained_bytes": 57352,
+        "relocation_count": 1,
+        "relocated_bytes": 1008,
+        "all_growth_payload_bytes": 58016
+      },
+      "exact": {
+        "heap_requests": 1,
+        "heap_bytes": 28736,
+        "buffer_copies": 0,
+        "peak_bytes": 28736,
+        "retained_bytes": 28736,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    },
+    "interleaved": {
+      "scratch": {
+        "heap_requests": 9,
+        "heap_bytes": 58440,
+        "buffer_copies": 0,
+        "peak_bytes": 28680,
+        "retained_bytes": 264,
+        "relocation_count": 1,
+        "relocated_bytes": 224,
+        "all_growth_payload_bytes": 29344
+      },
+      "arena": {
+        "heap_requests": 9,
+        "heap_bytes": 115528,
+        "buffer_copies": 0,
+        "peak_bytes": 57352,
+        "retained_bytes": 57352,
+        "relocation_count": 7,
+        "relocated_bytes": 43680,
+        "all_growth_payload_bytes": 58016
+      },
+      "exact": {
+        "heap_requests": 1,
+        "heap_bytes": 28736,
+        "buffer_copies": 0,
+        "peak_bytes": 28736,
+        "retained_bytes": 28736,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    }
+  },
+  "repeated_tail": {
+    "scenes": 1,
+    "active_scenes": 1,
+    "edges": 9,
+    "commands": 2058,
+    "max_edge": 257,
+    "trace_sha256": "d02bf85f88a076562ac9a5ad941738bf22c77b3dd19304f18f196123307ca88e",
+    "bare": {
+      "scratch": {
+        "heap_requests": 65,
+        "heap_bytes": 465672,
+        "buffer_copies": 0,
+        "peak_bytes": 28680,
+        "retained_bytes": 264,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 234752
+      },
+      "arena": {
+        "heap_requests": 11,
+        "heap_bytes": 459608,
+        "buffer_copies": 0,
+        "peak_bytes": 229384,
+        "retained_bytes": 229384,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 230048
+      },
+      "exact": {
+        "heap_requests": 1,
+        "heap_bytes": 115256,
+        "buffer_copies": 0,
+        "peak_bytes": 115256,
+        "retained_bytes": 115256,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    },
+    "interleaved": {
+      "scratch": {
+        "heap_requests": 65,
+        "heap_bytes": 465672,
+        "buffer_copies": 0,
+        "peak_bytes": 28680,
+        "retained_bytes": 264,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 234752
+      },
+      "arena": {
+        "heap_requests": 11,
+        "heap_bytes": 459608,
+        "buffer_copies": 0,
+        "peak_bytes": 229384,
+        "retained_bytes": 229384,
+        "relocation_count": 1,
+        "relocated_bytes": 28672,
+        "all_growth_payload_bytes": 230048
+      },
+      "exact": {
+        "heap_requests": 1,
+        "heap_bytes": 115256,
+        "buffer_copies": 0,
+        "peak_bytes": 115256,
+        "retained_bytes": 115256,
+        "relocation_count": 0,
+        "relocated_bytes": 0,
+        "all_growth_payload_bytes": 0
+      }
+    }
+  }
+}
