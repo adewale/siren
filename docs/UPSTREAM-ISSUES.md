@@ -97,6 +97,8 @@ The wider search included forks, bindings and wrappers. [nimaki](https://github.
 
 ## Verification
 
+The [expanded comparison](verification.md) now includes the additional Pele tests and a second set of generated edits. The following results record the first issue-fix review, before that expansion.
+
 The [comparison](data/issue-fixes.json) covers the public JS API in Node and Chromium, parsed models in Node and independent Blood parsing via the CLI, raw WASM and WASI. Each row below counts inputs with a different SVG in one run of that interface. Width and height changes count once with their SVG. The same diagram can appear on several hosts.
 
 | Corpus | Records | Public JS | Chromium | Parsed JS | CLI | Raw WASM | WASI |
@@ -118,4 +120,4 @@ Two fixed-seed edits exposed a state parser regression while adding internal lin
 - `npm run verify:fixes` runs the full regression comparison locally, then checks [per-suite fingerprints](../tests/issue-layouts.json). Each fingerprint includes changed IDs, source hashes, original and new SVG hashes and differing fields. The check rejects new or missing differences, changes to the reviewed output, missing exports, traps, invalid XML and acceptance changes. It leaves the strict report untouched. Use the same browser and fonts when comparing hashes.
 - To review a new pin, inspect each changed row in `dist/runs/compatibility-*/` and rerun the issue reproductions. Remove patches that upstream has fixed, particularly in [the zoom adapter](../tools/browser-zoom.patch) and [public model generator](../tools/model-binding.mjs). Review the new differences before updating fingerprints.
 
-In a separate replay of [2,125 additional inputs from Pele’s tests](data/benchmark-review.json), public JS disagreements fell from 146 to 137 and raw WASM disagreements from 158 to 149. Ten public results reached parity. Six were previously rejected architecture diagrams and four had missing styles or links. One more SVG differs because the architecture fix reroutes a line around a service. Of the 1,512 sources Pele rendered in this additional set, Siren still rejected 70 and changed 37 SVGs. This set is outside the pinned comparison.
+In a separate replay of [2,125 additional inputs from Pele’s tests](data/benchmark-review.json), public JS disagreements fell from 146 to 137 and raw WASM disagreements from 158 to 149. Ten public results reached parity. Six were previously rejected architecture diagrams and four had missing styles or links. One more SVG differs because the architecture fix reroutes a line around a service. Of the 1,512 sources Pele rendered in this additional set, Siren then rejected 70 and changed 37 SVGs. The expanded suites now pin all 2,125. One drawing still differs by design. The [geometry check](../tests/route-clearance.mjs) verifies the two reroutes in that drawing.

@@ -6,11 +6,13 @@ The [open-issue review](UPSTREAM-ISSUES.md) describes the current build. The [ea
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **34,511 distinct states across 30 models**, summing the separate state counts. All 30 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
+Everystate exhausted **41,630 distinct states across 37 models**, summing the separate state counts. All 37 negative controls produced a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes model and configuration hashes, results and counterexamples to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
-| [AgentMembership](../verification/AgentMembership.md) | 8,640 | Parent claims cannot form cycles. A collapsed group supplies the visible endpoint. |
+| [AgentEdge](../verification/AgentEdge.md) | 44 | A quoted label and trailing text stay within the edge that owns them. |
+| [AgentMembership](../verification/AgentMembership.md) | 12,096 | Parent claims cannot form cycles. A collapsed group supplies the visible endpoint. |
+| [BlockSettle](../verification/BlockSettle.md) | 2,055 | Shared boundaries retain the greatest requested displacement for each pass. |
 | [BlockVisibility](../verification/BlockVisibility.md) | 48 | Replacing a group with a leaf hides its descendants during measurement and drawing. |
 | [C4](../verification/C4.md) | 4,972 | Closing a frame restores its parent. Children are measured before their enclosing frame. |
 | [ChartDelimiter](../verification/ChartDelimiter.md) | 121 | Quoted quadrant and radar labels keep delimiters as text. |
@@ -29,13 +31,18 @@ Everystate exhausted **34,511 distinct states across 30 models**, summing the se
 | [Packet](../verification/Packet.md) | 256 | Each bit field begins immediately after its predecessor. |
 | [Pie](../verification/Pie.md) | 81 | The first quantity for a repeated label wins, including zero. |
 | [Registry](../verification/Registry.md) | 156 | A parsed model keeps its original provider across later registrations. |
+| [RenderScope](../verification/RenderScope.md) | 6 | Reentrant callbacks own separate slots and clean up after failures. |
 | [RequirementStyle](../verification/RequirementStyle.md) | 1,421 | A requirement and an element sharing one name have independent style histories. |
+| [SankeyFit](../verification/SankeyFit.md) | 1,454 | Retries use fresh graph columns at each candidate width. |
 | [SchemaRows](../verification/SchemaRows.md) | 77 | A brace in a quoted ER identifier or comment cannot end a table. |
 | [Sequence](../verification/Sequence.md) | 848 | Each creation gets one header. Both message endpoints can receive a destruction cross. |
+| [SequenceBox](../verification/SequenceBox.md) | 22 | A participant belongs to at most one box. |
 | [SequenceFields](../verification/SequenceFields.md) | 81 | Dedenting from a nested field restores the participant alias scope. |
 | [SequenceTokens](../verification/SequenceTokens.md) | 1,421 | An alias cannot start participant metadata or swallow later messages. |
 | [StateNote](../verification/StateNote.md) | 683 | Dividers, comments and arrow continuations inside a note remain literal. |
+| [StateRegions](../verification/StateRegions.md) | 10 | Explicit separators take region identifiers before implicit final regions. |
 | [TreemapParents](../verification/TreemapParents.md) | 140 | The nearest less-indented section owns the row. Leaves cannot become parents. |
+| [UsecaseSymbols](../verification/UsecaseSymbols.md) | 72 | Relations can infer use cases while notes alone cannot create valid targets. |
 | [VennText](../verification/VennText.md) | 104 | Indented text belongs to the current region. A style statement clears the implicit owner. |
 | [WardleyPipeline](../verification/WardleyPipeline.md) | 109 | Repeated child IDs still count toward the dashed pipeline segment. |
 | [XyTokens](../verification/XyTokens.md) | 101 | Closing a category or point list restores the enclosing axis or series mode. |
@@ -47,12 +54,13 @@ Use the toolchain in the [README](../README.md). Full verification requires loca
 
 ```sh
 npm ci --ignore-scripts
-npm run verify
+npm run verify:fixes
+TZ=UTC node evaluation/feature-matrix.mjs
 ```
 
 The [comparison](../tests/compatibility.mjs) checks the public module in Node and Chromium, including metadata and rejection diagnostics. It also exercises rendering parsed models in Node. The [standalone checks](../tests/standalone.mjs) bypass the public model grammar and compare exact SVG or rejection separately for the native CLI, raw WebAssembly factory and [WASI streams](../tests/wasi-host.mjs). The WASI runner uses a new instance for every call, verifies that rejections produce no output and compares with Pele at the Unix epoch. The other hosts use 2026-01-15 12:00 UTC, with specific clock overrides in the options suite.
 
-The strict run uses at least 6,000 generated edits with the fixed seed 424242. Increase `MUTATIONS` for a larger run. The report records the revision, module hash, reference commit and directory of per-case results. A final [completeness check](../tests/contract.mjs) requires each input ID and source hash in order on every applicable host. It recounts disagreements directly from the rows. A match covers the inputs and fields exercised by that run.
+The strict run uses at least 12,000 generated edits with the fixed seed 424242. Increase `MUTATIONS` for a larger run. The report records the revision, module hash, reference commit and directory of per-case results. A final [completeness check](../tests/contract.mjs) requires each input ID and source hash in order on every applicable host. It recounts disagreements directly from the rows. A match covers the inputs and fields exercised by that run.
 
 | Local command | Scope |
 | --- | --- |
@@ -67,6 +75,6 @@ The strict run uses at least 6,000 generated edits with the fixed seed 424242. I
 
 The [documentation baseline](../tests/coverage.json) keys each example by family, position and a source hash. The [regression check](../tests/contract.mjs) rejects changed IDs or order, failed renders, detection failures and the loss of an exact match. A recorded non-exact output must retain its hash or reach parity. The strict comparison always uses fresh observations.
 
-After building, run `npm run upstream -- latest` to check for a newer release or pass a specific version. A different release builds in a separate checkout. Review `dist/upstream.diff`, `dist/impact.json` and `dist/candidate.json` before [changing the pin](../README.md#track-pele). The candidate report compares the union of both documentation corpora and leaves the pinned baseline intact.
+After building, run `npm run upstream -- latest` to check for a newer release or pass a specific version. A different release builds in a separate checkout. Review `dist/upstream.diff`, `dist/impact.json` and `dist/candidate.json` before [changing the pin](USAGE.md#track-pele). The candidate report compares the union of both documentation corpora and leaves the pinned baseline intact.
 
 For timing, visual comparisons and independent Trident measurements, follow the [measurement guide](../evaluation/README.md) after verification.
