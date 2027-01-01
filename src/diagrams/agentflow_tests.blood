@@ -109,3 +109,15 @@ test "agentflow nested repeats and connectors respect flow membership" (seed:u64
     assert a>0 && c>0 && g.nodes[c].parent==a && g.nodes[a].parent==0
     assert g.frames.len()==2 && g.nodes[c].kind=="connector"
 }
+
+test "agentflow validates metadata framing before changing node kind" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(999)
+    let root="agentflow-beta TB\nA[\"Start $n\"]"
+    for raw in ["shape: missing$n","shape:[broken","sh\nape: tool","label: \"one\" followed by text"] {
+        assert render_agentflow("$root@{ $raw }").is_empty()
+    }
+    let accepted=render_agentflow("$root@{ shape: tool }\nA --> 地[\"🦕\"]")
+    assert accepted.contains("pele-kind-tool") && accepted.contains("🦕")
+    assert render_agentflow("$root --> 🦕").is_empty()
+    assert render_agentflow("agentflow-beta TB\nflow A[\"Outer\"] extra$n\nA --> B\nend").is_empty()
+}

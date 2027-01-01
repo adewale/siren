@@ -1,0 +1,86 @@
+namespace siren
+
+// Pele's lexer tests each non-ASCII UTF-16 code unit for a Unicode
+// letter. Supplementary characters consist of two surrogate units, so
+// they are legal in quoted labels but cannot be part of an identifier.
+priv fn flow_unicode_id(id:str) -> bool {
+    for c in id.chars() {
+        if c>=128 && (c>0xffdc || c<0xaa || !std.text.is_alphabetic(c)) { return false }
+    }
+    true
+}
+
+// A quoted field consumes its entire label. An extra opener or an
+// unbalanced string must not absorb another node declaration.
+priv fn flow_label_syntax(raw:str) -> bool {
+    let text=raw.trim()
+    if text.starts_with("\"") {
+        if text.len()<2 || !text.ends_with("\"") { return false }
+        let inner=text[1..text.len()-1].clone()
+        return !outline_id(inner).contains("\"")
+    }
+    !text.contains("[") && !text.contains("{") && !text.contains("|") &&
+        !text.contains("@") && !text.contains("\"")
+}
+
+// Single-line metadata is a YAML flow mapping. Quoted values must
+// finish at a comma or the end of the field. In a multiline mapping,
+// an outdent cannot silently start a second document.
+priv fn flow_mapping_valid(raw:str) -> bool {
+    let start=0u64
+    let quoted=false
+    let depth=0u64
+    let multiline=false
+    let indent=std.u64.MAX
+    let separator=false
+    let first=true
+    let i=0u64
+    while i<=raw.len() {
+        let end=i==raw.len()
+        let c=if end { 10u8 } else { raw.byte(i) }
+        if c==34 { quoted=!quoted }
+        if !quoted && c==10 {
+            if !end { multiline=true }
+            let line=raw[start..i].clone()
+            start=i+1
+            let part=line.trim()
+            if !part.is_empty() && !part.starts_with("#") {
+                if part=="---" {
+                    if !first { separator=true }
+                } else {
+                    let spaces=line.len()-line.trim_start().len()
+                    if spaces<indent && !first || separator { return false }
+                    if first { indent=spaces }
+                    if multiline {
+                        let colon=part.find(":") ?? part.len()
+                        if colon+1<part.len() {
+                            let value=part[colon+1..].trim()
+                            if value.starts_with("\"") {
+                                let close=value.find_from("\"",1) ?? value.len()
+                                if close+1<value.len() && !value[close+1..].trim().is_empty() { return false }
+                            }
+                        }
+                    }
+                    first=false
+                }
+            }
+        }
+        if !quoted && (c==91 || c==123) && (i==0 || raw.byte(i-1)==58 ||
+            raw.byte(i-1)==44 || raw.byte(i-1)<=32) { depth+=1 }
+        if !quoted && (c==93 || c==125) && depth>0 { depth-=1 }
+        i+=1
+    }
+    if multiline { return true }
+    if depth>0 { return false }
+    for part in flow_properties(raw) {
+        let colon=part.find(":") ?? part.len()
+        if colon+1>=part.len() { continue }
+        let value=part[colon+1..].trim()
+        if value.starts_with("\"") && !value.ends_with("\"") { return false }
+        if value.starts_with("\"") && value.len()>1 {
+            let close=value.find_from("\"",1) ?? value.len()
+            if close+1<value.len() && value.byte(close-1)!=92 { return false }
+        }
+    }
+    true
+}

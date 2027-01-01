@@ -62,6 +62,7 @@ priv fn agent_field(s: str, mut i: u64, closing: str) -> Option<str> {
 // A double quote starts a string only inside a label or mapping.
 priv fn agent_identifier(s:str,mut pos:u64) -> str {
     let first = pos
+    if flow_at(s,pos,"\"") { return "" }
     while pos<s.len() {
         let c=s.byte(pos)
         if c=='-' && (flow_at(s,pos,"--") || flow_at(s,pos,"-.") || flow_at(s,pos,"->")) { break }
@@ -122,7 +123,7 @@ priv fn agent_rows(source:str) -> Vec<str> {
 priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bool) -> Option<u64> {
     flow_spaces(s,mut i)
     let id = agent_identifier(s,mut i)
-    if id.is_empty() { return .None }
+    if id.is_empty() || !flow_unicode_id(id) { return .None }
     let index = g.ids.lookup(id) ?? g.nodes.len()
     if index >= 2048 { return .None }
     if index == g.nodes.len() {
@@ -152,6 +153,7 @@ priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bo
             if raw.starts_with("/") && raw.ends_with("/") { kind="input" }
             raw=raw[1..raw.len()-1].clone()
         }
+        if !flow_label_syntax(raw) { return .None }
         if !g.nodes[index].group {
             g.nodes[index].name=flow_label(raw)
             g.nodes[index].label_type=if flow_markdown(raw.trim()) { "text" } else { "" }
@@ -170,14 +172,20 @@ priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bo
     if flow_at(s,i,"@{") {
         i += 2
         let .Some(raw) = agent_field(s,mut i,"}") else { return .None }
+        if !flow_mapping_valid(raw) { return .None }
         let label_type="markdown"
         let has_label=false
         for part in flow_mapping(raw) {
             let colon = part.find(":") ?? part.len()
-            if colon == part.len() { continue }
+            if colon+1>=part.len() || (part.byte(colon+1)!=32 && part.byte(colon+1)!=9) { continue }
             let key = part[..colon].trim()
             let value = flow_attr_value(part[colon+1..])
-            if key=="shape" && !value.is_empty() { g.nodes[index].kind=agent_kind(value); g.nodes[index].shorthand_input=false }
+            if key=="shape" && !value.is_empty() && !g.nodes[index].group && g.nodes[index].kind!="connector" {
+                let normal=agent_kind(value)
+                if normal=="task" && value!="task" && value!="round" && value!="constructor" && !flow_valid_shape(value) { return .None }
+                g.nodes[index].kind=normal.clone()
+                g.nodes[index].shorthand_input=false
+            }
             if key=="label" && !g.nodes[index].group && !value.is_empty() { g.nodes[index].name=value.clone(); has_label=true }
             if key=="labelType" && (value=="text" || value=="string") { label_type=value.clone() }
             if key == "view" { g.nodes[index].collapsed = value == "collapsed" }
@@ -253,6 +261,7 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
         let connector = chart_keyword(s,"connector")
         let i: u64 = if group { 4 } else if connector { 9 } else { 0 }
         let .Some(first) = agent_node(mut g,s,mut i,frame,shared) else { return .None }
+        if (group || connector) && i<s.len() && !flow_at(s,i,"%%") { return .None }
         if group {
             if !s.contains("[") && !g.nodes[first].group { g.nodes[first].name="" }
             g.nodes[first].group = true
@@ -277,7 +286,7 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
             let tag=""
             if !flow_at(s,i,"-") {
                 tag=agent_identifier(s,mut i)
-                if !flow_at(s,i,"@") { return .None }
+                if tag.is_empty() || !flow_at(s,i,"@") { return .None }
                 i+=1
             }
             let .Some(link)=agent_link(s,mut i) else { return .None }
