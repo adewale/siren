@@ -1,0 +1,277 @@
+{
+  "driver": "e0864db2bd58e09fd28d3274dc815cc3000c6f068f86d4b4c244913369775e2b",
+  "node": "v24.19.0",
+  "id": "agentflow-0-55831a75f37d",
+  "svg": "fce5770e06421aa4380f5af4604d91004c95666b20c73fd707496270b17070a7",
+  "revision": "35b6d48544a2497739641a7cceec4fb613b715fa",
+  "digests": {
+    "current": "350d6b4b25918a8fb791f7a78e46ec0701a563926a8064e8e220ccfb7ed1d1f7",
+    "previous": "c879db5ea910c5f7f8c7f98aae37f695903e988326b4125e19b6115331b95423"
+  },
+  "rounds": [
+    {
+      "current": {
+        "import": 28.96091,
+        "prepare": 6.571381,
+        "unpack": 10.015892,
+        "compile": 7.763184,
+        "host": 0.816819,
+        "instance": 0.381424,
+        "draw": 15.06631,
+        "total": 69.57592
+      },
+      "previous": {
+        "import": 23.542718,
+        "prepare": 9.534884,
+        "unpack": 12.592411,
+        "compile": 6.820566,
+        "host": 0.980516,
+        "instance": 0.95371,
+        "draw": 20.023189,
+        "total": 74.447994
+      }
+    },
+    {
+      "previous": {
+        "import": 21.711413,
+        "prepare": 9.859924,
+        "unpack": 9.900649,
+        "compile": 7.343943,
+        "host": 0.814011,
+        "instance": 0.31215,
+        "draw": 15.051482,
+        "total": 64.993572
+      },
+      "current": {
+        "import": 22.74601,
+        "prepare": 6.006221,
+        "unpack": 9.076469,
+        "compile": 7.086933,
+        "host": 0.799652,
+        "instance": 0.449329,
+        "draw": 38.032261,
+        "total": 84.196875
+      }
+    },
+    {
+      "current": {
+        "import": 27.930755,
+        "prepare": 6.039041,
+        "unpack": 9.853963,
+        "compile": 8.789918,
+        "host": 0.845325,
+        "instance": 0.374973,
+        "draw": 15.412415,
+        "total": 69.24639
+      },
+      "previous": {
+        "import": 23.042186,
+        "prepare": 13.617182,
+        "unpack": 12.095116,
+        "compile": 10.284348,
+        "host": 0.855222,
+        "instance": 0.400931,
+        "draw": 14.487554,
+        "total": 74.782539
+      }
+    },
+    {
+      "previous": {
+        "import": 21.777972,
+        "prepare": 9.129797,
+        "unpack": 12.846188,
+        "compile": 11.322838,
+        "host": 0.9101,
+        "instance": 0.387579,
+        "draw": 15.322915,
+        "total": 71.697389
+      },
+      "current": {
+        "import": 24.174852,
+        "prepare": 6.165873,
+        "unpack": 9.027584,
+        "compile": 5.970711,
+        "host": 0.777644,
+        "instance": 0.419572,
+        "draw": 15.162379,
+        "total": 61.698615
+      }
+    },
+    {
+      "current": {
+        "import": 30.17015,
+        "prepare": 6.388872,
+        "unpack": 11.239306,
+        "compile": 10.642791,
+        "host": 0.818841,
+        "instance": 0.344405,
+        "draw": 18.385979,
+        "total": 77.990344
+      },
+      "previous": {
+        "import": 20.812722,
+        "prepare": 9.193431,
+        "unpack": 11.92156,
+        "compile": 12.07661,
+        "host": 0.786227,
+        "instance": 0.410553,
+        "draw": 15.601555,
+        "total": 70.802658
+      }
+    },
+    {
+      "previous": {
+        "import": 22.801652,
+        "prepare": 9.791827,
+        "unpack": 15.567582,
+        "compile": 6.485518,
+        "host": 0.826887,
+        "instance": 0.530043,
+        "draw": 13.981271,
+        "total": 69.98478
+      },
+      "current": {
+        "import": 23.07804,
+        "prepare": 5.879706,
+        "unpack": 8.728075,
+        "compile": 7.6548,
+        "host": 0.727799,
+        "instance": 0.395429,
+        "draw": 15.135857,
+        "total": 61.599706
+      }
+    },
+    {
+      "current": {
+        "import": 25.569003,
+        "prepare": 9.028349,
+        "unpack": 8.269839,
+        "compile": 5.913809,
+        "host": 0.756712,
+        "instance": 0.295031,
+        "draw": 19.790707,
+        "total": 69.62345
+      },
+      "previous": {
+        "import": 26.897408,
+        "prepare": 15.126706,
+        "unpack": 13.708277,
+        "compile": 6.395916,
+        "host": 0.733404,
+        "instance": 0.350788,
+        "draw": 14.10254,
+        "total": 77.315039
+      }
+    },
+    {
+      "previous": {
+        "import": 23.619058,
+        "prepare": 9.533769,
+        "unpack": 13.011407,
+        "compile": 6.324047,
+        "host": 0.977281,
+        "instance": 0.348323,
+        "draw": 15.351727,
+        "total": 69.165612
+      },
+      "current": {
+        "import": 22.236406,
+        "prepare": 7.421554,
+        "unpack": 7.209971,
+        "compile": 7.926606,
+        "host": 0.796538,
+        "instance": 0.296038,
+        "draw": 14.17518,
+        "total": 60.062293
+      }
+    },
+    {
+      "current": {
+        "import": 26.936928,
+        "prepare": 6.326098,
+        "unpack": 11.401617,
+        "compile": 6.659946,
+        "host": 0.767272,
+        "instance": 0.39904,
+        "draw": 16.260433,
+        "total": 68.751334
+      },
+      "previous": {
+        "import": 28.442106,
+        "prepare": 11.422442,
+        "unpack": 14.537874,
+        "compile": 6.390345,
+        "host": 0.797685,
+        "instance": 0.288547,
+        "draw": 20.856864,
+        "total": 82.735863
+      }
+    },
+    {
+      "previous": {
+        "import": 25.118386,
+        "prepare": 9.772691,
+        "unpack": 12.692167,
+        "compile": 5.972303,
+        "host": 1.338721,
+        "instance": 0.81373,
+        "draw": 21.129346,
+        "total": 76.837344
+      },
+      "current": {
+        "import": 30.605892,
+        "prepare": 12.292855,
+        "unpack": 11.040928,
+        "compile": 9.071117,
+        "host": 1.10012,
+        "instance": 0.657575,
+        "draw": 18.303625,
+        "total": 83.072112
+      }
+    },
+    {
+      "current": {
+        "import": 22.477727,
+        "prepare": 7.202437,
+        "unpack": 7.674105,
+        "compile": 6.682988,
+        "host": 1.369718,
+        "instance": 0.705346,
+        "draw": 14.55083,
+        "total": 60.663151
+      },
+      "previous": {
+        "import": 22.515221,
+        "prepare": 9.42527,
+        "unpack": 13.032517,
+        "compile": 6.992326,
+        "host": 0.789851,
+        "instance": 0.344008,
+        "draw": 14.181962,
+        "total": 67.281155
+      }
+    },
+    {
+      "previous": {
+        "import": 22.564415,
+        "prepare": 9.128293,
+        "unpack": 12.738183,
+        "compile": 6.221819,
+        "host": 1.014024,
+        "instance": 0.497343,
+        "draw": 13.861235,
+        "total": 66.025312
+      },
+      "current": {
+        "import": 22.633509,
+        "prepare": 5.564969,
+        "unpack": 9.46034,
+        "compile": 6.781743,
+        "host": 0.779555,
+        "instance": 0.340718,
+        "draw": 15.043764,
+        "total": 60.604598
+      }
+    }
+  ]
+}
