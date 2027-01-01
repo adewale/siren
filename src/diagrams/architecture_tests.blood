@@ -89,3 +89,18 @@ test "architecture requires beta and reserves leading direction letters" (seed:u
     assert render_architecture("architecture\n$valid").is_empty()
     assert render_architecture("architecture-beta\n$kind ${dir}app$n").is_empty()
 }
+
+test "architecture fitting isolates group labels and preserves service membership" (seed:u64,mut t:std.Tape) {
+    let src=preprocess("architecture-beta\ngroup g(cloud)[Team]\nservice a(server)[Entry] in g\nservice b(database)[Store] in g\na:R -- L:b")
+    src.font_size=(12+t.pick(10)).to_f64()
+    src.padding=t.pick(20).to_f64()
+    let before=render_architecture_source(src)
+    src.max_width=95.0
+    let compact=render_architecture_source(src)
+    assert !compact.is_empty() && flow_width(compact)<flow_width(before)
+    assert compact.split("pele-service").len()==3
+    src.max_width=0.0
+    assert render_architecture_source(src)==before
+    src.padding+=10.0
+    assert flow_width(render_architecture_source(src))==flow_width(before)+20.0
+}

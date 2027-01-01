@@ -37,7 +37,7 @@ pub fn render_er(source: str) -> str {
 }
 
 pub fn render_er_source(source: Source) -> str {
-    schema_render(source.text,true,source.title,source.front)
+    schema_render(source,true)
 }
 
 // The symbolic connector and its two cardinalities are independent tokens.

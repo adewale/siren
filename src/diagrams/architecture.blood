@@ -2,6 +2,9 @@ namespace siren
 
 // Pele architecture/parser.ts and db.ts. Ports guide placement and remain
 // part of the edge so arrow direction stays independent of rank order.
+priv struct ArchOptions {
+    size:f64, small:f64, badge:f64, inset:f64, room:f64, tight:bool=false
+}
 priv struct ArchGroup {
     id: str, icon: str, label: FlowLabel, parent: u64
     c0: u64 = std.u64.MAX, c1: u64 = 0, r0: u64 = std.u64.MAX, r1: u64 = 0
@@ -69,10 +72,7 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: V
         if depth > 32 { return false }
         clusters.insert(id.clone(),g.groups.len())
         g.groups.push(FlowGroup { title: label.clone(), members: [], depth, parent })
-        let text = state_lines(label,16.0,false,false,320.0)
-        let head_h = std.f64.max(text.h,if icon.is_empty() { 0.0 } else { 20.0 })
-        let head_w = text.width + (if icon.is_empty() { 0.0 } else if text.width > 0.0 { 26.0 } else { 20.0 })
-        groups.push(ArchGroup { id,icon,label: text,parent,head_h,head_w })
+        groups.push(ArchGroup { id,icon,label:FlowLabel {size:16.0},parent })
         g.depth = std.num.max(g.depth,depth)
         return true
     }
@@ -165,9 +165,20 @@ priv fn render_architecture_source(source: Source) -> str {
     }
     if !started { return "" }
     let config=chart_options(source.front,"architecture")
-    let size=std.num.parse_u64(config.get("iconSize") ?? "") ?? 48
-    let gap=std.num.parse_u64(config.get("padding") ?? "") ?? 20
-    arch_grid(g,mut groups,rows,columns,std.num.min(512,std.num.max(8,size)).to_f64(),std.num.min(256,gap).to_f64())
+    let icon=(std.num.parse_f64(config.get("iconSize") ?? "") ?? 48.0).clamp(8.0,512.0)
+    let gap=(std.num.parse_f64(config.get("padding") ?? "") ?? 20.0).clamp(0.0,256.0)
+    let n=std.num.parse_f64(config.get("fontSize") ?? "") ?? std.f64.NAN
+    let size=if n.is_finite() { n.clamp(4.0,128.0) } else { source.font_size }
+    let opts=ArchOptions { size,small:(size*0.875).round(),badge:(size*1.25).round(),inset:source.padding,room:4000.0 }
+    if source.max_width<=0.0 { return arch_grid(g,mut groups,rows,columns,icon,gap,opts) }
+    let loose=groups.clone()
+    let wide=arch_grid(g,mut loose,rows,columns,icon,gap,opts)
+    let width=flow_width(wide)
+    if width<=source.max_width { return move wide }
+    opts.tight=true
+    opts.room=std.f64.max(80.0,source.max_width-2.0*opts.inset)
+    let narrow=arch_grid(g,mut groups,rows,columns,icon,std.f64.min(gap,12.0),opts)
+    if flow_width(narrow)<width { move narrow } else { move wide }
 }
 
 test "architecture rows preserve service count and directed links" (seed: u64, mut tape: std.Tape) {

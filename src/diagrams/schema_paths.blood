@@ -129,7 +129,7 @@ priv fn schema_paths(g:FlowGraph,d:SchemaDiagram) -> SchemaLayers {
         }
     }
     for c in d.cards {
-        result.cards.push("<text class=\"pele-cardinality\" x=\"${num(c.x+d.ox)}\" y=\"${num(c.y+d.oy+4.55)}\" text-anchor=\"middle\">${esc(c.text)}</text>")
+        result.cards.push("<text class=\"pele-cardinality\" x=\"${num(c.x+d.ox)}\" y=\"${num(c.y+d.oy+d.tiny*0.35)}\" text-anchor=\"middle\">${esc(c.text)}</text>")
     }
     move result
 }

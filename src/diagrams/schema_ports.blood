@@ -77,8 +77,8 @@ priv fn schema_ports(mut d:SchemaDiagram) {
             let a=d.sides[row[j-1]]
             let b=d.sides[row[j]]
             let gap=if axis==1 { 20.0 } else { 24.0 }
-            if a.room>0.0 && a.after { gap+=if axis==1 { 24.0 } else { a.room } }
-            if b.room>0.0 && !b.after { gap+=if axis==1 { 24.0 } else { b.room } }
+            if a.room>0.0 && a.after { gap+=if axis==1 { d.tiny_h+6.0 } else { a.room } }
+            if b.room>0.0 && !b.after { gap+=if axis==1 { d.tiny_h+6.0 } else { b.room } }
             gaps.push(gap); total+=gap
         }
         let scale=std.f64.min(1.0,(length-24.0)/total)
@@ -96,13 +96,13 @@ priv fn schema_ports(mut d:SchemaDiagram) {
     }
 }
 
-priv fn schema_lead(mut p:Vec<f64>,end:SchemaFace,first:bool) {
+priv fn schema_lead(mut p:Vec<f64>,end:SchemaFace,first:bool,tiny_h:f64) {
     if end.room<=0.0 || end.side>3 || p.len()<6 { return }
     let across=end.side%2
     let at=if first { 0u64 } else { p.len()-3 }
     let next=if first { 3u64 } else { at-3 }
     let reach=(p[next+1-across]-p[at+1-across]).abs()
-    let length=std.f64.min(if across==1 { end.room+10.0 } else { 24.0 },reach*0.35)
+    let length=std.f64.min(if across==1 { end.room+10.0 } else { tiny_h+6.0 },reach*0.35)
     if length<4.0 { return }
     let point:Vec<f64> = [p[at],p[at+1],p[at+2]]
     point[1-across]+=if end.side==0 || end.side==3 { -length } else { length }
@@ -115,13 +115,13 @@ priv fn schema_lead(mut p:Vec<f64>,end:SchemaFace,first:bool) {
     p=move out
 }
 
-priv fn schema_place_card(mut d:SchemaDiagram,raw:str,room:f64,x:f64,y:f64,side:u64,after:bool) {
+priv fn schema_place_card(mut d:SchemaDiagram,owner:u64,raw:str,room:f64,x:f64,y:f64,side:u64,after:bool) {
     if raw.is_empty() || raw=="none" { return }
     let along=if side==0 || side==3 { -1.0 } else { 1.0 }
     let cross=if after { 1.0 } else { -1.0 }
     let cx=x+(if side%2==1 { along*(5.0+room/2.0) } else { cross*(9.0+room/2.0) })
-    let cy=y+(if side%2==1 { cross*16.0 } else { along*12.0 })
-    d.cards.push(SchemaCard { x:cx,y:cy,w:room,text:decode_entities(raw,false) })
+    let cy=y+(if side%2==1 { cross*(7.0+d.tiny_h/2.0) } else { along*(3.0+d.tiny_h/2.0) })
+    d.cards.push(SchemaCard { owner,x:cx,y:cy,w:room,text:decode_entities(raw,false) })
 }
 
 priv fn schema_cardinalities(g:FlowGraph,mut d:SchemaDiagram) {
@@ -139,13 +139,13 @@ priv fn schema_cardinalities(g:FlowGraph,mut d:SchemaDiagram) {
             if end.room==0.0 { continue }
             let label=if j==0 { e.link.from_text } else { e.link.to_text }
             if looped {
-                schema_place_card(mut d,label,end.room,x,if j==0 { y-spread } else { y+spread },1,j==1)
+                schema_place_card(mut d,if j==0 { e.a } else { e.b },label,end.room,x,if j==0 { y-spread } else { y+spread },1,j==1)
             } else {
-                schema_lead(mut d.edges[i].route,end,j==0)
+                schema_lead(mut d.edges[i].route,end,j==0,d.tiny_h)
                 let k=if j==0 { 0u64 } else { d.edges[i].route.len()-3 }
                 let cx=d.edges[i].route[k]
                 let cy=d.edges[i].route[k+1]
-                schema_place_card(mut d,label,end.room,cx,cy,end.side,end.after)
+                schema_place_card(mut d,if j==0 { e.a } else { e.b },label,end.room,cx,cy,end.side,end.after)
             }
         }
     }
@@ -153,9 +153,9 @@ priv fn schema_cardinalities(g:FlowGraph,mut d:SchemaDiagram) {
     let top=0.0
     for card in d.cards {
         left=std.f64.min(left,card.x-card.w/2.0)
-        top=std.f64.min(top,card.y-9.0)
+        top=std.f64.min(top,card.y-d.tiny_h/2.0)
         d.w=std.f64.max(d.w,card.x+card.w/2.0)
-        d.h=std.f64.max(d.h,card.y+9.0)
+        d.h=std.f64.max(d.h,card.y+d.tiny_h/2.0)
     }
     d.ox-=left; d.oy-=top; d.w-=left; d.h-=top
 }

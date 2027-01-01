@@ -203,9 +203,13 @@ priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: 
     true
 }
 
-priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
+priv fn schema_render(input:Source,er:bool) -> str {
+    let source=input.text
+    let front=input.front
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
-    g.title = heading.clone()
+    g.title = input.title.clone()
+    g.font_size=input.font_size
+    g.pad=input.padding
     let notes = 0u64
     let targets=Vec.new<(u64,str,u64)>()
     let open = false
@@ -454,5 +458,25 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         }
         g.groups=move groups
     }
-    schema_draw_graph(g,er,styles,front)
+    let across=schema_fit(g,er,styles,front,input.max_width)
+    if g.horizontal && input.auto_direction && input.max_width>0.0 && flow_width(across)>input.max_width {
+        g.horizontal=false
+        g.reverse=false
+        let down=schema_fit(g,er,styles,front,input.max_width)
+        if !down.is_empty() && flow_width(down)<flow_width(across) { return move down }
+    }
+    move across
+}
+
+// Tightening a class diagram only releases spare namespace title room.
+// Evaluate that choice independently in each orientation.
+priv fn schema_fit(g:FlowGraph,er:bool,styles:str,front:str,available:f64) -> str {
+    let loose=schema_draw_graph(g,er,styles,front,available)
+    if !er && available>0.0 && flow_width(loose)>available {
+        let graph=g.clone()
+        graph.tight=true
+        let tight=schema_draw_graph(graph,er,styles,front,available)
+        if !tight.is_empty() && flow_width(tight)<flow_width(loose) { return move tight }
+    }
+    move loose
 }

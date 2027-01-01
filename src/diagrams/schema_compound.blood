@@ -6,6 +6,7 @@ namespace siren
 // refer to a subgraph declared later and still determine the edge ID.
 priv struct SchemaDiagram {
     er:bool,dir:str,opt:LayerOptions
+    small:f64=14.0,tiny:f64=13.0,tiny_h:f64=18.0
     styles:Vec<SchemaStyle>=[],tables:Vec<SchemaTable>=[]
     nodes:Vec<CompoundNode> = [],edges:Vec<CompoundEdge> = []
     boxes:Vec<FlowBox> = [],labels:Vec<FlowLabel> = []
@@ -15,9 +16,9 @@ priv struct SchemaDiagram {
 }
 priv struct SchemaLoop { at:f64=0.0,band:f64=0.0,index:u64=0 }
 priv struct SchemaFace { side:u64=4,room:f64=0.0,after:bool=true }
-priv struct SchemaCard { x:f64,y:f64,w:f64,text:str }
+priv struct SchemaCard { owner:u64,x:f64,y:f64,w:f64,text:str }
 priv fn schema_graph(g:FlowGraph,mut d:SchemaDiagram,hierarchy:bool) -> Option<FlowGraph> {
-    let graph=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),title:g.title.clone(),horizontal:g.horizontal,reverse:g.reverse }
+    let graph=FlowGraph { nodes:[],edges:[],ids:Map.new<str,u64>(),title:g.title.clone(),font_size:g.font_size,pad:g.pad,tight:g.tight,horizontal:g.horizontal,reverse:g.reverse }
     let n=g.nodes.len()
     let owner=Vec.filled<u64>(n,std.u64.MAX)
     let names=Map.new<str,u64>()
@@ -120,7 +121,7 @@ priv fn schema_build(g:FlowGraph,mut d:SchemaDiagram,config:Map<str,str>) {
     }
     for i in 0..g.edges.len() {
         let e=g.edges[i]
-        let label=schema_label(e.link.label,14.0,200.0,0,true)
+        let label=schema_label(e.link.label,d.small,200.0,0,true)
         let w=if label.width>0.0 { label.width+12.0 } else { 0.0 }
         let h=if label.h>0.0 { label.h+4.0 } else { 0.0 }
         let a=d.nodes[e.a].parent
@@ -137,7 +138,7 @@ priv fn schema_build(g:FlowGraph,mut d:SchemaDiagram,config:Map<str,str>) {
         for j in 0..2 {
             let slot=if j==0 { 2*e.a } else { 2*e.b+1 }
             let text=if j==0 { e.link.from_text } else { e.link.to_text }
-            let width=if text=="none" { 0.0 } else { measure(decode_entities(text,false),13.0,false) }
+            let width=if text=="none" { 0.0 } else { measure(decode_entities(text,false),d.tiny,false) }
             if width>0.0 { lettered=true }
             d.sides.push(SchemaFace { room:width })
             if e.a!=e.b { crowd[slot]+=1; room[slot]=std.f64.max(room[slot],width) }
@@ -152,19 +153,19 @@ priv fn schema_build(g:FlowGraph,mut d:SchemaDiagram,config:Map<str,str>) {
         if d.er { d.tables.push(SchemaTable {}) }
         let box=FlowBox { kind:v.shape.clone(),width:0.0,height:0.0 }
         if i<d.groups {
-            let title=schema_label(v.label,16.0,4000.0,0,d.er)
+            let title=schema_label(v.label,d.styles[i].size,4000.0,d.styles[i].base,d.er)
             if d.er || children[i]>0 {
                 c.pad_x=20.0; c.pad_bottom=20.0
                 c.pad_top=if title.h>0.0 { title.h+16.0 } else { 20.0 }
-                c.min_w=title.width+28.0
+                c.min_w=title.width+40.0-12.0
                 if d.er { c.min_w=std.f64.max(c.min_w,96.0) }
-                else if crossed[i] { c.min_w+=std.f64.min(title.width+24.0,240.0) }
+                else if crossed[i] && !g.tight { c.min_w+=std.f64.min(title.width+24.0,240.0) }
             } else {
                 c.is_group=false
                 box.width=std.f64.max(title.width+40.0,80.0); box.height=title.h+40.0
             }
         } else if v.shape=="class" {
-            box=schema_class_size(v,d.styles[i].mono)
+            box=schema_class_size(v,d.styles[i])
             if hide && v.fields.is_empty() && v.methods.is_empty() { box.height-=20.0 }
             if !g.horizontal {
                 for k in 2*i..2*i+2 {
@@ -176,8 +177,12 @@ priv fn schema_build(g:FlowGraph,mut d:SchemaDiagram,config:Map<str,str>) {
             }
         } else if v.shape=="entity" {
             box=schema_table(v,d.styles[i],mut d.tables[i])
-        } else if v.shape=="note" { box=schema_note_box(v) }
-        else { box.width=std.f64.max(measure(v.label,14.0,false),12.0)+4.0; box.height=21.0 }
+        } else if v.shape=="note" { box=schema_note_box(v,d.small) }
+        else {
+            let label=schema_label(v.label,d.small,200.0,0,false)
+            box.width=std.f64.max(label.width,12.0)+4.0
+            box.height=std.f64.max(label.h,12.0)
+        }
         let extra=0.0
         let bands=0.0
         let below=d.below[i]

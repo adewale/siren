@@ -23,25 +23,37 @@ priv fn arch_offsets(mut bands: Vec<ArchBand>) -> f64 {
     size-if bands.is_empty() { 0.0 } else { bands[bands.len()-1].gap }
 }
 
-priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>, columns: Vec<Vec<u64>>,icon:f64,pad:f64) -> str {
+priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>, columns: Vec<Vec<u64>>,icon:f64,pad:f64,opts:ArchOptions) -> str {
+    // Recompute headings on every layout. Tight mode narrows titles
+    // independently of the service captions and the outer document.
+    let heading=if opts.tight { std.f64.max(80.0,opts.room/2.0) } else { 320.0 }
+    for i in 0..groups.len() {
+        let text=state_lines(g.groups[i].title,opts.size,false,false,heading)
+        let badge=if groups[i].icon.is_empty() { 0.0 } else { opts.badge }
+        groups[i].head_h=std.f64.max(text.h,badge)
+        groups[i].head_w=text.width+badge+if badge>0.0 && text.width>0.0 {6.0} else {0.0}
+        groups[i].label=move text
+    }
+    let wrap=if opts.tight { std.f64.max(icon,64.0) } else { std.f64.max(icon*2.25,96.0) }
+    let gap=if opts.tight { 24.0 } else { std.f64.max(40.0,(icon*0.75).round()) }
     let sites = Vec.new<ArchSite>()
     for node in g.nodes {
-        let label = state_lines(node.label,16.0,false,false,std.f64.max(icon*2.25,96.0))
+        let label = state_lines(node.label,opts.size,false,false,wrap)
         let w = std.f64.max(icon,2.0*(label.width/2.0).ceil())
         let h = if label.h > 0.0 { label.h+icon+4.0 } else { icon }
         sites.push(ArchSite { label,w,h,icon })
     }
-    if sites.is_empty() && groups.is_empty() { return arch_render(g,groups,sites,0.0,0.0) }
+    if sites.is_empty() && groups.is_empty() { return arch_render(g,groups,sites,0.0,0.0,opts) }
     let (nc,nr) = arch_positions(g,mut sites,mut groups,rows,columns)
-    let xs = Vec.filled<ArchBand>(nc,ArchBand {gap:std.f64.max(40.0,(icon*0.75).round())})
-    let ys = Vec.filled<ArchBand>(nr,ArchBand {gap:std.f64.max(40.0,(icon*0.75).round())})
+    let xs = Vec.filled<ArchBand>(nc,ArchBand {gap})
+    let ys = Vec.filled<ArchBand>(nr,ArchBand {gap})
     for s in sites {
         xs[s.col].size = std.f64.max(xs[s.col].size,s.w)
         ys[s.row].size = std.f64.max(ys[s.row].size,s.h)
     }
     for edge in g.edges {
         if edge.link.label.is_empty() { continue }
-        let label = state_lines(edge.link.label,14.0,false,false,160.0)
+        let label = state_lines(edge.link.label,opts.small,false,false,160.0)
         let a = sites[edge.a]
         let b = sites[edge.b]
         let c = std.num.min(a.col,b.col)
@@ -101,5 +113,5 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
         a.t = ys[a.r0].start-a.t
         a.b += ys[a.r1].start+ys[a.r1].size
     }
-    arch_render(g,groups,sites,width,height)
+    arch_render(g,groups,sites,width,height,opts)
 }

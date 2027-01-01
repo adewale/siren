@@ -42,15 +42,19 @@ priv fn schema_cells(raw:str) -> Vec<str> {
 
 priv fn schema_table(n:FlowNode,style:SchemaStyle,mut table:SchemaTable) -> FlowBox {
     if style.custom { table.size=style.size; table.key=style.size }
+    else {
+        table.size=(style.size*0.875+0.5).floor()
+        table.key=(style.size*0.75+0.5).floor()
+    }
     let title=schema_label(n.label,style.size,240.0,style.base,true)
     let width=std.f64.max(96.0,title.width+36.0)
-    let height=std.f64.max(title.h,(style.size*1.5).round())+if n.fields.is_empty() {24.0} else {18.0}
+    let height=std.f64.max(title.h,(style.size*1.5+0.5).floor())+if n.fields.is_empty() {24.0} else {18.0}
     table.head=height
     table.title=move title
     let widths=Vec.filled<f64>(4,0.0)
     for raw in n.fields {
         let cells=schema_cells(raw)
-        let row=SchemaRow {h:(table.size*1.5).round()}
+        let row=SchemaRow {h:(table.size*1.5+0.5).floor()}
         for k in 0..4 {
             let size=if k==2 {table.key} else {table.size}
             // Only type, attribute name and key use the opt-in face.
@@ -106,7 +110,7 @@ priv fn schema_er_svg(n:FlowNode,box:FlowBox,style:SchemaStyle,table:SchemaTable
     let cells=""
     if !table.rows.is_empty() {
         let stroke=if style.stroke.is_empty() {"var(--_b)"} else {style.stroke.clone()}
-        let line=(table.size*1.5).round()
+        let line=(table.size*1.5+0.5).floor()
         let y=top+table.head
         out.push("<g class=\"pele-er-stripes\"${style.stripes}>")
         for i in 0..table.rows.len() {

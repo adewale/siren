@@ -140,10 +140,12 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
         let named = flow_spec(name,defs)
         let spec = direct.lookup(n.id) ?? ""
         let style = schema_paint("$base,$named,$spec",er)
-        let paint=flow_paint("$base,$named,$spec".replace(";",","))
+        let paint=flow_sized_paint("$base,$named,$spec".replace(";",","),g.font_size)
+        style.root=g.font_size
+        style.size=paint.size
+        style.base=paint.base
         if er {
             style.custom=paint.text.contains("font-size:")
-            style.size=paint.size; style.base=paint.base
             style.filled=paint.paints; style.edge_ink=paint.edge_ink.clone()
         }
         style.text=paint.text.clone()

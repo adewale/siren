@@ -165,7 +165,7 @@ priv fn arch_route(a: ArchPort,b: ArchPort,edge: FlowEdge,id: str,sites: Vec<Arc
 
 // Prefer a horizontal segment if it can contain the complete caption.
 priv fn arch_edge_label(points: Vec<ArchPoint>,id: str,raw: str,detour:bool,mut bounds: ArchExtent) {
-    let label = state_lines(raw,14.0,false,false,160.0)
+    let label = state_lines(raw,bounds.small,false,false,160.0)
     let w = label.width+8.0
     let best = 0u64
     let score = -1.0

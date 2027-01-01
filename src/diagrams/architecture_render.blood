@@ -2,7 +2,7 @@ namespace siren
 
 // The five 24px outlines from Pele diagrams/architecture/icons.ts.
 // Icon packs supplied by a host get an empty slot with their original name.
-priv fn arch_icon(name: str,x: f64,y: f64,size: u64) -> str {
+priv fn arch_icon(name: str,x: f64,y: f64,size: f64) -> str {
     if name.is_empty() { return "" }
     let d = match name {
         "database" => "M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0",
@@ -13,13 +13,13 @@ priv fn arch_icon(name: str,x: f64,y: f64,size: u64) -> str {
         _ => ""
     }
     let glyph = if d.is_empty() { "" } else { "<path d=\"$d\" stroke=\"var(--_fg)\" stroke-width=\"1.5\"/>" }
-    "<svg class=\"pele-icon\" data-icon=\"${esc(name)}\" x=\"${num(x)}\" y=\"${num(y)}\" width=\"$size\" height=\"$size\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$glyph</svg>"
+    "<svg class=\"pele-icon\" data-icon=\"${esc(name)}\" x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(size)}\" height=\"${num(size)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$glyph</svg>"
 }
 
 priv struct ArchRun { x: f64, top: f64, bottom: f64 }
-priv struct ArchExtent { labels: str = "", left: f64 = 0.0, top: f64 = 0.0, right: f64, bottom: f64, runs: Vec<ArchRun> = [] }
+priv struct ArchExtent { small:f64=14.0, labels: str = "", left: f64 = 0.0, top: f64 = 0.0, right: f64, bottom: f64, runs: Vec<ArchRun> = [] }
 
-priv fn arch_group_svg(a: ArchGroup, runs: Vec<ArchRun>) -> str {
+priv fn arch_group_svg(a: ArchGroup, runs: Vec<ArchRun>,badge:f64) -> str {
     let out = "<g class=\"pele-cluster\" data-id=\"${esc(a.id)}\">"
     out.push(card_rect(a.l,a.t,a.r-a.l,a.b-a.t," fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\""))
     if a.head_w > 0.0 {
@@ -36,15 +36,15 @@ priv fn arch_group_svg(a: ArchGroup, runs: Vec<ArchRun>) -> str {
         }
         if start+a.head_w > a.r-4.0 { start = a.l+10.0 }
         let y = a.t+6.0+a.head_h/2.0
-        if !a.icon.is_empty() { out.push(arch_icon(a.icon,start,y-10.0,20)); start += 26.0 }
+        if !a.icon.is_empty() { out.push(arch_icon(a.icon,start,y-badge/2.0,badge)); start += badge+6.0 }
         out.push(flow_label_svg(a.label,start+a.label.width/2.0,y," class=\"pele-cluster-label\" fill=\"var(--_m)\""))
     }
     out.push("</g>")
     move out
 }
 
-priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,width: f64,height: f64) -> str {
-    let bounds = ArchExtent { right: width,bottom: height }
+priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,width: f64,height: f64,opts:ArchOptions) -> str {
+    let bounds = ArchExtent { small:opts.small,right: width,bottom: height }
     let edges = ""
     for edge in g.edges {
         let a = arch_port(g.nodes[edge.a],sites[edge.a],edge.link.tail)
@@ -57,13 +57,13 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
     let body = ""
     if !groups.is_empty() {
         body.push("<g class=\"pele-clusters\">")
-        for group in groups { body.push(arch_group_svg(group,bounds.runs)) }
+        for group in groups { body.push(arch_group_svg(group,bounds.runs,opts.badge)) }
         body.push("</g>")
     }
     if !edges.is_empty() {
         body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$edges</g>")
     }
-    if !bounds.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${bounds.labels}</g>") }
+    if !bounds.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(opts.small)}\">${bounds.labels}</g>") }
     if !sites.is_empty() { body.push("<g class=\"pele-nodes\">") }
     let ordered=Vec.new<u64>()
     for junction in [false,true] {
@@ -78,42 +78,43 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
             body.push("<g class=\"pele-node pele-junction\" $at><circle cy=\"${num(half)}\" r=\"3\" fill=\"var(--_l)\"/></g>")
         } else {
             body.push("<g class=\"pele-node pele-service\" $at><rect x=\"-${num(half)}\" width=\"${num(site.icon)}\" height=\"${num(site.icon)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
-            if !node.asset.is_empty() { body.push(arch_badge(node.asset,site.icon)) }
-            else { body.push(arch_icon(node.annotation,-half/2.0,half/2.0,half.to_u64())) }
+            if !node.asset.is_empty() { body.push(arch_badge(node.asset,site.icon,opts.size)) }
+            else { body.push(arch_icon(node.annotation,-half/2.0,half/2.0,half)) }
             body.push(flow_label_svg(site.label,0.0,site.icon+4.0+site.label.h/2.0," class=\"pele-label\""))
             body.push("</g>")
         }
     }
     if !sites.is_empty() { body.push("</g>") }
-    let title = card_lines(g.title,16.0,true,4000.0)
+    let title=flow_layout_label(flow_label(g.title),opts.size,opts.room,1)
     let gap = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
     let span = bounds.right-bounds.left
-    let w = (std.f64.max(span,title.width)+16.0).ceil().to_u64()
-    let h = (bounds.bottom-bounds.top+16.0+gap).ceil().to_u64()
+    let w = (std.f64.max(span,title.width)+2.0*opts.inset).ceil().to_u64()
+    let h = (bounds.bottom-bounds.top+2.0*opts.inset+gap).ceil().to_u64()
     let x = num(((w.to_f64()-span)/2.0-bounds.left).round())
-    let y = num((8.0+gap-bounds.top).round())
-    let heading = card_heading(title,w.to_f64()-16.0)
-    if body.is_empty() { return svg("architecture",w,h,heading) }
-    svg("architecture",w,h,"$heading<g transform=\"translate($x,$y)\">$body</g>")
+    let y = num((opts.inset+gap-bounds.top).round())
+    let heading = gantt_title_at(title,w.to_f64(),opts.inset)
+    if body.is_empty() { return svg_sized("architecture",w,h,heading,opts.size) }
+    svg_sized("architecture",w,h,"$heading<g transform=\"translate($x,$y)\">$body</g>",opts.size)
 }
 
 // Free text in the icon slot uses plain labels. Reserve four pixels
 // at either side, truncating overlong words on a character boundary.
-priv fn arch_badge(text:str,size:f64) -> str {
+priv fn arch_badge(text:str,size:f64,font:f64) -> str {
+    let px=std.f64.max(6.0,(font*0.75).round())
     let room=size-8.0
-    let badge=flow_typed_label(text,12.0,room,0,"plain")
+    let badge=flow_typed_label(text,px,room,0,"plain")
     let count=std.num.max(1,((size-4.0)/badge.step).floor().to_u64())
-    let result=CardLabel { lines:[],size:12.0,bold:false }
+    let result=CardLabel { lines:[],size:px,bold:false }
     let rows=std.num.min(count,badge.lines.len())
     for i in 0..rows {
         let value=""
         for span in badge.lines[i] { value.push(span.text) }
-        if measure(value,12.0,false)>room || (i+1==rows && rows<badge.lines.len()) {
+        if measure(value,px,false)>room || (i+1==rows && rows<badge.lines.len()) {
             let kept=""
             for c in value.chars() {
                 let ch=""
                 std.text.push_char(mut ch,c)
-                if measure("$kept$ch…",12.0,false)>room { break }
+                if measure("$kept$ch…",px,false)>room { break }
                 kept.push(ch)
             }
             value="${kept.trim_end()}…"
@@ -121,7 +122,7 @@ priv fn arch_badge(text:str,size:f64) -> str {
         result.lines.push(move value)
     }
     result.h=badge.step*rows.to_f64()
-    card_text(result,0.0,size/2.0," class=\"pele-icon-text\" font-size=\"12\"")
+    card_text(result,0.0,size/2.0," class=\"pele-icon-text\" font-size=\"${num(px)}\"")
 }
 
 // A {group} endpoint retains the member's axis and attaches to the

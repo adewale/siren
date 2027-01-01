@@ -429,7 +429,7 @@ test "schema monospace members use fixed advances and leave the class title unch
     let name="code${t.pick(100000)}"
     let node=FlowNode { id:"X",shape:"class",label:"X",methods:["+$name() longName*"] }
     let (text,mark)=schema_member_display(node.methods[0])
-    let box=schema_class_size(node,true)
+    let box=schema_class_size(node,SchemaStyle {mono:true})
     assert (box.width-styled_width(text,14.0,6)-24.0).abs()<0.001
     let body=""
     schema_class_svg(node,box,SchemaStyle {mono:true},mut body)
@@ -500,4 +500,67 @@ test "schema backtick relation endpoints close independently across lines" (seed
     mark.push_char(std.text.Char(96))
     let edge=render_class("classDiagram\n${mark}From Here$mark --> $mark$name$mark")
     assert edge.contains("data-id=\"From Here\"") && edge.contains("data-id=\"$name\"")
+}
+
+test "host layout respects class text, padding and direction on repeated draws" (seed:u64,mut tape:std.Tape) {
+    let src="classDiagram\ndirection LR\nclass A {\n+String title\n}\nA \"1\" --> \"*\" B: owns"
+    let input=preprocess(src)
+    let size=10+tape.pick(18)
+    let pad=tape.pick(30)
+    input.font_size=size.to_f64()
+    input.padding=0.0
+    let plain=render_class_source(input)
+    assert plain.contains(";font:${size}px sans-serif;")
+    input.padding=pad.to_f64()
+    let wide=render_class_source(input)
+    assert flow_width(wide)==flow_width(plain)+2.0*input.padding
+    let down=input.clone()
+    down.text=src.replace("direction LR","direction TB")
+    let vertical=render_class_source(down)
+    input.max_width=1.0
+    input.auto_direction=true
+    let fit=render_class_source(input)
+    assert fit==if flow_width(vertical)<flow_width(wide) { vertical } else { wide }
+    input.auto_direction=false
+    assert render_class_source(input)==wide
+}
+
+test "host layout respects er text, padding and direction on repeated draws" (seed:u64,mut tape:std.Tape) {
+    let src="erDiagram\ndirection LR\nA {\nint id PK\n}\nA ||--o{ B : owns"
+    let input=preprocess(src)
+    let size=10+tape.pick(18)
+    let pad=tape.pick(30)
+    input.font_size=size.to_f64()
+    input.padding=0.0
+    let plain=render_er_source(input)
+    assert plain.contains(";font:${size}px sans-serif;")
+    input.padding=pad.to_f64()
+    let wide=render_er_source(input)
+    assert flow_width(wide)==flow_width(plain)+2.0*input.padding
+    let down=input.clone()
+    down.text=src.replace("direction LR","direction TB")
+    let vertical=render_er_source(down)
+    input.max_width=1.0
+    input.auto_direction=true
+    let fit=render_er_source(input)
+    assert fit==if flow_width(vertical)<flow_width(wide) { vertical } else { wide }
+    input.auto_direction=false
+    assert render_er_source(input)==wide
+}
+
+test "class wrapping moves whole disconnected parts including cardinalities" (seed:u64,mut tape:std.Tape) {
+    let count=2+tape.pick(5)
+    let text="classDiagram\n"
+    for i in 0..count { text.push("Left$i \"1\" --> \"*\" Right$i : owns\n") }
+    let input=preprocess(text)
+    input.padding=tape.pick(20).to_f64()
+    input.font_size=(12+tape.pick(12)).to_f64()
+    let full=render_class_source(input)
+    input.max_width=80.0
+    let compact=render_class_source(input)
+    assert flow_width(compact)>0.0 && flow_width(compact)<flow_width(full)
+    assert compact.split("class=\"pele-cardinality\"").len()==2*count+1
+    assert compact.split(">owns</text>").len()==count+1
+    input.max_width=flow_width(full)
+    assert render_class_source(input)==full
 }

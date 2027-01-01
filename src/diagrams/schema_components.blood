@@ -1,0 +1,93 @@
+namespace siren
+
+// Pele layout/components.ts packs independent class diagrams into rows.
+// Preserve first appearance order. Containment, an edge or an endpoint
+// caption joins its owner, so every part moves by one rigid translation.
+priv struct SchemaPart {
+    left:f64=1.0e30,top:f64=1.0e30,right:f64= -1.0e30,bottom:f64= -1.0e30
+    dx:f64=0.0,dy:f64=0.0
+}
+
+priv fn schema_root(mut parent:Vec<u64>,start:u64) -> u64 {
+    let i=start
+    while i!=parent[i] {
+        parent[i]=parent[parent[i]]
+        i=parent[i]
+    }
+    i
+}
+
+priv fn schema_include(mut part:SchemaPart,x:f64,y:f64,w:f64,h:f64) {
+    part.left=std.f64.min(part.left,x-w/2.0)
+    part.top=std.f64.min(part.top,y-h/2.0)
+    part.right=std.f64.max(part.right,x+w/2.0)
+    part.bottom=std.f64.max(part.bottom,y+h/2.0)
+}
+
+priv fn schema_wrap(mut d:SchemaDiagram,pad:f64,available:f64) {
+    let n=d.nodes.len()
+    if n<2 || available<=0.0 || d.w+2.0*pad<=available { return }
+    let parent=Vec.new<u64>()
+    for i in 0..n { parent.push(i) }
+    for i in 0..n {
+        if d.nodes[i].parent>=n { continue }
+        let a=schema_root(mut parent,i)
+        let b=schema_root(mut parent,d.nodes[i].parent)
+        parent[a]=b
+    }
+    for e in d.edges {
+        let a=schema_root(mut parent,e.src)
+        let b=schema_root(mut parent,e.dst)
+        parent[a]=b
+    }
+    let index=Vec.filled<u64>(n,std.u64.MAX)
+    let parts=Vec.new<SchemaPart>()
+    for i in 0..n {
+        let key=schema_root(mut parent,i)
+        parent[i]=key
+        if index[key]==std.u64.MAX { index[key]=parts.len(); parts.push(SchemaPart {}) }
+        let c=d.nodes[i]
+        schema_include(mut parts[index[key]],c.x,c.y,c.w,c.h)
+    }
+    if parts.len()<2 { return }
+    for card in d.cards {
+        schema_include(mut parts[index[parent[card.owner]]],card.x,card.y,card.w,d.tiny_h)
+    }
+    for e in d.edges {
+        let p=index[parent[e.src]]
+        for k in 0..e.route.len()/3 {
+            schema_include(mut parts[p],e.route[3*k],e.route[3*k+1],0.0,0.0)
+        }
+        if e.label_w>0.0 { schema_include(mut parts[p],e.label_x,e.label_y,e.label_w,e.label_h) }
+    }
+    let width=std.f64.max(1.0,available-2.0*pad)
+    let gap=d.opt.node_sep
+    let x:f64=0.0; let y:f64=0.0; let row:f64=0.0; let right:f64=0.0
+    let lo:f64=1.0e30; let hi:f64= -1.0e30
+    for part in mut parts {
+        let w=part.right-part.left
+        if x>0.0 && x+w>width { y+=row+gap; x=0.0; row=0.0 }
+        part.dx=x-part.left
+        part.dy=y-part.top
+        lo=std.f64.min(lo,part.left); hi=std.f64.max(hi,part.right)
+        right=std.f64.max(right,x+w)
+        row=std.f64.max(row,part.bottom-part.top)
+        x+=w+gap
+    }
+    // No writes to geometry until the whole proposal is known to improve it.
+    if right>=hi-lo { return }
+    for i in 0..n {
+        let p=parts[index[parent[i]]]
+        d.nodes[i].x+=p.dx; d.nodes[i].y+=p.dy
+    }
+    for card in mut d.cards {
+        let p=parts[index[parent[card.owner]]]
+        card.x+=p.dx; card.y+=p.dy
+    }
+    for e in mut d.edges {
+        let p=parts[index[parent[e.src]]]
+        for k in 0..e.route.len()/3 { e.route[3*k]+=p.dx; e.route[3*k+1]+=p.dy }
+        e.label_x+=p.dx; e.label_y+=p.dy
+    }
+    d.ox=pad; d.oy=pad; d.w=right; d.h=y+row
+}
