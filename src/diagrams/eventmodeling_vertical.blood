@@ -1,0 +1,177 @@
+namespace siren
+
+// Pele eventmodeling/render.ts verticalEventModel. Source order gives
+// every edge increasing endpoints. One rail per destination is shared
+// across its incoming nonadjacent edges, reserving the entire interval.
+priv struct EmRail {
+    start:u64, end:u64
+}
+priv struct EmPlacement {
+    top:f64, h:f64, w:f64, lane:f64
+}
+priv fn em_allocate(links:Vec<(u64,u64)>,mut passed:Vec<bool>,mut rails:Vec<u64>) -> f64 {
+    let starts=Vec.filled<u64>(passed.len(),std.u64.MAX)
+    let runs=Vec.new<EmRail>()
+    for (a,b) in links {
+        if a+1==b { passed[b]=true; continue }
+        if starts[b]==std.u64.MAX { runs.push(EmRail {start:a,end:b}) }
+        starts[b]=std.num.min(starts[b],a)
+    }
+    let ends=Vec.new<u64>()
+    // Stable order for spans with equal starts. Index buckets avoid
+    // sorting relation objects and preserve the model's tie breaker.
+    let buckets=Vec.new<Vec<u64>>()
+    for _ in 0..passed.len() { buckets.push([]) }
+    for run in runs { buckets[starts[run.end]].push(run.end) }
+    for start in 0..buckets.len() {
+        for target in buckets[start] {
+            let rail=0u64
+            while rail<ends.len() && ends[rail]>=start { rail+=1 }
+            if rail==ends.len() { ends.push(target) } else { ends[rail]=target }
+            rails[target]=rail
+        }
+    }
+    24.0+8.0*(std.num.max(1u64,ends.len())-1).to_f64()
+}
+
+priv fn em_note_down(note:EmCard,names:Map<str,str>,size:f64,card:f64,pad:f64,mut y:f64,mut width:f64) -> str {
+    let room=card-24.0
+    let kind=if note.spec { "specification" } else { "note" }
+    let heading=if note.spec { "Given / When / Then" } else { "Note" }
+    let name=names.lookup(note.frame) ?? ""
+    let suffix=if name.is_empty() { "" } else { " $name" }
+    let label=xy_rich("$heading · ${note.frame}$suffix",size,room,1)
+    let body=chart_literal(decode_entities(note.text,true),size,room,0,true)
+    let w=std.f64.max(card,std.f64.max(label.width,body.width)+24.0)
+    let h=20.0+label.h+body.h
+    let out="<g class=\"pele-em-$kind\" data-id=\"${esc(note.frame)}\">"
+    out.push(card_rect(pad,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
+    out.push(ward_text(label,pad+12.0+label.width/2.0,y+10.0+label.h/2.0," font-size=\"${num(size)}\" font-weight=\"var(--_hw)\""))
+    let step=(size*1.5).round()
+    out.push(em_lines(body.lines,pad+12.0,y+10.0+label.h+step/2.0+size*0.35,step," font-size=\"${num(size)}\""))
+    out.push("</g>")
+    y+=h+8.0
+    width=std.f64.max(width,w)
+    move out
+}
+
+priv fn em_left_lane(text:str,size:f64,room:f64,x:f64,y:f64) -> (str,f64,f64) {
+    let label=xy_rich(text,size,room,1)
+    let out=""
+    let w:f64=0.0
+    let cy=y+label.step/2.0+size*0.35
+    for line in label.lines {
+        let raw=""
+        for span in line { raw.push(span.text) }
+        let pieces=chart_literal(raw,size,room,1,true)
+        w=std.f64.max(w,pieces.width)
+        for piece in pieces.lines {
+            out.push("<text class=\"pele-cluster-label\" font-size=\"${num(size)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" x=\"${num(x)}\" y=\"${num(cy)}\" text-anchor=\"start\" xml:space=\"preserve\">${esc(piece)}</text>")
+            cy+=label.step
+        }
+    }
+    (move out,w,cy-y-label.step/2.0-size*0.35)
+}
+
+priv fn em_down(model:EmModel,bands:Vec<EmLane>,boxes:Vec<EmBox>,links:Vec<(u64,u64)>,names:Map<str,str>,source:Source) -> str {
+    let size=source.font_size
+    let pad=source.padding
+    let small=(size*0.875).round()
+    let mono=(size*0.75).round()
+    let room=std.f64.max(160.0,source.max_width-2.0*pad)
+    let passed=Vec.filled<bool>(boxes.len(),false)
+    let rails=Vec.filled<u64>(boxes.len(),0)
+    let gutter=em_allocate(links,mut passed,mut rails)
+    let card=std.f64.max(120.0,room-gutter)
+    let text_room=card-24.0
+    let title=xy_rich(model.title,size,room,1)
+    let width=std.f64.max(title.width,card+gutter)
+    let bottom=pad+title.h
+    let y=bottom+if title.h>0.0 { 12.0 } else { 0.0 }
+    let nodes=""
+    let edges=""
+    let placed=Vec.new<EmPlacement>()
+    for i in 0..boxes.len() {
+        let item=boxes[i]
+        let frame=model.frames[i]
+        let lane=bands[item.lane].name
+        let lane_room=text_room-if passed[i] {20.0} else {0.0}
+        let (heading,lw,lh)=em_left_lane(lane,small,lane_room,pad+12.0,y)
+        let name=xy_rich(item.name,small,text_room-36.0,1)
+        let raw=model.data.lookup(frame.reference) ?? frame.payload.clone()
+        let data=chart_literal(decode_entities(raw,true),mono,text_room,4,true)
+        let w=std.f64.max(card,std.f64.max(lw,std.f64.max(name.width+36.0,data.width))+24.0)
+        let h=20.0+name.h+if raw.is_empty() {0.0} else {data.h+6.0}
+        let cy=y+lh+12.0
+        let suffix=if item.reset { " pele-em-reset" } else { "" }
+        nodes.push("<g class=\"pele-cluster pele-em-lane\" data-id=\"${esc(lane)}\">$heading")
+        nodes.push("<g class=\"pele-node pele-em-${item.kind}$suffix\" data-id=\"${esc(item.id)}\">")
+        nodes.push(card_rect(pad,cy,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
+        if item.kind!="ui" {
+            let color=chart_series(match item.kind { "command"=>0, "event"=>1, "readmodel"=>2, _=>6 })
+            nodes.push(card_rect(pad,cy,w,h," fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""))
+        }
+        nodes.push(ward_text(name,pad+12.0+name.width/2.0,cy+10.0+name.h/2.0," class=\"pele-label\" font-size=\"${num(small)}\" font-weight=\"var(--_hw)\""))
+        nodes.push("<text class=\"pele-em-frame\" x=\"${num(pad+w-12.0)}\" y=\"${num(cy+10.0+small)}\" text-anchor=\"end\" font-size=\"${num(mono)}\" fill=\"var(--_m)\">${esc(item.id)}</text>")
+        let step=(mono*1.5).round()
+        nodes.push(em_lines(data.lines,pad+12.0,cy+16.0+name.h+step/2.0+mono*0.35,step," class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"${num(mono)}\""))
+        nodes.push("</g></g>")
+        placed.push(EmPlacement { top:cy,h,w,lane:lw })
+        width=std.f64.max(width,w+gutter)
+        bottom=cy+h
+        y=bottom+28.0
+    }
+    for (a,b) in links {
+        let s=placed[a]
+        let t=placed[b]
+        let path=""
+        let arrow=""
+        if a+1==b {
+            let x=pad+std.f64.max(std.f64.min(s.w,t.w)/2.0,t.lane+28.0)
+            path="M${num(x)},${num(s.top+s.h)}V${num(t.top-7.0)}"
+            arrow=block_marker(x,t.top,0.0,1.0)
+        } else {
+            let x=pad+width-gutter+12.0+8.0*rails[b].to_f64()
+            let ty=t.top+t.h/2.0+5.0
+            path="M${num(pad+s.w)},${num(s.top+s.h/2.0-5.0)}H${num(x)}V${num(ty)}H${num(pad+t.w+7.0)}"
+            arrow=block_marker(pad+t.w,ty,-1.0,0.0)
+        }
+        edges.push("<g class=\"pele-edge\" data-id=\"${esc(boxes[a].id)}-${esc(boxes[b].id)}\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/>$arrow</g>")
+    }
+    for note in model.notes {
+        nodes.push(em_note_down(note,names,small,card,pad,mut y,mut width))
+        bottom=y-8.0
+    }
+    for spec in model.specs {
+        nodes.push(em_note_down(spec,names,small,card,pad,mut y,mut width))
+        bottom=y-8.0
+    }
+    let total=(width+2.0*pad).ceil()
+    let content=chart_accessible(model.acc_title,model.description)
+    content.push(gantt_title_at(title,total,pad))
+    content.push(edges)
+    content.push(nodes)
+    svg_sized("eventmodeling",total.to_u64(),(bottom+pad).ceil().to_u64(),content,size)
+}
+
+test "event rail reservations distinguish touching spans and reuse disjoint ones" (seed:u64,mut t:std.Tape) {
+    let start=t.pick(9)
+    let passed=Vec.filled<bool>(start+9,false)
+    let rails=Vec.filled<u64>(start+9,0)
+    let gutter=em_allocate([(start,start+1),(start,start+3),(start+1,start+3),(start+3,start+5),(start+6,start+8)],mut passed,mut rails)
+    assert gutter==32.0 && passed[start+1]
+    assert rails[start+3]==0 && rails[start+5]==1 && rails[start+8]==0
+}
+
+test "narrow event model keeps ordered frame IDs and every relationship" (seed:u64,mut t:std.Tape) {
+    let s=preprocess("eventmodeling\ntf 0 ui Input\ntf 1 cmd Save\ntf 2 evt Saved ->> 0")
+    s.font_size=10.0+t.pick(10).to_f64()
+    s.padding=t.pick(24).to_f64()
+    s.max_width=120.0+t.pick(100).to_f64()
+    let down=render_eventmodeling(s)
+    s.auto_direction=false
+    let wide=render_eventmodeling(s)
+    assert flow_width(down)<flow_width(wide)
+    assert down.contains("data-id=\"0-1\"") && down.contains("data-id=\"0-2\"")
+    assert down.split("class=\"pele-em-frame\"").len()==4
+}

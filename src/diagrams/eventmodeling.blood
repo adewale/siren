@@ -61,21 +61,22 @@ priv fn em_lines(rows:Vec<str>,x:f64,y:f64,step:f64,attrs:str) -> str {
     "<text$attrs xml:space=\"preserve\">$body</text>"
 }
 
-priv fn em_card(note:EmCard,names:Map<str,str>,mut width:f64,mut y:f64) -> str {
+priv fn em_card(note:EmCard,names:Map<str,str>,mut width:f64,mut y:f64,small:f64,pad:f64) -> str {
+    let step=(small*1.5).round()
     let kind=if note.spec { "specification" } else { "note" }
     let heading=if note.spec { "Given / When / Then" } else { "Note" }
     let name=names.lookup(note.frame) ?? ""
     let suffix=if name.is_empty() { "" } else { " $name" }
-    let label=card_lines("$heading · ${note.frame}$suffix",13.0,true,4000.0)
+    let label=card_lines("$heading · ${note.frame}$suffix",small,true,4000.0)
     let rows=em_wrap(note.text,80)
     let w=label.width
-    for line in rows { w=std.f64.max(w,measure(line,13.0,false)) }
+    for line in rows { w=std.f64.max(w,measure(line,small,false)) }
     w+=24.0
-    let h=20.0+label.h+20.0*rows.len().to_f64()
+    let h=20.0+label.h+step*rows.len().to_f64()
     let body="<g class=\"pele-em-$kind\" data-id=\"${esc(note.frame)}\">"
-    body.push(card_rect(8.0,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
-    body.push(card_text(label,20.0+label.width/2.0,y+10.0+label.h/2.0," font-size=\"13\" font-weight=\"var(--_hw)\""))
-    body.push(em_lines(rows,20.0,y+24.55+label.h,20.0," font-size=\"13\""))
+    body.push(card_rect(pad,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
+    body.push(card_text(label,pad+12.0+label.width/2.0,y+10.0+label.h/2.0," font-size=\"${num(small)}\" font-weight=\"var(--_hw)\""))
+    body.push(em_lines(rows,pad+12.0,y+10.0+step/2.0+small*0.35+label.h,step," font-size=\"${num(small)}\""))
     body.push("</g>")
     y+=h+8.0
     width=std.f64.max(width,w)
@@ -84,6 +85,12 @@ priv fn em_card(note:EmCard,names:Map<str,str>,mut width:f64,mut y:f64) -> str {
 
 pub fn render_eventmodeling(source: Source) -> str {
     let .Some(model)=em_parse(source) else { return "" }
+    let size=source.font_size
+    let pad=source.padding
+    let small=(size*0.8125).round()
+    let name_size=(size*0.875).round()
+    let mono=(size*0.75).round()
+    let step=(mono*1.4).round()
     let names=Map.new<str,str>()
     let bands = Vec.new<EmLane>()
     let boxes = Vec.new<EmBox>()
@@ -104,20 +111,20 @@ pub fn render_eventmodeling(source: Source) -> str {
         for i in 0..bands.len() { if bands[i].name == label { lane = i; break } }
         if lane == bands.len() {
             let rank = group*2 + if parts.len()==2 { 1 } else { 0 }
-            label_width = std.f64.max(label_width,measure(label,13.0,true)+24.0)
+            label_width = std.f64.max(label_width,measure(label,small,true)+24.0)
             bands.push(EmLane { name: label.clone(), rank })
         }
         names.insert(frame.id.clone(),name.clone())
         let payload=model.data.lookup(frame.reference) ?? frame.payload.clone()
         data_length+=payload.len()
         if data_length>200000 { return "" }
-        let w=std.f64.max(96.0,measure(name,14.0,true)+24.0)
-        let h=41.0
+        let w=std.f64.max(96.0,measure(name,name_size,true)+24.0)
+        let h=20.0+(name_size*1.5).round()
         let details=Vec.new<str>()
         if !payload.is_empty() {
             details=em_wrap(payload,48)
-            h+=6.0+17.0*details.len().to_f64()
-            for part in details { w=std.f64.max(w,styled_width(part,12.0,4)+24.0) }
+            h+=6.0+step*details.len().to_f64()
+            for part in details { w=std.f64.max(w,styled_width(part,mono,4)+24.0) }
         }
         let index = boxes.len()
         let x = bands[lane].right+16.0
@@ -140,23 +147,23 @@ pub fn render_eventmodeling(source: Source) -> str {
         right = std.f64.max(right,x+w)
     }
     let width=if bands.is_empty() { 0.0 } else { label_width+right+12.0 }
-    let heading=card_lines(model.title,16.0,true,4000.0)
+    let heading=card_lines(model.title,size,true,4000.0)
     let body=""
-    let y=if heading.h>0.0 { 20.0+heading.h } else { 8.0 }
+    let y=pad+if heading.h>0.0 { 12.0+heading.h } else { 0.0 }
     for rank in 0..6u64 {
         for lane in mut bands {
             if lane.rank != rank { continue }
             lane.y = y
-            let name = card_lines(lane.name,13.0,true,4000.0)
+            let name = card_lines(lane.name,small,true,4000.0)
             body.push("<g class=\"pele-cluster pele-em-lane\" data-id=\"${esc(lane.name)}\">")
-            body.push(card_rect(8.0,y,width,lane.h," fill=\"var(--_s)\""))
-            body.push(card_text(name,20.0+name.width/2.0,y+lane.h/2.0," class=\"pele-cluster-label\" font-size=\"13\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\""))
+            body.push(card_rect(pad,y,width,lane.h," fill=\"var(--_s)\""))
+            body.push(card_text(name,pad+12.0+name.width/2.0,y+lane.h/2.0," class=\"pele-cluster-label\" font-size=\"${num(small)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\""))
             body.push("</g>")
             y += lane.h+8.0
         }
     }
     for item in mut boxes {
-        item.x += label_width+8.0
+        item.x += label_width+pad
         item.y = bands[item.lane].y+(bands[item.lane].h-item.h)/2.0
     }
     for (a,b) in links { body.push(em_edge(boxes[a],boxes[b])) }
@@ -169,18 +176,22 @@ pub fn render_eventmodeling(source: Source) -> str {
             body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"var(--_bg)\""))
             body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""))
         }
-        body.push(card_text(card_lines(item.name,14.0,true,4000.0),item.x+item.w/2.0,item.y+20.5," class=\"pele-label\" font-size=\"14\" font-weight=\"var(--_hw)\""))
-        body.push(em_lines(item.data,item.x+12.0,item.y+49.7,17.0," class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"12\""))
+        body.push(card_text(card_lines(item.name,name_size,true,4000.0),item.x+item.w/2.0,item.y+10.0+(name_size*1.5).round()/2.0," class=\"pele-label\" font-size=\"${num(name_size)}\" font-weight=\"var(--_hw)\""))
+        body.push(em_lines(item.data,item.x+12.0,item.y+16.0+(name_size*1.5).round()+step/2.0+mono*0.35,step," class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"${num(mono)}\""))
         body.push("</g>")
     }
-    for note in model.notes { body.push(em_card(note,names,mut width,mut y)) }
-    for spec in model.specs { body.push(em_card(spec,names,mut width,mut y)) }
-    if bands.is_empty() && model.notes.is_empty() && model.specs.is_empty() { y+=8.0 }
-    let w=std.f64.max(width,heading.width).ceil().to_u64()+16
+    for note in model.notes { body.push(em_card(note,names,mut width,mut y,small,pad)) }
+    for spec in model.specs { body.push(em_card(spec,names,mut width,mut y,small,pad)) }
+    if !bands.is_empty() || !model.notes.is_empty() || !model.specs.is_empty() { y-=8.0 }
+    let w=(std.f64.max(width,heading.width)+2.0*pad).ceil().to_u64()
+    if source.auto_direction && source.max_width>0.0 && w.to_f64()>source.max_width {
+        let down=em_down(model,bands,boxes,links,names,source)
+        if flow_width(down)<w.to_f64() { return move down }
+    }
     let content=chart_accessible(model.acc_title,model.description)
-    content.push(card_heading(heading,w.to_f64()-16.0))
+    content.push(card_text(heading,w.to_f64()/2.0,pad+heading.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
     content.push(body)
-    svg("eventmodeling",w,y.ceil().to_u64(),content)
+    svg_sized("eventmodeling",w,(y+pad).ceil().to_u64(),content,size)
 }
 
 test "explicit sources feed only later frames, duplicated IDs fail" (seed: u64, mut t: std.Tape) {
