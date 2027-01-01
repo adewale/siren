@@ -41,7 +41,7 @@ Pele drew 5,634 inputs and rejected 156. Each suite column counts exact SVG stri
 
 | Engine | Docs / 522 | Drawing / 126 | DaveBench / 1,306 | Mermaid 13 / 3,680 | Same error code |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Siren 7446825](https://github.com/adewale/siren/tree/7446825) | 520 | 117 | 1,296 | 3,612 | 156 |
+| [Siren 0711abf](https://github.com/adewale/siren/tree/0711abf) | 519 | 117 | 1,290 | 3,596 | 156 |
 | Bezel 0.2.26 | 0 | 0 | 0 | 0 | unavailable |
 | Ondine 0.0.3 | 0 | 0 | 0 | 0 | 156 |
 | pele-go | 492 | 124 | 1,238 | 3,422 | 156 |
@@ -54,7 +54,7 @@ Pele drew 5,634 inputs and rejected 156. Each suite column counts exact SVG stri
 | Pelago (themeable) | 521 | 126 | 1,304 | 3,304 | 156 |
 | Pelago (static) | 0 | 0 | 0 | 0 | 156 |
 
-* Siren drew all 5,634, with 5,545 exact SVGs and 89 [reviewed differences](verification.md). Its headless text metrics reserve more room for emoji. Comparing the same inputs in Chromium changes the counts.
+* Siren drew all 5,634, with 5,522 exact SVGs and 112 [reviewed differences](verification.md). Its headless text metrics reserve more room for emoji. Deliberate geometry differences include bar endpoints, clipping and obstacle clearance. Comparing the same inputs in Chromium changes the counts.
 * Bezel drew exactly the same inputs. Its class names and CSS properties use its own prefix, so even a visually identical SVG fails the byte check. The tested adapter returns unclassified error messages. All 156 rejections agreed.
 * Ondine drew precisely the same 5,634 inputs as Pele. Its drawing language, typography and serialization differ. It is an excellent second opinion for input handling. Byte equality gives no credit for its deliberate visual changes.
 * Go drew that same set and produced 5,276 identical SVGs. Its own reference is **1.10.0**. A mismatch against 1.13.0 can represent a change in Pele. Recheck against the port's actual pin before filing a defect.
