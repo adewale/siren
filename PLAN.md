@@ -14,9 +14,9 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 1 | - | done | Track every task and prerequisite in one plan | tools/plan.mjs |
 | 2 | 1 | done | Reopen old milestones with incomplete evidence | PLAN.md |
 | 3 | 2 | done | Freeze compiler, dependencies, builds, fixtures and timing baseline | docs/data/baseline.json |
-| 4 | 2 | active | Separate acceptance, API, semantics, geometry and bytes | - |
-| 5 | 4 | active | Document minimal examples and reasons for intentional differences | - |
-| 6 | 3 | active | Report repeated and distinct sources | - |
+| 4 | 2 | done | Separate acceptance, API, semantics, geometry and bytes | docs/ACCEPTANCE.md |
+| 5 | 4 | done | Document minimal examples and reasons for intentional differences | docs/UPSTREAM-ISSUES.md |
+| 6 | 3 | done | Report repeated and distinct sources | docs/data/baseline-agreement.json |
 | 7 | 4 | active | Keep reviewed tests green and strict verification independent | - |
 | 8 | 3 | done | Freeze competitor builds and benchmark revisions | docs/data/baseline.json |
 
@@ -24,16 +24,16 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| 9 | 4 | active | Pin reported dimensions in layout digests | - |
-| 10 | 4 | active | Retain every successful and rejected outcome | - |
-| 11 | 10 | active | Capture metadata, accessibility, locations, snippets and messages | - |
-| 12 | 10 | active | Reject missing, duplicate, reordered, stale or substituted rows | - |
-| 13 | 9,11,12 | active | Corrupt observations to test the verifier | - |
-| 14 | 13 | active | Prevent an unreviewed refresh masking regressions | - |
-| 15 | 10 | active | Bind each replay to the final artifact hashes | - |
-| 16 | 4 | pending | Independently inspect rendered SVG structure and semantics | - |
-| 17 | 16 | pending | Verify identities, relationships, arrows, labels, groups and accessibility | - |
-| 18 | 16 | pending | Measure painted geometry with transforms, clipping, strokes, markers and backgrounds | - |
+| 9 | 4 | done | Pin reported dimensions in layout digests | tests/contract.mjs |
+| 10 | 4 | done | Retain every successful and rejected outcome | tests/contract.mjs |
+| 11 | 10 | done | Capture metadata, accessibility, locations, snippets and messages | tests/contract.mjs |
+| 12 | 10 | done | Reject missing, duplicate, reordered, stale or substituted rows | tests/contract.mjs |
+| 13 | 9,11,12 | done | Corrupt observations to test the verifier | tests/contract.test.mjs |
+| 14 | 13 | done | Prevent an unreviewed refresh masking regressions | tests/issue-regression.mjs |
+| 15 | 10 | done | Bind each replay to the final artifact hashes | tests/artifacts.mjs |
+| 16 | 4 | active | Independently inspect rendered SVG structure and semantics | - |
+| 17 | 16 | active | Verify identities, relationships, arrows, labels, groups and accessibility | - |
+| 18 | 16 | active | Measure painted geometry with transforms, clipping, strokes, markers and backgrounds | - |
 | 19 | 17,18 | pending | Separate hard failures from aesthetic warnings | - |
 | 20 | 5,19 | pending | Check each intended deviation with an independent property | - |
 
@@ -45,11 +45,11 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 22 | 21 | pending | Use JavaScript numeric formatting in legends | - |
 | 23 | 3 | active | Retain literal entity-like section labels | - |
 | 24 | 3 | active | Preserve brace-bearing accessibility descriptions across edits | - |
-| 25 | 3 | active | Make empty configuration neutral | - |
-| 26 | 25 | pending | Keep significant event-modeling comments | - |
-| 27 | 3 | active | Accept quoted CSS font stacks | - |
+| 25 | 3 | done | Make empty configuration neutral | tests/host-parity.mjs |
+| 26 | 25 | done | Keep significant event-modeling comments | tests/host-parity.mjs |
+| 27 | 3 | done | Accept quoted CSS font stacks | tests/host-parity.mjs |
 | 28 | 3 | active | Handle short and long alpha colors and contrast | - |
-| 29 | 27 | active | Invalidate stale mutable font descriptors | - |
+| 29 | 27 | done | Invalidate stale mutable font descriptors | tests/host-parity.mjs |
 | 30 | 3 | active | Align Gantt local dates across DST and timezone boundaries | - |
 | 31 | 3 | active | Enforce raised input limits consistently in parse and render | - |
 | 32 | 31 | pending | Check output and edge limits across interfaces | - |
@@ -59,15 +59,15 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| 34 | 3 | active | Use the painted lightning outline for clipping | - |
+| 34 | 3 | done | Use the painted lightning outline for clipping | src/diagrams/flow_outline_tests.blood |
 | 35 | 3 | active | Separate overlapping dissimilar markers | - |
 | 36 | 3 | active | Keep fan-out paths clear of self-loop captions | - |
-| 37 | 3 | active | Respect Sankey capacity with minimum thickness | - |
-| 38 | 37 | pending | Separate small ribbons after rounding | - |
+| 37 | 3 | done | Respect Sankey capacity with minimum thickness | src/diagrams/sankey_tests.blood |
+| 38 | 37 | done | Separate small ribbons after rounding | src/diagrams/sankey_tests.blood |
 | 39 | 3 | pending | Generalize obstacle avoidance in architecture routes | - |
 | 40 | 3 | pending | Compute ink contrast over actual painted backgrounds | - |
 | 41 | 3 | pending | Protect reverse arrows, clipping retries and detours | - |
-| 42 | 3 | pending | Review current issues for Pele and its ports | - |
+| 42 | 3 | done | Review current issues for Pele and its ports | docs/UPSTREAM-ISSUES.md |
 | 43 | 34,35,36,38,39,40,41,42 | pending | Keep independent reproductions of shared bugs | - |
 
 ## Architecture
@@ -84,14 +84,14 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 51 | 3 | pending | Reduce duplicate parsing between JS and Blood | - |
 | 52 | 51 | pending | Evaluate moving the remaining shared grammar to Blood | - |
 | 53 | 52 | pending | Keep the authoritative parser available throughout trials | - |
-| 54 | 34 | pending | Share authoritative shape outlines | - |
+| 54 | 34 | done | Share authoritative shape outlines | src/diagrams/flow_polygon.blood |
 | 55 | 3 | pending | Replace path serialization round trips with typed commands | - |
 | 56 | 55 | pending | Separate placement, routing, paint and emission | - |
 | 57 | 56 | pending | Replace post-render regex rewrites with structured SVG | - |
 | 58 | 3 | pending | Assign ownership of configuration, IDs, measurement and colors | - |
 | 59 | 56 | pending | Compare intermediate geometry with final output | - |
-| 60 | 37 | pending | Detect infeasible port fitting explicitly | - |
-| 61 | 60 | pending | Assign ports before routing | - |
+| 60 | 37 | done | Detect infeasible port fitting explicitly | src/diagrams/sankey_tests.blood |
+| 61 | 60 | done | Assign ports before routing | src/diagrams/sankey_tests.blood |
 | 62 | 3 | pending | Publish complete render results atomically | - |
 | 63 | 62 | pending | Isolate nested render caches | - |
 | 64 | 48 | pending | Derive capabilities from authoritative descriptors | - |
@@ -113,7 +113,7 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 75 | 74 | pending | Test callback reentry | - |
 | 76 | 68,69,70,71,72,73,75 | pending | Keep minimized failures as deterministic regressions | - |
 | 77 | 3 | active | Run independent implicit state machine audits | - |
-| 78 | 3 | pending | Check all existing Everystate models | - |
+| 78 | 3 | done | Check all existing Everystate models | tools/models.mjs |
 | 79 | 77 | pending | Model changed transitions | - |
 | 80 | 78,79 | pending | Require failing negative controls | - |
 | 81 | 80 | pending | Connect model invariants with runtime tests | - |
@@ -123,10 +123,10 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| 83 | 3 | active | Map changed upstream paths to existing Blood targets | - |
-| 84 | 83 | pending | Cover all 33 families and shared layout, text and SVG paths | - |
-| 85 | 84 | pending | Test real upstream path changes | - |
-| 86 | 84 | pending | Reject missing and orphaned targets | - |
+| 83 | 3 | done | Map changed upstream paths to existing Blood targets | tests/upstream.mjs |
+| 84 | 83 | done | Cover all 33 families and shared layout, text and SVG paths | tests/upstream.mjs |
+| 85 | 84 | done | Test real upstream path changes | tests/upstream.mjs |
+| 86 | 84 | done | Reject missing and orphaned targets | tests/upstream.mjs |
 | 87 | 3 | active | Compare old and new releases from clean clones in both directions | - |
 | 88 | 87 | pending | Compare the union of documents and regressions | - |
 | 89 | 87 | pending | Compare exports, options, defaults and diagnostics | - |
@@ -139,10 +139,10 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| 94 | 3 | pending | Trial stable flat adjacency from Mermaid 13 | - |
-| 95 | 94 | pending | Construct adjacency by degree, prefix and fill | - |
-| 96 | 95 | pending | Reuse bounded scratch space | - |
-| 97 | 3 | pending | Benchmark stable wide merges inspired by Limu | - |
+| 94 | 3 | active | Trial stable flat adjacency from Mermaid 13 | - |
+| 95 | 94 | active | Construct adjacency by degree, prefix and fill | - |
+| 96 | 95 | active | Reuse bounded scratch space | - |
+| 97 | 3 | active | Benchmark stable wide merges inspired by Limu | - |
 | 98 | 3 | pending | Index group crossings by rounded ordinate | - |
 | 99 | 3 | pending | Index label collisions spatially | - |
 | 100 | 3 | pending | Index routing obstacles | - |
@@ -178,21 +178,21 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| 128 | 8 | pending | Preserve official fixture order | - |
-| 129 | 128 | pending | Add shuffled, distinct and separated-repeat workloads | - |
-| 130 | 128 | pending | Measure cold start, first draw, warm and sustained work | - |
-| 131 | 128 | pending | Replay editor changes including invalid input and recovery | - |
-| 132 | 128 | pending | Consume SVG, metadata and mounted DOM | - |
-| 133 | 128 | pending | Randomize paired runs against predecessor | - |
-| 134 | 133 | pending | Run same-build A/A controls | - |
-| 135 | 133,134 | pending | Report confidence intervals, paired wins and p95 | - |
+| 128 | 8 | active | Preserve official fixture order | - |
+| 129 | 128 | active | Add shuffled, distinct and separated-repeat workloads | - |
+| 130 | 128 | active | Measure cold start, first draw, warm and sustained work | - |
+| 131 | 128 | active | Replay editor changes including invalid input and recovery | - |
+| 132 | 128 | active | Consume SVG, metadata and mounted DOM | - |
+| 133 | 128 | active | Randomize paired runs against predecessor | - |
+| 134 | 133 | active | Run same-build A/A controls | - |
+| 135 | 133,134 | active | Report confidence intervals, paired wins and p95 | - |
 | 136 | 132 | pending | Verify equivalent work and complete results | - |
 | 137 | 136 | pending | Keep host comparisons separate | - |
 | 138 | 120 | pending | Measure startup over a real network connection | - |
 | 139 | 136 | pending | Retain failures in benchmark totals | - |
 | 140 | 129,130,135,137,139 | pending | Repeat comparison across 25 renderers | - |
 | 141 | 8 | pending | Check Swift and Business Central availability | - |
-| 142 | 3 | pending | Review Trident PR 109 feedback | - |
+| 142 | 3 | done | Review Trident PR 109 feedback | docs/UPSTREAM-ISSUES.md |
 | 143 | 142 | pending | Extend Trident visible topology checks | - |
 | 144 | 143 | pending | Check marker visibility, clipping and overlap | - |
 | 145 | 143 | pending | Classify missing content and observation errors | - |
@@ -226,7 +226,7 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 168 | 158 | pending | Explain dependency provenance | - |
 | 169 | 64 | pending | Publish machine-readable capabilities | - |
 | 170 | 93 | pending | Capture transferable lessons in Porting_lessons.md | - |
-| 171 | 4 | pending | Separate historical reports from current results | - |
+| 171 | 4 | done | Separate historical reports from current results | docs/ACCEPTANCE.md |
 | 172 | 19 | pending | Compare aesthetics visually | - |
 | 173 | 113,135,146 | pending | Explain performance with controlled experiments | - |
 | 174 | 157,166 | pending | Run an independent final swarm review | - |
