@@ -158,15 +158,15 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 110 | 107 | done | Avoid redundant validation and model work | docs/HOST-TRIALS.md |
 | 111 | 107 | done | Reduce JS and WASM copies | docs/HOST-TRIALS.md |
 | 112 | 107 | done | Evaluate deferred family loading and asynchronous preparation | docs/HOST-TRIALS.md |
-| 113 | 107 | active | Compare the browser gap with Ondine fairly | - |
-| 114 | 107 | active | Measure first visible diagram latency | - |
+| 113 | 107 | done | Compare the browser gap with Ondine fairly | docs/data/performance/first-visit.json |
+| 114 | 107 | done | Measure first visible diagram latency | docs/data/performance/first-visit.json |
 | 115 | 3 | done | Attribute bundle size to components | docs/HOST-TRIALS.md |
 | 116 | 115 | done | Remove duplicate implementation and data | docs/HOST-TRIALS.md |
 | 117 | 115 | done | Evaluate compact immutable tables | docs/HOST-TRIALS.md |
 | 118 | 115 | done | Compare tree shaking and family subsets | docs/HOST-TRIALS.md |
 | 119 | 115 | done | Avoid duplicate WebAssembly payloads | docs/HOST-TRIALS.md |
-| 120 | 115 | active | Measure raw, gzip, Brotli and network bytes | - |
-| 121 | 120 | active | Enforce explicit size budgets | - |
+| 120 | 115 | done | Measure raw, gzip, Brotli and network bytes | docs/data/performance/first-visit.json |
+| 121 | 120 | done | Enforce explicit size budgets | tests/payload.mjs |
 | 122 | 3 | done | Profile allocations and temporary storage | docs/data/performance/adjacency.json |
 | 123 | 122 | done | Separate peak and retained memory | docs/data/performance/churn.json |
 | 124 | 123 | done | Exercise cache eviction and unique-input churn | docs/data/performance/churn.json |
@@ -179,27 +179,27 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
 | 128 | 8 | done | Preserve official fixture order | evaluation/first-visit.mjs |
-| 129 | 128 | active | Add shuffled, distinct and separated-repeat workloads | - |
-| 130 | 128 | active | Measure cold start, first draw, warm and sustained work | - |
-| 131 | 128 | active | Replay editor changes including invalid input and recovery | - |
-| 132 | 128 | active | Consume SVG, metadata and mounted DOM | - |
+| 129 | 128 | done | Add shuffled, distinct and separated-repeat workloads | docs/data/performance/first-visit.json |
+| 130 | 128 | done | Measure cold start, first draw, warm and sustained work | docs/data/performance/first-visit.json |
+| 131 | 128 | done | Replay editor changes including invalid input and recovery | docs/data/performance/first-visit.json |
+| 132 | 128 | done | Consume SVG, metadata and mounted DOM | docs/data/performance/first-visit.json |
 | 133 | 128 | done | Randomize paired runs against predecessor | docs/data/performance/paired-layout.json |
 | 134 | 133 | done | Run same-build A/A controls | docs/data/performance/paired-layout.json |
 | 135 | 133,134 | done | Report confidence intervals, paired wins and p95 | docs/data/performance/paired-layout.json |
-| 136 | 132 | active | Verify equivalent work and complete results | - |
-| 137 | 136 | active | Keep host comparisons separate | - |
-| 138 | 120 | active | Measure startup over a real network connection | - |
-| 139 | 136 | active | Retain failures in benchmark totals | - |
+| 136 | 132 | done | Verify equivalent work and complete results | evaluation/network-report.mjs |
+| 137 | 136 | done | Keep host comparisons separate | docs/BENCHMARKS.md |
+| 138 | 120 | done | Measure startup over a real network connection | docs/data/performance/first-visit.json |
+| 139 | 136 | done | Retain failures in benchmark totals | evaluation/network-report.mjs |
 | 140 | 129,130,135,137,139 | active | Repeat comparison across 25 renderers | - |
 | 141 | 8 | done | Check Swift and Business Central availability | docs/PORTS.md |
 | 142 | 3 | done | Review Trident PR 109 feedback | docs/UPSTREAM-ISSUES.md |
 | 143 | 142 | done | Extend Trident visible topology checks | docs/ACCEPTANCE.md |
 | 144 | 143 | done | Check marker visibility, clipping and overlap | docs/ACCEPTANCE.md |
 | 145 | 143 | done | Classify missing content and observation errors | docs/ACCEPTANCE.md |
-| 146 | 129 | active | Report sensitivity to duplicates | - |
-| 147 | 129 | active | Separate fresh and preview rendering | - |
+| 146 | 129 | done | Report sensitivity to duplicates | docs/data/performance/draw-order.json |
+| 147 | 129 | done | Separate fresh and preview rendering | docs/data/performance/draw-order.json |
 | 148 | 142 | done | Preserve existing Trident rankings | docs/ACCEPTANCE.md |
-| 149 | 137,144,145,148 | active | Run Trident against the final packed build | - |
+| 149 | 137,144,145,148 | done | Run Trident against the final packed build | docs/TRIDENT.md |
 | 150 | - | excluded | Excluded by request | - |
 
 ## Packaging and release review
@@ -228,11 +228,11 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 170 | 93 | done | Capture transferable lessons in Porting_lessons.md | Porting_lessons.md |
 | 171 | 4 | done | Separate historical reports from current results | docs/ACCEPTANCE.md |
 | 172 | 19 | done | Compare aesthetics visually | docs/examples/comparison.png |
-| 173 | 113,135,146 | active | Explain performance with controlled experiments | - |
-| 174 | 157,166 | pending | Run an independent final swarm review | - |
-| 175 | 174 | pending | Challenge compatibility claims | - |
-| 176 | 174 | pending | Reproduce performance measurements | - |
-| 177 | 174 | pending | Verify clean onboarding | - |
+| 173 | 113,135,146 | done | Explain performance with controlled experiments | docs/BENCHMARKS.md |
+| 174 | 157,166 | active | Run an independent final swarm review | - |
+| 175 | 174 | active | Challenge compatibility claims | - |
+| 176 | 174 | active | Reproduce performance measurements | - |
+| 177 | 174 | active | Verify clean onboarding | - |
 | 178 | 175,176,177 | pending | Address findings from the final review | - |
 | 179 | 178 | pending | Run integrated verification from a clean checkout | - |
 | 180 | * | pending | Report evidence against every specification requirement | - |
