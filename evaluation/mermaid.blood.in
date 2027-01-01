@@ -1,0 +1,32 @@
+namespace probe
+
+priv fn render(src:str,text:bool) -> str fails { mermaid.Error } {
+    if text { return mermaid.render_text(src)? }
+    mermaid.render_svg(src,mermaid.Style.light())?
+}
+
+priv fn draw(src:str,text:bool) -> str {
+    render(src,text) catch {
+        mermaid.Error.Empty => "Empty",
+        mermaid.Error.UnsupportedDiagram { .. } => "UnsupportedDiagram",
+        mermaid.Error.Syntax { .. } => "Syntax",
+        mermaid.Error.LimitExceeded { .. } => "LimitExceeded",
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed } {
+    let args=std.os.args()
+    let text=args.len()==1 && args[0]=="--text"
+    let data=std.sys.Stdio.read_all_bytes(18000000)?
+    let reader=std.bytes.Reader.new(data)
+    while !reader.is_empty() {
+        let .Some(n)=reader.u32_le() else { return 1 }
+        let .Some(bytes)=reader.take(n.to_u64()) else { return 1 }
+        let result=draw(std.text.from_utf8_slice(bytes)?,text)
+        let prefix=std.bytes.Bytes.new()
+        prefix.push_u32_le(result.len().to_u32())
+        std.sys.Stdio.write_out(prefix)?
+        std.sys.Stdio.write_out(result)?
+    }
+    0
+}
