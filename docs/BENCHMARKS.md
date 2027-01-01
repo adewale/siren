@@ -82,6 +82,8 @@ The [parser trial](HOST-TRIALS.md) cut the parser import by about 87% after bund
 | External WASM | 2,389,180 | 944,016 | 737,250 |
 | Portable Pele | 729,332 | 276,067 | 222,939 |
 
+The payload test and HTTP study use Node's gzip at level 9. The cross-language table uses Python's gzip at level 9 for all engines. These zlib builds produced 949,687 and 953,631 bytes respectively for the same portable module. Both values are above the goal. The actual HTTP body used Brotli.
+
 The portable module already contains a compressed renderer. A single application should select one delivery path. Adding the external binary to the portable payload double counts the renderer.
 
 ## Reproduce
