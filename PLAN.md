@@ -190,7 +190,7 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 137 | 136 | done | Keep host comparisons separate | docs/BENCHMARKS.md |
 | 138 | 120 | done | Measure startup over a real network connection | docs/data/performance/first-visit.json |
 | 139 | 136 | done | Retain failures in benchmark totals | evaluation/network-report.mjs |
-| 140 | 129,130,135,137,139 | active | Repeat comparison across 25 renderers | - |
+| 140 | 129,130,135,137,139 | done | Repeat comparison across 25 renderers | docs/data/performance/resources-all.json |
 | 141 | 8 | done | Check Swift and Business Central availability | docs/PORTS.md |
 | 142 | 3 | done | Review Trident PR 109 feedback | docs/UPSTREAM-ISSUES.md |
 | 143 | 142 | done | Extend Trident visible topology checks | docs/ACCEPTANCE.md |
