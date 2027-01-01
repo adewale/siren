@@ -60,3 +60,13 @@ test "sequence retries cannot publish an earlier page on exhaustion" (seed:u64,m
     let .Err(err)=try render_checked(src,quota,0.0,32.0) else { assert false; return }
     assert err.resource=="layout" && err.limit==3
 }
+
+test "checked direction follows an explicit breakpoint above 640px" (seed:u64,mut t:std.Tape) {
+    let width=640.0+t.pick(40).to_f64()
+    let src="stateDiagram-v2\ndirection LR\nA --> B\nB --> C\nC --> D\nD --> E\nE --> F\nF --> G\nG --> H\nH --> I"
+    let wide=render_sized_prefixed(src,16.0,8.0,width,true,0.0,.None,true,false,false)?
+    let turn=render_sized_prefixed(src,16.0,8.0,width,true,0.0,.None,false,false,false)?
+    assert wide.drawing!=turn.drawing
+    assert render_checked(src,RenderLimits {},0.0,width,true)?==wide.drawing
+    assert render_checked(src,RenderLimits {},0.0,width,true,true)?==turn.drawing
+}

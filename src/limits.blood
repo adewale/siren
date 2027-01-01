@@ -101,7 +101,9 @@ priv fn checked_error(text:str,code:str,location:str,resource:str="",limit:u64=0
 // One invocation owns the ledger. It cannot escape into a retained model,
 // survive an error or be reset by a speculative orientation/spacing trial.
 // now is in seconds, as in render_at. All budgets are inclusive.
-pub fn render_checked(text:str,limits:RenderLimits,now:f64=0.0,max_width:f64=0.0,auto_direction:bool=false) -> str fails { RenderDiagnostic } {
+// Set explicit_breakpoint if auto_direction already accounts for a
+// caller-specified threshold. Otherwise retain the default 640px rule.
+pub fn render_checked(text:str,limits:RenderLimits,now:f64=0.0,max_width:f64=0.0,auto_direction:bool=false,explicit_breakpoint:bool=false) -> str fails { RenderDiagnostic } {
     checked_input(text,limits.input)?
     if !now.is_finite() || !max_width.is_finite() || max_width<0.0 {
         fail checked_error(text,"invalid-option","options")
@@ -110,7 +112,7 @@ pub fn render_checked(text:str,limits:RenderLimits,now:f64=0.0,max_width:f64=0.0
     cells.push(std.cell.Cell.new(BudgetState {layout:limits.layout,routing:limits.routing}))
     let work:Option<RenderWork> = .Some(RenderWork {cells:cells.view_of(),edges:limits.edges})
     let flags:i32=if limits.output>4000000 { 192 } else { 64 }
-    let result=try render_sized_prefixed(text,16.0,8.0,max_width,auto_direction,now,.None,max_width>=640.0,false,false,flags,work)
+    let result=try render_sized_prefixed(text,16.0,8.0,max_width,auto_direction,now,.None,!explicit_breakpoint && max_width>=640.0,false,false,flags,work)
     // Resource failures take precedence over an ordinary missing-layout
     // result or an earlier candidate still held by the width selector.
     let failed=cells[0].get().failed
