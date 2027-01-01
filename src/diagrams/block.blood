@@ -1,0 +1,183 @@
+namespace siren
+
+priv struct BlockCell {
+    node: u64, span: u64, col: u64 = 0, row: u64 = 0
+}
+priv struct BlockGrid {
+    node: u64, columns: u64 = 0, cells: Vec<BlockCell> = []
+    unit: u64 = 44, row_height: u64 = 44, width: u64 = 0, height: u64 = 0
+}
+
+priv fn block_span(text: str) -> u64 {
+    let span = std.num.parse_u64(text) ?? 0
+    if span <= 2048 { span } else { 0 }
+}
+
+priv fn block_measure(mut grid: BlockGrid, nodes: Vec<FlowNode>) -> bool {
+    if grid.cells.is_empty() { return false }
+    if grid.columns == 0 {
+        for cell in grid.cells { grid.columns += cell.span }
+    }
+    let x = 0u64
+    let y = 0u64
+    for cell in mut grid.cells {
+        if cell.span > grid.columns { return false }
+        if x + cell.span > grid.columns { x = 0; y += 1 }
+        cell.col = x
+        cell.row = y
+        x += cell.span
+        if cell.node == std.u64.MAX { continue }
+        let node = nodes[cell.node]
+        grid.unit = std.num.max(grid.unit, (node.w + cell.span-1)/cell.span)
+        grid.row_height = std.num.max(grid.row_height,node.h)
+    }
+    if grid.columns > 4096 { return false }
+    grid.width = 16 + (grid.unit+16)*grid.columns
+    grid.height = 16 + (grid.row_height+16)*(y+1)
+    grid.width < 10000000 && grid.height < 10000000
+}
+
+priv fn block_place(mut nodes: Vec<FlowNode>, grid: BlockGrid) {
+    let left = 0u64
+    let top = 0u64
+    if grid.node != std.u64.MAX {
+        let parent = nodes[grid.node]
+        left = parent.x - grid.width/2
+        top = parent.y - grid.height/2
+    }
+    for cell in grid.cells {
+        if cell.node == std.u64.MAX { continue }
+        let w = cell.span*(grid.unit+16)-16
+        nodes[cell.node].x = left+16 + cell.col*(grid.unit+16) + w/2
+        nodes[cell.node].y = top+16 + cell.row*(grid.row_height+16) + grid.row_height/2
+        let shape = nodes[cell.node].shape.clone()
+        if shape == "rect" || shape == "rounded" || shape == "stadium" {
+            nodes[cell.node].w = w
+            nodes[cell.node].h = grid.row_height
+        }
+    }
+}
+
+priv fn block_row(mut g: FlowGraph, mut grid: BlockGrid, line: str) -> bool {
+    let i = 0u64
+    let previous = std.u64.MAX
+    let link = FlowLink {}
+    while i < line.len() {
+        let pos = i
+        let id = flow_identifier(line,mut pos)
+        let index = std.u64.MAX
+        let fresh = !g.ids.contains(id)
+        if id == "space" {
+            if previous != std.u64.MAX { return false }
+            i = pos
+        } else {
+            let .Some(node) = flow_node(mut g,line,mut i) else { return false }
+            index = node
+            if flow_at(line,i,"<[") {
+                let end = line.find_from("]>(",i+2) ?? line.len()
+                if end == line.len() { return false }
+                let close = line.find_from(")",end+3) ?? line.len()
+                if close == line.len() { return false }
+                let dir = line[end+3..close].trim()
+                let glyph = match dir {
+                    "up" => "↑", "down" => "↓", "left" => "←", "right" => "→",
+                    "x" => "↔", "y" => "↕", "x, down" => "↔ ↓", _ => ""
+                }
+                if glyph.is_empty() { return false }
+                let text = flow_label(line[i+2..end]).replace("&nbsp;"," ").trim()
+                g.nodes[node].label = if text.is_empty() { glyph.clone() } else { "$text $glyph" }
+                g.nodes[node].shape = "text"
+                i = close + 1
+            }
+        }
+        flow_spaces(line,mut i)
+        let span = 1u64
+        if flow_at(line,i,":") {
+            i += 1
+            let amount = flow_identifier(line,mut i)
+            span = block_span(amount)
+            if span == 0 { return false }
+            flow_spaces(line,mut i)
+        }
+        if fresh { grid.cells.push(BlockCell { node: index, span }) }
+        if previous != std.u64.MAX {
+            if g.edges.len() >= 5000 { return false }
+            g.edges.push(FlowEdge { a: previous, b: index, link: link.clone() })
+            previous = std.u64.MAX
+        }
+        if i == line.len() { break }
+        if flow_at(line,i,"--") || flow_at(line,i,"-.") || flow_at(line,i,"==") || flow_at(line,i,"<--") {
+            if index == std.u64.MAX { return false }
+            let .Some(parsed) = flow_link(line,mut i) else { return false }
+            previous = index
+            link = move parsed
+        }
+    }
+    previous == std.u64.MAX
+}
+
+pub fn render_block(source: str) -> str {
+    let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
+    let grids = Vec.new<BlockGrid>()
+    grids.push(BlockGrid { node: std.u64.MAX })
+    let stack = Vec.new<u64>()
+    stack.push(0)
+    let started = false
+    for raw in source.lines() {
+        let line = raw.trim()
+        if line.is_empty() || line.starts_with("%%") { continue }
+        if !started {
+            if line != "block" && line != "block-beta" { return "" }
+            started = true
+            continue
+        }
+        if line.starts_with("style ") || line.starts_with("classDef ") || line.starts_with("class ") { continue }
+        let current = stack[stack.len()-1]
+        if line == "end" {
+            if current == 0 { return "" }
+            let done = stack.pop() ?? 0
+        } else if line.starts_with("columns ") {
+            let value = line[8..].trim()
+            let columns = block_span(value)
+            if columns == 0 && value != "auto" { return "" }
+            grids[current].columns = columns
+        } else if line == "block" || line.starts_with("block:") {
+            if stack.len() > 32 || g.nodes.len() >= 2048 { return "" }
+            let tokens = line.split(":")
+            if tokens.len() > 3 { return "" }
+            let id = if tokens.len() > 1 { tokens[1].trim() } else { "@group${grids.len()}" }
+            let span = if tokens.len() == 3 { block_span(tokens[2]) } else { 1u64 }
+            if span == 0 || id.is_empty() || g.ids.contains(id) { return "" }
+            let index = g.nodes.len()
+            g.ids.insert(id.clone(),index)
+            g.nodes.push(FlowNode { id, label: "", shape: "block-group" })
+            grids[current].cells.push(BlockCell { node: index, span })
+            stack.push(grids.len())
+            grids.push(BlockGrid { node: index })
+        } else if !block_row(mut g,mut grids[current],line) { return "" }
+    }
+    if stack.len() != 1 || g.nodes.is_empty() { return "" }
+    for node in mut g.nodes { flow_size(mut node) }
+    for k in 0..grids.len() {
+        let index = grids.len()-1-k
+        if !block_measure(mut grids[index],g.nodes) { return "" }
+        if index > 0 {
+            let target = grids[index].node
+            g.nodes[target].w = grids[index].width
+            g.nodes[target].h = grids[index].height
+        }
+    }
+    for grid in grids { block_place(mut g.nodes,grid) }
+    flow_emit(g,"block",grids[0].width,grids[0].height)
+}
+
+test "block dimensions follow span across nested grids" (seed: u64, mut tape: std.Tape) {
+    let n = 1 + tape.pick(8)
+    let source = "block\ncolumns $n\nblock:group:$n\ncolumns 1\nA\nB\nend\n"
+    for k in 0..n { source.push("C$k ") }
+    let result = render_block(source)
+    assert result.split("class=\"node\"").len() == n+4
+    assert result == render_block(source)
+    assert render_block("block\ncolumns $n\nA:${n+1}").is_empty()
+    assert render_block("block\nblock:id\nA").is_empty()
+}

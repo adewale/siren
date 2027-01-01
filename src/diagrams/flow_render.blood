@@ -20,6 +20,7 @@ priv fn flow_outline(n: FlowNode) -> str {
     if n.shape == "use-actor" {
         return "<g transform=\"translate($x 10)\" stroke=\"var(--_l)\" stroke-width=\"2\"><circle cx=\"0\" cy=\"8\" r=\"8\"/><path fill=\"none\" d=\"M0 16V36M-14 23H14M-13 50L0 36L13 50\"/></g>"
     }
+    if n.shape == "block-group" { return "<rect width=\"$w\" height=\"$h\" rx=\"6\" fill=\"none\"/>" }
     if n.shape == "text" { return "" }
     let path = match n.shape {
         "diamond" | "decision" | "diam" => "M$x 0L$w $y $x $h 0 $y Z",
@@ -195,7 +196,7 @@ priv fn flow_emit(g: FlowGraph, kind: str, width: u64, height: u64) -> str {
         body.push("<text x=\"${(x+right)/2}\" y=\"${y+20}\" font-size=\"14\">${esc(group.title)}</text></g>")
     }
     for edge in g.edges {
-        let across = if kind == "architecture" { g.nodes[edge.a].x != g.nodes[edge.b].x } else { g.horizontal }
+        let across = if kind == "architecture" || kind == "block" { g.nodes[edge.a].x != g.nodes[edge.b].x } else { g.horizontal }
         flow_draw_edge(g.nodes[edge.a], g.nodes[edge.b], edge.link, across, mut body)
         if body.len() > 4000000 { return "" }
     }
