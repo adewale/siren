@@ -98,7 +98,7 @@ priv fn layer_lay(mut pieces:Vec<LayerPiece>,given:Vec<u64>,curved:bool) -> u64 
         first[root]=std.num.min(first[root],t); last[root]=std.num.max(last[root],t)
     }
     for i in 0..n {
-        let root=group[i]
+        let root=layer_root(mut group,i)
         pieces[list[i]].levels=last[root]-first[root]+1
         if curved { pieces[list[i]].track-=first[root] }
     }
@@ -269,4 +269,20 @@ test "layered parallel runs have distinct horizontal tracks in a crowded gap" (s
     assert tracks==n && height==0.0
     let seen=Set.new<u64>()
     for p in pieces { assert p.track<n && p.levels==n && seen.insert(p.track) }
+}
+
+test "layered tracks resolve transitive groups past intermediate representatives" (seed:u64,mut t:std.Tape) {
+    // Each interval meets the next but not the one after that, so the
+    // component's first member is more than one link from its root.
+    let n=5+t.pick(15)
+    let pieces=Vec.new<LayerPiece>()
+    let ids=Vec.new<u64>()
+    for i in 0..n {
+        let a=i.to_f64()*20.0
+        let b=a+27.0
+        ids.push(i)
+        pieces.push(LayerPiece { a,b,lo:a,hi:b,rank:0,lower:0,wide:false })
+    }
+    let rows=layer_lay(mut pieces,ids,true)
+    for piece in pieces { assert piece.levels==rows && piece.track<rows }
 }

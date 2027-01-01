@@ -62,7 +62,7 @@ priv fn layer_place(g:LayerGraph,x:Vec<f64>,min_x:f64,mut bands:LayerBands,mut n
             nodes[v].x=x[v]-min_x
             if nodes[v].kind==0 && leaves && !arrives { nodes[v].y=y+h-nodes[v].h/2.0 }
             else if nodes[v].kind==0 && arrives && !leaves { nodes[v].y=y+nodes[v].h/2.0 }
-            else { nodes[v].y=(y+y+h)/2.0 }
+            else { nodes[v].y=(bands.top[r]+bands.bottom[r])/2.0 }
         }
         y+=h+bands.gap[r]
     }
