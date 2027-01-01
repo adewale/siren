@@ -1,0 +1,94 @@
+namespace siren
+
+// Common UTC date and time scales from Pele src/diagrams/gantt/axis.ts.
+priv fn gantt_tick_label(fmt: str, t: f64) -> str {
+    let iso = gantt_iso(t)
+    let within = (t - (t / 86400.0).floor() * 86400.0).to_u64()
+    let h = within / 3600
+    let m = (within / 60) % 60
+    let s = within % 60
+    let hh = if h < 10 { "0$h" } else { "$h" }
+    let mm = if m < 10 { "0$m" } else { "$m" }
+    let ss = if s < 10 { "0$s" } else { "$s" }
+    let label = fmt.replace("%Y",iso[..4]).replace("%y",iso[2..4]).replace("%m",iso[5..7]).replace("%d",iso[8..])
+    label.replace("%H",hh).replace("%M",mm).replace("%S",ss).replace("%s","${t.floor().to_i64()}")
+}
+
+priv fn gantt_x(d: GanttDiagram, t: f64) -> f64 {
+    if d.stop <= d.start { return (d.left + d.right) / 2.0 }
+    d.left + (t - d.start) * ((d.right - d.left) / (d.stop - d.start))
+}
+
+priv fn gantt_step(target: f64, interval: str) -> f64 {
+    let units = ["second","minute","hour","day","week","month"]
+    let sizes: Vec<f64> = [1.0,60.0,3600.0,86400.0,604800.0,2592000.0]
+    for i in 0..units.len() {
+        if interval.ends_with(units[i]) {
+            let n = std.num.parse_u64(interval[..interval.len()-units[i].len()]) ?? 0
+            if n > 0 && n <= 10000 && n.to_f64() * sizes[i] >= target / 24.0 { return n.to_f64() * sizes[i] }
+        }
+    }
+    let steps: Vec<f64> = [1.0,5.0,15.0,30.0,60.0,300.0,900.0,1800.0,3600.0,10800.0,21600.0,43200.0,
+        86400.0,172800.0,604800.0,2592000.0,7776000.0,31536000.0]
+    for i in 1..steps.len() {
+        if target < std.f64.sqrt(steps[i-1] * steps[i]) { return steps[i-1] }
+    }
+    let stride: f64 = 31536000.0
+    while target > stride * 7.071067811865475 { stride *= 10.0 }
+    if target >= stride * 3.16227766016838 { stride * 5.0 }
+    else if target >= stride * 1.414213562373095 { stride * 2.0 }
+    else { stride }
+}
+
+priv fn gantt_ticks(d: GanttDiagram, sample: f64) -> Vec<f64> {
+    let count = std.f64.max(2.0, std.f64.min(10.0, ((d.right - d.left) / (sample + 24.0)).floor()))
+    let step = gantt_step((d.stop - d.start) / count, d.interval)
+    let out: Vec<f64> = []
+    if step >= 31536000.0 {
+        let first = gantt_iso(d.start)
+        let year = std.num.parse_u64(first[..4]) ?? 1970
+        let stride = (step / 31536000.0).to_u64()
+        year = year - year % stride
+        while year <= 9999 && out.len() < 256 {
+            let .Some(t) = gantt_time("$year","YYYY",true) else { break }
+            if t > d.stop { break }
+            if t >= d.start { out.push(t) }
+            year += stride
+        }
+    } else {
+        let origin = if step == 604800.0 { 259200.0 } else { 0.0 }
+        let t = ((d.start - origin) / step).ceil() * step + origin
+        if step == 172800.0 || step == 2592000.0 || step == 7776000.0 {
+            t = (d.start / 86400.0).ceil() * 86400.0
+            while t <= d.stop && out.len() < 256 {
+                let iso = gantt_iso(t)
+                let day = std.num.parse_u64(iso[8..]) ?? 1
+                let month = std.num.parse_u64(iso[5..7]) ?? 1
+                if step == 172800.0 {
+                    if day % 2 == 1 { out.push(t) }
+                } else if day == 1 && (step == 2592000.0 || month % 3 == 1) { out.push(t) }
+                t += 86400.0
+            }
+        } else {
+            while t <= d.stop && out.len() < 256 { out.push(t); t += step }
+        }
+    }
+    move out
+}
+
+priv fn gantt_exclusions(d: GanttDiagram) -> str {
+    if d.excludes.is_empty() || d.stop - d.start > 189216000.0 { return "" }
+    let day = d.start
+    let out = ""
+    while day <= d.stop {
+        if !gantt_excluded(d, day) { day += 86400.0; continue }
+        let start = (day / 86400.0).floor() * 86400.0
+        day += 86400.0
+        while day <= d.stop && gantt_excluded(d, day) { day += 86400.0 }
+        let end = (day / 86400.0).floor() * 86400.0 - 0.001
+        let x0 = std.f64.max(d.left, gantt_x(d, start))
+        let x1 = std.f64.min(d.right, gantt_x(d, end))
+        if x1 > x0 { out.push("<rect x=\"${num(x0)}\" y=\"${num(d.top)}\" width=\"${num(x1-x0)}\" height=\"${num(d.bottom-d.top)}\"/>") }
+    }
+    if out.is_empty() { "" } else { "<g class=\"pele-excluded\" fill=\"var(--_a)\">$out</g>" }
+}

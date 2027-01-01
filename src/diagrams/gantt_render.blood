@@ -1,0 +1,165 @@
+namespace siren
+
+// Pele src/diagrams/gantt/render.ts, default bar and font metrics.
+priv fn gantt_pack(mut d: GanttDiagram) {
+    if !d.compact {
+        for i in 0..d.tasks.len() {
+            if d.tasks[i].vert { continue }
+            d.tasks[i].row = d.rows.len()
+            d.rows.push(d.tasks[i].section.clone())
+        }
+        return
+    }
+    for section in d.categories.keys_view() {
+        let indices: Vec<u64> = []
+        for i in 0..d.tasks.len() {
+            if !d.tasks[i].vert && d.tasks[i].section == section { indices.push(i) }
+        }
+        indices.sort_by { a,b =>
+            if d.tasks[a].start < d.tasks[b].start { .Less }
+            else if d.tasks[a].start > d.tasks[b].start { .Greater }
+            else { a.cmp(b) }
+        }
+        let free: Vec<f64> = []
+        let offset = d.rows.len()
+        for i in indices {
+            let row = 0u64
+            while row < free.len() && (!d.tasks[i].scheduled || d.tasks[i].start < free[row]) { row += 1 }
+            if row == free.len() { free.push(0.0); d.rows.push(section.clone()) }
+            free[row] = d.tasks[i].end
+            d.tasks[i].row = offset + row
+        }
+    }
+}
+
+priv fn gantt_bar(d: GanttDiagram, task: GanttTask, mut out: str) -> f64 {
+    let cy = d.top + task.row.to_f64() * 30.0 + 15.0
+    let label = card_lines(task.name.replace("<br>"," "), 13.0, false, 4000.0)
+    let classes = "pele-task"
+    if task.active { classes.push(" pele-active") } else if task.done { classes.push(" pele-done") }
+    if task.crit { classes.push(" pele-crit") }
+    if task.milestone { classes.push(" pele-milestone") }
+    if !task.scheduled { classes.push(" pele-unscheduled") }
+    out.push("<g class=\"$classes\" data-id=\"${esc(task.id)}\">")
+    let tx = d.left + 8.0 + label.width / 2.0
+    let fill = ""
+    if task.scheduled {
+        let x0 = gantt_x(d,task.start)
+        let x1 = std.f64.max(gantt_x(d,task.bar_end), x0 + 2.0)
+        let color = if task.crit { "var(--pele-critical,#e45756)" } else { "var(--_c)" }
+        let paint = if task.active { "fill=\"$color\" fill-opacity=\"0.25\"" } else if task.done { "fill=\"var(--_a)\"" } else { "fill=\"$color\"" }
+        let stroke = if task.done && !task.active && !task.crit { "var(--_b)" } else { color.clone() }
+        if task.milestone {
+            let mid = x0 + (gantt_x(d,task.end) - x0) / 2.0
+            x0 = mid - 12.0
+            x1 = mid + 12.0
+            out.push("<path d=\"M${num(mid)},${num(cy-12.0)}L${num(x1)},${num(cy)}L${num(mid)},${num(cy+12.0)}L${num(x0)},${num(cy)}Z\" $paint stroke=\"$stroke\" stroke-linejoin=\"round\"/>")
+        } else { out.push(card_rect(x0,cy-12.0,x1-x0,24.0," $paint stroke=\"$stroke\"")) }
+        if !task.milestone && label.width + 16.0 <= x1 - x0 {
+            tx = (x0 + x1) / 2.0
+            if !task.done && !task.active { fill = " fill=\"var(--_bg)\"" }
+        } else {
+            if x1 + 8.0 + label.width <= d.right + d.pad || x0 - 8.0 - label.width < d.left {
+                tx = x1 + 8.0 + label.width / 2.0
+            } else { tx = x0 - 8.0 - label.width / 2.0 }
+            if task.done && !task.active { fill = " fill=\"var(--_m)\"" }
+        }
+    } else { fill = " fill=\"var(--_m)\"" }
+    out.push(card_text(label,tx,cy," class=\"pele-label\"$fill"))
+    out.push("</g>")
+    tx + label.width / 2.0
+}
+
+priv fn gantt_bands(d: GanttDiagram, width: u64, mut labels: str) -> str {
+    let bands = ""
+    let row = 0u64
+    while row < d.rows.len() {
+        let section = d.rows[row]
+        let end = row + 1
+        while end < d.rows.len() && d.rows[end] == section { end += 1 }
+        let idx = (d.categories.get(section) ?? 0) % d.styles
+        let y = d.top + row.to_f64() * 30.0
+        let h = (end - row).to_f64() * 30.0
+        if d.categories.len() > 1 || !section.is_empty() {
+            let fill = if idx % 2 == 0 { "var(--_s)" } else { "none" }
+            bands.push("<rect class=\"pele-section pele-section-$idx\" x=\"0\" y=\"${num(y)}\" width=\"$width\" height=\"${num(h)}\" fill=\"$fill\"/>")
+        }
+        let label = card_lines(section,13.0,false,180.0)
+        labels.push(card_text(label,16.0 + label.width / 2.0,y + h / 2.0," class=\"pele-section-label\" data-id=\"${esc(section)}\""))
+        row = end
+    }
+    if bands.is_empty() { "" } else { "<g class=\"pele-sections\">$bands</g>" }
+}
+
+pub fn render_gantt(source: Source) -> str {
+    let .Some(rows) = chart_rows(source.text,"gantt") else { return "" }
+    let d = GanttDiagram { tasks: [], by_id: Map.new(), rows: [], categories: Map.new(), excludes: [], includes: [] }
+    if !gantt_parse(mut d,rows,source.front) || !gantt_schedule(mut d) { return "" }
+    let title = card_lines(if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() },16.0,true,4000.0)
+    let body = chart_accessible(rows.acc_title,rows.description)
+    if d.stop < d.start {
+        let w = std.f64.max(title.width,1.0).ceil()
+        body.push(card_heading(title,w))
+        return svg("gantt",w.to_u64() + 16,std.f64.max(1.0,title.h).to_u64() + 16,body)
+    }
+    gantt_pack(mut d)
+    let sample = std.f64.max(measure(gantt_tick_label(d.axis,d.start),12.0,false),measure(gantt_tick_label(d.axis,d.stop),12.0,false))
+    d.left = 8.0 + std.f64.max(sample / 2.0, if d.section_w > 0.0 { d.section_w + 24.0 } else { 0.0 })
+    if d.pad < 0.0 { d.pad = std.f64.max(16.0,sample/2.0) }
+    d.right = d.left + std.f64.max(240.0,d.width - d.left - d.pad - 8.0)
+    d.top = 8.0 + (if title.h > 0.0 { title.h + 16.0 } else { 0.0 })
+    if d.upper { d.top += 21.0 }
+    d.bottom = d.top + std.f64.max(1.0,d.rows.len().to_f64()) * 30.0
+    let extent = d.right + d.pad
+    let grid = ""
+    let axis = ""
+    let upper = ""
+    let last: f64 = -1.0e10
+    let previous = ""
+    for t in gantt_ticks(d,sample) {
+        let x = gantt_x(d,t)
+        grid.push("M${num(x)},${num(d.top)}V${num(d.bottom)}")
+        let label = gantt_tick_label(d.axis,t)
+        let w = measure(label,12.0,false)
+        if x - w / 2.0 < last + 8.0 || previous == label { continue }
+        previous = label.clone()
+        last = x + w / 2.0
+        extent = std.f64.max(extent,last)
+        let tail = "text-anchor=\"middle\">${esc(label)}</text>"
+        axis.push("<text x=\"${num(x)}\" y=\"${num(d.bottom+16.7)}\" $tail")
+        if d.upper { upper.push("<text x=\"${num(x)}\" y=\"${num(d.top-8.3)}\" $tail") }
+    }
+    let bars = ""
+    let vert = ""
+    let notes = ""
+    let ends: Vec<f64> = []
+    for task in d.tasks {
+        if !task.vert { extent = std.f64.max(extent,gantt_bar(d,task,mut bars)); continue }
+        if !task.scheduled { continue }
+        let x = gantt_x(d,task.start)
+        let label = card_lines(task.name,13.0,false,4000.0)
+        let cx = std.f64.max(8.0 + label.width / 2.0,x)
+        let row = 0u64
+        while row < ends.len() && cx - label.width / 2.0 < ends[row] + 8.0 { row += 1 }
+        if row == ends.len() { ends.push(0.0) }
+        ends[row] = cx + label.width / 2.0
+        extent = std.f64.max(extent,ends[row])
+        vert.push("<path class=\"pele-vert\" data-id=\"${esc(task.id)}\" d=\"M${num(x)},${num(d.top)}V${num(d.bottom)}\"/>")
+        notes.push(card_text(label,cx,d.bottom+35.0+row.to_f64()*20.0," class=\"pele-vert-label\" data-id=\"${esc(task.id)}\""))
+    }
+    let width = (std.f64.max(extent,8.0+title.width) + 8.0).ceil().to_u64()
+    let height = d.bottom.ceil().to_u64() + 29
+    if !ends.is_empty() { height += 4 + 20 * ends.len() }
+    body.push(card_heading(title,width.to_f64()-16.0))
+    let labels = ""
+    body.push(gantt_bands(d,width,mut labels))
+    body.push(gantt_exclusions(d))
+    let base = "M${num(d.left)},${num(d.bottom)}H${num(d.right)}"
+    if d.upper { base.push("M${num(d.left)},${num(d.top)}H${num(d.right)}") }
+    body.push("<g class=\"pele-grid\" fill=\"none\"><path d=\"$grid\" stroke=\"var(--_b)\" stroke-dasharray=\"1 3\"/><path d=\"$base\" stroke=\"var(--_b)\"/></g>")
+    if !vert.is_empty() { body.push("<g class=\"pele-verts\" fill=\"none\" stroke=\"var(--_l)\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\">$vert</g>") }
+    body.push("<g class=\"pele-tasks\" font-size=\"13\">$bars</g><g class=\"pele-section-labels\" font-size=\"13\">$labels</g>")
+    body.push("<g class=\"pele-axis\" font-size=\"12\" fill=\"var(--_m)\">$axis$upper</g>")
+    if !notes.is_empty() { body.push("<g class=\"pele-vert-labels\" font-size=\"13\">$notes</g>") }
+    svg("gantt",width,height,body)
+}

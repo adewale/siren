@@ -1,0 +1,22 @@
+namespace siren
+
+test "gantt rejects impossible dates and oversized task descriptions" {
+    assert render_gantt(preprocess("gantt\nTask : 2025-02-29, 1d")).is_empty()
+    assert render_gantt(preprocess("gantt\nTask : a, b, c, d")).is_empty()
+    let result = render_gantt(preprocess("gantt\nLaunch : milestone, m, 2024-02-29, 1d\nCheck : vert, v, 2024-03-01, 1d"))
+    assert result.contains("pele-milestone")
+    assert result.contains("pele-vert-label")
+}
+
+test "gantt after and until resolve forward references" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(21) + 1
+    let source = "gantt\nEarly : first, 2024-01-01, until last\nLate : last, after base, 1d\nBase : base, 2024-01-01, ${n}d"
+    let .Some(rows) = chart_rows(source, "gantt") else { assert false; return }
+    let d = GanttDiagram { tasks: [], by_id: Map.new(), rows: [], categories: Map.new(), excludes: [], includes: [] }
+    assert gantt_parse(mut d,rows,"")
+    assert gantt_schedule(mut d)
+    assert d.tasks[0].scheduled
+    assert d.tasks[0].end == d.tasks[1].start
+    assert d.tasks[1].start == d.tasks[2].end
+    assert d.tasks[0].end - d.tasks[0].start == n.to_f64() * 86400.0
+}
