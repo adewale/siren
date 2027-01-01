@@ -22,7 +22,12 @@ try{
     });
     await page.goto('https://siren.test/');
     const report=await page.evaluate(async examples=>{
-      let streamed=0;
+      let streamed=0,frames=0;
+      const direct=Uint8Array.prototype.setFromBase64;
+      if(direct)Uint8Array.prototype.setFromBase64=function(...args){
+        frames++;
+        return direct.apply(this,args);
+      };
       const compile=WebAssembly.compileStreaming;
       WebAssembly.compileStreaming=(...args)=>{streamed++;return compile(...args)};
       const [embedded,external]=await Promise.all([import('/index.js'),import('/browser.js')]);
@@ -38,6 +43,7 @@ try{
         try{api.render('info junk');throw Error('Accepted invalid input')}
         catch(e){if(!(e instanceof api.PeleError) || e.code!=='syntax')throw e}
       }
+      if(direct && frames!==1)throw Error('Expected a single direct decode for the embedded renderer');
       return {streamed,count:examples.length};
     },documents());
     assert.equal(fetched,1);
