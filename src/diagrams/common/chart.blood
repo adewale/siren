@@ -1,0 +1,34 @@
+namespace siren
+
+// Scalar options from a diagram's own front matter block.
+priv fn chart_options(front: str, name: str) -> Map<str,str> {
+    let result: Map<str,str> = Map.new()
+    let indent = std.u64.MAX
+    for raw in front.lines() {
+        let line = raw.trim()
+        if line.is_empty() { continue }
+        let depth = raw.find(line) ?? 0
+        if line == "$name:" { indent = depth; continue }
+        if depth <= indent { indent = std.u64.MAX; continue }
+        let colon = line.find(":") ?? line.len()
+        if colon < line.len() { result.insert(line[..colon].trim(), unquote(line[colon+1..].trim())) }
+    }
+    move result
+}
+
+priv fn chart_length(opts: Map<str,str>, key: str, fallback: f64, max: f64) -> f64 {
+    let v = std.num.parse_f64(opts.get(key) ?? "") ?? fallback
+    if v >= 0.0 { std.f64.min(v,max) } else { fallback }
+}
+
+priv fn chart_label(text: str, x: f64, y: f64, size: f64, attrs: str) -> str {
+    if text.is_empty() { return "" }
+    "<text$attrs x=\"${num(x)}\" y=\"${num(y + size*0.35)}\" text-anchor=\"middle\">${esc(text)}</text>"
+}
+
+priv fn chart_title(text: str, x: f64, y: f64, size: f64) -> str {
+    if text.is_empty() { return "" }
+    let attr = if size == 16.0 { "" } else { " font-size=\"${num(size)}\"" }
+    let tag = "<text class=\"pele-title\"$attr font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\">"
+    "${tag}<tspan x=\"${num(x)}\" y=\"${num(y+size*0.35)}\">${esc(text)}</tspan></text>"
+}

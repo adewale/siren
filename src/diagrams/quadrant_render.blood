@@ -1,0 +1,163 @@
+namespace siren
+
+// Pele src/diagrams/quadrant/render.ts. Point labels avoid headings and
+// other dots. The second pass also permits labels across quadrant seams.
+@derive(Copy)
+priv struct QuadBox { x: f64, y: f64, right: f64, bottom: f64 }
+@derive(Copy)
+priv struct QuadDot { x: f64, y: f64, reach: f64 }
+
+priv fn quad_box(x: f64,y: f64,w: f64,h: f64) -> QuadBox {
+    QuadBox { x: x-w, y: y-h, right: x+w, bottom: y+h }
+}
+
+priv fn quad_clear(boxes: Vec<QuadBox>, from: u64, b: QuadBox) -> bool {
+    for k in from..boxes.len() {
+        let r = boxes[k]
+        if r.x >= r.right || r.y >= r.bottom { continue }
+        if b.x < r.right && b.right > r.x && b.y < r.bottom && b.bottom > r.y { return false }
+    }
+    true
+}
+
+priv fn quad_place(mut boxes: Vec<QuadBox>, frame: QuadBox, dot: QuadDot, label: str, pad: f64, size: f64, careful: bool) -> str {
+    let half_w = measure(label,size,false)/2.0
+    let half_h = size * 0.6
+    let away = dot.reach + pad
+    let inset = std.f64.min(away,std.f64.max(0.0,(boxes[0].x-frame.x)/2.0-half_w))
+    let upper = dot.y < (frame.y+frame.bottom)/2.0
+    let heading: u64 = if dot.x < (frame.x+frame.right)/2.0 {
+        if upper { 3 } else { 4 }
+    } else if upper { 2 } else { 5 }
+    let below = std.f64.max(dot.y+away, boxes[heading].bottom+pad)+half_h
+    let tx = dot.x
+    let ty = dot.y+away+half_h
+    let found = false
+    for i in 0..10u64 {
+        let spot = i % 5
+        let x = dot.x
+        let y = dot.y
+        match spot {
+            0 => y += away + half_h
+            1 => y -= away + half_h
+            2 => x += away + half_w
+            3 => x -= away + half_w
+            _ => y = below
+        }
+        if (spot < 2 || spot == 4) && half_w * 2.0 < frame.right-frame.x {
+            let margin = if spot == 4 { inset } else { 0.0 }
+            x = std.f64.min(std.f64.max(x,frame.x+half_w+margin),frame.right-half_w-margin)
+        }
+        let bbox = quad_box(x,y,half_w,half_h)
+        if bbox.x < frame.x || bbox.right > frame.right || bbox.y < frame.y || bbox.bottom > frame.bottom { continue }
+        let free = !careful || quad_clear(boxes,if i<5 { 0 } else { 2 },bbox)
+        if !found || free { tx = x; ty = y; found = true }
+        if free { break }
+    }
+    if careful { boxes.push(quad_box(tx,ty,half_w,half_h)) }
+    chart_label(label,tx,ty,size," class=\"pele-label\"")
+}
+
+priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame: QuadBox) {
+    if c.points.is_empty() { return }
+    let radius = chart_length(c.opts,"pointRadius",5.0,200.0)
+    let pad = chart_length(c.opts,"pointTextPadding",5.0,200.0)
+    let size = std.f64.max(4.0,chart_length(c.opts,"pointLabelFontSize",12.0,72.0))
+    let fill = chart_series(0)
+    let careful = c.points.len() <= 300
+    let dots: Vec<QuadDot> = []
+    let circles: Vec<str> = []
+    for pt in c.points {
+        let shared = c.classes.get(pt.class_id) ?? QuadStyle {}
+        let r = if pt.style.radius >= 0.0 { pt.style.radius } else if shared.radius >= 0.0 { shared.radius } else { radius }
+        let color = if pt.style.color.is_empty() { shared.color } else { pt.style.color }
+        let stroke = if pt.style.stroke.is_empty() { shared.stroke } else { pt.style.stroke }
+        let width = if pt.style.width.is_empty() { shared.width } else { pt.style.width }
+        let style = ""
+        let attr = ""
+        let reach = r
+        if !color.is_empty() { style.push("fill:$color;") }
+        if !width.is_empty() {
+            if stroke.is_empty() { attr.push(" stroke=\"$fill\"") } else { style.push("stroke:$stroke;") }
+            style.push("stroke-width:$width;")
+            reach += std.f64.min(400.0,std.num.parse_f64(width[..width.len()-2]) ?? 400.0)/2.0
+        }
+        if !style.is_empty() { attr.push(" style=\"$style\"") }
+        let x = frame.x + pt.x * (frame.right-frame.x)
+        let y = frame.y + (1.0-pt.y) * (frame.bottom-frame.y)
+        let extra = if pt.class_id.is_empty() { "" } else { " ${esc(pt.class_id)}" }
+        circles.push("<circle class=\"pele-point$extra\" data-id=\"${esc(pt.text)}\" cx=\"${num(x)}\" cy=\"${num(y)}\" r=\"${num(r)}\"$attr/>")
+        dots.push(QuadDot { x, y, reach })
+        if careful { boxes.push(quad_box(x,y,reach,reach)) }
+    }
+    body.push("<g class=\"pele-points\" fill=\"$fill\">")
+    for i in 0..circles.len() { body.push(circles[circles.len()-i-1]) }
+    body.push("</g><g class=\"pele-point-labels\" font-size=\"${num(size)}\">")
+    for i in 0..dots.len() {
+        body.push(quad_place(mut boxes,frame,dots[i],c.points[i].text,pad,size,careful))
+    }
+    body.push("</g>")
+}
+
+priv fn quad_turn(text: str, x: f64, y: f64) -> str {
+    if text.is_empty() { return "" }
+    let label = chart_label(text,0.0,0.0,14.0,"")
+    "<g transform=\"translate(${num(x)},${num(y)}) rotate(-90)\">$label</g>"
+}
+
+pub fn render_quadrant(source: Source) -> str {
+    let .Some(c) = quad_parse(source) else { return "" }
+    let width = std.f64.max(100.0,chart_length(c.opts,"chartWidth",500.0,4000.0)).round()
+    let height = std.f64.max(100.0,chart_length(c.opts,"chartHeight",500.0,4000.0)).round()
+    let pad = chart_length(c.opts,"quadrantPadding",8.0,200.0)
+    let xp = chart_length(c.opts,"xAxisLabelPadding",5.0,200.0)
+    let yp = chart_length(c.opts,"yAxisLabelPadding",5.0,200.0)
+    let tp = chart_length(c.opts,"titlePadding",10.0,200.0)
+    let qp = chart_length(c.opts,"quadrantTextTopPadding",5.0,200.0)
+    let title_space = if c.title.is_empty() { 0.0 } else { 24.0 + tp }
+    let below = !c.points.is_empty() || (c.opts.get("xAxisPosition") ?? "") == "bottom"
+    let right = (c.opts.get("yAxisPosition") ?? "") == "right"
+    let xs = if c.x1.is_empty() && c.x2.is_empty() { 0.0 } else { 21.0 + xp }
+    let ys = if c.y1.is_empty() && c.y2.is_empty() { 0.0 } else { 21.0 + yp }
+    let left = if right { pad } else { pad + ys }
+    let top = pad + title_space + (if below { 0.0 } else { xs })
+    let w = std.f64.max(0.0,width-2.0*pad-ys)
+    let h = std.f64.max(0.0,height-2.0*pad-title_space-xs)
+    let tw = std.f64.max(0.0,(w-4.0)/2.0)
+    let th = std.f64.max(0.0,(h-4.0)/2.0)
+    let boxes: Vec<QuadBox> = [
+        QuadBox { x: left+tw, y: top, right: left+w-tw, bottom: top+h },
+        QuadBox { x: left, y: top+th, right: left+w, bottom: top+h-th },
+    ]
+    let body = c.metadata.clone()
+    body.push(chart_title(c.title,width/2.0,tp/2.0+12.0,16.0))
+    body.push("<g class=\"pele-quadrants\" fill=\"var(--_s)\" stroke=\"var(--_b)\">")
+    for i in 0..4u64 {
+        let x = if i == 0 || i == 3 { left+w-tw } else { left }
+        let y = if i < 2 { top } else { top+h-th }
+        let text = c.headings[i]
+        let half: f64 = if text.is_empty() { 0.0 } else { 12.0 }
+        let cx = x+tw/2.0
+        let cy = if c.points.is_empty() { y+th/2.0 } else { y+qp+half }
+        boxes.push(quad_box(cx,cy,measure(text,16.0,false)/2.0,half))
+        body.push("<g class=\"pele-quadrant\" data-id=\"${i+1}\">")
+        body.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(tw)}\" height=\"${num(th)}\" style=\"rx:var(--_r)\"/>")
+        body.push(chart_label(text,cx,cy,16.0," class=\"pele-label\" fill=\"var(--_fg)\" stroke=\"none\""))
+        body.push("</g>")
+    }
+    body.push("</g>")
+    if xs + ys > 0.0 {
+        body.push("<g class=\"pele-axis-labels\" font-size=\"14\" fill=\"var(--_m)\">")
+        let y = if below { top+h+xp+10.5 } else { top-xp-10.5 }
+        let x = if right { left+w+yp+10.5 } else { left-yp-10.5 }
+        let from_x = if c.x2.is_empty() { left+measure(c.x1,14.0,false)/2.0 } else { left+w/4.0 }
+        let from_y = if c.y2.is_empty() { top+h-measure(c.y1,14.0,false)/2.0 } else { top+h*0.75 }
+        body.push(chart_label(c.x1,from_x,y,14.0,""))
+        body.push(chart_label(c.x2,left+w*0.75,y,14.0,""))
+        body.push(quad_turn(c.y1,x,from_y))
+        body.push(quad_turn(c.y2,x,top+h/4.0))
+        body.push("</g>")
+    }
+    quad_points(mut body,c,mut boxes,QuadBox { x: left,y: top,right: left+w,bottom: top+h })
+    svg("quadrantChart",width.to_u64(),height.to_u64(),body)
+}

@@ -1,0 +1,34 @@
+namespace siren
+
+test "quadrant points inherit class styles and override individual fields" {
+    let src = "quadrantChart\n A:::a: [0.3,0.2] color: #123\n classDef a color: #ABC, radius: 9, stroke-width: 2px"
+    let out = render_quadrant(preprocess(src))
+    assert out.contains("r=\"9\"")
+    assert out.contains("fill:#123;stroke-width:2px;")
+    assert !out.contains("#ABC")
+    for style in ["color: red", "color: #123456;bad", "stroke-width: -1px", "radius: NaN"] {
+        assert render_quadrant(preprocess("quadrantChart\n A: [0,0] $style")).is_empty()
+    }
+}
+
+test "quadrant coordinates map the unit square into the frame" (seed: u64, mut t: std.Tape) {
+    let x = t.pick(100)
+    let y = t.pick(100)
+    let a = if x < 10 { "0.0$x" } else { "0.$x" }
+    let b = if y < 10 { "0.0$y" } else { "0.$y" }
+    let out = render_quadrant(preprocess("quadrantChart\nA: [$a, $b]"))
+    let cx = num(8.0 + 484.0 * x.to_f64() / 100.0)
+    let cy = num(492.0 - 484.0 * y.to_f64() / 100.0)
+    assert out.contains("cx=\"$cx\" cy=\"$cy\"")
+    assert out.split("class=\"pele-quadrant\"").len() == 5
+}
+
+test "quadrant labels retain source order when points overlap" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(12) + 2
+    let src = "quadrantChart"
+    for i in 0..n { src.push("\n P$i: [0.5,0.5]") }
+    let out = render_quadrant(preprocess(src))
+    assert out.split("<circle ").len() == n + 1
+    assert (out.find("data-id=\"P1\"") ?? 99999) < (out.find("data-id=\"P0\"") ?? 0)
+    assert (out.find(">P0<") ?? 99999) < (out.find(">P1<") ?? 0)
+}

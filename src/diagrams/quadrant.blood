@@ -1,0 +1,118 @@
+namespace siren
+
+// Pele src/diagrams/quadrant/{parser,db}.ts. Resolve class styles after
+// reading all statements, so a point may precede its class declaration.
+priv struct QuadStyle { radius: f64 = -1.0, color: str = "", stroke: str = "", width: str = "" }
+priv struct QuadPoint { text: str, class_id: str, x: f64, y: f64, style: QuadStyle }
+priv struct QuadChart {
+    title: str, metadata: str, opts: Map<str,str>,
+    x1: str = "", x2: str = "", y1: str = "", y2: str = "",
+    headings: Vec<str>, points: Vec<QuadPoint>, classes: Map<str,QuadStyle>,
+}
+
+priv fn quad_color(value: str) -> str {
+    let text = if value.starts_with("#") { value[1..].clone() } else { value.clone() }
+    if text.len() != 3 && text.len() != 6 { return "" }
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) { return "" }
+    }
+    "#$text"
+}
+
+priv fn quad_style(s: str) -> Option<QuadStyle> {
+    let style = QuadStyle {}
+    if s.is_empty() { return .Some(move style) }
+    for field in s.split(",") {
+        let colon = field.find(":") ?? field.len()
+        if colon == field.len() { return .None }
+        let key = field[..colon].trim()
+        let val = field[colon+1..].trim()
+        if key == "color" || key == "stroke-color" {
+            let hex = quad_color(val)
+            if hex.is_empty() { return .None }
+            if key == "color" { style.color = move hex } else { style.stroke = move hex }
+        } else if key == "radius" || key == "stroke-width" {
+            let digits = val.len()
+            if key == "stroke-width" {
+                if !val.ends_with("px") { return .None }
+                digits -= 2
+            }
+            if digits == 0 { return .None }
+            for i in 0..digits {
+                if val.byte(i) < '0' || val.byte(i) > '9' { return .None }
+            }
+            if key == "radius" { style.radius = std.f64.min(2000.0,std.num.parse_f64(val) ?? 2000.0) }
+            else { style.width = move val }
+        } else { return .None }
+    }
+    .Some(move style)
+}
+
+priv fn quad_coordinate(raw: str) -> f64 {
+    let value = raw.trim()
+    if value == "1" { return 1.0 }
+    if value == "0" { return 0.0 }
+    if !value.starts_with("0.") || value.len() < 3 { return -1.0 }
+    for i in 2..value.len() {
+        if value.byte(i) < '0' || value.byte(i) > '9' { return -1.0 }
+    }
+    std.num.parse_f64(value) ?? -1.0
+}
+
+priv fn quad_point(s: str) -> Option<QuadPoint> {
+    let start = s.find("[") ?? s.len()
+    let head = s[..start].trim()
+    if !head.ends_with(":") || start == s.len() { return .None }
+    let parts = head[..head.len()-1].clone().split(":::")
+    if parts.len() > 2 || parts[0].trim().is_empty() { return .None }
+    let class_id = if parts.len() == 2 { parts[1].trim() } else { "" }
+    for i in 0..class_id.len() {
+        let b = class_id.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_') { return .None }
+    }
+    let end = s.find_from("]",start+1) ?? s.len()
+    if end == s.len() { return .None }
+    let coords = s[start+1..end].clone().split(",")
+    if coords.len() != 2 { return .None }
+    let x = quad_coordinate(coords[0])
+    let y = quad_coordinate(coords[1])
+    if x < 0.0 || y < 0.0 { return .None }
+    let .Some(style) = quad_style(s[end+1..].trim()) else { return .None }
+    .Some(QuadPoint { text: unquote(parts[0].trim()), class_id, x, y, style })
+}
+
+priv fn quad_parse(source: Source) -> Option<QuadChart> {
+    let .Some(rows) = chart_rows(source.text,"quadrantChart") else { return .None }
+    let chart = QuadChart {
+        title: if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() },
+        metadata: chart_accessible(rows.acc_title, rows.description),
+        opts: chart_options(source.front,"quadrantChart"),
+        headings: Vec.filled(4,""), points: [], classes: Map.new(),
+    }
+    for raw in rows.fields {
+        let line = chart_uncomment(raw)
+        if line.starts_with("quadrant-") {
+            if line.len() < 12 || line.byte(9) < '1' || line.byte(9) > '4' { return .None }
+            chart.headings[line.byte(9).to_u64()-49] = unquote(line[10..].trim())
+        } else if line.starts_with("x-axis ") || line.starts_with("y-axis ") {
+            let parts = line[7..].clone().split("-->")
+            if parts.len() > 2 || parts[0].trim().is_empty() { return .None }
+            let a = unquote(parts[0].trim())
+            let b = if parts.len() == 2 { unquote(parts[1].trim()) } else { "" }
+            if parts.len() == 2 && b.is_empty() { a.push(" ⟶") }
+            if line.starts_with("x") { chart.x1 = move a; chart.x2 = move b }
+            else { chart.y1 = move a; chart.y2 = move b }
+        } else if line.starts_with("classDef ") {
+            let rest = line[9..].trim()
+            let at = rest.find(" ") ?? rest.len()
+            if at == rest.len() { return .None }
+            let .Some(style) = quad_style(rest[at..].trim()) else { return .None }
+            chart.classes.insert(rest[..at].clone(),move style)
+        } else {
+            let .Some(point) = quad_point(line) else { return .None }
+            chart.points.push(move point)
+        }
+    }
+    .Some(move chart)
+}
