@@ -12,7 +12,7 @@ Build and verify a clean checkout with `npm ci --ignore-scripts` and `npm run ve
 
 Run `TZ=UTC node evaluation/isolated.mjs` after verification on an otherwise idle machine. It includes all 522 documentation examples. Each child checks the module digest and every output against that renderer’s validated SVG hash, then performs four warm-ups followed by seven timed batches. The timed work consumes SVG lengths. The two engines see identical shuffled orders within each pair. Six pairs alternate which engine runs first. Report the median of the six process medians for each engine from `dist/isolated.json`. The two headless emoji layout changes remain in the workload.
 
-On Linux, add the [optional native binding](../docs/USAGE.md) to the same Node experiments. The standard module remains the primary comparison. The second isolated run supplies a non-default parser limit to all three engines to bypass the validation cache. Both runs verify every renderer’s SVG hashes against the same baseline.
+On Linux, add the [optional native binding](../docs/USAGE.md) to the same Node experiments. The standard module remains the primary comparison. Six rounds cover all six process orders, alternating which public module runs first. The second isolated run supplies a non-default parser limit to all three engines to bypass the validation cache. Both runs verify every renderer’s SVG hashes against the same baseline.
 
 ```sh
 npm run build:addon

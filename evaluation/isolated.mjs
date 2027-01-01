@@ -65,6 +65,13 @@ if(process.argv[2]==='--worker'){
   }
   for(let i=0;i<pairs;i++){
     const order=Object.keys(files);
+    // With three engines, reversing alone leaves the standard module
+    // permanently in the middle. Cover all six permutations while still
+    // alternating Pele and the standard Siren build within each pair.
+    if(files.native){
+      order.pop();
+      order.splice(2-(i>>1),0,'native');
+    }
     if(i%2)order.reverse();
     const seed=424242+i,round={seed,order};
     for(const name of order){
@@ -74,6 +81,7 @@ if(process.argv[2]==='--worker'){
     }
     rounds.push(round);
   }
+  if(files.native)assert.equal(new Set(rounds.map(r=>r.order.join('/'))).size,6);
   const medianMs=Object.fromEntries(Object.keys(files).map(name=>[name,median(rounds.map(r=>r[name].median))]));
   const report={...meta,options:customLimit?{limit:50001}:{},platform:platform()+' '+arch(),cpu:cpus()[0].model,modules,cases:cases.length,
     different,corpus:hash(JSON.stringify(cases.map(c=>[c.id,c.source]))),warmups,batches,pairs,rounds,medianMs};
