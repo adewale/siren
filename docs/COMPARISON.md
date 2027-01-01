@@ -1,3 +1,5 @@
+> Historical benchmark of the earlier development build. Read the [current audit](COMPATIBILITY-AUDIT.md) for current results.
+
 # Siren and Pele compared
 
 This study compares [Siren 45e5527](https://github.com/adewale/siren/tree/45e5527eacb23b91d01f0da7181608640b9d73a9) with [Pele 1.13.0](https://github.com/obsidianmd/pele/tree/3a2f075ee0c3d914f0fad3545fc0f193693975ac). It covers default rendering in this development build.
@@ -64,4 +66,4 @@ The pairs below use the same source and scale. Chromium 154.0.8037.57 compared e
 
 Use Siren as a development renderer with case-level regression checks. It is a good fit for testing the Blood implementation or for inputs already checked against Pele. Keep Pele for deployments requiring its full grammar, DOM lifecycle, customization or exact diagrams. The remaining priorities are label placement in dense C4 drawings, use case spacing, graph routing, incomplete text and styling coverage, and the remaining non-rendering API work.
 
-See the [specification](../SPEC.md), [dependency plan](../PLAN.md), [verification record](verification.md), [model assumptions](../verification/), and [local reproduction commands](../evaluation/README.md). Download the [offline gallery](comparison.html) or run `npm run visual` to inspect any of the 522 pairs. Example numbers in the gallery start at 1. Raw file indices start at 0.
+See the [specification](../SPEC.md), [dependency plan](../PLAN.md), [verification record](verification.md), [model assumptions](../verification/), and [local reproduction commands](../evaluation/README.md). Download the [offline gallery](comparison-historical.html) or run `npm run visual` to inspect any of the 522 pairs. Example numbers in the gallery start at 1. Raw file indices start at 0.

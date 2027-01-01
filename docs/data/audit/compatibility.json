@@ -1,0 +1,185 @@
+{
+  "status": "incompatible",
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "revision": "d133594996fa51d7fe8b82dc3f78615a7b4e4584",
+  "moduleHash": "967b3629a20276a37981a6f77d83baa5c65db3208b3f623bf2ee9157ddbb4336",
+  "missing": [
+    "parse",
+    "register",
+    "registered"
+  ],
+  "seed": 424242,
+  "suites": {
+    "documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 522,
+      "renderMatch": 522,
+      "rejectedByBoth": 0,
+      "sameErrorCode": 0,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1306,
+      "renderMatch": 1306,
+      "rejectedByBoth": 36,
+      "sameErrorCode": 36,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 101,
+      "renderMatch": 101,
+      "rejectedByBoth": 1,
+      "sameErrorCode": 1,
+      "incompatible": 25,
+      "byField": {
+        "svg": 25,
+        "width": 19,
+        "height": 13
+      }
+    },
+    "mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3497,
+      "exact": 2449,
+      "renderMatch": 2449,
+      "rejectedByBoth": 113,
+      "sameErrorCode": 112,
+      "incompatible": 1263,
+      "byField": {
+        "acceptance": 195,
+        "width": 595,
+        "svg": 1042,
+        "height": 467,
+        "errorCode": 1,
+        "error.message": 26,
+        "error.line": 25,
+        "error.column": 25,
+        "error.snippet": 25,
+        "links": 26,
+        "detectType": 17,
+        "supports": 17
+      }
+    },
+    "options": {
+      "total": 17,
+      "unique": 11,
+      "pele": 10,
+      "siren": 10,
+      "exact": 10,
+      "renderMatch": 10,
+      "rejectedByBoth": 7,
+      "sameErrorCode": 7,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 522,
+      "renderMatch": 522,
+      "rejectedByBoth": 0,
+      "sameErrorCode": 0,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium-trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 1306,
+      "renderMatch": 1306,
+      "rejectedByBoth": 36,
+      "sameErrorCode": 36,
+      "incompatible": 0,
+      "byField": {}
+    },
+    "chromium-drawing": {
+      "total": 127,
+      "unique": 127,
+      "pele": 126,
+      "siren": 126,
+      "exact": 101,
+      "renderMatch": 101,
+      "rejectedByBoth": 1,
+      "sameErrorCode": 1,
+      "incompatible": 25,
+      "byField": {
+        "svg": 25,
+        "width": 19,
+        "height": 13
+      }
+    },
+    "chromium-mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3497,
+      "exact": 2448,
+      "renderMatch": 2448,
+      "rejectedByBoth": 113,
+      "sameErrorCode": 112,
+      "incompatible": 1264,
+      "byField": {
+        "acceptance": 195,
+        "width": 595,
+        "svg": 1043,
+        "height": 467,
+        "errorCode": 1,
+        "error.message": 26,
+        "error.line": 25,
+        "error.column": 25,
+        "error.snippet": 25,
+        "links": 26,
+        "detectType": 17,
+        "supports": 17
+      }
+    },
+    "mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2441,
+      "exact": 1590,
+      "renderMatch": 1590,
+      "rejectedByBoth": 3248,
+      "sameErrorCode": 3127,
+      "incompatible": 3618,
+      "byField": {
+        "error.line": 2286,
+        "error.column": 2290,
+        "error.snippet": 2114,
+        "error.message": 2456,
+        "width": 97,
+        "svg": 263,
+        "errorCode": 121,
+        "acceptance": 899,
+        "detectType": 80,
+        "supports": 77,
+        "error.type": 50,
+        "height": 47,
+        "links": 3
+      }
+    }
+  },
+  "packagedRevision": "d133594996fa51d7fe8b82dc3f78615a7b4e4584",
+  "tarballSha256": "82960acd2f132634493b2c4884aa491c1c2ca355928500d935b1832348ff7c8a",
+  "wasmSha256": "d1ae438bdfd7051c06d6c76b9e32c8565dfaedb15b67da005ce6c55a7d1e8ddc"
+}

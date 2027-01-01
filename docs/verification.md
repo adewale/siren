@@ -1,11 +1,14 @@
 # Verification record
 
+See the [current comparison](COMPATIBILITY-AUDIT.md) for the release decision. Both strict commands currently reject the build.
+
 ## Stateful behavior
 
-Independent reviewers applied the [audit prompt](../AGENTS.md) to separate implementation areas. The model suite checks 7,490 distinct states summed across seven bounded specifications. Each model has a deliberately faulty configuration. The local runner requires all positive checks to pass and each negative control to fail with an invariant violation.
+Independent reviewers applied the [audit prompt](../AGENTS.md) to separate implementation areas. The model suite checks 16,571 distinct states summed across eight bounded specifications. Each model has a deliberately faulty configuration. The local runner requires all positive checks to pass and each negative control to fail with an invariant violation.
 
 | Model | Distinct states | What the check protects |
 | --- | ---: | --- |
+| [Font cache](../verification/FontCache.md) | 9,081 | Reject stale measurements after a font generation or face count change. |
 | [Compatibility](../verification/Compatibility.md) | 1,776 | A stale or overwritten diagnostic summary cannot authorize a release. |
 | [C4](../verification/C4.md) | 4,972 | Restore the parent on close and measure children before their enclosing frame. |
 | [Flow nodes](../verification/FlowNodes.md) | 181 | A shape update preserves a previously assigned label. |

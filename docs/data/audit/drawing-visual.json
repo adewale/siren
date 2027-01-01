@@ -1,0 +1,235 @@
+{
+  "missing": [
+    "drawing:d7362afef7c26051"
+  ],
+  "name": "drawing-visual",
+  "gallery": "drawing-comparison",
+  "lock": {
+    "tag": "1.13.0"
+  },
+  "revision": "d133594996fa51d7fe8b82dc3f78615a7b4e4584",
+  "jsSha256": "967b3629a20276a37981a6f77d83baa5c65db3208b3f623bf2ee9157ddbb4336",
+  "chromium": "154.0.8037.57",
+  "summary": {
+    "count": 126,
+    "exact": 101,
+    "rasterExact": 101,
+    "allTokens": 125,
+    "retained": 1089,
+    "tokens": 1091,
+    "ink": 3782239,
+    "changed": 158777,
+    "blank": 1
+  },
+  "byType": {
+    "flowchart": {
+      "count": 72,
+      "exact": 51,
+      "rasterExact": 51,
+      "allTokens": 71,
+      "retained": 479,
+      "tokens": 481,
+      "ink": 1244528,
+      "changed": 99594,
+      "blank": 1
+    },
+    "c4": {
+      "count": 3,
+      "exact": 3,
+      "rasterExact": 3,
+      "allTokens": 3,
+      "retained": 43,
+      "tokens": 43,
+      "ink": 128966,
+      "changed": 0,
+      "blank": 0
+    },
+    "class": {
+      "count": 7,
+      "exact": 7,
+      "rasterExact": 7,
+      "allTokens": 7,
+      "retained": 65,
+      "tokens": 65,
+      "ink": 172220,
+      "changed": 0,
+      "blank": 0
+    },
+    "er": {
+      "count": 10,
+      "exact": 10,
+      "rasterExact": 10,
+      "allTokens": 10,
+      "retained": 117,
+      "tokens": 117,
+      "ink": 254721,
+      "changed": 0,
+      "blank": 0
+    },
+    "gitgraph": {
+      "count": 2,
+      "exact": 2,
+      "rasterExact": 2,
+      "allTokens": 2,
+      "retained": 26,
+      "tokens": 26,
+      "ink": 17255,
+      "changed": 0,
+      "blank": 0
+    },
+    "mindmap": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 7,
+      "tokens": 7,
+      "ink": 13752,
+      "changed": 0,
+      "blank": 0
+    },
+    "quadrant": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 20,
+      "tokens": 20,
+      "ink": 195902,
+      "changed": 0,
+      "blank": 0
+    },
+    "treemap": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 12,
+      "tokens": 12,
+      "ink": 256976,
+      "changed": 0,
+      "blank": 0
+    },
+    "gantt": {
+      "count": 2,
+      "exact": 2,
+      "rasterExact": 2,
+      "allTokens": 2,
+      "retained": 48,
+      "tokens": 48,
+      "ink": 84248,
+      "changed": 0,
+      "blank": 0
+    },
+    "state": {
+      "count": 8,
+      "exact": 4,
+      "rasterExact": 4,
+      "allTokens": 8,
+      "retained": 60,
+      "tokens": 60,
+      "ink": 291456,
+      "changed": 59183,
+      "blank": 0
+    },
+    "block": {
+      "count": 3,
+      "exact": 3,
+      "rasterExact": 3,
+      "allTokens": 3,
+      "retained": 21,
+      "tokens": 21,
+      "ink": 147371,
+      "changed": 0,
+      "blank": 0
+    },
+    "kanban": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 12,
+      "tokens": 12,
+      "ink": 55297,
+      "changed": 0,
+      "blank": 0
+    },
+    "sequence": {
+      "count": 4,
+      "exact": 4,
+      "rasterExact": 4,
+      "allTokens": 4,
+      "retained": 48,
+      "tokens": 48,
+      "ink": 84486,
+      "changed": 0,
+      "blank": 0
+    },
+    "pie": {
+      "count": 4,
+      "exact": 4,
+      "rasterExact": 4,
+      "allTokens": 4,
+      "retained": 35,
+      "tokens": 35,
+      "ink": 177889,
+      "changed": 0,
+      "blank": 0
+    },
+    "architecture": {
+      "count": 2,
+      "exact": 2,
+      "rasterExact": 2,
+      "allTokens": 2,
+      "retained": 15,
+      "tokens": 15,
+      "ink": 88874,
+      "changed": 0,
+      "blank": 0
+    },
+    "journey": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 13,
+      "tokens": 13,
+      "ink": 43667,
+      "changed": 0,
+      "blank": 0
+    },
+    "xychart": {
+      "count": 2,
+      "exact": 2,
+      "rasterExact": 2,
+      "allTokens": 2,
+      "retained": 37,
+      "tokens": 37,
+      "ink": 350535,
+      "changed": 0,
+      "blank": 0
+    },
+    "timeline": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 15,
+      "tokens": 15,
+      "ink": 83945,
+      "changed": 0,
+      "blank": 0
+    },
+    "packet": {
+      "count": 1,
+      "exact": 1,
+      "rasterExact": 1,
+      "allTokens": 1,
+      "retained": 16,
+      "tokens": 16,
+      "ink": 90151,
+      "changed": 0,
+      "blank": 0
+    }
+  }
+}

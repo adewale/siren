@@ -1,0 +1,137 @@
+{
+  "revision": "7b1ffa76f41f092a2d6f2af8918b2cbda7b6dc0a",
+  "moduleHash": "d92ffc689d49c6b5d330bb3bf05af0a44fc6aba2473355c864e5fb5cc8c7b000",
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "missing": [
+    "PeleError",
+    "enableZoom",
+    "forgetTextWidths",
+    "mount",
+    "parse",
+    "register",
+    "registered"
+  ],
+  "seed": 424242,
+  "suites": {
+    "documentation": {
+      "total": 522,
+      "unique": 522,
+      "pele": 522,
+      "siren": 522,
+      "exact": 377,
+      "renderMatch": 377,
+      "rejectedByBoth": 0,
+      "sameErrorCode": 0,
+      "incompatible": 145,
+      "byField": {
+        "width": 127,
+        "height": 126,
+        "svg": 145,
+        "links": 5
+      }
+    },
+    "trident": {
+      "total": 1342,
+      "unique": 662,
+      "pele": 1306,
+      "siren": 1306,
+      "exact": 895,
+      "renderMatch": 895,
+      "rejectedByBoth": 36,
+      "sameErrorCode": 36,
+      "incompatible": 447,
+      "byField": {
+        "width": 353,
+        "height": 347,
+        "svg": 411,
+        "error.type": 36,
+        "error.mermaidType": 36,
+        "error.line": 36,
+        "error.column": 36,
+        "error.snippet": 36,
+        "error.message": 36,
+        "links": 12
+      }
+    },
+    "mermaid13": {
+      "total": 3799,
+      "unique": 3795,
+      "pele": 3680,
+      "siren": 3342,
+      "exact": 1475,
+      "renderMatch": 1475,
+      "rejectedByBoth": 112,
+      "sameErrorCode": 111,
+      "incompatible": 2324,
+      "byField": {
+        "width": 1415,
+        "height": 1335,
+        "svg": 1860,
+        "acceptance": 352,
+        "error.type": 112,
+        "error.mermaidType": 112,
+        "error.line": 112,
+        "error.column": 112,
+        "error.snippet": 112,
+        "error.message": 112,
+        "errorCode": 1,
+        "links": 51,
+        "detectType": 18,
+        "supports": 18,
+        "invalidSVG": 1
+      }
+    },
+    "options": {
+      "total": 17,
+      "unique": 11,
+      "pele": 10,
+      "siren": 11,
+      "exact": 3,
+      "renderMatch": 3,
+      "rejectedByBoth": 6,
+      "sameErrorCode": 5,
+      "incompatible": 14,
+      "byField": {
+        "error.type": 6,
+        "error.mermaidType": 6,
+        "error.line": 6,
+        "error.column": 6,
+        "error.snippet": 6,
+        "error.message": 6,
+        "errorCode": 1,
+        "width": 4,
+        "height": 4,
+        "svg": 7,
+        "acceptance": 1,
+        "links": 1
+      }
+    },
+    "mutations": {
+      "total": 6000,
+      "unique": 5995,
+      "pele": 2164,
+      "siren": 2528,
+      "exact": 1088,
+      "renderMatch": 1088,
+      "rejectedByBoth": 3172,
+      "sameErrorCode": 3092,
+      "incompatible": 4912,
+      "byField": {
+        "error.type": 3172,
+        "error.mermaidType": 3172,
+        "error.line": 3172,
+        "error.column": 3172,
+        "error.snippet": 3172,
+        "error.message": 3172,
+        "width": 621,
+        "height": 554,
+        "svg": 776,
+        "errorCode": 80,
+        "acceptance": 964,
+        "detectType": 80,
+        "supports": 77,
+        "links": 22
+      }
+    }
+  }
+}

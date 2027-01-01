@@ -1,0 +1,217 @@
+{
+  "benchmark": "Trident Drawing Correctness",
+  "format": "svg",
+  "cases": 127,
+  "contractSha256": "69d7a83197c4fadad5c5cb9f361c504db37a70ff52da6fdd4fc7eebd41cfb3dc",
+  "inputsSha256": "8feb5204d338c8cbc3f947f52a0ac69efb2e8eae783cf1c6a3ec7ca834e6ba92",
+  "labelsPolicy": "drawing-reviewed-labels-v3",
+  "labelsProfileSha256": "9b0922732c8347551551ce4a9af2045c74b9d46d9e0e097e53bd507993153e23",
+  "structureProfile": "drawing-structure-v2",
+  "runtime": {
+    "node": "26.3.0",
+    "bun": "1.4.2",
+    "chromium": "154.0.8037.57",
+    "platform": "linux"
+  },
+  "pele": {
+    "project": "obsidianmd/pele",
+    "version": "1.13.0",
+    "artifactSha256": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+    "planSha256": "548464000900fac37227a9b1164e1c5db88c70469a6a6e79a9436e80bfafdd60",
+    "drawingSha256": "e590a348a14e2442bf9edfbd48cc6205f4e1c821d9f1d1c9c7737bf48eb40b53",
+    "structureSha256": "b9264c75b47b734497d633f7e098b112e000bf96461dfef95cd46aa8fef08d00",
+    "retained": 126,
+    "labels": {
+      "correct": 124,
+      "incorrect": 0,
+      "unknown": 2,
+      "renderer-failure": 1,
+      "invalid-format": 0,
+      "unrun": 0
+    },
+    "topology": {
+      "passed": 67,
+      "failed": 2,
+      "unassessed": 46,
+      "not-applicable": 12
+    },
+    "layout": {
+      "passed": 90,
+      "failed": 1,
+      "unassessed": 35,
+      "not-applicable": 1
+    }
+  },
+  "siren": {
+    "project": "adewale/siren",
+    "version": "0.1.0-dev.0",
+    "revision": "d133594996fa51d7fe8b82dc3f78615a7b4e4584",
+    "artifactSha256": "967b3629a20276a37981a6f77d83baa5c65db3208b3f623bf2ee9157ddbb4336",
+    "planSha256": "d07c9df8389fa0b9931b30de32da19723e91f3d08441e4e5f48d5b8df1b083de",
+    "drawingSha256": "c3c55390ea7d19955cb8bcc87abcdb8ee7465cb040857e9543e5b4a752b10966",
+    "structureSha256": "967351b7c564e2074fd86a3ecb7c1936db07922ae305124199f16069f331bf2b",
+    "retained": 126,
+    "labels": {
+      "correct": 126,
+      "incorrect": 0,
+      "unknown": 0,
+      "renderer-failure": 1,
+      "invalid-format": 0,
+      "unrun": 0
+    },
+    "topology": {
+      "passed": 63,
+      "failed": 1,
+      "unassessed": 51,
+      "not-applicable": 12
+    },
+    "layout": {
+      "passed": 90,
+      "failed": 1,
+      "unassessed": 35,
+      "not-applicable": 1
+    }
+  },
+  "deltas": {
+    "labels": [
+      {
+        "id": "drawing:90e78c1ed707e7e4",
+        "pele": "unknown",
+        "siren": "correct"
+      },
+      {
+        "id": "drawing:dbc553f665d05c10",
+        "pele": "unknown",
+        "siren": "correct"
+      }
+    ],
+    "topology": [
+      {
+        "id": "drawing:3042977d4e6d813b",
+        "pele": "passed",
+        "siren": "unassessed"
+      },
+      {
+        "id": "drawing:4e4550d086c4e288",
+        "pele": "passed",
+        "siren": "unassessed"
+      },
+      {
+        "id": "drawing:663c83c9e855c6b5",
+        "pele": "passed",
+        "siren": "unassessed"
+      },
+      {
+        "id": "drawing:cd771fca2659a460",
+        "pele": "passed",
+        "siren": "unassessed"
+      },
+      {
+        "id": "drawing:e54c4b6195e240be",
+        "pele": "failed",
+        "siren": "unassessed"
+      }
+    ],
+    "layout": [
+      {
+        "id": "drawing:4e4550d086c4e288",
+        "pele": "passed",
+        "siren": "unassessed"
+      },
+      {
+        "id": "drawing:90e78c1ed707e7e4",
+        "pele": "unassessed",
+        "siren": "passed"
+      }
+    ]
+  },
+  "issues": {
+    "pele": {
+      "labels": [
+        {
+          "id": "drawing:90e78c1ed707e7e4",
+          "status": "unknown"
+        },
+        {
+          "id": "drawing:d7362afef7c26051",
+          "status": "renderer-failure"
+        },
+        {
+          "id": "drawing:dbc553f665d05c10",
+          "status": "unknown"
+        }
+      ],
+      "topology": [
+        {
+          "id": "drawing:d7362afef7c26051",
+          "status": "failed"
+        },
+        {
+          "id": "drawing:e54c4b6195e240be",
+          "status": "failed"
+        }
+      ],
+      "layout": [
+        {
+          "id": "drawing:d7362afef7c26051",
+          "status": "failed"
+        }
+      ]
+    },
+    "siren": {
+      "labels": [
+        {
+          "id": "drawing:d7362afef7c26051",
+          "status": "renderer-failure"
+        }
+      ],
+      "topology": [
+        {
+          "id": "drawing:d7362afef7c26051",
+          "status": "failed"
+        }
+      ],
+      "layout": [
+        {
+          "id": "drawing:d7362afef7c26051",
+          "status": "failed"
+        }
+      ]
+    }
+  },
+  "svg": {
+    "identical": 101,
+    "different": [
+      "drawing:22e97a0fc1fff023",
+      "drawing:25b4a684eb0b6e31",
+      "drawing:3042977d4e6d813b",
+      "drawing:435d2e71f8557532",
+      "drawing:4e4550d086c4e288",
+      "drawing:529e14e4d09b944a",
+      "drawing:53e2d239ed8df992",
+      "drawing:64788fe4b88b1f1f",
+      "drawing:663c83c9e855c6b5",
+      "drawing:6f83e372d7057526",
+      "drawing:767a3f8c3e47e0bd",
+      "drawing:89e9eb6aebb72128",
+      "drawing:90e78c1ed707e7e4",
+      "drawing:9516272260e4c69d",
+      "drawing:9972eaa8ca8692d8",
+      "drawing:9cdc849ecf29b4d2",
+      "drawing:bd36b029775eba8c",
+      "drawing:bf9642a4ab479973",
+      "drawing:cd771fca2659a460",
+      "drawing:dbc553f665d05c10",
+      "drawing:de6e8bf0fd559efc",
+      "drawing:e54c4b6195e240be",
+      "regression:4e15c9b5403a9b04",
+      "regression:d5156efceddb697a",
+      "regression:baf6f401f414d53b"
+    ],
+    "peleOnly": [],
+    "sirenOnly": [],
+    "neither": [
+      "drawing:d7362afef7c26051"
+    ]
+  }
+}

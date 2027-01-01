@@ -23,3 +23,10 @@ Replaying that build with the expanded contract found 352 acceptance disagreemen
 * The [new external fixtures](../tests/corpora/) are pinned inputs. Pele 1.13.0 remains the reference even when Mermaid accepts a source. The [property suite](../tests/edits.mjs) awaits fast-check, checks every generated edit against both implementations, tests recovery and shrinks a disagreement. Every run emits identifiers and deltas under dist. Results include duplicate example counts so repeated upstream text is visible.
 
 Even perfect scores on these finite inputs would establish only the tested contract. Reviewing uncovered grammar branches, options, host behavior and error paths remains part of the release decision.
+
+
+## The browser gap
+
+The original visual harness called both packages in Node and rasterized the resulting SVG strings inside Chromium. That tests how the browser paints a given drawing. It cannot catch differences in how a browser creates the drawing. In a live browser Pele uses a canvas for text measurement. Siren originally used its headless advances everywhere. A 522/522 Node comparison concealed 333 different SVGs when the real browser packages were called.
+
+The browser build now imports one text-width function. It handles font readiness and supports italic and monospace advances. Native and WASI use the table. Verification independently runs both ESM entry points in separate offline Chromium pages on the documentation, DaveBench, reviewed drawing and Mermaid 13 inputs. The visual harness also rasterizes both sides independently when the bytes agree. The [font audit](../verification/FontCache.md) covers invalidation and exception recovery.

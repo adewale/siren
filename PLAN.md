@@ -21,11 +21,25 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | GATE | REPORT | done | Reproduce the false pass, require independent comparison and enforce a one-way baseline. | tests/contract.test.mjs |
 | EXPAND | GATE | done | Pin the Trident and Mermaid 13 sources. Compare generated edits, options, rejection details and the exports of both packages. | tests/compatibility.mjs |
 | SVG | EXPAND | done | Resolve documented renderer differences and protect each improvement. | COMPATIBILITY.md |
+| BROWSER | SVG | done | Compare all documentation and external inputs inside Chromium with host font measurement and model cache invalidation. | verification/FontCache.md |
+| DRAWING | BROWSER,TRIDENT | done | Run Trident label, topology and layout observers on retained browser SVGs. Keep observer gaps explicit. | docs/data/audit/drawing.json |
+| FOOTPRINT | BROWSER,MEASURE | done | Profile equivalent draws, browser end-to-end times, module size and fresh-process memory. | docs/data/audit/memory.json |
 | BEHAVIOR | EXPAND | active | Match external diagrams, generated edits, errors, options and public API behavior. | tests/differential.mjs |
-| PARITY | SVG,BEHAVIOR | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
+| PARITY | SVG,BEHAVIOR,DRAWING,FOOTPRINT | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
 
 Commit and push the plan, tooling, independent implementation milestones, regression baseline and final evidence separately. Keep benchmarks local. Advance only after prerequisites are met. A completed development plan is distinct from the compatibility release criteria in the specification.
 
 ## Status
 
 The [original comparison](docs/COMPARISON.md) measures 45e5527. Its development milestones did not require parity. The [investigation](docs/ROOT-CAUSE.md) explains why. The original Trident integration remains a local candidate patch. Its existing push workflow was left untouched.
+
+
+## Remaining compatibility work
+
+The [current audit](docs/COMPATIBILITY-AUDIT.md) separates accepted diagrams from equal rejections and compares both JavaScript hosts. All subsequent work depends on keeping the existing exact documentation and DaveBench results. Use the [remaining cases by family](docs/data/audit/families.json) to choose independent fixes.
+
+1. Finish compound layouts and routing for flowcharts and states, with property tests for unequal widths, lane spacing and edge direction. Recheck the Trident geometry findings on the same case IDs.
+2. Independently close the class and ER grammar differences. Exercise malformed bodies and misplaced declarations in addition to valid inputs.
+3. Carry source positions and token expectations through Blood parsing, including preprocessing edits. Compare diagnostics and minimized mutation failures with Pele.
+4. Specify, implement and test public models, model reuse and extension registration before considering an API release. Include plugin lifecycle, duplicate registration and isolation tests. Merely adding the three missing names cannot certify the contract.
+5. Rerun the complete gate and independent Trident observers. Review any new difference before changing the upstream or test pins.

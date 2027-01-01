@@ -1,0 +1,1148 @@
+{
+  "drawing": {
+    "flowchart": {
+      "total": 72,
+      "accepted": 72,
+      "exact": 51,
+      "acceptanceDifferences": 0,
+      "differences": 21,
+      "firstDifference": "drawing:22e97a0fc1fff023"
+    },
+    "state": {
+      "total": 8,
+      "accepted": 8,
+      "exact": 4,
+      "acceptanceDifferences": 0,
+      "differences": 4,
+      "firstDifference": "drawing:3042977d4e6d813b"
+    },
+    "c4": {
+      "total": 3,
+      "accepted": 3,
+      "exact": 3,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "class": {
+      "total": 7,
+      "accepted": 7,
+      "exact": 7,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "er": {
+      "total": 10,
+      "accepted": 10,
+      "exact": 10,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "gitGraph": {
+      "total": 2,
+      "accepted": 2,
+      "exact": 2,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "mindmap": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "quadrantChart": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "treemap": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "gantt": {
+      "total": 2,
+      "accepted": 2,
+      "exact": 2,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "block": {
+      "total": 3,
+      "accepted": 3,
+      "exact": 3,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "kanban": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "sequence": {
+      "total": 4,
+      "accepted": 4,
+      "exact": 4,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "pie": {
+      "total": 4,
+      "accepted": 4,
+      "exact": 4,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "architecture": {
+      "total": 2,
+      "accepted": 2,
+      "exact": 2,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "journey": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "xychart": {
+      "total": 2,
+      "accepted": 2,
+      "exact": 2,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "unclassified": {
+      "total": 1,
+      "accepted": 0,
+      "exact": 0,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "timeline": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "packet": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    }
+  },
+  "mermaid13": {
+    "flowchart": {
+      "total": 632,
+      "accepted": 620,
+      "exact": 245,
+      "acceptanceDifferences": 1,
+      "differences": 387,
+      "firstDifference": "conf-and-directives/nightly-check/label-syntax-title-compat.mmd"
+    },
+    "state": {
+      "total": 214,
+      "accepted": 208,
+      "exact": 72,
+      "acceptanceDifferences": 0,
+      "differences": 142,
+      "firstDifference": "grid/nightly-check/18-state-diagram-direct-edge-around-label.mmd"
+    },
+    "class": {
+      "total": 349,
+      "accepted": 349,
+      "exact": 221,
+      "acceptanceDifferences": 30,
+      "differences": 128,
+      "firstDifference": "class-diagram/baseline/classes/generics-annotations.mmd"
+    },
+    "er": {
+      "total": 240,
+      "accepted": 240,
+      "exact": 137,
+      "acceptanceDifferences": 35,
+      "differences": 103,
+      "firstDifference": "er-diagram/baseline/cardinality-words.mmd"
+    },
+    "swimlane": {
+      "total": 90,
+      "accepted": 90,
+      "exact": 11,
+      "acceptanceDifferences": 1,
+      "differences": 79,
+      "firstDifference": "swimlanes/baseline/edge-labels/tags-in-container.mmd"
+    },
+    "gantt": {
+      "total": 102,
+      "accepted": 102,
+      "exact": 53,
+      "acceptanceDifferences": 11,
+      "differences": 49,
+      "firstDifference": "gantt/baseline/config/axis.mmd"
+    },
+    "agentflow": {
+      "total": 77,
+      "accepted": 77,
+      "exact": 29,
+      "acceptanceDifferences": 15,
+      "differences": 48,
+      "firstDifference": "agentflow/baseline/edge-labels/tags-in-container.mmd"
+    },
+    "requirement": {
+      "total": 202,
+      "accepted": 202,
+      "exact": 154,
+      "acceptanceDifferences": 0,
+      "differences": 48,
+      "firstDifference": "requirement/baseline/relations/all-kinds-lr.mmd"
+    },
+    "treeView": {
+      "total": 103,
+      "accepted": 103,
+      "exact": 77,
+      "acceptanceDifferences": 2,
+      "differences": 26,
+      "firstDifference": "tree-view/baseline/accessibility/acc-title-and-descr.mmd"
+    },
+    "block": {
+      "total": 97,
+      "accepted": 94,
+      "exact": 72,
+      "acceptanceDifferences": 9,
+      "differences": 25,
+      "firstDifference": "block/baseline/config/padding-and-fixed-width.mmd"
+    },
+    "eventmodeling": {
+      "total": 49,
+      "accepted": 49,
+      "exact": 25,
+      "acceptanceDifferences": 22,
+      "differences": 24,
+      "firstDifference": "eventmodeling/baseline/data/long-names-and-data.mmd"
+    },
+    "architecture": {
+      "total": 53,
+      "accepted": 53,
+      "exact": 30,
+      "acceptanceDifferences": 13,
+      "differences": 23,
+      "firstDifference": "architecture/baseline/config/icon-size-and-padding.mmd"
+    },
+    "venn": {
+      "total": 87,
+      "accepted": 87,
+      "exact": 66,
+      "acceptanceDifferences": 9,
+      "differences": 21,
+      "firstDifference": "venn/baseline/handdrawn/default.mmd"
+    },
+    "c4": {
+      "total": 82,
+      "accepted": 73,
+      "exact": 64,
+      "acceptanceDifferences": 4,
+      "differences": 18,
+      "firstDifference": "c4/baseline/styles/update-styles.mmd"
+    },
+    "wardley": {
+      "total": 70,
+      "accepted": 70,
+      "exact": 52,
+      "acceptanceDifferences": 8,
+      "differences": 18,
+      "firstDifference": "wardley/baseline/config/init-section.mmd"
+    },
+    "gitGraph": {
+      "total": 199,
+      "accepted": 199,
+      "exact": 183,
+      "acceptanceDifferences": 15,
+      "differences": 16,
+      "firstDifference": "git/baseline/text/entity-codes-in-ids-and-tags.mmd"
+    },
+    "mindmap": {
+      "total": 115,
+      "accepted": 115,
+      "exact": 100,
+      "acceptanceDifferences": 6,
+      "differences": 15,
+      "firstDifference": "mindmap/baseline/text/backtick-label-on-two-lines.mmd"
+    },
+    "treemap": {
+      "total": 58,
+      "accepted": 58,
+      "exact": 43,
+      "acceptanceDifferences": 6,
+      "differences": 15,
+      "firstDifference": "treemap/baseline/accessibility/acc-title-and-descr.mmd"
+    },
+    "quadrantChart": {
+      "total": 36,
+      "accepted": 36,
+      "exact": 24,
+      "acceptanceDifferences": 0,
+      "differences": 12,
+      "firstDifference": "quadrant-chart/baseline/axes/repeated-axis.mmd"
+    },
+    "usecase": {
+      "total": 66,
+      "accepted": 66,
+      "exact": 55,
+      "acceptanceDifferences": 0,
+      "differences": 11,
+      "firstDifference": "usecase/nightly-check/04-labels-and-notes.mmd"
+    },
+    "kanban": {
+      "total": 62,
+      "accepted": 61,
+      "exact": 51,
+      "acceptanceDifferences": 3,
+      "differences": 11,
+      "firstDifference": "kanban/baseline/accessibility/acc-title-descr.mmd"
+    },
+    "timeline": {
+      "total": 65,
+      "accepted": 65,
+      "exact": 56,
+      "acceptanceDifferences": 1,
+      "differences": 9,
+      "firstDifference": "timeline/baseline/text/line-breaks.mmd"
+    },
+    "xychart": {
+      "total": 68,
+      "accepted": 68,
+      "exact": 60,
+      "acceptanceDifferences": 0,
+      "differences": 8,
+      "firstDifference": "xychart/baseline/config/init-directive.mmd"
+    },
+    "pie": {
+      "total": 58,
+      "accepted": 58,
+      "exact": 52,
+      "acceptanceDifferences": 0,
+      "differences": 6,
+      "firstDifference": "pie/baseline/config/theme-variables.mmd"
+    },
+    "ishikawa": {
+      "total": 56,
+      "accepted": 56,
+      "exact": 51,
+      "acceptanceDifferences": 1,
+      "differences": 5,
+      "firstDifference": "ishikawa/nightly-check/empty-document.mmd"
+    },
+    "radar": {
+      "total": 30,
+      "accepted": 30,
+      "exact": 25,
+      "acceptanceDifferences": 1,
+      "differences": 5,
+      "firstDifference": "radar/baseline/text/labels.mmd"
+    },
+    "journey": {
+      "total": 42,
+      "accepted": 42,
+      "exact": 38,
+      "acceptanceDifferences": 0,
+      "differences": 4,
+      "firstDifference": "journey/nightly-check/label-syntax-compat.mmd"
+    },
+    "cynefin": {
+      "total": 36,
+      "accepted": 36,
+      "exact": 33,
+      "acceptanceDifferences": 0,
+      "differences": 3,
+      "firstDifference": "cynefin/baseline/text/line-breaks-and-markdown.mmd"
+    },
+    "unclassified": {
+      "total": 87,
+      "accepted": 0,
+      "exact": 0,
+      "acceptanceDifferences": 1,
+      "differences": 1,
+      "firstDifference": "requirement/visual-check/with-a-theme-default.mmd"
+    },
+    "info": {
+      "total": 18,
+      "accepted": 18,
+      "exact": 17,
+      "acceptanceDifferences": 1,
+      "differences": 1,
+      "firstDifference": "info/baseline/text/accessibility.mmd"
+    },
+    "packet": {
+      "total": 32,
+      "accepted": 32,
+      "exact": 31,
+      "acceptanceDifferences": 0,
+      "differences": 1,
+      "firstDifference": "packet/baseline/text/line-breaks-and-entities.mmd"
+    },
+    "sankey": {
+      "total": 30,
+      "accepted": 30,
+      "exact": 29,
+      "acceptanceDifferences": 0,
+      "differences": 1,
+      "firstDifference": "sankey/nightly-check/misspelt-colours.mmd"
+    },
+    "railroad": {
+      "total": 52,
+      "accepted": 52,
+      "exact": 52,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "sequence": {
+      "total": 242,
+      "accepted": 241,
+      "exact": 241,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    }
+  },
+  "chromium-drawing": {
+    "flowchart": {
+      "total": 72,
+      "accepted": 72,
+      "exact": 51,
+      "acceptanceDifferences": 0,
+      "differences": 21,
+      "firstDifference": "drawing:22e97a0fc1fff023"
+    },
+    "state": {
+      "total": 8,
+      "accepted": 8,
+      "exact": 4,
+      "acceptanceDifferences": 0,
+      "differences": 4,
+      "firstDifference": "drawing:3042977d4e6d813b"
+    },
+    "c4": {
+      "total": 3,
+      "accepted": 3,
+      "exact": 3,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "class": {
+      "total": 7,
+      "accepted": 7,
+      "exact": 7,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "er": {
+      "total": 10,
+      "accepted": 10,
+      "exact": 10,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "gitGraph": {
+      "total": 2,
+      "accepted": 2,
+      "exact": 2,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "mindmap": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "quadrantChart": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "treemap": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "gantt": {
+      "total": 2,
+      "accepted": 2,
+      "exact": 2,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "block": {
+      "total": 3,
+      "accepted": 3,
+      "exact": 3,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "kanban": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "sequence": {
+      "total": 4,
+      "accepted": 4,
+      "exact": 4,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "pie": {
+      "total": 4,
+      "accepted": 4,
+      "exact": 4,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "architecture": {
+      "total": 2,
+      "accepted": 2,
+      "exact": 2,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "journey": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "xychart": {
+      "total": 2,
+      "accepted": 2,
+      "exact": 2,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "unclassified": {
+      "total": 1,
+      "accepted": 0,
+      "exact": 0,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "timeline": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "packet": {
+      "total": 1,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    }
+  },
+  "chromium-mermaid13": {
+    "flowchart": {
+      "total": 632,
+      "accepted": 620,
+      "exact": 244,
+      "acceptanceDifferences": 1,
+      "differences": 388,
+      "firstDifference": "conf-and-directives/nightly-check/label-syntax-title-compat.mmd"
+    },
+    "state": {
+      "total": 214,
+      "accepted": 208,
+      "exact": 70,
+      "acceptanceDifferences": 0,
+      "differences": 144,
+      "firstDifference": "grid/nightly-check/18-state-diagram-direct-edge-around-label.mmd"
+    },
+    "class": {
+      "total": 349,
+      "accepted": 349,
+      "exact": 222,
+      "acceptanceDifferences": 30,
+      "differences": 127,
+      "firstDifference": "class-diagram/baseline/classes/generics-annotations.mmd"
+    },
+    "er": {
+      "total": 240,
+      "accepted": 240,
+      "exact": 137,
+      "acceptanceDifferences": 35,
+      "differences": 103,
+      "firstDifference": "er-diagram/baseline/cardinality-words.mmd"
+    },
+    "swimlane": {
+      "total": 90,
+      "accepted": 90,
+      "exact": 12,
+      "acceptanceDifferences": 1,
+      "differences": 78,
+      "firstDifference": "swimlanes/baseline/edge-labels/tags-in-container.mmd"
+    },
+    "gantt": {
+      "total": 102,
+      "accepted": 102,
+      "exact": 53,
+      "acceptanceDifferences": 11,
+      "differences": 49,
+      "firstDifference": "gantt/baseline/config/axis.mmd"
+    },
+    "agentflow": {
+      "total": 77,
+      "accepted": 77,
+      "exact": 29,
+      "acceptanceDifferences": 15,
+      "differences": 48,
+      "firstDifference": "agentflow/baseline/edge-labels/tags-in-container.mmd"
+    },
+    "requirement": {
+      "total": 202,
+      "accepted": 202,
+      "exact": 154,
+      "acceptanceDifferences": 0,
+      "differences": 48,
+      "firstDifference": "requirement/baseline/relations/all-kinds-lr.mmd"
+    },
+    "treeView": {
+      "total": 103,
+      "accepted": 103,
+      "exact": 77,
+      "acceptanceDifferences": 2,
+      "differences": 26,
+      "firstDifference": "tree-view/baseline/accessibility/acc-title-and-descr.mmd"
+    },
+    "block": {
+      "total": 97,
+      "accepted": 94,
+      "exact": 72,
+      "acceptanceDifferences": 9,
+      "differences": 25,
+      "firstDifference": "block/baseline/config/padding-and-fixed-width.mmd"
+    },
+    "eventmodeling": {
+      "total": 49,
+      "accepted": 49,
+      "exact": 25,
+      "acceptanceDifferences": 22,
+      "differences": 24,
+      "firstDifference": "eventmodeling/baseline/data/long-names-and-data.mmd"
+    },
+    "architecture": {
+      "total": 53,
+      "accepted": 53,
+      "exact": 30,
+      "acceptanceDifferences": 13,
+      "differences": 23,
+      "firstDifference": "architecture/baseline/config/icon-size-and-padding.mmd"
+    },
+    "venn": {
+      "total": 87,
+      "accepted": 87,
+      "exact": 66,
+      "acceptanceDifferences": 9,
+      "differences": 21,
+      "firstDifference": "venn/baseline/handdrawn/default.mmd"
+    },
+    "c4": {
+      "total": 82,
+      "accepted": 73,
+      "exact": 64,
+      "acceptanceDifferences": 4,
+      "differences": 18,
+      "firstDifference": "c4/baseline/styles/update-styles.mmd"
+    },
+    "wardley": {
+      "total": 70,
+      "accepted": 70,
+      "exact": 52,
+      "acceptanceDifferences": 8,
+      "differences": 18,
+      "firstDifference": "wardley/baseline/config/init-section.mmd"
+    },
+    "gitGraph": {
+      "total": 199,
+      "accepted": 199,
+      "exact": 183,
+      "acceptanceDifferences": 15,
+      "differences": 16,
+      "firstDifference": "git/baseline/text/entity-codes-in-ids-and-tags.mmd"
+    },
+    "mindmap": {
+      "total": 115,
+      "accepted": 115,
+      "exact": 100,
+      "acceptanceDifferences": 6,
+      "differences": 15,
+      "firstDifference": "mindmap/baseline/text/backtick-label-on-two-lines.mmd"
+    },
+    "treemap": {
+      "total": 58,
+      "accepted": 58,
+      "exact": 43,
+      "acceptanceDifferences": 6,
+      "differences": 15,
+      "firstDifference": "treemap/baseline/accessibility/acc-title-and-descr.mmd"
+    },
+    "quadrantChart": {
+      "total": 36,
+      "accepted": 36,
+      "exact": 24,
+      "acceptanceDifferences": 0,
+      "differences": 12,
+      "firstDifference": "quadrant-chart/baseline/axes/repeated-axis.mmd"
+    },
+    "usecase": {
+      "total": 66,
+      "accepted": 66,
+      "exact": 55,
+      "acceptanceDifferences": 0,
+      "differences": 11,
+      "firstDifference": "usecase/nightly-check/04-labels-and-notes.mmd"
+    },
+    "kanban": {
+      "total": 62,
+      "accepted": 61,
+      "exact": 51,
+      "acceptanceDifferences": 3,
+      "differences": 11,
+      "firstDifference": "kanban/baseline/accessibility/acc-title-descr.mmd"
+    },
+    "timeline": {
+      "total": 65,
+      "accepted": 65,
+      "exact": 56,
+      "acceptanceDifferences": 1,
+      "differences": 9,
+      "firstDifference": "timeline/baseline/text/line-breaks.mmd"
+    },
+    "xychart": {
+      "total": 68,
+      "accepted": 68,
+      "exact": 60,
+      "acceptanceDifferences": 0,
+      "differences": 8,
+      "firstDifference": "xychart/baseline/config/init-directive.mmd"
+    },
+    "pie": {
+      "total": 58,
+      "accepted": 58,
+      "exact": 52,
+      "acceptanceDifferences": 0,
+      "differences": 6,
+      "firstDifference": "pie/baseline/config/theme-variables.mmd"
+    },
+    "ishikawa": {
+      "total": 56,
+      "accepted": 56,
+      "exact": 51,
+      "acceptanceDifferences": 1,
+      "differences": 5,
+      "firstDifference": "ishikawa/nightly-check/empty-document.mmd"
+    },
+    "radar": {
+      "total": 30,
+      "accepted": 30,
+      "exact": 25,
+      "acceptanceDifferences": 1,
+      "differences": 5,
+      "firstDifference": "radar/baseline/text/labels.mmd"
+    },
+    "journey": {
+      "total": 42,
+      "accepted": 42,
+      "exact": 38,
+      "acceptanceDifferences": 0,
+      "differences": 4,
+      "firstDifference": "journey/nightly-check/label-syntax-compat.mmd"
+    },
+    "cynefin": {
+      "total": 36,
+      "accepted": 36,
+      "exact": 33,
+      "acceptanceDifferences": 0,
+      "differences": 3,
+      "firstDifference": "cynefin/baseline/text/line-breaks-and-markdown.mmd"
+    },
+    "unclassified": {
+      "total": 87,
+      "accepted": 0,
+      "exact": 0,
+      "acceptanceDifferences": 1,
+      "differences": 1,
+      "firstDifference": "requirement/visual-check/with-a-theme-default.mmd"
+    },
+    "info": {
+      "total": 18,
+      "accepted": 18,
+      "exact": 17,
+      "acceptanceDifferences": 1,
+      "differences": 1,
+      "firstDifference": "info/baseline/text/accessibility.mmd"
+    },
+    "packet": {
+      "total": 32,
+      "accepted": 32,
+      "exact": 31,
+      "acceptanceDifferences": 0,
+      "differences": 1,
+      "firstDifference": "packet/baseline/text/line-breaks-and-entities.mmd"
+    },
+    "sankey": {
+      "total": 30,
+      "accepted": 30,
+      "exact": 29,
+      "acceptanceDifferences": 0,
+      "differences": 1,
+      "firstDifference": "sankey/nightly-check/misspelt-colours.mmd"
+    },
+    "railroad": {
+      "total": 52,
+      "accepted": 52,
+      "exact": 52,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    },
+    "sequence": {
+      "total": 242,
+      "accepted": 241,
+      "exact": 241,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    }
+  },
+  "mutations": {
+    "flowchart": {
+      "total": 858,
+      "accepted": 314,
+      "exact": 236,
+      "acceptanceDifferences": 112,
+      "differences": 616,
+      "firstDifference": "flowchart-73-d2f58af55ba2-4"
+    },
+    "agentflow": {
+      "total": 850,
+      "accepted": 341,
+      "exact": 238,
+      "acceptanceDifferences": 148,
+      "differences": 612,
+      "firstDifference": "agentflow-1-c01cb465b4b3-0"
+    },
+    "xychart": {
+      "total": 373,
+      "accepted": 162,
+      "exact": 119,
+      "acceptanceDifferences": 66,
+      "differences": 254,
+      "firstDifference": "xychart-0-26b0cd5e3c3b-19"
+    },
+    "gitGraph": {
+      "total": 285,
+      "accepted": 58,
+      "exact": 52,
+      "acceptanceDifferences": 7,
+      "differences": 233,
+      "firstDifference": "git-31-47e7698080df-32"
+    },
+    "class": {
+      "total": 288,
+      "accepted": 128,
+      "exact": 98,
+      "acceptanceDifferences": 76,
+      "differences": 190,
+      "firstDifference": "class-36-8b617777a9ad-42"
+    },
+    "block": {
+      "total": 268,
+      "accepted": 164,
+      "exact": 96,
+      "acceptanceDifferences": 68,
+      "differences": 172,
+      "firstDifference": "block-20-f84186409cf3-16"
+    },
+    "wardley": {
+      "total": 206,
+      "accepted": 46,
+      "exact": 37,
+      "acceptanceDifferences": 48,
+      "differences": 169,
+      "firstDifference": "wardley-12-78f1f8e0586b-22"
+    },
+    "sequence": {
+      "total": 306,
+      "accepted": 156,
+      "exact": 148,
+      "acceptanceDifferences": 20,
+      "differences": 158,
+      "firstDifference": "sequence-27-6c0cb8e242cb-156"
+    },
+    "er": {
+      "total": 187,
+      "accepted": 55,
+      "exact": 43,
+      "acceptanceDifferences": 70,
+      "differences": 144,
+      "firstDifference": "er-15-33d261ba8ae1-112"
+    },
+    "state": {
+      "total": 170,
+      "accepted": 119,
+      "exact": 29,
+      "acceptanceDifferences": 74,
+      "differences": 141,
+      "firstDifference": "state-14-9e139d5ea847-40"
+    },
+    "usecase": {
+      "total": 194,
+      "accepted": 58,
+      "exact": 55,
+      "acceptanceDifferences": 31,
+      "differences": 139,
+      "firstDifference": "usecase-6-e30205185984-38"
+    },
+    "railroad": {
+      "total": 102,
+      "accepted": 19,
+      "exact": 19,
+      "acceptanceDifferences": 0,
+      "differences": 83,
+      "firstDifference": "railroad-8-dbcef8ff2cd5-173"
+    },
+    "unclassified": {
+      "total": 863,
+      "accepted": 0,
+      "exact": 0,
+      "acceptanceDifferences": 77,
+      "differences": 80,
+      "firstDifference": "quadrant-1-ba45a7442b75-80"
+    },
+    "eventmodeling": {
+      "total": 81,
+      "accepted": 14,
+      "exact": 10,
+      "acceptanceDifferences": 31,
+      "differences": 71,
+      "firstDifference": "eventmodeling-9-697ff74e1185-10"
+    },
+    "requirement": {
+      "total": 73,
+      "accepted": 9,
+      "exact": 8,
+      "acceptanceDifferences": 19,
+      "differences": 65,
+      "firstDifference": "requirement-6-eead694e9624-184"
+    },
+    "gantt": {
+      "total": 101,
+      "accepted": 51,
+      "exact": 40,
+      "acceptanceDifferences": 2,
+      "differences": 61,
+      "firstDifference": "gantt-8-caed15f5cf49-146"
+    },
+    "venn": {
+      "total": 63,
+      "accepted": 11,
+      "exact": 9,
+      "acceptanceDifferences": 4,
+      "differences": 54,
+      "firstDifference": "venn-2-7e1f629a0736-12"
+    },
+    "architecture": {
+      "total": 57,
+      "accepted": 4,
+      "exact": 4,
+      "acceptanceDifferences": 3,
+      "differences": 53,
+      "firstDifference": "architecture-3-35afb2a472e3-30"
+    },
+    "mindmap": {
+      "total": 90,
+      "accepted": 56,
+      "exact": 39,
+      "acceptanceDifferences": 11,
+      "differences": 51,
+      "firstDifference": "mindmap-12-d34688197fc3-28"
+    },
+    "treemap": {
+      "total": 58,
+      "accepted": 21,
+      "exact": 14,
+      "acceptanceDifferences": 3,
+      "differences": 44,
+      "firstDifference": "treemap-2-64135f10e0b3-279"
+    },
+    "c4": {
+      "total": 53,
+      "accepted": 34,
+      "exact": 22,
+      "acceptanceDifferences": 8,
+      "differences": 31,
+      "firstDifference": "c4-0-f96d24037e03-175"
+    },
+    "timeline": {
+      "total": 105,
+      "accepted": 99,
+      "exact": 75,
+      "acceptanceDifferences": 0,
+      "differences": 30,
+      "firstDifference": "timeline-7-64117926335c-400"
+    },
+    "treeView": {
+      "total": 91,
+      "accepted": 81,
+      "exact": 62,
+      "acceptanceDifferences": 8,
+      "differences": 29,
+      "firstDifference": "treeview-0-6b40fe28208f-103"
+    },
+    "cynefin": {
+      "total": 38,
+      "accepted": 14,
+      "exact": 11,
+      "acceptanceDifferences": 2,
+      "differences": 27,
+      "firstDifference": "cynefin-1-1065e06731e4-167"
+    },
+    "sankey": {
+      "total": 60,
+      "accepted": 35,
+      "exact": 34,
+      "acceptanceDifferences": 2,
+      "differences": 26,
+      "firstDifference": "sankey-2-2134589c75e2-628"
+    },
+    "quadrantChart": {
+      "total": 26,
+      "accepted": 10,
+      "exact": 8,
+      "acceptanceDifferences": 3,
+      "differences": 18,
+      "firstDifference": "quadrant-0-19ab9ebf1e76-329"
+    },
+    "radar": {
+      "total": 28,
+      "accepted": 13,
+      "exact": 11,
+      "acceptanceDifferences": 0,
+      "differences": 17,
+      "firstDifference": "radar-2-8ac5e8cdf4bd-181"
+    },
+    "packet": {
+      "total": 29,
+      "accepted": 14,
+      "exact": 14,
+      "acceptanceDifferences": 0,
+      "differences": 15,
+      "firstDifference": "packet-1-fb4fdb791518-35"
+    },
+    "swimlane": {
+      "total": 35,
+      "accepted": 35,
+      "exact": 20,
+      "acceptanceDifferences": 4,
+      "differences": 15,
+      "firstDifference": "swimlane-7-4eca0116897b-177"
+    },
+    "pie": {
+      "total": 17,
+      "accepted": 11,
+      "exact": 10,
+      "acceptanceDifferences": 0,
+      "differences": 7,
+      "firstDifference": "pie-0-f41484cd94dd-957"
+    },
+    "journey": {
+      "total": 9,
+      "accepted": 5,
+      "exact": 3,
+      "acceptanceDifferences": 0,
+      "differences": 6,
+      "firstDifference": "journey-0-e978837ae6de-859"
+    },
+    "kanban": {
+      "total": 24,
+      "accepted": 21,
+      "exact": 20,
+      "acceptanceDifferences": 2,
+      "differences": 4,
+      "firstDifference": "kanban-1-6a07fd6d17bc-781"
+    },
+    "info": {
+      "total": 7,
+      "accepted": 1,
+      "exact": 1,
+      "acceptanceDifferences": 0,
+      "differences": 3,
+      "firstDifference": "info-0-96bac4de3ce4-346"
+    },
+    "ishikawa": {
+      "total": 5,
+      "accepted": 5,
+      "exact": 5,
+      "acceptanceDifferences": 0,
+      "differences": 0,
+      "firstDifference": null
+    }
+  }
+}

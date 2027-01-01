@@ -2,9 +2,9 @@
 
 Siren renders Mermaid text to SVG. It is a [Blood](https://github.com/anomalyco/blood) port of [Pele](https://pele.run), pinned to [Pele 1.13.0](upstream.lock). The same implementation builds as a native command, a WASI program and a synchronous browser or Node module. Blood implements the parsers, text metrics, layout algorithms and SVG generation. The DOM and zoom bindings are generated from Pele’s MIT host adapters. The finished module has no package dependency on Pele.
 
-**Development preview.** All 522 documentation examples across 33 families match the pinned Pele SVGs byte for byte. Broader suites still find differences. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, plugin registration, custom measurers or arbitrary link schemes. Do not assume drop-in compatibility.
+**Development preview.** All 522 documentation examples across 33 families match the pinned Pele SVGs byte for byte. All 1,342 DaveBench outcomes match in both Node and Chromium, including 36 shared rejections. Broader suites still find differences. See the [family report](COMPATIBILITY.md) for exact matches and outstanding differences. Complex graph routing, compound states, styling, configuration, rich labels and invalid-input diagnostics still differ. The JS API does not expose the parsed model, plugin registration, custom measurers or arbitrary link schemes. Do not assume drop-in compatibility.
 
-[Measured results and visual review](docs/COMPARISON.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
+[Current results and visual review](docs/COMPATIBILITY-AUDIT.md) · [Why the old gate passed](docs/ROOT-CAUSE.md) · [Rendering specification](SPEC.md) · [Dependency plan](PLAN.md) · [Audit reports](verification/) · [Measurement method](evaluation/README.md)
 
 ## Render a diagram
 
@@ -73,7 +73,7 @@ All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM
 
 ## Compare rendering and speed
 
-After verification, use `npm run bench` for ten paired timing rounds and module sizes. Use `npm run visual` with locally installed Chromium to build `dist/comparison.html`. Open it in a current browser to switch families, step through cases, isolate differences and zoom in. The gallery contains its source examples and both SVGs. A [prebuilt gallery](docs/comparison.html) accompanies the measured release. Download the HTML file and open it in a current browser. The [method and controls](evaluation/README.md) explain how to interpret pixel differences, text retention and timing.
+After verification, use `npm run bench` for ten paired timing rounds and module sizes. Use `npm run visual` with locally installed Chromium to build `dist/comparison.html`. Open it in a current browser to switch families, step through cases, isolate differences and zoom in. The gallery contains its source examples and both SVGs. A [prebuilt gallery](docs/comparison.html) accompanies the measurement. The [Trident gallery](docs/drawing-comparison.html) compares the 126 independently collected browser pairs. Download the HTML file and open it in a current browser. The [method and controls](evaluation/README.md) explain how to interpret pixel differences, text retention and timing.
 
 Use `npm run plan` to see dependencies and `npm run plan -- --complete` to check final evidence.
 
