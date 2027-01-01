@@ -58,7 +58,9 @@ priv fn flow_identifier(s: str, mut i: u64) -> str {
 priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
     flow_spaces(s,mut i)
     let id = flow_identifier(s,mut i)
-    if id.is_empty() { return .None }
+    if id.is_empty() || id.byte(0)==34 || !flow_unicode_id(id) { return .None }
+    if id=="_self" || id=="_blank" || id=="_top" || id=="_parent" { return .None }
+    let after_id=i
     flow_spaces(s,mut i)
     let shape = "rect"
     let asset = ""
@@ -74,6 +76,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         (">", "]", "odd"), ("@{", "}", "attrs")
     ] {
         if !flow_at(s,i,op) { continue }
+        if after_id!=i && kind!="attrs" { return .None }
         i += op.len()
         let start = i
         let quoted = false
@@ -87,6 +90,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         let raw = s[start..i].clone()
         i += cl.len()
         if kind == "attrs" {
+            if !flow_mapping_valid(raw) { return .None }
             let mode="markdown"
             let explicit=false
             for prop in flow_mapping(raw) {
@@ -115,6 +119,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
             }
             if explicit { label_type=move mode }
         } else {
+            if !flow_chart_label(raw,kind=="rect") { return .None }
             if flow_markdown(raw.trim()) { label_type="text" }
             update_shape = true
             update_label = true
@@ -183,6 +188,9 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         let prefix=i>text_at && (s.byte(i-1)==111 || s.byte(i-1)==120 || s.byte(i-1)==60)
         let end_text=if prefix { i-1 } else { i }
         let mismatched=prefix && (!link.tail.is_empty() || link.reverse)
+        let text=s[text_at..end_text].trim()
+        if text.contains("\"") && (!text.starts_with("\"") || !flow_label_syntax(text)) { return .None }
+        if text.starts_with("\"`") && !text.ends_with("`\"") { return .None }
         link.label = flow_label(s[text_at..end_text].clone())
         if flow_markdown(s[text_at..i].trim()) { link.label_type="text" }
         let tail = i
@@ -194,6 +202,7 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         }
     }
     if flow_at(s,i,">") { link.arrow = true; i += 1 }
+    if !link.arrow && link.tip.is_empty() && link.tail.is_empty() && segments<3 { return .None }
     if !link.arrow && link.tip.is_empty() { link.reverse=false; link.tail="" }
     let normal: u64 = if link.style=="dotted" || (!link.arrow && link.tip.is_empty()) { 3 } else { 2 }
     if segments>normal { link.length = std.num.min(10,1+segments-normal) }
@@ -202,6 +211,7 @@ priv fn flow_link(s: str, mut i: u64) -> Option<FlowLink> {
         i += 1
         let end = s.find_from("|",i) ?? s.len()
         if end == s.len() { return .None }
+        if !flow_label_syntax(s[i..end].clone()) { return .None }
         link.label = flow_label(s[i..end].clone())
         if flow_markdown(s[i..end].trim()) { link.label_type="text" }
         i = end + 1
@@ -234,6 +244,8 @@ priv fn flow_parse_graph(source:str,swim:bool) -> Option<FlowGraph> {
     flow_spaces(source,mut i)
     let dir = flow_identifier(source,mut i)
     if dir != "TB" && dir != "TD" && dir != "BT" && dir != "LR" && dir != "RL" && !dir.is_empty() { return .None }
+    flow_spaces(source,mut i)
+    if i<source.len() && !flow_at(source,i,"\n") && !flow_at(source,i,";") && !flow_at(source,i,"%%") { return .None }
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: dir == "LR" || dir == "RL", reverse: dir == "RL" || dir == "BT" }
     let edge_ids = Set.new<str>()
     let pair_count=Map.new<str,u64>()
@@ -274,10 +286,15 @@ priv fn flow_parse_graph(source:str,swim:bool) -> Option<FlowGraph> {
                 }
                 i+=1
             }
+            if bracket || quoted { return .None }
             let title = source[start..i].trim()
+            if !title.starts_with("\"") && (title.contains("-->") || title.contains("|")) { return .None }
             let open=if title.starts_with("\"") { title.len() } else { title.find("[") ?? title.len() }
             let key = flow_label(title[..open])
-            if open < title.len() && title.ends_with("]") { title = title[open+1..title.len()-1].clone() }
+            if open<title.len() && title.ends_with("]") {
+                title=title[open+1..title.len()-1].clone()
+                if !flow_label_syntax(title) { return .None }
+            }
             if title.is_empty() {
                 let id="subGraph${g.groups.len()}"
                 if !flow_begin_group(mut g,id) { return .None }
@@ -312,7 +329,11 @@ priv fn flow_parse_graph(source:str,swim:bool) -> Option<FlowGraph> {
             if flow_at(source,start,"direction ") && !g.active.is_empty() {
                 let active = g.active[g.active.len()-1]
                 g.groups[active].dir = source[start+10..i].trim()
-            } else if !flow_at(source,start,"%%") { commands.push(source[start..i].trim()) }
+            } else if !flow_at(source,start,"%%") {
+                let cmd=source[start..i].trim()
+                if !cmd.starts_with("direction ") && !flow_directive_valid(cmd) { return .None }
+                commands.push(move cmd)
+            }
             continue
         }
 

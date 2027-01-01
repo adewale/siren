@@ -592,3 +592,17 @@ test "flow multiline inline labels and quoted tooltips close before the next sta
     assert out.contains("L_B_C_0") && out.split("class=\"pele-marker\"").len()==4
     assert !out.contains("data-id=\"hint\"")
 }
+
+test "flow lexer separates link ids from quoted labels and split edge text" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let chart="flowchart $dir\nN$n"
+    let word="user$n@example"
+    let good=["[\"$word\"]","[mail $word]"," -- $word --> B"," -->|\"$word\"| B",
+        "[<a href=\"https://example.org\">site</a>]","\nclassDef atte\"ion fill:#fff"][t.pick(6)]
+    assert flow_parse("$chart$good").is_some()
+    let bad=["[$word]"," -->|$word| B"," -- \"open --> B","[a[b]"," [spaced]",
+        " --> 🦕","\n_blank","@{shape: [broken}","\nclassDef x fill:@x"][t.pick(9)]
+    assert flow_parse("$chart$bad").is_none()
+    assert flow_parse("flowchart $dir N$n --> B").is_none()
+}

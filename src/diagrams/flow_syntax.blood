@@ -84,3 +84,48 @@ priv fn flow_mapping_valid(raw:str) -> bool {
     }
     true
 }
+
+// Style and class statements must contain a target and a declaration.
+// Their scanner has a smaller alphabet than arbitrary SVG or CSS.
+priv fn flow_directive_valid(cmd:str) -> bool {
+    let n=cmd.find(" ") ?? cmd.len()
+    if n==cmd.len() { return false }
+    let rest=cmd[n+1..].trim()
+    let next=rest.find(" ") ?? rest.len()
+    if next==rest.len() { return false }
+    if cmd.starts_with("click ") {
+        let args=rest[next+1..].trim()
+        let parts=args.split("\"")
+        if parts.len()%2==0 { return false }
+        if parts.len()>1 {
+            let target=parts[parts.len()-1].trim()
+            if !target.is_empty() && target!="_blank" && target!="_self" &&
+                target!="_top" && target!="_parent" { return false }
+        }
+        return true
+    }
+    if !flow_unicode_id(rest) || rest.contains("-->") { return false }
+    for i in 0..rest.len() {
+        let c=rest.byte(i)
+        if c==0 || c=='<' || c=='>' || c=='[' || c==']' || c=='{' || c=='}' ||
+            c=='|' || c=='@' { return false }
+    }
+    true
+}
+
+// Before a label is tokenized an adjacent non-space run ending in
+// @ is lexed as a link id. Once the opener has been consumed, later
+// @ characters are ordinary label content.
+priv fn flow_chart_label(raw:str,rect:bool) -> bool {
+    let text=outline_id(raw)
+    if text.trim().starts_with("\"") { return flow_label_syntax(text) }
+    let slash=rect && (text.starts_with("/") || text.starts_with("\\"))
+    if text.contains("[") || text.contains("{") ||
+        (!slash && (text.contains("|") || text.contains("\""))) { return false }
+    for i in 0..text.len() {
+        let c=text.byte(i)
+        if c<=32 || c==34 { break }
+        if c=='@' { return false }
+    }
+    true
+}

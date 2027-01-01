@@ -223,7 +223,7 @@ priv fn flow_mapping(raw:str) -> Vec<str> {
     let base=std.u64.MAX
     for line in lines {
         let part=line.trim()
-        if part.is_empty() || part.starts_with("#") { continue }
+        if part.is_empty() || part.starts_with("#") || part=="---" { continue }
         let indent=line.len()-line.trim_start().len()
         if base==std.u64.MAX { base=indent }
         if indent!=base { continue }
