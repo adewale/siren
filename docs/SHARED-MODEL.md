@@ -29,3 +29,15 @@ We kept two changes with measurable allocation benefits. They were evaluated ind
 * The [packed alignment table](../evaluation/arena-trial/README.md) records member order in a single array. On 522 documents, heap calls fell from 128,495 to 127,528 and buffer copies from 5,400 to 5,168. A five-node state model and a deliberately broken update check that group membership survives joins.
 
 We left the scoped arenas in the experiment. On the same 522 inputs, using arenas instead of equivalent fixed heap buffers reduced calls from 127,528 to 122,486. After three passes the browser still held 1,638,400 bytes of linear memory compared with 589,824 bytes for each of the other builds. Neither the writer nor the packed table produced a repeatable native speedup.
+
+## Compatibility
+
+Two independent checkouts built [37a6143](https://github.com/adewale/siren/tree/37a6143) with Blood 0.0.30. Both passed 632 native tests and reproduced the [previous observations](data/performance/shared/replay-check.json) for every one of the [43 suites](data/performance/shared/replay.json). The reviewed run passed. The unfiltered comparison with Pele remains at **112,276 of 113,532** strict matches (98.89%). The 1,256 existing drawing differences span 232 distinct inputs. No acceptance decision changed. [The compatibility record](verification.md#what-makes-strict-comparison-fail) explains the remaining differences.
+
+The embedded browser entry grew from 1,450,295 to 1,456,013 bytes. Node gzip at level 9 went from 942,880 to 946,001 bytes (+0.33%). The standalone WASM grew from 2,385,696 to 2,392,758 bytes.
+
+## Trident drawing checks
+
+* [Drawing correctness](data/performance/shared/drawing.json) produced **126 correct labels in 127 cases**. All 126 successful SVGs were byte-identical to 35b6d48. Of those, 122 matched Pele exactly. Both renderers lack ZenUML, the one missing drawing.
+* Among the successful drawings, all 75 assessed topology checks and all 91 assessed layout checks passed. The other 51 and 35 respectively were unassessed or inapplicable. The [extended observer replay](data/performance/shared/observer-replay.json) still timed out after 60 seconds on one large flowchart. That result stays unassessed.
+* All [72 flowchart layout measurements](data/performance/shared/trident-layout.json) had the same aggregate metrics as before. The [visibility observer](data/performance/shared/trident-visibility.json) covered 67 drawings, with 58 unassessed, one missing drawing and one observer error.

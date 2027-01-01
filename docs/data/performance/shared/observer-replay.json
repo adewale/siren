@@ -1,0 +1,65 @@
+{
+  "budgetMs": 8000,
+  "replayBudgetMs": 60000,
+  "pele": "25867d84cca10afdd8ab63902e50dc8131cd0ac150c1fdc73aa0d51364ffa75f",
+  "siren": "baf5feb193219e825ced144b2a118eee8df6156e9747e7f94a0c9c4bb0918567",
+  "cases": {
+    "drawing:dbc553f665d05c10": {
+      "sourceSha256": "dbc553f665d05c10084949154ba4f24f58a4a363b5ffcb419bedfcc5daf23ab6",
+      "outputSha256": "ef9198e08dbc108461039dddae8b26f1df78fc409c0924a6c8770dc424a4fbc6",
+      "pele": {
+        "original": {
+          "topology": "unassessed",
+          "layout": "unassessed",
+          "timeouts": [
+            {
+              "stage": "SVG structural observation",
+              "budgetMs": 8000,
+              "elapsedMs": 8041
+            }
+          ]
+        },
+        "replay": {
+          "topology": "unassessed",
+          "layout": "unassessed",
+          "timeouts": [
+            {
+              "stage": "SVG structural observation",
+              "budgetMs": 60000,
+              "elapsedMs": 60004
+            }
+          ]
+        },
+        "replaySha256": "53a91177f6becac2fb2b0439dbafa1bf288eef7eae1862709e1c07a6892e0aa0"
+      },
+      "siren": {
+        "original": {
+          "topology": "unassessed",
+          "layout": "unassessed",
+          "timeouts": [
+            {
+              "stage": "SVG structural observation",
+              "budgetMs": 8000,
+              "elapsedMs": 8011
+            }
+          ]
+        },
+        "replay": {
+          "topology": "unassessed",
+          "layout": "unassessed",
+          "timeouts": [
+            {
+              "stage": "SVG structural observation",
+              "budgetMs": 60000,
+              "elapsedMs": 60026
+            }
+          ]
+        },
+        "replaySha256": "c3b03dd2f736f00709a44869635daea19f5aa2f5ea4c4aec93e98508df731552"
+      }
+    }
+  },
+  "unreplayed": [
+    "drawing:cd771fca2659a460"
+  ]
+}

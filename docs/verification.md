@@ -4,6 +4,8 @@ The target is [Pele 1.13.0](../upstream.lock). `npm run verify:fixes` checks rev
 
 The [Agentic Mermaid review](AGENTIC-MERMAID.md) now guards small numeric model edits, accessibility descriptions, alpha colors and identical SVGs with incorrect geometry. The pinned results below describe only the inputs and assertions that were run.
 
+The [shared flowchart model study](SHARED-MODEL.md) covers the subsequent parser, SVG writer and alignment changes. It compares the new path directly with a control using the source grammar.
+
 ## Pinned replay
 
 The [43-suite report](data/performance/four/replay.json) covers **113,532 comparisons** through six interfaces for 18,675 distinct input hashes. All acceptance decisions agreed. There were 65,548 exact SVGs, 46,728 shared rejections and 1,256 different drawings. Agreement was 98.89% including rejections and 98.12% among drawings. The strict verdict is **incompatible**. The [reviewed check](../tests/issue-regression.mjs) binds every row, including successful matches and diagnostics, to a suite fingerprint and checks the local build.

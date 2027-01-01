@@ -4,6 +4,8 @@
 
 **Four of eight original targets passed.** Warm Node throughput and Trident PNG joined the two passes from [cdfb11e](PERFORMANCE-cdfb11e.md). The native throughput margin is extremely small. The main gain comes from reusing work on recurring sources. [Ondine won every first visit](#first-and-recurring-visits) in Node and finished the browser SVG batch faster. The [README](../README.md#how-siren-compares) gives the peer medians. No observation in the [43 compatibility suites](verification.md) changed.
 
+The [next flowchart study](SHARED-MODEL.md) isolates the cost of sharing the validated graph, compares a pre-sized SVG writer with the previous writer, and tests arena storage. The eight-budget table below stays tied to its original measurement build.
+
 ## Eight original budgets
 
 The [original thresholds](../PLAN.md) apply to the complete portable module and the native worker. The optional Linux addon is a separate build. `node evaluation/status.mjs --require-targets` checks the actual samples and fails on a miss. Use `--seven` or `--historical` to verify archived reports. The historical column is from the [original campaign](RELEASE.md#measured-goals). Results across dates also reflect host variation.
