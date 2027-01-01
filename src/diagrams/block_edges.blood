@@ -6,9 +6,63 @@ priv fn block_marker(x: f64,y: f64,dx: f64,dy: f64) -> str {
     "<path class=\"pele-marker\" d=\"M${num(x)},${num(y)}L${num(base_x-dy*3.36)},${num(base_y+dx*3.36)}L${num(base_x+dy*3.36)},${num(base_y-dx*3.36)}Z\" fill=\"var(--_l)\" stroke=\"none\"/>"
 }
 
+// Intersect the open interior of a block with a connector segment.
+// Touching a shape's border does not count as entering it.
+priv fn block_hit(x: f64,y: f64,ex: f64,ey: f64,b: FlowBox) -> bool {
+    let left = b.x-b.width/2.0+1.0
+    let right = b.x+b.width/2.0-1.0
+    let top = b.y-b.height/2.0+1.0
+    let bottom = b.y+b.height/2.0-1.0
+    if std.f64.max(x,ex) < left || std.f64.min(x,ex) > right ||
+       std.f64.max(y,ey) < top || std.f64.min(y,ey) > bottom { return false }
+    if x == ex || y == ey { return true }
+    let dx = ex-x
+    let dy = ey-y
+    let base = dx*(top-y)-dy*(left-x)
+    base*(dx*(top-y)-dy*(right-x)) <= 0.0 ||
+    base*(dx*(bottom-y)-dy*(left-x)) <= 0.0 ||
+    base*(dx*(bottom-y)-dy*(right-x)) <= 0.0
+}
+
+priv fn block_border(a: FlowBox,b: FlowBox) -> (f64,f64) {
+    let dx = b.x-a.x
+    let dy = b.y-a.y
+    let k = std.f64.min(a.width/(2.0*dx.abs()),a.height/(2.0*dy.abs()))
+    if a.kind == "circle" || a.kind == "dbl-circ" { k = a.width/(2.0*std.f64.hypot(dx,dy)) }
+    else if a.kind == "diam" { k = 0.5/(dx.abs()/a.width+dy.abs()/a.height) }
+    (a.x+dx*k,a.y+dy*k)
+}
+
+// Pele block/render.ts routeEdge. Prefer the longer first leg, then
+// the other elbow, and only take a diagonal if both would hit more nodes.
+priv fn block_turn(views: Vec<BlockView>,src: u64,dst: u64,check: bool) -> str {
+    let a = views[src].box
+    let b = views[dst].box
+    let wide = (b.x-a.x).abs() >= (b.y-a.y).abs()
+    if !check { return if wide { "across" } else { "along" } }
+    let right: f64 = if b.x > a.x { 1.0 } else { -1.0 }
+    let down: f64 = if b.y > a.y { 1.0 } else { -1.0 }
+    let (x,y) = block_border(a,b)
+    let (ex,ey) = block_border(b,a)
+    let across = 0u64
+    let along = 0u64
+    let direct = 0u64
+    for i in 0..views.len() {
+        if i == src || i == dst || views[i].box.kind == "block-group" { continue }
+        let c = views[i].box
+        if block_hit(a.x+right*a.width/2.0,a.y,b.x,a.y,c) || block_hit(b.x,a.y,b.x,b.y-down*b.height/2.0,c) { across += 1 }
+        if block_hit(a.x,a.y+down*a.height/2.0,a.x,b.y,c) || block_hit(a.x,b.y,b.x-right*b.width/2.0,b.y,c) { along += 1 }
+        if block_hit(x,y,ex,ey,c) { direct += 1 }
+    }
+    if direct < along && direct < across { return "direct" }
+    if across < along || (across == along && wide) { "across" } else { "along" }
+}
+
 // A common row or column gets one straight segment. Otherwise round
 // the corner between facing sides and put the text on the longer leg.
-priv fn block_edge(a: FlowBox,b: FlowBox,link: FlowLink,id: str,mut labels: str) -> str {
+priv fn block_edge(views: Vec<BlockView>,src: u64,dst: u64,check: bool,link: FlowLink,id: str,mut labels: str) -> str {
+    let a = views[src].box
+    let b = views[dst].box
     let x1 = std.f64.max(a.x-a.width/2.0,b.x-b.width/2.0)
     let x2 = std.f64.min(a.x+a.width/2.0,b.x+b.width/2.0)
     let y1 = std.f64.max(a.y-a.height/2.0,b.y-b.height/2.0)
@@ -45,7 +99,19 @@ priv fn block_edge(a: FlowBox,b: FlowBox,link: FlowLink,id: str,mut labels: str)
     } else {
         let cx = a.x
         let cy = a.y
-        if (b.x-a.x).abs() >= (b.y-a.y).abs() {
+        let bend = block_turn(views,src,dst,check)
+        if bend == "direct" {
+            let (x,y) = block_border(a,b)
+            let (tx,ty) = block_border(b,a)
+            sx = x
+            sy = y
+            ex = tx
+            ey = ty
+            let length = std.f64.hypot(ex-sx,ey-sy)
+            if length > 0.0 { ax = (ex-sx)/length; ay = (ey-sy)/length }
+            bx = ax
+            by = ay
+        } else if bend == "across" {
             cx = b.x
             ax = right
             by = down
@@ -58,12 +124,14 @@ priv fn block_edge(a: FlowBox,b: FlowBox,link: FlowLink,id: str,mut labels: str)
             sy += ay*a.height/2.0
             ex -= bx*b.width/2.0
         }
-        let first = (cx-sx).abs()+(cy-sy).abs()
-        let last = (ex-cx).abs()+(ey-cy).abs()
-        let r = std.f64.max(0.0,std.f64.min(8.0,std.f64.min(first-start,last-end)))
-        joint = "L${num(cx-ax*r)},${num(cy-ay*r)}Q${num(cx)},${num(cy)} ${num(cx+bx*r)},${num(cy+by*r)}"
-        lx = (cx + if first >= last { sx } else { ex })/2.0
-        ly = (cy + if first >= last { sy } else { ey })/2.0
+        if bend != "direct" {
+            let first = (cx-sx).abs()+(cy-sy).abs()
+            let last = (ex-cx).abs()+(ey-cy).abs()
+            let r = std.f64.max(0.0,std.f64.min(8.0,std.f64.min(first-start,last-end)))
+            joint = "L${num(cx-ax*r)},${num(cy-ay*r)}Q${num(cx)},${num(cy)} ${num(cx+bx*r)},${num(cy+by*r)}"
+            lx = (cx + if first >= last { sx } else { ex })/2.0
+            ly = (cy + if first >= last { sy } else { ey })/2.0
+        }
     }
     if joint.is_empty() { lx = (sx+ex)/2.0; ly = (sy+ey)/2.0 }
     let d = "M${num(sx+ax*start)},${num(sy+ay*start)}${joint}L${num(ex-bx*end)},${num(ey-by*end)}"

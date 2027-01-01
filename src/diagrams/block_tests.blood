@@ -32,3 +32,20 @@ test "block spaces cross rows and links update existing labels" {
     assert out.contains("Q")
     assert render_block("block\nA space:100001 B").is_empty()
 }
+
+test "block connectors cross the empty row to avoid occupied cells" (seed:u64,mut tape:std.Tape) {
+    let n = 2+tape.pick(5)
+    let src = "block-beta\ncolumns 3\nentry((\"A$n\")):3\nspace:3\nleft center right\nentry --> left"
+    let out = render_block(src)
+    let path = out.find("<path d=\"M") ?? out.len()
+    assert path < out.len()
+    let first = out.find_from("L",path) ?? out.len()
+    let start = out[path+10..first].clone()
+    let parts = start.split(",")
+    assert parts.len() == 2
+    let joint = out.find_from("Q",first) ?? out.len()
+    assert joint < out.len()
+    let target = out[first+1..joint].clone().split(",")
+    assert target.len() == 2
+    assert target[1] == parts[1] && target[0] != parts[0]
+}

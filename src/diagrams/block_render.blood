@@ -73,11 +73,12 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles)
     if !g.edges.is_empty() {
         let ids = Map.new<str,u64>()
         body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
+        let check = views.len()*g.edges.len() <= 2000000
         for edge in g.edges {
             let key = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
             let count = (ids.get(key) ?? 0)+1
             ids.insert(key.clone(),count)
-            body.push(block_edge(views[edge.a].box,views[edge.b].box,edge.link,"$count-$key",mut labels))
+            body.push(block_edge(views,edge.a,edge.b,check,edge.link,"$count-$key",mut labels))
         }
         body.push("</g>")
     }
