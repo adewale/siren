@@ -8,7 +8,8 @@
     "everystate": "0.4.14",
     "fast-check": "5.0.1",
     "pele": "1.13.0",
-    "playwright-core": "1.65.1"
+    "playwright-core": "1.65.1",
+    "zstddec": "0.3.4"
   },
   "scripts": {
     "build": "blood build siren.main -o siren",
@@ -20,7 +21,7 @@
     "build:speed": "node tools/subset.mjs --speed",
     "build:subset": "node tools/subset.mjs",
     "build:web": "mkdir -p dist && node tools/web-target.mjs && node tools/model-binding.mjs && node tools/embed.mjs",
-    "web": "npm run build:web && node tests/web.mjs && node tests/fonts.mjs && node tests/features.mjs && node tests/route-clearance.mjs && node evaluation/readme.mjs && node tests/models.mjs && node tests/delivery.mjs && node tests/text-labels.mjs && node tests/contrast.mjs",
+    "web": "npm run build:web && node tests/web.mjs && node tests/fonts.mjs && node tests/features.mjs && node tests/route-clearance.mjs && node evaluation/readme.mjs && node tests/models.mjs && node tests/delivery.mjs && node tests/browser-delivery.mjs && node tests/text-labels.mjs && node tests/contrast.mjs",
     "examples": "node tests/examples.mjs",
     "verify": "bash tools/check.sh",
     "trident": "bash tools/trident.sh",
@@ -37,6 +38,10 @@
       "types": "./js/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./browser": {
+      "types": "./js/index.d.ts",
+      "default": "./dist/browser.js"
+    },
     "./node": {
       "types": "./js/index.d.ts",
       "default": "./dist/node.js"
@@ -51,10 +56,12 @@
     "js/index.d.ts",
     "dist/index.js",
     "dist/node.js",
+    "dist/browser.js",
     "dist/model-types",
     "dist/siren-web.wasm",
     "COMPATIBILITY.md",
     "LICENSE.pele",
+    "LICENSE.zstddec",
     "upstream.lock",
     "LICENSE.blood.txt",
     "UNICODE-LICENSE.txt",
