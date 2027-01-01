@@ -3,7 +3,7 @@ namespace siren
 // Pele architecture/parser.ts and db.ts. Ports guide placement and remain
 // part of the edge so arrow direction stays independent of rank order.
 priv struct ArchGroup {
-    id: str, icon: str, label: CardLabel, parent: u64
+    id: str, icon: str, label: FlowLabel, parent: u64
     c0: u64 = std.u64.MAX, c1: u64 = 0, r0: u64 = std.u64.MAX, r1: u64 = 0
     l: f64 = 0.0, r: f64 = 0.0, t: f64 = 0.0, b: f64 = 0.0
     head_w: f64 = 0.0, head_h: f64 = 0.0
@@ -16,6 +16,7 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: V
     let id = flow_identifier(line,mut pos)
     if id.is_empty() || clusters.contains(id) || g.ids.contains(id) { return false }
     let icon = ""
+    let badge=""
     let label = ""
     flow_spaces(line,mut pos)
     if flow_at(line,pos,"(") {
@@ -25,10 +26,22 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: V
         pos = end + 1
     }
     flow_spaces(line,mut pos)
+    if pos<line.len() && (line.byte(pos)==34 || line.byte(pos)==39) {
+        let quote=line.byte(pos)
+        let end=pos+1
+        while end<line.len() && line.byte(end)!=quote { end+=1 }
+        if end==line.len() { return false }
+        badge=line[pos+1..end].clone()
+        pos=end+1
+        flow_spaces(line,mut pos)
+    }
     if flow_at(line,pos,"[") {
-        let end = line.find_from("]",pos+1) ?? line.len()
+        let end=line.len()
+        while end>pos && line.byte(end-1)!=']' { end-=1 }
+        if end<=pos+1 { return false }
+        end-=1
         if end == line.len() { return false }
-        label = flow_label(line[pos+1..end])
+        label = flow_label(unquote(line[pos+1..end].clone()))
         pos = end + 1
     }
     let tail = line[pos..].trim()
@@ -44,7 +57,7 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: V
         if depth > 32 { return false }
         clusters.insert(id.clone(),g.groups.len())
         g.groups.push(FlowGroup { title: label.clone(), members: [], depth, parent })
-        let text = card_lines(label,16.0,false,320.0)
+        let text = state_lines(label,16.0,false,false,320.0)
         let head_h = std.f64.max(text.h,if icon.is_empty() { 0.0 } else { 20.0 })
         let head_w = text.width + (if icon.is_empty() { 0.0 } else if text.width > 0.0 { 26.0 } else { 20.0 })
         groups.push(ArchGroup { id,icon,label: text,parent,head_h,head_w })
@@ -61,7 +74,7 @@ priv fn arch_declare(mut g: FlowGraph, mut clusters: Map<str,u64>, mut groups: V
     }
     if kind == "junction" { label = "" }
     g.ids.insert(id.clone(),index)
-    g.nodes.push(FlowNode { id, label, shape: kind, annotation: icon })
+    g.nodes.push(FlowNode { id, label, shape: kind, annotation: icon, asset:badge })
     true
 }
 
@@ -77,7 +90,7 @@ priv fn render_architecture_source(source: Source) -> str {
     let columns = Vec.new<Vec<u64>>()
     let started = false
     let routes = Vec.new<str>()
-    for raw in source.text.lines() {
+    for raw in source.text.replace("architecture-beta ","architecture-beta\n").lines() {
         let line = raw.trim()
         if line.is_empty() || line.starts_with("%%") { continue }
         if !started {
@@ -111,6 +124,7 @@ priv fn render_architecture_source(source: Source) -> str {
             if row { rows.push(move members) } else { columns.push(move members) }
             continue
         }
+        let rawports=line.split(":")
         let parts = line.replace("{group}","").split(":")
         if parts.len() != 3 || g.edges.len() >= 5000 { return "" }
         let .Some(a) = g.ids.lookup(parts[0].trim()) else { return "" }
@@ -131,12 +145,17 @@ priv fn render_architecture_source(source: Source) -> str {
             if axis != "L" && axis != "R" && axis != "T" && axis != "B" { return "" }
         }
         let edge = token[1..token.len()-1].clone()
-        if edge != "--" && edge != "-->" && edge != "<--" && edge != "<-->" { return "" }
-        let link = FlowLink { tail: side,tip: other,label,arrow: edge.ends_with(">"), reverse: edge.starts_with("<") }
+        let flags=edge.split("--")
+        if flags.len()!=2 { return "" }
+        for flag in flags { if !flag.is_empty() && flag!="<" && flag!=">" { return "" } }
+        let link = FlowLink { tail: side,tip: other,from_text:rawports[0].trim(),to_text:rawports[2].trim(),label,arrow: !flags[1].is_empty(), reverse: !flags[0].is_empty() }
         g.edges.push(FlowEdge { a, b, link })
     }
     if g.nodes.is_empty() { return "" }
-    arch_grid(g,mut groups,rows,columns)
+    let config=chart_options(source.front,"architecture")
+    let size=std.num.parse_u64(config.get("iconSize") ?? "") ?? 48
+    let gap=std.num.parse_u64(config.get("padding") ?? "") ?? 20
+    arch_grid(g,mut groups,rows,columns,std.num.min(512,std.num.max(8,size)).to_f64(),std.num.min(256,gap).to_f64())
 }
 
 test "architecture rows preserve service count and directed links" (seed: u64, mut tape: std.Tape) {
@@ -188,4 +207,15 @@ test "service order is independent of forward references" (seed:u64,mut t:std.Ta
     let src = "architecture-beta\nservice server(server)[Server]\n"
     let direct = render_architecture("$src$service\n$edge")
     assert !direct.is_empty() && render_architecture("$src$edge\n$service")==direct
+}
+
+test "architecture text icons and group endpoints stay independent of declaration order" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(99)
+    let prefix="architecture-beta service a \"A$n\"[First]\ngroup g(cloud)[Cloud]\nservice b(server)[Box] in g"
+    let member=render_architecture("$prefix\na:R --> L:b")
+    let group=render_architecture("$prefix\na:R --> L:b{group}")
+    assert group.contains("class=\"pele-icon-text\"") && group.contains(">A$n</text>")
+    assert group!=member && member.contains("class=\"pele-marker\"")
+    let separate=prefix.replace("beta ","beta\n")
+    assert group==render_architecture("$separate\na:R --> L:b{group}")
 }

@@ -37,7 +37,7 @@ priv fn arch_group_svg(a: ArchGroup, runs: Vec<ArchRun>) -> str {
         if start+a.head_w > a.r-4.0 { start = a.l+10.0 }
         let y = a.t+6.0+a.head_h/2.0
         if !a.icon.is_empty() { out.push(arch_icon(a.icon,start,y-10.0,20)); start += 26.0 }
-        out.push(card_text(a.label,start+a.label.width/2.0,y," class=\"pele-cluster-label\" fill=\"var(--_m)\""))
+        out.push(flow_label_svg(a.label,start+a.label.width/2.0,y," class=\"pele-cluster-label\" fill=\"var(--_m)\""))
     }
     out.push("</g>")
     move out
@@ -50,6 +50,8 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
         let a = arch_port(g.nodes[edge.a],sites[edge.a],edge.link.tail)
         let b = arch_port(g.nodes[edge.b],sites[edge.b],edge.link.tip)
         let id = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
+        if edge.link.from_text.ends_with("{group}") { arch_frame(mut a,edge.a,g,groups) }
+        if edge.link.to_text.ends_with("{group}") { arch_frame(mut b,edge.b,g,groups) }
         edges.push(arch_route(a,b,edge.link,id,mut bounds))
     }
     let body = ""
@@ -63,16 +65,22 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
     }
     if !bounds.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">${bounds.labels}</g>") }
     body.push("<g class=\"pele-nodes\">")
-    for i in 0..sites.len() {
+    let ordered=Vec.new<u64>()
+    for junction in [false,true] {
+        for i in 0..sites.len() { if (g.nodes[i].shape=="junction")==junction { ordered.push(i) } }
+    }
+    for i in ordered {
         let node = g.nodes[i]
         let site = sites[i]
+        let half=site.icon/2.0
         let at = "data-id=\"${esc(node.id)}\" transform=\"translate(${num(site.x)},${num(site.y)})\""
         if node.shape == "junction" {
-            body.push("<g class=\"pele-node pele-junction\" $at><circle cy=\"24\" r=\"3\" fill=\"var(--_l)\"/></g>")
+            body.push("<g class=\"pele-node pele-junction\" $at><circle cy=\"${num(half)}\" r=\"3\" fill=\"var(--_l)\"/></g>")
         } else {
-            body.push("<g class=\"pele-node pele-service\" $at><rect x=\"-24\" width=\"48\" height=\"48\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
-            body.push(arch_icon(node.annotation,-12.0,12.0,24))
-            body.push(card_text(site.label,0.0,52.0+site.label.h/2.0," class=\"pele-label\""))
+            body.push("<g class=\"pele-node pele-service\" $at><rect x=\"-${num(half)}\" width=\"${num(site.icon)}\" height=\"${num(site.icon)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
+            if !node.asset.is_empty() { body.push(arch_badge(node.asset,site.icon)) }
+            else { body.push(arch_icon(node.annotation,-half/2.0,half/2.0,half.to_u64())) }
+            body.push(flow_label_svg(site.label,0.0,site.icon+4.0+site.label.h/2.0," class=\"pele-label\""))
             body.push("</g>")
         }
     }
@@ -86,4 +94,48 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
     let y = num((8.0+gap-bounds.top).round())
     let heading = card_heading(title,w.to_f64()-16.0)
     svg("architecture",w,h,"$heading<g transform=\"translate($x,$y)\">$body</g>")
+}
+
+// Free text in the icon slot uses plain labels. Reserve four pixels
+// at either side, truncating overlong words on a character boundary.
+priv fn arch_badge(text:str,size:f64) -> str {
+    let room=size-8.0
+    let badge=flow_typed_label(text,12.0,room,0,"plain")
+    let count=std.num.max(1,((size-4.0)/badge.step).floor().to_u64())
+    let result=CardLabel { lines:[],size:12.0,bold:false }
+    let rows=std.num.min(count,badge.lines.len())
+    for i in 0..rows {
+        let value=""
+        for span in badge.lines[i] { value.push(span.text) }
+        if measure(value,12.0,false)>room || (i+1==rows && rows<badge.lines.len()) {
+            let kept=""
+            for c in value.chars() {
+                let ch=""
+                std.text.push_char(mut ch,c)
+                if measure("$kept$ch…",12.0,false)>room { break }
+                kept.push(ch)
+            }
+            value="${kept.trim_end()}…"
+        }
+        result.lines.push(move value)
+    }
+    result.h=badge.step*rows.to_f64()
+    card_text(result,0.0,size/2.0," class=\"pele-icon-text\" font-size=\"12\"")
+}
+
+// A {group} endpoint retains the member's axis and attaches to the
+// nearest enclosing boundary. Groups are declared before their children.
+priv fn arch_frame(mut port:ArchPort,i:u64,g:FlowGraph,groups:Vec<ArchGroup>) {
+    let k=groups.len()
+    while k>0 {
+        k-=1
+        if !g.groups[k].members.contains(i) { continue }
+        let group=groups[k]
+        port.left=group.l; port.right=group.r; port.top=group.t; port.bottom=group.b
+        if g.nodes[i].shape=="junction" { port.wire=true; port.cx=port.x; port.cy=port.y }
+        port.gap=0.0
+        if port.dx!=0.0 { port.x=if port.dx<0.0 { group.l } else { group.r } }
+        else { port.y=if port.dy<0.0 { group.t } else { group.b } }
+        break
+    }
 }

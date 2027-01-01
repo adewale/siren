@@ -1,21 +1,21 @@
 namespace siren
 
 priv struct ArchPort {
-    x: f64,y: f64,dx: f64,dy: f64,gap: f64 = 0.0
+    x: f64,y: f64,dx: f64,dy: f64,gap: f64 = 0.0,wire:bool=false,cx:f64=0.0,cy:f64=0.0
     left: f64,top: f64,right: f64,bottom: f64
 }
 priv struct ArchPoint { x: f64, y: f64 }
 
 priv fn arch_port(n: FlowNode,s: ArchSite,side: str) -> ArchPort {
     let (dx,dy) = arch_vector(side)
-    let p = ArchPort { x: s.x,y: s.y+24.0,dx,dy,left: s.x-s.w/2.0,top: s.y,right: s.x+s.w/2.0,bottom: s.y+s.h }
+    let p = ArchPort { x: s.x,y: s.y+s.icon/2.0,dx,dy,left: s.x-s.w/2.0,top: s.y,right: s.x+s.w/2.0,bottom: s.y+s.h }
     if n.shape == "junction" {
         p.left = p.x
         p.right = p.x
         p.top = p.y
         p.bottom = p.y
         p.gap = 3.0
-    } else if dx != 0.0 { p.x += dx*24.0 }
+    } else if dx != 0.0 { p.x += dx*s.icon/2.0 }
     else if dy < 0.0 { p.y = s.y }
     else { p.y = p.bottom + if s.label.h > 0.0 { 2.0 } else { 0.0 } }
     move p
@@ -110,9 +110,11 @@ priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: Ar
         e.y += 8.0*s.dx.abs()
     }
     let p = Vec.new<ArchPoint>()
+    if s.wire { arch_add(mut p,s.cx,s.cy) }
     arch_add(mut p,s.x,s.y)
     arch_turns(s,e,mut p)
     arch_add(mut p,e.x,e.y)
+    if e.wire { arch_add(mut p,e.cx,e.cy) }
     if p.len() < 2 { return "" }
     let last = p.len()-1
     for i in 0..=last {
@@ -129,13 +131,13 @@ priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: Ar
     if !link.label.is_empty() { arch_edge_label(p,id,link.label,mut bounds) }
     let markers = ""
     if link.reverse {
-        let trim = std.f64.min(7.0+s.gap,std.f64.max(0.0,arch_leg(p[0],p[1])-1.0))
+        let trim = if s.wire { 0.0 } else { std.f64.min(7.0+s.gap,std.f64.max(0.0,arch_leg(p[0],p[1])-1.0)) }
         p[0].x += s.dx*trim
         p[0].y += s.dy*trim
         markers.push(block_marker(s.x+s.dx*s.gap,s.y+s.dy*s.gap,-s.dx,-s.dy))
     }
     if link.arrow {
-        let trim = std.f64.min(7.0+e.gap,std.f64.max(0.0,arch_leg(p[last],p[last-1])-1.0))
+        let trim = if e.wire { 0.0 } else { std.f64.min(7.0+e.gap,std.f64.max(0.0,arch_leg(p[last],p[last-1])-1.0)) }
         p[last].x += e.dx*trim
         p[last].y += e.dy*trim
         markers.push(block_marker(e.x+e.dx*e.gap,e.y+e.dy*e.gap,-e.dx,-e.dy))
@@ -161,7 +163,7 @@ priv fn arch_route(a: ArchPort,b: ArchPort,link: FlowLink,id: str,mut bounds: Ar
 
 // Prefer a horizontal segment if it can contain the complete caption.
 priv fn arch_edge_label(points: Vec<ArchPoint>,id: str,raw: str,mut bounds: ArchExtent) {
-    let label = card_lines(raw,14.0,false,160.0)
+    let label = state_lines(raw,14.0,false,false,160.0)
     let w = label.width+8.0
     let best = 0u64
     let score = -1.0
@@ -179,6 +181,6 @@ priv fn arch_edge_label(points: Vec<ArchPoint>,id: str,raw: str,mut bounds: Arch
     bounds.top = std.f64.min(bounds.top,y-label.h/2.0)
     bounds.bottom = std.f64.max(bounds.bottom,y+label.h/2.0)
     bounds.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
-    bounds.labels.push(card_text(label,x,y,""))
+    bounds.labels.push(flow_label_svg(label,x,y,""))
     bounds.labels.push("</g>")
 }

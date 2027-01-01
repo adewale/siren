@@ -1,7 +1,7 @@
 namespace siren
 
 priv struct ArchSite {
-    label: CardLabel, w: f64, h: f64, x: f64 = 0.0, y: f64 = 0.0
+    label: FlowLabel, icon:f64, w: f64, h: f64, x: f64 = 0.0, y: f64 = 0.0
     col: u64 = 0, row: u64 = 0
 }
 priv struct ArchBand {
@@ -20,27 +20,27 @@ priv fn arch_offsets(mut bands: Vec<ArchBand>) -> f64 {
         band.start = size+band.before
         size = band.start+band.size+band.after+band.gap
     }
-    size-40.0
+    size-if bands.is_empty() { 0.0 } else { bands[bands.len()-1].gap }
 }
 
-priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>, columns: Vec<Vec<u64>>) -> str {
+priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>, columns: Vec<Vec<u64>>,icon:f64,pad:f64) -> str {
     let sites = Vec.new<ArchSite>()
     for node in g.nodes {
-        let label = card_lines(node.label,16.0,false,108.0)
-        let w = std.f64.max(48.0,2.0*(label.width/2.0).ceil())
-        let h = if label.h > 0.0 { label.h+52.0 } else { 48.0 }
-        sites.push(ArchSite { label,w,h })
+        let label = state_lines(node.label,16.0,false,false,std.f64.max(icon*2.25,96.0))
+        let w = std.f64.max(icon,2.0*(label.width/2.0).ceil())
+        let h = if label.h > 0.0 { label.h+icon+4.0 } else { icon }
+        sites.push(ArchSite { label,w,h,icon })
     }
     let (nc,nr) = arch_positions(g,mut sites,mut groups,rows,columns)
-    let xs = Vec.filled<ArchBand>(nc,ArchBand {})
-    let ys = Vec.filled<ArchBand>(nr,ArchBand {})
+    let xs = Vec.filled<ArchBand>(nc,ArchBand {gap:std.f64.max(40.0,(icon*0.75).round())})
+    let ys = Vec.filled<ArchBand>(nr,ArchBand {gap:std.f64.max(40.0,(icon*0.75).round())})
     for s in sites {
         xs[s.col].size = std.f64.max(xs[s.col].size,s.w)
         ys[s.row].size = std.f64.max(ys[s.row].size,s.h)
     }
     for edge in g.edges {
         if edge.link.label.is_empty() { continue }
-        let label = card_lines(edge.link.label,14.0,false,160.0)
+        let label = state_lines(edge.link.label,14.0,false,false,160.0)
         let a = sites[edge.a]
         let b = sites[edge.b]
         let c = std.num.min(a.col,b.col)
@@ -54,17 +54,17 @@ priv fn arch_grid(g: FlowGraph, mut groups: Vec<ArchGroup>, rows: Vec<Vec<u64>>,
         }
     }
     for group in groups {
-        xs[group.c0].size = std.f64.max(xs[group.c0].size,48.0)
-        ys[group.r0].size = std.f64.max(ys[group.r0].size,48.0)
+        xs[group.c0].size = std.f64.max(xs[group.c0].size,icon)
+        ys[group.r0].size = std.f64.max(ys[group.r0].size,icon)
     }
     // Each outer group adds padding only at edges shared with a child.
     for k in 0..groups.len() {
         let i = groups.len()-1-k
         let a = groups[i].clone()
-        a.l += 20.0
-        a.r += 20.0
-        a.b += 20.0
-        a.t += std.f64.max(20.0,a.head_h+12.0)
+        a.l += pad
+        a.r += pad
+        a.b += pad
+        a.t += std.f64.max(pad,if a.head_h>0.0 { a.head_h+12.0 } else { 0.0 })
         let inner = a.l+a.r
         for col in a.c0..=a.c1 {
             inner += xs[col].size
