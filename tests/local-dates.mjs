@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import * as fc from 'fast-check'
 import * as pele from 'pele'
 import * as siren from '@adewale/siren'
+import {documents} from './edits.mjs'
 
 const initial=process.env.TZ
 const zones=['UTC','America/Los_Angeles','Asia/Kolkata','Europe/London']
@@ -28,6 +29,10 @@ try {
       check('gantt\ntickInterval 1day\nFirst:a,'+day+',1d\nSecond:after a,1d',[instants[2]])
     }
   }
+  process.env.TZ='Asia/Kathmandu'
+  check(documents().find(x=>x.id.startsWith('gantt-10-')).source,[1768478400000])
+  check('gantt\ndateFormat YYYY\nA:1900,1930',[1768478400000])
+  check('gantt\ndateFormat YYYY\naxisFormat %Y-%m-%d %Z\nA:1900,1930',[1768478400000])
   process.env.TZ='Australia/Lord_Howe'
   for(const day of ['2026-04-05','2026-10-04']){
     check('gantt\ndateFormat YYYY-MM-DD\naxisFormat %H:%M\ntickInterval 1hour\nTask:'+day+',5h',[instants[0]])
