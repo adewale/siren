@@ -24,14 +24,18 @@
 const $=id=>document.getElementById(id);
 async function setup(){
  const blob=new Blob([Uint8Array.from(atob('__ARCHIVE__'),c=>c.charCodeAt(0))]);
- const {pairs,version,sha,stats}=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ const {pairs,version,sha,stats,missing}=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json();
  $('error').hidden=true;
  $('a').textContent='Pele '+version;
  $('revision').textContent='Siren '+sha;
  $('all').textContent=stats.count+' examples   ·   '+stats.exact+' exact SVGs   ·   '+stats.rasterExact+' identical rasters';
+ if(missing){
+   document.querySelector('.top .note').textContent='Trident Drawing Correctness · '+pairs.length+' paired drawings · '+missing.length+' without a pair';
+   document.querySelector('details:last-of-type p').textContent+=' Source IDs without a pair: '+missing.join(', ');
+ }
  $('different').disabled=stats.exact===stats.count;
  if($('different').disabled)$('different').textContent='No SVG differences';
- let selected=pairs,active=pairs.find(r=>r.id===location.hash.slice(1))||pairs.find(r=>r.type==='sequence'),changed=false;
+ let selected=pairs,active=pairs.find(r=>r.id===location.hash.slice(1))||pairs.find(r=>r.id==='drawing:90e78c1ed707e7e4')||pairs.find(r=>r.type==='sequence')||pairs[0],changed=false;
  const image=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
  const name=r=>r.type+'  /  '+String(r.index+1).padStart(2,'0');
  function scale(){
@@ -50,7 +54,7 @@ async function setup(){
    $('ia').src=image(r.original);$('ib').src=image(r.port||r.original);
    $('ia').alt='Pele '+name(r);$('ib').alt='Siren '+name(r);
    $('sa').textContent=r.pele.join(' × ')+' px';$('sb').textContent=r.siren.join(' × ')+' px';
-   $('source').textContent=r.source;
+   $('source').textContent=missing?'%% '+r.id+'\n'+r.source:r.source;
    $('count').textContent=(selected.indexOf(r)+1)+' of '+selected.length;
    $('verdict').textContent=r.exact?'Identical SVG':r.different?'Different rendering':'Same pixels, different markup';
    $('labels').textContent=r.retained+' of '+r.referenceTokens+' reference tokens retained';

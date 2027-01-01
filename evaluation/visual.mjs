@@ -1,8 +1,8 @@
 import {chromium} from 'playwright-core';
 import {writeFileSync} from 'node:fs';
-import {inputs} from './inputs.mjs';
+import {reviewInputs} from './review-inputs.mjs';
 
-const {cases,...meta}=inputs();
+const {cases,...meta}=reviewInputs();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',headless:true});
 const rows=[];
 try {
@@ -58,6 +58,6 @@ try {
   }
   const byType=Object.fromEntries([...new Set(rows.map(r=>r.type))].map(t=>[t,summary(rows.filter(r=>r.type===t))]));
   const report={...meta,chromium:browser.version(),summary:summary(rows),byType,rows};
-  writeFileSync('dist/visual.json',JSON.stringify(report,null,2)+'\n');
+  writeFileSync('dist/'+meta.name+'.json',JSON.stringify(report,null,2)+'\n');
   console.log(report.summary);
 } finally {await browser.close()}
