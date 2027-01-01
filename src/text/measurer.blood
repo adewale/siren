@@ -22,6 +22,19 @@ priv fn styled_width(text:str,size:f64,style:u32) -> f64 {
     let regional = false
     let pos = 0u64
     while pos < text.len() {
+        // Handle ordinary printable ASCII without decoding scalars or
+        // testing emoji ranges. A keycap can start with an ASCII digit.
+        let byte=text.byte(pos)
+        if byte>=32 && byte<127 &&
+           (pos+1==text.len() || (text.byte(pos+1)!=0xe2 && text.byte(pos+1)!=0xef)) {
+            let index=(byte.to_u64()-32)*2
+            units+=if mono { 600 } else { digit36(table.byte(index))*36+digit36(table.byte(index+1)) }
+            pos+=1
+            regional=false
+            joined=false
+            emoji=false
+            continue
+        }
         let ch = std.text.decode_char(text,pos)
         let c: u32 = ch.c
         pos += ch.len
@@ -75,4 +88,13 @@ test "headless italics preserve advances and monospace handles CJK and accents" 
     assert styled_width(s,size,3) == measure(s,size,true)
     let label = styled_card_lines(s,size,true,true,1000.0)
     assert label.width == styled_width(s,size,3)
+}
+
+test "ASCII metrics retain keycap and join boundaries" (seed:u64,mut t:std.Tape) {
+    let prefix="hello ${t.pick(99)}"
+    let size=10.0+t.pick(20).to_f64()
+    let style=t.pick(8).to_u32()
+    let width=styled_width(prefix,size,style)
+    assert (styled_width("${prefix}5️⃣",size,style)-width-1.29*size).abs()<0.00001
+    assert (styled_width("🇦${prefix}🇧",size,style)-width-2.58*size).abs()<0.00001
 }

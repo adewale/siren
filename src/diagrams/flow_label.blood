@@ -186,6 +186,18 @@ priv fn flow_typed_label(raw:str,size:f64,max_width:f64,base:u32,kind:str) -> Fl
     flow_label_runs(raw,size,max_width,base,kind,false)
 }
 
+// Like Bezel's plain label path, skip the markup parser for ordinary
+// captions. Keep the same width, wrapping and measurement callback path.
+priv fn flow_simple_text(text:str,markdown:bool) -> bool {
+    if text.is_empty() { return false }
+    for i in 0..text.len() {
+        let c=text.byte(i)
+        if c<32 || c==60 || c==92 || c==36 || c==58 || c==38 || c==35 ||
+            (markdown && (c==42 || c==95)) { return false }
+    }
+    true
+}
+
 // Outlines keep encoded characters until the style runs are known.
 // A literal encoded tag is text, never a formatting instruction.
 priv fn flow_label_runs(raw:str,size:f64,max_width:f64,base:u32,kind:str,entities:bool) -> FlowLabel {
@@ -195,13 +207,19 @@ priv fn flow_label_runs(raw:str,size:f64,max_width:f64,base:u32,kind:str,entitie
     let markdown=quoted || kind=="markdown"
     let text=if quoted { raw[1..raw.len()-1].trim() } else if kind=="markdown" { raw.clone() } else { raw.trim() }
     let open=FlowFormatting {style:base}
-    for part in text.replace("\\n","\n").replace("\\N","\n").replace("<BR/>","\n").replace("<BR>","\n").split("\n") {
-        let content=if part.contains(":fa-") { flow_icon_text(part.trim()).trim() } else { part.trim() }
-        let spans=flow_inline(content,markdown,base,mut open)
+    let simple=kind!="markdown" && !entities && flow_simple_text(text,markdown)
+    let parts:Vec<str>=if simple { [text.clone()] }
+        else { text.replace("\\n","\n").replace("\\N","\n").replace("<BR/>","\n").replace("<BR>","\n").split("\n") }
+    for part in parts {
+        let spans:Vec<FlowSpan>=if simple { [FlowSpan {text:part.clone(),style:base}] }
+        else {
+            let content=if part.contains(":fa-") { flow_icon_text(part.trim()).trim() } else { part.trim() }
+            flow_inline(content,markdown,base,mut open)
+        }
         if entities {
             for span in mut spans { span.text=decode_entities(span.text,true) }
         }
-        if part.contains("$$$$") || part.contains(":fa-") { spans=inline_objects(spans,size) }
+        if !simple && (part.contains("$$$$") || part.contains(":fa-")) { spans=inline_objects(spans,size) }
         let width=0.0
         for span in spans { width+=inline_width(span,size) }
         if width<=max_width {
@@ -300,4 +318,16 @@ priv fn flow_label_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
     body.push("</text>")
     body.push(extra)
     move body
+}
+
+test "plain labels use the same measured rows as the general parser" (seed:u64,mut t:std.Tape) {
+    let words=["A", "An ordinary label", "漢字の表示", "Déjà vu", "🇦🇺", "A_B", "3.14", "👩‍💻"]
+    let text=words[t.pick(words.len())]
+    let width=1.0+t.pick(200).to_f64()
+    let size=10.0+t.pick(20).to_f64()
+    let style=t.pick(8).to_u32()
+    let plain=flow_label_runs(text,size,width,style,"text",false)
+    let rich=flow_label_runs(text,size,width,style,"text",true)
+    assert plain.width==rich.width && plain.h==rich.h
+    assert flow_label_svg(plain,8.0,8.0,"")==flow_label_svg(rich,8.0,8.0,"")
 }
