@@ -38,6 +38,7 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
     }
     for node in g.nodes {
         if node.shape == "class" { boxes.push(schema_class_size(node)) }
+        else if node.shape == "note" { boxes.push(schema_note_box(node)) }
         else if node.shape == "interface" {
             let width = std.f64.max(12.0,measure(node.label,14.0,false))+4.0
             boxes.push(FlowBox { kind: "interface", width, height: 21.0 })
@@ -88,7 +89,25 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
     let main = along+8.0
     let centers = Vec.filled<f64>(n,0.0)
     let offsets = Vec.filled<f64>(n,0.0)
+    // Place notes and the classes they annotate on the same side of their
+    // respective ranks so note connectors need not cross unrelated classes.
+    let noted = Vec.filled<bool>(n,false)
+    for edge in g.edges {
+        if edge.link.style == "note" { noted[edge.b] = true }
+    }
+    let order = Vec.new<u64>()
     for i in 0..n {
+        if boxes[i].kind != "note" && !noted[i] { order.push(i) }
+    }
+    for i in 0..n {
+        if boxes[i].kind == "note" || noted[i] { order.push(i) }
+    }
+    let early = Vec.filled<u64>(n,0)
+    for e in g.edges {
+        if !noted[e.b] { early[e.a] += 1 }
+    }
+    let late = Vec.filled<u64>(n,0)
+    for i in order {
         let rank = g.nodes[i].rank
         let span = if h { boxes[i].height } else { boxes[i].width }
         let mid = spans[rank]+span/2.0
@@ -131,6 +150,17 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
         height += 60.0
         body = schema_group(title,group_id,er,width,height)
     }
+    if er && !g.title.is_empty() {
+        let full = std.f64.max(width,measure(g.title,16.0,true)+16.0)
+        dx += (full-width)/2.0
+        dy += 36.0
+        width = full
+        height += 36.0
+        let heading = flow_heading(g.title,width.ceil().to_u64())
+        if !body.is_empty() {
+            body = "$heading<g transform=\"translate(${num(dx-20.0)},36)\">$body</g>"
+        } else { body = heading.clone() }
+    }
     for i in 0..n {
         let rank = g.nodes[i].rank
         let mid = if g.reverse { main-depths[rank] } else { depths[rank] }
@@ -143,6 +173,7 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
     let far = width
     let starts = Vec.filled<u64>(n,0)
     let ends = Vec.filled<u64>(n,0)
+    let relation = 0u64
     for k in 0..g.edges.len() {
         let edge = g.edges[k]
         let a = edge.a
@@ -151,7 +182,8 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
         let t = boxes[b]
         let start = if h { s.x+d*s.width/2.0 } else { s.y+d*s.height/2.0 }
         let end = if h { t.x-d*t.width/2.0 } else { t.y-d*t.height/2.0 }
-        let u = schema_offset(starts[a],outgoing[a],if h { s.height } else { s.width },er,h) + if h { s.y } else { s.x }
+        let slot = if noted[b] { early[a]+late[a] } else { starts[a] }
+        let u = schema_offset(slot,outgoing[a],if h { s.height } else { s.width },er,h) + if h { s.y } else { s.x }
         let v = schema_offset(ends[b],incoming[b],if h { t.height } else { t.width },er,h) + if h { t.y } else { t.x }
         if !h {
             if !edge.link.from_text.is_empty() && u <= v {
@@ -161,12 +193,13 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
                 far = std.f64.max(far,v+17.0+measure(edge.link.to_text,13.0,false))
             }
         }
-        starts[a] += 1
+        if noted[b] { late[a] += 1 } else { starts[a] += 1 }
         ends[b] += 1
         let p = SchemaEnd { horizontal: h, along: start, cross: u, d: -d }
         let q = SchemaEnd { horizontal: h, along: end, cross: v, d }
-        let id = if er { "id_entity-${g.nodes[a].id}-${a}_entity-${g.nodes[b].id}-${b}_$k" }
-            else { "id_${g.nodes[a].id}_${g.nodes[b].id}_${k+1}" }
+        if edge.link.style != "note" { relation += 1 }
+        let id = if edge.link.style == "note" { edge.link.id.clone() } else if er { "id_entity-${g.nodes[a].id}-${a}_entity-${g.nodes[b].id}-${b}_$k" }
+            else { "id_${g.nodes[a].id}_${g.nodes[b].id}_$relation" }
         schema_link(p,q,edge.link,esc(id),er,outgoing[a]>1,incoming[b]>1,gap,gaps[g.nodes[a].rank],mut layers)
         if layers.edges.len()+layers.labels.len()+layers.cards.len() > 4000000 { return .Some("") }
     }
@@ -177,18 +210,26 @@ priv fn schema_layers(mut g: FlowGraph, er: bool, group_id: str, source: str) ->
     body.push("<g class=\"pele-nodes\">")
     for i in 0..n {
         let style = styles[i]
-        if boxes[i].kind == "interface" { continue }
+        if boxes[i].kind == "interface" || boxes[i].kind == "note" { continue }
         if er { schema_er_svg(g.nodes[i],boxes[i],style,mut body) }
         else { schema_class_svg(g.nodes[i],boxes[i],style,mut body) }
         if body.len() > 8000000 { return .Some("") }
     }
     for i in 0..n {
+        if boxes[i].kind == "note" { schema_note_svg(g.nodes[i],boxes[i],mut body); continue }
         if boxes[i].kind != "interface" { continue }
         let box = boxes[i]
         let node = g.nodes[i]
         body.push("<g class=\"pele-node pele-interface\" data-id=\"${esc(node.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\"><text class=\"pele-label\" font-size=\"14\" x=\"0\" y=\"4.9\" text-anchor=\"middle\">${esc(node.label)}</text></g>")
     }
     body.push("</g>")
+    if !er && !g.title.is_empty() {
+        let w = far.ceil().to_u64()
+        let full = std.num.max(w,measure(g.title,16.0,true).ceil().to_u64()+16)
+        let heading = flow_heading(g.title,full)
+        let offset = num((full-w).to_f64()/2.0)
+        return .Some(svg("class",full,height.ceil().to_u64()+36,"$heading<g transform=\"translate($offset,36)\">$body</g>"))
+    }
     .Some(svg(if er { "er" } else { "class" },far.ceil().to_u64(),height.ceil().to_u64(),body))
 }
 

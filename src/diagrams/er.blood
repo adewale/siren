@@ -32,5 +32,9 @@ priv fn er_words(mut g: FlowGraph, text: str, label: str) -> bool {
 }
 
 pub fn render_er(source: str) -> str {
-    schema_render(source,true)
+    render_er_source(preprocess(source))
+}
+
+pub fn render_er_source(source: Source) -> str {
+    schema_render(source.text,true,source.title)
 }

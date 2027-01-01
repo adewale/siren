@@ -36,8 +36,8 @@ pub fn render(text: str) -> str fails { RenderError } {
         else if kind == "xychart" { render_xychart(source) }
         else if kind == "mindmap" { render_mindmap(source) }
         else if kind == "treemap" { render_treemap(source) }
-        else if kind == "class" { render_class(source.text) }
-        else if kind == "er" { render_er(source.text) }
+        else if kind == "class" { render_class_source(source) }
+        else if kind == "er" { render_er_source(source) }
         else if kind == "sequence" { render_sequence(source.text) }
         else if kind == "pie" { render_pie_source(source) }
         else if kind == "packet" { render_packet(source) }

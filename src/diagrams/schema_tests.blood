@@ -68,3 +68,28 @@ test "class lollipops sharing one label remain distinct per relationship" (seed:
     assert actual.split("class=\"pele-node pele-interface\"").len() == count+1
     for i in 0..count { assert actual.contains("data-id=\"interface$i\"") }
 }
+
+test "schema titles survive both layered and cyclic rendering" (seed: u64, mut t: std.Tape) {
+    let title = "Orders & Items ${t.pick(100)}"
+    let head = "---\ntitle: $title\n---\n"
+    let methods = "classDiagram\nA --> B\n"
+    let tables = "erDiagram\nA ||--o{ B : owns\n"
+    if t.pick(2) == 0 {
+        methods.push("B --> A\n")
+        tables.push("B ||--o{ A : parent\n")
+    }
+    let a = render_class("$head$methods")
+    let b = render_er("$head$tables")
+    for out in [a,b] {
+        assert out.split("class=\"pele-title\"").len() == 2
+        assert out.contains(esc(title))
+    }
+}
+
+test "class notes preserve folded corners and explicit line breaks" {
+    let s = render_class("classDiagram\nnote for A \"first<br>second\"\nclass A")
+    assert s.contains("class=\"pele-node pele-note\"")
+    assert s.contains("class=\"pele-edge pele-note-edge\"")
+    assert s.split("stroke-linejoin=\"round\"").len() == 3
+    assert s.contains(">first</tspan>") && s.contains(">second</tspan>")
+}

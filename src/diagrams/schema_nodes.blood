@@ -191,3 +191,34 @@ priv fn schema_er_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out: st
     }
     out.push("</g>")
 }
+
+priv fn schema_note_box(n: FlowNode) -> FlowBox {
+    let lines = n.label.split("\n")
+    let width: f64 = 40.0
+    for line in lines { width = std.f64.max(width,measure(line,14.0,false)+24.0) }
+    let height = if lines.len() == 1 { 37.0 } else { 16.0+18.0*lines.len().to_f64() }
+    FlowBox { kind: "note", width, height }
+}
+
+priv fn schema_note_svg(n: FlowNode, box: FlowBox, mut out: str) {
+    let w = num(box.width/2.0)
+    let h = num(box.height/2.0)
+    let fold = num(box.width/2.0-8.0)
+    let turn = num(8.0-box.height/2.0)
+    out.push("<g class=\"pele-node pele-note\" data-id=\"${esc(n.annotation)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    out.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_a)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
+    out.push("<path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
+    let lines = n.label.split("\n")
+    if lines.len() == 1 {
+        out.push("<text class=\"pele-label\" font-size=\"14\" x=\"0\" y=\"4.9\" text-anchor=\"middle\">${esc(n.label)}</text>")
+    } else {
+        out.push("<text class=\"pele-label\" font-size=\"14\" text-anchor=\"middle\" xml:space=\"preserve\">")
+        let y = 21.9-box.height/2.0
+        for line in lines {
+            out.push("<tspan x=\"0\" y=\"${num(y)}\">${esc(line)}</tspan>")
+            y += 18.0
+        }
+        out.push("</text>")
+    }
+    out.push("</g>")
+}

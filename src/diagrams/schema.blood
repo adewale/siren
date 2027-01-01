@@ -157,8 +157,10 @@ priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: 
     true
 }
 
-priv fn schema_render(source: str, er: bool) -> str {
+priv fn schema_render(source: str, er: bool, heading: str) -> str {
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
+    g.title = heading.clone()
+    let notes = 0u64
     let open = false
     let current = 0u64
     let header = false
@@ -217,14 +219,16 @@ priv fn schema_render(source: str, er: bool) -> str {
                 continue
             }
             let label = flow_label(raw[start..])
-            let id = "@note${g.nodes.len()}"
+            let id = "@note$notes"
             let .Some(note) = schema_vertex(mut g,id,false) else { return "" }
-            g.nodes[note].shape = "rect"
+            g.nodes[note].shape = "note"
+            g.nodes[note].annotation = "note$notes"
             g.nodes[note].label = move label
             if raw.starts_with("note for ") && start > 9 {
                 let .Some(to) = schema_vertex(mut g,raw[9..start],false) else { return "" }
-                g.edges.push(FlowEdge { a: note, b: to, link: FlowLink { style: "dotted" } })
+                g.edges.push(FlowEdge { a: note, b: to, link: FlowLink { style: "note", id: "edgeNote$notes" } })
             }
+            notes += 1
             continue
         }
         let line = state_strip_classes(raw)
@@ -264,5 +268,6 @@ priv fn schema_render(source: str, er: bool) -> str {
     if !note_lines.is_empty() || open || !g.active.is_empty() || g.nodes.is_empty() || g.edges.len() > 5000 { return "" }
     for node in mut g.nodes { node.annotation = node.annotation.replace("<<","«").replace(">>","»") }
     if schema_layers(mut g,er,group_id,source) is .Some(result) { return move result }
+    for edge in mut g.edges { if edge.link.style == "note" { edge.link.style = "dotted" } }
     flow_document(mut g,if er { "er" } else { "class" })
 }

@@ -1,5 +1,9 @@
 namespace siren
 
 pub fn render_class(source: str) -> str {
-    schema_render(source,false)
+    render_class_source(preprocess(source))
+}
+
+pub fn render_class_source(source: Source) -> str {
+    schema_render(source.text,false,source.title)
 }
