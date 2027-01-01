@@ -83,7 +83,9 @@ async function main() {
   if(values.output==='')fail('usage','--output needs a filename.',2);
   if(values.output && values.check)fail('usage','--check cannot be combined with --output.',2);
 
-  const options={links:!values['no-links'],images:!values['no-images']};
+  const options={};
+  if(values['no-links'])options.links=false;
+  if(values['no-images'])options.images=false;
   if(values['no-responsive'])options.responsive=false;
   for(const [key,field] of [['max-width','maxWidth'],['direction-breakpoint','directionBreakpoint']]){
     if(values[key]===undefined)continue;

@@ -15,7 +15,12 @@ function singleRender(cwd,run,node,source,svg) {
   writeFileSync(join(cwd,'dist/node.js'),`
     import {render as draw} from '@adewale/siren/node';
     let calls=0;
-    export function render(...args) { calls++; return draw(...args) }
+    export function render(source,options) {
+      calls++;
+      // Explicit true flags would disable the default source path.
+      if(Object.keys(options??{}).length)throw Error('Unexpected drawing options');
+      return draw(source,options);
+    }
     process.on('exit',()=>{ if(calls!==1)throw Error('Expected one render, got '+calls) });
   `);
   assert.equal(run(node,['js/compile.mjs'],source),svg);
@@ -82,6 +87,20 @@ export async function installedCli(cwd,run,bun,version,source,svg,node) {
   const {ok,type,mermaidType,width,height,fits}=json(['--max-width','800'],source);
   assert.ok(ok&&type==='flowchart'&&width>0&&height>0&&typeof fits==='boolean');
   assert.equal(json([],source).svg,svg);
+  // Each suppression flag affects only its own kind of reference. Compare
+  // the entire CLI result to a direct call in the same installed runtime.
+  const linked='flowchart LR\nA@{ img: "https://example.org/a.png", w: 60, h: 60 } --> B\nclick B "https://example.org"';
+  const script=`
+    import {render} from '@adewale/siren/node';
+    const text=${JSON.stringify(linked)};
+    console.log(JSON.stringify([render(text),render(text,{links:false}),render(text,{images:false}),
+      render(text,{links:false,images:false})]));
+  `;
+  const expected=JSON.parse(bun?run('bun',['-e',script]):run(node||process.execPath,['--input-type=module','-e',script]));
+  assert.equal(expected[0].links.length,1);
+  assert.match(expected[0].svg,/<image /);
+  for(const [i,args] of [[],['--no-links'],['--no-images'],['--no-links','--no-images']].entries())
+    assert.deepEqual(json(args,linked),{ok:true,...expected[i]});
   writeFileSync(join(cwd,'example.mmd'),source);
   assert.equal(command(['example.mmd']),svg);
   assert.deepEqual(json(['--check','--max-width','800','example.mmd']),
