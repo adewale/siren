@@ -25,8 +25,8 @@ The table tracks work against the [specification](SPEC.md). The first milestones
 | DRAWING | BROWSER,TRIDENT | done | Run Trident label, topology and layout observers on retained browser SVGs. Keep observer gaps explicit. | docs/data/audit/drawing.json |
 | FOOTPRINT | BROWSER,MEASURE | done | Profile equivalent draws, browser end-to-end times, module size and fresh-process memory. | docs/data/audit/memory.json |
 | MODELS | EXPAND | done | Implement public models and provider registration. Compare model data across all pinned corpora and exercise reentrant overrides. | tests/models.mjs |
-| PORTS | MEASURE | active | Compare other ports on equivalent inputs and assess build-time and module delivery options. | evaluation/ports.mjs |
-| OBSERVERS | DRAWING | active | Submit the Trident integration and observer improvements for review with local regression tests. | evaluation/README.md |
+| PORTS | MEASURE | done | Compare other ports on equivalent inputs and assess build-time and module delivery options. | docs/PORTS.md |
+| OBSERVERS | DRAWING | done | Submit the Trident integration and observer improvements for review with local regression tests. | evaluation/README.md |
 | BEHAVIOR | EXPAND,MODELS | active | Match external diagrams, generated edits, errors, options and public API behavior. | tests/differential.mjs |
 | PARITY | SVG,BEHAVIOR,DRAWING,FOOTPRINT,PORTS,OBSERVERS | pending | Verify all suites from a clean checkout and review the API, visual differences and remaining coverage limits. | docs/verification.md |
 
@@ -34,7 +34,7 @@ Commit and push the plan, tooling, independent implementation milestones, regres
 
 ## Status
 
-The [original comparison](docs/COMPARISON.md) measures 45e5527. Its development milestones did not require parity. The [investigation](docs/ROOT-CAUSE.md) explains why. The original Trident integration remains a local candidate patch. Its existing push workflow was left untouched.
+The [original comparison](docs/COMPARISON.md) measures 45e5527. Its development milestones did not require parity. The [investigation](docs/ROOT-CAUSE.md) explains why. [Trident PR 109](https://github.com/adewale/trident/pull/109) carries the candidate integration and observer changes. All checks run locally.
 
 
 ## Remaining compatibility work
