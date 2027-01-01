@@ -7,7 +7,7 @@ namespace siren
 priv struct SchemaDiagram {
     er:bool,dir:str,opt:LayerOptions
     nodes:Vec<CompoundNode> = [],edges:Vec<CompoundEdge> = []
-    boxes:Vec<FlowBox> = [],labels:Vec<CardLabel> = []
+    boxes:Vec<FlowBox> = [],labels:Vec<FlowLabel> = []
     groups:u64=0,loops:Vec<SchemaLoop> = [],below:Vec<bool> = []
     sides:Vec<SchemaFace> = [],cards:Vec<SchemaCard> = []
     ox:f64=8.0,oy:f64=8.0,w:f64=0.0,h:f64=0.0
@@ -119,7 +119,7 @@ priv fn schema_build(g:FlowGraph,mut d:SchemaDiagram,config:Map<str,str>) {
     }
     for i in 0..g.edges.len() {
         let e=g.edges[i]
-        let label=card_lines(e.link.label,14.0,false,200.0)
+        let label=schema_label(e.link.label,14.0,200.0,0,true)
         let w=if label.width>0.0 { label.width+12.0 } else { 0.0 }
         let h=if label.h>0.0 { label.h+4.0 } else { 0.0 }
         let a=d.nodes[e.a].parent
@@ -150,7 +150,7 @@ priv fn schema_build(g:FlowGraph,mut d:SchemaDiagram,config:Map<str,str>) {
         let c=d.nodes[i].clone()
         let box=FlowBox { kind:v.shape.clone(),width:0.0,height:0.0 }
         if i<d.groups {
-            let title=card_lines(v.label,16.0,false,4000.0)
+            let title=schema_label(v.label,16.0,4000.0,0,d.er)
             if d.er || children[i]>0 {
                 c.pad_x=20.0; c.pad_bottom=20.0
                 c.pad_top=if title.h>0.0 { title.h+16.0 } else { 20.0 }

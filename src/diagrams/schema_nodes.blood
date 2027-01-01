@@ -33,7 +33,7 @@ priv fn schema_member_display(raw: str) -> (str,str) {
     let p = text.find(")") ?? text.len()
     if p < text.len() && p+1 < text.len() {
         let rest = text[p+1..].trim()
-        if rest.starts_with("$") || rest.starts_with("*") {
+        if (text.byte(p+1)==36 || text.byte(p+1)==42) && (rest.starts_with("$") || rest.starts_with("*")) {
             mark = if rest.starts_with("*") { " pele-abstract\" font-style=\"italic" } else { " pele-static\" style=\"text-decoration:underline" }
             rest = rest[1..].trim()
         }
@@ -48,9 +48,27 @@ priv fn schema_section(count: u64) -> f64 {
     if count == 0 { 10.0 } else { 12.0+21.0*count.to_f64() }
 }
 
+priv fn schema_label(raw:str,size:f64,wrap:f64,base:u32,markdown:bool) -> FlowLabel {
+    let text=seq_icons(raw)
+    let kind=if markdown {"markdown"} else {"text"}
+    let label=flow_typed_label(text,size,wrap,base,kind)
+    if text.contains("&") || text.contains("#") {
+        label.width=0.0
+        for line in mut label.lines {
+            let width=0.0
+            for span in mut line {
+                span.text=decode_entities(span.text,true)
+                width+=flow_run_width(span.text,size,span.style)
+            }
+            label.width=std.f64.max(label.width,width)
+        }
+    }
+    move label
+}
 priv fn schema_class_size(n: FlowNode) -> FlowBox {
-    let width = measure(n.label,16.0,true)
-    let height = 40.0 + schema_section(n.fields.len()) + schema_section(n.methods.len())
+    let title=schema_label(n.label,16.0,4000.0,1,false)
+    let width=title.width
+    let height=16.0+std.f64.max(title.h,24.0)+schema_section(n.fields.len()) + schema_section(n.methods.len())
     if !n.annotation.is_empty() {
         width = std.f64.max(width,measure(n.annotation,13.0,false))
         height += 18.0
@@ -79,19 +97,23 @@ priv fn schema_members(rows: Vec<str>, kind: str, x: f64, top: f64, style: Schem
 priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out: str) {
     let x = box.width/2.0
     let top = -box.height/2.0
-    let first = top + if n.annotation.is_empty() { 40.0 } else { 58.0 }
+    let title=schema_label(n.label,16.0,4000.0,1,false)
+    let name_h=std.f64.max(title.h,24.0)
+    let first = top + name_h + if n.annotation.is_empty() { 16.0 } else { 34.0 }
     let second = first + schema_section(n.fields.len())
     let rule = if style.stroke.is_empty() { "" } else { " style=\"stroke:${style.stroke}\"" }
     out.push("<g class=\"pele-node pele-class${style.classes}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
     out.push(style.anchor)
     if !style.tooltip.is_empty() { out.push("<title>${style.tooltip}</title>") }
     out.push("<rect x=\"${num(-x)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>")
-    if box.height > 58.0 { out.push("<path class=\"pele-divider\" d=\"M${num(-x)},${num(first)}H${num(x)}M${num(-x)},${num(second)}H${num(x)}\" fill=\"none\" stroke=\"var(--_b)\"$rule/>") }
+    if box.height > first-top+0.1 { out.push("<path class=\"pele-divider\" d=\"M${num(-x)},${num(first)}H${num(x)}M${num(-x)},${num(second)}H${num(x)}\" fill=\"none\" stroke=\"var(--_b)\"$rule/>") }
     if !n.annotation.is_empty() {
         let paint = if style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
         out.push("<text class=\"pele-annotation\" x=\"0\" y=\"${num(top+21.55)}\" text-anchor=\"middle\" font-size=\"13\"$paint>${esc(n.annotation)}</text>")
     }
-    out.push("<text class=\"pele-label\" font-weight=\"var(--_hw)\"${style.ink}${style.text} text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"0\" y=\"${num(first-14.4)}\">${esc(n.label)}</tspan></text>")
+    let attrs=" class=\"pele-label\" font-weight=\"var(--_hw)\"${style.ink}${style.text}"
+    let name=flow_label_svg(title,0.0,first-8.0-name_h/2.0,attrs)
+    out.push(name.replace(" font-weight=\"var(--_w)\"",""))
     if !n.fields.is_empty() || !n.methods.is_empty() {
         out.push("<g class=\"pele-members\" font-size=\"14\"${style.ink}>")
         schema_members(n.fields,"attribute",12.0-x,first,style,mut out)
@@ -207,32 +229,22 @@ priv fn schema_er_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out: st
 }
 
 priv fn schema_note_box(n: FlowNode) -> FlowBox {
-    let lines = n.label.split("\n")
-    let width: f64 = 40.0
-    for line in lines { width = std.f64.max(width,measure(line,14.0,false)+24.0) }
-    let height = if lines.len() == 1 { 37.0 } else { 16.0+18.0*lines.len().to_f64() }
+    let label=schema_label(n.label,14.0,260.0,0,true)
+    let width=std.f64.max(40.0,label.width+24.0)
+    let height=16.0+label.h
     FlowBox { kind: "note", width, height }
 }
 
 priv fn schema_note_svg(n: FlowNode, box: FlowBox, mut out: str) {
     let w = num(box.width/2.0)
+    let left = num(-box.width/2.0)
     let h = num(box.height/2.0)
     let fold = num(box.width/2.0-8.0)
     let turn = num(8.0-box.height/2.0)
     out.push("<g class=\"pele-node pele-note\" data-id=\"${esc(n.annotation)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
-    out.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_a)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
+    out.push("<path d=\"M$left,-${h}H${fold}L$w,${turn}V${h}H${left}Z\" fill=\"var(--_a)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
     out.push("<path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
-    let lines = n.label.split("\n")
-    if lines.len() == 1 {
-        out.push("<text class=\"pele-label\" font-size=\"14\" x=\"0\" y=\"4.9\" text-anchor=\"middle\">${esc(n.label)}</text>")
-    } else {
-        out.push("<text class=\"pele-label\" font-size=\"14\" text-anchor=\"middle\" xml:space=\"preserve\">")
-        let y = 21.9-box.height/2.0
-        for line in lines {
-            out.push("<tspan x=\"0\" y=\"${num(y)}\">${esc(line)}</tspan>")
-            y += 18.0
-        }
-        out.push("</text>")
-    }
+    let label=schema_label(n.label,14.0,260.0,0,true)
+    out.push(flow_label_svg(label,0.0,0.0," class=\"pele-label\" font-size=\"14\""))
     out.push("</g>")
 }

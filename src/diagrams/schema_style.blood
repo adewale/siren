@@ -84,7 +84,7 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
                 tips.insert(id.clone(),tip)
                 let anchor = ""
                 if linked {
-                    let url = web_href(parts[1])
+                    let url = anchor_href(parts[1])
                     let dest = parts[parts.len()-1].trim()
                     let target = if dest=="_self" || dest=="_parent" || dest=="_top" { dest } else { "_blank" }
                     if !url.is_empty() { anchor = "<a href=\"${esc(url)}\" target=\"$target\" rel=\"noopener\">" }
@@ -92,7 +92,7 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
                 anchors.insert(id.clone(),anchor)
             }
         }
-        if !raw.contains(":::") { continue }
+        if !raw.contains(":::") || schema_strip(raw)==raw { continue }
         for token in raw.split(" ") {
             let i = token.find(":::") ?? token.len()
             if i == token.len() { continue }

@@ -237,3 +237,27 @@ test "ER references before and after group closure keep distinct edge IDs" (seed
     assert image.contains("id_entity-X-0_G${k}_1")
     assert image.split("class=\"pele-node pele-entity\"").len()==3
 }
+
+test "schema aliases retain blank lines and style punctuation as data" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(1000)
+    let title="alias:::literal$id"
+    let alias="X[\"$title\"]"
+    for image in [render_class("classDiagram\nclass $alias"),render_er("erDiagram\n$alias")] {
+        assert image.contains(">$title<")
+        assert !image.contains(" literal$id\"")
+    }
+    let multi="X[\"$title\n\nnext\"]"
+    let image=render_class("classDiagram\nclass $multi")
+    assert image.split("</tspan>").len()==4
+    assert image.contains("> </tspan>")
+    assert render_er("erDiagram\n$multi").is_empty()
+}
+
+test "schema multiline identifiers and generic tag names survive layout" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(1000)
+    let name="A$id\n  B"
+    let image=render_class("classDiagram\nParent <|-- `$name`\nclass `$name` {\n+test()\n}\nclass List~B~")
+    assert image.split("class=\"pele-node pele-class\"").len()==4
+    assert image.contains("data-id=\"$name\"")
+    assert image.contains("List&lt;B&gt;")
+}

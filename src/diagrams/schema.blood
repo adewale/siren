@@ -54,7 +54,8 @@ priv fn schema_vertex(mut g: FlowGraph, token: str, er: bool) -> Option<u64> {
     if !er && generic<name.len() && name.ends_with("~") {
         if generic+1>=name.len() { return .None }
         let base=if label.is_empty() { name[..generic].clone() } else { label.clone() }
-        label="$base<${schema_generic(name[generic+1..name.len()-1].clone())}>"
+        let params=schema_generic(name[generic+1..name.len()-1].clone()).replace("<","&lt;").replace(">","&gt;")
+        label="${base}&lt;$params&gt;"
         name=name[..generic].clone()
     }
     if name.len() > 1 && ((name.starts_with("\"") && name.ends_with("\"")) || (name.starts_with("`") && name.ends_with("`"))) {
@@ -169,6 +170,8 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
     let header = false
     let note_lines = ""
     let alias=""
+    let close=""
+    let styles=""
     let group_id = ""
     let order=Vec.new<u64>()
     let closed_at=Map.new<str,u64>()
@@ -182,6 +185,11 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             raw = note_lines.clone()
             note_lines = ""
         }
+        if !alias.is_empty() {
+            alias.push("\n$row")
+            if !row.contains(close) { continue }
+            raw=alias.trim_end(); alias=""
+        }
         if raw.is_empty() || raw.starts_with("%%") { continue }
         if !header {
             if er && raw != "erDiagram" { return "" }
@@ -194,11 +202,14 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             else { schema_member(mut g.nodes[current],raw) }
             continue
         }
-        if !alias.is_empty() {
-            alias.push("\n$raw")
-            if schema_declaration(alias) { continue }
-            raw=alias.clone(); alias=""
-        } else if schema_declaration(raw) { alias=raw.clone(); continue }
+        if schema_declaration(raw) {
+            if er { return "" }
+            alias=raw.clone(); close="\"]"; continue
+        }
+        if !er && schema_quoted_id(raw) {
+            alias=raw.clone(); close="`"; continue
+        }
+        if !raw.starts_with("note ") && !raw.contains("\n") { styles.push("$raw\n") }
         if schema_assignment(raw,er) || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
         if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("click ") || raw.starts_with("link ") || raw.starts_with("callback ") { continue }
         if raw.starts_with("direction ") {
@@ -226,6 +237,10 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             let title = if er { raw[9..].trim() } else { raw[10..raw.len()-1].trim() }
             let bracket = title.find("[") ?? title.len()
             group_id = flow_label(title[..bracket])
+            if !er && group_id.len()>1 && group_id.starts_with("`") && group_id.ends_with("`") {
+                group_id=group_id[1..group_id.len()-1].clone()
+                if bracket==title.len() { title=group_id.clone() }
+            }
             if bracket < title.len() && title.ends_with("]") { title = title[bracket+1..title.len()-1].clone() }
             if !flow_begin_group(mut g,flow_label(title)) { return "" }
             let last = g.groups.len()-1
@@ -252,11 +267,12 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
             notes += 1
             continue
         }
-        let line = state_strip_classes(raw)
+        let line = schema_strip(raw)
         if line.is_empty() { return "" }
         let colon=schema_find(line,':')
         let subject = line[..colon].trim()
-        let label = if colon == line.len() { "" } else { flow_label(line[colon+1..]) }
+        let label = if colon == line.len() { "" } else if er { flow_label(line[colon+1..]) }
+            else { line[colon+1..].trim().replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n") }
         let dash = schema_connector(subject,er)
         if dash < subject.len() {
             if !schema_relation(mut g,mut counter,subject,dash,label,er) { return "" }
@@ -319,5 +335,5 @@ priv fn schema_render(source: str, er: bool, heading: str, front: str) -> str {
         }
         g.groups=move groups
     }
-    schema_draw_graph(g,er,source,front)
+    schema_draw_graph(g,er,styles,front)
 }

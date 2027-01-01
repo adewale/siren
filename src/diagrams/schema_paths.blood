@@ -111,7 +111,7 @@ priv fn schema_paths(g:FlowGraph,d:SchemaDiagram) -> SchemaLayers {
         if label.width>0.0 {
             let w=label.width+8.0
             result.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
-            result.labels.push(card_text(label,x,y,"")); result.labels.push("</g>")
+            result.labels.push(flow_label_svg(label,x,y,"")); result.labels.push("</g>")
         }
     }
     for c in d.cards {

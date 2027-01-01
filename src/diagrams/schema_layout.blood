@@ -24,7 +24,7 @@ priv fn schema_title_at(d:SchemaDiagram,c:CompoundNode,width:f64) -> (f64,bool) 
 
 priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut titles:str) -> str {
     let c=d.nodes[i]
-    let label=card_lines(node.label,16.0,false,4000.0)
+    let label=schema_label(node.label,16.0,4000.0,0,d.er)
     let (cx,struck)=schema_title_at(d,c,label.width)
     let left=c.x-c.w/2.0; let top=c.y-c.h/2.0
     let id=esc(node.id)
@@ -33,7 +33,7 @@ priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut
     let opacity=if d.er && style.shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
     let result="<g class=\"pele-cluster$kind\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>"
     let cy=top+8.0+label.h/2.0
-    let title=card_text(label,cx,cy," class=\"pele-cluster-label\"$ink${style.text}")
+    let title=flow_label_svg(label,cx,cy," class=\"pele-cluster-label\"$ink${style.text}")
     if !d.er && struck {
         let color="var(--_bg)"
         let p=c.parent; let depth=1u64; let remaining:f64=50.0
@@ -43,7 +43,7 @@ priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut
             remaining/=2.0
         }
         let pct=num(100.0-remaining)
-        let coat=card_text(label,cx,cy," fill=\"none\" stroke=\"color-mix(in srgb,var(--_a) $pct%,$color)\" stroke-width=\"5\" stroke-linejoin=\"round\"")
+        let coat=flow_label_svg(label,cx,cy," fill=\"none\" stroke=\"color-mix(in srgb,var(--_a) $pct%,$color)\" stroke-width=\"5\" stroke-linejoin=\"round\"")
         titles.push("<g class=\"pele-cluster-title\" data-id=\"$id\">$coat$title</g>")
     } else { result.push(title) }
     result.push("</g>")
