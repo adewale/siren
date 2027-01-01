@@ -53,3 +53,86 @@ test "gantt day and week fractions round to days while clock units keep fraction
     assert gantt_duration(0.0,"250ms") == gantt_duration(0.0,"0.25s")
     assert gantt_duration(0.0,"1日") == 0.0
 }
+
+test "gantt now supplies missing dates and places the today marker" (seed:u64,mut t:std.Tape) {
+    let .Some(day)=gantt_time("2024-02-10","YYYY-MM-DD",true) else { assert false; return }
+    let now=day+t.pick(3600).to_f64()
+    let implicit="gantt\nA : 2d"
+    let explicit="gantt\nA : 2024-02-10, 2d"
+    let unknown="gantt\nA : after unknown, 2d"
+    let out=render_gantt_at(preprocess(implicit),now)
+    assert out.contains("class=\"pele-today\"")
+    assert out==render_gantt_at(preprocess(explicit),now)
+    assert out==render_gantt_at(preprocess(unknown),now)
+    assert !render_gantt_at(preprocess("gantt\ntodayMarker off\nA : 2d"),now).contains("pele-today")
+}
+
+test "gantt strict clock formats preserve date and millisecond fields" (seed:u64,mut t:std.Tape) {
+    let .Some(day)=gantt_time("2024-02-29","YYYY-MM-DD",true) else { assert false; return }
+    let value=100+t.pick(900)
+    let .Some(ms)=gantt_date("$value","SSS",true,day+7200.0) else { assert false; return }
+    assert gantt_tick_label("%d %b %L",ms)=="29 Feb $value"
+    let .Some(clock)=gantt_date("2024-02-29 01:12:34","YYYY-MM-DD HH:mm:ss",true,0.0) else { assert false; return }
+    assert clock==day+4354.0
+    assert gantt_date("2024-02-29 25:12:34","YYYY-MM-DD HH:mm:ss",true,day) is .None
+    assert gantt_iso(gantt_date("2024-2-9","YYYY-MM-DD",true,day) ?? 0.0)=="2024-02-09"
+}
+
+test "gantt explicit millisecond ticks include the right endpoint" (seed:u64,mut t:std.Tape) {
+    let count=2+t.pick(20)
+    let step=1+t.pick(24)
+    let .Some(day)=gantt_time("2026-01-15","YYYY-MM-DD",true) else { assert false; return }
+    let d=GanttDiagram { tasks:[],by_id:Map.new(),rows:[],categories:Map.new(),excludes:[],includes:[],
+        interval:"${step}millisecond",start:day,stop:day+(step*count).to_f64()/1000.0,right:760.0 }
+    let ticks=gantt_ticks(d,30.0)
+    let aligned=((day*1000.0)/step.to_f64()).ceil()*step.to_f64()
+    let n=if aligned==day*1000.0 { count+1 } else { count }
+    assert ticks.len()==n
+    for i in 0..n { assert (ticks[i]*1000.0).round()==aligned+(step*i).to_f64() }
+}
+
+test "gantt row height combines configured bar height and spacing" (seed:u64,mut t:std.Tape) {
+    let height=6+t.pick(80)
+    let gap=t.pick(20)
+    let opts="---\nconfig:\n  gantt:\n    barHeight: $height\n    barGap: $gap\n    fontSize: 15\n---"
+    let out=render_gantt(preprocess("$opts\ngantt\nA : 2024-02-10, 1d\nB : 1d"))
+    assert out.contains("class=\"pele-tasks\" font-size=\"15\"")
+    assert out.contains("height=\"$height\"")
+    assert out.contains("height=\"${37+2*(height+gap)}\"")
+}
+
+test "gantt keeps encoded tags literal and sanitizes task links" {
+    let source="gantt\nsection A #9829;\n#lt;b#gt;  X :id, 2024-01-01, 2d"
+    let good=render_gantt(preprocess("$source\nclick id href \"https://example.org/item?x=1&y=2\""))
+    assert good.contains("data-id=\"A ♥\"")
+    assert good.contains("&lt;b&gt;  X") && good.contains("pele-clickable")
+    assert good.contains("href=\"https://example.org/item?x=1&amp;y=2\"")
+    let bad=render_gantt(preprocess("$source\nclick id href \"javascript:alert(1)\""))
+    assert !bad.contains("javascript:") && !bad.contains("<a ")
+}
+
+test "gantt repeated exclude statements merge without discarding previous days" (seed:u64,mut t:std.Tape) {
+    let duration=20+t.pick(18)
+    let tasks="Task : 2024-01-01, ${duration}d"
+    let one=render_gantt(preprocess("gantt\nexcludes weekends 2024-01-03 2024-01-04\n$tasks"))
+    let many=render_gantt(preprocess("gantt\nexcludes weekends\nexcludes 2024-01-03\nexcludes 2024-01-04\n$tasks"))
+    assert !one.is_empty() && one==many
+}
+
+test "gantt retries refresh provisional multi-reference dates" (seed:u64,mut t:std.Tape) {
+    let delay=3+t.pick(20)
+    let later=if delay<10 { "0$delay" } else { "$delay" }
+    let prefix="gantt\ntodayMarker off\nA:a, 2024-01-01, 1d"
+    let suffix="C:c, after d, 1d\nD:d, 2024-01-$later, 1d"
+    let out=render_gantt(preprocess("$prefix\nB:b, after a d, 1d\n$suffix"))
+    let expected=render_gantt(preprocess("$prefix\nB:b, after d, 1d\n$suffix"))
+    assert !out.is_empty() && out==expected
+}
+
+test "gantt until dependencies choose the earliest resolved start" {
+    let text="gantt\nA:a, 2024-01-01, until late early\nBlock:b, after early, 1d\nEarly:early, 2024-01-03, 1d\nLate:late, 2024-01-10, 1d"
+    let .Some(rows)=chart_rows(text,"gantt") else { assert false; return }
+    let d=GanttDiagram {tasks:[],by_id:Map.new(),rows:[],categories:Map.new(),excludes:[],includes:[]}
+    assert gantt_parse(mut d,rows,"") && gantt_schedule(mut d)
+    assert gantt_iso(d.tasks[0].end)=="2024-01-03"
+}

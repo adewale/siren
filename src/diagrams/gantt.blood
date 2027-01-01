@@ -1,19 +1,23 @@
 namespace siren
 
-// Gantt scheduling subset of Pele src/diagrams/gantt/{parser,db,dates}.ts.
-// Internal coordinates are seconds in UTC. Without an explicit start date
-// the first task uses the Unix epoch so output is deterministic.
+// Pele src/diagrams/gantt/{parser,db,dates}.ts. Internal coordinates
+// and the supplied clock are in UTC seconds. Each schedule pass uses the
+// same clock, including tasks whose missing starts default to midnight.
 priv struct GanttTask {
     name: str, id: str = "", section: str, raw_start: str = "", raw_end: str,
     crit: bool = false, active: bool = false, done: bool = false,
     milestone: bool = false, vert: bool = false, row: u64 = 0,
-    start: f64 = 0.0, end: f64 = 0.0, bar_end: f64 = 0.0, scheduled: bool = false
+    clickable: bool = false, href: str = "",
+    start: f64 = 0.0, end: f64 = 0.0, bar_end: f64 = 0.0, started: bool = false, scheduled: bool = false
 }
 
 priv struct GanttDiagram {
     tasks: Vec<GanttTask>, by_id: Map<str,u64>, rows: Vec<str>, categories: Map<str,u64>,
     excludes: Vec<str>, includes: Vec<str>, friday: bool = false, inclusive: bool = false,
-    date: str = "YYYY-MM-DD", axis: str = "%Y-%m-%d", interval: str = "",
+    date: str = "", axis: str = "", interval: str = "", weekday: str = "sunday",
+    now: f64 = 0.0, marker: str = "", label_size:f64=13.0, section_size:f64=0.0,
+    bar_h:f64=0.0, gap:f64= -1.0, row_h:f64=30.0, grid:f64=0.0,
+    left_pad:f64= -1.0, top_pad:f64=0.0, grid_pad:f64= -1.0,
     compact: bool = false, upper: bool = false, styles: u64 = 4,
     start: f64 = 1.0e15, stop: f64 = -1.0e15, width: f64 = 800.0,
     left: f64 = 0.0, right: f64 = 0.0, pad: f64 = -1.0,
@@ -23,7 +27,15 @@ priv struct GanttDiagram {
 priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
     let config=std.u64.MAX
     let config_section=std.u64.MAX
+    let quoted=false
     for raw in front.lines() {
+        let item=raw.trim()
+        if quoted { quoted=!item.ends_with("\""); continue }
+        let key=item.find(":") ?? item.len()
+        if key<item.len() {
+            let literal=item[key+1..].trim()
+            if literal.starts_with("\"") && (!literal.ends_with("\"") || literal.len()==1) { quoted=true; continue }
+        }
         let s = raw[..(raw.find("#") ?? raw.len())].trim()
         if s.is_empty() {continue}
         let depth=raw.find(s) ?? 0
@@ -37,6 +49,16 @@ priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
         let value = unquote(s[colon+1..].trim())
         let n = std.num.parse_u64(value) ?? 0
         match s[..colon].trim() {
+            "labelSize" | "fontSize" => d.label_size=n.to_f64().clamp(4.0,72.0)
+            "sectionFontSize" => d.section_size=n.to_f64().clamp(4.0,72.0)
+            "barHeight" => d.bar_h=n.to_f64().clamp(4.0,400.0)
+            "barGap" => d.gap=std.f64.min(400.0,n.to_f64())
+            "leftPadding" => d.left_pad=std.f64.min(2000.0,n.to_f64())
+            "topPadding" => d.top_pad=std.f64.min(2000.0,n.to_f64())
+            "gridLineStartPadding" => d.grid_pad=std.f64.min(2000.0,n.to_f64())
+            "axisFormat" => d.axis=value.clone()
+            "weekday" => d.weekday=value.clone()
+            "tickInterval" => d.interval=value.clone()
             "displayMode" => d.compact = value == "compact"
             "topAxis" => d.upper = value == "true"
             "useWidth" => d.width = std.num.clamp(n, 100, 20000).to_f64()
@@ -45,23 +67,43 @@ priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
             _ => {}
         }
     }
+    if d.section_size==0.0 { d.section_size=d.label_size }
+    if d.bar_h==0.0 { d.bar_h=(d.label_size*1.85).round() }
+    if d.gap<0.0 { d.gap=(d.bar_h/4.0).round() }
+    d.row_h=d.bar_h+d.gap
     let section = ""
     let serial = 0u64
     for raw in rows.fields {
         let row = chart_uncomment(raw.replace("\t", " "))
         let space = row.find(" ") ?? row.len()
         let value = row[space..].trim()
+        let remainder=if space<row.len() { row[space+1..].clone() } else { "" }
         match row[..space].trim() {
-            "section" => { section = value.clone(); continue }
+            "gantt" => return false
+            "section" => { if raw.len()<8 { return false }; section = raw[8..].trim_end(); continue }
             "dateFormat" => { d.date = value.clone(); continue }
-            "axisFormat" => { d.axis = value.clone(); continue }
+            "axisFormat" => { d.axis = remainder.clone(); continue }
             "tickInterval" => { d.interval = value.clone(); continue }
             "inclusiveEndDates" => { d.inclusive = true; continue }
             "topAxis" => { d.upper = true; continue }
             "weekend" => { d.friday = value == "friday"; continue }
-            "excludes" => { d.excludes = std.text.ascii_lower_str(value).replace(",", " ").split(" "); continue }
-            "includes" => { d.includes = value.replace(",", " ").split(" "); continue }
-            "todayMarker" | "weekday" | "click" => continue
+            "excludes" => { gantt_merge(mut d.excludes,value); continue }
+            "includes" => { gantt_merge(mut d.includes,value); continue }
+            "todayMarker" => { d.marker=value.clone(); continue }
+            "weekday" => { d.weekday=value.clone(); continue }
+            "click" => {
+                let space=value.find(" ") ?? value.len()
+                let rest=value[space..].trim()
+                let href=""
+                if rest.starts_with("href ") { href=anchor_href(unquote(rest[5..].trim())) }
+                for name in value[..space].clone().split(",") {
+                    if d.by_id.lookup(name) is .Some(idx) {
+                        d.tasks[idx].clickable=true
+                        if !href.is_empty() { d.tasks[idx].href=href.clone() }
+                    }
+                }
+                continue
+            }
             _ => {}
         }
         let colon = row.find(":") ?? row.len()
@@ -88,11 +130,18 @@ priv fn gantt_parse(mut d: GanttDiagram, rows: ChartRows, front: str) -> bool {
         if !task.vert && !d.categories.contains(section) {
             let index = d.categories.len()
             d.categories.insert(section.clone(), index)
-            d.section_w = std.f64.max(d.section_w, measure(section, 13.0, false))
+            d.section_w = std.f64.max(d.section_w, gantt_rich(section,d.section_size,180.0,0).width)
         }
         d.tasks.push(move task)
     }
+    if d.axis.is_empty() { d.axis=if d.date=="D" { "%d" } else { "%Y-%m-%d" } }
     true
+}
+
+priv fn gantt_merge(mut out:Vec<str>,raw:str) {
+    for item in std.text.ascii_lower_str(raw).replace(","," ").split(" ") {
+        if !item.is_empty() && !out.contains(item) { out.push(item.clone()) }
+    }
 }
 
 priv fn gantt_time(raw: str, fmt: str, start: bool) -> Option<f64> {
@@ -131,7 +180,7 @@ priv fn gantt_duration(start: f64, raw: str) -> f64 {
     // the day to the last day of the destination month. Preserve the clock.
     if unit == 'M' || unit == 'y' {
         let months = n.floor() * (if unit == 'y' { 12.0 } else { 1.0 })
-        if months > 120000.0 || start < -6.21e10 || start > 2.53e11 { return 0.0 }
+        if months > 120000.0 || start < -6.21e10 || start > 2.54e11 { return 0.0 }
         let day = (start / 86400.0).floor().to_i64()
         let target = std.time.add_months(std.time.civil_from_days(day),months.to_i64())
         return (std.time.days_from_civil(target)-day).to_f64() * 86400.0
@@ -171,45 +220,54 @@ priv fn gantt_reference(d: GanttDiagram, names: str, after: bool) -> Option<f64>
     for id in names.split(" ") {
         if id.is_empty() { continue }
         let i = d.by_id.get(id) ?? d.tasks.len()
-        if i == d.tasks.len() || !d.tasks[i].scheduled { return .None }
+        if i == d.tasks.len() { continue }
+        // The first known reference supplies the initial candidate. Later
+        // references with no date cannot displace it until another pass.
+        if (after && !d.tasks[i].scheduled) || (!after && !d.tasks[i].started) {
+            if first { return .None }
+            continue
+        }
         let next = if after { d.tasks[i].end } else { d.tasks[i].start }
         if first || (after && next > time) || (!after && next < time) { time = next }
         first = false
     }
-    if first { .None } else { .Some(time) }
+    if first { .Some((d.now/86400.0).floor()*86400.0) } else { .Some(time) }
 }
 
 priv fn gantt_schedule(mut d: GanttDiagram) -> bool {
     let budget = 200000u64
+    // Pele reevaluates all tasks if even one is unresolved. A previously
+    // scheduled task may still depend on a later declaration in the list.
     for pass in 0..11u64 {
-        let progress = false
         for i in 0..d.tasks.len() {
-            if d.tasks[i].scheduled { continue }
             let a = d.tasks[i].raw_start
             let b = d.tasks[i].raw_end
             let start: f64 = 0.0
             if a.is_empty() {
                 if i > 0 {
-                    if !d.tasks[i-1].scheduled { continue }
-                    start = d.tasks[i-1].end
-                }
+                    let prev=d.by_id.get(d.tasks[i-1].id) ?? (i-1)
+                    if !d.tasks[prev].scheduled { continue }
+                    start = d.tasks[prev].end
+                } else { start=(d.now/86400.0).floor()*86400.0 }
             } else if a.starts_with("after ") {
                 let .Some(t) = gantt_reference(d, a[6..].trim(), true) else { continue }
                 start = t
             } else {
-                let .Some(t) = gantt_time(a,d.date,true) else { return false }
+                let .Some(t) = gantt_date(a,d.date,true,d.now) else { return false }
                 start = t
             }
+            d.tasks[i].start=start
+            d.tasks[i].started=true
             let end = start
             let manual = false
             if b.starts_with("until ") {
                 let .Some(t) = gantt_reference(d,b[6..].trim(),false) else { continue }
                 end = t
-            } else if gantt_time(b,d.date,false) is .Some(t) {
+            } else if gantt_date(b,d.date,false,d.now) is .Some(t) {
                 end = t + (if d.inclusive { 86400.0 } else { 0.0 })
-                manual = true
+                manual = b.len()==10 && b.byte(4)=='-' && b.byte(7)=='-'
             } else { end += gantt_duration(start,b) }
-            if start < -6.21e10 || start > 2.53e11 || end < -6.21e10 || end > 2.53e11 { return false }
+            if start < -6.21e10 || start > 2.54e11 || end < -6.21e10 || end > 2.54e11 { return false }
             let bar_end = end
             if !d.excludes.is_empty() && !manual {
                 let previous_invalid = false
@@ -223,15 +281,21 @@ priv fn gantt_schedule(mut d: GanttDiagram) -> bool {
                     day += 86400.0
                 }
             }
-            d.tasks[i].start = start
             d.tasks[i].end = end
             d.tasks[i].bar_end = bar_end
             d.tasks[i].scheduled = true
-            d.start = std.f64.min(d.start, start)
-            d.stop = std.f64.max(d.stop, end)
-            progress = true
         }
-        if !progress { break }
+        let complete=true
+        for task in d.tasks { if !task.scheduled { complete=false; break } }
+        if complete { break }
+    }
+    // Only final dates determine the visible domain, never provisional bars.
+    d.start=1.0e15
+    d.stop= -1.0e15
+    for task in d.tasks {
+        if !task.scheduled { continue }
+        d.start=std.f64.min(d.start,task.start)
+        d.stop=std.f64.max(d.stop,task.end)
     }
     true
 }

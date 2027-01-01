@@ -1,0 +1,54 @@
+namespace siren
+
+priv fn gantt_date(raw:str,fmt:str,start:bool,now:f64) -> Option<f64> {
+    let midnight=(now/86400.0).floor()*86400.0
+    if fmt=="ss" || fmt=="SSS" {
+        let value=std.num.parse_u64(raw) ?? 1000
+        if fmt=="ss" && raw.len()==2 && value<60 { return .Some(midnight+value.to_f64()) }
+        if fmt=="SSS" && raw.len()==3 && value<1000 { return .Some(midnight+value.to_f64()/1000.0) }
+    }
+    if fmt=="D" {
+        let day=std.num.parse_u64(raw) ?? 0
+        if day>=1 && day<=31 {
+            let iso=gantt_iso(now)
+            let dd=if day<10 { "0$day" } else { "$day" }
+            return gantt_time("${iso[..8]}$dd","YYYY-MM-DD",true)
+        }
+    }
+    if fmt=="YYYY-MM-DD HH:mm:ss" {
+        let parts=raw.split(" ")
+        if parts.len()==2 {
+            let .Some(day)=gantt_time(parts[0],"YYYY-MM-DD",true) else { return .None }
+            let .Some(clock)=gantt_time(parts[1],"HH:mm:ss",true) else { return .None }
+            return .Some(day+clock)
+        }
+    }
+    if fmt=="HH:mm" || fmt=="HH:mm:ss" {
+        if gantt_time(raw,fmt,start) is .Some(t) { return .Some(midnight+t) }
+    } else if fmt=="X" || fmt=="x" || fmt=="YYYY" || fmt=="YYYY-MM" || fmt=="YYYY-MM-DD" {
+        if !start && fmt=="YYYY-MM-DD" && raw.len()!=10 { return .None }
+        if gantt_time(raw,fmt,start) is .Some(t) { return .Some(t) }
+    }
+    if !start { return .None }
+    // Pele gives unmatched starts a second chance with the JS date parser.
+    // Numeric years and non-padded ISO components are common in Gantt input.
+    let parts=raw.split("-")
+    if parts.len()==3 {
+        let year=parts[0].clone()
+        let month=parts[1].clone()
+        let day=parts[2].clone()
+        if year.len()==3 { year="0$year" }
+        if month.len()==1 { month="0$month" }
+        if day.len()==1 { day="0$day" }
+        return gantt_time("$year-$month-$day","YYYY-MM-DD",true)
+    }
+    if raw.len()<=2 {
+        let n=std.num.parse_u64(raw) ?? 100
+        if n==0 { return gantt_time("2000","YYYY",true) }
+        if n>=32 && n<=99 {
+            let y=if n>=50 { 1900+n } else { 2000+n }
+            return gantt_time("$y","YYYY",true)
+        }
+    }
+    gantt_time(raw,"YYYY-MM-DD",true)
+}

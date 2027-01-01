@@ -3,6 +3,10 @@ namespace siren
 // Common UTC date and time scales from Pele src/diagrams/gantt/axis.ts.
 priv fn gantt_tick_label(fmt: str, t: f64) -> str {
     let iso = gantt_iso(t)
+    let millis=((t-t.floor())*1000.0).round().to_u64()
+    let ms=if millis<10 { "00$millis" } else if millis<100 { "0$millis" } else { "$millis" }
+    let months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+    let month=std.num.parse_u64(iso[5..7]) ?? 1
     let within = (t - (t / 86400.0).floor() * 86400.0).to_u64()
     let h = within / 3600
     let m = (within / 60) % 60
@@ -11,6 +15,7 @@ priv fn gantt_tick_label(fmt: str, t: f64) -> str {
     let mm = if m < 10 { "0$m" } else { "$m" }
     let ss = if s < 10 { "0$s" } else { "$s" }
     let label = fmt.replace("%Y",iso[..4]).replace("%y",iso[2..4]).replace("%m",iso[5..7]).replace("%d",iso[8..])
+    label=label.replace("%L",ms).replace("%b",months[month-1])
     label.replace("%H",hh).replace("%M",mm).replace("%S",ss).replace("%s","${t.floor().to_i64()}")
 }
 
@@ -28,13 +33,21 @@ priv fn gantt_x(d: GanttDiagram, t: f64) -> f64 {
 }
 
 priv fn gantt_step(target: f64, interval: str) -> f64 {
-    let units = ["second","minute","hour","day","week","month"]
-    let sizes: Vec<f64> = [1.0,60.0,3600.0,86400.0,604800.0,2592000.0]
+    let units = ["millisecond","second","minute","hour","day","week","month"]
+    let sizes: Vec<f64> = [0.001,1.0,60.0,3600.0,86400.0,604800.0,2592000.0]
     for i in 0..units.len() {
         if interval.ends_with(units[i]) {
             let n = std.num.parse_u64(interval[..interval.len()-units[i].len()]) ?? 0
             if n > 0 && n <= 10000 && n.to_f64() * sizes[i] >= target / 24.0 { return n.to_f64() * sizes[i] }
         }
+    }
+    if target<1.0 {
+        let n=std.f64.max(1.0,target*1000.0)
+        let unit=std.f64.pow(10.0,std.f64.log10(n).floor())
+        let fraction=n/unit
+        let multiple:f64=if fraction>=7.071067811865475 { 10.0 } else if fraction>=3.16227766016838 { 5.0 }
+            else if fraction>=1.414213562373095 { 2.0 } else { 1.0 }
+        return unit*multiple/1000.0
     }
     let steps: Vec<f64> = [1.0,5.0,15.0,30.0,60.0,300.0,900.0,1800.0,3600.0,10800.0,21600.0,43200.0,
         86400.0,172800.0,604800.0,2592000.0,7776000.0,31536000.0]
@@ -52,19 +65,34 @@ priv fn gantt_ticks(d: GanttDiagram, sample: f64) -> Vec<f64> {
     let count = std.f64.max(2.0, std.f64.min(10.0, ((d.right - d.left) / (sample + 24.0)).floor()))
     let step = gantt_step((d.stop - d.start) / count, d.interval)
     let out: Vec<f64> = []
-    if step >= 31536000.0 {
+    if step<1.0 {
+        // Iterate in integral milliseconds to avoid losing the final tick
+        // after cumulative rounding at modern epoch timestamps.
+        let delta=(step*1000.0).round()
+        let first=(d.start*1000.0).round()
+        let last=(d.stop*1000.0).round()
+        let t=(first/delta).ceil()*delta
+        while t<=last && out.len()<256 { out.push(t/1000.0); t+=delta }
+    } else if step >= 31536000.0 {
         let first = gantt_iso(d.start)
         let year = std.num.parse_u64(first[..4]) ?? 1970
         let stride = (step / 31536000.0).to_u64()
         year = year - year % stride
         while year <= 9999 && out.len() < 256 {
-            let .Some(t) = gantt_time("$year","YYYY",true) else { break }
+            let yyyy=if year<10 { "000$year" } else if year<100 { "00$year" } else if year<1000 { "0$year" } else { "$year" }
+            let .Some(t) = gantt_time(yyyy,"YYYY",true) else { break }
             if t > d.stop { break }
             if t >= d.start { out.push(t) }
             year += stride
         }
     } else {
-        let origin = if step == 604800.0 { 259200.0 } else { 0.0 }
+        let origin:f64=0.0
+        if step==604800.0 {
+            let weekday=if d.interval.ends_with("week") { d.weekday } else { "sunday" }
+            let days=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"]
+            origin=259200.0
+            for k in 0..days.len() { if weekday==days[k] { origin+=k.to_f64()*86400.0; break } }
+        }
         let t = ((d.start - origin) / step).ceil() * step + origin
         if step == 172800.0 || step == 2592000.0 || step == 7776000.0 {
             t = (d.start / 86400.0).ceil() * 86400.0
