@@ -39,7 +39,7 @@ const fail=(code,message,status=1)=>{throw Object.assign(new Error(message),{cod
 const reply=value=>process.stdout.write(JSON.stringify({ok:true,...value})+'\n');
 
 async function readSource(path) {
-  const stream=path && path!=='-' ? createReadStream(path) : process.stdin;
+  const stream=path===undefined || path==='-' ? process.stdin : createReadStream(path);
   const chunks=[];
   let bytes=0;
   for await(const chunk of stream) {
@@ -63,7 +63,6 @@ async function main() {
     'no-responsive':{type:'boolean'},'max-width':{type:'string'},'direction-breakpoint':{type:'string'},
     'no-links':{type:'boolean'},'no-images':{type:'boolean'}
   }});
-  if(values.help || (!args.length && process.stdin.isTTY))return json?reply({help}):console.log(help);
   if(values.capabilities){
     if(positionals.length || Object.keys(values).some(k=>k!=='capabilities' && k!=='json'))
       fail('usage','--capabilities accepts only --json.',2);
@@ -75,11 +74,13 @@ async function main() {
       console.log(row.type+'\t'+(row.editable.join(', ')||'source edits only'));
     return;
   }
+  if(values.help || (!args.length && process.stdin.isTTY))return json?reply({help}):console.log(help);
   if(values.version){
     const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
     return json?reply({version}):console.log(version);
   }
   if(positionals.length>1)fail('usage','Expected at most one input file.',2);
+  if(positionals[0]==='')fail('usage','The input filename cannot be empty.',2);
   if(values.output==='')fail('usage','--output needs a filename.',2);
   if(values.output && values.check)fail('usage','--check cannot be combined with --output.',2);
 
