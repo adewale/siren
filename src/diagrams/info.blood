@@ -20,7 +20,7 @@ pub fn render_info(source: Source) -> str {
             can_show = false
         }
     }
-    let version = "Pele v1.13.0"
+    let version = "Pele v${PELE_VERSION}"
     let w = std.f64.max(measure(title,16.0,true), measure(version,16.0,false)).ceil().to_u64() + 16
     let x = num(w.to_f64() / 2.0)
     let body = ""

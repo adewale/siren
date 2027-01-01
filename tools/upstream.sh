@@ -12,6 +12,7 @@ test "$(git -C "$base" rev-parse HEAD)" = "$sha"
 git -C "$base" diff --exit-code HEAD -- src tests
 if [[ $# == 0 ]]; then
   node tools/metrics.mjs "$base"
+  node tools/regenerate-version.mjs
   node tools/detect.mjs "$base"
   exit
 fi
@@ -20,5 +21,6 @@ mkdir -p .cache dist
 candidate=$(mktemp -d .cache/candidate.XXXXXXXX)
 git clone --branch "$1" --single-branch --filter=blob:none "$repo" "$candidate"
 git -C "$candidate" diff --name-status "$sha" HEAD -- src scripts tests | tee dist/upstream.diff
+node tools/impact.mjs
 (cd "$candidate" && npm ci --ignore-scripts && npm run build)
 PELE="$base" node tests/corpus.mjs "$candidate"
