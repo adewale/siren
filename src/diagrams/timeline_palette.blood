@@ -50,9 +50,3 @@ priv fn chart_palette(front: str, prefix: str) -> CardPalette {
     }
     move p
 }
-
-priv fn chart_apply_palette(doc: str, palette: CardPalette) -> str {
-    if palette.style.is_empty() { return doc.clone() }
-    let pos = doc.find("\" fill=\"var(--_fg)\"") ?? doc.len()
-    "${doc[..pos]}${palette.style}${doc[pos..]}"
-}

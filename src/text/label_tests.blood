@@ -63,3 +63,36 @@ test "text CJK wraps prefer punctuation and balanced lines" (seed:u64,mut tape:s
     }
     assert joined==input
 }
+
+test "plain labels and parsed spans agree for trimming and line breaks" (seed:u64,mut t:std.Tape) {
+    let parts=["Siren","二", "ω", "99", "   ", "नम", "a-b", "🍑", "x_y", "nice"]
+    let text="  value "
+    for i in 0..t.pick(36) { text.push(parts[t.pick(parts.len())]) }
+    let style=t.pick(8).to_u32()
+    let size=(8+t.pick(25)).to_f64()
+    let width=(12+t.pick(300)).to_f64()
+    let plain=flow_label_runs(text,size,width,style,"",false)
+    // Parsing the entity-capable form must take the full inline path.
+    let parsed=flow_label_runs(text,size,width,style,"",true)
+    assert plain.width==parsed.width && plain.h==parsed.h && plain.step==parsed.step
+    assert plain.lines.len()==parsed.lines.len()
+    for i in 0..plain.lines.len() {
+        assert plain.lines[i].len()==parsed.lines[i].len()
+        for j in 0..plain.lines[i].len() {
+            assert plain.lines[i][j].text==parsed.lines[i][j].text
+            assert plain.lines[i][j].style==parsed.lines[i][j].style
+        }
+    }
+}
+
+test "borrowed ASCII font tables preserve every advance" (seed:u64,mut t:std.Tape) {
+    let style=t.pick(8).to_u32()
+    let size=(8+t.pick(25)).to_f64()
+    let table=if style%2==1 { BOLD } else { REGULAR }
+    for i in 0..95u64 {
+        let word=""
+        std.text.push_byte(mut word,(32+i).to_u8())
+        let advance=if style>=4 { 600u64 } else { digit36(table.byte(2*i))*36+digit36(table.byte(2*i+1)) }
+        assert styled_width(word,size,style)==advance.to_f64()*size/1000.0
+    }
+}

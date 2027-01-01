@@ -214,6 +214,5 @@ priv fn timeline_draw(mut d:Timeline,source:Source,rows:ChartRows) -> str {
         else { out.push(timeline_axis(false, left, row + d.chip_h + 20.0, left + body_w)) }
     }
     out.push(body)
-    let doc = svg_sized("timeline",total.to_u64(),(bottom+pad).ceil().to_u64(),out,size)
-    chart_apply_palette(doc,palette)
+    chart_palette_sized("timeline",total.to_u64(),(bottom+pad).ceil().to_u64(),out,palette.style,size)
 }

@@ -63,3 +63,15 @@ test "streamed SVG decimal lookup covers every hundredth" {
         assert num(value)==expected && num(-value)=="-$expected"
     }
 }
+
+test "palette overrides belong only to the root style and preserve the body" (seed:u64,mut t:std.Tape) {
+    let values=["",";--pele-series-1:#ff6600",";--_bg:#205070;--_fg:#fff;--_l:#ddd"]
+    let palette=values[t.pick(values.len())]
+    let content="<title id=\"pele-title\">Title</title><text font-weight=\"var(--_tw)\">a &amp; b</text>"
+    let size=(10+t.pick(18)).to_f64()
+    let plain=svg_viewport_sized("demo",480,160,240,80,content,size)
+    let marker="\" fill=\"var(--_fg)\" role="
+    let result=svg_viewport_sized("demo",480,160,240,80,content,size,palette)
+    assert result==plain.replace(marker,"$palette$marker")
+    assert result.ends_with(">$content</svg>")
+}

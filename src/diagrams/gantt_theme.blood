@@ -136,9 +136,6 @@ priv fn gantt_theme_svg(width:u64,height:u64,body:str,colors:Map<str,str>,bound:
     let h=if w<width { std.num.max(1,(height.to_f64()*w.to_f64()/width.to_f64()).round().to_u64()) } else { height }
     if colors.is_empty() { return svg_viewport_sized("gantt",width,height,w,h,body,size) }
     let css=""
-    let content=body.clone()
-    let title=colors.get("titleColor") ?? ""
-    if !title.is_empty() { content=content.replace("class=\"pele-title\"","class=\"pele-title\" fill=\"$title\"") }
     let background=colors.get("background") ?? ""
     if !background.is_empty() { css.push(";background-color:$background;--_bg:$background") }
     let text=colors.get("textColor") ?? ""
@@ -147,8 +144,8 @@ priv fn gantt_theme_svg(width:u64,height:u64,body:str,colors:Map<str,str>,bound:
     if !grid.is_empty() { css.push(";--_b:$grid") }
     let vert=colors.get("vertLineColor") ?? ""
     if !vert.is_empty() { css.push(";--_l:$vert") }
-    let doc=svg_viewport_sized("gantt",width,height,w,h,content,size)
-    if css.is_empty() {return move doc}
-    let marker="\" fill=\"var(--_fg)\" role="
-    doc.replace(marker,"$css$marker")
+    let title=colors.get("titleColor") ?? ""
+    if title.is_empty() { return svg_viewport_sized("gantt",width,height,w,h,body,size,css) }
+    let content=body.replace("class=\"pele-title\"","class=\"pele-title\" fill=\"$title\"")
+    svg_viewport_sized("gantt",width,height,w,h,content,size,css)
 }

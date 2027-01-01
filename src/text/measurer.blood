@@ -14,21 +14,26 @@ pub fn measure(text: str, size: f64, bold: bool) -> f64 {
 // concrete font. Native italic uses the upright advances.
 priv fn styled_width(text:str,size:f64,style:u32) -> f64 {
     // Browser text measurement hook
-    let table = if style%2 == 1 { BOLD } else { REGULAR }
+    // Keep byte slices for the complete scan, including short inline
+    // strings. Do not repeatedly decode the owned string representation.
+    let bytes:[u8]=text
+    let regular:[u8]=REGULAR
+    let bold:[u8]=BOLD
+    let table=if style%2==1 { bold } else { regular }
     let mono = style >= 4
     let units = 0u64
     let emoji = false
     let joined = false
     let regional = false
     let pos = 0u64
-    while pos < text.len() {
+    while pos < bytes.len() {
         // Handle ordinary printable ASCII without decoding scalars or
         // testing emoji ranges. A keycap can start with an ASCII digit.
-        let byte=text.byte(pos)
+        let byte=bytes[pos]
         if byte>=32 && byte<127 &&
-           (pos+1==text.len() || (text.byte(pos+1)!=0xe2 && text.byte(pos+1)!=0xef)) {
+           (pos+1==bytes.len() || (bytes[pos+1]!=0xe2 && bytes[pos+1]!=0xef)) {
             let index=(byte.to_u64()-32)*2
-            units+=if mono { 600 } else { digit36(table.byte(index))*36+digit36(table.byte(index+1)) }
+            units+=if mono { 600 } else { digit36(table[index])*36+digit36(table[index+1]) }
             pos+=1
             regional=false
             joined=false
@@ -45,14 +50,14 @@ priv fn styled_width(text:str,size:f64,style:u32) -> f64 {
         if emoji && ((c >= 0x1f3fb && c <= 0x1f3ff) || c == 0x20e3 ||
                      (c >= 0xe0020 && c <= 0xe007f)) { continue }
         let flag = c >= 0x1f1e6 && c <= 0x1f1ff
-        let variant = pos < text.len() && text.byte(pos) == 0xef
+        let variant = pos < bytes.len() && bytes[pos] == 0xef
         let pictograph = variant && std.text.decode_char(text,pos).c == 0xfe0f
         let literal = variant && std.text.decode_char(text,pos).c == 0xfe0e
         let symbol = c == 0xa9 || c == 0xae || (c >= 0x203c && c <= 0x3299) ||
                      (c >= 0x1f000 && c <= 0x1faff)
         let keycap = (c == 35 || c == 42 || (c >= 48 && c <= 57)) &&
-                     pos < text.len() && ((text.byte(pos) == 0xe2 && std.text.decode_char(text,pos).c == 0x20e3) ||
-                     (pictograph && pos+3 < text.len() && std.text.decode_char(text,pos+3).c == 0x20e3))
+                     pos < bytes.len() && ((bytes[pos] == 0xe2 && std.text.decode_char(text,pos).c == 0x20e3) ||
+                     (pictograph && pos+3 < bytes.len() && std.text.decode_char(text,pos+3).c == 0x20e3))
         emoji = keycap || (symbol && (pictograph || (!literal && emoji_default(c))))
         if emoji {
             if !joined && !(flag && regional) { units += 1290 }
@@ -65,7 +70,7 @@ priv fn styled_width(text:str,size:f64,style:u32) -> f64 {
         if c < 32 { continue }
         if c < 127 {
             let i = (c.to_u64() - 32) * 2
-            units += if mono { 600 } else { digit36(table.byte(i)) * 36 + digit36(table.byte(i + 1)) }
+            units += if mono { 600 } else { digit36(table[i]) * 36 + digit36(table[i+1]) }
         } else if c == 173 || (c >= 768 && c <= 879) || (c >= 8203 && c <= 8207) ||
                   (c >= 65024 && c <= 65039) || c == 65279 {
             continue

@@ -42,13 +42,6 @@ priv fn chart_hex(text: str) -> bool {
     true
 }
 
-priv fn chart_palette_svg(kind: str, w: u64, h: u64, body: str, palette: str) -> str {
-    chart_palette_sized(kind,w,h,body,palette,16.0)
-}
-
 priv fn chart_palette_sized(kind:str,w:u64,h:u64,body:str,palette:str,size:f64) -> str {
-    let result = svg_sized(kind,w,h,body,size)
-    if palette.is_empty() { return move result }
-    let marker = "\" fill=\"var(--_fg)\" role="
-    result.replace(marker, "${palette}$marker")
+    svg_viewport_sized(kind,w,h,w,h,body,size,palette)
 }

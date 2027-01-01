@@ -9,8 +9,8 @@ pub fn esc(text: str) -> str {
 
 priv fn svg_escape(mut out:str,text:str) {
     let plain=true
-    for i in 0..text.len() {
-        let c=text.byte(i)
+    let bytes:[u8]=text
+    for c in bytes {
         if c<32 || c==34 || c==38 || c==60 || c==62 || c==127 || c==239 { plain=false; break }
     }
     if plain { out.push(text); return }
@@ -54,7 +54,9 @@ priv fn svg_num(mut out:str,x:f64) {
     if r>0 {
         let at=r*3
         let end=at+if r%10==0 { 2u64 } else { 3u64 }
-        out.push(SVG_FRACTIONS[at..end])
+        let table:view str=SVG_FRACTIONS
+        let digits:view str=table[at..end]
+        out.push(digits)
     }
 }
 
@@ -91,11 +93,11 @@ priv fn svg_viewport(kind:str, w:u64, h:u64, width:u64, height:u64, body:str) ->
     svg_viewport_sized(kind,w,h,width,height,body,16.0)
 }
 
-priv fn svg_viewport_sized(kind:str,w:u64,h:u64,width:u64,height:u64,body:str,size:f64) -> str {
+priv fn svg_viewport_sized(kind:str,w:u64,h:u64,width:u64,height:u64,body:str,size:f64,palette:str="") -> str {
     let name = esc(kind)
     // Reserve once for the fixed attributes plus the body. Do not copy the
     // (potentially large) body through an interpolated temporary string.
-    let out=std.text.with_capacity(body.len()+840+2*name.len())
+    let out=std.text.with_capacity(body.len()+palette.len()+840+2*name.len())
     out.push("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"pele pele-")
     out.push(name)
     out.push("\" viewBox=\"0 0 "); std.text.push_u64(mut out,w)
@@ -110,6 +112,8 @@ priv fn svg_viewport_sized(kind:str,w:u64,h:u64,width:u64,height:u64,body:str,si
     if body.contains("var(--_w)") { out.push(";--_w:var(--pele-bold-weight,bold)") }
     if size==16.0 { out.push(FONT_STYLE) }
     else { out.push(FONT_STYLE.replace(";font:16px ",";font:${num(size)}px ")) }
+    // Insert validated chart colors before closing the root style.
+    if !palette.is_empty() { out.push(palette) }
     out.push("\" fill=\"var(--_fg)\" role=\"graphics-document document\" aria-roledescription=\"")
     out.push(name); out.push("\"")
     if body.contains("<title id=\"pele-title\">") { out.push(" aria-labelledby=\"pele-title\"") }
