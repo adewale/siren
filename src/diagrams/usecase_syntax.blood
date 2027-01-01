@@ -83,9 +83,21 @@ priv fn uc_style_targets(row:str,mut targets:Vec<str>) -> bool {
         for key in rest.split(",") { if !uc_id(key.trim()) { return false } }
         return !rest.is_empty()
     }
-    let colon=rest.find(":") ?? rest.len()
-    if colon==rest.len() || colon==0 { return false }
-    uc_id(rest[..colon].trim().replace("-","_"))
+    // Every comma starts another property unless escaped or quoted.
+    if uc_delim(rest,"@{",0)<rest.len() || uc_delim(rest,":::",0)<rest.len() { return false }
+    let first=0u64
+    loop {
+        let end=uc_delim(rest,",",first)
+        while end<rest.len() && end>first && rest.byte(end-1)=='\\' {
+            end=uc_delim(rest,",",end+1)
+        }
+        let part=rest[first..end].trim()
+        let colon=part.find(":") ?? part.len()
+        if colon==part.len() || colon==0 || part[colon+1..].trim().is_empty() { return false }
+        if !uc_id(part[..colon].trim().replace("-","_")) { return false }
+        if end==rest.len() { return true }
+        first=end+1
+    }
 }
 
 // Commas separate actors only at top level. A quoted name, label or
@@ -110,4 +122,40 @@ priv fn uc_actor_end(text:str,start:u64) -> u64 {
         i+=1
     }
     i
+}
+
+// Only a two-dash markerless or reverse link may open a label. The closing
+// token determines its marker and length. Dashes inside quotes are text.
+priv fn uc_association(raw:str,mut i:u64,mut link:FlowLink) -> bool {
+    if raw.starts_with("o--") { link.tail="circle"; i+=1 }
+    else if raw.starts_with("x--") { link.tail="cross"; i+=1 }
+    else if raw.starts_with("<--") { link.reverse=true; i+=1 }
+    let backward=i>0
+    let begin=i
+    while i<raw.len() && raw.byte(i)=='-' { i+=1 }
+    let count=i-begin
+    if count<2 || (count>2 && !link.tail.is_empty()) { return false }
+    if count==2 && (backward || !(flow_at(raw,i,">") || flow_at(raw,i,"o") || flow_at(raw,i,"x"))) {
+        let end=uc_delim(raw,"--",i)
+        if end<raw.len() {
+            let text=raw[i..end].trim()
+            if text.is_empty() || !uc_label_valid(text) { return false }
+            let (label,kind)=uc_text_token(text)
+            link.label=move label
+            link.label_type=move kind
+            i=end
+            while i<raw.len() && raw.byte(i)=='-' { i+=1 }
+            count=i-end
+            if backward && (flow_at(raw,i,">") || (count==2 && (flow_at(raw,i,"o") || flow_at(raw,i,"x")))) { return false }
+        }
+    }
+    if !backward {
+        if flow_at(raw,i,">") { link.arrow=true; i+=1 }
+        else if count==2 && (flow_at(raw,i,"o") || flow_at(raw,i,"x")) {
+            link.tip=if raw.byte(i)=='o' { "circle" } else { "cross" }
+            i+=1
+        }
+    }
+    if count>2 && link.tail.is_empty() { link.to_text="${std.num.min(count-1,100)}" }
+    true
 }

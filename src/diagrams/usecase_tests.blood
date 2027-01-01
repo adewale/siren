@@ -81,3 +81,28 @@ test "use cases apply opacity to labels and outlines in declaration order" (seed
     assert svg.contains("class=\"pele-label\" style=\"opacity:$alpha;\"")
     assert !svg.contains("margin:2")
 }
+
+test "use cases recognize markerless and backward links without padding" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(40)
+    let root="usecase-beta\nA"
+    let target="0B$n"
+    let plain=render_usecase("$root -- $target")
+    assert !plain.is_empty() && plain==render_usecase("$root --$target")
+    let back=["<--","o--","x--"][t.pick(3)]
+    let named=render_usecase("$root $back Branch$n/-- B")
+    assert !named.is_empty() && named==render_usecase("$root $back \"Branch$n/\" -- B")
+    assert render_usecase("$root $back Branch$n/--> B").is_empty()
+}
+
+test "use cases validate every style and boundary suffix" (seed:u64,mut t:std.Tape) {
+    let id="Case"
+    let n=t.pick(10)
+    let root="usecase-beta\n$id\nstyle $id fill:red,"
+    assert !render_usecase("$root stroke-dasharray:2\\,$n").is_empty()
+    for suffix in ["stroke?:3","stroke:#123@{ key: value }","opacity:",""] {
+        assert render_usecase("$root$suffix").is_empty()
+    }
+    let start="usecase-beta\nsystemBoundary Box[\"Area $n\"]"
+    assert !render_usecase("$start\n$id\nend").is_empty()
+    assert render_usecase("$start stray\n$id\nend").is_empty()
+}

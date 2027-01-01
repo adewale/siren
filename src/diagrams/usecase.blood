@@ -111,37 +111,10 @@ priv fn uc_relation(mut g: FlowGraph,mut symbols:UcSymbols,line: str) -> bool {
     } else if rest.starts_with("--|>") {
         link.tip = "triangle"
         target = rest[4..].trim()
-    } else if rest.starts_with("o-- ") || rest.starts_with("x-- ") || rest.starts_with("<-- ") {
-        if rest.starts_with("o") { link.tail = "circle" }
-        else if rest.starts_with("x") { link.tail = "cross" }
-        else { link.reverse = true }
-        target = rest[4..].trim()
-    } else if rest.starts_with("-- ") && (uc_delim(rest,"--",2)) == rest.len() {
-        target = rest[2..].trim()
     } else {
-        let cursor = 0u64
-        let flat = rest.replace("\n"," ")
-        if rest.starts_with("-- ") {
-            let to=uc_delim(rest,"--",2)
-            if to<rest.len() {
-                // Use-case Markdown allows literal quotes inside a backtick
-                // span. Keep the link offsets but leave label parsing to
-                // uc_text_token instead of the stricter flowchart scanner.
-                let body=flat[2..to].clone().replace("\""," ").replace("--","  ").replace("==","  ").replace(".-","  ").replace(";"," ")
-                flat="--$body${flat[to..]}"
-            }
-        }
-        let .Some(parsed) = flow_link(flat,mut cursor) else { return false }
-        link = move parsed
-        if !link.label.is_empty() {
-            let close=uc_delim(rest,"--",2)
-            if close<cursor {
-                let (label,kind)=uc_text_token(rest[2..close])
-                link.label=move label
-                link.label_type=move kind
-            }
-        }
-        target = rest[cursor..].trim()
+        let cursor=0u64
+        if !uc_association(rest,mut cursor,mut link) { return false }
+        target=rest[cursor..].trim()
     }
     if !target.starts_with("\"") && (target.contains("(") || target.contains("[")) {
         if !uc_decl(mut g,mut symbols,target) { return false }
@@ -152,12 +125,6 @@ priv fn uc_relation(mut g: FlowGraph,mut symbols:UcSymbols,line: str) -> bool {
     if g.edges.len() >= 5000 { return false }
     if !name.is_empty() && !uc_claim(mut symbols,name,"edge",false) { return false }
     link.id = name
-    let run = 0u64
-    let longest = 0u64
-    for c in rest.chars() {
-        if c == 45 { run += 1; longest = std.num.max(longest,run) } else { run = 0 }
-    }
-    if longest > 2 { link.to_text = "${std.num.min(longest-1,100)}" }
     g.edges.push(FlowEdge { a, b, link })
     true
 }
@@ -280,7 +247,11 @@ pub fn render_usecase_source(input: Source) -> str {
             if !title.starts_with("\"") && !uc_id(title[..bracket].trim()) { return "" }
             let generated=title.starts_with("\"")
             let id=if generated { uc_key(uc_text_token(title).0) } else { title[..bracket].trim() }
-            if bracket < title.len() && title.ends_with("]") { title = title[bracket+1..title.len()-1].clone() }
+            if bracket<title.len() {
+                if generated || !title.ends_with("]") { return "" }
+                title=title[bracket+1..title.len()-1].trim()
+            }
+            if !uc_label_valid(title) { return "" }
             if !g.active.is_empty() || !uc_claim(mut symbols,id,"boundary",generated) { return "" }
             if meta<line.len() && !uc_metadata(mut symbols,id,line,meta,true) { return "" }
             uc_class(mut styles,decorated,id)
