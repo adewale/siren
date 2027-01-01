@@ -57,11 +57,16 @@ function consumers(run,cwd) {
       '--target','es2022','--module','nodenext','--lib',lib,...types,file]);
   };
   compile('headless.mts',`
-    import {render, parse, type RenderResult} from '@adewale/siren/node'
+    import {render, parse, SirenError, type RenderResult} from '@adewale/siren/node'
     import {render as embedded} from '@adewale/siren'
     import {createSiren,loadSiren} from '@adewale/siren/factory'
     import {readFileSync} from 'node:fs'
     const result: RenderResult = render(parse('info'))
+    new SirenError('limit')
+    const error = new SirenError('syntax','Bad label',{type:'pie',line:2,column:4,snippet:'abc'})
+    error.line.toFixed()
+    // @ts-expect-error diagnostic locations use numeric coordinates
+    new SirenError('syntax','Bad label',{line:'two'})
     embedded('info').svg.toUpperCase()
     createSiren(readFileSync('siren.wasm')).render('info')
     loadSiren(fetch('https://example.org/siren.wasm'))
@@ -116,7 +121,7 @@ async function browserEntry(root,pkg) {
 const temp=mkdtempDisposableSync(join(tmpdir(),'siren-consumer-'));
 try {
   const cwd=temp.path;
-  const run=(cmd,args,input='')=>execFileSync(cmd,args,{cwd,input,encoding:'utf8',timeout:60000,
+  const run=(cmd,args,input='')=>execFileSync(cmd,args,{cwd,input,stdio:'pipe',encoding:'utf8',timeout:60000,
     env:{...process.env,NODE_PATH:'',npm_config_cache:join(cwd,'.npm'),npm_config_offline:'true',npm_config_update_notifier:'false'}});
   writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}');
   const [archive]=JSON.parse(run('npm',['pack',process.cwd(),'--ignore-scripts','--json']));
@@ -136,6 +141,15 @@ try {
   assert.match(svg,/^<svg .+Publish/s);
   const compiler=join(cwd,'node_modules/.bin/siren-compile');
   assert.equal(run(compiler,[],source),svg);
+  for(const flag of ['--unknown-option','--max-width']){
+    assert.throws(()=>run(compiler,[flag],source),error=>{
+      assert.equal(error.status,2)
+      assert.equal(error.stdout,'')
+      assert.ok(error.stderr.includes(flag))
+      assert.doesNotMatch(error.stderr,/^\s*at\s|node:internal|ERR_PARSE_ARGS_/m)
+      return true
+    })
+  }
   const diagram='graph LR\nA-->B\n';
   const flags=['--no-links','--no-images'];
   run(compiler,[...flags,'-o','static.svg'],diagram);
