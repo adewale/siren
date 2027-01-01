@@ -10,7 +10,7 @@ const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).t
 const ref=git('rev-parse','HEAD');
 assert.equal(ref,'4a8460282dc6802e8c818d04d4be116b79d7d48a');
 assert.equal(git('status','--porcelain','--untracked-files=all','--','e2e/diagrams'),'');
-const lock={};
+const lock=JSON.parse(readFileSync('tests/corpora/lock.json'));
 function freeze(name,commit,examples,total) {
   assert.equal(examples.length,total);
   assert.equal(new Set(examples.map(e=>e.id)).size,total);

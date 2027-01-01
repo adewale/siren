@@ -30,7 +30,7 @@ function observed(api,source) {
 }
 const families=new Set();
 const docs=documents();
-for(const group of [docs,...['trident','drawing','mermaid13'].map(readFixtures)]) {
+for(const group of [docs,...['trident','drawing','mermaid13','upstream'].map(readFixtures)]) {
   for(const {id,source} of group) {
     assert.deepEqual(observed(candidate,source),observed(reference,source),id);
     if(group!==docs) continue;

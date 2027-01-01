@@ -1,6 +1,7 @@
 // Render identical input in two independent implementations. Only classified
 // parser rejections are observations. Unexpected exceptions are test failures.
 import * as pele from 'pele';
+import {lock} from '../tools/checkout.mjs';
 import * as siren from '@adewale/siren';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
@@ -10,6 +11,7 @@ import {checkSvg} from './runner.mjs';
 
 export function readFixtures(name) {
   const pin=JSON.parse(readFileSync('tests/corpora/lock.json'))[name];
+  if(name==='upstream') assert.equal(pin.commit,lock.commit,'Review upstream examples for the new pin');
   const bytes=readFileSync('tests/corpora/'+name+'.jsonl');
   assert.equal(hash(bytes),pin.sha256,'Changed fixtures: '+name);
   const cases=bytes.toString().trimEnd().split('\n').map(line=>JSON.parse(line));

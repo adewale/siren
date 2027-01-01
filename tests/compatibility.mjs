@@ -50,7 +50,7 @@ const cases=[
 ].map(([id,source,options])=>({id,source,options}));
 const missing=Object.keys(pele).filter(k=>typeof siren[k]!==typeof pele[k]);
 const suites={};
-for(const [name,inputs] of Object.entries({documentation:docs,trident:readFixtures('trident'),drawing:readFixtures('drawing'),mermaid13:readFixtures('mermaid13'),options:cases})){
+for(const [name,inputs] of Object.entries({documentation:docs,trident:readFixtures('trident'),drawing:readFixtures('drawing'),mermaid13:readFixtures('mermaid13'),upstream:readFixtures('upstream'),options:cases})){
   const rows=inputs.map(item=>{
     try { return probe(item) }
     catch(e) { throw Error(name+' '+item.id,{cause:e}) }
@@ -59,7 +59,7 @@ for(const [name,inputs] of Object.entries({documentation:docs,trident:readFixtur
 }
 // The Node entry point alone never exercises Canvas text measurement.
 suites.chromium=await browserDocs(docs,directory);
-for (const name of ['trident','drawing','mermaid13']) {
+for (const name of ['trident','drawing','mermaid13','upstream']) {
   const key='chromium-'+name;
   suites[key]=await browserDocs(readFixtures(name),directory,key);
 }
@@ -72,13 +72,13 @@ suites['chromium-mutations']=await browserDocs(mutations.map(r=>replayEdit(docs,
 suites['chromium-options']=await browserDocs(cases,directory,'chromium-options');
 // A matching public model alone does not prove that rendering it works.
 // Compare parse-then-render against Pele on each pin, including failures.
-for(const name of ['documentation','trident','drawing','mermaid13']) {
+for(const name of ['documentation','trident','drawing','mermaid13','upstream']) {
   const fixtures=name==='documentation'?docs:readFixtures(name);
   const rows=fixtures.map(item=>probe({...item,parsed:true}));
   suites['parsed-'+name]=record('parsed-'+name,rows,true,directory);
 }
 const groups={documentation:docs,trident:readFixtures('trident'),
-  drawing:readFixtures('drawing'),mermaid13:readFixtures('mermaid13'),
+  drawing:readFixtures('drawing'),mermaid13:readFixtures('mermaid13'),upstream:readFixtures('upstream'),
   mutations:mutations.map(r=>replayEdit(docs,r))};
 Object.assign(suites,standalone(groups,directory));
 const comparisons=verifyMatrix({...groups,options:cases},suites,

@@ -53,7 +53,7 @@ test('link checks separate inert text from image origins and navigation',()=>{
 });
 
 test('a green subset, corrupt row or stale mismatch count cannot certify the matrix',()=>{
-  const groups=['documentation','trident','drawing','mermaid13','mutations','options'];
+  const groups=['documentation','trident','drawing','mermaid13','upstream','mutations','options'];
   const inputs=Object.fromEntries(groups.map(key=>[key,[{id:'one',source:'info'}]]));
   const names=[...groups,'chromium','chromium-options'];
   for(const group of groups.slice(0,-1)){
@@ -64,7 +64,7 @@ test('a green subset, corrupt row or stale mismatch count cannot certify the mat
   const suites=Object.fromEntries(names.map(name=>[name,{total:1,incompatible:0}]));
   const row={id:'one',sourceHash:hash('info'),differences:[]};
   const read=()=>[row];
-  assert.equal(verifyMatrix(inputs,suites,read),31);
+  assert.equal(verifyMatrix(inputs,suites,read),37);
   assert.throws(()=>verifyMatrix(inputs,suites,()=>[{...row,sourceHash:hash('pie')}]),/input 0/);
   assert.throws(()=>verifyMatrix(inputs,suites,()=>[{...row,differences:['svg']}]),/Stale/);
   delete suites['wasi-mermaid13'];
