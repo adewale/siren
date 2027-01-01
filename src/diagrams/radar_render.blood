@@ -95,12 +95,13 @@ pub fn render_radar(source: Source) -> str {
         unit.push(RadarPoint { x,y })
         spokes.push("M0,0L${radar_xy(x*reach,y*reach)}")
         let axis = c.axes[i]
-        let w = measure(axis.label,14.0,false)
-        let h: f64 = if axis.label.is_empty() { 0.0 } else { 21.0 }
+        let label=xy_rich(axis.label,14.0,4000.0,0)
+        let w=label.width
+        let h=label.h
         let cx = x*distance + radar_offset(x,w)
         let cy = y*distance + radar_offset(y,h)
         labels.push("<g class=\"pele-axis-label\" data-id=\"${esc(axis.id)}\">")
-        labels.push(chart_label(axis.label,cx,cy,14.0,""))
+        labels.push(flow_label_svg(label,cx,cy,""))
         labels.push("</g>")
         x0 = std.f64.min(x0,cx-w/2.0)
         x1 = std.f64.max(x1,cx+w/2.0)
@@ -124,21 +125,24 @@ pub fn render_radar(source: Source) -> str {
             let y = -half+i.to_f64()*26.0+13.0
             let color = chart_series(i)
             let name = c.curves[i].name
-            let w = measure(name.label,14.0,false)
+            let label=xy_rich(name.label,14.0,4000.0,0)
+            let w=label.width
             x1 = std.f64.max(x1,lx+20.0+w)
             legend.push("<g class=\"pele-legend-item\" data-id=\"${esc(name.id)}\">")
             legend.push("<rect x=\"${num(lx)}\" y=\"${num(y-6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"$color\" fill-opacity=\"0.4\" stroke=\"$color\"/>")
-            legend.push(chart_label(name.label,lx+20.0+w/2.0,y,14.0,""))
+            legend.push(flow_label_svg(label,lx+20.0+w/2.0,y,""))
             legend.push("</g>")
         }
     }
-    let title_h: f64 = if c.title.is_empty() { 0.0 } else { 32.0 }
-    let extent = std.f64.max(x1-x0,measure(c.title,16.0,true))
+    let title=xy_rich(c.title,16.0,4000.0,1)
+    let title_h=if title.h==0.0 { 0.0 } else { title.h+8.0 }
+    let extent = std.f64.max(x1-x0,title.width)
     let total_w = (extent+16.0).ceil().to_u64()
     let total_h = (y1-y0+title_h+16.0).ceil().to_u64()
     let origin = radar_xy(8.0+(extent-(x1-x0))/2.0-x0,8.0+title_h-y0)
     let body = c.metadata.clone()
-    body.push(chart_title(c.title,total_w.to_f64()/2.0,20.0,16.0))
+    let heading=flow_label_svg(title,total_w.to_f64()/2.0,8.0+title.h/2.0," class=\"pele-title\"")
+    body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     body.push("<g transform=\"translate($origin)\">")
     if !grid.is_empty() { body.push("<g class=\"pele-graticule\" fill=\"none\" stroke=\"var(--_a)\">$grid</g>") }
     if !spokes.is_empty() { body.push("<path class=\"pele-axes\" d=\"$spokes\" fill=\"none\" stroke=\"var(--_b)\"/>") }
@@ -146,5 +150,5 @@ pub fn render_radar(source: Source) -> str {
     if !labels.is_empty() { body.push("<g class=\"pele-axis-labels\" font-size=\"14\">$labels</g>") }
     if !legend.is_empty() { body.push("<g class=\"pele-legend\" font-size=\"14\">$legend</g>") }
     body.push("</g>")
-    chart_palette_svg("radar",total_w,total_h,body,radar_palette(source.front))
+    chart_palette_svg("radar",total_w,total_h,body,radar_palette(radar_config(source.front)))
 }

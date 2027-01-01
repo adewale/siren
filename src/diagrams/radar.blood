@@ -93,13 +93,57 @@ priv fn radar_curve(s: str, axes: Vec<RadarName>) -> Option<RadarCurve> {
     .Some(RadarCurve { name, data: values })
 }
 
+// A quoted axis or legend name may span input lines. Keep those breaks
+// inside the token for chart_string, which decodes escape sequences.
+priv fn radar_lines(source:str) -> str {
+    let out=""
+    let start=0u64
+    let quote=0u8
+    let bracket=false
+    let escaped=false
+    for i in 0..source.len() {
+        let c=source.byte(i)
+        if escaped { escaped=false; continue }
+        if quote!=0 {
+            if c=='\\' { escaped=true }
+            else if c==quote { quote=0 }
+            else if c=='\n' {
+                out.push(source[start..i])
+                out.push("\\n")
+                start=i+1
+            }
+        } else if c=='[' { bracket=true }
+        else if c==']' || c=='\n' { bracket=false }
+        else if bracket && (c=='\'' || c=='"') { quote=c }
+    }
+    out.push(source[start..])
+    move out
+}
+
+priv fn radar_config(front:str) -> str {
+    let config=""
+    let root=std.u64.MAX
+    for raw in front.lines() {
+        let line=raw.trim()
+        if line.is_empty() || line.starts_with("#") { continue }
+        let depth=raw.find(line) ?? 0
+        if depth<=root { root=std.u64.MAX }
+        if line=="config:" { root=depth; continue }
+        if depth<=root { continue }
+        let colon=line.find(":") ?? line.len()
+        if colon==line.len() { return "" }
+        config.push("$raw\n")
+    }
+    move config
+}
+
 priv fn radar_parse(source: Source) -> Option<RadarChart> {
     let keyword = if source.text.starts_with("radar-beta:") { "radar-beta:" } else { "radar-beta" }
-    let .Some(rows) = chart_rows(source.text,keyword) else { return .None }
+    let .Some(rows) = chart_rows(radar_lines(source.text),keyword) else { return .None }
     let c = RadarChart {
         title: if rows.title.is_empty() { source.title.clone() } else { rows.title.clone() },
         metadata: chart_accessible(rows.acc_title,rows.description),
-        axes: [], curves: [], opts: chart_options(source.front,"radar"),
+        axes: [], curves: [], opts: chart_options(radar_config(source.front),"radar"),
     }
     let curves: Vec<str> = []
     let partial = ""
