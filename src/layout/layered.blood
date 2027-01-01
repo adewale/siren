@@ -123,13 +123,14 @@ priv fn layer_route(g:LayerGraph,x:Vec<f64>,min_x:f64,bands:LayerBands,tracks:La
     }
 }
 
-priv fn layered(mut nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>,opt:LayerOptions) -> Option<(f64,f64)> {
+priv fn layered(mut nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>,opt:LayerOptions,work:Option<RenderWork> = .None) -> Option<(f64,f64)> {
     if nodes.is_empty() { return .Some((0.0,0.0)) }
     let step=layer_step(nodes.len(),edges)
     if !layer_orient(nodes,mut edges) || !layer_rank(mut nodes,edges,step) { return .None }
     let g=layer_graph(nodes,edges,step,opt)
     layer_initial(mut g)
-    layer_reduce(mut g)
+    layer_reduce(mut g,work)
+    if !work_routing(work,g.seg.len()) { return .None }
     let empty=layer_empty(g)
     let faces=layer_spread(mut g)
     let xs=layer_position(g) ?? []
@@ -146,7 +147,8 @@ priv fn layered(mut nodes:Vec<LayerNode>,mut edges:Vec<LayerEdge>,opt:LayerOptio
         layer_past_labels(g,mut xs,mut omit)
     }
     let bands=layer_bands(g,xs)
-    let tracks=layer_tracks(g,xs,empty,omit,mut bands)
+    let tracks=layer_tracks(g,xs,empty,omit,mut bands,work)
+    if work_failed(work) { return .None }
     let lo=1.0e30
     let hi= -1.0e30
     for i in 0..xs.len() {

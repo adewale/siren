@@ -139,7 +139,7 @@ priv fn layer_inversions(g:LayerGraph) -> u64 {
     count
 }
 
-priv fn layer_reduce(mut g:LayerGraph) {
+priv fn layer_reduce(mut g:LayerGraph,work:Option<RenderWork> = .None) {
     if g.seg.is_empty() { return }
     let us=Vec.new<f64>()
     let vs=Vec.new<f64>()
@@ -154,6 +154,7 @@ priv fn layer_reduce(mut g:LayerGraph) {
             layer_order_neighbors(mut g.succ,v,us)
         }
     }
+    if !work_layout(work,g.nodes.len()+g.seg.len()) { return }
     let scratch=CrossingScratch {}
     let start=layer_crossings(g,mut scratch)
     g.declared=start
@@ -180,6 +181,7 @@ priv fn layer_reduce(mut g:LayerGraph) {
         let stale=0u64
         for i in 0..24 {
             if stale>=4 { break }
+            if !work_layout(work,g.nodes.len()+g.seg.len()) { return }
             layer_sweep(mut g,(i+attempt)%2==0,i%4>=2)
             let count=layer_crossings(g,mut scratch)
             if count<found {
@@ -190,6 +192,7 @@ priv fn layer_reduce(mut g:LayerGraph) {
         }
         g.rows=move rows; layer_positions(mut g)
         if small && found>0 {
+            if !work_layout(work,g.nodes.len()+g.seg.len()) { return }
             layer_transpose(mut g)
             found=layer_crossings(g,mut scratch)
         }

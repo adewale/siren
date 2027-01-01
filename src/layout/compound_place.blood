@@ -118,13 +118,18 @@ priv fn compound_port_route(tree:CompoundTree,nodes:Vec<CompoundNode>,build:Comp
     (x,y,move route)
 }
 
-priv fn compound_place(mut tree:CompoundTree,mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,opt:LayerOptions) -> Option<(f64,f64)> {
+priv fn compound_place(mut tree:CompoundTree,mut nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,opt:LayerOptions,work:Option<RenderWork> = .None) -> Option<(f64,f64)> {
     if !compound_sides(mut tree,nodes,edges) { return .None }
     for q in 0..tree.order.len() {
         let id=tree.order[tree.order.len()-1-q]
+        // Each independently placed group, including a rejected retry,
+        // consumes its own item and border-port visits.
+        let ports=tree.levels[id].ports.len()
+        if !work_layout(work,tree.levels[id].items.len()+ports) ||
+           !work_routing(work,tree.levels[id].links.len()+ports) { return .None }
         let level=tree.levels[id].clone()
         let build=compound_build(tree,nodes,edges,level)
-        let (width,height)=layered(mut build.nodes,mut build.edges,opt) ?? (-1.0,-1.0)
+        let (width,height)=layered(mut build.nodes,mut build.edges,opt,work) ?? (-1.0,-1.0)
         if width<0.0 { return .None }
         let vertical=compound_vertical(level.dir)
         let flip=level.dir=="BT" || level.dir=="RL"

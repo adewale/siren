@@ -1,0 +1,66 @@
+namespace siren
+
+test "work is shared across cloned trials and exhaustion is sticky" (seed:u64,mut t:std.Tape) {
+    let a=t.pick(90)
+    let b=t.pick(90)
+    let state=BudgetState { layout:a,routing:b }
+    let cells:Vec<std.cell.Cell<BudgetState>>=[]
+    cells.push(std.cell.Cell.new(state))
+    let work:Option<RenderWork> = .Some(RenderWork {cells:cells.view_of()})
+    let nested=work.clone()
+    assert work_layout(work,a/2)
+    assert work_layout(nested,a-a/2)
+    assert work_routing(nested,b)
+    assert !work_failed(work)
+    let route=t.pick(2)==0
+    if route { assert !work_routing(work,1) } else { assert !work_layout(work,1) }
+    assert !work_layout(nested,0) && !work_routing(nested,0)
+    assert cells[0].get().failed==(if route { 3u64 } else { 2u64 })
+    assert cells[0].get().layout==0 && cells[0].get().routing==0
+}
+
+test "one budget covers nested compound levels and repeated layout attempts" (seed:u64,mut t:std.Tape) {
+    let depth=1+t.pick(5)
+    let graph=Vec.new<CompoundNode>()
+    for i in 0..depth {
+        graph.push(CompoundNode {w:4.0,h:4.0,parent:if i==0 { std.u64.MAX } else { i-1 },is_group:true})
+    }
+    graph.push(CompoundNode {w:24.0,h:18.0,parent:depth-1})
+    graph.push(CompoundNode {w:24.0,h:18.0})
+    let links:Vec<CompoundEdge>=[CompoundEdge {src:depth,dst:depth+1}]
+    let cells:Vec<std.cell.Cell<BudgetState>>=[]
+    let initial=BudgetState {layout:100000,routing:100000}
+    cells.push(std.cell.Cell.new(initial))
+    let work:Option<RenderWork> = .Some(RenderWork {cells:cells.view_of()})
+    let nodes=graph.clone()
+    let edges=links.clone()
+    let opt=LayerOptions {}
+    let extent=compound_layout(mut nodes,mut edges,"TB",opt,work)
+    assert extent.is_some()
+    let done=cells[0].get()
+    let layout=initial.layout-done.layout
+    let routing=initial.routing-done.routing
+    assert layout>graph.len() && routing>=depth+1
+    for route in [true,false] {
+        cells[0].set(BudgetState {layout:if route { initial.layout } else { layout-1 },
+            routing:if route { routing-1 } else { initial.routing }})
+        nodes=graph.clone(); edges=links.clone()
+        assert compound_layout(mut nodes,mut edges,"TB",opt,work)==.None
+        assert cells[0].get().failed==(if route { 3u64 } else { 2u64 })
+    }
+    cells[0].set(BudgetState {layout,routing})
+    nodes=graph.clone(); edges=links.clone()
+    assert compound_layout(mut nodes,mut edges,"TB",opt,work)==extent
+    assert compound_layout(mut nodes,mut edges,"TB",opt,work)==.None
+}
+
+test "expanded edges report exhaustion before copying labels" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(4)
+    let cells:Vec<std.cell.Cell<BudgetState>>=[]
+    cells.push(std.cell.Cell.new(BudgetState {layout:100,routing:100}))
+    let work:Option<RenderWork> = .Some(RenderWork {cells:cells.view_of()})
+    let graph="graph LR\nA & B --> C & D"
+    assert flow_parse_graph(graph,false,n,work).is_none()
+    assert cells[0].get().failed==1
+    assert flow_parse_graph(graph,false,4).is_some()
+}

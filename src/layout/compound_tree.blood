@@ -109,7 +109,7 @@ priv fn compound_ports(mut tree:CompoundTree,nodes:Vec<CompoundNode>,path:Vec<u6
     }
     child
 }
-priv fn compound_connect(mut tree:CompoundTree,nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>) -> bool {
+priv fn compound_connect(mut tree:CompoundTree,nodes:Vec<CompoundNode>,mut edges:Vec<CompoundEdge>,work:Option<RenderWork> = .None) -> bool {
     let n=nodes.len()
     for i in 0..edges.len() {
         let a=edges[i].src
@@ -119,10 +119,17 @@ priv fn compound_connect(mut tree:CompoundTree,nodes:Vec<CompoundNode>,mut edges
         if a==b { tree.loops.push(i); continue }
         let outward=Vec.new<u64>()
         let inward=Vec.new<u64>()
-        while tree.depth[a]>tree.depth[b] { outward.push(a); a=nodes[a].parent }
-        while tree.depth[b]>tree.depth[a] { inward.push(b); b=nodes[b].parent }
+        while tree.depth[a]>tree.depth[b] {
+            if !work_routing(work,1) { return false }
+            outward.push(a); a=nodes[a].parent
+        }
+        while tree.depth[b]>tree.depth[a] {
+            if !work_routing(work,1) { return false }
+            inward.push(b); b=nodes[b].parent
+        }
         if a==b { tree.stray.push(i); continue }
         while nodes[a].parent!=nodes[b].parent {
+            if !work_routing(work,2) { return false }
             outward.push(a); inward.push(b)
             a=nodes[a].parent; b=nodes[b].parent
         }

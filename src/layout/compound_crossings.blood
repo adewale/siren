@@ -103,7 +103,7 @@ priv fn compound_fan(nodes:Vec<CompoundNode>,a:CompoundEdge,b:CompoundEdge,pa:u6
     false
 }
 
-priv fn compound_crossings(nodes:Vec<CompoundNode>,edges:Vec<CompoundEdge>,opt:LayerOptions) -> u64 {
+priv fn compound_crossings(nodes:Vec<CompoundNode>,edges:Vec<CompoundEdge>,opt:LayerOptions,work:Option<RenderWork> = .None) -> u64 {
     let lines=Vec.new<CompoundSegment>()
     for i in 0..edges.len() {
         if edges[i].src!=edges[i].dst && edges[i].route.len()>=6 { compound_segments(mut lines,i,edges[i].route,opt) }
@@ -128,6 +128,7 @@ priv fn compound_crossings(nodes:Vec<CompoundNode>,edges:Vec<CompoundEdge>,opt:L
         let start=std.num.min(count-1,((std.f64.min(s.y,s.v)-low)*scale).to_u64())
         let end=std.num.min(count-1,((std.f64.max(s.y,s.v)-low)*scale).to_u64())
         first.push(start)
+        if !work_routing(work,end+1-start) { return std.u64.MAX }
         for k in start..end+1 { rows[k].push(i) }
     }
     let total=0u64
@@ -138,6 +139,7 @@ priv fn compound_crossings(nodes:Vec<CompoundNode>,edges:Vec<CompoundEdge>,opt:L
             let a=lines[row[i]]
             let dx=a.u-a.x; let dy=a.v-a.y
             for j in i+1..row.len() {
+                if work.is_some() && !work_routing(work,1) { return std.u64.MAX }
                 let b=lines[row[j]]
                 if b.x>a.u { break }
                 if a.id==b.id || (first[row[i]]!=k && first[row[j]]!=k) { continue }
