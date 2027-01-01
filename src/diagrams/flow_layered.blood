@@ -38,7 +38,7 @@ priv fn flow_arrow(kind: str, horiz: bool, at: f64, cross: f64, d: f64) -> str {
     ""
 }
 
-priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, source_port: f64, dest_port: f64, mut paths: str, mut labels: str) {
+priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, source_port: f64, dest_port: f64, state: bool, branch_label: bool, mut paths: str, mut labels: str) {
     let link = edge.link
     if link.style == "invisible" { return }
     let name = if link.id.is_empty() { "L_${g.nodes[edge.a].id}_${g.nodes[edge.b].id}_0" } else { link.id.clone() }
@@ -60,19 +60,21 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
     }
     let path = "M${flow_point(horiz,start,u)}"
     if (u-v).abs() > 0.001 {
-        let stop = tip - d*6.0
+        let stop = if branch_label { a + d*18.5 } else { tip - d*6.0 }
         let mid = (a+stop)/2.0
         path.push("C${flow_point(horiz,mid,u)} ${flow_point(horiz,mid,v)} ${flow_point(horiz,stop,v)}")
     }
     path.push("L${flow_point(horiz,tip,v)}")
-    paths.push("<g class=\"pele-edge\" data-id=\"$id\"><path d=\"$path\"$style/>")
+    let cls = if state { "pele-edge pele-transition" } else { "pele-edge" }
+    paths.push("<g class=\"$cls\" data-id=\"$id\"><path d=\"$path\"$style/>")
     paths.push(flow_arrow(start_kind,horiz,a,u,-d))
     paths.push(flow_arrow(end_kind,horiz,b,v,d))
     paths.push("</g>")
     if !link.label.is_empty() {
         let center = (a+b-d*7.0)/2.0
-        let x = if horiz { center } else { (u+v)/2.0 }
-        let y = if horiz { (u+v)/2.0 } else { center }
+        let anchor = if branch_label { v } else { (u+v)/2.0 }
+        let x = if horiz { center } else { anchor }
+        let y = if horiz { anchor } else { center }
         let w = measure(link.label,14.0,false)+8.0
         labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/>")
         labels.push("<text x=\"${num(x)}\" y=\"${num(y+4.9)}\" text-anchor=\"middle\">${esc(link.label)}</text></g>")
@@ -80,14 +82,9 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
 }
 
 // Compound groups, long edges and cycles require the general routing pass.
-priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
+priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
     if !g.groups.is_empty() { return .None }
     let n = g.nodes.len()
-    let boxes = Vec.new<FlowBox>()
-    for node in g.nodes {
-        let .Some(box) = flow_box(node) else { return .None }
-        boxes.push(move box)
-    }
     let entering = Vec.filled<u64>(n,0)
     let leaving = Vec.filled<u64>(n,0)
     let seen = Set.new<u64>()
@@ -96,9 +93,18 @@ priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
         entering[edge.b] += 1
         leaving[edge.a] += 1
     }
+    let boxes = Vec.new<FlowBox>()
+    for i in 0..n {
+        let model = if state {
+            state_box(g.nodes[i],g.horizontal,std.num.max(entering[i],leaving[i]))
+        } else { flow_box(g.nodes[i]) }
+        let .Some(box) = model else { return .None }
+        boxes.push(move box)
+    }
     flow_ranks(mut g)
+    let gap = if state { 44.0 } else { 48.0 }
     let widths = Vec.filled<f64>(n,0.0)
-    let gaps = Vec.filled<f64>(n,48.0)
+    let gaps = Vec.filled<f64>(n,gap)
     let spans = Vec.filled<f64>(n,0.0)
     let max_span = 0.0
     for edge in g.edges {
@@ -106,8 +112,9 @@ priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
         if g.nodes[edge.b].rank != r+1 { return .None }
         if !edge.link.label.is_empty() {
             let label_w = measure(edge.link.label,14.0,false) + 12.0
-            gaps[r] = std.f64.max(gaps[r],if g.horizontal { 48.0 + label_w } else { 73.0 })
+            gaps[r] = std.f64.max(gaps[r],if g.horizontal { gap + label_w } else { gap + 25.0 })
             if !g.horizontal { max_span = std.f64.max(max_span,label_w) }
+            else if state { max_span = std.f64.max(max_span,25.0) }
         }
     }
     for i in 0..n {
@@ -139,6 +146,9 @@ priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
         boxes[i].y = if g.horizontal { across } else { along_pos }
         spans[r] += span+40.0
     }
+    if state && !g.horizontal {
+        state_center_branches(g,mut boxes,cross)
+    }
     let width = if g.horizontal { main } else { cross }
     let height = if g.horizontal { cross } else { main }
     if !g.title.is_empty() {
@@ -159,7 +169,12 @@ priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
         let b = edge.b
         let start = flow_port(out_index[a],leaving[a],if g.horizontal { boxes[a].height } else { boxes[a].width })
         let end = flow_port(in_index[b],entering[b],if g.horizontal { boxes[b].height } else { boxes[b].width })
-        flow_adjacent(g,edge,boxes[a],boxes[b],start,end,mut paths,mut labels)
+        if state {
+            start = state_port(boxes[a],boxes[b],g.horizontal,start)
+            end = state_port(boxes[b],boxes[a],g.horizontal,end)
+        }
+        let branch_label = state && leaving[a] > 1 && entering[b] == 1 && !edge.link.label.is_empty()
+        flow_adjacent(g,edge,boxes[a],boxes[b],start,end,state,branch_label,mut paths,mut labels)
         if paths.len()+labels.len() > 4000000 { return .Some("") }
         out_index[a] += 1
         in_index[b] += 1
@@ -168,9 +183,12 @@ priv fn flow_layers(mut g: FlowGraph) -> Option<str> {
     if !paths.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
     if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
     body.push("<g class=\"pele-nodes\">")
-    for i in 0..n { flow_box_svg(g.nodes[i],boxes[i],mut body) }
+    for i in 0..n {
+        if state { state_box_svg(g.nodes[i],boxes[i],mut body) }
+        else { flow_box_svg(g.nodes[i],boxes[i],mut body) }
+    }
     body.push("</g>")
-    .Some(svg("flowchart",width.ceil().to_u64(),height.ceil().to_u64(),body))
+    .Some(svg(if state { "state" } else { "flowchart" },width.ceil().to_u64(),height.ceil().to_u64(),body))
 }
 
 priv fn flow_heading(title: str, width: u64) -> str {

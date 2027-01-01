@@ -173,7 +173,7 @@ pub fn render_flowchart(source: str) -> str {
 pub fn render_flow_source(source: Source) -> str {
     let .Some(g) = flow_parse(source.text) else { return "" }
     g.title = source.title.clone()
-    if flow_layers(mut g) is .Some(result) { return move result }
+    if flow_layers(mut g,false) is .Some(result) { return move result }
     flow_document(mut g, "flowchart")
 }
 

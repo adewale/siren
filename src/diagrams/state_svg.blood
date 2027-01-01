@@ -1,0 +1,105 @@
+namespace siren
+
+// Keep state-specific geometry in one place. The two diagram types share
+// rank placement, text metrics, transition labels and arrow artwork.
+priv fn state_box(node: FlowNode, horizontal: bool, degree: u64) -> Option<FlowBox> {
+    if node.id.starts_with("@") && !node.id.starts_with("@0-") { return .None }
+    let kind = node.shape.clone()
+    let width: f64 = 0.0
+    let height: f64 = 0.0
+    match kind {
+        "initial" => { width = 14.0; height = width },
+        "final" => { width = 18.0; height = width },
+        "diamond" => { width = 30.0; height = width },
+        "fork" | "join" => {
+            let span = std.f64.min(320.0,std.f64.max(72.0,40.0*degree.to_f64()+16.0))
+            width = if horizontal { 8.0 } else { span }
+            height = if horizontal { span } else { 8.0 }
+        },
+        _ => {
+            width = measure(node.label,16.0,false)
+            if node.label.contains("\n") || width > 200.0 { return .None }
+            height = 44.0
+            if !node.fields.is_empty() {
+                height += 14.0
+                for field in node.fields {
+                    width = std.f64.max(width,measure(field,14.0,false))
+                    height += 21.0
+                }
+            }
+            width = std.f64.max(56.0,width+32.0)
+        }
+    }
+    .Some(FlowBox { kind, width, height })
+}
+
+priv fn state_port(box: FlowBox, neighbor: FlowBox, horizontal: bool, offset: f64) -> f64 {
+    if box.kind == "rounded" { return offset }
+    if box.kind != "fork" && box.kind != "join" { return 0.0 }
+    let limit = (if horizontal { box.height } else { box.width })/2.0 - 6.0
+    let delta = if horizontal { neighbor.y - box.y } else { neighbor.x - box.x }
+    std.f64.min(limit,std.f64.max(-limit,delta))
+}
+
+priv fn state_box_svg(node: FlowNode, box: FlowBox, mut body: str) {
+    let suffix = match node.shape {
+        "initial" => "-start", "final" => "-end", "diamond" => "-choice",
+        "fork" => "-fork", "join" => "-join", _ => ""
+    }
+    let id = match node.shape {
+        "initial" => "root_start", "final" => "root_end", _ => esc(node.id)
+    }
+    let w = num(box.width)
+    let h = num(box.height)
+    let x = num(box.width/2.0)
+    let y = num(box.height/2.0)
+    body.push("<g class=\"pele-node pele-state$suffix\" data-id=\"$id\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    match node.shape {
+        "initial" => body.push("<circle r=\"7\" fill=\"var(--_l)\"/>"),
+        "final" => body.push("<circle r=\"8.5\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/><circle r=\"5\" fill=\"var(--_l)\"/>"),
+        "fork" | "join" => body.push("<rect x=\"-$x\" y=\"-$y\" width=\"$w\" height=\"$h\" rx=\"2\" fill=\"var(--_l)\"/>"),
+        "diamond" => body.push("<polygon points=\"0,-15 15,0 0,15 -15,0\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>"),
+        _ => {
+            body.push("<rect x=\"-$x\" y=\"-$y\" width=\"$w\" height=\"$h\" rx=\"10\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>")
+            let top = -box.height/2.0
+            if !node.fields.is_empty() {
+                body.push("<path d=\"M-$x,${num(top+40.0)}H$x\" fill=\"none\" stroke=\"var(--_b)\"/>")
+            }
+            body.push("<text class=\"pele-label\" x=\"0\" y=\"${num(top+27.6)}\" text-anchor=\"middle\">${esc(node.label)}</text>")
+            let baseline = top + 63.4
+            for field in node.fields {
+                body.push("<text class=\"pele-state-description\" font-size=\"14\" x=\"0\" y=\"${num(baseline)}\" text-anchor=\"middle\">${esc(field)}</text>")
+                baseline += 21.0
+            }
+        }
+    }
+    body.push("</g>")
+}
+
+// The axis through a split lies between the two extreme branch centers.
+// A wide branch label should not push its ancestors off this axis.
+priv fn state_center_branches(g: FlowGraph, mut boxes: Vec<FlowBox>, cross: f64) {
+    let n = g.nodes.len()
+    let counts = Vec.filled<u64>(n,0)
+    let left = Vec.filled<f64>(n,cross)
+    let right = Vec.filled<f64>(n,0.0)
+    for i in 0..n {
+        let r = g.nodes[i].rank
+        counts[r] += 1
+        left[r] = std.f64.min(left[r],boxes[i].x)
+        right[r] = std.f64.max(right[r],boxes[i].x)
+    }
+    let center = cross/2.0
+    for i in 0..n {
+        let r = n-i-1
+        if counts[r] > 1 { center = (left[r]+right[r])/2.0 }
+        else { left[r] = center }
+    }
+    for i in 0..n {
+        let r = g.nodes[i].rank
+        let margin = boxes[i].width/2.0 + 8.0
+        if counts[r] == 1 {
+            boxes[i].x = std.f64.max(margin,std.f64.min(cross-margin,left[r]))
+        }
+    }
+}

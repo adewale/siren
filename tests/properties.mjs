@@ -42,3 +42,15 @@ property('bad input never produces partial XML or a crash',fc.constantFrom('pie'
   if (svg !== null) checkSvg(svg,siren(input,'--detect').split('\t')[0]);
 });
 assert.equal(siren('info'+'🌏'.repeat(24999)),null);
+property('state transitions match Pele in all four directions',values,fc.constantFrom('LR','RL','TB','BT'),fc.boolean(),(ns,direction,labels) => {
+  const transitions = ns.map((n,i)=>`N${i} --> N${i+1}` + (labels ? ': Go to '+n : ''));
+  const input = ['stateDiagram-v2','direction '+direction,'[*] --> N0',...transitions,'N'+ns.length+' --> [*]'].join('\n');
+  const svg = siren(input);
+  assert.equal(svg,reference(input).svg);
+  checkSvg(svg,'state');
+});
+property('small parallel state regions match Pele',fc.constantFrom('LR','RL','TB','BT'),fc.integer({min:2,max:4}),(direction,n) => {
+  const branches = Array.from({length:n},(_,i)=>`Fork --> S${i}\nS${i} --> Join`);
+  const input = ['stateDiagram-v2','direction '+direction,'state Fork <<fork>>','state Join <<join>>','[*] --> Fork',...branches,'Join --> [*]'].join('\n');
+  assert.equal(siren(input),reference(input).svg);
+});

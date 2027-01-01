@@ -13,7 +13,8 @@ test "state composite scopes give each pair of pseudostates distinct IDs" (seed:
         assert g.edges.len() == 2*(depth+1)
     }
     let output = render_state(input)
-    assert output.split("class=\"edge\"").len() == 2*(depth+1)+1
+    let edge_class = if depth == 0 { "class=\"pele-edge pele-transition\"" } else { "class=\"edge\"" }
+    assert output.split(edge_class).len() == 2*(depth+1)+1
     assert output == render_state(input)
 }
 
@@ -25,4 +26,37 @@ test "state descriptions and notes are inert text" {
     assert result.contains("&lt;text&gt;")
     assert render_state("stateDiagram\nA -->").is_empty()
     assert render_state("stateDiagram\nnote left of B").is_empty()
+}
+
+test "state chains preserve ids edge labels and initial and final nodes" (seed: u64, mut tape: std.Tape) {
+    let count = tape.pick(15)+1
+    let dirs = ["LR","TB","RL","BT"]
+    let direction = dirs[tape.pick(4)]
+    let src = "stateDiagram-v2\ndirection $direction\n[*] --> S0\n"
+    for i in 0..count { src.push("S$i --> S${i+1}: go $i\n") }
+    src.push("S$count --> [*]")
+    let out = render_state(src)
+    assert out.contains("data-id=\"root_start\"")
+    assert out.contains("data-id=\"root_end\"")
+    assert out.split("class=\"pele-node pele-state\"").len() == count+2
+    assert out.split("class=\"pele-edge pele-transition\"").len() == count+3
+    for i in 0..count { assert out.contains(">go $i</text>") }
+}
+
+test "state bar span grows with parallelism and respects maximum" (seed: u64, mut tape: std.Tape) {
+    let count = tape.pick(11)+2
+    let src = "stateDiagram-v2\nstate Split <<fork>>\nstate Join <<join>>\n"
+    for i in 0..count { src.push("Split --> S$i\nS$i --> Join\n") }
+    let out = render_state(src)
+    let width = std.num.min(320,40*count+16)
+    assert out.split("width=\"$width\" height=\"8\"").len() == 3
+    assert out.split("class=\"pele-marker\"").len() == 2*count+1
+}
+
+test "state retains each supplied description below the alias" {
+    let output = render_state("stateDiagram-v2\nstate \"Ready\" as S\nS: entry / load\nS: exit / save")
+    assert output.contains(">Ready</text>")
+    assert output.contains(">entry / load</text>")
+    assert output.contains(">exit / save</text>")
+    assert output.split("class=\"pele-state-description\"").len() == 3
 }
