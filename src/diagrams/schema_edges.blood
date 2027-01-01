@@ -137,9 +137,8 @@ priv fn schema_link(p: SchemaEnd, q: SchemaEnd, label_center: f64, link: FlowLin
     if !link.label.is_empty() {
         let x = if h { center } else { label_at }
         let y = if h { label_at } else { center }
-        let w = measure(link.label,14.0,false)+8.0
-        layers.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/>")
-        layers.labels.push("<text x=\"${num(x)}\" y=\"${num(y+4.9)}\" text-anchor=\"middle\">${esc(link.label)}</text></g>")
+        let label = rel_text(link.label,14.0,false,false,4000.0)
+        layers.labels.push(rel_label(id,label,x,y,""))
     }
     schema_card(p,link.from_text,v,mut layers.cards)
     schema_card(q,link.to_text,if fork && marked { v } else { u },mut layers.cards)

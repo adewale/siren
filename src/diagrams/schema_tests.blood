@@ -172,3 +172,13 @@ test "schema long links retain labels and markers across intervening ranks" (see
     assert e.split("class=\"pele-marker\"").len() == 2*(n+1)+1
     assert c.split(">shortcut</text>").len() == 2 && e.split(">shortcut</text>").len() == 2
 }
+
+test "schema relationship labels preserve line breaks inside the label box" (seed: u64, mut tape: std.Tape) {
+    let n = tape.pick(6)+1
+    let label = "owns"
+    for i in 0..n { label.push("<br>line $i") }
+    let svg = render_er("erDiagram\nA ||--o{ B : \"$label\"")
+    assert svg.split("</tspan>").len() == n+2
+    assert svg.contains(">owns</tspan>")
+    assert svg.contains("height=\"${18*(n+1)}\" rx=\"3\"")
+}
