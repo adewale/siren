@@ -10,7 +10,7 @@ priv fn render_class_source(source: Source) -> str {
 
 // A bare class header is invalid, but accessibility declarations count as
 // statements even when the shared reader has already removed them.
-priv fn render_class_access(source: Source,has_access:bool) -> str {
+priv fn render_class_access(source: Source,has_access:bool,work:Option<RenderWork> = .None) -> str {
     if !has_access && (source.text=="classDiagram" || source.text=="classDiagram-v2") { return "" }
-    schema_render(source,false)
+    schema_render(source,false,work)
 }

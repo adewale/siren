@@ -319,7 +319,7 @@ priv fn state_note_row(line:str,mut inside:bool) -> bool {
     false
 }
 
-pub fn render_state_source(source: Source) -> str {
+pub fn render_state_source(source: Source,work:Option<RenderWork> = .None) -> str {
     let text=state_declaration_rows(source.text)
     if text.contains("{") || text.contains("--> ") || text.contains("-->\t") || text.contains("class\n") {
         let joined=""
@@ -361,15 +361,15 @@ pub fn render_state_source(source: Source) -> str {
         // The first draw inserts note nodes. Keep the parsed graph for a
         // second pass so each note has exactly one node and connector.
         let down=g.clone()
-        let wide=state_drawing(mut g,source.front)
+        let wide=state_drawing(mut g,source.front,work)
         if flow_width(wide)<=source.max_width { return move wide }
         down.horizontal=false
         down.reverse=false
-        let narrow=state_drawing(mut down,source.front)
+        let narrow=state_drawing(mut down,source.front,work)
         if !narrow.is_empty() && flow_width(narrow)<flow_width(wide) { return move narrow }
         return move wide
     }
-    state_drawing(mut g,source.front)
+    state_drawing(mut g,source.front,work)
 }
 
 // Parallel regions behave as invisible, independently ranked children

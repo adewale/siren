@@ -107,7 +107,7 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
     svg_sized(if d.er { "er" } else { "class" },w.to_u64(),h.ceil().to_u64(),body,g.font_size)
 }
 
-priv fn schema_draw_graph(g:FlowGraph,er:bool,source:str,front:str,available:f64) -> str {
+priv fn schema_draw_graph(g:FlowGraph,er:bool,source:str,front:str,available:f64,work:Option<RenderWork> = .None) -> str {
     let config=chart_options(schema_option_scope(front),if er { "er" } else { "class" })
     let hierarchy=(config.get("hierarchicalNamespaces") ?? "")!="false"
     let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
@@ -118,7 +118,7 @@ priv fn schema_draw_graph(g:FlowGraph,er:bool,source:str,front:str,available:f64
     let .Some(graph)=schema_graph(g,mut d,hierarchy) else { return "" }
     d.styles=schema_styles(graph,source,er)
     schema_build(graph,mut d,config)
-    let .Some(extent)=compound_layout(mut d.nodes,mut d.edges,d.dir,d.opt) else { return "" }
+    let .Some(extent)=compound_layout(mut d.nodes,mut d.edges,d.dir,d.opt,work) else { return "" }
     let (w,h)=extent
     d.w=w; d.h=h
     for i in 0..d.groups { d.boxes[i].width=d.nodes[i].w; d.boxes[i].height=d.nodes[i].h }

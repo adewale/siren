@@ -33,3 +33,30 @@ test "checked syntax and unsupported diagrams remain distinct" {
     let .Err(unknown)=try render_checked("no-such-family",RenderLimits {}) else { assert false;return }
     assert invalid.code=="syntax" && unknown.code=="unsupported-diagram"
 }
+
+test "compound renderers and sequence retries share checked work controls" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let cases=[
+        "stateDiagram-v2\nA$n --> B",
+        "classDiagram\nA$n --> B",
+        "erDiagram\nA$n ||--o{ B : owns",
+        "agentflow-beta LR\na[First $n] --> b[Second]",
+        "usecase-beta\nactor A$n\nA$n --> B",
+        "sequenceDiagram\nloop group\nA$n->>B: hello\nend"]
+    for src in cases {
+        assert render_checked(src,RenderLimits {})?==render(src)?
+        let .Err(a)=try render_checked(src,RenderLimits {layout:0},0.0,24.0,true) else { assert false;return }
+        assert a.resource=="layout" && a.limit==0
+        let .Err(b)=try render_checked(src,RenderLimits {routing:0},0.0,24.0,true) else { assert false;return }
+        assert b.resource=="routing" && b.limit==0
+    }
+}
+
+test "sequence retries cannot publish an earlier page on exhaustion" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(50)
+    let src="sequenceDiagram\nA->>B: hello $n"
+    let quota=RenderLimits {layout:3,routing:2}
+    assert render_checked(src,quota)?==render(src)?
+    let .Err(err)=try render_checked(src,quota,0.0,32.0) else { assert false; return }
+    assert err.resource=="layout" && err.limit==3
+}

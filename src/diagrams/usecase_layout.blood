@@ -58,7 +58,7 @@ priv fn uc_title(c:CompoundNode,width:f64,edges:Vec<CompoundEdge>) -> f64 {
     best
 }
 
-priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,resolved:Map<str,str>,opts:Map<str,str>) -> str {
+priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,resolved:Map<str,str>,opts:Map<str,str>,work:Option<RenderWork> = .None) -> str {
     uc_index(mut g)
     let opt=LayerOptions { node_sep:chart_length(opts,"nodeSpacing",32.0,2000.0),
         rank_sep:chart_length(opts,"rankSpacing",72.0,2000.0), edge_sep:16.0,port_sep:20.0,head_room:0.0 }
@@ -95,7 +95,7 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,re
         edges.push(CompoundEdge { src:e.a,dst:e.b,minlen,label_w:w,label_h:h })
         labels.push(move label)
     }
-    let .Some(extent)=compound_layout(mut nodes,mut edges,dir,opt) else { return "" }
+    let .Some(extent)=compound_layout(mut nodes,mut edges,dir,opt,work) else { return "" }
     let (w,h)=extent
     let title=card_lines(g.title,g.font_size,true,4000.0)
     let inner=std.f64.max(w,title.width)
