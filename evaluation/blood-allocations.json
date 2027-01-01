@@ -1,0 +1,71 @@
+{
+  "blood": "blood 0.0.29 (#60aab0c7, store vintage #0a10e4f8)",
+  "pele": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "driver_sha256": "620f7a549255e2ba661cbb5795f77b4b8e1a32bd84d301fc07738dadfc84afb6",
+  "note": "Linux x86-64, Blood counters per complete batch. Byte identity, frame count, SVG roots and aggregate bytes checked directly on the two recorded native executables. The optimization patches are isolated from concurrent changes in main.",
+  "before": {
+    "base": "ca30294933a975807904ed932522fff333b78ac8",
+    "patches": [],
+    "sources_sha256": "19c13249fd444282957a992383bd84380ef7caefea41240bf8b88cfe12816880",
+    "binary_sha256": "3ed338793efd7d1027d447fc441677a5bdbc25b9978d078a27958d6f65a0ce55"
+  },
+  "after": {
+    "base": "ca30294933a975807904ed932522fff333b78ac8",
+    "patches": [
+      "27a0d8c2d3a60a6fa3129a20f7bcdcb828f8321e",
+      "c954be4ab2b5dc3fbe70df108607a90d9bfee8b4",
+      "02d875d5a24e61097b581d8cb5a113a121d81b8a",
+      "bd857696cce82c0fbec624f395123de642fd18e2"
+    ],
+    "sources_sha256": "a22684182bf234c768231281ee9b97d9648f85b21fb524d288d0ed4d495c50a4",
+    "binary_sha256": "9b4b16c42d3094859247fa5075c19129e7899cf164dcb93e9d7c75d24cf1e211"
+  },
+  "docs": {
+    "documents": 522,
+    "input_sha256": "7512b56f95adb04280ccf20fd0d4a6439ac78d6bd8d95dd615f420faa09a4fff",
+    "svg_bytes": 1764620,
+    "before": {
+      "heap_allocs": 166855,
+      "heap_bytes": 30421196,
+      "buffer_copies": 6360
+    },
+    "after": {
+      "heap_allocs": 142496,
+      "heap_bytes": 27055124,
+      "buffer_copies": 6360
+    },
+    "framed_svg_sha256": "28994749d0aa25e8a2560519dff0d603306b73b401dc49ef04369126ff745d61"
+  },
+  "flowcharts": {
+    "documents": 114,
+    "input_sha256": "eb7fe56543c75eb1570d668174f7fbe02d5aa6f1b479480f504a1b07214ac958",
+    "svg_bytes": 180059,
+    "before": {
+      "heap_allocs": 30313,
+      "heap_bytes": 3422619,
+      "buffer_copies": 2026
+    },
+    "after": {
+      "heap_allocs": 22452,
+      "heap_bytes": 2711763,
+      "buffer_copies": 2026
+    },
+    "framed_svg_sha256": "5f5b24b9debd38a5be391c5ae5b0284d2f289e4bf19ca987b56b4aea09f06106"
+  },
+  "labelled_chains": {
+    "documents": 16,
+    "input_sha256": "3bbe6befdc53e58f97e71eec9d4439310c051eceddd3a1f8282dc5101d51c0c5",
+    "svg_bytes": 491684,
+    "before": {
+      "heap_allocs": 41366,
+      "heap_bytes": 11821376,
+      "buffer_copies": 1592
+    },
+    "after": {
+      "heap_allocs": 22718,
+      "heap_bytes": 8480864,
+      "buffer_copies": 1592
+    },
+    "framed_svg_sha256": "6976e21177ad0957ee1e3b17ea81e03ea1a4c75072bfbe8c6793df9da94c3e44"
+  }
+}
