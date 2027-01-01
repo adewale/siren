@@ -49,6 +49,10 @@ The Node test verifies every SVG against its own engine's saved hash before timi
 
 Siren can remember up to 1,024 successful validations within 262,144 UTF-16 code units. The custom limit of `50001` bypasses both validation reuse and the simple-source shortcut. The three-engine Node control uses all six process orders. Siren WASM beat Pele in all eight default rounds and lost all six custom rounds. The native binding won both comparisons with Pele in every round. In Chromium all 522 outputs matched Pele. After three warm-ups, Siren won eight of twelve default pairs and none with the custom limit. A dash means unmeasured.
 
+## How much does input order matter?
+
+The [Agentic Mermaid review](AGENTIC-MERMAID.md#a-benchmark-result-that-depends-on-order) replaces adjacent repeated inputs with the same occurrences in a different order. On fresh browser pages, 672 Blood drawing calls became 1,306. The [recorded results](data/performance/draw-order.json) have the same output digest, including errors, after restoring the original order. This diagnostic counts work separately from elapsed time. It leaves Trident's ranking intact.
+
 ## Why Ondine still wins in the browser
 
 The [seven-round diagnostic](data/performance/ondine.json) uses the same 1,342 inputs and Ondine browser binary as Trident. Each scenario gets a fresh page in each round. After 30 warm-up calls, we time three traversals in order, then a fourth on just the 662 distinct source strings. The last column is warm. All rows had the same 36 failures in full passes and the same 18 on unique inputs. Times below are median milliseconds for synchronous batches. Trident times individual exports separately.

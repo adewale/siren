@@ -2,6 +2,8 @@
 
 The target is [Pele 1.13.0](../upstream.lock). `npm run verify:fixes` checks reviewed corrections. `npm run verify` compares against the original bytes and exits nonzero on deliberate repairs. Both use the [same local runner](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [31-suite comparison](RESULTS.md), [historical audit](COMPATIBILITY-AUDIT.md) and [first issue review](UPSTREAM-ISSUES.md#verification) describe earlier revisions.
 
+The [Agentic Mermaid review](AGENTIC-MERMAID.md) documents counterexamples outside these checks, including small numeric model edits, accessibility descriptions, alpha colors and identical SVGs with incorrect geometry. The pinned results below describe only the inputs and assertions that were run.
+
 ## Pinned replay
 
 The [43-suite report](data/replay.json) covers 113,532 comparisons across 18,675 distinct input hashes. A comparison is one case through one interface. Some suites repeat the same text. All accept and reject decisions agreed. **65,738 SVGs were byte-identical**, 46,728 rejections matched and 1,066 drawings differed in geometry or paint. Raw agreement was 99.06% including rejections and 98.40% among drawings. The strict verdict remains `incompatible`.

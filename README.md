@@ -102,6 +102,8 @@ The [study](docs/PORTS.md) covers 25 renderers and measures Siren in three build
 
 ### What the numbers miss
 
+The [Agentic Mermaid review](docs/AGENTIC-MERMAID.md) found editing and contrast gaps in Siren and four drawing errors shared with Pele. In the original Trident order, Siren reused 634 previews. Separating identical neighbors preserved every result and reduced preview hits to zero.
+
 Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links through unrelated services in [three examples](docs/ENGINEERING.md#three-bugs-in-pele-1130). Siren assigns crowded self-loops on the same node to separate bands before routing. That prevents those captions from sharing a slot by construction. [Geometry tests](tests/loop-clearance.mjs) check the result.
 
 [Next experiments](docs/ENGINEERING.md#what-to-try-next) include merging wide ranks as Limu does, indexing label candidates like imuxin and borrowing [Mermaid 13’s flat adjacency arrays and geometry checks](docs/ENGINEERING.md#what-to-borrow-from-mermaid-13). The browser priorities are reducing duplicate parsing and loading less code on first draw.

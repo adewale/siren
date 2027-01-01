@@ -2,6 +2,8 @@
 
 The [comparison](../README.md#how-siren-compares) poses two different questions. How much work does a renderer do when it draws a diagram? Did it draw the right diagram? A fast rejection or a missing arrow can improve a timing result. We keep rejection counts, output hashes and independent drawing checks alongside the measurements.
 
+The follow-up [Agentic Mermaid review](AGENTIC-MERMAID.md) adds four shared geometry defects and tests how input order affects preview reuse.
+
 ## Three bugs in Pele 1.13.0
 
 These examples reproduce on the [pinned source](../upstream.lock). The corrections are in Siren. They say nothing about later Pele releases.
