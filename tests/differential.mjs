@@ -1,0 +1,79 @@
+// Render identical input in two independent implementations. Only classified
+// parser rejections are observations. Unexpected exceptions are test failures.
+import * as pele from 'pele';
+import * as siren from '@adewale/siren';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {isDeepStrictEqual} from 'node:util';
+import assert from 'node:assert/strict';
+import {compare,hash,enforce} from './contract.mjs';
+import {checkSvg} from './runner.mjs';
+
+export function readFixtures(name) {
+  const pin=JSON.parse(readFileSync('tests/corpora/lock.json'))[name];
+  const bytes=readFileSync('tests/corpora/'+name+'.jsonl');
+  assert.equal(hash(bytes),pin.sha256,'Changed fixtures: '+name);
+  const cases=bytes.toString().trimEnd().split('\n').map(line=>JSON.parse(line));
+  assert.equal(cases.length,pin.total);
+  assert.equal(new Set(cases.map(e=>e.id)).size,pin.total);
+  assert.equal(new Set(cases.map(e=>e.source)).size,pin.unique);
+  return cases;
+}
+
+function observe(fn,ErrorClass) {
+  try { return fn() }
+  catch (e) {
+    if (!(e instanceof ErrorClass) || !e.code) throw e;
+    return {error:e.code,type:e.type,mermaidType:e.mermaidType,
+      line:e.line,column:e.column,snippet:e.snippet,message:e.message};
+  }
+}
+export function probe({id,source,options={}}) {
+  assert.equal(typeof source,'string');
+  assert.equal(typeof id,'string');
+  const opt={now:Date.UTC(2026,0,15,12),...options};
+  const a=observe(()=>pele.render(source,opt),pele.PeleError);
+  const b=observe(()=>siren.render(source,opt),siren.SirenError);
+  const differences=compare(a,b);
+  const row={id,sourceHash:hash(source),type:a.type??null,peleError:a.error,sirenError:b.error,
+    exact:a.svg!==undefined && a.svg===b.svg,differences};
+  if(b.svg!==undefined){
+    try { checkSvg(b.svg,b.type) }
+    catch(e) { row.invalid=e.message.slice(0,250); differences.push("invalidSVG") }
+  }
+  if(a.error && b.error){
+    for(const key of ['type','mermaidType','line','column','snippet','message']){
+      if(!isDeepStrictEqual(a[key],b[key])) differences.push('error.'+key);
+    }
+  }
+  for(const method of ['detectType','supports']){
+    const x=observe(()=>pele[method](source),pele.PeleError);
+    const y=observe(()=>siren[method](source),siren.SirenError);
+    if(!isDeepStrictEqual(x,y)) differences.push(method);
+  }
+  if(a.svg && b.svg && !row.exact){
+    let i=0;
+    while(a.svg[i]===b.svg[i]) i++;
+    row.firstDifference={offset:i,pele:a.svg.slice(i,i+70),siren:b.svg.slice(i,i+70)};
+  }
+  return row;
+}
+
+export function record(name,rows,reportOnly) {
+  assert.ok(rows.length);
+  assert.equal(new Set(rows.map(r=>r.id)).size,rows.length,'Duplicate identifiers');
+  const count=f=>rows.filter(f).length;
+  const byField={};
+  for(const r of rows) for(const key of r.differences) byField[key]=(byField[key]||0)+1;
+  const summary={
+    total:rows.length,unique:new Set(rows.map(r=>r.sourceHash)).size,
+    pele:count(r=>!r.peleError),siren:count(r=>!r.sirenError),
+    exact:count(r=>r.exact),renderMatch:count(r=>!r.peleError && !r.differences.length),
+    rejectedByBoth:count(r=>r.peleError && r.sirenError),
+    sameErrorCode:count(r=>r.peleError && r.peleError===r.sirenError),
+    incompatible:count(r=>r.differences.length),byField
+  };
+  console.log(name,summary);
+  writeFileSync('dist/'+name+'.json',JSON.stringify({summary,rows},null,2)+'\n');
+  if (!reportOnly) enforce(name,rows,r=>r.differences.length===0);
+  return summary;
+}

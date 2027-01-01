@@ -1,0 +1,15 @@
+# Additional compatibility inputs
+
+These are UTF-8 sources, without expected output. The reference is always the pinned version of Pele. A diagram that Mermaid supports can still be outside Pele’s language. The tests compare the decision and error details in that case.
+
+* [Trident’s extractor at a75ffc76](https://github.com/adewale/trident/blob/a75ffc76/unified/davebench-inputs.ts) reads [Mermaid documentation at 370c4af](https://github.com/mermaid-js/mermaid/tree/370c4af57f43cb0bda05f4a9fe2d99c912ba16dd). The identifiers retain file and line. See LICENSE.mermaid.
+* [Mermaid 13.0.0](https://github.com/mermaid-js/mermaid/tree/4a8460282dc6802e8c818d04d4be116b79d7d48a/e2e/diagrams) contributes every .mmd file under e2e/diagrams. See LICENSE.mermaid13. Input is treated as text. No browser navigates to a fixture URL.
+* Both sets preserve repeated examples so results remain comparable with the upstream suites. Check lock.json for totals, unique counts and digests. Do not add totals together to count distinct language features.
+
+To reproduce, use Bun with the two checkouts for Trident, then Node with the separate Mermaid 13 checkout.
+
+```sh
+bun tools/trident.mjs /path/to/trident /path/to/mermaid-docs
+node tools/freeze-inputs.mjs /path/to/mermaid-13
+git diff -- tests/corpora
+```

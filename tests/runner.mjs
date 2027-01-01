@@ -31,7 +31,13 @@ export function checkSvg(svg,kind) {
     assert.ok(!['script','foreignObject','iframe'].includes(element.localName));
     for (const attr of Array.from(element.attributes)) {
       assert.doesNotMatch(attr.name,/^on/i);
-      if (attr.localName === 'href') assert.ok(attr.value.startsWith('#'));
+      if (attr.localName === 'href' && !attr.value.startsWith('#')) {
+        assert.ok(['a','image'].includes(element.localName));
+        assert.match(attr.value,/^https?:\x2f\x2f/);
+        const url=new URL(attr.value);
+        assert.ok(!url.username && !url.password);
+        if(element.localName==='a') assert.ok(element.getAttribute('rel')?.split(' ').includes('noopener'));
+      }
       if (/^(d|x|y|transform|width|height)$/.test(attr.name)) assert.doesNotMatch(attr.value,/NaN|Infinity|undefined/);
     }
   }
