@@ -50,10 +50,10 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 27 | 3 | done | Accept quoted CSS font stacks | tests/host-parity.mjs |
 | 28 | 3 | done | Handle short and long alpha colors and contrast | src/diagrams/flow_ink_tests.blood |
 | 29 | 27 | done | Invalidate stale mutable font descriptors | tests/host-parity.mjs |
-| 30 | 3 | active | Align Gantt local dates across DST and timezone boundaries | - |
+| 30 | 3 | done | Align Gantt local dates across DST and timezone boundaries | tests/local-dates.mjs |
 | 31 | 3 | done | Enforce raised input limits consistently in parse and render | tests/raised-limits.mjs |
 | 32 | 31 | done | Check output and edge limits across interfaces | tests/raised-limits.mjs |
-| 33 | 25,27,28,30,32 | active | Review every difference in the 4,698 option sweep | - |
+| 33 | 25,27,28,30,32 | done | Review every difference in the 4,698 option sweep | tests/option-controls.mjs |
 
 ## Inherited defects
 
@@ -64,60 +64,60 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 36 | 3 | done | Keep fan-out paths clear of self-loop captions | src/diagrams/flow_loop_bands.blood |
 | 37 | 3 | done | Respect Sankey capacity with minimum thickness | src/diagrams/sankey_tests.blood |
 | 38 | 37 | done | Separate small ribbons after rounding | src/diagrams/sankey_tests.blood |
-| 39 | 3 | active | Generalize obstacle avoidance in architecture routes | - |
+| 39 | 3 | done | Generalize obstacle avoidance in architecture routes | tests/route-clearance.mjs |
 | 40 | 3 | done | Compute ink contrast over actual painted backgrounds | src/diagrams/flow_ink_tests.blood |
-| 41 | 3 | active | Protect reverse arrows, clipping retries and detours | - |
+| 41 | 3 | done | Protect reverse arrows, clipping retries and detours | tests/loop-clearance.mjs |
 | 42 | 3 | done | Review current issues for Pele and its ports | docs/UPSTREAM-ISSUES.md |
-| 43 | 34,35,36,38,39,40,41,42 | active | Keep independent reproductions of shared bugs | - |
+| 43 | 34,35,36,38,39,40,41,42 | done | Keep independent reproductions of shared bugs | tests/layout-geometry.mjs |
 
 ## Architecture
 
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| 44 | 21,23,24 | active | Replace lossy edited model reconstruction | - |
-| 45 | 44 | active | Transfer model edits with typed JS and Blood fields | - |
-| 46 | 3 | pending | Give expanded edges stable identities | - |
-| 47 | 44 | pending | Preserve authored spans, text and unknown fields | - |
-| 48 | 3 | active | Describe editable fields by family | - |
-| 49 | 48 | pending | Reject unsupported structural edits explicitly | - |
-| 50 | 45,46,47,49 | pending | Check edits against independently updated models | - |
-| 51 | 3 | pending | Reduce duplicate parsing between JS and Blood | - |
-| 52 | 51 | pending | Evaluate moving the remaining shared grammar to Blood | - |
-| 53 | 52 | pending | Keep the authoritative parser available throughout trials | - |
+| 44 | 21,23,24 | done | Replace lossy edited model reconstruction | js/model-source.mjs |
+| 45 | 44 | done | Transfer model edits with typed JS and Blood fields | js/model-source.mjs |
+| 46 | 3 | done | Give expanded edges stable identities | tests/model-capabilities.mjs |
+| 47 | 44 | done | Preserve authored spans, text and unknown fields | js/model-source.mjs |
+| 48 | 3 | done | Describe editable fields by family | tests/model-capabilities.mjs |
+| 49 | 48 | done | Reject unsupported structural edits explicitly | tests/model-capabilities.mjs |
+| 50 | 45,46,47,49 | done | Check edits against independently updated models | tests/model-capabilities.mjs |
+| 51 | 3 | active | Reduce duplicate parsing between JS and Blood | - |
+| 52 | 51 | active | Evaluate moving the remaining shared grammar to Blood | - |
+| 53 | 52 | active | Keep the authoritative parser available throughout trials | - |
 | 54 | 34 | done | Share authoritative shape outlines | src/diagrams/flow_polygon.blood |
-| 55 | 3 | active | Replace path serialization round trips with typed commands | - |
-| 56 | 55 | active | Separate placement, routing, paint and emission | - |
-| 57 | 56 | active | Replace post-render regex rewrites with structured SVG | - |
-| 58 | 3 | active | Assign ownership of configuration, IDs, measurement and colors | - |
-| 59 | 56 | pending | Compare intermediate geometry with final output | - |
+| 55 | 3 | done | Replace path serialization round trips with typed commands | src/diagrams/flow_commands.blood |
+| 56 | 55 | done | Separate placement, routing, paint and emission | src/diagrams/flow_graph_edges.blood |
+| 57 | 56 | done | Replace post-render regex rewrites with structured SVG | js/siren.mjs |
+| 58 | 3 | done | Assign ownership of configuration, IDs, measurement and colors | js/siren.mjs |
+| 59 | 56 | active | Compare intermediate geometry with final output | - |
 | 60 | 37 | done | Detect infeasible port fitting explicitly | src/diagrams/sankey_tests.blood |
 | 61 | 60 | done | Assign ports before routing | src/diagrams/sankey_tests.blood |
-| 62 | 3 | pending | Publish complete render results atomically | - |
-| 63 | 62 | pending | Isolate nested render caches | - |
-| 64 | 48 | pending | Derive capabilities from authoritative descriptors | - |
+| 62 | 3 | done | Publish complete render results atomically | tests/preview-commit.mjs |
+| 63 | 62 | done | Isolate nested render caches | tests/preview-commit.mjs |
+| 64 | 48 | done | Derive capabilities from authoritative descriptors | tests/model-capabilities.mjs |
 
 ## Properties and state verification
 
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| 65 | 3 | active | Generate connected graphs | - |
-| 66 | 65 | pending | Exercise cycles, parallel edges, loops, nesting and high degree | - |
-| 67 | 65 | pending | Shrink failures while preserving graph structure | - |
-| 68 | 66,67 | pending | Test combinations of routing constraints | - |
-| 69 | 3 | active | Generate absent, default, explicit and conflicting options | - |
+| 65 | 3 | done | Generate connected graphs | tests/layout-geometry.mjs |
+| 66 | 65 | done | Exercise cycles, parallel edges, loops, nesting and high degree | tests/layout-geometry.mjs |
+| 67 | 65 | done | Shrink failures while preserving graph structure | tests/layout-geometry.mjs |
+| 68 | 66,67 | done | Test combinations of routing constraints | tests/layout-geometry.mjs |
+| 69 | 3 | done | Generate absent, default, explicit and conflicting options | tests/property-boundaries.mjs |
 | 70 | 3 | done | Generate sequences of parsed model edits | tests/edited-models.mjs |
-| 71 | 3 | active | Exercise graphemes, emoji, combining marks, entities and international text | - |
-| 72 | 3 | pending | Test DST, leap dates and calendar rollover | - |
+| 71 | 3 | done | Exercise graphemes, emoji, combining marks, entities and international text | tests/property-boundaries.mjs |
+| 72 | 3 | done | Test DST, leap dates and calendar rollover | tests/local-dates.mjs |
 | 73 | 3 | done | Cover rounding and extreme value ratios | tests/bands.mjs |
 | 74 | 3 | done | Exercise failed renders and successful retries | tests/raised-limits.mjs |
-| 75 | 74 | active | Test callback reentry | - |
-| 76 | 68,69,70,71,72,73,75 | active | Keep minimized failures as deterministic regressions | - |
-| 77 | 3 | active | Run independent implicit state machine audits | - |
+| 75 | 74 | done | Test callback reentry | tests/preview-commit.mjs |
+| 76 | 68,69,70,71,72,73,75 | done | Keep minimized failures as deterministic regressions | tests/edited-models.mjs |
+| 77 | 3 | done | Run independent implicit state machine audits | verification/PreviewCommit.md |
 | 78 | 3 | done | Check all existing Everystate models | tools/models.mjs |
-| 79 | 77 | active | Model changed transitions | - |
-| 80 | 78,79 | active | Require failing negative controls | - |
-| 81 | 80 | active | Connect model invariants with runtime tests | - |
-| 82 | 81 | active | Document model bounds and limitations | - |
+| 79 | 77 | done | Model changed transitions | verification/PreviewCommit.md |
+| 80 | 78,79 | done | Require failing negative controls | verification/PreviewCommit.md |
+| 81 | 80 | done | Connect model invariants with runtime tests | verification/PreviewCommit.md |
+| 82 | 81 | done | Document model bounds and limitations | verification/PreviewCommit.md |
 
 ## Upstream synchronization
 
@@ -139,10 +139,10 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| 94 | 3 | active | Trial stable flat adjacency from Mermaid 13 | - |
-| 95 | 94 | active | Construct adjacency by degree, prefix and fill | - |
-| 96 | 95 | active | Reuse bounded scratch space | - |
-| 97 | 3 | active | Benchmark stable wide merges inspired by Limu | - |
+| 94 | 3 | done | Trial stable flat adjacency from Mermaid 13 | docs/data/performance/adjacency.json |
+| 95 | 94 | done | Construct adjacency by degree, prefix and fill | docs/data/performance/adjacency.json |
+| 96 | 95 | done | Reuse bounded scratch space | docs/data/performance/adjacency.json |
+| 97 | 3 | done | Benchmark stable wide merges inspired by Limu | docs/data/performance/adjacency.json |
 | 98 | 3 | active | Index group crossings by rounded ordinate | - |
 | 99 | 3 | active | Index label collisions spatially | - |
 | 100 | 3 | active | Index routing obstacles | - |
@@ -153,21 +153,21 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 105 | 3 | active | Bound alternative layout searches | - |
 | 106 | 105 | active | Score completed layouts | - |
 | 107 | 3 | active | Profile first visits in Chromium | - |
-| 108 | 107 | pending | Reduce JS and WASM crossings | - |
-| 109 | 107 | pending | Cache measurements per request by style and font | - |
-| 110 | 107 | pending | Avoid redundant validation and model work | - |
-| 111 | 107 | pending | Reduce JS and WASM copies | - |
-| 112 | 107 | pending | Evaluate deferred family loading and asynchronous preparation | - |
-| 113 | 107 | pending | Compare the browser gap with Ondine fairly | - |
-| 114 | 107 | pending | Measure first visible diagram latency | - |
+| 108 | 107 | active | Reduce JS and WASM crossings | - |
+| 109 | 107 | active | Cache measurements per request by style and font | - |
+| 110 | 107 | active | Avoid redundant validation and model work | - |
+| 111 | 107 | active | Reduce JS and WASM copies | - |
+| 112 | 107 | active | Evaluate deferred family loading and asynchronous preparation | - |
+| 113 | 107 | active | Compare the browser gap with Ondine fairly | - |
+| 114 | 107 | active | Measure first visible diagram latency | - |
 | 115 | 3 | active | Attribute bundle size to components | - |
-| 116 | 115 | pending | Remove duplicate implementation and data | - |
-| 117 | 115 | pending | Evaluate compact immutable tables | - |
-| 118 | 115 | pending | Compare tree shaking and family subsets | - |
-| 119 | 115 | pending | Avoid duplicate WebAssembly payloads | - |
+| 116 | 115 | active | Remove duplicate implementation and data | - |
+| 117 | 115 | active | Evaluate compact immutable tables | - |
+| 118 | 115 | active | Compare tree shaking and family subsets | - |
+| 119 | 115 | active | Avoid duplicate WebAssembly payloads | - |
 | 120 | 115 | active | Measure raw, gzip, Brotli and network bytes | - |
-| 121 | 120 | pending | Enforce explicit size budgets | - |
-| 122 | 3 | active | Profile allocations and temporary storage | - |
+| 121 | 120 | active | Enforce explicit size budgets | - |
+| 122 | 3 | done | Profile allocations and temporary storage | docs/data/performance/adjacency.json |
 | 123 | 122 | active | Separate peak and retained memory | - |
 | 124 | 123 | active | Exercise cache eviction and unique-input churn | - |
 | 125 | 123 | active | Measure heap, external, linear memory and RSS | - |
@@ -178,28 +178,28 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 
 | Step | Requires | State | Deliverable | Evidence |
 | --- | --- | --- | --- | --- |
-| 128 | 8 | active | Preserve official fixture order | - |
+| 128 | 8 | done | Preserve official fixture order | evaluation/first-visit.mjs |
 | 129 | 128 | active | Add shuffled, distinct and separated-repeat workloads | - |
 | 130 | 128 | active | Measure cold start, first draw, warm and sustained work | - |
 | 131 | 128 | active | Replay editor changes including invalid input and recovery | - |
 | 132 | 128 | active | Consume SVG, metadata and mounted DOM | - |
-| 133 | 128 | active | Randomize paired runs against predecessor | - |
-| 134 | 133 | active | Run same-build A/A controls | - |
-| 135 | 133,134 | active | Report confidence intervals, paired wins and p95 | - |
-| 136 | 132 | pending | Verify equivalent work and complete results | - |
-| 137 | 136 | pending | Keep host comparisons separate | - |
-| 138 | 120 | pending | Measure startup over a real network connection | - |
-| 139 | 136 | pending | Retain failures in benchmark totals | - |
-| 140 | 129,130,135,137,139 | pending | Repeat comparison across 25 renderers | - |
-| 141 | 8 | pending | Check Swift and Business Central availability | - |
+| 133 | 128 | done | Randomize paired runs against predecessor | docs/data/performance/paired-layout.json |
+| 134 | 133 | done | Run same-build A/A controls | docs/data/performance/paired-layout.json |
+| 135 | 133,134 | done | Report confidence intervals, paired wins and p95 | docs/data/performance/paired-layout.json |
+| 136 | 132 | active | Verify equivalent work and complete results | - |
+| 137 | 136 | active | Keep host comparisons separate | - |
+| 138 | 120 | active | Measure startup over a real network connection | - |
+| 139 | 136 | active | Retain failures in benchmark totals | - |
+| 140 | 129,130,135,137,139 | active | Repeat comparison across 25 renderers | - |
+| 141 | 8 | done | Check Swift and Business Central availability | docs/PORTS.md |
 | 142 | 3 | done | Review Trident PR 109 feedback | docs/UPSTREAM-ISSUES.md |
 | 143 | 142 | active | Extend Trident visible topology checks | - |
 | 144 | 143 | active | Check marker visibility, clipping and overlap | - |
 | 145 | 143 | active | Classify missing content and observation errors | - |
-| 146 | 129 | pending | Report sensitivity to duplicates | - |
-| 147 | 129 | pending | Separate fresh and preview rendering | - |
+| 146 | 129 | active | Report sensitivity to duplicates | - |
+| 147 | 129 | active | Separate fresh and preview rendering | - |
 | 148 | 142 | active | Preserve existing Trident rankings | - |
-| 149 | 137,144,145,148 | pending | Run Trident against the final packed build | - |
+| 149 | 137,144,145,148 | active | Run Trident against the final packed build | - |
 | 150 | - | excluded | Excluded by request | - |
 
 ## Packaging and release review
@@ -216,7 +216,7 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 158 | 3 | done | Audit runtime and development dependencies | tests/package.mjs |
 | 159 | 158 | done | Verify licenses and notices | docs/USAGE.md |
 | 160 | 3 | active | Resolve Blood lint diagnostics | - |
-| 161 | 3 | pending | Remove obsolete tooling and dead code | - |
+| 161 | 3 | active | Remove obsolete tooling and dead code | - |
 | 162 | 157 | active | Write a release candidate changelog | - |
 | 163 | 2 | done | Keep publication manual and disabled | package.json |
 | 164 | 6 | active | Keep the README concise | - |
@@ -224,10 +224,10 @@ The historical comparison targets are under 49.3 ms for portable first draw, 48.
 | 166 | 140,141,149 | pending | Publish comparative results and coverage | - |
 | 167 | 164 | active | Credit borrowed ideas in a table | - |
 | 168 | 158 | done | Explain dependency provenance | docs/PORTS.md |
-| 169 | 64 | pending | Publish machine-readable capabilities | - |
-| 170 | 93 | pending | Capture transferable lessons in Porting_lessons.md | - |
+| 169 | 64 | done | Publish machine-readable capabilities | docs/data/model-capabilities.json |
+| 170 | 93 | active | Capture transferable lessons in Porting_lessons.md | - |
 | 171 | 4 | done | Separate historical reports from current results | docs/ACCEPTANCE.md |
-| 172 | 19 | pending | Compare aesthetics visually | - |
+| 172 | 19 | active | Compare aesthetics visually | - |
 | 173 | 113,135,146 | pending | Explain performance with controlled experiments | - |
 | 174 | 157,166 | pending | Run an independent final swarm review | - |
 | 175 | 174 | pending | Challenge compatibility claims | - |
