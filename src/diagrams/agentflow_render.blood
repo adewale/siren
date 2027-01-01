@@ -18,9 +18,7 @@ priv fn agent_document(g:AgentGraph,p:FlowGraph,s:FlowScene,order:Vec<u64>,title
         }
         clusters.push(agent_cluster(n,crossings))
     }
-    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
-    let .Some(paths)=flow_scene_paths(p,s,"") else { return "" }
-    body.push(paths)
-    body.push("<g class=\"pele-nodes\">$nodes</g>")
-    svg_sized("agentflow",width,height,body,g.font_size)
+    let .Some(reach)=flow_marker_reach(p,s) else { return "" }
+    let parts=FlowParts { body:move body,nodes:move nodes,clusters:move clusters,titles:"" }
+    flow_write_document("agentflow",width,height,g.font_size,parts,flow_ready_paths(p,s,reach))
 }
