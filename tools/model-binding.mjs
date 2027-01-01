@@ -48,6 +48,38 @@ const result=await build({
         .map(line=>line.replace('agentGraph, renderAgentflow','agentGraph')).join('\n');
       return {contents:imports+'\n'+body.replace(/^  render: .*$/m,''),loader:'ts'};
     });
+    // Pele's shared lexer builds the candidates for each ASCII code on
+    // first use. Visit each token once instead of filtering every token
+    // 128 times. Preserve priority and the unfiltered non-ASCII fallback.
+    builder.onLoad({filter:/\/diagrams\/common\/tokens\.ts$/},({path})=>{
+      const original=readFileSync(path,'utf8');
+      const before=`  const starting: number[][] = [];
+  for (let c = 0; c < 128; c++) {
+    const ch = String.fromCharCode(c);
+    starting.push(
+      every.filter((k) => {
+        const { pattern, first } = types[k];
+        return typeof pattern === 'string' ? pattern[0] === ch : first === undefined || first.includes(ch);
+      })
+    );
+  }`;
+      const after=`  const starting = Array.from({length:128}, () => []);
+  for (const k of every) {
+    const {pattern, first} = types[k];
+    const keys = typeof pattern === 'string' ? pattern.slice(0,1) : first;
+    if (keys === undefined) {
+      for (const row of starting) row.push(k);
+    } else for (let i=0; i<keys.length; i++) {
+      const c = keys.charCodeAt(i);
+      if (c < 128) {
+        const row = starting[c];
+        if (row[row.length-1] !== k) row.push(k);
+      }
+    }
+  }`;
+      assert.equal(original.split(before).length,2,'Review upstream token priority in '+path);
+      return {loader:'ts',contents:original.replace(before,after)};
+    });
     // Keep the public model consistent with Blood for Pele #141 and #147.
     // Fail on a changed upstream rule instead of silently dropping the fix.
     builder.onLoad({filter:/\/diagrams\/(treeview\/model|state\/lexer)\.ts$/},({path})=>{
