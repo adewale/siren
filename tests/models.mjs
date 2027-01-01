@@ -184,3 +184,30 @@ for(const id of ['order.id','東京','Order']){
   }
   assert.deepEqual(candidate.render(models[0]),reference.render(models[1]),id);
 }
+
+// An edit must keep the original shape and label mode. Reusing the model
+// must neither accumulate prior text nor rewrite a header in a later label.
+const graphHeaders=['flowchart','graph TD','flowchart-elk LR','graph BR',
+  'flowchart v','graph >','flowchart <','flowchart ^'];
+const editedLabels=['**literal**','A\\B','first\n\nthird','first\r\n\r\nthird',
+  '"quoted" \\path', 'line #35; &#65;', 'foo {bar: 1}', '" }\nX --> Y',
+  'x\\ny', 'Unicode 地', '#quot;', 'a\rreturn'];
+fc.assert(fc.property(fc.constantFrom(...graphHeaders),
+  fc.constantFrom(...editedLabels),fc.nat(200),fc.boolean(),(header,text,n,markdown)=>{
+    const source=header+'\nA((Before)) --> B\nB --> C';
+    const models=[candidate,reference].map(api=>api.parse(source));
+    const same=()=>assert.deepEqual(candidate.render(models[0]),reference.render(models[1]));
+    for(const model of models) {
+      model.direction='BT';
+      model.nodes.get('A').text=text+n;
+      model.nodes.get('B').text='**Mode**';
+    }
+    same();
+    for(const model of models) {
+      model.direction='RL';
+      model.nodes.get('A').text='Another '+n;
+      model.nodes.get('B').labelType=markdown?'markdown':'text';
+    }
+    same();
+    assert.deepEqual(candidate.render(source),reference.render(source));
+}),{seed:424242,numRuns:64});
