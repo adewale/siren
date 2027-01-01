@@ -27,3 +27,29 @@ test "year-only Gantt dates default to 1 January" (seed: u64, mut t: std.Tape) {
     assert !result.is_empty()
     assert result == render_gantt(preprocess("gantt\nTask : $y-01-01, 3y"))
 }
+
+test "gantt calendar years include intervening leap days" (seed: u64, mut t: std.Tape) {
+    let year = 1900+t.pick(200)
+    let years = 1+t.pick(15)
+    let date = "${year}-01-01"
+    let .Some(start) = gantt_time(date,"YYYY-MM-DD",true) else { assert false; return }
+    assert gantt_iso(start + gantt_duration(start,"${years}y")) == "${year+years}-01-01"
+    assert gantt_duration(start,"${years}y") == gantt_duration(start,"${12*years}M")
+}
+
+test "gantt month and year end dates clamp while preserving the time of day" (seed: u64, mut t: std.Tape) {
+    let .Some(day) = gantt_time("2024-01-31","YYYY-MM-DD",true) else { assert false; return }
+    let offset = t.pick(86400).to_f64()
+    let start = day + offset
+    let leap = start + gantt_duration(start,"1M")
+    assert leap == start + 29.0*86400.0
+    assert gantt_iso(leap) == "2024-02-29"
+    assert gantt_iso(leap + gantt_duration(leap,"1y")) == "2025-02-28"
+}
+
+test "gantt day and week fractions round to days while clock units keep fractions" {
+    assert gantt_duration(0.0,"0.5d") == 86400.0
+    assert gantt_duration(0.0,"0.5w") == 4.0*86400.0
+    assert gantt_duration(0.0,"250ms") == gantt_duration(0.0,"0.25s")
+    assert gantt_duration(0.0,"1日") == 0.0
+}

@@ -115,21 +115,38 @@ priv fn gantt_time(raw: str, fmt: str, start: bool) -> Option<f64> {
     .Some(std.time.days_from_civil(date).to_f64() * 86400.0)
 }
 
-priv fn gantt_duration(raw: str) -> f64 {
+priv fn gantt_duration(start: f64, raw: str) -> f64 {
     if raw.is_empty() { return 0.0 }
     let unit = raw.byte(raw.len() - 1)
+    if unit >= 128 { return 0.0 }
+    let millis = raw.ends_with("ms")
+    let value = raw[..raw.len() - (if millis { 2u64 } else { 1u64 })]
+    if value.is_empty() || value.starts_with(".") || value.ends_with(".") { return 0.0 }
+    for c in value.chars() {
+        if c != '.' && (c < '0' || c > '9') { return 0.0 }
+    }
+    let n = std.num.parse_f64(value) ?? 0.0
+    if !n.is_finite() { return 0.0 }
+    // Pele dates.ts setCalendar advances the month or year, clamping
+    // the day to the last day of the destination month. Preserve the clock.
+    if unit == 'M' || unit == 'y' {
+        let months = n.floor() * (if unit == 'y' { 12.0 } else { 1.0 })
+        if months > 120000.0 || start < -6.21e10 || start > 2.53e11 { return 0.0 }
+        let day = (start / 86400.0).floor().to_i64()
+        let target = std.time.add_months(std.time.civil_from_days(day),months.to_i64())
+        return (std.time.days_from_civil(target)-day).to_f64() * 86400.0
+    }
     let factor: f64 = match unit {
-        's' => 1.0
+        's' => if millis { 0.001 } else { 1.0 }
         'm' => 60.0
         'h' => 3600.0
         'd' => 86400.0
         'w' => 604800.0
-        'M' => 2592000.0
-        'y' => 31536000.0
         _ => return 0.0
     }
-    let n = std.num.parse_f64(raw[..raw.len()-1]) ?? 0.0
-    if !n.is_finite() || n.abs() * factor > 2.0e11 { return 0.0 }
+    if n * factor > 2.0e11 { return 0.0 }
+    if unit == 'd' { return (n+0.5).floor() * 86400.0 }
+    if unit == 'w' { return (n*7.0+0.5).floor() * 86400.0 }
     n * factor
 }
 
@@ -191,7 +208,7 @@ priv fn gantt_schedule(mut d: GanttDiagram) -> bool {
             } else if gantt_time(b,d.date,false) is .Some(t) {
                 end = t + (if d.inclusive { 86400.0 } else { 0.0 })
                 manual = true
-            } else { end += gantt_duration(b) }
+            } else { end += gantt_duration(start,b) }
             if start < -6.21e10 || start > 2.53e11 || end < -6.21e10 || end > 2.53e11 { return false }
             let bar_end = end
             if !d.excludes.is_empty() && !manual {
