@@ -73,30 +73,44 @@ priv fn layer_align_labels(g:LayerGraph,mut x:Vec<f64>,f:LayerFaces,empty:Vec<bo
     }
 }
 
-priv struct LayerBlocks { id:Vec<u64>, members:Vec<Vec<u64>> }
-priv fn layer_join(mut blocks:LayerBlocks,a:u64,b:u64) {
-    let x=blocks.id[a]
-    let y=blocks.id[b]
+// Each block is a linked list rooted at its first member. Joining
+// appends the shorter list in its original order. Only live heads own
+// a count and tail, and every member points directly to its live head.
+@derive(Copy)
+priv struct LayerBlock { id:u64, next:u64, tail:u64, count:u64=1 }
+priv fn layer_join(mut blocks:[LayerBlock],a:u64,b:u64) {
+    let x=blocks[a].id
+    let y=blocks[b].id
     if x==y { return }
-    let keep=if blocks.members[x].len()>=blocks.members[y].len() { x } else { y }
+    let keep=if blocks[x].count>=blocks[y].count { x } else { y }
     let drop=if keep==x { y } else { x }
-    let append=blocks.members[drop].clone()
-    for v in append { blocks.id[v]=keep; blocks.members[keep].push(v) }
-    blocks.members[drop]=[]
+    let v=drop
+    while v<blocks.len() {
+        blocks[v].id=keep
+        v=blocks[v].next
+    }
+    let tail=blocks[keep].tail
+    blocks[tail].next=drop
+    blocks[keep].tail=blocks[drop].tail
+    blocks[keep].count+=blocks[drop].count
+    blocks[drop].count=0
 }
-priv fn layer_can_move(g:LayerGraph,x:Vec<f64>,blocks:LayerBlocks,id:u64,shift:f64) -> bool {
-    for v in blocks.members[id] {
+
+priv fn layer_can_move(g:LayerGraph,x:Vec<f64>,blocks:[LayerBlock],id:u64,shift:f64) -> bool {
+    let v=id
+    while v<blocks.len() {
         if shift.abs()>12.0 && g.nodes[v].kind!=1 { return false }
         let row=g.rows[g.nodes[v].rank]
         let i=g.pos[v]
         if i>0 {
             let u=row[i-1]
-            if blocks.id[u]!=id && x[v]+shift-x[u]<layer_room(g,v)+layer_room(g,u)-0.01 { return false }
+            if blocks[u].id!=id && x[v]+shift-x[u]<layer_room(g,v)+layer_room(g,u)-0.01 { return false }
         }
         if i+1<row.len() {
             let u=row[i+1]
-            if blocks.id[u]!=id && x[u]-x[v]-shift<layer_room(g,v)+layer_room(g,u)-0.01 { return false }
+            if blocks[u].id!=id && x[u]-x[v]-shift<layer_room(g,v)+layer_room(g,u)-0.01 { return false }
         }
+        v=blocks[v].next
     }
     true
 }
@@ -104,8 +118,8 @@ priv fn layer_can_move(g:LayerGraph,x:Vec<f64>,blocks:LayerBlocks,id:u64,shift:f
 // A straight run forms one block. Move the smaller adjoining block first,
 // provided all its members stay clear of neighbours on their own ranks.
 priv fn layer_snap(g:LayerGraph,mut x:Vec<f64>,empty:Vec<bool>) {
-    let blocks=LayerBlocks { id:[],members:layer_lists(x.len()) }
-    for i in 0..x.len() { blocks.id.push(i); blocks.members[i].push(i) }
+    let blocks=Vec.filled<LayerBlock>(x.len(),LayerBlock { id:0,next:x.len(),tail:0 })
+    for i in 0..x.len() { blocks[i].id=i; blocks[i].tail=i }
     let lines=Vec.new<FlowSegment>()
     let near=Vec.new<u64>()
     let offsets=Vec.new<f64>()
@@ -125,17 +139,55 @@ priv fn layer_snap(g:LayerGraph,mut x:Vec<f64>,empty:Vec<bool>) {
         let b=line.b
         let d=x[b]+line.v-x[a]-line.u
         if d.abs()<0.01 { layer_join(mut blocks,a,b); continue }
-        let upper=blocks.id[a]
-        let lower=blocks.id[b]
+        let upper=blocks[a].id
+        let lower=blocks[b].id
         if d.abs()>24.0 || upper==lower { continue }
-        let first=if blocks.members[upper].len()<=blocks.members[lower].len() { upper } else { lower }
+        let first=if blocks[upper].count<=blocks[lower].count { upper } else { lower }
         let second=if first==upper { lower } else { upper }
         for id in [first,second] {
             let shift=if id==upper { d } else { -d }
             if !layer_can_move(g,x,blocks,id,shift) { continue }
-            for v in blocks.members[id] { x[v]+=shift }
+            let v=id
+            while v<blocks.len() { x[v]+=shift; v=blocks[v].next }
             layer_join(mut blocks,a,b)
             break
+        }
+    }
+}
+
+test "packed alignment lists preserve stable members and live heads on every join" (seed:u64,mut t:std.Tape) {
+    let n=2+t.pick(32)
+    let blocks=Vec.filled<LayerBlock>(n,LayerBlock { id:0,next:n,tail:0 })
+    let owner=Vec.new<u64>()
+    let members=layer_lists(n)
+    for i in 0..n {
+        blocks[i].id=i; blocks[i].tail=i
+        owner.push(i); members[i].push(i)
+    }
+    for step in 0..2*n {
+        let a=t.pick(n)
+        let b=t.pick(n)
+        let x=owner[a]
+        let y=owner[b]
+        if x!=y {
+            let keep=if members[x].len()>=members[y].len() { x } else { y }
+            let drop=if keep==x { y } else { x }
+            let append=members[drop].clone()
+            for v in append { owner[v]=keep; members[keep].push(v) }
+            members[drop]=[]
+        }
+        layer_join(mut blocks,a,b)
+        for i in 0..n {
+            assert owner[i]==blocks[i].id
+            assert members[i].len()==blocks[i].count
+            if members[i].is_empty() { continue }
+            let v=i
+            for expected in members[i] {
+                assert v==expected
+                if blocks[v].next==n { assert blocks[i].tail==v }
+                v=blocks[v].next
+            }
+            assert v==n
         }
     }
 }
