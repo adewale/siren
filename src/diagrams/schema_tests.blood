@@ -93,3 +93,13 @@ test "class notes preserve folded corners and explicit line breaks" {
     assert s.split("stroke-linejoin=\"round\"").len() == 3
     assert s.contains(">first</tspan>") && s.contains(">second</tspan>")
 }
+
+test "class links validate destinations, preserve tooltips and escape attributes" (seed:u64, mut t:std.Tape) {
+    let id = t.pick(500)
+    let url = "https://example.test/id?$id&view=1"
+    let src = "classDiagram\nclass Item\nclick Item href \"$url\" \"A & B\" _self"
+    let result = render_class(src)
+    assert result.contains("<a href=\"https://example.test/id?$id&amp;view=1\" target=\"_self\" rel=\"noopener\"><title>A &amp; B</title>")
+    assert result.contains("</a></g>")
+    assert !render_class(src.replace(url,"javascript:alert(1)")).contains("href=")
+}

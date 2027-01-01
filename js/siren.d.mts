@@ -1,10 +1,17 @@
 export type SirenErrorCode = 'unsupported-diagram' | 'syntax' | 'limit'
 export class SirenError extends Error {
   constructor(code: SirenErrorCode)
+  type: string | null
+  mermaidType: string | null
+  line: number
+  column: number
+  snippet: string
   code: SirenErrorCode
 }
 export interface RenderOptions {
   responsive?: boolean
+  links?: boolean
+  images?: boolean
   limit?: number
   outputLimit?: number
 }
@@ -14,8 +21,7 @@ export interface RenderResult {
   width: number
   height: number
   svg: string
-  /** External link support is currently disabled. */
-  links: []
+  links: {id: string, href: string, internal: boolean}[]
 }
 export interface Siren {
   detectType(text: string): string | null

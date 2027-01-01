@@ -4,7 +4,7 @@ namespace siren
 // compartments, while entity rows share column widths including optional keys
 // and comments. Only the final viewport extent is rounded up.
 priv struct SchemaStyle {
-    tooltip: str = "", classes: str = "", shape: str = "", line: str = "", stroke: str = ""
+    anchor: str = "", tooltip: str = "", classes: str = "", shape: str = "", line: str = "", stroke: str = ""
     ink: str = "", text: str = "", stripes: str = " fill=\"var(--_bg)\""
 }
 
@@ -81,6 +81,7 @@ priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out:
     let second = first + schema_section(n.fields.len())
     let rule = if style.stroke.is_empty() { "" } else { " style=\"stroke:${style.stroke}\"" }
     out.push("<g class=\"pele-node pele-class${style.classes}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">")
+    out.push(style.anchor)
     if !style.tooltip.is_empty() { out.push("<title>${style.tooltip}</title>") }
     out.push("<rect x=\"${num(-x)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>")
     out.push("<path class=\"pele-divider\" d=\"M${num(-x)},${num(first)}H${num(x)}M${num(-x)},${num(second)}H${num(x)}\" fill=\"none\" stroke=\"var(--_b)\"$rule/>")
@@ -95,6 +96,7 @@ priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out:
         schema_members(n.methods,"method",12.0-x,second,style,mut out)
         out.push("</g>")
     }
+    if !style.anchor.is_empty() { out.push("</a>") }
     out.push("</g>")
 }
 

@@ -1,10 +1,34 @@
 // Shared browser and Node binding. No ambient WASI or filesystem imports.
 export class SirenError extends Error {
-  constructor(code) {
-    super('Siren: ' + code);
+  constructor(code, message, info={}) {
+    super(message ?? (code==='unsupported-diagram' ? 'No diagram type detected for the given text.' : 'Siren: '+code));
+    this.type=info.type ?? null;
+    this.mermaidType=info.mermaidType ?? null;
+    this.line=info.line ?? 0;
+    this.column=info.column ?? 0;
+    this.snippet=info.snippet ?? '';
     this.name = 'SirenError';
     this.code = code;
   }
+}
+
+// The Blood emitter escapes attributes with these four entities. Read only
+// generated tags so a label containing the spelling of a link stays text.
+function attribute(text) {
+  return text.replace(/&(amp|lt|gt|quot);/g,(_,key)=>({amp:'&',lt:'<',gt:'>',quot:'"'})[key]);
+}
+function collectLinks(svg) {
+  if (!svg.includes('<a ')) return [];
+  const links=[], groups=[];
+  for (const [tag] of svg.matchAll(/<g [^>]*>|<\/g>|<a [^>]*>/g)) {
+    if (tag==='</g>') groups.pop();
+    else if (tag.startsWith('<g ')) groups.push(tag.match(/ data-id="([^"]*)"/)?.[1] ?? groups.at(-1) ?? '');
+    else {
+      const href=attribute(tag.match(/ href="([^"]*)"/)[1]);
+      links.push({id:attribute(groups.at(-1)??''),href,internal:href.startsWith('#')});
+    }
+  }
+  return links;
 }
 
 export function createSiren(bytes) {
@@ -70,12 +94,25 @@ export function createSiren(bytes) {
   }
   function render(text, options = {}) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
-    if (text.length > (options.limit ?? 50000)) throw new SirenError('limit');
-    let svg = call('siren_render',text);
+    const limit=options.limit ?? 50000;
+    if (text.length > limit) throw new SirenError('limit',`Diagram source is longer than the limit of ${limit} characters.`);
+    let svg;
+    try { svg=call('siren_render',text) }
+    catch(e) {
+      if(e instanceof SirenError && e.code==='syntax') Object.assign(e,detect(text));
+      throw e;
+    }
+    if (options.links===false) {
+      svg=svg.replace(/<\/?a\b[^>]*>/g,'')
+        .replaceAll('class="pele-ticket" fill="var(--_c)"','class="pele-ticket" fill="var(--_m)"');
+    }
+    if (options.images===false) svg=svg.replace(/<image [^>]*\/>/g,'');
     if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');
-    if (svg.length > (options.outputLimit ?? 4000000)) throw new SirenError('limit');
+    const outputLimit=options.outputLimit ?? 4000000;
+    const kind=detect(text);
+    if (svg.length > outputLimit) throw new SirenError('limit',`Diagram output is longer than the limit of ${outputLimit} characters.`,kind);
     const [,width,height] = svg.match(/ width="(\d+)" height="(\d+)"/);
-    return {...detect(text),width:Number(width),height:Number(height),links:[],svg};
+    return {...kind,width:Number(width),height:Number(height),links:collectLinks(svg),svg};
   }
   return {render,detectType,supports};
 }

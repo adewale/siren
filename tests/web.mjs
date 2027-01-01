@@ -57,3 +57,13 @@ if (process.env.PELE) {
   }
   console.log(tested,'native and browser outputs identical');
 }
+
+// Compare link metadata and opt-out behavior, including XML attribute escaping.
+const {render:oracle}=await import('pele');
+for (const src of [
+  'classDiagram\nclass X\nlink X "https://example.org?q=1&lang=en" "Tip"',
+  'flowchart LR\nA-->B\nclick B "https://www.github.com" "Tip"',
+  'classDiagram\nclass X\nlink X "javascript:alert(1)"'
+]) {
+  for(const options of [{},{links:false}]) assert.deepEqual(render(src,options),oracle(src,options));
+}

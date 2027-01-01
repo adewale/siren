@@ -50,6 +50,7 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
     let direct = Map.new<str,str>()
     let classes = Map.new<str,str>()
     let tips = Map.new<str,str>()
+    let anchors = Map.new<str,str>()
     for row in source.lines() {
         let raw = row.trim()
         if raw.starts_with("%%") { continue }
@@ -66,7 +67,20 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
         if !er && (raw.starts_with("callback ") || raw.starts_with("click ") || raw.starts_with("link ")) {
             let tokens = raw.split(" ")
             let parts = raw.split("\"")
-            if tokens.len() > 1 && parts.len() >= 3 { tips.insert(tokens[1].clone(),parts[parts.len()-2].clone()) }
+            if tokens.len() > 1 && parts.len() >= 3 {
+                let id = tokens[1]
+                let linked = raw.starts_with("link ") || parts[0].trim().ends_with(" href")
+                let tip = if linked && parts.len() < 5 { "" } else { parts[parts.len()-2].clone() }
+                tips.insert(id.clone(),tip)
+                let anchor = ""
+                if linked {
+                    let url = web_href(parts[1])
+                    let dest = parts[parts.len()-1].trim()
+                    let target = if dest=="_self" || dest=="_parent" || dest=="_top" { dest } else { "_blank" }
+                    if !url.is_empty() { anchor = "<a href=\"${esc(url)}\" target=\"$target\" rel=\"noopener\">" }
+                }
+                anchors.insert(id.clone(),anchor)
+            }
         }
         if !raw.contains(":::") { continue }
         for token in raw.split(" ") {
@@ -88,6 +102,7 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
         if tips.lookup(n.id) is .Some(tip) {
             style.classes.push(" clickable")
             style.tooltip = esc(tip)
+            style.anchor = anchors.lookup(n.id) ?? ""
         }
         styles.push(move style)
     }
