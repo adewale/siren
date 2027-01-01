@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {checkRegression,enforce,exactDocument,hash} from './contract.mjs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-import {siren,checkSvg,reference} from './runner.mjs';
+import {siren,checkSvg,reference,now} from './runner.mjs';
 import {checkout,lock,verifyCheckout} from '../tools/checkout.mjs';
 const read = file => JSON.parse(readFileSync(file));
 const rev = root => execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
@@ -38,7 +38,7 @@ for(const [id,src] of inputs) {
   try {
     const [kind,mermaidType]=siren(src,'--detect').trimEnd().split('\t');
     row.detected=kind===ref.type && mermaidType===ref.mermaidType;
-    const output=siren(src);
+    const output=siren(src,'--now',String(now));
     if(output!==null){
       const doc=checkSvg(output,kind);
       row.actual=hash(output);

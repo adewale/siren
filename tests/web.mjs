@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {siren,checkSvg} from './runner.mjs';
+import {siren,checkSvg,now} from './runner.mjs';
 
 const example = 'pie\n"violet":3\n"橙":1';
 const first = render(example);
@@ -49,10 +49,10 @@ if (process.env.PELE) {
     const [,family,index,hash] = row.id.match(/^(.+)-(\d+)-([a-f0-9]+)$/);
     const src = JSON.parse(readFileSync(join(process.env.PELE,'tests/corpus',family+'-docs.json')))[Number(index)];
     assert.equal(createHash('sha256').update(src).digest('hex').slice(0,12),hash);
-    const result = render(src);
+    const result = render(src,{now});
     assert.equal(result.type,row.type);
     checkSvg(result.svg,row.type);
-    assert.equal(result.svg,siren(src),'Native/WASM disagreement for '+row.id);
+    assert.equal(result.svg,siren(src,'--now',String(now)),'Native/WASM disagreement for '+row.id);
     tested++;
   }
   console.log(tested,'native and browser outputs identical');
@@ -60,6 +60,13 @@ if (process.env.PELE) {
 
 // Compare link metadata and opt-out behavior, including XML attribute escaping.
 const {render:oracle}=await import('pele');
+const implicit = 'gantt\nA: 2d';
+for (const clock of [0,Date.UTC(2024,1,29,6),now]) {
+  const expected=oracle(implicit,{now:clock}).svg;
+  assert.equal(siren(implicit,'--now',String(clock)),expected);
+  assert.equal(render(implicit,{now:clock}).svg,expected);
+}
+assert.equal(siren(implicit,'--now','nonsense'),null);
 for (const src of [
   'classDiagram\nclass X\nlink X "https://example.org?q=1&lang=en" "Tip"',
   'flowchart LR\nA-->B\nclick B "https://www.github.com" "Tip"',

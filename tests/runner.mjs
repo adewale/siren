@@ -3,7 +3,8 @@ import {DOMParser} from '@xmldom/xmldom';
 import assert from 'node:assert/strict';
 import {render} from 'pele';
 
-export const reference = input => render(input, {now: Date.UTC(2026, 0, 15, 12)});
+export const now = Date.UTC(2026, 0, 15, 12);
+export const reference = input => render(input, {now});
 
 export function siren(input, ...args) {
   const {error,signal,status,stdout,stderr} = spawnSync(process.env.SIREN || './siren', args, {
