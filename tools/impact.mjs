@@ -21,6 +21,7 @@ const familyFiles = name => {
     .map(f=>'src/'+f);
 };
 const core = modules.filter(f=>!f.includes('/')).map(f=>'src/'+f);
+const scene=[...files('scene/'),'tests/scene.mjs'];
 const sharedFiles = {
   layout:files('layout/'),
   text:[...files('text/'),'tools/metrics.mjs','src/diagrams/timeline_labels.blood'],
@@ -31,7 +32,7 @@ const api=['js/registry.mjs','js/siren.mjs','tools/model-binding.mjs','js/index.
 
 function targets(file) {
   const area=file.match(/^(?:src|tests)\/(layout|text|svg)\//)?.[1];
-  if(area) return sharedFiles[area];
+  if(area) return [...sharedFiles[area],...scene];
   if(file==='tests/render/palette.test.ts') return sharedFiles.svg;
   if(file==='src/core.ts'||file==='src/index.ts')return [...core,...api];
   const entry=file.match(/^(?:src\/entries|tests\/(?:corpus|render))\/(\w+)(?:-docs\.json|(?:-security)?\.test\.ts|\.ts)$/)?.[1] ??
@@ -40,7 +41,7 @@ function targets(file) {
   if(family && !['render','corpus','support','util','website'].includes(family)) {
     const own=familyFiles(family);
     if(!own.length) return [];
-    return [...own,...(Object.hasOwn(shared,family)?shared[family]:[]).flatMap(familyFiles)];
+    return [...own,...(family==='flowchart'?scene:[]),...(Object.hasOwn(shared,family)?shared[family]:[]).flatMap(familyFiles)];
   }
   if(/^src\/(?:mount|window|zoom)\.ts$|^tests\/(?:mount|zoom)\.test\.ts$/.test(file)) return browser;
   if(file==='src/detect.ts')return ['tools/detect.mjs','src/detect.blood'];
