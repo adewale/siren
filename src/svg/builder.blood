@@ -2,13 +2,19 @@ namespace siren
 
 // src/svg/builder.ts. Values here are plain text, never arbitrary markup.
 pub fn esc(text: str) -> str {
+    let out=""
+    svg_escape(mut out,text)
+    move out
+}
+
+priv fn svg_escape(mut out:str,text:str) {
     let plain=true
     for i in 0..text.len() {
         let c=text.byte(i)
         if c<32 || c==34 || c==38 || c==60 || c==62 || c==127 || c==239 { plain=false; break }
     }
-    if plain { let copy=""; copy.push(text); return move copy }
-    let out=std.text.with_capacity(text.len())
+    if plain { out.push(text); return }
+    std.text.reserve(mut out,text.len())
     for c in text.chars() {
         let n: u32 = c
         if n == 38 { out.push("&amp;") }
@@ -19,26 +25,53 @@ pub fn esc(text: str) -> str {
             std.text.push_char(mut out, c)
         }
     }
-    move out
 }
 
 // Match JS Math.round (ties towards positive infinity), including negative zero.
 pub fn num(x: f64) -> str {
+    let out=""
+    svg_num(mut out,x)
+    move out
+}
+
+// Fixed three-byte entries allow a decimal point and its digits to be
+// appended as a single slice. Skip the final zero for tenths.
+const SVG_FRACTIONS: str = ".00.01.02.03.04.05.06.07.08.09.10.11.12.13.14.15.16.17.18.19.20.21.22.23.24.25.26.27.28.29.30.31.32.33.34.35.36.37.38.39.40.41.42.43.44.45.46.47.48.49.50.51.52.53.54.55.56.57.58.59.60.61.62.63.64.65.66.67.68.69.70.71.72.73.74.75.76.77.78.79.80.81.82.83.84.85.86.87.88.89.90.91.92.93.94.95.96.97.98.99"
+
+// Append coordinates directly to the destination. In particular no string
+// owns a single decimal or coordinate pair on the path to a long SVG.
+priv fn svg_num(mut out:str,x:f64) {
     let scaled = x * 100.0
-    if !scaled.is_finite() || scaled.abs() > 9.0e18 { return "0" }
+    if !scaled.is_finite() || scaled.abs() > 9.0e18 { out.push("0"); return }
     let base = scaled.floor()
     let rounded = if scaled - base >= 0.5 { base + 1.0 } else { base }
     let n = rounded.abs().to_u64()
     let q = n / 100
     let r = n % 100
-    let out=if rounded<0.0 { "-" } else { "" }
-    std.text.push_u64(mut out,q)
+    if rounded<0.0 { out.push("-") }
+    if q<10 { std.text.push_byte(mut out,(48+q).to_u8()) }
+    else { std.text.push_u64(mut out,q) }
     if r>0 {
-        out.push(".")
-        if r<10 { out.push("0") }
-        std.text.push_u64(mut out,if r%10==0 { r/10 } else { r })
+        let at=r*3
+        let end=at+if r%10==0 { 2u64 } else { 3u64 }
+        out.push(SVG_FRACTIONS[at..end])
     }
-    move out
+}
+
+priv fn svg_point(mut out:str,command:str,x:f64,y:f64) {
+    out.push(command)
+    svg_num(mut out,x)
+    out.push(",")
+    svg_num(mut out,y)
+}
+
+// Leave the final tag open for shape-specific presentation attributes.
+priv fn svg_rect_start(mut out:str,x:f64,y:f64,w:f64,h:f64) {
+    out.push("<rect x=\""); svg_num(mut out,x)
+    out.push("\" y=\""); svg_num(mut out,y)
+    out.push("\" width=\""); svg_num(mut out,w)
+    out.push("\" height=\""); svg_num(mut out,h)
+    out.push("\"")
 }
 
 const ROOT_STYLE: str = "--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg)"
@@ -59,15 +92,30 @@ priv fn svg_viewport(kind:str, w:u64, h:u64, width:u64, height:u64, body:str) ->
 }
 
 priv fn svg_viewport_sized(kind:str,w:u64,h:u64,width:u64,height:u64,body:str,size:f64) -> str {
-    let font=if size==16.0 { FONT_STYLE } else { FONT_STYLE.replace(";font:16px ",";font:${num(size)}px ") }
-    let extra = ""
-    if body.contains("var(--_r)") { extra.push(";--_r:var(--pele-radius,4px)") }
-    if body.contains("var(--_tw)") { extra.push(";--_tw:var(--pele-title-weight,bold)") }
-    if body.contains("var(--_hw)") { extra.push(";--_hw:var(--pele-heading-weight,bold)") }
-    if body.contains("var(--_w)") { extra.push(";--_w:var(--pele-bold-weight,bold)") }
-    let aria = ""
-    if body.contains("<title id=\"pele-title\">") { aria.push(" aria-labelledby=\"pele-title\"") }
-    if body.contains("<desc id=\"pele-desc\">") { aria.push(" aria-describedby=\"pele-desc\"") }
     let name = esc(kind)
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"pele pele-${name}\" viewBox=\"0 0 ${w} ${h}\" width=\"${width}\" height=\"${height}\" style=\"max-width:100%;height:auto;${ROOT_STYLE}${extra}${font}\" fill=\"var(--_fg)\" role=\"graphics-document document\" aria-roledescription=\"${name}\"${aria}>${body}</svg>"
+    // Reserve once for the fixed attributes plus the body. Do not copy the
+    // (potentially large) body through an interpolated temporary string.
+    let out=std.text.with_capacity(body.len()+840+2*name.len())
+    out.push("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"pele pele-")
+    out.push(name)
+    out.push("\" viewBox=\"0 0 "); std.text.push_u64(mut out,w)
+    out.push(" "); std.text.push_u64(mut out,h)
+    out.push("\" width=\""); std.text.push_u64(mut out,width)
+    out.push("\" height=\""); std.text.push_u64(mut out,height)
+    out.push("\" style=\"max-width:100%;height:auto;")
+    out.push(ROOT_STYLE)
+    if body.contains("var(--_r)") { out.push(";--_r:var(--pele-radius,4px)") }
+    if body.contains("var(--_tw)") { out.push(";--_tw:var(--pele-title-weight,bold)") }
+    if body.contains("var(--_hw)") { out.push(";--_hw:var(--pele-heading-weight,bold)") }
+    if body.contains("var(--_w)") { out.push(";--_w:var(--pele-bold-weight,bold)") }
+    if size==16.0 { out.push(FONT_STYLE) }
+    else { out.push(FONT_STYLE.replace(";font:16px ",";font:${num(size)}px ")) }
+    out.push("\" fill=\"var(--_fg)\" role=\"graphics-document document\" aria-roledescription=\"")
+    out.push(name); out.push("\"")
+    if body.contains("<title id=\"pele-title\">") { out.push(" aria-labelledby=\"pele-title\"") }
+    if body.contains("<desc id=\"pele-desc\">") { out.push(" aria-describedby=\"pele-desc\"") }
+    out.push(">")
+    out.push(body)
+    out.push("</svg>")
+    move out
 }

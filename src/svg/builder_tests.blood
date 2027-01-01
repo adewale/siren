@@ -25,3 +25,41 @@ test "text widths are additive in thousandths of an em" (seed: u64, mut t: std.T
     assert measure("${a}${b}", 1000.0, bold) == measure(a, 1000.0, bold) + measure(b, 1000.0, bold)
     assert measure("🍉", 16.0, bold) == 20.64
 }
+
+test "streamed SVG coordinates retain leading zeroes and round half ties" (seed:u64,mut t:std.Tape) {
+    let whole=t.pick(100000)
+    let a=t.pick(10)
+    let x=whole.to_f64()
+    let out="prefix"
+    svg_point(mut out,"M",x+0.125,-x-0.125)
+    svg_point(mut out,"L",x+a.to_f64()/100.0,x+a.to_f64()/10.0)
+    let first=if a==0 { "$whole" } else { "$whole.0$a" }
+    let last=if a==0 { "$whole" } else { "$whole.$a" }
+    assert out=="prefixM$whole.13,-$whole.12L$first,$last"
+    svg_point(mut out,"L",-0.001,1.0e23)
+    assert out.ends_with("L0,0")
+}
+
+test "streamed SVG writes escaped text after other attributes" (seed:u64,mut t:std.Tape) {
+    let text=["simple","🙂 & \"港\"","<x>","a\nb\t",""][t.pick(5)]
+    let out="<title>"
+    svg_escape(mut out,text)
+    out.push("</title>")
+    assert out=="<title>${esc(text)}</title>"
+    let w=1+t.pick(1000)
+    let h=1+t.pick(1000)
+    let body="<title id=\"pele-title\">$out</title><desc id=\"pele-desc\">$out</desc>"
+    let doc=svg_viewport_sized("x&y",w,h,w+20,h+30,body,18.0)
+    assert doc.contains("viewBox=\"0 0 $w $h\" width=\"${w+20}\" height=\"${h+30}\"")
+    assert doc.contains("aria-roledescription=\"x&amp;y\" aria-labelledby=\"pele-title\" aria-describedby=\"pele-desc\"")
+    assert doc.contains("font:18px ") && doc.ends_with(">$body</svg>")
+}
+
+test "streamed SVG decimal lookup covers every hundredth" {
+    for r in 0..100u64 {
+        let expected=if r==0 { "23" } else if r<10 { "23.0$r" }
+            else if r%10==0 { "23.${r/10}" } else { "23.$r" }
+        let value=23.0+r.to_f64()/100.0
+        assert num(value)==expected && num(-value)=="-$expected"
+    }
+}

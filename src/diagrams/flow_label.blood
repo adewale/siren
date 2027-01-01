@@ -288,17 +288,35 @@ priv fn flow_span_style(style:u32) -> str {
 }
 
 priv fn flow_label_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
-    if label.lines.is_empty() { return "" }
+    let out=""
+    flow_append_label(mut out,label,x,y,attrs)
+    move out
+}
+
+priv fn flow_text_pos(mut body:str,x:f64,y:f64) {
+    body.push(" x=\""); svg_num(mut body,x)
+    body.push("\" y=\""); svg_num(mut body,y)
+    body.push("\"")
+}
+
+priv fn flow_append_label(mut body:str,label:FlowLabel,x:f64,y:f64,attrs:str) {
+    if label.lines.is_empty() { return }
     let top=y-label.h/2.0
     let shift=label.size*0.35
+    body.push("<text"); body.push(attrs)
     if label.lines.len()==1 && label.lines[0].len()==1 && label.lines[0][0].style==0 && label.lines[0][0].slot==0 {
-        return "<text$attrs x=\"${num(x)}\" y=\"${num(top+label.step/2.0+shift)}\" text-anchor=\"middle\">${esc(label.lines[0][0].text)}</text>"
+        flow_text_pos(mut body,x,top+label.step/2.0+shift)
+        body.push(" text-anchor=\"middle\">")
+        svg_escape(mut body,label.lines[0][0].text)
+        body.push("</text>")
+        return
     }
     let shared=7u32
     let any=false
     for line in label.lines { for span in line { shared=shared & span.style; any=true } }
     if !any { shared=0 }
-    let body="<text$attrs${flow_span_style(shared)} text-anchor=\"middle\" xml:space=\"preserve\">"
+    body.push(flow_span_style(shared))
+    body.push(" text-anchor=\"middle\" xml:space=\"preserve\">")
     let extra=""
     for line in label.lines {
         if inline_placed(line) {
@@ -307,17 +325,21 @@ priv fn flow_label_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
             top+=h
             continue
         }
-        let pos=" x=\"${num(x)}\" y=\"${num(top+label.step/2.0+shift)}\""
-        if line.is_empty() { body.push("<tspan$pos> </tspan>") }
-        for span in line {
-            body.push("<tspan$pos${flow_span_style(span.style & (FLOW_STYLE_BITS^shared))}>${esc(span.text)}</tspan>")
-            pos=""
+        body.push("<tspan")
+        flow_text_pos(mut body,x,top+label.step/2.0+shift)
+        if line.is_empty() { body.push("> </tspan>") }
+        for i in 0..line.len() {
+            let span=line[i]
+            if i!=0 { body.push("<tspan") }
+            body.push(flow_span_style(span.style & (FLOW_STYLE_BITS^shared)))
+            body.push(">")
+            svg_escape(mut body,span.text)
+            body.push("</tspan>")
         }
         top+=label.step
     }
     body.push("</text>")
     body.push(extra)
-    move body
 }
 
 test "plain labels use the same measured rows as the general parser" (seed:u64,mut t:std.Tape) {

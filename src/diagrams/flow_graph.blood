@@ -221,7 +221,7 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
     let width=(inner+2.0*g.pad).ceil().to_u64()
     let height=(h-trim+room+2.0*g.pad).ceil().to_u64()
     let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
-    let nodes=""
+    let nodes=std.text.with_capacity(s.nodes.len()*230)
     let titles=""
     let clusters=""
     for edge in mut s.edges {
@@ -257,10 +257,15 @@ priv fn flow_render_scene(g:FlowGraph) -> Option<str> {
             flow_sized_box_svg(g.nodes[s.order[i]],s.boxes[i],g.font_size,mut nodes)
         }
     }
-    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
     let .Some(paths)=flow_scene_paths(g,s,titles) else { return .None }
-    body.push(paths)
-    body.push("<g class=\"pele-nodes\">$nodes</g>")
+    if body.is_empty() && clusters.is_empty() { body=move paths }
+    else {
+        std.text.reserve(mut body,clusters.len()+paths.len()+nodes.len()+64)
+        if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">"); body.push(clusters); body.push("</g>") }
+        body.push(paths)
+    }
+    std.text.reserve(mut body,nodes.len()+32)
+    body.push("<g class=\"pele-nodes\">"); body.push(nodes); body.push("</g>")
     .Some(svg_sized(if g.swim { "swimlane" } else { "flowchart" },width,height,body,g.font_size))
 }
 

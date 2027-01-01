@@ -26,24 +26,39 @@ priv fn flow_clip(mut route:Vec<f64>,at:u64,node:CompoundNode,box:FlowBox,side:u
 }
 
 priv fn flow_graph_marker(kind:str,x:f64,y:f64,dx:f64,dy:f64,color:str,stroke:str) -> str {
+    let out=""
+    flow_append_marker(mut out,kind,x,y,dx,dy,color,stroke)
+    move out
+}
+
+priv fn flow_append_marker(mut out:str,kind:str,x:f64,y:f64,dx:f64,dy:f64,color:str,stroke:str) {
     let cx=x-dx*4.0
     let cy=y-dy*4.0
     if kind=="point" {
         let bx=x-dx*8.0
         let by=y-dy*8.0
-        let tip="M${num(x)},${num(y)}L${num(bx-dy*3.36)},${num(by+dx*3.36)}L${num(bx+dy*3.36)},${num(by-dx*3.36)}Z"
-        return "<path class=\"pele-marker\" d=\"$tip\" fill=\"$color\" stroke=\"$stroke\"/>"
-    }
-    if kind=="circle" {
-        return "<circle class=\"pele-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3.5\" fill=\"$color\" stroke=\"$stroke\"/>"
-    }
-    if kind=="cross" {
+        out.push("<path class=\"pele-marker\" d=\"")
+        svg_point(mut out,"M",x,y)
+        svg_point(mut out,"L",bx-dy*3.36,by+dx*3.36)
+        svg_point(mut out,"L",bx+dy*3.36,by-dx*3.36)
+        out.push("Z\"")
+    } else if kind=="circle" {
+        out.push("<circle class=\"pele-marker\" cx=\""); svg_num(mut out,cx)
+        out.push("\" cy=\""); svg_num(mut out,cy)
+        out.push("\" r=\"3.5\"")
+    } else if kind=="cross" {
         let a=(dx-dy)*3.5
         let b=(dx+dy)*3.5
-        let cross="M${num(cx-a)},${num(cy-b)}L${num(cx+a)},${num(cy+b)}M${num(cx-b)},${num(cy+a)}L${num(cx+b)},${num(cy-a)}"
-        return "<path class=\"pele-marker\" d=\"$cross\"/>"
-    }
-    ""
+        out.push("<path class=\"pele-marker\" d=\"")
+        svg_point(mut out,"M",cx-a,cy-b)
+        svg_point(mut out,"L",cx+a,cy+b)
+        svg_point(mut out,"M",cx-b,cy+a)
+        svg_point(mut out,"L",cx+b,cy-a)
+        out.push("\"/>")
+        return
+    } else { return }
+    out.push(" fill=\""); out.push(color)
+    out.push("\" stroke=\""); out.push(stroke); out.push("\"/>")
 }
 
 priv fn flow_scene_loop(box:FlowBox,k:u64,side:bool,trim:f64) -> FlowPath {
@@ -69,13 +84,9 @@ priv fn flow_scene_loop(box:FlowBox,k:u64,side:bool,trim:f64) -> FlowPath {
 priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
     let reach=Vec.filled<f64>(5*s.nodes.len(),if g.agent { -1.0 } else { 0.0 })
     let seen=Vec.filled<u64>(s.nodes.len(),0)
-    let starts=Vec.new<str>()
-    let ends=Vec.new<str>()
     for i in 0..s.edges.len() {
         let edge=s.edges[i]
         let link=g.edges[i].link
-        starts.push(if link.reverse { "point" } else { link.tail.clone() })
-        ends.push(if link.arrow { "point" } else { link.tip.clone() })
         if edge.src==edge.dst || link.style=="invisible" { continue }
         if edge.route.len()<6 { return .None }
         if g.agent { continue }
@@ -83,8 +94,8 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
         let b=flow_side(edge.route,edge.route.len()-3,s.nodes[edge.dst])
         let m=5*edge.src+a
         let n=5*edge.dst+b
-        let left=flow_trim(starts[i])
-        let right=flow_trim(ends[i])
+        let left=if link.reverse { flow_trim("point") } else { flow_trim(link.tail) }
+        let right=if link.arrow { flow_trim("point") } else { flow_trim(link.tip) }
         if a<4 && left>0.0 { reach[m]=std.f64.max(reach[m],left+6.0) }
         if b<4 && right>0.0 { reach[n]=std.f64.max(reach[n],right+6.0) }
     }
@@ -103,19 +114,29 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
     }
     let casings=""
     let labels=""
-    let paths=""
+    let paths=std.text.with_capacity(s.edges.len()*192)
     for i in 0..s.edges.len() {
         let edge=s.edges[i]
         let link=g.edges[i].link
-        let id=esc(link.id)
         let style=flow_paint(link.css)
         let src=edge.src
         let dst=edge.dst
         let x=edge.label_x
         let y=edge.label_y
         if link.style!="invisible" {
-            let start=starts[i]
-            let end=ends[i]
+            if paths.is_empty() { paths.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">") }
+            let start=if link.reverse { "point" } else { link.tail.clone() }
+            let end=if link.arrow { "point" } else { link.tip.clone() }
+            paths.push("<g class=\"pele-edge")
+            if g.agent {
+                if link.style=="dotted" { paths.push(" pele-edge-reference") }
+                else if end=="cross" { paths.push(" pele-edge-failure") }
+                else { paths.push(" pele-edge-sequence") }
+            }
+            paths.push("\" data-id=\""); svg_escape(mut paths,link.id); paths.push("\"")
+            // An edge over a painted group may need a casing and stroke.
+            // Only that case needs the rounded path before the opening tag.
+            if fills.is_empty() { paths.push(style.line); paths.push("><path d=\"") }
             let path=FlowPath {}
             if src==dst && !s.bands.is_empty() && s.bands[i].dir!=0.0 {
                 let box=s.boxes[src]
@@ -143,39 +164,58 @@ priv fn flow_scene_paths(g:FlowGraph,s:FlowScene,titles:str) -> Option<str> {
                 let b=flow_side(route,last,s.nodes[dst])
                 flow_clip(mut route,0,s.nodes[src],s.boxes[src],a)
                 flow_clip(mut route,last,s.nodes[dst],s.boxes[dst],b)
-                path=flow_route_path(route,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
+                if fills.is_empty() {
+                    path=flow_append_route(mut paths,route,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
+                } else {
+                    path=flow_route_path(route,link.curve,flow_trim(start),flow_trim(end),reach[5*src+a],reach[5*dst+b])
+                }
             }
             let color=if style.stroke.is_empty() { "var(--_l)" } else { esc(style.stroke) }
-            let stroke=""
-            if flow_under(path,fills,!style.stroke.is_empty()) is .Some(ink) {
-                if ink.is_empty() { casings.push(flow_casing(path,start,end,style,link.style=="thick")) }
-                else { color=ink.clone(); stroke=" stroke=\"$color\"" }
+            if !fills.is_empty() {
+                if flow_under(path,fills,!style.stroke.is_empty()) is .Some(ink) {
+                    if ink.is_empty() { casings.push(flow_casing(path,start,end,style,link.style=="thick")) }
+                    else {
+                        color=ink.clone()
+                        paths.push(" stroke=\""); paths.push(color); paths.push("\"")
+                    }
+                }
+                paths.push(style.line); paths.push("><path d=\"")
             }
-            let attrs=match link.style {
-                "thick" => " stroke-width=\"2.5\"",
-                "dotted" => " stroke-dasharray=\"3 4\"",
-                _ => ""
-            }
-            let kind=if !g.agent { "" } else if link.style=="dotted" { " pele-edge-reference" }
-                else if end=="cross" { " pele-edge-failure" } else { " pele-edge-sequence" }
-            paths.push("<g class=\"pele-edge$kind\" data-id=\"$id\"$stroke${style.line}><path d=\"${path.d}\"$attrs/>")
-            paths.push(flow_graph_marker(start,path.sx,path.sy,path.sdx,path.sdy,color,"none"))
-            paths.push(flow_graph_marker(end,path.ex,path.ey,path.edx,path.edy,color,"none"))
+            paths.push(path.d)
+            paths.push("\"")
+            if link.style=="thick" { paths.push(" stroke-width=\"2.5\"") }
+            else if link.style=="dotted" { paths.push(" stroke-dasharray=\"3 4\"") }
+            paths.push("/>")
+            flow_append_marker(mut paths,start,path.sx,path.sy,path.sdx,path.sdy,color,"none")
+            flow_append_marker(mut paths,end,path.ex,path.ey,path.edx,path.edy,color,"none")
             paths.push("</g>")
         }
         let label=s.labels[i]
         if label.width>0.0 {
             let w=label.width+8.0
             let h=label.h
-            labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-h/2.0)}\" width=\"${num(w)}\" height=\"${num(h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
-            labels.push(flow_label_svg(label,x,y,style.text))
+            labels.push("<g class=\"pele-edge-label\" data-id=\"")
+            svg_escape(mut labels,link.id); labels.push("\">")
+            svg_rect_start(mut labels,x-w/2.0,y-h/2.0,w,h)
+            labels.push(" rx=\"3\" fill=\"var(--_bg)\"/>")
+            flow_append_label(mut labels,label,x,y,style.text)
             labels.push("</g>")
         }
     }
-    let out=""
-    if !casings.is_empty() { out.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>") }
-    if !paths.is_empty() { out.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
-    if !titles.is_empty() { out.push("<g class=\"pele-cluster-titles\">$titles</g>") }
-    if !labels.is_empty() { out.push("<g class=\"pele-edge-labels\" font-size=\"${num(flow_edge_size(g))}\">$labels</g>") }
+    if !paths.is_empty() { paths.push("</g>") }
+    // Casings paint below every edge. Most scenes have none and can
+    // continue writing into the paths buffer without another copy.
+    let out=move paths
+    if !casings.is_empty() {
+        let edges=std.mem.take(mut out)
+        std.text.reserve(mut out,casings.len()+edges.len()+titles.len()+labels.len()+350)
+        out.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">")
+        out.push(casings); out.push("</g>"); out.push(edges)
+    }
+    if !titles.is_empty() { out.push("<g class=\"pele-cluster-titles\">"); out.push(titles); out.push("</g>") }
+    if !labels.is_empty() {
+        out.push("<g class=\"pele-edge-labels\" font-size=\""); svg_num(mut out,flow_edge_size(g))
+        out.push("\">"); out.push(labels); out.push("</g>")
+    }
     .Some(move out)
 }

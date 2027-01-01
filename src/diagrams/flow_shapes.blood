@@ -155,6 +155,29 @@ priv fn flow_inset(box:FlowBox,h:bool,positive:bool,t:f64) -> f64 {
     }
 }
 
+// Emit the common shapes without constructing unrelated polygons, circles,
+// offsets and rectangle variants. Preserve the original order of attributes.
+priv fn flow_basic_outline(mut out:str,box:FlowBox,paint:str) -> bool {
+    let kind=box.kind
+    let x=box.width/2.0
+    let y=box.height/2.0
+    if kind=="rect" || kind=="rounded" || kind=="stadium" {
+        svg_rect_start(mut out,-x,-y,box.width,box.height)
+        if kind=="rounded" { out.push(" rx=\"12\"") }
+        if kind=="stadium" { out.push(" rx=\""); svg_num(mut out,y); out.push("\"") }
+    } else if kind=="circle" || kind=="sm-circ" {
+        out.push("<circle r=\""); svg_num(mut out,x); out.push("\"")
+    } else { return false }
+    out.push(" fill=\"var(--_s)\" stroke=\"var(--_b)\"")
+    if kind=="rect" {
+        out.push(" style=\"rx:var(--_r)"); out.push(paint); out.push("\"")
+    } else if !paint.is_empty() {
+        out.push(" style=\""); out.push(paint[1..]); out.push("\"")
+    }
+    out.push("/>")
+    true
+}
+
 priv fn flow_box_outline(box: FlowBox) -> str {
     let x = box.width/2.0
     let y = box.height/2.0
@@ -309,30 +332,38 @@ priv fn flow_sized_box_svg(n:FlowNode,box:FlowBox,size:f64,mut out:str) {
     let style=flow_sized_paint(n.css,size)
     let classes=flow_classes(n.classes)
     let (open,close) = flow_click(n.click)
-    out.push("<g class=\"pele-node pele-shape-${box.kind}$classes\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\">$open")
-    let shape = if n.asset.is_empty() { flow_box_outline(box) } else { flow_asset_svg(n,box) }
-    if !style.shape.is_empty() {
-        let base=" fill=\"var(--_s)\" stroke=\"var(--_b)\""
-        let line=" fill=\"none\" stroke=\"var(--_b)\""
-        if shape.contains("style=\"rx:var(--_r)\"") {
-            shape=shape.replace("rx:var(--_r)\"","rx:var(--_r)${style.shape}\"")
-        } else {
-            shape=shape.replace(base,"$base style=\"${style.shape[1..]}\"")
+    out.push("<g class=\"pele-node pele-shape-")
+    out.push(box.kind); out.push(classes); out.push("\" data-id=\"")
+    svg_escape(mut out,n.id)
+    svg_point(mut out,"\" transform=\"translate(",box.x,box.y)
+    out.push(")\">"); out.push(open)
+    if !n.asset.is_empty() || !flow_basic_outline(mut out,box,style.shape) {
+        let shape = if n.asset.is_empty() { flow_box_outline(box) } else { flow_asset_svg(n,box) }
+        if !style.shape.is_empty() {
+            let base=" fill=\"var(--_s)\" stroke=\"var(--_b)\""
+            let line=" fill=\"none\" stroke=\"var(--_b)\""
+            if shape.contains("style=\"rx:var(--_r)\"") {
+                shape=shape.replace("rx:var(--_r)\"","rx:var(--_r)${style.shape}\"")
+            } else {
+                shape=shape.replace(base,"$base style=\"${style.shape[1..]}\"")
+            }
+            if !style.line.is_empty() { shape=shape.replace(line,"$line${style.line}") }
         }
-        if !style.line.is_empty() { shape=shape.replace(line,"$line${style.line}") }
+        out.push(shape)
     }
-    out.push(shape)
     let (begin,end)=if box.label && open.is_empty() { note_link(classes,n.label) } else { ("","") }
     out.push(begin)
     let bare=box.kind=="text" || box.kind=="brace" || box.kind=="brace-r" || box.kind=="braces" || !n.asset.is_empty()
     let paint = if bare { style.text.clone() } else { "${style.ink}${style.text}" }
     if box.label && n.label_type!="markdown" && style.base==0 && style.size==16.0 && !flow_label_markup(n.label) && measure(n.label,16.0,false)<=n.wrap {
-        out.push("<text class=\"pele-label\"$paint x=\"0\" y=\"${num(5.6+box.dy)}\" text-anchor=\"middle\">${esc(n.label)}</text>")
+        out.push("<text class=\"pele-label\""); out.push(paint); out.push(" x=\"0\" y=\"")
+        svg_num(mut out,5.6+box.dy)
+        out.push("\" text-anchor=\"middle\">"); svg_escape(mut out,n.label); out.push("</text>")
     } else if box.label {
         let rich=flow_typed_label(n.label,style.size,n.wrap,style.base,n.label_type)
-        out.push(flow_label_svg(rich,0.0,box.dy," class=\"pele-label\"$paint"))
+        flow_append_label(mut out,rich,0.0,box.dy," class=\"pele-label\"$paint")
     }
-    out.push("$end$close</g>")
+    out.push(end); out.push(close); out.push("</g>")
 }
 
 

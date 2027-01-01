@@ -46,10 +46,19 @@ priv fn flow_lead(reach:f64,trim:f64,run:f64) -> f64 {
 }
 
 priv fn flow_route_path(route:Vec<f64>,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64) -> FlowPath {
+    let path=""
+    let result=flow_append_route(mut path,route,curve,start_trim,end_trim,start_reach,end_reach)
+    result.d=move path
+    move result
+}
+
+// Return marker geometry separately so an unpainted edge can write its
+// commands straight into the enclosing path element.
+priv fn flow_append_route(mut path:str,route:Vec<f64>,curve:str,start_trim:f64,end_trim:f64,start_reach:f64,end_reach:f64) -> FlowPath {
     if route.len()<6 || route.len()%3!=0 { return FlowPath {} }
     let stepped=curve=="step" || curve=="stepBefore" || curve=="stepAfter"
     let linear=curve=="linear"
-    let p=Vec.new<FlowKnot>()
+    let p=Vec.with_capacity<FlowKnot>(route.len()/3+2)
     for j in 0..route.len()/3 {
         let b=FlowKnot { x:route[3*j],y:route[3*j+1],h:route[3*j+2]!=0.0 }
         if stepped && !p.is_empty() {
@@ -83,15 +92,23 @@ priv fn flow_route_path(route:Vec<f64>,curve:str,start_trim:f64,end_trim:f64,sta
         let run=((p[last].x-p[last-1].x)*vx).abs()+((p[last].y-p[last-1].y)*vy).abs()
         arrive=flow_lead(end_reach,end_trim,run)
     }
-    let q=Vec.new<FlowKnot>()
-    for i in 0..=last {
-        if i==1 && leave>=1.0 { q.push(FlowKnot {x:p[0].x+ux*leave,y:p[0].y+uy*leave,h:p[1].h}) }
-        if i==last && arrive>=1.0 { q.push(FlowKnot {x:p[last].x-vx*arrive,y:p[last].y-vy*arrive,h:p[last].h}) }
-        q.push(p[i].clone())
+    // Insert the arrival first so the original indices still address both
+    // ends. On a two-knot edge the departure must precede the arrival.
+    if arrive>=1.0 {
+        let tip=p[last].clone()
+        p[last].x-=vx*arrive
+        p[last].y-=vy*arrive
+        p.push(move tip)
     }
+    if leave>=1.0 {
+        let lead=FlowKnot {x:p[0].x+ux*leave,y:p[0].y+uy*leave,h:p[1].h}
+        let inserted=try p.insert(1,move lead)
+        if inserted is .Err(_) { return FlowPath {} }
+    }
+    let q=move p
     let x=q[0].x
     let y=q[0].y
-    let path="M${num(x)},${num(y)}"
+    svg_point(mut path,"M",x,y)
     for i in 1..q.len() {
         let a=q[i-1]
         let b=q[i]
@@ -101,7 +118,9 @@ priv fn flow_route_path(route:Vec<f64>,curve:str,start_trim:f64,end_trim:f64,sta
             let ease=std.f64.max(0.25,std.f64.min(0.5,4.0*along.abs()/if across==0.0 { 1.0 } else { across.abs() }))
             let dx=if b.h { along*ease } else { 0.0 }
             let dy=if b.h { 0.0 } else { along*ease }
-            path.push("C${num(x+dx)},${num(y+dy)} ${num(b.x-dx)},${num(b.y-dy)} ${num(b.x)},${num(b.y)}")
+            svg_point(mut path,"C",x+dx,y+dy)
+            svg_point(mut path," ",b.x-dx,b.y-dy)
+            svg_point(mut path," ",b.x,b.y)
             x=b.x
             y=b.y
             continue
@@ -110,7 +129,7 @@ priv fn flow_route_path(route:Vec<f64>,curve:str,start_trim:f64,end_trim:f64,sta
             if i+1<q.len() && flow_straight(a,b) && flow_straight(b,q[i+1]) &&
                 (b.x-a.x)*(q[i+1].x-b.x)+(b.y-a.y)*(q[i+1].y-b.y)>0.0 { continue }
             if (x-b.x).abs()>=0.01 || (y-b.y).abs()>=0.01 {
-                path.push("L${num(b.x)},${num(b.y)}")
+                svg_point(mut path,"L",b.x,b.y)
                 x=b.x
                 y=b.y
             }
@@ -126,13 +145,16 @@ priv fn flow_route_path(route:Vec<f64>,curve:str,start_trim:f64,end_trim:f64,sta
         let (bx,by)=flow_unit(b,c,linear)
         let tx=b.x-ax*before
         let ty=b.y-ay*before
-        if (x-tx).abs()>=0.01 || (y-ty).abs()>=0.01 { path.push("L${num(tx)},${num(ty)}") }
+        if (x-tx).abs()>=0.01 || (y-ty).abs()>=0.01 { svg_point(mut path,"L",tx,ty) }
         x=b.x+bx*after
         y=b.y+by*after
-        if stepped { path.push("Q${num(b.x)},${num(b.y)} ${num(x)},${num(y)}") }
-        else { path.push("C${num(b.x-ax*before*0.38)},${num(b.y-ay*before*0.38)} ${num(b.x+bx*after*0.38)},${num(b.y+by*after*0.38)} ${num(x)},${num(y)}") }
+        if stepped { svg_point(mut path,"Q",b.x,b.y) }
+        else {
+            svg_point(mut path,"C",b.x-ax*before*0.38,b.y-ay*before*0.38)
+            svg_point(mut path," ",b.x+bx*after*0.38,b.y+by*after*0.38)
+        }
+        svg_point(mut path," ",x,y)
     }
-    result.d=move path
     move result
 }
 
