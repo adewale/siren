@@ -1,0 +1,6 @@
+flowchart TD
+  A[Send request] --> B{Success?}
+  B -->|Yes| C[Done]
+  B -->|No| D{Retries left?}
+  D -->|Yes| A
+  D -->|No| E[Stop]

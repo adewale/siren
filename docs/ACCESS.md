@@ -4,7 +4,7 @@ Siren turns one Mermaid document into SVG. Use the installed `siren` command for
 
 ## Edit a diagram
 
-Use [Blood By Example’s Mermaid workbench](https://blood-by-example.annualclock32.chatgpt.site/workbench/#siren) to preview Mermaid and export SVG. Choose **Open .mmd** to load a UTF-8 file. The workbench renders locally in a worker. It accepts up to 32,768 UTF-16 code units and 500 edges. Keep the original `.mmd` for further edits.
+Use the [Siren editor](https://adewale.github.io/siren/) to preview Mermaid and export SVG. Choose **Open .mmd** to load a UTF-8 file. The editor renders locally in a worker. It accepts up to 32,768 UTF-16 code units and 500 edges. Keep the original `.mmd` for further edits.
 
 ## Start with a local archive
 
