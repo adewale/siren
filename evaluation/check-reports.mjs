@@ -1,7 +1,7 @@
 // Recheck the saved benchmark campaigns and current README illustrations.
 // Run separately from the product suite in a built checkout.
 import {execFileSync} from 'node:child_process';
-for(const file of ['readme','png-test'])
+for(const file of ['readme','png-test','check-boost'])
   execFileSync(process.execPath,['evaluation/'+file+'.mjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['evaluation/png-test.mjs','docs/data/performance/four/png-profile.json.gz'],{stdio:'inherit'});
 execFileSync(process.execPath,['evaluation/network-report.mjs','--current'],{stdio:'inherit'});

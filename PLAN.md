@@ -337,4 +337,4 @@ Compare the exact builds measured in the two Trident campaigns. Keep the rendere
 | F39 | F35 | Complete | [Checked additional grammars](tests/public-source.mjs) against [19,915 source occurrences](docs/data/performance/boost/coverage.json). |
 | F40 | F35 | Complete | [Measured native allocations, peak memory and throughput](docs/data/performance/boost/native.json) and provided a smaller release build. |
 | F41 | F35 | Complete | [Reduced cached text measurement work](docs/data/performance/boost/width-replay.json) with [font and callback controls](tests/width-run.mjs). |
-| F42 | F36, F37, F38, F39, F40, F41 | In progress | Integrate the changes, repeat the full compatibility replay and rerun Trident on the packed artifact. |
+| F42 | F36, F37, F38, F39, F40, F41 | Complete | [Verified all 43 suites](docs/data/performance/boost/default/replay.json), [the installed package](docs/data/performance/boost/default/access-compatibility.json), [Trident verdicts](docs/data/performance/boost/default/drawing.json) and [six timing trials](docs/data/performance/boost/default/trident-time.json). See [tradeoffs and missed targets](docs/OPTIMISATIONS.md). |
