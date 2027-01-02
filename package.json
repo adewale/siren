@@ -1,6 +1,9 @@
 {
   "name": "@adewale/siren",
-  "private": true,
+  "publishConfig": {
+    "access": "public",
+    "tag": "next"
+  },
   "license": "MIT",
   "description": "Render Mermaid diagrams as SVG with Siren, a Blood port of Pele.",
   "repository": "github:adewale/siren",

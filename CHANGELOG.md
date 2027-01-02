@@ -1,12 +1,12 @@
 # Changelog
 
-## 0.0.1 · Unreleased preview
+## 0.0.1 · Preview · 2 January 2027
 
-Siren renders Mermaid diagrams as SVG. This preview targets [Pele 1.13.0](upstream.lock) and was tested on 2 January 2027 on Linux and [macOS](docs/verification.md#macos). `@adewale/siren` is unpublished. The unscoped `siren` package on npm is unrelated.
+Siren renders Mermaid diagrams as SVG. This preview targets [Pele 1.13.0](upstream.lock) and was tested on 2 January 2027 on Linux and [macOS](docs/verification.md#macos). The unscoped `siren` package on npm is unrelated.
 
 ### Installation
 
-If you have a trusted copy of `adewale-siren-0.0.1.tgz`, skip the build. Otherwise, run these commands in a Siren checkout with [Blood 0.0.30, Clang, LLD, Git and Node 24.4 or later in the 24 series](docs/USAGE.md) on your path.
+Download `adewale-siren-0.0.1.tgz` from the [release page](https://github.com/adewale/siren/releases/tag/v0.0.1), or build it in a Siren checkout with [Blood 0.0.30, Clang, LLD, Git and Node 24.4 or later in the 24 series](docs/USAGE.md) on your path.
 
 ```sh
 npm ci --ignore-scripts
@@ -15,7 +15,7 @@ npm run build:web
 npm pack --ignore-scripts
 ```
 
-Copy `adewale-siren-0.0.1.tgz` from the checkout root into a project with a `package.json`. In that project, install the archive and render a diagram to a new file.
+Copy `adewale-siren-0.0.1.tgz` into a project with a `package.json`. In that project, install the archive and render a diagram to a new file.
 
 ```sh
 npm install --ignore-scripts ./adewale-siren-0.0.1.tgz

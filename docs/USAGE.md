@@ -52,7 +52,7 @@ Ordinary rendering uses `siren.render`. For explicit quotas, call `siren.render_
 
 ## Choose a build
 
-The private npm archive contains the JavaScript entry points, the browser WebAssembly binary, types, contrast stylesheet, compiler script and notices. It runs without installing Pele or Blood. Use a local build for the native CLI, WASI command or Node addon.
+The npm archive contains the JavaScript entry points, the browser WebAssembly binary, types, contrast stylesheet, compiler script and notices. It runs without installing Pele or Blood. Use a local build for the native CLI, WASI command or Node addon.
 
 | Target | What to deploy | How to use it |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ Use `npm run build` followed by `npm run web` to include the native comparison a
 
 Run `node tests/package.mjs` after building the web module to pack a temporary copy and install it offline in an isolated application. This runs the installed README example, compiler, Node entry points, factory and streamed browser module. It compiles strict TypeScript consumers with and without DOM types and checks notices and dependencies. Set `CHROMIUM` as above if needed. With Bun on PATH, `npm run test:access` also installs the archive in a separate Bun application and exercises both command names.
 
-Install the resulting local tarball in a consumer with `npm install /path/to/adewale-siren-0.0.1.tgz`. This package is private and unpublished. Alternatively, import `./dist/index.js` directly.
+Install the resulting local tarball in a consumer with `npm install /path/to/adewale-siren-0.0.1.tgz`. The [0.0.1 preview release](https://github.com/adewale/siren/releases/tag/v0.0.1) provides the same package. Alternatively, import `./dist/index.js` directly.
 
 ```js
 import { render, detectType, supports } from '@adewale/siren'
