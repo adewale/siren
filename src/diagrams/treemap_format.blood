@@ -57,7 +57,7 @@ priv fn tm_style(raw: str) -> TmStyle {
         if !valid { continue }
         if k == "color" { style.text = " style=\"fill:$v;\"" }
         if k == "fill" { fill = v.clone() }
-        if k == "stroke" || k == "stroke-width" || k == "fill" { style.shape.push("$k:$v;") }
+        if k == "stroke" || k == "stroke-width" || k == "fill" { svg_put(mut style.shape,"^:^;",[],[k,v]) }
     }
     if fill.starts_with("#") && (fill.len() == 4 || fill.len() == 7) && style.text.is_empty() {
         let n = (fill.len()-1)/3

@@ -84,7 +84,7 @@ priv fn state_feedback(mut part: FlowGraph, mut boxes: Vec<FlowBox>, indices: Ve
 
 priv fn state_curve(x: f64, y: f64, u: f64, v: f64) -> str {
     let mid = num((y+v)/2.0)
-    "C${num(x)},$mid ${num(u)},$mid ${num(u)},${num(v)}"
+    svg_join("C~,^ ~,^ ~,~",[x,u,u,v],[mid,mid])
 }
 
 priv fn state_bend_path(edge: FlowEdge, a: FlowBox, b: FlowBox, bend: StateBend, mut paths: str, mut labels: str) {
@@ -97,7 +97,7 @@ priv fn state_bend_path(edge: FlowEdge, a: FlowBox, b: FlowBox, bend: StateBend,
     let label = edge.link.label
     let cx = a.x+bend.slot
     let cy = (y+v)/2.0
-    let path = "M${num(x)},${num(y)}"
+    let path = svg_join("M~,~",[x,y],[])
     if bend.mode=="pair" && (x-cx).abs()<0.01 && (u-cx).abs()<0.01 {
         // Both slots are on the faces. No detour is required.
     } else if bend.mode=="join" {
@@ -107,7 +107,7 @@ priv fn state_bend_path(edge: FlowEdge, a: FlowBox, b: FlowBox, bend: StateBend,
         let end=v-7.0-(v-7.0-start)/4.0
         let span=end-start
         let handle=span*std.f64.max(0.25,std.f64.min(0.5,4.0*span/std.f64.max(1.0,(x-u).abs())))
-        path.push("L${num(x)},${num(start)}C${num(x)},${num(start+handle)} ${num(u)},${num(end-handle)} ${num(u)},${num(end)}")
+        svg_put(mut path,"L~,~C~,~ ~,~ ~,~",[x,start,x,start+handle,u,end-handle,u,end],[])
     } else if bend.mode=="pair" || bend.mode=="return" {
         let length = if bend.mode=="pair" { 25.0 } else { bend.h }
         if bend.mode=="return" { cy = a.y+bend.y }
@@ -117,9 +117,9 @@ priv fn state_bend_path(edge: FlowEdge, a: FlowBox, b: FlowBox, bend: StateBend,
         let room = std.f64.min(7.0,run/4.0)
         let lead = room+std.f64.min(13.0-room,(run-room)/4.0)
         let end = v-d*(7.0+std.f64.min(6.0,((v-far).abs()-7.0)/4.0))
-        path.push("L${num(x)},${num(y+d*lead)}")
+        svg_put(mut path,"L~,~",[x,y+d*lead],[])
         path.push(state_curve(x,y+d*lead,cx,near))
-        path.push("L${num(cx)},${num(far)}")
+        svg_put(mut path,"L~,~",[cx,far],[])
         path.push(state_curve(cx,far,u,end))
     } else {
         let start = y
@@ -128,16 +128,16 @@ priv fn state_bend_path(edge: FlowEdge, a: FlowBox, b: FlowBox, bend: StateBend,
             if !label.is_empty() { stop=y+18.5 }
             let room = std.f64.min(7.0,(stop-y)/4.0)
             start += room+std.f64.min(13.0-room,(stop-y-room)/4.0)
-            path.push("L${num(x)},${num(start)}")
+            svg_put(mut path,"L~,~",[x,start],[])
         }
         path.push(state_curve(x,start,u,stop))
         cx = u
         cy -= 3.5
     }
-    path.push("L${num(u)},${num(v-7.0*d)}")
-    paths.push("<g class=\"pele-edge pele-transition\" data-id=\"$id\"><path d=\"$path\"/>${flow_arrow("point",false,v,u,d)}</g>")
+    svg_put(mut path,"L~,~",[u,v-7.0*d],[])
+    svg_put(mut paths,"<g class=\"pele-edge pele-transition\" data-id=\"^\"><path d=\"^\"/>^</g>",[],[id,path,flow_arrow("point",false,v,u,d)])
     if !label.is_empty() {
         let w = flow_edge_width(label)+8.0
-        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(cx-w/2.0)}\" y=\"${num(cy-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"${num(cx)}\" y=\"${num(cy+4.9)}\" text-anchor=\"middle\">${esc(label)}</text></g>")
+        svg_put(mut labels,"<g class=\"pele-edge-label\" data-id=\"^\"><rect x=\"~\" y=\"~\" width=\"~\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"~\" y=\"~\" text-anchor=\"middle\">`</text></g>",[cx-w/2.0,cy-10.5,w,cx,cy+4.9],[id,label])
     }
 }

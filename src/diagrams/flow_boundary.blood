@@ -408,10 +408,10 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
             path="M${flow_point(axis,points[0].y,points[0].x)}"
             for i in 1..len {
                 if (points[i-1].x-points[i].x).abs()>0.01 {
-                    path.push("L${flow_point(axis,points[i].y,points[i].x)}")
+                    svg_put(mut path,"L^",[],[flow_point(axis,points[i].y,points[i].x)])
                 }
             }
-            path.push("L${flow_point(axis,tip.y-d*7.0,tip.x)}")
+            svg_put(mut path,"L^",[],[flow_point(axis,tip.y-d*7.0,tip.x)])
         }
         let cx=0.0
         let cy=0.0
@@ -463,9 +463,9 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
         }
         body.push(flow_boundary_cluster(g.groups[k-1],boxes[slots[k]],crossings,mut titles))
     }
-    body.push("</g><g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$lines</g>")
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
-    if !titles.is_empty() { body.push("<g class=\"pele-cluster-titles\">$titles</g>") }
+    svg_put(mut body,"</g><g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">^</g>",[],[lines])
+    if !labels.is_empty() { svg_put(mut body,"<g class=\"pele-edge-labels\" font-size=\"14\">^</g>",[],[labels]) }
+    if !titles.is_empty() { svg_put(mut body,"<g class=\"pele-cluster-titles\">^</g>",[],[titles]) }
     body.push("<g class=\"pele-nodes\">")
     for i in 0..n { if boxes[i].kind!="group" { flow_box_svg(g.nodes[i],boxes[i],mut body) } }
     body.push("</g>")
@@ -552,10 +552,10 @@ priv fn flow_measured_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,ins
     if halo {
         let opacity:f64=0.5
         for i in 1..std.num.min(group.depth,8) { opacity*=0.5 }
-        let fill="color-mix(in srgb,var(--_a) ${num(100.0*(1.0-opacity))}%,var(--_bg))"
+        let fill=svg_join("color-mix(in srgb,var(--_a) ~%,var(--_bg))",[100.0*(1.0-opacity)],[])
         let back=flow_label_svg(label,x,y," fill=\"none\" stroke=\"$fill\" stroke-width=\"5\" stroke-linejoin=\"round\"")
-        titles.push("<g class=\"pele-cluster-title\" data-id=\"$id\">$back$title</g>")
+        svg_put(mut titles,"<g class=\"pele-cluster-title\" data-id=\"^\">^^</g>",[],[id,back,title])
         title=""
     }
-    "<g class=\"pele-cluster$classes\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_a)\"$alpha stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>$title</g>"
+    svg_join("<g class=\"pele-cluster^\" data-id=\"^\"><rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" fill=\"var(--_a)\"^ stroke=\"var(--_b)\" style=\"rx:var(--_r)^\"/>^</g>",[left,top,box.width,box.height],[classes,id,alpha,style.shape,title])
 }

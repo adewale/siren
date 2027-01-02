@@ -44,11 +44,11 @@ priv fn em_note_down(note:EmCard,names:Map<str,str>,size:f64,card:f64,pad:f64,mu
     let body=chart_literal(decode_entities(note.text,true),size,room,0,true)
     let w=std.f64.max(card,std.f64.max(label.width,body.width)+24.0)
     let h=20.0+label.h+body.h
-    let out="<g class=\"pele-em-$kind\" data-id=\"${esc(note.frame)}\">"
+    let out=svg_join("<g class=\"pele-em-^\" data-id=\"`\">",[],[kind,note.frame])
     out.push(card_rect(pad,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
-    out.push(ward_text(label,pad+12.0+label.width/2.0,y+10.0+label.h/2.0," font-size=\"${num(size)}\" font-weight=\"var(--_hw)\""))
+    out.push(ward_text(label,pad+12.0+label.width/2.0,y+10.0+label.h/2.0,svg_join(" font-size=\"~\" font-weight=\"var(--_hw)\"",[size],[])))
     let step=(size*1.5).round()
-    out.push(em_lines(body.lines,pad+12.0,y+10.0+label.h+step/2.0+size*0.35,step," font-size=\"${num(size)}\""))
+    out.push(em_lines(body.lines,pad+12.0,y+10.0+label.h+step/2.0+size*0.35,step,svg_join(" font-size=\"~\"",[size],[])))
     out.push("</g>")
     y+=h+8.0
     width=std.f64.max(width,w)
@@ -66,7 +66,7 @@ priv fn em_left_lane(text:str,size:f64,room:f64,x:f64,y:f64) -> (str,f64,f64) {
         let pieces=chart_literal(raw,size,room,1,true)
         w=std.f64.max(w,pieces.width)
         for piece in pieces.lines {
-            out.push("<text class=\"pele-cluster-label\" font-size=\"${num(size)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" x=\"${num(x)}\" y=\"${num(cy)}\" text-anchor=\"start\" xml:space=\"preserve\">${esc(piece)}</text>")
+            svg_put(mut out,"<text class=\"pele-cluster-label\" font-size=\"~\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" x=\"~\" y=\"~\" text-anchor=\"start\" xml:space=\"preserve\">`</text>",[size,x,cy],[piece])
             cy+=label.step
         }
     }
@@ -104,17 +104,17 @@ priv fn em_down(model:EmModel,bands:Vec<EmLane>,boxes:Vec<EmBox>,links:Vec<(u64,
         let h=20.0+name.h+if raw.is_empty() {0.0} else {data.h+6.0}
         let cy=y+lh+12.0
         let suffix=if item.reset { " pele-em-reset" } else { "" }
-        nodes.push("<g class=\"pele-cluster pele-em-lane\" data-id=\"${esc(lane)}\">$heading")
-        nodes.push("<g class=\"pele-node pele-em-${item.kind}$suffix\" data-id=\"${esc(item.id)}\">")
+        svg_put(mut nodes,"<g class=\"pele-cluster pele-em-lane\" data-id=\"`\">^",[],[lane,heading])
+        svg_put(mut nodes,"<g class=\"pele-node pele-em-^^\" data-id=\"`\">",[],[item.kind,suffix,item.id])
         nodes.push(card_rect(pad,cy,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
         if item.kind!="ui" {
             let color=chart_series(match item.kind { "command"=>0, "event"=>1, "readmodel"=>2, _=>6 })
             nodes.push(card_rect(pad,cy,w,h," fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""))
         }
-        nodes.push(ward_text(name,pad+12.0+name.width/2.0,cy+10.0+name.h/2.0," class=\"pele-label\" font-size=\"${num(small)}\" font-weight=\"var(--_hw)\""))
-        nodes.push("<text class=\"pele-em-frame\" x=\"${num(pad+w-12.0)}\" y=\"${num(cy+10.0+small)}\" text-anchor=\"end\" font-size=\"${num(mono)}\" fill=\"var(--_m)\">${esc(item.id)}</text>")
+        nodes.push(ward_text(name,pad+12.0+name.width/2.0,cy+10.0+name.h/2.0,svg_join(" class=\"pele-label\" font-size=\"~\" font-weight=\"var(--_hw)\"",[small],[])))
+        svg_put(mut nodes,"<text class=\"pele-em-frame\" x=\"~\" y=\"~\" text-anchor=\"end\" font-size=\"~\" fill=\"var(--_m)\">`</text>",[pad+w-12.0,cy+10.0+small,mono],[item.id])
         let step=(mono*1.5).round()
-        nodes.push(em_lines(data.lines,pad+12.0,cy+16.0+name.h+step/2.0+mono*0.35,step," class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"${num(mono)}\""))
+        nodes.push(em_lines(data.lines,pad+12.0,cy+16.0+name.h+step/2.0+mono*0.35,step,svg_join(" class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"~\"",[mono],[])))
         nodes.push("</g></g>")
         placed.push(EmPlacement { top:cy,h,w,lane:lw })
         width=std.f64.max(width,w+gutter)
@@ -128,15 +128,15 @@ priv fn em_down(model:EmModel,bands:Vec<EmLane>,boxes:Vec<EmBox>,links:Vec<(u64,
         let arrow=""
         if a+1==b {
             let x=pad+std.f64.max(std.f64.min(s.w,t.w)/2.0,t.lane+28.0)
-            path="M${num(x)},${num(s.top+s.h)}V${num(t.top-7.0)}"
+            path=svg_join("M~,~V~",[x,s.top+s.h,t.top-7.0],[])
             arrow=block_marker(x,t.top,0.0,1.0)
         } else {
             let x=pad+width-gutter+12.0+8.0*rails[b].to_f64()
             let ty=t.top+t.h/2.0+5.0
-            path="M${num(pad+s.w)},${num(s.top+s.h/2.0-5.0)}H${num(x)}V${num(ty)}H${num(pad+t.w+7.0)}"
+            path=svg_join("M~,~H~V~H~",[pad+s.w,s.top+s.h/2.0-5.0,x,ty,pad+t.w+7.0],[])
             arrow=block_marker(pad+t.w,ty,-1.0,0.0)
         }
-        edges.push("<g class=\"pele-edge\" data-id=\"${esc(boxes[a].id)}-${esc(boxes[b].id)}\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/>$arrow</g>")
+        svg_put(mut edges,"<g class=\"pele-edge\" data-id=\"`-`\"><path d=\"^\" fill=\"none\" stroke=\"var(--_l)\"/>^</g>",[],[boxes[a].id,boxes[b].id,path,arrow])
     }
     for note in model.notes {
         nodes.push(em_note_down(note,names,small,card,pad,mut y,mut width))

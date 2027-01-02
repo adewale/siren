@@ -145,7 +145,7 @@ priv fn arch_route(a: ArchPort,b: ArchPort,edge: FlowEdge,id: str,sites: Vec<Arc
         p[last].y += e.dy*trim
         markers.push(block_marker(e.x+e.dx*e.gap,e.y+e.dy*e.gap,-e.dx,-e.dy))
     }
-    let d = "M${num(p[0].x)},${num(p[0].y)}"
+    let d = svg_join("M~,~",[p[0].x,p[0].y],[])
     for i in 1..last {
         let prev = p[i-1]
         let c = p[i]
@@ -153,14 +153,14 @@ priv fn arch_route(a: ArchPort,b: ArchPort,edge: FlowEdge,id: str,sites: Vec<Arc
         let before = arch_leg(prev,c)
         let after = arch_leg(c,next)
         let r = std.f64.min(6.0,std.f64.min(before,after)/2.0)
-        if r < 0.5 { d.push("L${num(c.x)},${num(c.y)}"); continue }
+        if r < 0.5 { svg_put(mut d,"L~,~",[c.x,c.y],[]); continue }
         let x1 = c.x-(c.x-prev.x)/before*r
         let y1 = c.y-(c.y-prev.y)/before*r
         let x2 = c.x+(next.x-c.x)/after*r
         let y2 = c.y+(next.y-c.y)/after*r
-        d.push("L${num(x1)},${num(y1)}Q${num(c.x)},${num(c.y)} ${num(x2)},${num(y2)}")
+        svg_put(mut d,"L~,~Q~,~ ~,~",[x1,y1,c.x,c.y,x2,y2],[])
     }
-    d.push("L${num(p[last].x)},${num(p[last].y)}")
+    svg_put(mut d,"L~,~",[p[last].x,p[last].y],[])
     "<g class=\"pele-edge\" data-id=\"$id\"><path d=\"$d\"/>$markers</g>"
 }
 
@@ -185,7 +185,7 @@ priv fn arch_edge_label(points: Vec<ArchPoint>,id: str,raw: str,detour:bool,mut 
     bounds.right = std.f64.max(bounds.right,x+w/2.0)
     bounds.top = std.f64.min(bounds.top,y-label.h/2.0)
     bounds.bottom = std.f64.max(bounds.bottom,y+label.h/2.0)
-    bounds.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+    svg_put(mut bounds.labels,"<g class=\"pele-edge-label\" data-id=\"^\"><rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" rx=\"3\" fill=\"var(--_bg)\"/>",[x-w/2.0,y-label.h/2.0,w,label.h],[id])
     bounds.labels.push(flow_label_svg(label,x,y,""))
     bounds.labels.push("</g>")
 }

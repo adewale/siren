@@ -257,7 +257,7 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
         flow_routed_edge(g,e,path,h,stop,b.x+v,d,if h { y_label } else { x_label },if h { x_label } else { y_label },mut paths,mut labels)
     }
     let body="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>"
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
+    if !labels.is_empty() { svg_put(mut body,"<g class=\"pele-edge-labels\" font-size=\"14\">^</g>",[],[labels]) }
     body.push("<g class=\"pele-nodes\">")
     for i in 0..n { flow_box_svg(g.nodes[i],flow_project(boxes[i],h),mut body) }
     body.push("</g>")
@@ -283,13 +283,13 @@ priv fn flow_waypoints(points: Vec<FlowWaypoint>, h:bool, leave:bool, d:f64) -> 
             start+=d*(room+std.f64.min(13.0-room,(run-room)/4.0))
         }
         if i+1==points.len() { end-=d*(7.0+std.f64.min(6.0,((b.y-a.y).abs()-7.0)/4.0)) }
-        if (start-y).abs()>0.01 { path.push("L${flow_point(h,start,a.x)}") }
+        if (start-y).abs()>0.01 { svg_put(mut path,"L^",[],[flow_point(h,start,a.x)]) }
         let mid=(start+end)/2.0
-        path.push("C${flow_point(h,mid,a.x)} ${flow_point(h,mid,b.x)} ${flow_point(h,end,b.x)}")
+        svg_put(mut path,"C^ ^ ^",[],[flow_point(h,mid,a.x),flow_point(h,mid,b.x),flow_point(h,end,b.x)])
         y=end
     }
     let last=points[points.len()-1]
-    path.push("L${flow_point(h,last.y-7.0*d,last.x)}")
+    svg_put(mut path,"L^",[],[flow_point(h,last.y-7.0*d,last.x)])
     move path
 }
 
@@ -301,7 +301,7 @@ priv fn flow_routed_edge(g: FlowGraph,e:FlowEdge,path:str,h:bool,tip:f64,x:f64,d
         "dotted" => " stroke-dasharray=\"3 4\"",
         _ => ""
     }
-    paths.push("<g class=\"pele-edge\" data-id=\"$id\"${flow_edge_paint(e.link.css)}><path d=\"$path\"$extra/>${flow_arrow("point",h,tip,x,d)}</g>")
+    svg_put(mut paths,"<g class=\"pele-edge\" data-id=\"^\"^><path d=\"^\"^/>^</g>",[],[id,flow_edge_paint(e.link.css),path,extra,flow_arrow("point",h,tip,x,d)])
     if !e.link.label.is_empty() {
         labels.push(flow_edge_label(id,e.link.label,lx,ly))
     }

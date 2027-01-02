@@ -85,10 +85,10 @@ priv fn journey_face(x: f64, y: f64, score: f64) -> str {
         "sad" => "M-5,6.5A6,6 0 0 1 5,6.5"
         _ => "M-4.5,4.5H4.5"
     }
-    let out = "<g class=\"pele-face pele-face-$mood\" transform=\"translate(${num(x)},${num(y)})\">"
+    let out = svg_join("<g class=\"pele-face pele-face-^\" transform=\"translate(~,~)\">",[x,y],[mood])
     out.push("<circle r=\"11\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
     out.push("<g fill=\"var(--_l)\"><circle cx=\"-3.6\" cy=\"-2.8\" r=\"1.3\"/><circle cx=\"3.6\" cy=\"-2.8\" r=\"1.3\"/></g>")
-    out.push("<path d=\"$mouth\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"/></g>")
+    svg_put(mut out,"<path d=\"^\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"/></g>",[],[mouth])
     move out
 }
 
@@ -97,10 +97,10 @@ priv fn journey_grid(left: f64, top: f64, right: f64,tiny:f64) -> str {
     let scale = ""
     for i in 0..5u64 {
         let y = top + i.to_f64() * 26.0
-        grid.push("M${num(left - 6.0)},${num(y)}H${num(right)}")
-        scale.push("<text x=\"${num(left - 12.0)}\" y=\"${num(y + tiny*0.35)}\">${5 - i}</text>")
+        svg_put(mut grid,"M~,~H~",[left - 6.0,y,right],[])
+        svg_put(mut scale,"<text x=\"~\" y=\"~\">~</text>",[left - 12.0,y + tiny*0.35,(5 - i).to_f64()],[])
     }
-    "<path class=\"pele-grid\" d=\"$grid\" fill=\"none\" stroke=\"var(--_a)\"/><g class=\"pele-scale\" font-size=\"${num(tiny)}\" text-anchor=\"end\" fill=\"var(--_m)\">$scale</g>"
+    svg_join("<path class=\"pele-grid\" d=\"^\" fill=\"none\" stroke=\"var(--_a)\"/><g class=\"pele-scale\" font-size=\"~\" text-anchor=\"end\" fill=\"var(--_m)\">^</g>",[tiny],[grid,scale])
 }
 
 priv fn journey_run(tasks: Vec<JourneyTask>, i: u64) -> u64 {
@@ -164,47 +164,47 @@ pub fn render_journey(source: Source) -> str {
         let level = std.f64.max(1.0, std.f64.min(5.0, task.score))
         let y = chart_top + (5.0 - level) * 26.0
         line.push(if i == 0 { "M" } else { "L" })
-        line.push("${num(cx)},${num(y)}")
-        stems.push("M${num(cx)},${num(cards_y + card_h)}V${num(y - 11.0)}")
+        svg_put(mut line,"~,~",[cx,y],[])
+        svg_put(mut stems,"M~,~V~",[cx,cards_y + card_h,y - 11.0],[])
         faces.push(journey_face(cx, y, task.score))
         if i == run_end {
             run_end = journey_run(d.tasks, i)
             if !task.section.is_empty() {
                 let w = (run_end - i).to_f64() * d.pitch - 12.0
                 let label = timeline_label(task.section,small,true,w-20.0,true)
-                cards.push("<g class=\"pele-cluster pele-section\" data-id=\"${esc(task.section)}\">")
+                svg_put(mut cards,"<g class=\"pele-cluster pele-section\" data-id=\"`\">",[],[task.section])
                 cards.push(card_rect(x, top, w, d.band_h, " fill=\"var(--_a)\""))
-                cards.push(card_text(label, x + w / 2.0, top + d.band_h / 2.0, " font-size=\"${num(small)}\" font-weight=\"var(--_hw)\""))
+                cards.push(card_text(label, x + w / 2.0, top + d.band_h / 2.0, svg_join(" font-size=\"~\" font-weight=\"var(--_hw)\"",[small],[])))
             }
         }
-        cards.push("<g class=\"pele-node pele-task\" data-id=\"${esc(task.name)}\">")
+        svg_put(mut cards,"<g class=\"pele-node pele-task\" data-id=\"`\">",[],[task.name])
         cards.push(card_rect(x, cards_y, d.pitch-12.0, card_h, " fill=\"var(--_s)\" stroke=\"var(--_b)\""))
-        cards.push(card_text(task.label, cx, cards_y + 8.0 + d.text_h / 2.0, " font-size=\"${num(small)}\""))
+        cards.push(card_text(task.label, cx, cards_y + 8.0 + d.text_h / 2.0, svg_join(" font-size=\"~\"",[small],[])))
         let count = task.people.len().to_f64()
         let step = std.f64.min(13.0, (d.pitch-42.0) / std.f64.max(1.0, count - 1.0))
         for k in 0..task.people.len() {
             let name = task.people[k]
             let dx = cx + (k.to_f64() - (count - 1.0) / 2.0) * step
             let color = chart_series(actor.get(name) ?? 0)
-            cards.push("<circle class=\"pele-actor\" cx=\"${num(dx)}\" cy=\"${num(cards_y + card_h - 13.0)}\" r=\"5\" fill=\"$color\" stroke=\"var(--_s)\"><title>${esc(name)}</title></circle>")
+            svg_put(mut cards,"<circle class=\"pele-actor\" cx=\"~\" cy=\"~\" r=\"5\" fill=\"^\" stroke=\"var(--_s)\"><title>`</title></circle>",[dx,cards_y + card_h - 13.0],[color,name])
         }
         cards.push("</g>")
         if i + 1 == run_end && !task.section.is_empty() { cards.push("</g>") }
     }
-    body.push("<path class=\"pele-stems\" d=\"$stems\" fill=\"none\" stroke=\"var(--_b)\" stroke-dasharray=\"2 3\"/>")
-    if n > 1 { body.push("<path class=\"pele-edge\" d=\"$line\" fill=\"none\" stroke=\"var(--_l)\" stroke-linejoin=\"round\"/>") }
+    svg_put(mut body,"<path class=\"pele-stems\" d=\"^\" fill=\"none\" stroke=\"var(--_b)\" stroke-dasharray=\"2 3\"/>",[],[stems])
+    if n > 1 { svg_put(mut body,"<path class=\"pele-edge\" d=\"^\" fill=\"none\" stroke=\"var(--_l)\" stroke-linejoin=\"round\"/>",[],[line]) }
     body.push(faces)
     body.push(cards)
     let bottom = chart_top + 115.0
     if !d.entries.is_empty() {
         let x0 = left + (d.plot - d.legend_w) / 2.0
         bottom += 16.0
-        body.push("<g class=\"pele-legend\" font-size=\"${num(small)}\">")
+        svg_put(mut body,"<g class=\"pele-legend\" font-size=\"~\">",[small],[])
         for k in 0..d.entries.len() {
             let entry = d.entries[k]
             let x = x0 + entry.x
             let cy = bottom + entry.y + entry.h / 2.0
-            body.push("<g class=\"pele-legend-item\" data-id=\"${esc(entry.name)}\"><circle cx=\"${num(x + 5.0)}\" cy=\"${num(cy)}\" r=\"5\" fill=\"${chart_series(k)}\"/>")
+            svg_put(mut body,"<g class=\"pele-legend-item\" data-id=\"`\"><circle cx=\"~\" cy=\"~\" r=\"5\" fill=\"^\"/>",[x + 5.0,cy],[entry.name,chart_series(k)])
             body.push(card_text(entry.label, x + 16.0 + entry.label.width / 2.0, cy, ""))
             body.push("</g>")
         }
@@ -244,13 +244,13 @@ priv fn journey_down(d:Journey,source:Source,rows:ChartRows,raw:str,actors:Map<s
             people.push(move person)
         }
         let w=std.f64.max(room,label.width+72.0)
-        body.push("<g class=\"pele-node pele-journey-step\" data-id=\"$i\">")
+        svg_put(mut body,"<g class=\"pele-node pele-journey-step\" data-id=\"~\">",[i.to_f64()],[])
         body.push(card_rect(pad,y,w,h," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
         body.push(card_text(label,pad+10.0+label.width/2.0,y+8.0+label.h/2.0," class=\"pele-label\""))
         let cx=pad+w-28.0
         body.push(journey_face(cx,y+19.0,task.score))
         if task.valid_score {
-            body.push("<text class=\"pele-journey-score\" x=\"${num(cx)}\" y=\"${num(y+30.0+small)}\" font-size=\"${num(small)}\" text-anchor=\"middle\">${num(std.num.clamp(task.score,1.0,5.0))}</text>")
+            svg_put(mut body,"<text class=\"pele-journey-score\" x=\"~\" y=\"~\" font-size=\"~\" text-anchor=\"middle\">~</text>",[cx,y+30.0+small,small,std.num.clamp(task.score,1.0,5.0)],[])
         }
         let py=y+12.0+text_h
         for k in 0..people.len() {
@@ -258,14 +258,14 @@ priv fn journey_down(d:Journey,source:Source,rows:ChartRows,raw:str,actors:Map<s
             let ph=std.f64.max(16.0,p.h)
             let cy=py+ph/2.0
             let color=chart_series(actors.get(task.people[k]) ?? 0)
-            body.push("<circle class=\"pele-actor\" cx=\"${num(pad+16.0)}\" cy=\"${num(cy)}\" r=\"5\" fill=\"$color\"/>")
-            body.push(card_text(p,pad+28.0+p.width/2.0,cy," class=\"pele-journey-actor\" font-size=\"${num(small)}\""))
+            svg_put(mut body,"<circle class=\"pele-actor\" cx=\"~\" cy=\"~\" r=\"5\" fill=\"^\"/>",[pad+16.0,cy],[color])
+            body.push(card_text(p,pad+28.0+p.width/2.0,cy,svg_join(" class=\"pele-journey-actor\" font-size=\"~\"",[small],[])))
             py+=ph+4.0
         }
         body.push("</g>")
         y+=h
         if i+1<d.tasks.len() {
-            body.push("<path class=\"pele-edge\" d=\"M${num(pad+w/2.0)},${num(y)}v16\" fill=\"none\" stroke=\"var(--_l)\"/>")
+            svg_put(mut body,"<path class=\"pele-edge\" d=\"M~,~v16\" fill=\"none\" stroke=\"var(--_l)\"/>",[pad+w/2.0,y],[])
             y+=16.0
         }
         width=std.f64.max(width,w)

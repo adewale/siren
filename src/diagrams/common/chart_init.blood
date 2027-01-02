@@ -8,7 +8,7 @@ priv fn chart_initializers(front:str) -> Vec<std.json.Value> {
     for raw in front.lines() {
         let line=raw.trim()
         if pending.is_empty() && !line.starts_with("%%{") { continue }
-        pending.push("$line\n")
+        svg_put(mut pending,"^\n",[],[line])
         if !line.ends_with("}%%") { continue }
         let item=pending.trim()
         pending=""

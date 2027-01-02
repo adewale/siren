@@ -78,12 +78,12 @@ priv fn inline_draw(line:Vec<FlowSpan>,size:f64,cx:f64,mid:f64,shared:u32,mut bo
     for span in line {
         if span.slot==0 {
             let style=flow_span_style(span.style & (FLOW_STYLE_BITS^shared))
-            body.push("<tspan x=\"${num(x)}\" y=\"${num(mid+size*0.35)}\" text-anchor=\"start\"$style>${esc(span.text)}</tspan>")
+            svg_put(mut body,"<tspan x=\"~\" y=\"~\" text-anchor=\"start\"^>`</tspan>",[x,mid+size*0.35],[style,span.text])
         } else if span.height>0.0 {
-            extra.push("<g data-siren-formula=\"${span.slot}\" x=\"${num(x)}\" y=\"${num(mid-span.height/2.0)}\" width=\"${num(span.advance)}\" height=\"${num(span.height)}\" overflow=\"visible\"/>")
+            svg_put(mut extra,"<g data-siren-formula=\"~\" x=\"~\" y=\"~\" width=\"~\" height=\"~\" overflow=\"visible\"/>",[span.slot.to_f64(),x,mid-span.height/2.0,span.advance,span.height],[])
         } else {
             let side=size*1.1
-            extra.push("<svg class=\"pele-icon\" data-icon=\"${esc(span.text)}\" x=\"${num(x)}\" y=\"${num(mid-side/2.0)}\" width=\"${num(side)}\" height=\"${num(side)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
+            svg_put(mut extra,"<svg class=\"pele-icon\" data-icon=\"`\" x=\"~\" y=\"~\" width=\"~\" height=\"~\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>",[x,mid-side/2.0,side,side],[span.text])
         }
         x+=inline_width(span,size)
     }

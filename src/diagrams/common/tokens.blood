@@ -127,7 +127,7 @@ priv fn chart_rows(source: str, keyword: str) -> Option<ChartRows> {
 
 priv fn chart_accessible(title: str, description: str) -> str {
     let body = ""
-    if !title.is_empty() { body.push("<title id=\"pele-title\">${esc(title)}</title>") }
-    if !description.is_empty() { body.push("<desc id=\"pele-desc\">${esc(description)}</desc>") }
+    if !title.is_empty() { svg_put(mut body,"<title id=\"pele-title\">`</title>",[],[title]) }
+    if !description.is_empty() { svg_put(mut body,"<desc id=\"pele-desc\">`</desc>",[],[description]) }
     move body
 }

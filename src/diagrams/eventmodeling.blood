@@ -18,15 +18,15 @@ priv fn em_edge(a: EmBox,b: EmBox) -> str {
     let ty = if d > 0.0 { b.y } else { b.y+b.h }
     let end = ty - d*7.0
     let mid = (y+end)/2.0
-    let path = "M${num(x)},${num(y)}"
-    let arrow = "M${num(tx)},${num(ty)}L${num(tx-3.36*d)},${num(ty-d*8.0)}L${num(tx+3.36*d)},${num(ty-d*8.0)}Z"
+    let path = svg_join("M~,~",[x,y],[])
+    let arrow = svg_join("M~,~L~,~L~,~Z",[tx,ty,tx-3.36*d,ty-d*8.0,tx+3.36*d,ty-d*8.0],[])
     if a.lane == b.lane {
         let cy = a.y+a.h/2.0
-        path = "M${num(a.x+a.w)},${num(cy)}L${num(b.x-7.0)},${num(cy)}"
-        arrow = "M${num(b.x)},${num(cy)}L${num(b.x-8.0)},${num(cy+3.36)}L${num(b.x-8.0)},${num(cy-3.36)}Z"
-    } else if tx == x { path.push("V${num(end)}") }
-    else { path.push("C${num(x)},${num(mid)} ${num(tx)},${num(mid)} ${num(tx)},${num(end)}") }
-    "<g class=\"pele-edge\" data-id=\"${esc(a.id)}-${esc(b.id)}\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/><path class=\"pele-marker\" d=\"$arrow\" fill=\"var(--_l)\" stroke=\"none\"/></g>"
+        path = svg_join("M~,~L~,~",[a.x+a.w,cy,b.x-7.0,cy],[])
+        arrow = svg_join("M~,~L~,~L~,~Z",[b.x,cy,b.x-8.0,cy+3.36,b.x-8.0,cy-3.36],[])
+    } else if tx == x { svg_put(mut path,"V~",[end],[]) }
+    else { svg_put(mut path,"C~,~ ~,~ ~,~",[x,mid,tx,mid,tx,end],[]) }
+    svg_join("<g class=\"pele-edge\" data-id=\"`-`\"><path d=\"^\" fill=\"none\" stroke=\"var(--_l)\"/><path class=\"pele-marker\" d=\"^\" fill=\"var(--_l)\" stroke=\"none\"/></g>",[],[a.id,b.id,path,arrow])
 }
 
 // Payloads use fixed character columns, preserving indentation and
@@ -55,7 +55,7 @@ priv fn em_lines(rows:Vec<str>,x:f64,y:f64,step:f64,attrs:str) -> str {
     let body=""
     for i in 0..rows.len() {
         if rows[i].is_empty() { continue }
-        body.push("<tspan x=\"${num(x)}\" y=\"${num(y+i.to_f64()*step)}\">${esc(rows[i])}</tspan>")
+        svg_put(mut body,"<tspan x=\"~\" y=\"~\">`</tspan>",[x,y+i.to_f64()*step],[rows[i]])
     }
     if body.is_empty() { return "" }
     "<text$attrs xml:space=\"preserve\">$body</text>"
@@ -73,10 +73,10 @@ priv fn em_card(note:EmCard,names:Map<str,str>,mut width:f64,mut y:f64,small:f64
     for line in rows { w=std.f64.max(w,measure(line,small,false)) }
     w+=24.0
     let h=20.0+label.h+step*rows.len().to_f64()
-    let body="<g class=\"pele-em-$kind\" data-id=\"${esc(note.frame)}\">"
+    let body=svg_join("<g class=\"pele-em-^\" data-id=\"`\">",[],[kind,note.frame])
     body.push(card_rect(pad,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
-    body.push(card_text(label,pad+12.0+label.width/2.0,y+10.0+label.h/2.0," font-size=\"${num(small)}\" font-weight=\"var(--_hw)\""))
-    body.push(em_lines(rows,pad+12.0,y+10.0+step/2.0+small*0.35+label.h,step," font-size=\"${num(small)}\""))
+    body.push(card_text(label,pad+12.0+label.width/2.0,y+10.0+label.h/2.0,svg_join(" font-size=\"~\" font-weight=\"var(--_hw)\"",[small],[])))
+    body.push(em_lines(rows,pad+12.0,y+10.0+step/2.0+small*0.35+label.h,step,svg_join(" font-size=\"~\"",[small],[])))
     body.push("</g>")
     y+=h+8.0
     width=std.f64.max(width,w)
@@ -155,9 +155,9 @@ pub fn render_eventmodeling(source: Source) -> str {
             if lane.rank != rank { continue }
             lane.y = y
             let name = card_lines(lane.name,small,true,4000.0)
-            body.push("<g class=\"pele-cluster pele-em-lane\" data-id=\"${esc(lane.name)}\">")
+            svg_put(mut body,"<g class=\"pele-cluster pele-em-lane\" data-id=\"`\">",[],[lane.name])
             body.push(card_rect(pad,y,width,lane.h," fill=\"var(--_s)\""))
-            body.push(card_text(name,pad+12.0+name.width/2.0,y+lane.h/2.0," class=\"pele-cluster-label\" font-size=\"${num(small)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\""))
+            body.push(card_text(name,pad+12.0+name.width/2.0,y+lane.h/2.0,svg_join(" class=\"pele-cluster-label\" font-size=\"~\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\"",[small],[])))
             body.push("</g>")
             y += lane.h+8.0
         }
@@ -169,15 +169,15 @@ pub fn render_eventmodeling(source: Source) -> str {
     for (a,b) in links { body.push(em_edge(boxes[a],boxes[b])) }
     for item in boxes {
         let suffix = if item.reset { " pele-em-reset" } else { "" }
-        body.push("<g class=\"pele-node pele-em-${item.kind}$suffix\" data-id=\"${esc(item.id)}\">")
+        svg_put(mut body,"<g class=\"pele-node pele-em-^^\" data-id=\"`\">",[],[item.kind,suffix,item.id])
         if item.kind=="ui" { body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"var(--_bg)\" stroke=\"var(--_b)\"")) }
         else {
             let color = chart_series(match item.kind { "command"=>0, "event"=>1, "readmodel"=>2, _=>6 })
             body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"var(--_bg)\""))
             body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""))
         }
-        body.push(card_text(card_lines(item.name,name_size,true,4000.0),item.x+item.w/2.0,item.y+10.0+(name_size*1.5).round()/2.0," class=\"pele-label\" font-size=\"${num(name_size)}\" font-weight=\"var(--_hw)\""))
-        body.push(em_lines(item.data,item.x+12.0,item.y+16.0+(name_size*1.5).round()+step/2.0+mono*0.35,step," class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"${num(mono)}\""))
+        body.push(card_text(card_lines(item.name,name_size,true,4000.0),item.x+item.w/2.0,item.y+10.0+(name_size*1.5).round()/2.0,svg_join(" class=\"pele-label\" font-size=\"~\" font-weight=\"var(--_hw)\"",[name_size],[])))
+        body.push(em_lines(item.data,item.x+12.0,item.y+16.0+(name_size*1.5).round()+step/2.0+mono*0.35,step,svg_join(" class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"~\"",[mono],[])))
         body.push("</g>")
     }
     for note in model.notes { body.push(em_card(note,names,mut width,mut y,small,pad)) }

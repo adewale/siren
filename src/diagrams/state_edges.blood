@@ -63,7 +63,7 @@ priv fn state_transition(draw:StateDrawing,reach:Vec<bool>,i:u64,note:bool) -> F
 }
 
 priv fn state_loop_point(across:bool,x:f64,y:f64,out:f64,dx:f64,dy:f64) -> str {
-    if across { "${num(x+out+dx)},${num(y+dy)}" } else { "${num(x-dy)},${num(y+out+dx)}" }
+    if across { svg_join("~,~",[x+out+dx,y+dy],[]) } else { svg_join("~,~",[x-dy,y+out+dx],[]) }
 }
 priv fn state_loop(mut draw:StateDrawing,i:u64) -> FlowPath {
     let v=draw.edges[i].src
@@ -102,7 +102,7 @@ priv fn state_tip(p:FlowPath) -> str {
     let by=p.ey-p.edy*8.0
     let x=p.edy*3.36
     let y=p.edx*3.36
-    let d="M${num(p.ex)},${num(p.ey)}L${num(bx-x)},${num(by+y)}L${num(bx+x)},${num(by-y)}Z"
+    let d=svg_join("M~,~L~,~L~,~Z",[p.ex,p.ey,bx-x,by+y,bx+x,by-y],[])
     "<path class=\"pele-marker\" d=\"$d\" fill=\"var(--_l)\" stroke=\"none\"/>"
 }
 
@@ -136,7 +136,7 @@ priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> (str,str) {
                 parent=draw.nodes[parent].parent
             }
         }
-        if !color.is_empty() { kind.push("\" stroke=\"${color[7..color.len()-1]}") }
+        if !color.is_empty() { svg_put(mut kind,"\" stroke=\"^",[],[color[7..color.len()-1]]) }
         paths.push("<g class=\"pele-edge "); paths.push(kind)
         paths.push("\" data-id=\""); paths.push(id)
         paths.push("\"><path d=\""); paths.push(path.d); paths.push("\"/>")

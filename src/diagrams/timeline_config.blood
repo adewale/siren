@@ -11,7 +11,7 @@ priv fn timeline_config(front:str) -> str {
         let item=line.trim()
         if item.is_empty() || item.starts_with("#") { continue }
         if item.starts_with("%%{") || !directives.is_empty() {
-            directives.push("$item\n")
+            svg_put(mut directives,"^\n",[],[item])
             continue
         }
         let depth=line.find(item) ?? 0
@@ -24,7 +24,7 @@ priv fn timeline_config(front:str) -> str {
             settings=""
             continue
         }
-        settings.push("$line\n")
+        svg_put(mut settings,"^\n",[],[line])
     }
     for raw in directives.split("}%%") {
         let item=raw.trim()
@@ -39,7 +39,7 @@ priv fn timeline_config(front:str) -> str {
         for i in 0..8u64 {
             let entry=vars.get("cScale$i") ?? std.json.Value.Null
             if entry.as_str() is .Some(value) {
-                if value.starts_with("#") && chart_hex(value[1..]) { settings.push("  cScale$i: '$value'\n") }
+                if value.starts_with("#") && chart_hex(value[1..]) { svg_put(mut settings,"  cScale~: '^'\n",[i.to_f64()],[value]) }
             }
         }
     }

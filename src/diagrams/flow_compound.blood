@@ -172,7 +172,7 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
                 let owner_box = boxes[slots[parent]]
                 let x = boxes[i].x-boxes[i].width/2.0-20.0
                 let top_y = owner_box.y-owner_box.height/2.0+36.0
-                dividers.push("<path class=\"pele-divider\" d=\"M${num(x)},${num(top_y)}V${num(owner_box.y+owner_box.height/2.0)}\"/>")
+                svg_put(mut dividers,"<path class=\"pele-divider\" d=\"M~,~V~\"/>",[x,top_y,owner_box.y+owner_box.height/2.0],[])
             }
             continue
         }
@@ -215,7 +215,7 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
             points.push(FlowWaypoint {x:boxes[a].y,y:end-44.0})
             points.push(FlowWaypoint {x:boxes[b].y,y:end})
             let path=flow_waypoints(points,true,false,1.0)
-            paths.push("<g class=\"pele-edge pele-transition\" data-id=\"${esc(e.link.id)}\"><path d=\"$path\"/>${flow_arrow("point",true,end,boxes[b].y,1.0)}</g>")
+            svg_put(mut paths,"<g class=\"pele-edge pele-transition\" data-id=\"`\"><path d=\"^\"/>^</g>",[],[e.link.id,path,flow_arrow("point",true,end,boxes[b].y,1.0)])
             continue
         }
         if !routes[i].mode.is_empty() {
@@ -239,11 +239,11 @@ priv fn flow_compound(input: FlowGraph, state: bool) -> Option<str> {
     }
     if !g.notes.is_empty() { state_parallel_notes(g,boxes,mut paths,mut nodes) }
     let body = ""
-    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
-    if !dividers.is_empty() { body.push("<g class=\"pele-dividers\" stroke-dasharray=\"4 4\" fill=\"none\" stroke=\"var(--_b)\">$dividers</g>") }
-    if !paths.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
-    body.push("<g class=\"pele-nodes\">$nodes</g>")
+    if !clusters.is_empty() { svg_put(mut body,"<g class=\"pele-clusters\">^</g>",[],[clusters]) }
+    if !dividers.is_empty() { svg_put(mut body,"<g class=\"pele-dividers\" stroke-dasharray=\"4 4\" fill=\"none\" stroke=\"var(--_b)\">^</g>",[],[dividers]) }
+    if !paths.is_empty() { svg_put(mut body,"<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">^</g>",[],[paths]) }
+    if !labels.is_empty() { svg_put(mut body,"<g class=\"pele-edge-labels\" font-size=\"14\">^</g>",[],[labels]) }
+    svg_put(mut body,"<g class=\"pele-nodes\">^</g>",[],[nodes])
     .Some(flow_titled_svg(if state { "state" } else { "flowchart" },g.title,width,height,body))
 }
 
@@ -259,13 +259,13 @@ priv fn flow_titled_svg(kind: str, title: str, width: f64, height: f64, body: st
 priv fn flow_cluster_svg(group: FlowGroup, box: FlowBox, state: bool) -> str {
     let x = box.x-box.width/2.0
     let y = box.y-box.height/2.0
-    let rect = "<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\""
+    let rect = svg_join("<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\"",[x,y,box.width,box.height],[])
     let common = " fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\""
     let id = esc(group.key)
     let text = esc(group.title)
     if state {
-        let rule = "M${num(x)},${num(y+36.0)}H${num(x+box.width)}"
-        return "<g class=\"pele-cluster pele-state-composite\" data-id=\"$id\">$rect rx=\"10\"$common/><path d=\"$rule\" fill=\"none\" stroke=\"var(--_b)\"/><text class=\"pele-cluster-label\" x=\"${num(box.x)}\" y=\"${num(y+23.6)}\" text-anchor=\"middle\">$text</text></g>"
+        let rule = svg_join("M~,~H~",[x,y+36.0,x+box.width],[])
+        return svg_join("<g class=\"pele-cluster pele-state-composite\" data-id=\"^\">^ rx=\"10\"^/><path d=\"^\" fill=\"none\" stroke=\"var(--_b)\"/><text class=\"pele-cluster-label\" x=\"~\" y=\"~\" text-anchor=\"middle\">^</text></g>",[box.x,y+23.6],[id,rect,common,rule,text])
     }
     let titles=""
     flow_boundary_cluster(group,box,[],mut titles)

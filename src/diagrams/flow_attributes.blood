@@ -124,7 +124,7 @@ priv fn flow_spec(names: str, defs: Map<str,str>) -> str {
         if name.is_empty() { continue }
         if defs.lookup(name) is .Some(style) {
             if css.len()+style.len() > 50000 { break }
-            css.push("$style,")
+            svg_put(mut css,"^,",[],[style])
         }
     }
     move css

@@ -74,10 +74,10 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64,base:f64) -> str 
         let ink=venn_foreground(c,part)
         let x = part.spot.x*scale+ox
         let y = part.spot.y*scale+oy-part.height/2.0
-        out.push("<g class=\"pele-venn-region\" data-id=\"${esc(decode_entities(part.key,false))}\">")
+        svg_put(mut out,"<g class=\"pele-venn-region\" data-id=\"`\">",[],[decode_entities(part.key,false)])
         if !part.label.is_empty() {
             let size: f64 = if part.members.len() == 1 { base } else { (base*0.875).round() }
-            let attr = if size == base { "" } else { " font-size=\"${num(size)}\"" }
+            let attr = if size == base { "" } else { svg_join(" font-size=\"~\"",[size],[]) }
             let color=part.paint.text.clone()
             if !ink.is_empty() && !color.contains("fill:") { color=" fill=\"$ink\"$color" }
             let label = xy_rich(part.label,size,room,part.paint.base)
@@ -87,7 +87,7 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64,base:f64) -> str 
         for line in part.texts {
             let style=venn_paint(c,venn_key([line.id.clone()])).text
             let fill: view str=if ink.is_empty() || style.contains("fill:") { "var(--_m)" } else { ink }
-            let attr = " class=\"pele-venn-text\" data-id=\"${esc(decode_entities(line.id,false))}\" font-size=\"${num(tiny)}\" fill=\"$fill\"$style"
+            let attr = svg_join(" class=\"pele-venn-text\" data-id=\"`\" font-size=\"~\" fill=\"^\"^",[tiny],[decode_entities(line.id,false),fill,style])
             let text = xy_rich(line.text,tiny,room,0)
             out.push(flow_label_svg(text,x,y+text.h/2.0,attr))
             y += text.h
@@ -137,12 +137,12 @@ pub fn render_venn(source: Source) -> str {
         let x = num(circle.x*scale+ox)
         let y = num(circle.y*scale+oy)
         let r = num(circle.r*scale)
-        body.push("<circle class=\"pele-venn-set\" data-id=\"${esc(decode_entities(id,false))}\" cx=\"$x\" cy=\"$y\" r=\"$r\"")
-        body.push(" fill=\"$color\" fill-opacity=\"0.2\" stroke=\"$color\"$style/>")
+        svg_put(mut body,"<circle class=\"pele-venn-set\" data-id=\"`\" cx=\"^\" cy=\"^\" r=\"^\"",[],[decode_entities(id,false),x,y,r])
+        svg_put(mut body," fill=\"^\" fill-opacity=\"0.2\" stroke=\"^\"^/>",[],[color,color,style])
     }
     body.push("</g>")
     body.push(venn_overlaps(c,scale,ox,oy))
     let labels = venn_labels(c,scale,ox,oy,base)
-    if !labels.is_empty() { body.push("<g class=\"pele-venn-labels\">$labels</g>") }
+    if !labels.is_empty() { svg_put(mut body,"<g class=\"pele-venn-labels\">^</g>",[],[labels]) }
     svg_sized("venn",width,height,body,base)
 }

@@ -46,19 +46,19 @@ priv fn flow_sized_paint(css:str,default_size:f64) -> FlowPaint {
         match prop {
             "stroke" | "stroke-width" | "stroke-dasharray" | "stroke-dashoffset" |
             "stroke-linecap" | "stroke-linejoin" | "stroke-opacity" | "rx" | "ry" | "opacity" => {
-                shape.push("$prop:$value;")
-                line.push("$prop:$value;")
+                svg_put(mut shape,"^:^;",[],[prop,value])
+                svg_put(mut line,"^:^;",[],[prop,value])
                 if prop=="stroke" { style.stroke=value.clone() }
-                if prop=="opacity" { text.push("$prop:$value;") }
+                if prop=="opacity" { svg_put(mut text,"^:^;",[],[prop,value]) }
             },
             "fill" | "fill-opacity" => {
-                shape.push("$prop:$value;")
+                svg_put(mut shape,"^:^;",[],[prop,value])
                 if prop=="fill" { style.filled=true }
             },
-            "color" => text.push("fill:$value;"),
+            "color" => svg_put(mut text,"fill:^;",[],[value]),
             "font-weight" | "font-style" | "font-size" | "font-family" |
             "letter-spacing" | "word-spacing" | "text-decoration" => {
-                text.push("$prop:$value;")
+                svg_put(mut text,"^:^;",[],[prop,value])
                 if prop=="font-size" {
                     let num=std.num.parse_f64(value.replace("px","")) ?? 0.0
                     if num>0.0 && num<=200.0 { style.size=num }

@@ -46,7 +46,7 @@ priv fn chart_palette(front: str, prefix: str) -> CardPalette {
         p.ink[i] = if lum > even { "var(--pele-fg-on-light,#1f1f1f)" } else { "var(--pele-fg-on-dark,#fff)" }
     }
     for i in 0..8u64 {
-        if !colors[i].is_empty() { p.style.push(";--pele-series-${i + 1}:${colors[i]}") }
+        if !colors[i].is_empty() { svg_put(mut p.style,";--pele-series-~:^",[(i + 1).to_f64()],[colors[i]]) }
     }
     move p
 }

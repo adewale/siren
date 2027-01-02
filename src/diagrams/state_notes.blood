@@ -63,13 +63,13 @@ priv fn state_noted(mut g: FlowGraph) -> Option<str> {
             let end = if note.left { item.x-item.width/2.0 } else { card.x-card.width/2.0 }
             let edge = if note.left { "$key-$id" } else { "$id-$key" }
             let y = num(item.y)
-            paths.push("<g class=\"pele-edge pele-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4\" data-id=\"${esc(edge)}\"><path d=\"M${num(start)},${y}L${num(end)},$y\"/></g>")
+            svg_put(mut paths,"<g class=\"pele-edge pele-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4\" data-id=\"`\"><path d=\"M~,^L~,^\"/></g>",[start,end],[edge,y,y])
             let w = num(card.width/2.0)
             let h = num(card.height/2.0)
             let fold = num(card.width/2.0-8.0)
             let turn = num(8.0-card.height/2.0)
-            nodes.push("<g class=\"pele-note\" data-id=\"${esc(key)}\" transform=\"translate(${num(card.x)},$y)\">")
-            nodes.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\"/>")
+            svg_put(mut nodes,"<g class=\"pele-note\" data-id=\"`\" transform=\"translate(~,^)\">",[card.x],[key,y])
+            svg_put(mut nodes,"<path d=\"M-^,-^H^L^,^V^H-^Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M^,-^V^H^\" fill=\"none\" stroke=\"var(--_b)\"/>",[],[w,h,fold,w,turn,h,w,fold,h,turn,w])
             nodes.push(card_text(card_lines(note.text,14.0,false,320.0),0.0,0.0," class=\"pele-label\" font-size=\"14\" fill=\"var(--_m)\""))
             nodes.push("</g>")
             j += 1
@@ -80,8 +80,8 @@ priv fn state_noted(mut g: FlowGraph) -> Option<str> {
         }
     }
     let body = "<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>"
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
-    body.push("<g class=\"pele-nodes\">$nodes</g>")
+    if !labels.is_empty() { svg_put(mut body,"<g class=\"pele-edge-labels\" font-size=\"14\">^</g>",[],[labels]) }
+    svg_put(mut body,"<g class=\"pele-nodes\">^</g>",[],[nodes])
     .Some(flow_titled_svg("state",g.title,high-low+16.0,height,body))
 }
 
@@ -192,9 +192,9 @@ priv fn state_parallel_notes(g:FlowGraph,boxes:Vec<FlowBox>,mut paths:str,mut no
         let x=num(item.x)
         let y=num(end+d*(label.h/2.0+8.0))
         let edge=if note.left { "$key-$id" } else { "$id-$key" }
-        paths.push("<g class=\"pele-edge pele-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4\" data-id=\"${esc(edge)}\"><path d=\"M$x,${num(start)}L$x,${num(end)}\"/></g>")
-        nodes.push("<g class=\"pele-note\" data-id=\"${esc(key)}\" transform=\"translate($x,$y)\">")
-        nodes.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\"/>")
+        svg_put(mut paths,"<g class=\"pele-edge pele-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4\" data-id=\"`\"><path d=\"M^,~L^,~\"/></g>",[start,end],[edge,x,x])
+        svg_put(mut nodes,"<g class=\"pele-note\" data-id=\"`\" transform=\"translate(^,^)\">",[],[key,x,y])
+        svg_put(mut nodes,"<path d=\"M-^,-^H^L^,^V^H-^Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M^,-^V^H^\" fill=\"none\" stroke=\"var(--_b)\"/>",[],[w,h,fold,w,turn,h,w,fold,h,turn,w])
         nodes.push(card_text(label,0.0,0.0," class=\"pele-label\" font-size=\"14\" fill=\"var(--_m)\""))
         nodes.push("</g>")
         offset[slot]+=60.0+label.h

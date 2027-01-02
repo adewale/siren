@@ -58,7 +58,7 @@ priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,size:f64,mut body:str
         "fork" => "-fork", "join" => "-join", _ => ""
     }
     let id:view str=if node.id=="@0-initial" { "root_start" } else if node.id=="@0-final" { "root_end" } else { node.id }
-    let extra = if node.classes.is_empty() { "" } else { " ${esc(node.classes)}" }
+    let extra = if node.classes.is_empty() { "" } else { svg_join(" `",[],[node.classes]) }
     svg_positioned_group(mut body,"node pele-state$suffix$extra",id,box.x,box.y)
     let (open,close)=flow_click(node.click)
     if !open.contains(" target=") { open=open.replace(" rel=\"noopener\""," target=\"_blank\" rel=\"noopener\"") }
@@ -94,7 +94,7 @@ priv fn state_box_paint(node:FlowNode,box:FlowBox,wrap:f64,size:f64,mut body:str
             at+=14.0
             for field in node.fields {
                 let line=state_lines(if field.is_empty() { " " } else { field },(size*0.875+0.5).floor(),bold,italic,wrap)
-                flow_append_label(mut body,line,0.0,at+line.h/2.0," class=\"pele-state-description\" font-size=\"${num(line.size)}\"$attrs")
+                flow_append_label(mut body,line,0.0,at+line.h/2.0,svg_join(" class=\"pele-state-description\" font-size=\"~\"^",[line.size],[attrs]))
                 at+=line.h
             }
         }

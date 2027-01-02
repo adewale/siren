@@ -35,11 +35,11 @@ priv fn cy_seed(n:f64,id_prefix:str) -> u64 {
 priv struct CyPath { start: str, end: str, forward: str = "", backward: str = "" }
 
 priv fn cy_point(x: f64,y: f64,vertical: bool) -> str {
-    if vertical { "${num(y)},${num(x)}" } else { "${num(x)},${num(y)}" }
+    if vertical { svg_join("~,~",[y,x],[]) } else { svg_join("~,~",[x,y],[]) }
 }
 
 priv fn cy_segment(mut path: CyPath, c1: str, c2: str, end: str) {
-    path.forward.push("C$c1 $c2 $end")
+    svg_put(mut path.forward,"C^ ^ ^",[],[c1,c2,end])
     path.backward = "C$c2 $c1 ${path.end}${path.backward}"
     path.end = end.clone()
 }
@@ -84,22 +84,22 @@ priv fn cy_regions(frame: CyFrame,seed: u64,amp: f64) -> str {
     let e = cy_wave(x,right,y,seed+200,amp,false,true)
     let d = cy_cliff(x,y,bottom-y,frame.w*2.0*0.03)
     let areas = [
-        "M${num(pad)},${num(top)}L${f.start}${f.forward}${w.backward}Z",
-        "M${f.start}L${num(right)},${num(top)}L${e.end}${e.backward}${f.backward}Z",
-        "M${w.start}${w.forward}${d.forward}L${num(pad)},${num(bottom)}Z",
-        "M${e.start}${e.forward}L${num(right)},${num(bottom)}L${d.end}${d.backward}Z",
+        svg_join("M~,~L^^^Z",[pad,top],[f.start,f.forward,w.backward]),
+        svg_join("M^L~,~L^^^Z",[right,top],[f.start,e.end,e.backward,f.backward]),
+        svg_join("M^^^L~,~Z",[pad,bottom],[w.start,w.forward,d.forward]),
+        svg_join("M^^L~,~L^^Z",[right,bottom],[e.start,e.forward,d.end,d.backward]),
     ]
     let fills = "<g class=\"pele-cynefin-regions\">"
     let colors = [0u64,1,3,2]
     for i in 0..4 {
-        fills.push("<path class=\"pele-cynefin-region\" data-id=\"${cy_name(i)}\" d=\"${areas[i]}\" fill=\"${chart_series(colors[i])}\" fill-opacity=\"0.14\"/>")
+        svg_put(mut fills,"<path class=\"pele-cynefin-region\" data-id=\"^\" d=\"^\" fill=\"^\" fill-opacity=\"0.14\"/>",[],[cy_name(i),areas[i],chart_series(colors[i])])
     }
     fills.push("</g><g class=\"pele-cynefin-boundaries\" fill=\"none\" stroke=\"var(--_b)\" stroke-dasharray=\"6 3\">")
-    for curve in [f,w,e] { fills.push("<path d=\"M${curve.start}${curve.forward}\"/>") }
-    fills.push("<path class=\"pele-cynefin-cliff\" d=\"M${d.start}${d.forward}\" stroke=\"var(--_l)\" stroke-width=\"2\" stroke-dasharray=\"none\" stroke-linecap=\"round\"/></g>")
+    for curve in [f,w,e] { svg_put(mut fills,"<path d=\"M^^\"/>",[],[curve.start,curve.forward]) }
+    svg_put(mut fills,"<path class=\"pele-cynefin-cliff\" d=\"M^^\" stroke=\"var(--_l)\" stroke-width=\"2\" stroke-dasharray=\"none\" stroke-linecap=\"round\"/></g>",[],[d.start,d.forward])
     let r = cy_point(frame.rx,frame.ry,false)
     let left = cy_point(x-frame.rx,y,false)
     let oval = "M${left}A$r 0 1,1 ${cy_point(x+frame.rx,y,false)}A$r 0 1,1 ${left}Z"
-    fills.push("<path d=\"$oval\" fill=\"var(--_bg)\"/><path class=\"pele-cynefin-region\" data-id=\"confusion\" d=\"$oval\" fill=\"${chart_series(4)}\" fill-opacity=\"0.18\" stroke=\"var(--_b)\" stroke-dasharray=\"4 2\"/>")
+    svg_put(mut fills,"<path d=\"^\" fill=\"var(--_bg)\"/><path class=\"pele-cynefin-region\" data-id=\"confusion\" d=\"^\" fill=\"^\" fill-opacity=\"0.18\" stroke=\"var(--_b)\" stroke-dasharray=\"4 2\"/>",[],[oval,oval,chart_series(4)])
     move fills
 }
