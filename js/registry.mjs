@@ -314,7 +314,11 @@ function createRegistry(native, syntax, cache) {
         const drawing=text;
         // Source and edge limits are parse-time contracts. Count only the
         // authored source, never generated option headers or typed fields.
-        const drawingOptions={...options,config,responsive,limit:drawing.length,maxEdges:undefined};
+        // Start with an own field so V8 does not clone an arbitrary caller
+        // shape and then extend it on every draw. The spread must still read
+        // getters, including config, before restoring the merged front matter.
+        const drawingOptions={config,...options,responsive,limit:drawing.length,maxEdges:undefined};
+        drawingOptions.config=config;
         if(record.maxEdges>5000)drawingOptions[expandedEdges]=record.maxEdges;
         const updates=dates??modelEdits(record,syntax);
         // Keep an edit separate from the immutable graph. A one-off

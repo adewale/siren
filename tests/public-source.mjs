@@ -236,3 +236,22 @@ const count=subject.reads;
 subject.render(chart(7),fixed);
 assert.equal(subject.reads,count+1,'projected fields must count against the cap');
 console.log('Only completed static checks are reused within both validation caps');
+
+// The renderer receives the merged configuration, even if a getter changes
+// its answer when the public options are enumerated. Never mutate the caller.
+{
+  const first={useMaxWidth:false},second={useMaxWidth:true};
+  let reads=0,received;
+  const input=Object.freeze({get config(){return {pie:reads++?second:first}}});
+  const provider={type:'pie',parse(){return {}}};
+  const local=createRegistry({render(_,options){received=options}},{
+    all:[provider],preprocess:text=>({text,config:{pie:first}}),detectDiagram:()=>({type:'pie'}),
+    encodeEntities:t=>t,locatingIn:(_,run)=>run()
+  });
+  local.render('pie',input);
+  assert.equal(reads,2);
+  assert.equal(received.config.pie,first);
+  assert.equal(received.responsive,false);
+  const source='pie\n"item": 1';
+  assert.throws(()=>candidate.render(source,{outputLimit:1}),{code:'limit',type:'pie',mermaidType:'pie'});
+}

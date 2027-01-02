@@ -700,7 +700,7 @@ function bindSiren(module,accelerator,cache=createCache()) {
     const suppliedPrefix=options.idPrefix;
     const idPrefix=suppliedPrefix==null?undefined:String(suppliedPrefix);
     const labels=icons || math || monospace?inlineHost({icons,math,monospace}):undefined;
-    let svg,kind,available,pending;
+    let svg,type,mermaidType,available,pending;
     try {
       const padding=options.padding;
       const size=Number(options.fontSize??16), pad=Number(padding??8), width=Number(options.maxWidth??0);
@@ -758,7 +758,8 @@ function bindSiren(module,accelerator,cache=createCache()) {
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');
       if (tab<1 || end<=tab) throw Error('Incompatible Siren document ABI');
-      kind={type:result.slice(0,tab),mermaidType:result.slice(tab+1,end)};
+      type=result.slice(0,tab);
+      mermaidType=result.slice(tab+1,end);
       svg=result.slice(end+1);
     }
     catch(e) {
@@ -779,10 +780,10 @@ function bindSiren(module,accelerator,cache=createCache()) {
     }
     if (options.responsive === false) svg = svg.replace('style="max-width:100%;height:auto;', 'style="');
     if(labels)svg=labels.fill(svg);
-    if (svg.length > outputLimit) throw new SirenError('limit',`Diagram output is longer than the limit of ${outputLimit} characters.`,kind);
+    if (svg.length > outputLimit) throw new SirenError('limit',`Diagram output is longer than the limit of ${outputLimit} characters.`,{type,mermaidType});
     const head=svg.slice(0,svg.indexOf('>'));
     const width=attr(head,'width'),height=attr(head,'height');
-    const result={...kind,width:Number(width),height:Number(height),links,svg};
+    const result={type,mermaidType,width:Number(width),height:Number(height),links,svg};
     if (available>0) result.fits=result.width<=available;
     if(pending && pending.epoch===host.currentEpoch() && version===cache.version && !previous)
       remember(pending);
