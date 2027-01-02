@@ -10,9 +10,9 @@ import {isDeepStrictEqual} from 'node:util'
 import {hash} from '../tests/contract.mjs'
 import {documents,replayEdit} from '../tests/edits.mjs'
 import {readFixtures} from '../tests/differential.mjs'
-import * as full from '@adewale/siren'
+import * as full from '@ade_oshineye/siren'
 
-const text=readFileSync(new URL(import.meta.resolve('@adewale/siren')),'utf8')
+const text=readFileSync(new URL(import.meta.resolve('@ade_oshineye/siren')),'utf8')
 const [gate,kind]=text.match(/function simplePublicSource\((\w+),\w+\)\{/)??[]
 assert.ok(gate,'Review the generated source predicate')
 assert.equal(text.split(gate).length,2)

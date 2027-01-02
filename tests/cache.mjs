@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as fc from 'fast-check';
-import * as embedded from '@adewale/siren';
-import * as external from '@adewale/siren/node';
-import {createSiren,loadSiren} from '@adewale/siren/factory';
+import * as embedded from '@ade_oshineye/siren';
+import * as external from '@ade_oshineye/siren/node';
+import {createSiren,loadSiren} from '@ade_oshineye/siren/factory';
 
 const layers=['drawings','validation','graphs','widths'];
 const graph='flowchart TD\nA-->B\nclick A "https://example.com/"';

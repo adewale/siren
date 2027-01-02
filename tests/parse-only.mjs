@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict'
 import * as fc from 'fast-check'
 import {build} from 'esbuild'
-import * as api from '@adewale/siren'
+import * as api from '@ade_oshineye/siren'
 const result=await build({
-  stdin:{contents:"export {parse,registered,register,supports,detectType} from '@adewale/siren'",resolveDir:process.cwd()},
+  stdin:{contents:"export {parse,registered,register,supports,detectType} from '@ade_oshineye/siren'",resolveDir:process.cwd()},
   write:false,bundle:true,treeShaking:true,minify:true,format:'esm',target:'es2022',platform:'browser',
 })
 import {gzipSync} from 'node:zlib'

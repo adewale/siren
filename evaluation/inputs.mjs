@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {checkout,lock,verifyCheckout} from '../tools/checkout.mjs';
 import {checkRegression} from '../tests/contract.mjs';
 import {reference,now} from '../tests/runner.mjs';
-import {render} from '@adewale/siren';
+import {render} from '@ade_oshineye/siren';
 
 export const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const engines={pele:reference,siren:source=>render(source,{now})};

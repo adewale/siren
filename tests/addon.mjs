@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {Worker,isMainThread} from 'node:worker_threads';
 import {once} from 'node:events';
-import * as reference from '@adewale/siren';
+import * as reference from '@ade_oshineye/siren';
 import * as native from '../dist/native.js';
 import {documents} from './edits.mjs';
 import {readFixtures} from './differential.mjs';

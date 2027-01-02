@@ -2,7 +2,7 @@
 // Siren owns the axes, ticks, bars, labels, limits and geometry of each panel.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {render} from '@adewale/siren';
+import {render} from '@ade_oshineye/siren';
 import {checkSvg,now} from '../tests/runner.mjs';
 
 const read=name=>JSON.parse(readFileSync('docs/data/performance/'+name+'.json'));

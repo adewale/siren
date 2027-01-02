@@ -3,7 +3,7 @@
 // transforms, clipping and later opaque paint.
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
-import {render} from '@adewale/siren';
+import {render} from '@ade_oshineye/siren';
 
 async function observe({svg,mutant}){
   document.body.innerHTML=svg;

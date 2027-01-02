@@ -58,11 +58,11 @@ The npm archive contains the JavaScript entry points, the browser WebAssembly bi
 | --- | --- | --- |
 | Native Linux CLI | `siren` and applicable notices | Build for the target with Blood and Clang. Pipe UTF-8 input to stdin. |
 | WASI preview 1 | `dist/siren.wasm` and notices | Run `npm run wasm` after the native build. This command uses stdin and stdout. |
-| Node | The installed archive | Import `@adewale/siren/node`. Keep its adjacent `siren-web.wasm` file. The declarations work without the DOM type library. |
+| Node | The installed archive | Import `@ade_oshineye/siren/node`. Keep its adjacent `siren-web.wasm` file. The declarations work without the DOM type library. |
 | Static SVG | Only the generated image | Run `siren` from an npm script during your site build. |
-| Browser, one file | `dist/index.js` | Use `@adewale/siren` with a bundler or copy the self-contained module. |
-| Browser, streaming | `dist/browser.js` and `dist/siren-web.wasm` side by side | Import `@adewale/siren/browser`. Serve the binary as `application/wasm`. |
-| Raw WebAssembly | `@adewale/siren/factory` and the `@adewale/siren/siren.wasm` package export | Load the browser binary with your own host. It is distinct from the WASI command. |
+| Browser, one file | `dist/index.js` | Use `@ade_oshineye/siren` with a bundler or copy the self-contained module. |
+| Browser, streaming | `dist/browser.js` and `dist/siren-web.wasm` side by side | Import `@ade_oshineye/siren/browser`. Serve the binary as `application/wasm`. |
+| Raw WebAssembly | `@ade_oshineye/siren/factory` and the `@ade_oshineye/siren/siren.wasm` package export | Load the browser binary with your own host. It is distinct from the WASI command. |
 | Linux Node addon | `dist/native.js` and its matching hashed `.node` and `.wasm` files | Build locally for the target machine using the instructions below. |
 
 Keep the [Siren MIT license](../LICENSE), [Pele](../LICENSE.pele), [Blood](../LICENSE.blood.txt) and [Unicode](../UNICODE-LICENSE.txt) notices alongside redistributed code. The embedded build includes the [zstddec and Zstandard notices](../LICENSE.zstddec). The [dependency review](PORTS.md) describes the generated source and test dependencies.
@@ -82,10 +82,10 @@ Use `npm run build` followed by `npm run web` to include the native comparison a
 
 Run `node tests/package.mjs` after building the web module to pack a temporary copy and install it offline in an isolated application. This runs the installed README example, compiler, Node entry points, factory and streamed browser module. It compiles strict TypeScript consumers with and without DOM types and checks notices and dependencies. Set `CHROMIUM` as above if needed. With Bun on PATH, `npm run test:access` also installs the archive in a separate Bun application and exercises both command names.
 
-Install the resulting local tarball in a consumer with `npm install /path/to/adewale-siren-0.0.1.tgz`. The [0.0.1 preview release](https://github.com/adewale/siren/releases/tag/v0.0.1) provides the same package. Alternatively, import `./dist/index.js` directly.
+Install the resulting local tarball in a consumer with `npm install /path/to/ade_oshineye-siren-0.0.2.tgz`. The [0.0.2 preview release](https://github.com/adewale/siren/releases/tag/v0.0.2) provides the same package. Alternatively, import `./dist/index.js` directly.
 
 ```js
-import { render, detectType, supports } from '@adewale/siren'
+import { render, detectType, supports } from '@ade_oshineye/siren'
 
 const source = 'pie\n"Read": 3\n"Write": 1'
 if (supports(source)) {
@@ -122,20 +122,20 @@ All 23 option names have a working example in the [API checks](../tests/features
 `mount(element, text, options)` displays and updates a drawing. Use `update`, `refresh` and `destroy` on the returned handle. `enableZoom` also works independently. The binding reuses the upstream window and element lifecycle code with a Blood-backed render adapter. The public module exposes `parse(text, options)`, `register(...diagrams)` and `registered(type)`. Calling `render(parse(text), options)` keeps the selected provider across later overrides. Blood re-parses the retained source when drawing. Edits include pie sections, multiline pie and info titles, direction, title, node captions and individual edge captions in flowcharts and swimlanes. The [machine-readable descriptors](data/model-capabilities.json) list editable fields for every family. Other structural edits raise a semantic error. Edges retain their original positions in the parsed array. Reparse edited source when changing topology, reordering edges, or changing fields outside this set. Plugins receive their own live model and own their output. Register trusted plugins only.
 
 ```js
-import { parse, registered, render } from '@adewale/siren'
+import { parse, registered, render } from '@ade_oshineye/siren'
 const graph = parse('graph LR\nA-->B')
 graph.edges[0].text = 'Collect feedback'
 if (registered(graph.type)) console.log(render(graph).svg)
 ```
 
-`parse()` uses a generated syntax binding to create JS objects. For a small [grammar of simple flowcharts, sequences and pies](../js/registry.mjs), `render(text)` can check the form and pass the source directly to Blood without building a JS model. Other inputs take the full validation path. For flowcharts, the binding snapshots ordered graph fields from the validated model. Blood uses those fields directly for layout and applies any supported edits before measuring. Where the model loses source distinctions, the existing source parser remains authoritative. The [source tests](../tests/public-source.mjs) compare the shortcut with the pinned parser. The build takes only the public grammar, preprocessing and model constructors from the pinned source, verifies the dependency graph and rejects renderer code. This shares code with the reference in parser comparisons. Built-in SVG generation and layout always run in Blood. Use `@adewale/siren/factory` with `siren-web.wasm` for rendering without this JS model layer. Run `npm run upstream` before a standalone `npm run web` to obtain the pinned source.
+`parse()` uses a generated syntax binding to create JS objects. For a small [grammar of simple flowcharts, sequences and pies](../js/registry.mjs), `render(text)` can check the form and pass the source directly to Blood without building a JS model. Other inputs take the full validation path. For flowcharts, the binding snapshots ordered graph fields from the validated model. Blood uses those fields directly for layout and applies any supported edits before measuring. Where the model loses source distinctions, the existing source parser remains authoritative. The [source tests](../tests/public-source.mjs) compare the shortcut with the pinned parser. The build takes only the public grammar, preprocessing and model constructors from the pinned source, verifies the dependency graph and rejects renderer code. This shares code with the reference in parser comparisons. Built-in SVG generation and layout always run in Blood. Use `@ade_oshineye/siren/factory` with `siren-web.wasm` for rendering without this JS model layer. Run `npm run upstream` before a standalone `npm run web` to obtain the pinned source.
 
 ### Cache controls
 
 These controls are available when building from the current checkout. Each of the embedded, Node and browser entry points owns an independent cache. Each instance from `createSiren` or `loadSiren` has the same methods and its own policy. The raw factory does not include the public grammar or enable source previews. The native Blood library has no persistent request cache.
 
 ```js
-import { render, configureCache, cacheStats, clearCache } from '@adewale/siren/node'
+import { render, configureCache, cacheStats, clearCache } from '@ade_oshineye/siren/node'
 
 configureCache({ maxBytes: 2 * 1024 * 1024 })
 const source = 'flowchart LR\nDraft --> Review'
@@ -163,9 +163,9 @@ For fresh draws on a warm engine, disable caching before warm-up and verify that
 
 ### Loading the renderer
 
-For Node, `import {render} from '@adewale/siren/node'` loads the local WASM file on first draw. Keep `dist/node.js` and `dist/siren-web.wasm` together. The static compiler uses this path. For browsers that use a known set of diagrams, `npm run build:subset -- flowchart pie` builds a standalone `dist/subset/index.js` containing those families. The detector still recognizes other headers. `supports()` and `registered()` report the selected providers.
+For Node, `import {render} from '@ade_oshineye/siren/node'` loads the local WASM file on first draw. Keep `dist/node.js` and `dist/siren-web.wasm` together. The static compiler uses this path. For browsers that use a known set of diagrams, `npm run build:subset -- flowchart pie` builds a standalone `dist/subset/index.js` containing those families. The detector still recognizes other headers. `supports()` and `registered()` report the selected providers.
 
-For a browser with two same-origin assets, import `@adewale/siren/browser` or serve `dist/browser.js` beside `dist/siren-web.wasm`. This entry loads its binary with top-level `await`. The public API is synchronous once the import resolves. Serve the WASM with `Content-Type: application/wasm` for streaming compilation, and enable HTTP compression. Other MIME types use buffered compilation. Deploy both files under the same versioned path and configure the bundler to preserve their relative URL.
+For a browser with two same-origin assets, import `@ade_oshineye/siren/browser` or serve `dist/browser.js` beside `dist/siren-web.wasm`. This entry loads its binary with top-level `await`. The public API is synchronous once the import resolves. Serve the WASM with `Content-Type: application/wasm` for streaming compilation, and enable HTTP compression. Other MIME types use buffered compilation. Deploy both files under the same versioned path and configure the bundler to preserve their relative URL.
 
 For a **local Linux** Node build, install a C compiler and Node-API headers. After `npm run build:web`, run the commands below. If `node_api.h` is outside the Node installation, set `NODE_INCLUDE` to its directory first.
 
@@ -180,7 +180,7 @@ This optional wrapper calls the Blood static library through [Node-API](../js/na
 The default ES module embeds compressed WebAssembly and initializes it synchronously on the first built-in draw. Parsing alone avoids compilation and linear memory allocation but still transfers the embedded bytes. The factory supplies `env.siren_text_width` for text measurement and `env.siren_inline` for inline content, typography and one-pass overflow delivery. Older WebAssembly binaries retain the resize-and-retry protocol. A browser normally measures on a canvas. Without a canvas, Blood uses the pinned headless metrics with a 1.29 em estimate per emoji cluster. The native and WASI builds have no canvas dependency. Use the lower-level factory for control over binary delivery without the public model grammar.
 
 ```js
-import { createSiren } from '@adewale/siren/factory'
+import { createSiren } from '@ade_oshineye/siren/factory'
 const engine = createSiren(await WebAssembly.compileStreaming(fetch('/siren-web.wasm')))
 const result = engine.render('graph LR\nA --> B')
 ```
@@ -254,7 +254,7 @@ From a built Siren source checkout, use `node js/compile.mjs --no-links --no-ima
 An interactive app that needs only the Blood renderer can serve the binary separately with `Content-Type: application/wasm` and HTTP compression. The factory also handles a server that sends the wrong MIME type. This route omits public JS model constructors, plugins, the DOM adapter and detailed JS grammar diagnostics.
 
 ```js
-import { loadSiren } from '@adewale/siren/factory'
+import { loadSiren } from '@ade_oshineye/siren/factory'
 const engine = await loadSiren(fetch('/assets/siren-web.wasm'))
 const { svg } = engine.render('graph TD\nA-->B')
 ```

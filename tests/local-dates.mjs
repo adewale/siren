@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import * as fc from 'fast-check'
 import * as pele from 'pele'
-import * as siren from '@adewale/siren'
+import * as siren from '@ade_oshineye/siren'
 import {documents} from './edits.mjs'
 
 const initial=process.env.TZ

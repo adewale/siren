@@ -10,7 +10,7 @@ import {join} from 'node:path'
 import {verifyCapabilities,verifyDeclarationFiles} from '../tools/model-capabilities.mjs'
 import * as fc from 'fast-check'
 import * as pele from 'pele'
-import * as siren from '@adewale/siren'
+import * as siren from '@ade_oshineye/siren'
 import {documents} from './edits.mjs'
 
 const families=verifyCapabilities({write:process.argv[2]==='--write'})

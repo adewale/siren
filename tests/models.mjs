@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import * as reference from 'pele';
-import * as candidate from '@adewale/siren';
+import * as candidate from '@ade_oshineye/siren';
 import {documents} from './edits.mjs';
 import {now as fixedNow} from './runner.mjs';
 import {readFixtures} from './differential.mjs';

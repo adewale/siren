@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {build} from 'esbuild';
 import * as pele from 'pele';
-import * as siren from '@adewale/siren';
+import * as siren from '@ade_oshineye/siren';
 import {checkout,lock,verifyCheckout} from '../tools/checkout.mjs';
 import {artifacts} from '../tests/artifacts.mjs';
 import {hash,traceFingerprint,compare} from '../tests/contract.mjs';

@@ -11,9 +11,9 @@ import {promisify} from 'node:util';
 function singleRender(cwd,run,node,source,svg) {
   mkdirSync(join(cwd,'js'));
   mkdirSync(join(cwd,'dist'));
-  copyFileSync(join(cwd,'node_modules/@adewale/siren/js/compile.mjs'),join(cwd,'js/compile.mjs'));
+  copyFileSync(join(cwd,'node_modules/@ade_oshineye/siren/js/compile.mjs'),join(cwd,'js/compile.mjs'));
   writeFileSync(join(cwd,'dist/node.js'),`
-    import {render as draw} from '@adewale/siren/node';
+    import {render as draw} from '@ade_oshineye/siren/node';
     let calls=0;
     export function render(source,options) {
       calls++;
@@ -66,7 +66,7 @@ export async function installedCli(cwd,run,bun,version,source,svg,node) {
   reject(['--editor'],'','usage',2);
   reject(['--editor','-','-o','review.html'],source,'usage',2);
   for(const file of ['siren.html','review.html'])assert.ok(!existsSync(join(cwd,file)));
-  const guide=readFileSync(join(cwd,'node_modules/@adewale/siren/docs/AGENTS.md'),'utf8');
+  const guide=readFileSync(join(cwd,'node_modules/@ade_oshineye/siren/docs/AGENTS.md'),'utf8');
   const sample=guide.match(/\x60{3}json\n(.+)\n\x60{3}/)[1];
   const input='flowchart LR\n  A --> B\n';
   const flags=['--no-links','--no-images','-'];
@@ -91,7 +91,7 @@ export async function installedCli(cwd,run,bun,version,source,svg,node) {
   // the entire CLI result to a direct call in the same installed runtime.
   const linked='flowchart LR\nA@{ img: "https://example.org/a.png", w: 60, h: 60 } --> B\nclick B "https://example.org"';
   const script=`
-    import {render} from '@adewale/siren/node';
+    import {render} from '@ade_oshineye/siren/node';
     const text=${JSON.stringify(linked)};
     console.log(JSON.stringify([render(text),render(text,{links:false}),render(text,{images:false}),
       render(text,{links:false,images:false})]));

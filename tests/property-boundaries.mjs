@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import * as p from 'pele';
-import * as s from '@adewale/siren';
+import * as s from '@ade_oshineye/siren';
 import {checkSvg,now} from './runner.mjs';
 import {documents} from './edits.mjs';
 import {readFixtures} from './differential.mjs';

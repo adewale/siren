@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import {readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
-import {render} from '@adewale/siren';
+import {render} from '@ade_oshineye/siren';
 import {checkout} from '../tools/checkout.mjs';
 import {probe} from './differential.mjs';
 import {hash} from './contract.mjs';

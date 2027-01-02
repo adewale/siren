@@ -13,7 +13,7 @@ import {documents} from '../tests/edits.mjs';
 import {readFixtures} from '../tests/differential.mjs';
 import {verifyCheckout,lock} from '../tools/checkout.mjs';
 import * as pele from 'pele';
-import * as siren from '@adewale/siren';
+import * as siren from '@ade_oshineye/siren';
 const directory=resolve(process.argv[2]);
 verifyCheckout();
 const local=createRequire(join(directory,'package.json'));

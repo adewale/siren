@@ -8,7 +8,7 @@ Use [Blood By Example’s Mermaid workbench](https://blood-by-example.annualcloc
 
 ## Start with a local archive
 
-Download `adewale-siren-0.0.1.tgz` from the [0.0.1 preview release](https://github.com/adewale/siren/releases/tag/v0.0.1) to skip the build. Building the archive from source requires Node 24.4 or newer in the 24 series and the [other build tools](USAGE.md). Run these commands in a Siren checkout.
+Download `ade_oshineye-siren-0.0.2.tgz` from the [0.0.2 preview release](https://github.com/adewale/siren/releases/tag/v0.0.2) to skip the build. Building the archive from source requires Node 24.4 or newer in the 24 series and the [other build tools](USAGE.md). Run these commands in a Siren checkout.
 
 ```sh
 npm ci --ignore-scripts
@@ -17,14 +17,14 @@ npm run build:web
 npm pack --ignore-scripts
 ```
 
-Copy `adewale-siren-0.0.1.tgz` into your application directory. Pick **one** installation method there. The examples use a POSIX shell and a project with a `package.json`. The installed package needs neither Blood nor a Pele installation.
+Copy `ade_oshineye-siren-0.0.2.tgz` into your application directory. Pick **one** installation method there. The examples use a POSIX shell and a project with a `package.json`. The installed package needs neither Blood nor a Pele installation.
 
 We tested the installed CLI and JavaScript entry points on Linux with Node 22.23.4 and 24.19.0. The CLI and README example also ran with Bun 1.4.2. The Node 24.4 requirement applies to building and testing from source.
 
 **Node and npm**
 
 ```sh
-npm install --ignore-scripts ./adewale-siren-0.0.1.tgz
+npm install --ignore-scripts ./ade_oshineye-siren-0.0.2.tgz
 printf 'flowchart LR\n  A --> B\n' > chart.mmd
 ./node_modules/.bin/siren --json chart.mmd -o chart.svg
 ```
@@ -32,7 +32,7 @@ printf 'flowchart LR\n  A --> B\n' > chart.mmd
 **Bun**
 
 ```sh
-bun add --ignore-scripts ./adewale-siren-0.0.1.tgz
+bun add --ignore-scripts ./ade_oshineye-siren-0.0.2.tgz
 printf 'flowchart LR\n  A --> B\n' > chart.mmd
 bun --bun ./node_modules/.bin/siren --json chart.mmd -o chart.svg
 ```
@@ -71,7 +71,7 @@ Use `-o` to protect existing files. It validates before exclusive creation. A di
 
 For discovery, use `./node_modules/.bin/siren --capabilities --json` or `bun --bun ./node_modules/.bin/siren --capabilities --json`. The executable prints all 33 families with their public model fields, comment handling and unsupported-edit error code. The fields describe JavaScript model edits. An empty list means the caller should edit the source. Discovery reads the [checked descriptor](data/model-capabilities.json) without starting WebAssembly or consuming stdin.
 
-For agents, follow the [CLI contract](AGENTS.md), also installed as `node_modules/@adewale/siren/docs/AGENTS.md`. Keep the Mermaid source and use `--json` for structured results. Read stdout on exit 0 and stderr on a failure. Exit 1 covers bad numeric values, input, render and I/O failures. Exit 2 covers command usage errors such as `--check` with `-o`. With `--json`, failures emit one `{ok:false,error:{code,message,...}}` record. Branch on `code` and use `line`, `column` and `snippet` when present. Human wording can vary across runtimes. File errors include codes such as `ENOENT` and `EEXIST`.
+For agents, follow the [CLI contract](AGENTS.md), also installed as `node_modules/@ade_oshineye/siren/docs/AGENTS.md`. Keep the Mermaid source and use `--json` for structured results. Read stdout on exit 0 and stderr on a failure. Exit 1 covers bad numeric values, input, render and I/O failures. Exit 2 covers command usage errors such as `--check` with `-o`. With `--json`, failures emit one `{ok:false,error:{code,message,...}}` record. Branch on `code` and use `line`, `column` and `snippet` when present. Human wording can vary across runtimes. File errors include codes such as `ENOENT` and `EEXIST`.
 
 The CLI accepts at most 50,000 UTF-16 code units and limits SVG output to 4,000,000. For untrusted diagrams, disable external references, bound the process resources and sanitize the SVG before display. Diagnostic text can include the input.
 
@@ -81,7 +81,7 @@ Save this as `check.mjs` in the installed project. Use `node check.mjs chart.mmd
 
 ```js
 import { readFileSync } from 'node:fs'
-import { render } from '@adewale/siren/node'
+import { render } from '@ade_oshineye/siren/node'
 
 for (const path of process.argv.slice(2)) {
   const source = readFileSync(path, 'utf8')
@@ -128,7 +128,7 @@ SIREN_CONSUMER_NODE=/path/to/node22/bin/node node tests/package.mjs
 
 The [runtime probe](../evaluation/access.mjs) installs the packed build in a fresh consumer. Run `node evaluation/access.mjs --check` for compatibility only or `node evaluation/access.mjs` on an idle machine to include timings. The latter writes `dist/access.json` with input and artifact hashes, versions and individual samples.
 
-- **Compatibility.** On Linux with Node 24.19.0 and Bun 1.4.2, both `@adewale/siren/node` and `@adewale/siren` agreed on all 7,915 decisions across the documentation, Trident, drawing, Mermaid 13 and upstream fixtures. All 7,146 successful result objects including SVG matched when serialized. Of 769 rejections, one had different message text.
+- **Compatibility.** On Linux with Node 24.19.0 and Bun 1.4.2, both `@ade_oshineye/siren/node` and `@ade_oshineye/siren` agreed on all 7,915 decisions across the documentation, Trident, drawing, Mermaid 13 and upstream fixtures. All 7,146 successful result objects including SVG matched when serialized. Of 769 rejections, one had different message text.
 - **Process latency.** `cliMs` measures ten fresh processes per runtime with alternating order, from launch through stdin, SVG delivery and exit on [one flowchart](examples/review.mmd).
 - **Repeated rendering.** `batchMs` measures a pass over 522 documentation inputs. Each runtime and entry gets two fresh workers in opposite order, with three warm-ups then five timed passes per worker. This includes the installed embedded and Node entries and the pinned Pele reference. Import time and output hashing sit outside the timer. All runs use UTC and a fixed clock.
 

@@ -9,8 +9,8 @@ Siren draws SVG from Mermaid text. **Keep the `.mmd` file** so you can revise, r
 | Writers and reviewers | [Blood By Example workbench](ACCESS.md#edit-a-diagram) | Open a local `.mmd`, edit, preview and export SVG in a browser. The hosted workbench runs a worker locally and has its own size limits. |
 | Documentation and site builders | [Installed `siren` command](ACCESS.md#start-with-a-local-archive) | Turn a UTF-8 file or stdin into SVG at build time. Static pages can ship just the drawing. |
 | Agents and automation authors | [CLI contract](AGENTS.md) | Discover supported features, capture dimensions and handle failures using JSON. |
-| Node and Bun developers | `@adewale/siren/node` | Process multiple inputs in one process. Keep the adjacent WebAssembly file. TypeScript declarations work without DOM types. |
-| Browser and app developers | `@adewale/siren` or `@adewale/siren/browser` | The root module embeds WebAssembly in one file. The browser entry streams a separate binary for independent caching. Both include interactive controls. |
+| Node and Bun developers | `@ade_oshineye/siren/node` | Process multiple inputs in one process. Keep the adjacent WebAssembly file. TypeScript declarations work without DOM types. |
+| Browser and app developers | `@ade_oshineye/siren` or `@ade_oshineye/siren/browser` | The root module embeds WebAssembly in one file. The browser entry streams a separate binary for independent caching. Both include interactive controls. |
 | Blood developers and systems integrators | [Source builds](USAGE.md) | Render with a native executable, a library with no declared capabilities, or a WASI command. |
 
 The [npm preview](PREVIEW.md) is private and unpublished. Install a trusted local tarball or [build one](ACCESS.md#start-with-a-local-archive). It includes the CLI, JavaScript modules, types and web binary, with no runtime npm dependencies. Avoid the unrelated unscoped `siren` package.
@@ -117,7 +117,7 @@ Build these targets from a [source checkout](USAGE.md#choose-a-build) with Blood
 | Terminal and geometry tools | [Native flowchart modes](USAGE.md#native-flowchart-tools) | `--scene` emits positioned geometry as JSON. `--text` and `--ascii` summarize connections within `--columns` and `--rows`. `--static` draws a simplified SVG without links, assets or custom shapes. These require a supported compound flowchart layout. |
 | Blood applications | [`npm run build:pure`](USAGE.md#blood-workspace-library) | Use `detect`, `render`, `render_at` with seconds, or `render_checked` with `RenderLimits` and `RenderDiagnostic`. Reuse `layout_scene` through `scene_text` and `scene_static_svg`. |
 | Sandbox hosts | `npm run wasm` | Run `dist/siren.wasm` as a WASI preview 1 command over stdin and stdout. |
-| Custom web hosts | Packed `@adewale/siren/factory` and `@adewale/siren/siren.wasm` | Use `createSiren` or `loadSiren` for direct text rendering, detection and font resets. This binary needs browser host imports. The factory omits the public model grammar. |
+| Custom web hosts | Packed `@ade_oshineye/siren/factory` and `@ade_oshineye/siren/siren.wasm` | Use `createSiren` or `loadSiren` for direct text rendering, detection and font resets. This binary needs browser host imports. The factory omits the public model grammar. |
 | Native integrators | [Buffer exports](../src/exports.blood) | Detect, count expanded edges and render into caller-owned memory. Pair the adapter with its matching build. |
 | Deployment teams | `npm run build:subset -- flowchart pie` or `npm run build:speed` | Build a standalone module with selected providers or a speed-oriented all-family build. Check availability with `supports` on subsets. |
 | Bandwidth-constrained sites | `npm run build:web:small` | Write the all-family module to `dist/small/index.js` using full link-time optimization. It saves transfer bytes but can slow down rendering. |
