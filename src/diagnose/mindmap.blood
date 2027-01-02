@@ -1,3 +1,9 @@
 namespace siren
 
-priv fn mindmap_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/mindmap/{parser,db}.ts.
+const MINDMAP_TOKENS:str=r"MINDMAP mindmap\b
+NODE_ID [^([\n){}]+
+"
+const MINDMAP_RULES:str="%W MINDMAP\n%D %O\n%E %O NODE_DSTART\n<word> = MINDMAP"
+
+priv fn mindmap_fault(src:str,source:Source) -> Option<Fault> { outline_fault(src,MINDMAP_TOKENS,MINDMAP_RULES) }

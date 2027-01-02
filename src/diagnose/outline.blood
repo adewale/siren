@@ -1,0 +1,119 @@
+namespace siren
+
+// Pele src/diagrams/common/outline.ts, shared by mindmap and kanban.
+const OUTLINE_TABLE:str=r#"EOF $
+@outline
+SPACELINE \s*%%.*
+SPACELINE \s+\n
+NL \n
+SPACELIST \s+
+->class :::
+->icon ::icon\(
+NODE_DSTART>node -\)|\(-|\(\(|\)\)|\{\{|\)|\(|\[
+@node
+->md "`
+->string "
+NODE_DEND< \)\)|\(\(|\(-|\)|\(|\]|\}\}|-\)
+NODE_DESCR \}.*
+NODE_DESCR [^)\](}]+
+@string
+-< "
+NODE_DESCR [^"]+
+@md
+-< `"
+NODE_DESCR [^`"]+
+@class
+CLASS< .+
+-< \n
+@icon
+-< \)
+ICON [^)]+
+@data
+SHAPE_DATA>quoted "
+-< \}
+SHAPE_DATA [^}^"]+
+@quoted
+SHAPE_DATA< "
+SHAPE_DATA [^"]+
+#
+%O SPACELINE NL EOF
+%N ICON CLASS NODE_DSTART NODE_ID
+<start> = (SPACELINE (SPACELINE | NL)* <word>{SPACELINE NL %W} | <word>){SPACELINE %W} (NL <line>{SPACELINE SPACELIST %N} | <line>){SPACELINE NL SPACELIST %N} <line>{%O SPACELIST %N}~$end
+<line> = (SPACELIST (<node> | <stop>){%O %N} | <node> | SPACELINE <stop>{%O}) (NL | EOF)*
+<node> = NODE_ID (<box> | <tail>){%E} | <box> | (ICON | CLASS) <stop>{%O}
+<box> = NODE_DSTART NODE_DESCR NODE_DEND <tail>{%D}
+<tail> = SHAPE_DATA+ <stop>{%D} | <stop>
+<stop> = SPACELINE | NL | EOF
+"#
+
+// The lexer joins the lines of a quoted value with <br/>.
+priv fn outline_data(src:str,r:Reading,from:u64,to:u64) -> str {
+    let out=""
+    let quoted=false
+    for i in from..to {
+        let text=reading_text(r,src,i)
+        if text=="\"" { quoted=!quoted }
+        if !quoted { out.push(text); continue }
+        let rest=text
+        loop {
+            let cut=rest.find("\n") ?? rest.len()
+            out.push(rest[..cut])
+            if cut==rest.len() { break }
+            out.push("<br/>")
+            let (start,_)=js_trim_bounds(rest[cut..])
+            rest=rest[cut+start..].clone()
+        }
+    }
+    move out
+}
+
+// kanban/db.ts reads the metadata of a card before it places the card.
+priv fn outline_metadata(data:str,mut node:Branch) -> str {
+    let error=yaml_error(if data.contains("\n") { "$data\n" } else { "{\n$data\n}" })
+    if !error.is_empty() { return "Metadata of \"${node.node_id}\" is not valid YAML. $error" }
+    if !branch_metadata(data,mut node) && !node.shape.is_empty() { return "No such shape: ${node.shape}. Shape names should be lowercase." }
+    ""
+}
+
+// The model checks a node once the token that ends its line is read.
+priv fn outline_fault(src:str,tokens:str,rules:str) -> Option<Fault> {
+    let g=grammar_load("fold\n@start\n*outline\n$tokens$OUTLINE_TABLE$rules")
+    // These generated parsers print the number of the end token.
+    g.names[0]="1"
+    let r=grammar_read(mut g,src)
+    let mindmap=tokens.starts_with("M")
+    let level=0u64
+    let base=std.u64.MAX
+    let stray:Option<str> = .None
+    let i=0u64
+    while i<r.i {
+        let kind=reading_kind(g,r,i)
+        let text=reading_text(r,src,i)
+        i+=1
+        if kind=="SPACELIST" { for _ in text.chars() { level+=1 }; continue }
+        if kind!="NODE_ID" && kind!="NODE_DSTART" { level=0; continue }
+        let node=Branch {name:text.clone(),node_id:text.clone(),parent:0,indent:0}
+        if kind=="NODE_DSTART" || reading_kind(g,r,i)=="NODE_DSTART" {
+            if kind=="NODE_ID" { i+=1 }
+            node.name=reading_text(r,src,i)
+            if kind!="NODE_ID" { node.node_id=node.name.clone() }
+            i+=2
+        }
+        let first=i+1
+        while i<r.i && reading_kind(g,r,i)=="SHAPE_DATA" { i+=1 }
+        if i>=r.i { break }
+        if i>=first {
+            let message=outline_metadata(outline_data(src,r,first,i),mut node)
+            if !message.is_empty() {
+                let semantic=message.starts_with("No")
+                return .Some(Fault {message,semantic})
+            }
+        }
+        if stray is .Some(name) { return model_fault("Items without section detected, found section (\"$name\")") }
+        if base==std.u64.MAX { base=level }
+        else if mindmap && level<=base { return model_fault("There can be only one root. No parent could be found for (\"${node.name}\")") }
+        else if level<base { stray=.Some(node.name.clone()) }
+        level=0
+    }
+    r.fault.clone()
+}
