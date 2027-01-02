@@ -1,0 +1,56 @@
+namespace siren
+
+test "patterns agree with a direct reading of generated tokens" (seed:u64,mut t:std.Tape) {
+    let digits="${t.pick(100000)}"
+    let tail=if t.pick(2)==0 { "x" } else { "" }
+    let budget=100000u64
+    let number=pattern_compile(r"\d+(?!\w)",false)
+    let found=pattern_match(number,"$digits$tail",0,0,mut budget)
+    assert found==if tail.is_empty() { digits.len()+1 } else { 0 }
+    let word=pattern_compile(r"(one or zero|one)\b|[^a-z\s]+?$",true)
+    assert pattern_match(word,"ONE or Zero",0,0,mut budget)==12
+    assert pattern_match(word,"One $digits",0,0,mut budget)==4
+    assert pattern_match(word,digits,0,0,mut budget)==digits.len()+1
+}
+
+test "pattern work stops at its budget" (seed:u64,mut t:std.Tape) {
+    let text=""
+    for _i in 0..40+t.pick(40) { text.push("a") }
+    let budget=5000u64
+    assert pattern_match(pattern_compile("(a*)b|(a|aa)+c",false),text,0,0,mut budget)==0
+    assert budget==0
+}
+
+test "an error keeps its authored place behind metadata, comments and codes" (seed:u64,mut t:std.Tape) {
+    let blank=""
+    for _i in 0..t.pick(5) { blank.push("\n") }
+    let lead=["","---\ntitle: x\n---\n","%% note\n","%%{init: {\"a\":1}}%%\n"]
+    let head="${lead[t.pick(4)]}$blank"
+    let rows=1u64
+    for c in head.chars() { if c==10 { rows+=1 } }
+    let n=t.pick(9)
+    let label=if t.pick(2)==0 { "#35;$n" } else { "é$n" }
+    let .Some(d)=diagnose("${head}erDiagram\nA ||--o{ B : \"$label\" ]") else { assert false; return }
+    assert d.kind.kind=="er" && d.code=="syntax" && d.line==rows+1
+    assert d.column==17+utf16_len(label)
+    assert d.snippet.starts_with("A ||--o{ B : \"$label\" ]\n---")
+    assert d.message.ends_with(", got 'SQE'")
+    assert diagnose("${head}erDiagram\nA ||--o{ B : \"$label\"").is_none()
+}
+
+test "YAML problems depend on structure and not on values" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(10000)
+    assert yaml_error("a: $n\nb:\n  - x: $n\n    y: 'z'\nc: |\n  : $n\n")==""
+    assert yaml_error("a: [$n, $n")=="YAML: unexpected end of the stream within a flow collection"
+    assert yaml_error("a: [$n 'x' \"y\" , , ]")=="YAML: expected the node content, but found ','"
+    assert yaml_error("a: $n\n  b: $n\n c: $n")==""
+    assert yaml_error("a: \"\\q$n\"")=="YAML: unknown escape sequence"
+}
+
+test "model checks follow a packet the grammar accepts" (seed:u64,mut t:std.Tape) {
+    let a=t.pick(20)
+    let gap=1+t.pick(9)
+    let .Some(d)=diagnose("packet\n0-$a: \"a\"\n${a+1+gap}: \"b\"") else { assert false; return }
+    assert d.code=="semantic" && d.line==0 && d.snippet.is_empty()
+    assert d.message=="Packet block ${a+1+gap} - ${a+1+gap} is not contiguous. It should start from ${a+1}."
+}
