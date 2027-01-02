@@ -238,7 +238,6 @@ priv fn usecase_related(mut s:UsecaseScope,link:UsecaseLink) {
 priv fn usecase_implied(s:UsecaseScope,start:u64) -> str {
     let kind=""
     let i=usecase_key(s,start)
-    let any=true
     while i>0 {
         let p=usecase_property(s,i)
         match p.key {

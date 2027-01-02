@@ -183,7 +183,11 @@ priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
     // their opening line. Single-line payloads are flow mappings.
     let rows=raw.contains("\n")
     let marks=0u64
-    for i in 0..raw.len() { if raw.byte(i)==34 { marks+=1 } }
+    for i in 0..raw.len() {
+        if raw.byte(i)==34 { marks+=1 }
+        // Only double quotes keep a brace from ending the metadata.
+        if raw.byte(i)==125 && marks%2==0 { return false }
+    }
     if marks%2!=0 { return false }
     if !yaml_error(if rows { "$raw\n" } else { "{\n$raw\n}" }).is_empty() { return false }
     if !rows { return branch_flow(raw,mut b) }
