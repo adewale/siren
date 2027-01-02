@@ -51,6 +51,7 @@ function publicRegistry(path) {
     }};`);
   }
   const order=Array.from(registry.matchAll(/^  (\w+),$/gm),m=>m[1]).filter(name=>providers.has(name));
+  assert.ok(order.length,'Select at least one diagram');
   assert.equal(order.length,selected?.size??33,'Review upstream diagram registry');
   assert.equal(new Set(order).size,order.length);
   return {loader:'ts',contents:[...providers.values(),'export const all = ['+order.join(',')+'];'].join('\n')};

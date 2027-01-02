@@ -161,6 +161,14 @@ for(const source of ['packet\n0: "Clock"','timeline\nNow: Clock','journey\nClock
   assert.equal(reads,4);
   assert.deepEqual(candidate.render(source,options),result);
   assert.equal(reads,5);
+  let cachedReads=0;
+  candidate.render(source,{fontSize:16,get now(){cachedReads++;return fixed.now}});
+  assert.equal(cachedReads,1);
+}
+{
+  let reads=0;
+  candidate.render('sequenceDiagram\nClock->>Time: Hello',{get now(){reads++;return fixed.now}});
+  assert.equal(reads,1);
 }
 const checks=[
   ['block-beta\ncolumns 2\nA B',true],

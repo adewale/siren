@@ -55,6 +55,17 @@ function simplePacket(lines) {
   }
   return next>0;
 }
+// Only these message-only sequences previously bypassed the model's
+// validation hook. Preserve the clock getter boundary for those sources.
+function directMessages(text) {
+  if(text.length>16384 || /[^\x20-\x7e\n]/.test(text))return false;
+  const lines=text.trim().split('\n');
+  return lines.length>=2 && lines.length<=1024 && lines[0]==='sequenceDiagram' &&
+    lines.slice(1).every(line=>{
+      const m=/^([A-Za-z]\w*)--?>>([A-Za-z]\w*): *[A-Za-z0-9][\w .,?!+-]*$/.exec(line.trim());
+      return m && !plainActorKeyword.test(m[1]) && !plainActorKeyword.test(m[2]);
+    });
+}
 function simplePublicSource(type,text) {
   if(type!=='pie' && type!=='flowchart' && type!=='sequence' &&
       type!=='timeline' && type!=='journey' && type!=='packet')return false;
@@ -184,9 +195,9 @@ function createRegistry(native, syntax) {
     const {limit=50000,maxEdges=5000,config:extra}=options;
     if (text.length > limit) throw new SirenError('limit','Diagram source is longer than the limit of '+limit+' characters.');
     const eligible=reuse && !extra && limit===50000 && maxEdges===5000;
-    if(eligible){
-      const hit=validated.get(text);
-      if(hit && (!hit.structural || Object.keys(options).every(key=>key==='now'))){
+    const hit=eligible?validated.get(text):undefined;
+    if(hit){
+      if(!hit.structural || Object.keys(options).every(key=>key==='now')){
         // Allocate an opaque drawing key only on a repeat, never on a
         // stream of one-off inputs. It cannot retain the parser record.
         hit.key??=Symbol();
@@ -210,7 +221,8 @@ function createRegistry(native, syntax) {
     const body=normalized?pre.text:text;
     if (eligible && builtins.has(provider) && simplePublicSource(family.type,body)
         && Object.keys(options).every(key=>key==='now')) {
-      return {provider,family,config,text,version,structural:true,checkClock:normalized || undefined};
+      const checkClock=normalized && 'now' in Object(options) && !(family.type==='sequence' && directMessages(text));
+      return {provider,family,config,text,version,structural:true,checkClock};
     }
     const keep = provider.keepComments===true;
     let parsed = (plain?text:syntax.encodeEntities(keep ? pre.withComments : pre.text))+'\n';
@@ -224,6 +236,11 @@ function createRegistry(native, syntax) {
     }
     const model = checked(()=>syntax.locatingIn({parsed,find:origin(text,keep)},
       ()=>provider.parse(parsed,config,pre.title,pre.lineOffset,{maxEdges})),family);
+    // With custom drawing options recheck the grammar above, then keep
+    // the clock behavior of an already validated source. No model edits
+    // are possible on these four string-only paths.
+    if(hit && normalized && version===generation && hit.provider===provider &&
+        !(family.type==='sequence' && directMessages(text)))return hit;
     // Send explicit configuration through the native front matter reader.
     if (builtins.has(provider) && extra && Object.keys(extra).some(key=>!Object.hasOwn(pre.config,key))) {
       text=configuredText(pre,config,keep);
@@ -278,7 +295,7 @@ function createRegistry(native, syntax) {
       }
       // Even a no-op validation reads the clock before copying the options.
       // Preserve that observable getter on a fresh source, never on a cache hit.
-      const dates=(model || record.checkClock) && checked(()=>validateForDrawing(record,options.now),family);
+      const dates=model || record.checkClock ? checked(()=>validateForDrawing(record,options.now),family) : undefined;
       try {
         const drawing=text;
         // Source and edge limits are parse-time contracts. Count only the
