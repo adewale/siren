@@ -144,6 +144,17 @@ assert.equal(proof.total,19915);
 assert.equal(proof.total,Object.values(proof.counts).reduce((n,c)=>n+c.inputs,0));
 assert.equal(proof.admitted,Object.values(proof.counts).reduce((n,c)=>n+c.gitGraph+c.er+c.flowchart,0));
 assert.ok(proof.distinct>0 && proof.distinct<=proof.admitted);
+// The factory is a separate control for validated input. Pair it with
+// Pele in the same round before aggregating, just as for the public API.
+function median(times){
+  const sorted=times.toSorted((a,b)=>a-b);
+  return (sorted[(sorted.length-1)>>1]+sorted[sorted.length>>1])/2;
+}
+const factoryRatios=controls.rounds.map(({samples})=>
+  median(samples.factory.times)/median(samples.pele.times));
+assert.equal(factoryRatios.filter(r=>r<1).length,8);
+const change=digits(100*(1-median(factoryRatios)),1);
+assert.ok(readFileSync(report,'utf8').includes('ahead of Pele in all eight rounds with a median paired time reduction of '+change+'%'));
 const labels={before:'Previous Siren public API',after:'Current Siren public API',
   factory:'Current Siren factory',pele:'Pele public API'};
 replace(report,'wasm-pairs',table(['Node · 522 inputs','Median (ms)','Range (ms)','Current / row, paired','Current public wins'],

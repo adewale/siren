@@ -142,7 +142,11 @@ graph.edges[0].text = 'Collect feedback'
 if (registered(graph.type)) console.log(render(graph).svg)
 ```
 
-`parse()` uses a generated syntax binding to create JS objects. For a small [grammar of simple flowcharts, sequences and pies](../js/registry.mjs), `render(text)` can check the form and pass the source directly to Blood without building a JS model. Other inputs take the full validation path. For flowcharts, the binding snapshots ordered graph fields from the validated model. Blood uses those fields directly for layout and applies any supported edits before measuring. Where the model loses source distinctions, the existing source parser remains authoritative. The [source tests](../tests/public-source.mjs) compare the shortcut with the pinned parser. The build takes only the public grammar, preprocessing and model constructors from the pinned source, verifies the dependency graph and rejects renderer code. This shares code with the reference in parser comparisons. Built-in SVG generation and layout always run in Blood. Use `@ade_oshineye/siren/factory` with `siren-web.wasm` for rendering without this JS model layer. Run `npm run upstream` before a standalone `npm run web` to obtain the pinned source.
+Use `render(text)` for a one-off drawing. For [simple forms](../js/registry.mjs) of flowcharts, sequences, pies, timelines, journeys, packets, Git histories and ER diagrams, Siren can validate the source and send it directly to Blood. Uncertain syntax goes through the full parser. There is no switch to set. The [source audit](CACHE-BENCHMARK.md#what-changed) compares the named-shape, Git and ER shortcuts with the full parser while caching is disabled.
+
+Use `parse(text)` when you need an editable JS model. For flowcharts the binding snapshots ordered graph fields from that model. Blood uses those fields for layout and applies supported edits before measuring. When the model loses a distinction in the source, Blood reparses the original text.
+
+The JS build shares grammar, preprocessing and model constructors with the pinned Pele source. It checks the dependency graph and rejects renderer code. Blood handles layout and SVG generation for built-in diagrams. The [raw factory](#static-pages-and-streaming) omits the public grammar and model layer. It can report different errors on malformed input. Run `npm run upstream` before a standalone `npm run web` to obtain the pinned source.
 
 ### Cache controls
 
