@@ -66,12 +66,93 @@ function directMessages(text) {
       return m && !plainActorKeyword.test(m[1]) && !plainActorKeyword.test(m[2]);
     });
 }
-function simplePublicSource(type,text) {
-  if(type!=='pie' && type!=='flowchart' && type!=='sequence' &&
+// git/{parser,db}.ts. Unique IDs outside the generated namespace let a
+// branch retain its head by identity. Keep the author too: a branch cut
+// from X cannot merge X even if X has since moved. No picks or escapes.
+function simpleGit(lines,config) {
+  if(!/^gitGraph(?:(?: +(?:LR|TB|BT))?:)?$/.test(lines[0].trimEnd()))return false;
+  const main=config.gitGraph?.mainBranchName;
+  let current=typeof main==='string'?main:'main';
+  const heads=new Map([[current,null]]),ids=new Set();
+  for(let i=1;i<lines.length;i++){
+    const row=lines[i].trim();
+    if(!row)continue;
+    if(row.includes('%%') || row.includes('#'))return false;
+    const step=/^(?:commit|(branch|checkout|switch|merge) +([A-Za-z_]\w*))(.*)$/.exec(row);
+    if(!step)return false;
+    const op=step[1],name=step[2];
+    let tail=step[3];
+    if(op){
+      // Only bare REFERENCE tokens, never keywords, INTs or title text.
+      if(/^(?:gitGraph|commit|checkout|branch|switch|merge|NORMAL|REVERSE|HIGHLIGHT|LR|TB|BT|title)$/.test(name))return false;
+      if(op==='branch'){
+        if(heads.has(name) || (tail && !/^ +order: *(?:0|[1-9]\d{0,6})$/.test(tail)))return false;
+        heads.set(name,heads.get(current));
+      } else if(!heads.has(name))return false;
+      else if(op==='merge'){
+        const a=heads.get(current),b=heads.get(name);
+        if(!a || !b || a===b || a.owner===name)return false;
+      } else if(tail)return false;
+      if(op!=='merge'){current=name;continue}
+    }
+    while(tail){
+      const arg=/^ +(?:id: *"([^"\\]+)"|tag: *"[^"\\]*"|type: *(?:NORMAL|REVERSE|HIGHLIGHT))/.exec(tail);
+      if(!arg)return false;
+      if(arg[1]){
+        if(ids.has(arg[1]) || /^\d+-[a-f0-9]{7}$/.test(arg[1]))return false;
+        ids.add(arg[1]);
+      }
+      tail=tail.slice(arg[0].length);
+    }
+    heads.set(current,{owner:current});
+  }
+  return !!heads.get(current);
+}
+
+// Pele er/{lexer,parser,db}.ts. ER ignores config during parsing. No
+// ordering, uniqueness or reference checks apply to these statements.
+// Names split at a reserved word boundary, even before a hyphen.
+const erReserved=/^(?:erdiagram|end|style|subgraph|classdef|class|one|many|to|acctitle|accdescr)\b|^u[.-]/i;
+function simpleER(lines) {
+  if(lines[0]!=='erDiagram')return false;
+  let block=false,entity=false;
+  for(let i=1;i<lines.length;i++){
+    const line=lines[i].trim();
+    if(!line)continue;
+    if(block){
+      if(line==='}'){block=false;continue}
+      // A key token cannot occupy the type or attribute-name slot.
+      const attr=/^([a-z_]\w*)(?:\[\]|\(\d+\))?\?? +([a-z_]\w*)(?: +[pfu]k(?: *, *[pfu]k)*)?(?: +"[\w .,'+-]*")?$/i.exec(line);
+      if(!attr || /^[pfu]k$/i.test(attr[1]) || /^[pfu]k$/i.test(attr[2]))return false;
+      continue;
+    }
+    // The direction token can eat an entire line, even from inside
+    // a quoted role, and look ahead over a newline. Allow it alone.
+    if(/direction/i.test(line)){
+      if(!/^direction +(?:TB|BT|LR|RL)$/.test(line))return false;
+      continue;
+    }
+    const decl=/^([a-z_]\w*(?:-\w+)*)(?: *(\{) *\}?)?$/i.exec(line);
+    if(decl){
+      if(/^o\{/i.test(line) || erReserved.test(decl[1]))return false;
+      block=!!decl[2] && !line.endsWith('}');
+    }else{
+      const rel=/^([a-z_]\w*(?:-\w+)*) +(?:\|\||\|o|\}o|\}\|)(?:--|\.\.)(?:\|\||o\||o\{|\|\{) +([a-z_]\w*(?:-\w+)*) *: *([a-z_]\w*(?:-\w+)*|"[\w .,'+-]*")$/i.exec(line);
+      if(!rel || erReserved.test(rel[1]) || erReserved.test(rel[2]) || erReserved.test(rel[3]))return false;
+    }
+    entity=true;
+  }
+  return entity && !block;
+}
+
+function simplePublicSource(type,text,config={},syntax) {
+  if(type!=='gitGraph' && type!=='er' && type!=='pie' && type!=='flowchart' && type!=='sequence' &&
       type!=='timeline' && type!=='journey' && type!=='packet')return false;
   if(text.length>16384 || /[^\x20-\x7e\n]/.test(text))return false;
-  const lines=(type==='sequence'?text.trimStart():text.trim()).split('\n');
+  const lines=(type==='sequence'||type==='er'||type==='gitGraph'?text.trimStart():text.trim()).split('\n');
   if(lines.length<2 || lines.length>1024)return false;
+  if(type==='er')return simpleER(lines);
+  if(type==='gitGraph')return simpleGit(lines,config);
   if(type==='timeline' || type==='journey' || type==='packet'){
     // Leading newlines can precede the header token in these lexers.
     if(!text.startsWith(lines[0]))return false;
@@ -81,6 +162,16 @@ function simplePublicSource(type,text) {
     // flowchart/{lexer,parser,db}.ts. No commands, custom ids, grouping,
     // Cartesian products or activation of the direction lexer in a label.
     if(!/^(?:flowchart|graph) (?:TD|TB|LR|RL|BT)$/.test(lines[0]) || /direction|L_/i.test(text))return false;
+    // A standalone named shape has no edges or implicit aliases. Use the
+    // pinned provider's own name table and a single quoted YAML scalar.
+    if(text.includes('@{')){
+      if(!syntax?.isValidShape || lines.length>257)return false;
+      for(let i=1;i<lines.length;i++){
+        const m=/^ *([A-Za-z]\w*)@\{ *shape: +([a-z][a-z-]*), *label: +"[A-Za-z0-9][\w .,?!+-]*" *\} *$/.exec(lines[i]);
+        if(!m || plainFlowKeyword.test(m[1]) || !syntax.isValidShape(m[2]))return false;
+      }
+      return true;
+    }
     let nodes=0;
     for(let i=1;i<lines.length;i++){
       const chain=lines[i].split('-->');
@@ -226,11 +317,11 @@ function createRegistry(native, syntax, cache) {
     // later parse, custom option or provider must still run its own grammar.
     // These providers read pre.text without comments. The grammar
     // excludes entity syntax, so their input is identical after encoding.
-    const normalized=family.type==='timeline'||family.type==='journey'||family.type==='packet'||family.type==='sequence';
+    const normalized=family.type==='er'||family.type==='gitGraph'||family.type==='timeline'||family.type==='journey'||family.type==='packet'||family.type==='sequence';
     const body=normalized?pre.text:text;
-    if (eligible && builtins.has(provider) && simplePublicSource(family.type,body)
+    if (eligible && builtins.has(provider) && simplePublicSource(family.type,body,config,syntax)
         && Object.keys(options).every(key=>key==='now')) {
-      const checkClock=normalized && 'now' in Object(options) && !(family.type==='sequence' && directMessages(text));
+      const checkClock=(normalized || (family.type==='flowchart' && body.includes('@{'))) && 'now' in Object(options) && !(family.type==='sequence' && directMessages(text));
       return {provider,family,config,text,version,structural:true,checkClock};
     }
     const keep = provider.keepComments===true;
@@ -247,7 +338,7 @@ function createRegistry(native, syntax, cache) {
       ()=>provider.parse(parsed,config,pre.title,pre.lineOffset,{maxEdges})),family);
     // With custom drawing options recheck the grammar above, then keep
     // the clock behavior of an already validated source. No model edits
-    // are possible on these four string-only paths.
+    // are possible on these string-only paths.
     if(hit && normalized && version===generation && hit.provider===provider &&
         !(family.type==='sequence' && directMessages(text)))return hit;
     // Send explicit configuration through the native front matter reader.

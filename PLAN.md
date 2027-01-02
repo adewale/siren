@@ -347,3 +347,11 @@ Compare the exact builds measured in the two Trident campaigns. Keep the rendere
 | F44 | F42 | Complete | [Classified 101 distinct Node SVG differences](docs/SVG-DIFFERENCES.md) and [checked all source hashes, controls and Chromium results](docs/data/svg-differences.json). |
 | F45 | F43 | Complete | [Measured native, embedded and external WebAssembly delivery without reuse](docs/data/performance/cache/delivery.json) and [Zebra’s native result cache](docs/data/performance/cache/zebra.json). |
 | F46 | F43, F45 | Complete | [Compared rendering, built-in caches and matched application caches](docs/CACHE-BENCHMARK.md), [tested budget sensitivity](evaluation/cache-limits.mjs) and [redrew the README chart](docs/examples/cache-comparison.svg). |
+
+### Uncached rendering
+
+| ID | Requires | Status | Evidence |
+| --- | --- | --- | --- |
+| F47 | F46 | Complete | [Flat layout and differential properties](src/diagrams/flow_path.blood), [glyph metrics](src/text/measurer.blood) and [entity handling](src/text/entities.blood). |
+| F48 | F46 | Complete | [Grammar dispatch](tests/grammar-dispatch.mjs), [Git branch state](verification/GitHeads.md), [ER cardinalities](tests/simple-er.mjs) and [shape names](tests/public-source.mjs). |
+| F49 | F47, F48 | In progress | Verify the complete pinned compatibility matrix, compare the uncached public APIs and update the [performance report](docs/CACHE-BENCHMARK.md). |

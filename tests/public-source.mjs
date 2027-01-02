@@ -255,3 +255,37 @@ console.log('Only completed static checks are reused within both validation caps
   const source='pie\n"item": 1';
   assert.throws(()=>candidate.render(source,{outputLimit:1}),{code:'limit',type:'pie',mermaidType:'pie'});
 }
+
+// A closed shape declaration can skip model construction only for a name
+// from Pele's own table. All other YAML and graph syntax keeps the provider.
+{
+  const shape=(name,id,label)=>'flowchart LR\n'+id+'@{ shape: '+name+', label: "'+label+'" }';
+  const accepted=text=>simplePublicSource('flowchart',text,{},subject.modelSyntax);
+  for(const name of ['unknown','rect_x','Rect','null','false']){
+    assert.equal(accepted(shape(name,'Box','Item')),false);
+  }
+  for(const id of ['subgraph','classDef','style','end','linkStyle']){
+    assert.equal(accepted(shape('rect',id,'Label')),false);
+  }
+  for(const label of ['\\n','%%','"','<br>','＃','a}b']){
+    assert.equal(accepted(shape('rect','Box',label)),false);
+  }
+  const forced={...fixed,limit:49999};
+  fc.assert(fc.property(
+    fc.constantFrom('rect','text','round','stadium','framed-circle','manual-file','docs','paper-tape','fork'),
+    fc.stringMatching(/^[A-Za-z][A-Za-z0-9_]{0,12}$/),
+    fc.stringMatching(/^[A-Za-z][\w .,?!+-]{0,16}$/),
+    (name,id,label)=>{
+      const source=shape(name,id,label);
+      if(!accepted(source))return;
+      assert.equal(reference.parse(source).type,'flowchart');
+      const reads=subject.reads;
+      assert.deepEqual(subject.render(source,fixed),candidate.render(source,forced));
+      assert.equal(subject.reads,reads);
+    }),{seed:7731,numRuns:360});
+  const source=shape('rect','Access','Getter');
+  assert.equal(accepted(source),true);
+  let reads=0;
+  subject.render(source,{get now(){reads++;return fixed.now}});
+  assert.equal(reads,2);
+}

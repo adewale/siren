@@ -67,6 +67,7 @@ function publicRegistry(path) {
 const src=resolve(checkout,'src');
 const imports=`
 export {all} from './diagrams/registry.js';
+${!selected || selected.has('flowchart')?"export {isValidShape} from './diagrams/flowchart/shapes.js';":''}
 export {cleanupComments,encodeEntities,preprocess,normalizeLineBreaks} from './preprocess.js';
 export {inputOffset,locatingIn,PeleError} from './errors.js';
 export {writtenCodes,decodeEntities} from './text/entities.js';

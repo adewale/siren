@@ -5,8 +5,10 @@ import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 const ceilings={
   'index.js':[1500,950],
-  'browser.js':[390,135],
-  'node.js':[390,135],
+  // Allow 1 KiB for the bounded source recognizers. Their tests exercise
+  // the full grammar on every uncertain input. Keep raw and WASM caps.
+  'browser.js':[390,136],
+  'node.js':[390,136],
   'siren-web.wasm':[2400,950],
 };
 for(const [file,[raw,gzip]] of Object.entries(ceilings)){
