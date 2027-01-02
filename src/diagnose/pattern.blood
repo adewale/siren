@@ -2,7 +2,8 @@ namespace siren
 
 // A bounded matcher for the token patterns in src/diagnose. It reads the
 // subset of JavaScript syntax used by the pinned lexers: classes, groups,
-// lookahead, greedy and lazy repeats, \s \d \w \b and alternation. The
+// lookahead, greedy and lazy repeats, \s \d \w \b, alternation, and \p for
+// a non-ASCII letter as Pele src/util/unicode.ts sees it. The
 // caller's budget bounds backtracking, so a hostile source cannot stall.
 @derive(Copy)
 priv struct PatternOp { op:u64, a:u64=0, b:u64=0 }
@@ -11,7 +12,7 @@ priv struct Pattern { ops:Vec<PatternOp>=[], ranges:Vec<(u64,u64)>=[], fold:bool
 
 // ops: 0 match, 1 scalar a, 2 any but line ends, 3 class ranges a..b,
 // 4 negated class, 5 try a then b, 6 jump a, 7 lookahead to a, 8 negative
-// lookahead to a, 9 word boundary, 10 end of text
+// lookahead to a, 9 word boundary, 10 end of text, 11 Unicode letter
 priv fn pattern_compile(src:str,fold:bool) -> Pattern {
     let p=Pattern {fold}
     let at=pattern_alternatives(mut p,src,0)
@@ -107,6 +108,7 @@ priv fn pattern_item(mut p:Pattern,src:str,from:u64) -> u64 {
         let k=src.byte(at+1).to_u64()
         let first=p.ranges.len()
         if k==98 { p.ops.push(PatternOp {op:9}); at+=2 }
+        else if k==112 { p.ops.push(PatternOp {op:11}); at+=2 }
         else if k==83 { let ok=pattern_class(mut p,115); p.ops.push(PatternOp {op:4,a:first,b:p.ranges.len()}); at+=2 }
         else if pattern_class(mut p,k) { p.ops.push(PatternOp {op:3,a:first,b:p.ranges.len()}); at+=2 }
         else { let (v,next)=pattern_escape(src,at+1); p.ops.push(PatternOp {op:1,a:v}); at=next }
@@ -175,6 +177,7 @@ priv fn pattern_match(p:Pattern,text:str,from:u64,entry:u64,mut budget:u64) -> u
                 1 => c==o.a || other==o.a,
                 2 => c!=10 && c!=13 && c!=0x2028 && c!=0x2029,
                 3 => pattern_in(p,o,c) || pattern_in(p,o,other),
+                11 => c>=0xaa && c<=0xffdc && std.text.is_alphabetic(d.c) && std.text.combining_class(d.c)==0,
                 _ => !pattern_in(p,o,c) && !pattern_in(p,o,other)
             }
             if !ok { break }

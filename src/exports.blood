@@ -116,7 +116,7 @@ pub fn fault_buffer(input:[u8],mut out:[u8]) -> i32 {
     let body=source.text.clone()
     let .Some(f)=diagnose_parsed(kind,body,source) else { return 0 }
     let place=if f.at==NO_PLACE { "" } else { "${f.at}" }
-    transfer("$place\t${f.lexical}\t${f.semantic}\t${f.line}\t${f.column}\t${f.message}\t${f.detail}",mut out)
+    transfer("$place\0${f.lexical}\0${if f.limit { "limit" } else if f.semantic { "semantic" } else { "syntax" }}\0${f.line}\0${f.column}\0${f.message}\0${f.detail}",mut out)
 }
 
 // Explain a source that a render export rejected. Zero leaves the host

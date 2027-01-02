@@ -28,9 +28,9 @@ function blood(type,front,text) {
     const out=n>0?decoder.decode(new Uint8Array(api.memory.buffer,q,n)):'';
     api.blood_free(q,room);api.blood_free(p,size);
     if(!out)return null;
-    const [at,lexical,semantic,line,column,message,...detail]=out.split('\t');
+    const [at,lexical,code,line,column,message,detail]=out.split('\0');
     const offset=at===''?null:decoder.decode(body.subarray(0,+at)).length;
-    return {offset,lexical:lexical==='true',code:semantic==='true'?'semantic':'syntax',line:+line,column:+column,message,detail:detail.join('\t')};
+    return {offset,lexical:lexical==='true',code,line:+line,column:+column,message,detail};
   } catch(error) { api=undefined; return {crash:String(error)} }
 }
 // Render Blood's record as the pinned locate() and syntaxError() do.

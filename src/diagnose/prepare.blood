@@ -277,9 +277,17 @@ pub fn diagnose(raw:str) -> Option<Diagnosis> {
     let .Some(f)=diagnose_parsed(kind,body,Source {text:body.clone(),front:pre.front.clone(),title:""}) else { return .None }
     let d=if f.at==NO_PLACE { Diagnosis {kind:detected.clone(),line:f.line,column:f.column} } else { diagnosis_place(text,p,f,detected) }
     if f.semantic { d.code="semantic" }
+    if f.limit { d.code="limit" }
     d.message=if !f.message.is_empty() { f.message.clone() }
         else if f.lexical { "Lexical error on line ${d.line}. Unrecognized text.\n${d.snippet}" }
         else { "Parse error on line ${d.line}:\n${d.snippet}\n${f.detail}" }
+    if f.near!=NO_PLACE {
+        let near=diagnosis_place(text,p,Fault {at:f.near},detected)
+        d.line=near.line
+        d.column=near.column
+        let tail=" (${f.line}:${f.column})"
+        if d.message.ends_with(tail) { d.message="${d.message[..d.message.len()-tail.len()]} (${d.line}:${d.column})" }
+    }
     d.message=prepared_written(d.message)
     d.snippet=prepared_written(d.snippet)
     .Some(d)

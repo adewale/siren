@@ -7,8 +7,8 @@ namespace siren
 //   @state          token rules until the next state, first match wins
 //   *s              the rules of state s, which may be a shared group
 //   KIND pattern    a token. "-" skips it, "=" names it after its text.
-//   KIND>s pattern  also push state s. KIND< pops.
-//   #               grammar rules follow, until the next state
+//   KIND>s pattern  also push state s. KIND< pops. KIND>s< replaces.
+//   #               grammar rules follow, or after them tokens again
 //   langium         the first line of a table that uses LANGIUM_SHARED
 //   fold            ignore case from here to the next fold
 //   %M a b          an expectation list, quoted when written
@@ -16,6 +16,7 @@ namespace siren
 //
 // e~END repeats e until END and consumes it. x{M} expects M where x
 // cannot start. A bare {M} always fails. $end matches without moving.
+// !name records the token reached, for checks that follow the parse.
 // A list starting with a quote is written as it stands. Quote a name to
 // use punctuation: '-'. Choices look at one token.
 // at is a byte offset in the parsed text. A detail completes the shared
@@ -48,13 +49,16 @@ pub struct Fault {
     at:u64=NO_PLACE, detail:str="", lexical:bool=false
     message:str="", semantic:bool=false
     // Some checks report a position without an excerpt, or only a line.
-    line:u64=0, column:u64=0
+    // near is the offset a position names, which its message may repeat.
+    line:u64=0, column:u64=0, near:u64=NO_PLACE
+    limit:bool=false
 }
 
 priv struct TokenRule { kind:u64, state:u64, push:u64=0, pop:bool=false, named:bool=false, group:bool=false, pattern:Pattern }
 
 // ops: 1 token a, 2 sequence, 3 choice, 4 repeat, 5 optional, 6 label a,
-// 7 rule a, 8 repeat until a, 9 always fail a, 10 same as node a
+// 7 rule a, 8 repeat until a, 9 always fail a, 10 same as node a,
+// 11 record a
 priv struct Node { op:u64, a:u64=0, kid:u64=0, next:u64=0 }
 
 priv struct Grammar {
@@ -85,7 +89,7 @@ priv fn grammar_load(table:str) -> Grammar {
         if line.is_empty() { continue }
         if line=="langium" { g.langium=true; continue }
         if line=="fold" { fold=!fold; continue }
-        if line=="#" { grammar=true; continue }
+        if line=="#" { grammar=!grammar; continue }
         let cut=line.find(" ") ?? line.len()
         let head:view str=line[..cut]
         let tail:view str=if cut<line.len() { line[cut+1..] } else { "" }
@@ -102,9 +106,10 @@ priv fn grammar_load(table:str) -> Grammar {
             g.tokens.push(TokenRule {kind:0,state,push:group,group:true,pattern:Pattern {}})
             continue
         }
-        let push=head.find(">") ?? head.len()
         let pop=head.ends_with("<")
-        let name:view str=head[..if pop { head.len()-1 } else { push }]
+        if pop { head=head[..head.len()-1] }
+        let push=head.find(">") ?? head.len()
+        let name:view str=head[..push]
         let kind=if name=="-" { 2 } else { grammar_intern(mut g.names,if name.starts_with("'") { name[1..name.len()-1] } else { name }) }
         let goto=if push<head.len() { 1+grammar_intern(mut g.states,head[push+1..]) } else { 0u64 }
         g.tokens.push(TokenRule {kind,state,push:goto,pop,named:head.starts_with("="),pattern:pattern_compile(tail,fold)})
@@ -161,8 +166,10 @@ priv fn grammar_sequence(mut g:Grammar,src:str,mut at:u64) -> u64 {
         else if src.byte(at)!=123 {
             // A quoted '<-' is a token, not a rule.
             let rule=src.byte(at)==60
+            let mark=src.byte(at)==33
             let name=grammar_name(src,mut at)
-            node=if rule { grammar_add(mut g,Node {op:7,a:grammar_intern(mut g.labels,name)}) }
+            node=if mark { grammar_add(mut g,Node {op:11,a:grammar_intern(mut g.labels,name)}) }
+                else if rule { grammar_add(mut g,Node {op:7,a:grammar_intern(mut g.labels,name)}) }
                 else { grammar_add(mut g,Node {op:1,a:grammar_intern(mut g.names,name)}) }
         }
         while at<src.len() {
@@ -195,6 +202,8 @@ priv struct Reading {
     kinds:Vec<u64>=[]
     starts:Vec<u64>=[]
     ends:Vec<u64>=[]
+    // Recorded names, as label indexes, and the token each one reached.
+    marks:Vec<(u64,u64)>=[]
     i:u64=0
     depth:u64=0
     fault:Option<Fault> = .None
@@ -268,7 +277,7 @@ priv fn grammar_empty(g:Grammar,n:u64) -> bool {
     match node.op {
         2 => { let k=node.kid; while k>0 { if !grammar_empty(g,k) { return false }; k=g.nodes[k].next }; true },
         3 => { let k=node.kid; while k>0 { if grammar_empty(g,k) { return true }; k=g.nodes[k].next }; false },
-        4 | 5 => true,
+        4 | 5 | 11 => true,
         6 => grammar_empty(g,node.kid),
         7 => grammar_empty(g,g.rules.get(g.labels[node.a]) ?? 0),
         10 => grammar_empty(g,node.a),
@@ -363,6 +372,7 @@ priv fn grammar_walk(g:Grammar,mut r:Reading,src:str,n:u64,label:u64) -> bool {
             true
         },
         9 => grammar_fail(g,mut r,src,grammar_expected(g,g.labels[node.a])),
+        11 => { r.marks.push((node.a,r.i)); true },
         _ => grammar_walk(g,mut r,src,node.a,label)
     }
 }

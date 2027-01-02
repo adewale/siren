@@ -1,3 +1,117 @@
 namespace siren
 
-priv fn block_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/block/{lexer,parser,db}.ts.
+const BLOCK_GRAMMAR:str=r##"@start
+- \s+
+id-block block:
+BLOCK_DIAGRAM_KEY (block-beta|block)\b
+COLUMNS columns\s+(auto\b|\d+)
+classDef>define classDef\s+
+class>apply class\s+
+SPACE_BLOCK space:\d+|space\b
+style>style style\s+
+DEFAULT default\b
+LINKSTYLE linkStyle\b
+INTERPOLATE interpolate\b
+acc_title>title accTitle\s*:\s*
+acc_descr>descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+end end\b\s*
+NODE_DSTART>node -\)|\(([-[]|\(\(?)?|\)\)?|\{\{?|>|\[[[|(\\/]?
+BLOCK_ARROW_START>arrow <\[
+LINK (?=[-=<])[xo<]?(-?\.+-[xo>]?|--+[xo>]|==+[xo>]|---+|===+)\s*
+START_LINK>label <?(--|-\.|==)\s*
+SIZE :\d+
+*quote
+NODE_ID [^\s()\-:<=>[{}]+
+EOF $
+@quote
+->md "`
+->string "
+@string
+-< "
+STR [^"]*
+@md
+-< `"
+MD_STR [^`"]+
+@node
+*quote
+NODE_DEND< \((-|\(\(?)?|\)(\)\)?|\])?|\}\}?|-\)|\][\])>]?|[\\/]\]
+@arrow
+*quote
+->turn< \]>\s*\(
+@turn
+BLOCK_ARROW_END< \)\s*
+DIR ,?\s*(right|left|x|y|up|down)\s*
+@label
+->md "`
+LINK_LABEL>string "
+LINK< \s*[xo<]?(-?\.+-[xo>]?|--+[xo>]|==+[xo>]|---+|===+)\s*
+@define
+DEFAULT_CLASSDEF_ID>defined< DEFAULT\s+
+CLASSDEF_ID>defined< \w+\s+
+@defined
+CLASSDEF_STYLEOPTS< [^\n]*
+@apply
+CLASSENTITY_IDS>applied< \w+(,\s*\w+)*
+@applied
+STYLECLASS< [^\n]*
+@style
+STYLE_ENTITY_IDS>styled< \w+(,\s*\w+)*
+@styled
+STYLE_DEFINITION_DATA< [^\n]*
+@title
+acc_title_value< [^\n]*
+@descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]*
+#
+%S NODE_ID COLUMNS SPACE_BLOCK BLOCK_DIAGRAM_KEY id-block classDef class style
+<start> = BLOCK_DIAGRAM_KEY !b <item>{%S EOF} <item>{%S EOF}~EOF
+<body> = !b <item>{%S end} <item>{%S end}~end
+<item> = <nodes> | COLUMNS | SPACE_BLOCK | BLOCK_DIAGRAM_KEY <body> | id-block <nodes> <body> | classDef CLASSDEF_ID CLASSDEF_STYLEOPTS | class CLASSENTITY_IDS STYLECLASS | style STYLE_ENTITY_IDS STYLE_DEFINITION_DATA
+<nodes> = <node> SIZE? ((LINK | START_LINK LINK_LABEL STR LINK) <node>)*
+<node> = NODE_ID (NODE_DSTART STR NODE_DEND | BLOCK_ARROW_START STR DIR+ BLOCK_ARROW_END)?
+"##
+
+priv fn block_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(BLOCK_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    if r.fault is .Some(f) {
+        // An empty list cannot close yet, and a stray end closes nothing.
+        let fault=f.clone()
+        let kind=reading_kind(g,r,r.i)
+        let (_label,first)=if r.marks.is_empty() { (0u64,std.u64.MAX) } else { r.marks[r.marks.len()-1] }
+        let inner=fault.detail.contains(" 'end', got")
+        if kind=="end" || (first==r.i && !(inner && kind=="EOF")) {
+            fault.detail=fault.detail.replace(", 'end', got",", got").replace(", 'EOF', got",", got")
+        }
+        return .Some(move fault)
+    }
+    let spaces=0u64
+    for i in 0..r.kinds.len() {
+        if reading_kind(g,r,i)!="SPACE_BLOCK" { continue }
+        let text=reading_text(r,src,i)
+        spaces+=if text.len()>6 { std.num.min(packet_number(text[6..].clone()),100001) } else { 1 }
+        if spaces>100000 { return .Some(Fault {message:"A block diagram can hold at most 100000 space blocks.",semantic:true,limit:true}) }
+    }
+    .None
+}
+
+test "block composites need a statement before they close" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(20)+1
+    let text="block\n"
+    for _i in 0..n { text.push("block\n") }
+    let source=preprocess("info")
+    let .Some(empty)=block_fault("${text}end\n",source) else { assert false; return }
+    assert empty.detail.ends_with("'style', got 'end'")
+    let .Some(open)=block_fault(text,source) else { assert false; return }
+    assert open.detail.ends_with("'end', got 'EOF'")
+    text.push("a\n")
+    for _i in 0..n { text.push("end\n") }
+    assert block_fault(text,source).is_none()
+    let .Some(stray)=block_fault("${text}end\n",source) else { assert false; return }
+    assert stray.detail.ends_with("'style', got 'end'")
+}
