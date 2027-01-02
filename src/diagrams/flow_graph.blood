@@ -302,7 +302,7 @@ priv fn flow_scene_cluster(group:FlowGroup,box:FlowBox,xs:Vec<f64>,size:f64,inse
 priv fn flow_scene_parts(g:FlowGraph,s:FlowScene,frame:FlowFrame,labels:FlowCaptions) -> FlowParts {
     let title=frame.title
     let width=frame.width
-    let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+    let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"siren-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
     let nodes=std.text.with_capacity((s.nodes.len()-g.groups.len())*288)
     let titles=""
     let clusters=std.text.with_capacity(g.groups.len()*220)
@@ -365,7 +365,7 @@ priv fn flow_write_document(kind:str,w:u64,h:u64,size:f64,parts:FlowParts,paths:
     out.push(paths.edges)
     svg_layer(mut out,"cluster-titles","",parts.titles)
     if !paths.labels.is_empty() {
-        out.push("<g class=\"pele-edge-labels\" font-size=\""); svg_num(mut out,paths.size)
+        out.push("<g class=\"siren-edge-labels\" font-size=\""); svg_num(mut out,paths.size)
         out.push("\">"); out.push(paths.labels); out.push("</g>")
     }
     svg_layer(mut out,"nodes","",parts.nodes,true)

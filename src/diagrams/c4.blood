@@ -262,7 +262,7 @@ priv fn c4_endpoint(d: C4Diagram,id: str) -> Option<u64> {
     .None
 }
 
-pub fn render_c4_source(source: Source) -> str {
+priv fn render_c4_source(source: Source) -> str {
     let d=C4Diagram { title:source.title.clone(),size:source.font_size, small:(source.font_size*0.8125).round(),pad:source.padding }
     d.frames.push(C4Element {})
     if !c4_read(mut d,source.text) { return "" }
@@ -309,7 +309,7 @@ test "C4 dynamics number each relation in input order" (seed: u64, mut tape: std
     let result = render_c4(source)
     assert result.contains("A, User")
     for i in 1..=count { assert result.contains("$i: &lt;send&gt;") }
-    assert result.split("class=\"pele-edge\"").len() == count+1
+    assert result.split("class=\"siren-edge\"").len() == count+1
     assert render_c4("C4Context\nPerson(a,\"User\")\nRel(a,b,\"send\")").is_empty()
 }
 
@@ -322,7 +322,7 @@ test "nested deployment frames preserve metadata and every shape in document ord
     assert render_c4(source).is_empty()
     for i in 0..depth { source.push("}\n") }
     let result = render_c4(source)
-    assert result.split("class=\"pele-cluster pele-c4-").len()==depth+1
+    assert result.split("class=\"siren-cluster siren-c4-").len()==depth+1
     for i in 0..depth {
         assert result.contains("[Host $i &amp; OS]")
         assert result.contains("[Engine $i]")
@@ -347,7 +347,7 @@ test "C4 ordered endpoint updates resolve after declaration and shape reassignme
     for i in 1..=n { source.push("Person(a,\"name$i\")\nRel(a,b,\"label$i\")\n") }
     let out = render_c4(source)
     assert out.contains("name$n") && out.contains("1: label$n") && out.contains("2: other")
-    assert out.split("class=\"pele-edge\"").len()==3
+    assert out.split("class=\"siren-edge\"").len()==3
     assert !out.contains("initial")
 }
 
@@ -360,7 +360,7 @@ test "C4 layout slots and malformed scopes" {
     let scope = "System_Boundary(x,\"Old\"){\nPerson(a,\"User\")\n}\nSystem_Boundary(x,\"New\"){\nSystem(b,\"API\")\n}"
     let result = render_c4("C4Context\n$scope")
     assert result.contains("New") && !result.contains("Old")
-    assert result.split("class=\"pele-cluster pele-c4-").len()==2
+    assert result.split("class=\"siren-cluster siren-c4-").len()==2
 }
 
 
@@ -418,7 +418,7 @@ test "C4 edge casings reflect filled boundaries and style slots" (seed:u64,mut t
     let end="){\nContainer(c,\"C\",\"orig\")\n}\nRel(u,c,\"Calls\")\nUpdateElementStyle(c,,,,,,,\"other\")"
     let plain=render_c4("$start$end")
     let filled=render_c4("$start,$$bgColor=\"#222\"$end")
-    assert !plain.contains("pele-casings") && filled.contains("pele-casings")
+    assert !plain.contains("siren-casings") && filled.contains("siren-casings")
     assert filled.contains("[orig]") && !filled.contains("[other]")
 }
 
@@ -431,8 +431,8 @@ test "C4 narrow retries remeasure nodes and database caps from the original grap
     let compact=render_c4_source(doc)
     let edge_size=num((doc.font_size*0.8125).round())
     assert !compact.is_empty() && flow_width(compact)<flow_width(wide)
-    assert compact.contains("pele-edge-labels\" font-size=\"$edge_size\"")
-    assert compact.split("class=\"pele-node ").len()==3 && compact.contains("data-id=\"p-d\"")
+    assert compact.contains("siren-edge-labels\" font-size=\"$edge_size\"")
+    assert compact.split("class=\"siren-node ").len()==3 && compact.contains("data-id=\"p-d\"")
     let w=(doc.max_width-2.0*doc.padding-32.0).clamp(100.0,216.0)
     let cap=c4_cap(w)
     assert cap>=6.0 && cap<=12.0

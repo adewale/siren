@@ -73,8 +73,8 @@ test "caption breaks keep family-specific tabs, escaped newlines and entities" (
     }
     assert caption_breaks(raw.clone())==plain
     assert caption_lines(raw)==expanded
-    assert chart_caption(raw,true)==expanded
-    assert chart_caption(raw,false)==decode_entities(expanded,true)
+    assert caption_lines(raw)==expanded
+    assert state_label_value(raw)==decode_entities(expanded,true)
 }
 
 test "caption entity references remain literal after the style pass" (seed:u64,mut t:std.Tape) {

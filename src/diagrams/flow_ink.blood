@@ -51,7 +51,7 @@ priv fn flow_ink(p:FlowSurface) -> str {
     if p.r<0.0 || p.alpha<0.5 { return "" }
     let lum=0.2126*flow_linear(p.r)+0.7152*flow_linear(p.g)+0.0722*flow_linear(p.b)
     let even=(1.05*(flow_linear(31.0/255.0)+0.05)).sqrt()-0.05
-    if lum>even { "var(--pele-fg-on-light,#1f1f1f)" } else { "var(--pele-fg-on-dark,#fff)" }
+    if lum>even { "var(--siren-fg-on-light,#1f1f1f)" } else { "var(--siren-fg-on-dark,#fff)" }
 }
 
 priv fn flow_auto_ink(mut style:FlowPaint,under:FlowSurface,bare:bool) {

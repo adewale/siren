@@ -83,7 +83,7 @@ priv fn inline_draw(line:Vec<FlowSpan>,size:f64,cx:f64,mid:f64,shared:u32,mut bo
             extra.push("<g data-siren-formula=\"${span.slot}\" x=\"${num(x)}\" y=\"${num(mid-span.height/2.0)}\" width=\"${num(span.advance)}\" height=\"${num(span.height)}\" overflow=\"visible\"/>")
         } else {
             let side=size*1.1
-            extra.push("<svg class=\"pele-icon\" data-icon=\"${esc(span.text)}\" x=\"${num(x)}\" y=\"${num(mid-side/2.0)}\" width=\"${num(side)}\" height=\"${num(side)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
+            extra.push("<svg class=\"siren-icon\" data-icon=\"${esc(span.text)}\" x=\"${num(x)}\" y=\"${num(mid-side/2.0)}\" width=\"${num(side)}\" height=\"${num(side)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
         }
         x+=inline_width(span,size)
     }

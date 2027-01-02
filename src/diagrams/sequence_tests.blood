@@ -2,11 +2,11 @@ namespace siren
 
 test "sequence nested blocks, actors, aliases and activations" {
     let result = render_sequence("sequenceDiagram\nautonumber\nactor A as Alice\nparticipant B as Bank\nloop Repeat\nalt paid\nA->>+B: Request\nB-->>-A: Success\nelse declined\nNote over A,B: Try again\nend\nend")
-    assert result.contains("pele-frame-loop")
-    assert result.contains("pele-frame-alt")
-    assert result.contains("pele-sequence-number")
-    assert result.contains("pele-activation")
-    assert result.contains("pele-note")
+    assert result.contains("siren-frame-loop")
+    assert result.contains("siren-frame-alt")
+    assert result.contains("siren-sequence-number")
+    assert result.contains("siren-activation")
+    assert result.contains("siren-note")
     assert result.contains(">Alice<")
     assert result.contains(">Success<")
 }
@@ -28,7 +28,7 @@ test "sequence message counts and XML escaping" (seed: u64, mut random: std.Tape
         source.push("A$a${arrow}A$b: <test>&$i\n")
     }
     let result = render_sequence(source)
-    assert result.split("pele-edge pele-message").len() == n + 1
+    assert result.split("siren-edge siren-message").len() == n + 1
     assert result.split("&lt;test&gt;&amp;").len() == n + 1
     assert !result.contains("<test>")
     assert result == render_sequence(source)
@@ -41,33 +41,33 @@ test "sequence declarations preserve all headers and both affected lifelines" (s
     assert start.contains(">A$n<")
     let both="sequenceDiagram\nparticipant A$n\nparticipant B$n\ndestroy A$n\ndestroy B$n"
     let single=render_sequence("$both\nC->>B$n: only B")
-    assert single.split("class=\"pele-destroy\"").len()==2
+    assert single.split("class=\"siren-destroy\"").len()==2
     let pair=render_sequence("$both\nA$n->>B$n: both")
-    assert pair.split("class=\"pele-destroy\"").len()==3
+    assert pair.split("class=\"siren-destroy\"").len()==3
     let normal = render_sequence("sequenceDiagram\ncreate actor A\nC->>A: begin\ndestroy A\nA->>C: end")
-    assert normal.contains("pele-destroy")
+    assert normal.contains("siren-destroy")
 }
 
 test "sequence IDs survive equal display names and destruction ends the lifeline" {
     let source = "sequenceDiagram\nparticipant A as Customer\nparticipant B as Customer\nA->>+B: Same\ndestroy B\nB-->>A: Same"
     let out = render_sequence(source)
-    assert out.split("pele-actor-footer").len() == 2
-    assert out.split("class=\"pele-lifeline\"").len() == 3
+    assert out.split("siren-actor-footer").len() == 2
+    assert out.split("class=\"siren-lifeline\"").len() == 3
     assert out.split(">Same<").len() == 3
     // The source can still describe messages after the visual lifeline ends.
     let after=render_sequence("$source\nB->>A: Already gone")
     assert after.contains(">Already gone<")
-    assert after.split("pele-actor-footer").len()==2
+    assert after.split("siren-actor-footer").len()==2
     let again=render_sequence("$source\ndestroy B\nA->>B: Again")
-    assert again.split("pele-destroy\"").len()==2
+    assert again.split("siren-destroy\"").len()==2
 }
 
 test "sequence honors box contrast and keeps invalid rect colors out of styles" {
     let doc = render_sequence("sequenceDiagram\nbox Navy Team\nparticipant A\nparticipant B\nend\nrect rgb(205, 220, 235)\nA->>B: Hello\nend")
     assert doc.contains("fill:Navy;")
     assert doc.contains("fill:rgb(205, 220, 235);")
-    assert doc.contains("--pele-fg-on-dark")
-    assert doc.contains("--pele-fg-on-light")
+    assert doc.contains("--siren-fg-on-dark")
+    assert doc.contains("--siren-fg-on-light")
     // The semicolon begins another statement, which Pele rejects.
     let invalid=render_sequence("sequenceDiagram\nrect rgb(0,0,0);background:url(bad)\nA->>B: Hello\nend")
     assert invalid.is_empty()
@@ -82,9 +82,9 @@ test "sequence half heads preserve endpoints and the side on which they are draw
     let arrow = if t.pick(2)==0 { head.clone() } else { head.replace("-","--") }
     let who = if t.pick(2)==0 { "A" } else { "B" }
     let doc = render_sequence("sequenceDiagram\nparticipant A\nparticipant B\nautonumber\nA()${arrow}()$who: hi")
-    assert doc.split("class=\"pele-marker\"").len()==2
-    assert doc.split("class=\"pele-central\"").len()==3
-    assert doc.contains("pele-sequence-number") && doc.contains("hi")
+    assert doc.split("class=\"siren-marker\"").len()==2
+    assert doc.split("class=\"siren-central\"").len()==3
+    assert doc.contains("siren-sequence-number") && doc.contains("hi")
     assert doc.contains("stroke-dasharray=\"4 4\"")==arrow.contains("--")
 }
 
@@ -95,7 +95,7 @@ test "sequence decimal badges advance across hidden messages" (seed:u64,mut t:st
     raw.push("autonumber\nA->>B: final")
     let doc = render_sequence(raw)
     assert doc.contains(">10.1</text>") && doc.contains(">10.1${n+1}</text>")
-    assert doc.split("class=\"pele-sequence-number\"").len()==3
+    assert doc.split("class=\"siren-sequence-number\"").len()==3
 }
 
 test "sequence wrapped labels preserve inline emphasis and explicit breaks" (seed:u64,mut t:std.Tape) {
@@ -104,7 +104,7 @@ test "sequence wrapped labels preserve inline emphasis and explicit breaks" (see
     let doc = render_sequence(source)
     assert doc.contains("Case $n") && doc.contains("Note $n")
     assert doc.contains("font-weight=\"var(--_w)\"") && doc.contains("&lt;br&gt;")
-    assert doc.contains("> </tspan>") && !doc.contains("pele-actor-footer")
+    assert doc.contains("> </tspan>") && !doc.contains("siren-actor-footer")
     assert render_sequence("sequenceDiagram\nA->>+B: start\nB-->>-xA: end").is_empty()
 }
 
@@ -116,7 +116,7 @@ test "sequence init merges typed options in order and agrees with front matter" 
     let earlier = "%%{initialize: {'sequence':{'width':90,'mirrorActors':false}}}%%\n"
     let doc = render_sequence("$earlier$init$msg")
     assert doc == render_sequence("$yaml$msg")
-    assert doc.contains("width=\"$width\"") && !doc.contains("pele-actor-footer")
+    assert doc.contains("width=\"$width\"") && !doc.contains("siren-actor-footer")
     assert render_sequence("%%{init: {\"sequence\":{\"width\":$width},}}%%\n$msg") == render_sequence(msg)
     assert render_sequence("%%{init: {\"config\":{\"sequence\":{\"width\":$width}}}}%%\n$msg") == render_sequence(msg)
 }
@@ -197,7 +197,7 @@ test "sequence 147 autonumber emits visible badge text for ten or more messages"
     for i in 0..count {
         src.push(if i%2==0 { "A->>B: request\n" } else { "B-->>A: reply\n" })
     }
-    let badges=render_sequence(src).split("class=\"pele-sequence-number\"")
+    let badges=render_sequence(src).split("class=\"siren-sequence-number\"")
     assert badges.len()==count+1
     for i in 1..count+1 {
         let end=badges[i].find("</g>") ?? 0
@@ -258,7 +258,7 @@ test "sequence monospace measures only message labels and keeps rich text advanc
     let text="sequenceDiagram\nA->>B: $wide\nB->>B: $wide"
     let mono=seq_document(preprocess(text),true)
     let alt=seq_document(preprocess(text.replace(wide,narrow)),true)
-    assert mono.contains("class=\"pele-edge-labels\" font-size=\"14\" font-family=\"var(--_fm)\"")
+    assert mono.contains("class=\"siren-edge-labels\" font-size=\"14\" font-family=\"var(--_fm)\"")
     assert mono.replace(wide,narrow)==alt
     let plain=render_sequence(text)
     assert plain!=mono && plain==seq_document(preprocess(text),false)
@@ -316,8 +316,8 @@ test "sequence host sizing keeps message and badge fonts independent of frame wi
     assert flow_width(compact)>0.0 && flow_width(compact)<=flow_width(padded)
     for result in [compact,padded.clone()] {
         assert result.contains(";font:${size}px sans-serif;")
-        assert result.contains("class=\"pele-edge-labels\" font-size=\"${num((input.font_size*0.875+0.5).floor())}\"")
-        assert result.contains("class=\"pele-sequence-number\"")
+        assert result.contains("class=\"siren-edge-labels\" font-size=\"${num((input.font_size*0.875+0.5).floor())}\"")
+        assert result.contains("class=\"siren-sequence-number\"")
         assert result.contains("font-size=\"${num((input.font_size*0.75+0.5).floor())}\"")
     }
     input.max_width=flow_width(padded)
@@ -331,7 +331,7 @@ test "sequence compact gap retries neither lose messages nor alter a subsequent 
     input.max_width=(228+tape.pick(191)).to_f64()
     let compact=render_sequence_source(input)
     assert flow_width(compact)>0.0 && flow_width(compact)<=flow_width(full)
-    assert compact.split("class=\"pele-edge pele-message\"").len()==4
+    assert compact.split("class=\"siren-edge siren-message\"").len()==4
     for word in ["save","current","account","forward","new","reply","customer"] {
         assert compact.split(word).len()==2
     }
@@ -357,7 +357,7 @@ test "empty label in a compact sequence preserves the arrow and omits the captio
     input.max_width=90.0
     input.padding=tape.pick(17).to_f64()
     let out=render_sequence_source(input)
-    assert out.contains("class=\"pele-edge pele-message\"")
-    assert out.contains("pele-frame-loop")
-    assert !out.contains("pele-edge-label")
+    assert out.contains("class=\"siren-edge siren-message\"")
+    assert out.contains("siren-frame-loop")
+    assert !out.contains("siren-edge-label")
 }

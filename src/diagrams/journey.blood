@@ -85,7 +85,7 @@ priv fn journey_face(x: f64, y: f64, score: f64) -> str {
         "sad" => "M-5,6.5A6,6 0 0 1 5,6.5"
         _ => "M-4.5,4.5H4.5"
     }
-    let out = "<g class=\"pele-face pele-face-$mood\" transform=\"translate(${num(x)},${num(y)})\">"
+    let out = "<g class=\"siren-face siren-face-$mood\" transform=\"translate(${num(x)},${num(y)})\">"
     out.push("<circle r=\"11\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
     out.push("<g fill=\"var(--_l)\"><circle cx=\"-3.6\" cy=\"-2.8\" r=\"1.3\"/><circle cx=\"3.6\" cy=\"-2.8\" r=\"1.3\"/></g>")
     out.push("<path d=\"$mouth\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"/></g>")
@@ -100,7 +100,7 @@ priv fn journey_grid(left: f64, top: f64, right: f64,tiny:f64) -> str {
         grid.push("M${num(left - 6.0)},${num(y)}H${num(right)}")
         scale.push("<text x=\"${num(left - 12.0)}\" y=\"${num(y + tiny*0.35)}\">${5 - i}</text>")
     }
-    "<path class=\"pele-grid\" d=\"$grid\" fill=\"none\" stroke=\"var(--_a)\"/><g class=\"pele-scale\" font-size=\"${num(tiny)}\" text-anchor=\"end\" fill=\"var(--_m)\">$scale</g>"
+    "<path class=\"siren-grid\" d=\"$grid\" fill=\"none\" stroke=\"var(--_a)\"/><g class=\"siren-scale\" font-size=\"${num(tiny)}\" text-anchor=\"end\" fill=\"var(--_m)\">$scale</g>"
 }
 
 priv fn journey_run(tasks: Vec<JourneyTask>, i: u64) -> u64 {
@@ -109,7 +109,7 @@ priv fn journey_run(tasks: Vec<JourneyTask>, i: u64) -> u64 {
     end
 }
 
-pub fn render_journey(source: Source) -> str {
+priv fn render_journey(source: Source) -> str {
     let .Some(rows) = chart_rows(source.text, "journey") else { return "" }
     let size=source.font_size
     let small=(size*0.875).round()
@@ -137,7 +137,7 @@ pub fn render_journey(source: Source) -> str {
     let top = pad+if title.h > 0.0 { title.h + 16.0 } else { 0.0 }
     let left = pad+24.0 + (width - body_w) / 2.0
     let body = chart_accessible(rows.acc_title, rows.description)
-    body.push(card_text(title,pad+width/2.0,pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    body.push(card_text(title,pad+width/2.0,pad+title.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\""))
     if n == 0 { return svg_sized("journey",total.to_u64(),(top+pad).ceil().to_u64(),body,size) }
     let idx = 0u64
     while idx < n {
@@ -172,12 +172,12 @@ pub fn render_journey(source: Source) -> str {
             if !task.section.is_empty() {
                 let w = (run_end - i).to_f64() * d.pitch - 12.0
                 let label = timeline_label(task.section,small,true,w-20.0,true)
-                cards.push("<g class=\"pele-cluster pele-section\" data-id=\"${esc(task.section)}\">")
+                cards.push("<g class=\"siren-cluster siren-section\" data-id=\"${esc(task.section)}\">")
                 cards.push(card_rect(x, top, w, d.band_h, " fill=\"var(--_a)\""))
                 cards.push(card_text(label, x + w / 2.0, top + d.band_h / 2.0, " font-size=\"${num(small)}\" font-weight=\"var(--_hw)\""))
             }
         }
-        cards.push("<g class=\"pele-node pele-task\" data-id=\"${esc(task.name)}\">")
+        cards.push("<g class=\"siren-node siren-task\" data-id=\"${esc(task.name)}\">")
         cards.push(card_rect(x, cards_y, d.pitch-12.0, card_h, " fill=\"var(--_s)\" stroke=\"var(--_b)\""))
         cards.push(card_text(task.label, cx, cards_y + 8.0 + d.text_h / 2.0, " font-size=\"${num(small)}\""))
         let count = task.people.len().to_f64()
@@ -186,25 +186,25 @@ pub fn render_journey(source: Source) -> str {
             let name = task.people[k]
             let dx = cx + (k.to_f64() - (count - 1.0) / 2.0) * step
             let color = chart_series(actor.get(name) ?? 0)
-            cards.push("<circle class=\"pele-actor\" cx=\"${num(dx)}\" cy=\"${num(cards_y + card_h - 13.0)}\" r=\"5\" fill=\"$color\" stroke=\"var(--_s)\"><title>${esc(name)}</title></circle>")
+            cards.push("<circle class=\"siren-actor\" cx=\"${num(dx)}\" cy=\"${num(cards_y + card_h - 13.0)}\" r=\"5\" fill=\"$color\" stroke=\"var(--_s)\"><title>${esc(name)}</title></circle>")
         }
         cards.push("</g>")
         if i + 1 == run_end && !task.section.is_empty() { cards.push("</g>") }
     }
-    body.push("<path class=\"pele-stems\" d=\"$stems\" fill=\"none\" stroke=\"var(--_b)\" stroke-dasharray=\"2 3\"/>")
-    if n > 1 { body.push("<path class=\"pele-edge\" d=\"$line\" fill=\"none\" stroke=\"var(--_l)\" stroke-linejoin=\"round\"/>") }
+    body.push("<path class=\"siren-stems\" d=\"$stems\" fill=\"none\" stroke=\"var(--_b)\" stroke-dasharray=\"2 3\"/>")
+    if n > 1 { body.push("<path class=\"siren-edge\" d=\"$line\" fill=\"none\" stroke=\"var(--_l)\" stroke-linejoin=\"round\"/>") }
     body.push(faces)
     body.push(cards)
     let bottom = chart_top + 115.0
     if !d.entries.is_empty() {
         let x0 = left + (d.plot - d.legend_w) / 2.0
         bottom += 16.0
-        body.push("<g class=\"pele-legend\" font-size=\"${num(small)}\">")
+        body.push("<g class=\"siren-legend\" font-size=\"${num(small)}\">")
         for k in 0..d.entries.len() {
             let entry = d.entries[k]
             let x = x0 + entry.x
             let cy = bottom + entry.y + entry.h / 2.0
-            body.push("<g class=\"pele-legend-item\" data-id=\"${esc(entry.name)}\"><circle cx=\"${num(x + 5.0)}\" cy=\"${num(cy)}\" r=\"5\" fill=\"${chart_series(k)}\"/>")
+            body.push("<g class=\"siren-legend-item\" data-id=\"${esc(entry.name)}\"><circle cx=\"${num(x + 5.0)}\" cy=\"${num(cy)}\" r=\"5\" fill=\"${chart_series(k)}\"/>")
             body.push(card_text(entry.label, x + 16.0 + entry.label.width / 2.0, cy, ""))
             body.push("</g>")
         }
@@ -229,7 +229,7 @@ priv fn journey_down(d:Journey,source:Source,rows:ChartRows,raw:str,actors:Map<s
         if i==0 || task.section!=d.tasks[i-1].section {
             let head=timeline_label(task.section,size,true,room-16.0,true)
             if head.h>0.0 {
-                body.push(card_text(head,pad+8.0+head.width/2.0,y+head.h/2.0," class=\"pele-cluster-label\" font-weight=\"var(--_hw)\""))
+                body.push(card_text(head,pad+8.0+head.width/2.0,y+head.h/2.0," class=\"siren-cluster-label\" font-weight=\"var(--_hw)\""))
                 width=std.f64.max(width,head.width+16.0)
                 y+=head.h+8.0
             }
@@ -244,13 +244,13 @@ priv fn journey_down(d:Journey,source:Source,rows:ChartRows,raw:str,actors:Map<s
             people.push(move person)
         }
         let w=std.f64.max(room,label.width+72.0)
-        body.push("<g class=\"pele-node pele-journey-step\" data-id=\"$i\">")
+        body.push("<g class=\"siren-node siren-journey-step\" data-id=\"$i\">")
         body.push(card_rect(pad,y,w,h," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
-        body.push(card_text(label,pad+10.0+label.width/2.0,y+8.0+label.h/2.0," class=\"pele-label\""))
+        body.push(card_text(label,pad+10.0+label.width/2.0,y+8.0+label.h/2.0," class=\"siren-label\""))
         let cx=pad+w-28.0
         body.push(journey_face(cx,y+19.0,task.score))
         if task.valid_score {
-            body.push("<text class=\"pele-journey-score\" x=\"${num(cx)}\" y=\"${num(y+30.0+small)}\" font-size=\"${num(small)}\" text-anchor=\"middle\">${num(std.num.clamp(task.score,1.0,5.0))}</text>")
+            body.push("<text class=\"siren-journey-score\" x=\"${num(cx)}\" y=\"${num(y+30.0+small)}\" font-size=\"${num(small)}\" text-anchor=\"middle\">${num(std.num.clamp(task.score,1.0,5.0))}</text>")
         }
         let py=y+12.0+text_h
         for k in 0..people.len() {
@@ -258,21 +258,21 @@ priv fn journey_down(d:Journey,source:Source,rows:ChartRows,raw:str,actors:Map<s
             let ph=std.f64.max(16.0,p.h)
             let cy=py+ph/2.0
             let color=chart_series(actors.get(task.people[k]) ?? 0)
-            body.push("<circle class=\"pele-actor\" cx=\"${num(pad+16.0)}\" cy=\"${num(cy)}\" r=\"5\" fill=\"$color\"/>")
-            body.push(card_text(p,pad+28.0+p.width/2.0,cy," class=\"pele-journey-actor\" font-size=\"${num(small)}\""))
+            body.push("<circle class=\"siren-actor\" cx=\"${num(pad+16.0)}\" cy=\"${num(cy)}\" r=\"5\" fill=\"$color\"/>")
+            body.push(card_text(p,pad+28.0+p.width/2.0,cy," class=\"siren-journey-actor\" font-size=\"${num(small)}\""))
             py+=ph+4.0
         }
         body.push("</g>")
         y+=h
         if i+1<d.tasks.len() {
-            body.push("<path class=\"pele-edge\" d=\"M${num(pad+w/2.0)},${num(y)}v16\" fill=\"none\" stroke=\"var(--_l)\"/>")
+            body.push("<path class=\"siren-edge\" d=\"M${num(pad+w/2.0)},${num(y)}v16\" fill=\"none\" stroke=\"var(--_l)\"/>")
             y+=16.0
         }
         width=std.f64.max(width,w)
     }
     let total=(width+2.0*pad).ceil()
     let out=chart_accessible(rows.acc_title,rows.description)
-    out.push(card_text(title,total/2.0,pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    out.push(card_text(title,total/2.0,pad+title.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\""))
     out.push(body)
     svg_sized("journey",total.to_u64(),(y+pad).ceil().to_u64(),out,size)
 }

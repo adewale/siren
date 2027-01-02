@@ -72,12 +72,12 @@ test "treemap 147 CJK leaves carry labels and values in each group" (seed:u64,mu
     let names=["CLI 需求","Web 需求","前端缺陷","后端缺陷","文档","流水线"]
     let values=[40u64,30u64,18u64,12u64,docs,pipeline]
     for i in 0..names.len() {
-        let key="class=\"pele-node pele-leaf\" data-id=\"${names[i]}\""
+        let key="class=\"siren-node siren-leaf\" data-id=\"${names[i]}\""
         let start=svg.find(key) ?? svg.len()
         let end=svg.find_from("</g>",start) ?? start
         let part=svg[start..end]
         assert part.contains(">${names[i]}</text>")
-        assert part.contains("class=\"pele-value\"") && part.contains(">${values[i]}</text>")
+        assert part.contains("class=\"siren-value\"") && part.contains(">${values[i]}</text>")
     }
 }
 
@@ -88,5 +88,5 @@ test "treemap fits the plot after reserving explicit padding" (seed:u64,mut t:st
     s.max_width=t.pick(700).to_f64()+1.0
     let output=render_treemap(s)
     assert flow_width(output)==std.num.clamp(s.max_width-2.0*s.padding,200.0,640.0)+2.0*s.padding
-    assert output.contains("pele-sections\" font-size=\"${num((s.font_size*0.875).round())}\"")
+    assert output.contains("siren-sections\" font-size=\"${num((s.font_size*0.875).round())}\"")
 }

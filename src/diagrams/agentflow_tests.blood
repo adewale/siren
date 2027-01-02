@@ -4,7 +4,7 @@ test "agent decisions preserve branch labels" (seed: u64, mut t: std.Tape) {
     let i = t.pick(999)
     let doc = render_agentflow("agentflow-beta LR\nflow Group\na[Ready?]@{ shape: decision }\na -- yes --> b[Deploy $i]\nend")
     assert doc.contains("Deploy $i") && doc.contains("yes") && doc.contains("Ready?")
-    assert doc.contains("pele-shape-diam pele-kind-decision") && doc.contains("pele-edge-label")
+    assert doc.contains("siren-shape-diam siren-kind-decision") && doc.contains("siren-edge-label")
 }
 
 test "agentflow collapse redirects external links and hides internal links" (seed: u64, mut t: std.Tape) {
@@ -13,7 +13,7 @@ test "agentflow collapse redirects external links and hides internal links" (see
     let raw = "agentflow-beta $direction\nflow pipeline[Stage $i]\nflow sub[Inner]\na[First] --> b[Second]\nend\nend\npipeline@{ view: collapsed }\nb --> finish[Done]"
     let doc = render_agentflow(raw)
     assert doc.contains("Stage $i") && doc.contains("Done")
-    assert doc.contains("pele-collapsed-mark") && doc.contains("L_b_finish_0")
+    assert doc.contains("siren-collapsed-mark") && doc.contains("L_b_finish_0")
     assert !doc.contains("Inner") && !doc.contains("First") && !doc.contains("L_a_b_0")
 }
 
@@ -31,7 +31,7 @@ test "agentflow frame boundaries preserve global membership" (seed: u64, mut t: 
     // Pele uses 20 pixels of top padding without a title, 40 with one.
     let base=if title.is_empty() { 182u64 } else { 202u64 }
     assert w == 16+196*count+40*(count-1) && h == base+gap.ceil().to_u64()
-    assert g.drawing.contains("pele-cluster-label")==!title.is_empty()
+    assert g.drawing.contains("siren-cluster-label")==!title.is_empty()
     for edge in g.edges {
         assert edge.scope == 0 && edge.dst == 1
         assert g.nodes[edge.src].group && g.nodes[edge.src].leaving
@@ -72,7 +72,7 @@ test "agentflow parallel edges preserve named and generated identities" (seed:u6
     let n=t.pick(99)
     let src="agentflow-beta LR\na & b e$n@--> c & d\nb --> c\ne$n@{ animate: true }\nlinkStyle 2 stroke:#abcdef"
     let doc=render_agentflow(src)
-    assert doc.contains("data-id=\"e$n\"") && !doc.contains("pele-kind-task\" data-id=\"e$n\"")
+    assert doc.contains("data-id=\"e$n\"") && !doc.contains("siren-kind-task\" data-id=\"e$n\"")
     for id in ["L_a_c_0","L_a_d_0","L_b_c_2","L_b_d_0"] { assert doc.contains("data-id=\"$id\"") }
     assert doc.contains("stroke:#abcdef")
 }
@@ -93,8 +93,8 @@ test "agentflow keeps shape-data labels separate from connector text" (seed:u64,
     let n=t.pick(999)
     let source="agentflow-beta TB\nconnector C[\"**API$n**\"]\nA[/Input/]\n --> B{Done?}\nB -.-\n C\nD@{ label: \"**Bold$n**\" }"
     let doc=render_agentflow(source)
-    assert doc.contains("pele-shape-rounded pele-kind-input") && doc.contains("pele-kind-decision")
-    assert doc.contains("**API$n**") && doc.contains(">Bold$n<") && doc.contains("pele-edge-reference")
+    assert doc.contains("siren-shape-rounded siren-kind-input") && doc.contains("siren-kind-decision")
+    assert doc.contains("**API$n**") && doc.contains(">Bold$n<") && doc.contains("siren-edge-reference")
 }
 
 test "agentflow nested repeats and connectors respect flow membership" (seed:u64,mut t:std.Tape) {
@@ -117,7 +117,7 @@ test "agentflow validates metadata framing before changing node kind" (seed:u64,
         assert render_agentflow("$root@{ $raw }").is_empty()
     }
     let accepted=render_agentflow("$root@{ shape: tool }\nA --> 地[\"🦕\"]")
-    assert accepted.contains("pele-kind-tool") && accepted.contains("🦕")
+    assert accepted.contains("siren-kind-tool") && accepted.contains("🦕")
     assert render_agentflow("$root --> 🦕").is_empty()
     assert render_agentflow("agentflow-beta TB\nflow A[\"Outer\"] extra$n\nA --> B\nend").is_empty()
 }
@@ -141,7 +141,7 @@ test "agentflow metadata retries commas outside quoted and block scalar content"
     let .Some(clean)=agent_mapping(fields,true) else { assert false; return }
     assert clean.contains("Do this,") && clean.contains("Title, $k")
     let svg=render_agentflow("$root$fields}")
-    assert svg.contains("pele-kind-tool") && svg.contains("Title, $k")
+    assert svg.contains("siren-kind-tool") && svg.contains("Title, $k")
     assert render_agentflow("$root\n\tshape: tool\n}").is_empty()
     assert render_agentflow("$root\n  shape: tool,\n}").is_empty()
 }
@@ -168,7 +168,7 @@ test "agentflow collapses a whole containment cycle before projecting its edges"
     }
     let doc=render_agentflow(raw)
     assert doc.contains("data-id=\"F0\"")
-    assert !doc.contains("data-id=\"F1\"") && !doc.contains("class=\"pele-edge ")
+    assert !doc.contains("data-id=\"F1\"") && !doc.contains("class=\"siren-edge ")
     assert !doc.contains("data-id=\"x0\"")
 }
 

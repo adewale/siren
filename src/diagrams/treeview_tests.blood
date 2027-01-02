@@ -35,20 +35,20 @@ test "branch columns survive variable width and heavy tree glyphs" (seed:u64,mut
 test "tree class, note and hidden icon compose" (seed:u64,mut t:std.Tape) {
     let cls = ["important","my-class","highlight"][t.pick(3)]
     let out = render_treeview(preprocess("treeView-beta\ntitle Files\napp.ts icon(none) :::$cls ## entry"))
-    assert out.contains("pele-tree-file $cls") && out.contains(">entry<")
-    assert out.contains(">Files<") && !out.contains("pele-icon")
+    assert out.contains("siren-tree-file $cls") && out.contains(">entry<")
+    assert out.contains(">Files<") && !out.contains("siren-icon")
 }
 
 test "empty tree names keep the node without an empty label" {
     let result=render_treeview(preprocess("treeView-beta\n\"\""))
-    assert result.contains("data-id=\"\"") && !result.contains("pele-label")
+    assert result.contains("data-id=\"\"") && !result.contains("siren-label")
 }
 
 test "tree 147 slash root retains highlighted descendants and italic notes" (seed:u64,mut t:std.Tape) {
     let n=t.pick(500)
     let output=render_treeview(preprocess("treeView-beta\n  /\n    wiki$n/ :::highlight ## note $n"))
     assert output.contains(">/</text>") && output.contains(">wiki$n</text>")
-    assert output.contains("pele-tree-highlight") && output.contains("font-style=\"italic\"")
+    assert output.contains("siren-tree-highlight") && output.contains("font-style=\"italic\"")
     assert output.contains(">note $n</text>")
 }
 
@@ -72,7 +72,7 @@ test "treeView monospace applies to files and directories but leaves notes and t
     assert !plain.contains("font-family=\"var(--_fm)\"")
     let name="WWWW$suffix"
     let x=num(8.0+20.0+styled_width(name,16.0,4)+16.0)
-    assert mono.contains("class=\"pele-tree-description\" x=\"$x\"")
+    assert mono.contains("class=\"siren-tree-description\" x=\"$x\"")
     assert mono!=plain
 }
 
@@ -120,7 +120,7 @@ test "tree guides and icons adapt to a narrow viewport and restore" (seed:u64,mu
     doc.max_width=100.0
     let tight=render_treeview(doc)
     assert !tight.is_empty() && flow_width(tight)<flow_width(wide)
-    assert tight.contains("pele-tree-guides") && tight.contains("text-anchor=\"start\"")
+    assert tight.contains("siren-tree-guides") && tight.contains("text-anchor=\"start\"")
     doc.max_width=0.0
     assert render_treeview(doc)==wide
 }

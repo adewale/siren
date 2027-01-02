@@ -94,33 +94,33 @@ priv fn kanban_ticket_url(base: str, ticket: str) -> str {
 priv fn kanban_card(r: Branch, card: KanbanCard, w: f64, y: f64, base: str) -> str {
     let p = std.text.ascii_lower_str(r.priority.trim())
     let color = match p {
-        "high" => "stroke=\"var(--pele-critical,#e45756)\" opacity=\"0.5\""
-        "very high" => "stroke=\"var(--pele-critical,#e45756)\""
+        "high" => "stroke=\"var(--siren-critical,#e45756)\" opacity=\"0.5\""
+        "very high" => "stroke=\"var(--siren-critical,#e45756)\""
         "low" => "stroke=\"var(--_m)\" opacity=\"0.5\""
         "very low" => "stroke=\"var(--_m)\""
         _ => ""
     }
     let cls = ""
-    if !color.is_empty() { cls.push(" pele-priority-${p.replace(" ","-")}") }
+    if !color.is_empty() { cls.push(" siren-priority-${p.replace(" ","-")}") }
     if !r.classes.is_empty() { cls.push(" ${r.classes}") }
-    let out = "<g class=\"pele-node pele-card$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(8,${num(y)})\" font-size=\"${num(card.label.size)}\">"
+    let out = "<g class=\"siren-node siren-card$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(8,${num(y)})\" font-size=\"${num(card.label.size)}\">"
     out.push("<rect width=\"${num(w)}\" height=\"${num(card.height)}\" fill=\"var(--_bg)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
     if !color.is_empty() {
-        out.push("<path class=\"pele-priority\" d=\"M2.5,5V${num(card.height-5.0)}\" fill=\"none\" $color stroke-width=\"3\" stroke-linecap=\"round\"/>")
+        out.push("<path class=\"siren-priority\" d=\"M2.5,5V${num(card.height-5.0)}\" fill=\"none\" $color stroke-width=\"3\" stroke-linecap=\"round\"/>")
     }
-    out.push(kanban_text(card.label,10.0,10.0," class=\"pele-label\"",false))
+    out.push(kanban_text(card.label,10.0,10.0," class=\"siren-label\"",false))
     let bottom = card.height-10.0
     let href = kanban_ticket_url(base,r.ticket)
     if !href.is_empty() { out.push("<a href=\"${esc(href)}\" target=\"_blank\" rel=\"noopener\">") }
     let ink = if href.is_empty() { "var(--_m)" } else { "var(--_c)" }
-    out.push(kanban_text(card.ticket,10.0,bottom-card.meta," class=\"pele-ticket\" fill=\"$ink\"",false))
+    out.push(kanban_text(card.ticket,10.0,bottom-card.meta," class=\"siren-ticket\" fill=\"$ink\"",false))
     if !href.is_empty() { out.push("</a>") }
-    out.push(kanban_text(card.assigned,w-10.0,bottom-card.assigned.h," class=\"pele-assigned\" fill=\"var(--_m)\"",true))
+    out.push(kanban_text(card.assigned,w-10.0,bottom-card.assigned.h," class=\"siren-assigned\" fill=\"var(--_m)\"",true))
     out.push("</g>")
     move out
 }
 
-pub fn render_kanban(source: Source) -> str {
+priv fn render_kanban(source: Source) -> str {
     let rows = branches(source,"kanban")
     if rows.is_empty() || (rows.len()==1 && source.text!="kanban\n") || rows[0].children.len() > 100 { return "" }
     let opts = chart_options(source.front,"kanban")
@@ -179,10 +179,10 @@ pub fn render_kanban(source: Source) -> str {
         }
         let x = left+(i%per).to_f64()*(col_w+12.0)
         let cls = if col.classes.is_empty() { "" } else { " ${col.classes}" }
-        body.push("<g class=\"pele-cluster pele-column$cls\" data-id=\"${esc(col.node_id)}\" transform=\"translate(${num(x)},${num(y_row)})\">")
+        body.push("<g class=\"siren-cluster siren-column$cls\" data-id=\"${esc(col.node_id)}\" transform=\"translate(${num(x)},${num(y_row)})\">")
         body.push("<rect width=\"${num(col_w)}\" height=\"${num(header+tallest)}\" fill=\"var(--_s)\" style=\"rx:var(--_r)\"/>")
-        body.push(kanban_text(headings[i],12.0,8.0," class=\"pele-cluster-label\" font-weight=\"var(--_hw)\"",false))
-        body.push("<text class=\"pele-count\" x=\"${num(col_w-12.0)}\" y=\"${num(8.0+line/2.0+small*0.35)}\" text-anchor=\"end\" font-size=\"${num(small)}\" fill=\"var(--_m)\">${col.children.len()}</text>")
+        body.push(kanban_text(headings[i],12.0,8.0," class=\"siren-cluster-label\" font-weight=\"var(--_hw)\"",false))
+        body.push("<text class=\"siren-count\" x=\"${num(col_w-12.0)}\" y=\"${num(8.0+line/2.0+small*0.35)}\" text-anchor=\"end\" font-size=\"${num(small)}\" fill=\"var(--_m)\">${col.children.len()}</text>")
         let y = header
         for c in col.children {
             body.push(kanban_card(rows[c],cards[k],col_w-16.0,y,base))
@@ -200,8 +200,8 @@ test "Kanban cards belong to one column even with repeated names" (seed: u64, mu
     let s = "kanban\n"
     for i in 0..n { s.push("c$i[Column]\n  task[Card $i]\n") }
     let doc = render_kanban(preprocess(s))
-    assert doc.split("pele-column").len() == n+1
-    assert doc.split("pele-node").len() == n+1
+    assert doc.split("siren-column").len() == n+1
+    assert doc.split("siren-node").len() == n+1
 }
 
 test "Kanban metadata stacks when it cannot share a row" (seed: u64, mut t: std.Tape) {
@@ -211,9 +211,9 @@ test "Kanban metadata stacks when it cannot share a row" (seed: u64, mut t: std.
     let wide = card.ticket.width+card.assigned.width+8.0 <= room
     assert card.meta == if wide { 21.0 } else { card.ticket.h+card.assigned.h }
     let body = kanban_card(rows[2],card,room+20.0,8.0,"")
-    assert body.contains("pele-priority-high")
-    assert body.split("pele-ticket").len() == card.ticket.lines.len()+1
-    assert body.split("pele-assigned").len() == card.assigned.lines.len()+1
+    assert body.contains("siren-priority-high")
+    assert body.split("siren-ticket").len() == card.ticket.lines.len()+1
+    assert body.split("siren-assigned").len() == card.assigned.lines.len()+1
     for line in card.ticket.lines { for span in line { assert body.contains(span.text) } }
     for line in card.assigned.lines { for span in line { assert body.contains(span.text) } }
     assert !body.contains("href=")
@@ -254,8 +254,8 @@ test "Kanban folded rows keep every card and the correct count size" (seed:u64,m
     src.max_width=220.0+2.0*src.padding
     let narrow=render_kanban(src)
     assert flow_width(narrow)==src.max_width && flow_width(narrow)<flow_width(wide)
-    assert narrow.split("pele-cluster pele-column").len()==4
-    assert narrow.split("pele-node pele-card").len()==5
+    assert narrow.split("siren-cluster siren-column").len()==4
+    assert narrow.split("siren-node siren-card").len()==5
     assert narrow.split("font-size=\"$label\"").len()==8
     src.max_width=0.0
     assert render_kanban(src)==wide

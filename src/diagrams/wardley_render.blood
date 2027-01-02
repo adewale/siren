@@ -19,7 +19,7 @@ priv fn ward_pipelines(mut m: WardMap,mut b: WardBounds) -> str {
         m.nodes[parent].x = (lo+hi)/2.0
         m.nodes[parent].y = y-12.0-10.0/6.0
         ward_grow(mut b,lo-15.0,y-12.0,hi-lo+30.0,24.0)
-        out.push("<g class=\"pele-wardley-pipeline\" data-id=\"${ward_id(id)}\">")
+        out.push("<g class=\"siren-wardley-pipeline\" data-id=\"${ward_id(id)}\">")
         out.push(card_rect(lo-15.0,y-12.0,hi-lo+30.0,24.0," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
         if (m.members.lookup(id) ?? count)>1 { out.push("<path d=\"M${num(lo)},${num(y)}H${num(hi)}\" stroke=\"var(--_l)\" stroke-dasharray=\"4 4\"/>") }
         out.push("</g>")
@@ -38,7 +38,7 @@ priv fn ward_symbol(p: WardPoint) -> str {
             "outsource" => "var(--_m)"
             _ => "var(--_bg)"
         }
-        body.push("<circle class=\"pele-wardley-${p.strategy}\" cx=\"$x\" cy=\"$y\" r=\"12\" fill=\"$fill\" stroke=\"var(--_l)\"/>")
+        body.push("<circle class=\"siren-wardley-${p.strategy}\" cx=\"$x\" cy=\"$y\" r=\"12\" fill=\"$fill\" stroke=\"var(--_l)\"/>")
     }
     if p.strategy == "market" {
         let bx = 3.6*std.f64.sqrt(3.0)
@@ -56,13 +56,13 @@ priv fn ward_symbol(p: WardPoint) -> str {
     if p.inertia {
         let dx: f64 = if p.parent { 15.0 } else { 16.0 }
         if !p.strategy.is_empty() { dx += 10.0 }
-        body.push("<rect class=\"pele-wardley-inertia\" x=\"${num(p.x+dx)}\" y=\"${num(p.y-6.0)}\" width=\"4\" height=\"12\" fill=\"var(--_l)\"/>")
+        body.push("<rect class=\"siren-wardley-inertia\" x=\"${num(p.x+dx)}\" y=\"${num(p.y-6.0)}\" width=\"4\" height=\"12\" fill=\"var(--_l)\"/>")
     }
     move body
 }
 
 priv fn ward_label(m:WardMap,p: WardPoint,mut b: WardBounds) -> str {
-    let attrs = " class=\"pele-label\" font-size=\"${num(m.small)}\""
+    let attrs = " class=\"siren-label\" font-size=\"${num(m.small)}\""
     let l = ward_label_data(p.name,m.small,p.kind == "anchor",if p.kind=="anchor" { m.anchor_room } else { m.room })
     if p.kind == "anchor" {
         return ward_center(mut b,l,p.x,p.y-3.0,"$attrs font-weight=\"var(--_hw)\"")
@@ -84,7 +84,7 @@ priv fn ward_label(m:WardMap,p: WardPoint,mut b: WardBounds) -> str {
     ward_start(l,x,y,attrs)
 }
 
-pub fn render_wardley(source: Source) -> str {
+priv fn render_wardley(source: Source) -> str {
     let .Some(model) = ward_model(source) else { return "" }
     let plot=model.w
     let least=std.f64.min(160.0,plot)
@@ -113,7 +113,7 @@ priv fn ward_draw(mut m:WardMap,source:Source) -> str {
     body.push(links)
     for p in m.nodes {
         let kind=if p.parent && p.kind!="anchor" { "pipeline-parent" } else { p.kind.clone() }
-        body.push("<g class=\"pele-node pele-wardley-$kind\" data-id=\"${ward_id(p.id)}\">")
+        body.push("<g class=\"siren-node siren-wardley-$kind\" data-id=\"${ward_id(p.id)}\">")
         body.push(ward_symbol(p))
         body.push(ward_label(m,p,mut b))
         body.push("</g>")
@@ -127,7 +127,7 @@ priv fn ward_draw(mut m:WardMap,source:Source) -> str {
     let tx = pad-left
     let ty = pad+th-b.top
     let out = m.metadata.clone()
-    out.push(ward_text(title,tx+m.w/2.0,pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    out.push(ward_text(title,tx+m.w/2.0,pad+title.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\""))
     out.push("<g transform=\"translate(${num(tx)},${num(ty)})\">$body</g>")
     let result=svg_sized("wardley",(right-left+2.0*pad).ceil().to_u64(),(b.bottom-b.top+th+2.0*pad).ceil().to_u64(),out,source.font_size)
     if !m.responsive { return result.replace("style=\"max-width:100%;height:auto;","style=\"") }

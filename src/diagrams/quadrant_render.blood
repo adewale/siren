@@ -75,7 +75,7 @@ priv fn quad_place(mut boxes: Vec<QuadBox>, frame: QuadBox, dot: QuadDot, label:
         if free { break }
     }
     if careful { boxes.push(quad_box(tx,ty,half_w,half_h)) }
-    flow_label_svg(label,tx,ty," class=\"pele-label\"")
+    flow_label_svg(label,tx,ty," class=\"siren-label\"")
 }
 
 priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame: QuadBox, base:f64) {
@@ -114,13 +114,13 @@ priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame:
         let y = frame.y + (1.0-pt.y) * (frame.bottom-frame.y)
         let extra = if pt.class_id.is_empty() { "" } else { " ${esc(pt.class_id)}" }
         let (caption,kind)=quad_text(pt.text)
-        circles.push("<circle class=\"pele-point$extra\" data-id=\"${esc(decode_entities(caption,false))}\" cx=\"${num(x)}\" cy=\"${num(y)}\" r=\"${num(r)}\"$attr/>")
+        circles.push("<circle class=\"siren-point$extra\" data-id=\"${esc(decode_entities(caption,false))}\" cx=\"${num(x)}\" cy=\"${num(y)}\" r=\"${num(r)}\"$attr/>")
         dots.push(QuadDot { x, y, reach })
         if careful { boxes.push(quad_box(x,y,reach,reach)) }
     }
-    body.push("<g class=\"pele-points\" fill=\"$fill\">")
+    body.push("<g class=\"siren-points\" fill=\"$fill\">")
     for i in 0..circles.len() { body.push(circles[circles.len()-i-1]) }
-    body.push("</g><g class=\"pele-point-labels\" font-size=\"${num(size)}\">")
+    body.push("</g><g class=\"siren-point-labels\" font-size=\"${num(size)}\">")
     for i in 0..dots.len() {
         let label=quad_label(c.points[visible[i]].text,size,frame.right-frame.x)
         body.push(quad_place(mut boxes,frame,dots[i],label,pad,careful))
@@ -134,7 +134,7 @@ priv fn quad_turn(text: FlowLabel, x: f64, y: f64, base:f64) -> str {
     "<g transform=\"translate(${num(x)},${num(y)}) rotate(-90)\"${quad_font(text.size,base)}>$label</g>"
 }
 
-pub fn render_quadrant(source: Source) -> str {
+priv fn render_quadrant(source: Source) -> str {
     let .Some(c) = quad_parse(source) else { return "" }
     let base=source.font_size
     let natural = std.f64.max(100.0,chart_length(c.opts,"chartWidth",500.0,4000.0)).round()
@@ -174,9 +174,9 @@ pub fn render_quadrant(source: Source) -> str {
         QuadBox { x: left, y: top+th, right: left+w, bottom: top+h-th },
     ]
     let body = c.metadata.clone()
-    let heading=flow_label_svg(title,width/2.0,(tp+title.h)/2.0," class=\"pele-title\"${quad_font(ts,base)}")
+    let heading=flow_label_svg(title,width/2.0,(tp+title.h)/2.0," class=\"siren-title\"${quad_font(ts,base)}")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
-    body.push("<g class=\"pele-quadrants\" fill=\"var(--_s)\" stroke=\"var(--_b)\">")
+    body.push("<g class=\"siren-quadrants\" fill=\"var(--_s)\" stroke=\"var(--_b)\">")
     for i in 0..4u64 {
         let x = if i == 0 || i == 3 { left+w-tw } else { left }
         let y = if i < 2 { top } else { top+h-th }
@@ -185,14 +185,14 @@ pub fn render_quadrant(source: Source) -> str {
         let cx = x+tw/2.0
         let cy = if c.points.is_empty() { y+th/2.0 } else { y+qp+half }
         boxes.push(quad_box(cx,cy,text.width/2.0,half))
-        body.push("<g class=\"pele-quadrant\" data-id=\"${i+1}\">")
+        body.push("<g class=\"siren-quadrant\" data-id=\"${i+1}\">")
         body.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(tw)}\" height=\"${num(th)}\" style=\"rx:var(--_r)\"/>")
-        body.push(flow_label_svg(text,cx,cy," class=\"pele-label\"${quad_font(qs,base)} fill=\"var(--_fg)\" stroke=\"none\""))
+        body.push(flow_label_svg(text,cx,cy," class=\"siren-label\"${quad_font(qs,base)} fill=\"var(--_fg)\" stroke=\"none\""))
         body.push("</g>")
     }
     body.push("</g>")
     if xs + ys > 0.0 {
-        body.push("<g class=\"pele-axis-labels\" font-size=\"${num(xf)}\" fill=\"var(--_m)\">")
+        body.push("<g class=\"siren-axis-labels\" font-size=\"${num(xf)}\" fill=\"var(--_m)\">")
         let y = if below { top+h+xp+xh/2.0 } else { top-xp-xh/2.0 }
         let x = if right { left+w+yp+yh/2.0 } else { left-yp-yh/2.0 }
         let from_x = if c.x2.is_empty() { left+xl.width/2.0 } else { left+w/4.0 }

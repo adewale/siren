@@ -1,0 +1,78 @@
+namespace siren
+
+// Widths are in pixels. Keep host measurements local to this scene.
+priv fn scene_width(label:str,size:f64,metric:Option<fn(str,f64) -> f64>) -> f64 fails { Error } {
+    let width=match metric {
+        .Some(f) => f(label,size),
+        .None => measure(label,size,false)
+    }
+    if !width.is_finite() || width<0.0 || width>1000000.0 { fail checked_error("","invalid-option","measurement") }
+    width
+}
+
+// A proportional legend is also readable on a terminal. The numeric
+// value is available separately, including zero-valued sections.
+priv fn pie_scene(source:Source,text:str,work:Option<RenderWork>,metric:Option<fn(str,f64) -> f64>) -> Scene fails { Error } {
+    let pie=pie_read(source.text,text)?
+    if !work_layout(work,pie.sections.len()) { fail diagram_error(text,"pie") }
+    let scene=Scene {kind:"pie",title:if !pie.acc_title.is_empty() { pie.acc_title.clone() }
+        else if !pie.title.is_empty() { pie.title.clone() } else { source.title.clone() },
+        description:pie.description.clone(),width:32,height:32+pie.sections.len()*48,nodes:[],edges:[]}
+    for i in 0..pie.sections.len() {
+        let item=pie.sections[i]
+        let label="${item.label}: ${item.value}"
+        let width=scene_width(label,14.0,metric)?+32.0
+        scene.nodes.push(SceneNode {id:"slice-$i",shape:"slice",parent:.None,label:move label,
+            value:.Some(item.value),x:width/2.0+16.0,y:i.to_f64()*48.0+36.0,width,height:36.0})
+        scene.width=std.num.max(scene.width,width.ceil().to_u64()+32)
+    }
+    move scene
+}
+
+priv fn sequence_scene(source:Source,text:str,work:Option<RenderWork>,metric:Option<fn(str,f64) -> f64>) -> Scene fails { Error } {
+    let d=seq_options(source)
+    if !seq_parse(mut d,source.text,work) || !seq_lifetimes(mut d) { fail diagram_error(text,"sequence",source.text,work) }
+    if !work_layout(work,d.actors.len()+d.events.len()) { fail diagram_error(text,"sequence") }
+    let scene=Scene {kind:"sequence",title:if d.acc_title.is_empty() { d.title.clone() } else { d.acc_title.clone() },
+        description:d.description.clone(),width:0,height:0,nodes:[],edges:[]}
+    let gap=48.0
+    for event in d.events {
+        if event.kind=="message" || event.kind=="note" {
+            gap=std.f64.max(gap,scene_width(event.text,12.0,metric)?+26.0)
+        }
+    }
+    let x=16.0
+    for actor in d.actors {
+        let width=scene_width(actor.label,14.0,metric)?+32.0
+        scene.nodes.push(SceneNode {id:actor.id.clone(),shape:"participant",parent:.None,label:actor.label.clone(),
+            x:x+width/2.0,y:32.0,width,height:36.0})
+        x+=width+gap
+    }
+    let y=90.0
+    for e in d.events {
+        if e.kind!="message" && e.kind!="note" { continue }
+        if scene.edges.len()>=source.edge_limit { fail checked_error(text,"limit","scene","edges",source.edge_limit) }
+        if !work_routing(work,1+std.num.max(e.a,e.b)-std.num.min(e.a,e.b)) { fail diagram_error(text,"sequence") }
+        let a=scene.nodes[e.a].x
+        let b=scene.nodes[e.b].x
+        let dx=if a<b { 1.0 } else { -1.0 }
+        let label=seq_entities(e.text)
+        let path:Vec<FlowCommand>=[.Move(a,y)]
+        let mid=(a+b)/2.0
+        if a==b {
+            path.push(.Horizontal(a+gap))
+            path.push(.Vertical(y+16.0))
+            mid=a+gap/2.0
+        }
+        path.push(.Horizontal(b))
+        let visible=e.kind=="message"
+        let id=scene.edges.len()
+        scene.edges.push(SceneEdge {id:"event-$id",source:e.a,target:e.b,visible,label:move label,
+            x:mid,y:y-10.0,start:SceneMarker {kind:if e.style.starts_with("<<") { "point" } else { "" },x:a,y,dx: -dx,dy:0.0},
+            end:SceneMarker {kind:if visible { "point" } else { "" },x:b,y:if a==b { y+16.0 } else { y },dx,dy:0.0},path:move path})
+        y+=48.0
+    }
+    scene.width=x.ceil().to_u64()+16
+    scene.height=y.ceil().to_u64()
+    move scene
+}

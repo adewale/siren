@@ -1,0 +1,142 @@
+namespace siren_cli
+
+priv const HELP: str = r#"Usage: siren render [FILE|-] [-o NEW_FILE] [OPTIONS]
+       siren check [FILE|-] [OPTIONS]
+       siren capabilities [--json]
+       siren --help | --version
+
+Render one UTF-8 Mermaid document. Omit FILE or use - for stdin.
+  -o, --output FILE           Create a new file without replacing an existing one
+      --json                  Print a JSON result, or a JSON error on stderr
+      --format FORMAT         svg (default), text, ascii, static or scene
+      --columns N --rows N    Text preview bounds (80 × 24, maximum 512 × 256)
+      --now MS                UTC epoch milliseconds for Gantt (default 0)
+      --max-width PX          Fit to a positive width in pixels
+      --direction-breakpoint PX    Allow direction changes below this width
+      --no-responsive         Omit responsive sizing
+      --no-links              Disable links
+      --no-images             Disable image references
+      --max-input N           Source limit in UTF-16 units (maximum 50000)
+      --max-output N          Drawing limit in UTF-16 units (maximum 4000000)
+      --max-edges N           Graph links or sequence messages (maximum 5000)
+      --max-layout N          Layout work budget
+      --max-routing N         Routing work budget
+
+check runs the SVG renderer once, then discards the drawing.
+Exit codes: 0 success, 1 diagram or resource error, 2 usage or I/O error.
+"#
+
+@derive(Copy)
+priv enum Action { Render, Check, Capabilities, Help, Version }
+
+priv struct Command {
+    action: Action = .Render
+    input: str = "-"
+    output: str = ""
+    format: str = "svg"
+    columns: u64 = 80
+    rows: u64 = 24
+    options: siren.Options = siren.Options {}
+}
+
+priv struct Usage { message: str }
+
+priv fn count(key: str, value: str, low: u64, high: u64) -> u64 fails { Usage } {
+    let n: Option<u64> = try std.num.parse_u64(value)
+    if n is .Some(number) && number >= low && number <= high { return number }
+    fail Usage { message: "$key expects an integer in $low..$high" }
+}
+
+priv fn size(key: str, value: str) -> f64 fails { Usage } {
+    let n = std.num.parse_f64(value) ?? 0.0
+    if !n.is_finite() || n <= 0.0 { fail Usage { message: "$key expects a positive width" } }
+    n
+}
+
+// Recognize JSON errors even when an earlier option is invalid. An operand
+// after -- is a literal filename and never changes the output contract.
+priv fn wants_json(args: Vec<str>) -> bool {
+    for arg in args {
+        if arg == "--" { break }
+        if arg == "--json" { return true }
+    }
+    false
+}
+
+priv fn parse(args: Vec<str>) -> Command fails { Usage } {
+    let cmd = Command {}
+    let i = 0u64
+    if !args.is_empty() {
+        let first = args[0]
+        if first == "render" { i = 1 }
+        else if first == "check" { cmd.action = .Check; i = 1 }
+        else if first == "capabilities" { cmd.action = .Capabilities; i = 1 }
+    }
+    let literal = false
+    let has_input = false
+    let viewport = false
+    let preview = false
+    while i < args.len() {
+        let key = args[i]
+        i += 1
+        if !literal {
+            if key == "--json" { continue }
+            if key == "--help" || key == "-h" { cmd.action = .Help; return move cmd }
+            if key == "--version" || key == "-v" { cmd.action = .Version; return move cmd }
+        }
+        if cmd.action is .Capabilities { fail Usage { message: "capabilities accepts only --json" } }
+        if !literal && key == "--" { literal = true; continue }
+        if literal || !key.starts_with("-") || key == "-" {
+            if has_input || key.is_empty() { fail Usage { message: "Expected one input path or -" } }
+            cmd.input = key.clone()
+            has_input = true
+            continue
+        }
+        if key == "--no-responsive" { cmd.options.responsive = false; viewport = true; continue }
+        if key == "--no-links" { cmd.options.links = false; continue }
+        if key == "--no-images" { cmd.options.images = false; continue }
+        if i == args.len() { fail Usage { message: "Unknown or incomplete option $key" } }
+        let value = args[i]
+        i += 1
+        match key {
+            "-o" | "--output" => {
+                if cmd.action is .Check || !cmd.output.is_empty() || value.is_empty() || value.starts_with("--") {
+                    fail Usage { message: "render accepts a single -o FILE" }
+                }
+                cmd.output = value.clone()
+            }
+            "--format" => {
+                if value != "svg" && value != "text" && value != "ascii" && value != "scene" && value != "static" {
+                    fail Usage { message: "Choose svg, text, ascii, scene or static" }
+                }
+                cmd.format = value.clone()
+            }
+            "--columns" => { cmd.columns = count(key, value, 1, 512)?; preview = true }
+            "--rows" => { cmd.rows = count(key, value, 1, 256)?; preview = true }
+            "--max-input" => cmd.options.limits.input = count(key, value, 0, 50000)?,
+            "--max-output" => cmd.options.limits.output = count(key, value, 0, 4000000)?,
+            "--max-edges" => cmd.options.limits.edges = count(key, value, 0, 5000)?,
+            "--max-layout" => cmd.options.limits.layout = count(key, value, 0, std.u64.MAX)?,
+            "--max-routing" => cmd.options.limits.routing = count(key, value, 0, std.u64.MAX)?,
+            "--max-width" => { cmd.options.max_width = size(key, value)?; viewport = true }
+            "--direction-breakpoint" => { cmd.options.direction_breakpoint = size(key, value)?; cmd.options.auto_direction = true; viewport = true }
+            "--now" => {
+                let ms: Option<i64> = try std.num.parse_i64(value)
+                let .Some(n) = ms else { fail Usage { message: "--now expects integer epoch milliseconds" } }
+                if n < -8640000000000000 || n > 8640000000000000 {
+                    fail Usage { message: "--now is outside the supported date range" }
+                }
+                cmd.options.now = n.to_f64() / 1000.0
+                viewport = true
+            }
+            _ => fail Usage { message: "Unknown option $key" }
+        }
+    }
+    if preview && cmd.format != "text" && cmd.format != "ascii" {
+        fail Usage { message: "--columns and --rows require --format text or ascii" }
+    }
+    if cmd.format != "svg" && (viewport || cmd.action is .Check) {
+        fail Usage { message: "check, sizing and clock options require SVG" }
+    }
+    move cmd
+}

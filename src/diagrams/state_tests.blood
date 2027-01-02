@@ -13,7 +13,7 @@ test "state composite scopes give each pair of pseudostates distinct IDs" (seed:
         assert g.edges.len() == 2*(depth+1)
     }
     let output = render_state(input)
-    let edge_class = "class=\"pele-edge pele-transition\""
+    let edge_class = "class=\"siren-edge siren-transition\""
     assert output.split(edge_class).len() == 2*(depth+1)+1
     assert output == render_state(input)
 }
@@ -38,8 +38,8 @@ test "state chains preserve ids edge labels and initial and final nodes" (seed: 
     let out = render_state(src)
     assert out.contains("data-id=\"root_start\"")
     assert out.contains("data-id=\"root_end\"")
-    assert out.split("class=\"pele-node pele-state\"").len() == count+2
-    assert out.split("class=\"pele-edge pele-transition\"").len() == count+3
+    assert out.split("class=\"siren-node siren-state\"").len() == count+2
+    assert out.split("class=\"siren-edge siren-transition\"").len() == count+3
     for i in 0..count { assert out.contains(">go $i</text>") }
 }
 
@@ -50,7 +50,7 @@ test "state bar span grows with parallelism and respects maximum" (seed: u64, mu
     let out = render_state(src)
     let width = std.num.min(320,40*count+16)
     assert out.split("width=\"$width\" height=\"8\"").len() == 3
-    assert out.split("class=\"pele-marker\"").len() == 2*count+1
+    assert out.split("class=\"siren-marker\"").len() == 2*count+1
 }
 
 test "state retains each supplied description below the alias" {
@@ -58,7 +58,7 @@ test "state retains each supplied description below the alias" {
     assert output.contains(">Ready</text>")
     assert output.contains(">entry / load</text>")
     assert output.contains(">exit / save</text>")
-    assert output.split("class=\"pele-state-description\"").len() == 3
+    assert output.split("class=\"siren-state-description\"").len() == 3
 }
 
 test "state long transitions bypass intermediate ranks in all directions and retain the title" (seed: u64, mut tape: std.Tape) {
@@ -72,14 +72,14 @@ test "state long transitions bypass intermediate ranks in all directions and ret
     let result = render_state(src)
     assert result.contains(">Standby &amp; run</tspan>")
     assert result.contains("data-id=\"edge$n\"")
-    assert result.split("class=\"pele-edge pele-transition\"").len() == n+2
+    assert result.split("class=\"siren-edge siren-transition\"").len() == n+2
     assert result.contains(">bypass</text>")
 }
 
 test "state cyclic feedback and long forward transitions use separate sides" {
     let src = "stateDiagram-v2\n[*] --> Still\nStill --> [*]\nStill --> Moving\nMoving --> Still\nMoving --> Crash\nCrash --> [*]"
     let out = render_state(src)
-    assert out.split("class=\"pele-edge pele-transition\"").len() == 7
+    assert out.split("class=\"siren-edge siren-transition\"").len() == 7
     assert out.contains(" 8,154L8,286C")
 }
 
@@ -89,8 +89,8 @@ test "state nested regions retain endpoints with local identities" (seed:u64, mu
     for i in 0..depth { src.push("state Root$i {\n[*] --> Root${i+1}\n") }
     for i in 0..depth { src.push("}\n") }
     let out = render_state(src)
-    assert out.split("pele-state-composite").len() == depth+1
-    assert out.split("pele-state-start").len() == depth+2
+    assert out.split("siren-state-composite").len() == depth+1
+    assert out.split("siren-state-start").len() == depth+2
     for i in 0..depth { assert out.contains("data-id=\"Root${i}_start\"") }
 }
 
@@ -102,7 +102,7 @@ test "state class metadata follows both inline and declared classes" (seed: u64,
         else { source.push("S$i\nclass S$i emphasis\n") }
     }
     let result = render_state(source)
-    assert result.split("pele-state emphasis").len() == n+1
+    assert result.split("siren-state emphasis").len() == n+1
     assert result.split("font-weight:bold;").len() == n+1
 }
 
@@ -130,8 +130,8 @@ test "state parallel regions keep each labelled return path and its own initial 
     assert render_state(source).is_empty()
     source.push("}")
     let result = render_state(source)
-    assert result.split("class=\"pele-divider\"").len()==count
-    assert result.split("class=\"pele-marker\"").len()==3*count+1
+    assert result.split("class=\"siren-divider\"").len()==count
+    assert result.split("class=\"siren-marker\"").len()==3*count+1
     for i in 0..count {
         assert result.contains("data-id=\"divider-id-${i+1}_start\"")
         assert result.contains(">reset $i</text>")
@@ -141,7 +141,7 @@ test "state parallel regions keep each labelled return path and its own initial 
 test "state short cycles keep labels on opposite sides" (seed:u64, mut t:std.Tape) {
     let n = t.pick(1000)
     let result = render_state("stateDiagram-v2\nA --> B: open $n\nB --> C\nC --> A: cancel $n")
-    assert result.split("class=\"pele-edge pele-transition\"").len()==4
+    assert result.split("class=\"siren-edge siren-transition\"").len()==4
     assert result.contains(">open $n</text>")
     assert result.contains(">cancel $n</text>")
 }
@@ -149,7 +149,7 @@ test "state short cycles keep labels on opposite sides" (seed:u64, mut t:std.Tap
 test "state reciprocal labels can align directly above the corresponding ports" (seed:u64,mut t:std.Tape) {
     let n=t.pick(10)
     let out=render_state("stateDiagram-v2\nPlaying$n --> Paused$n: pause\nPaused$n --> Playing$n: play")
-    assert out.split("class=\"pele-marker\"").len()==3
+    assert out.split("class=\"siren-marker\"").len()==3
     assert out.contains(">pause</text>") && out.contains(">play</text>")
     assert !out.contains("C")
 }
@@ -167,7 +167,7 @@ test "state brace placement and choice spelling preserve identities" (seed:u64,m
     let n=t.pick(100)
     let input="stateDiagram-v2\nstate Group$n\n {\nstate P [[choice]]\nA --> P\n}"
     let out=render_state(input)
-    assert out.contains("pele-state-choice")
+    assert out.contains("siren-state-choice")
     assert out==render_state(input.replace("\n {"," {").replace("[[choice]]","<<choice>>"))
 }
 
@@ -175,8 +175,8 @@ test "state horizontal notes follow their owner while a long exit bypasses the c
     let n=t.pick(100)
     let source="stateDiagram-v2\ndirection LR\n[*] --> A\nA --> B: ok\nA --> C: cancel\nB --> Phase\nstate Phase {\n[*] --> Working\nWorking --> [*]\n}\nPhase --> Done\nDone --> [*]\nC --> [*]\nnote right of B\nmessage $n\nend note"
     let out=render_state(source)
-    assert out.contains("class=\"pele-note\"") && out.contains(">message $n</text>")
-    assert out.split("class=\"pele-marker\"").len()==10
+    assert out.contains("class=\"siren-note\"") && out.contains(">message $n</text>")
+    assert out.split("class=\"siren-marker\"").len()==10
     assert out.contains("data-id=\"Phase_start\"")
 }
 
@@ -189,7 +189,7 @@ test "state horizontal bypass arrows stay aligned to the final tangent" (seed:u6
     let out=render_state(src)
     let parts=out.split("data-id=\"edge${count+2}\"><path d=\"")
     assert parts.len()==2
-    let marker=parts[1].split("class=\"pele-marker\" d=\"M")
+    let marker=parts[1].split("class=\"siren-marker\" d=\"M")
     assert marker.len()>1
     let arrow=marker[1].split("Z")[0].split("L")
     assert arrow.len()==3
@@ -207,7 +207,7 @@ test "state shapes bind on first mention and label entities decode once" (seed:u
     let special="state C$n <<choice>>"
     let before=render_state("stateDiagram-v2\n$special\n$edge")
     let after=render_state("stateDiagram-v2\n$edge\n$special")
-    assert before.contains("pele-state-choice") && !after.contains("pele-state-choice")
+    assert before.contains("siren-state-choice") && !after.contains("siren-state-choice")
     assert after.contains(">request: start</text>")
     assert after==render_state("stateDiagram-v2\n$edge")
 }
@@ -235,14 +235,14 @@ test "state inner edges use their composite contrast and styled labels" (seed:u6
     let id=t.pick(100)
     let out=render_state("stateDiagram-v2\nstate Box$id {\nA --> B: text **bold**\n}\nB --> C\nstyle Box$id fill:#111827")
     assert out.contains("font-weight=\"var(--_w)\">bold")
-    assert out.contains("stroke=\"var(--pele-fg-on-dark,#fff)\" data-id=\"edge0\"")
-    assert out.contains("class=\"pele-edge pele-transition\" data-id=\"edge1\"")
+    assert out.contains("stroke=\"var(--siren-fg-on-dark,#fff)\" data-id=\"edge0\"")
+    assert out.contains("class=\"siren-edge siren-transition\" data-id=\"edge1\"")
 }
 
 test "multiline note contents never alter regions, styles or line endings" (seed:u64,mut t:std.Tape) {
     let n=t.pick(1024)
     let out=render_state("stateDiagram-v2\nstate Outer {\nA\nnote right of A\n--\nA -->\nB$n %% kept\nstyle A fill:red\nend note\n}")
-    assert !out.contains("pele-divider") && !out.contains("style=\"fill:red;")
+    assert !out.contains("siren-divider") && !out.contains("style=\"fill:red;")
     assert out.contains(">--</tspan>") && out.contains(">A --&gt;</tspan>")
     assert out.contains(">B$n %% kept</tspan>")
 }
@@ -279,12 +279,12 @@ test "state 141 class statements preserve internal note targets" (seed:u64,mut t
 test "state class tokenization consumes punctuation before CSS filtering" (seed:u64,mut t:std.Tape) {
     let suffix="Type${t.pick(999)}"
     let quoted=render_state("stateDiagram\n[*] --> A:::m\"$suffix\nA --> [*]")
-    assert quoted.contains("class=\"pele-node pele-state m $suffix\" data-id=\"A\"")
-    assert quoted.split("class=\"pele-node ").len()==4
+    assert quoted.contains("class=\"siren-node siren-state m $suffix\" data-id=\"A\"")
+    assert quoted.split("class=\"siren-node ").len()==4
     for separator in ["|",".","<",">"] {
         let svg=render_state("stateDiagram\n[*] --> A:::$separator$suffix\nA --> [*]")
-        assert svg.contains("class=\"pele-node pele-state $suffix\" data-id=\"A\"")
-        assert svg.split("class=\"pele-edge pele-transition\"").len()==3
+        assert svg.contains("class=\"siren-node siren-state $suffix\" data-id=\"A\"")
+        assert svg.split("class=\"siren-edge siren-transition\"").len()==3
     }
 }
 
@@ -292,7 +292,7 @@ test "state empty diagrams keep a node layer without inventing a state" (seed:u6
     let v=if t.pick(2)==0 { "stateDiagram" } else { "stateDiagram-v2" }
     let n=t.pick(100)
     let blank=render_state(v)
-    assert blank.contains("viewBox=\"0 0 16 16\"") && blank.contains("<g class=\"pele-nodes\"></g>")
+    assert blank.contains("viewBox=\"0 0 16 16\"") && blank.contains("<g class=\"siren-nodes\"></g>")
     assert blank==render_state("$v\nclassDef hot color:#333;\nstate Foo$n")
     assert render_state("").is_empty()
 }

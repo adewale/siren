@@ -58,8 +58,8 @@ priv fn graph_aria(result: str, access: GraphAccess) -> str {
     let end = result.find(">") ?? result.len()
     if end == result.len() { return "" }
     let attrs = ""
-    if !access.title.is_empty() { attrs.push(" aria-labelledby=\"pele-title\"") }
-    if !access.description.is_empty() { attrs.push(" aria-describedby=\"pele-desc\"") }
+    if !access.title.is_empty() { attrs.push(" aria-labelledby=\"siren-title\"") }
+    if !access.description.is_empty() { attrs.push(" aria-describedby=\"siren-desc\"") }
     let prefix = chart_accessible(access.title,access.description)
     "${result[..end]}${attrs}>${prefix}${result[end+1..]}"
 }

@@ -70,8 +70,8 @@ test "flow branch expansion preserves exact number of edges and nodes" (seed: u6
     s.push(" --> R0")
     for k in 1..m { s.push(" & R$k") }
     let output = render_flowchart(s)
-    assert output.split("class=\"pele-edge\"").len() == n*m+1
-    assert output.split("class=\"pele-node pele-shape-").len() == n+m+1
+    assert output.split("class=\"siren-edge\"").len() == n*m+1
+    assert output.split("class=\"siren-node siren-shape-").len() == n+m+1
     assert render_flowchart(s) == output
 }
 
@@ -95,7 +95,7 @@ test "flow clusters require balanced group scopes" (seed: u64, mut tape: std.Tap
     src.push("X --> Y\n")
     assert render_flowchart(src).is_empty()
     for i in 0..count { src.push("end\n") }
-    assert render_flowchart(src).split("class=\"pele-cluster\"").len() == count + 1
+    assert render_flowchart(src).split("class=\"siren-cluster\"").len() == count + 1
     src.push("end")
     assert render_flowchart(src).is_empty()
 }
@@ -121,7 +121,7 @@ test "flow heading and endpoint geometry survive direction changes" (seed: u64, 
     let source = preprocess("---\ntitle: A <diagram>\n---\nflowchart $dir\n A $marker B")
     let result = render_flow_source(source)
     assert result.contains("A &lt;diagram&gt;")
-    assert result.split("class=\"pele-marker\"").len() == 3
+    assert result.split("class=\"siren-marker\"").len() == 3
     assert result == render_flow_source(source)
 }
 
@@ -176,7 +176,7 @@ test "flow collapsed clusters replace their interior while preserving boundary l
     for i in 0..n { src.push("Item$i --> Item${i+1}\n") }
     src.push("end\nOuter --> Y\nOuter@{view: collapsed}")
     let out = render_flowchart(src)
-    assert out.contains("pele-shape-collapsedGroup")
+    assert out.contains("siren-shape-collapsedGroup")
     assert out.contains("L_X_Outer_0") && out.contains("L_Outer_Y_0")
     assert !out.contains("Item")
 }
@@ -203,7 +203,7 @@ test "flow ranked curves preserve each arrow through a cycle and a longer labell
     let out=render_flowchart("${first}B ---->|no| E")
     assert out==render_flowchart("${first}B -- no ----> E")
     assert out.contains(">yes</text>") && out.contains(">no</text>")
-    assert out.split("class=\"pele-marker\"").len()==6
+    assert out.split("class=\"siren-marker\"").len()==6
     assert out.contains("data-id=\"L_D_B_0\"")
 }
 
@@ -211,9 +211,9 @@ test "flow cross-group ports preserve labels, clusters and arrow identities" (se
     let n=t.pick(1000)
     let source="flowchart TB\nC$n --> B$n\nsubgraph First\nA$n --> B$n\nend\nsubgraph Last\nC$n --> D$n\nend"
     let out=render_flowchart(source)
-    assert out.split("class=\"pele-cluster\"").len()==3
-    assert out.split("class=\"pele-marker\"").len()==4
-    assert out.split("class=\"pele-node pele-shape-rect\"").len()==5
+    assert out.split("class=\"siren-cluster\"").len()==3
+    assert out.split("class=\"siren-marker\"").len()==4
+    assert out.split("class=\"siren-node siren-shape-rect\"").len()==5
     assert out.contains("data-id=\"L_C${n}_B${n}_0\"")
     assert out.contains(">First</text>") && out.contains(">Last</text>")
 }
@@ -222,7 +222,7 @@ test "flow links to group members inherit parent direction while whole group lin
     let n=t.pick(1000)
     let src="flowchart LR\nsubgraph L\ndirection TB\nA --> B\nend\nsubgraph R\ndirection TB\nC --> D\nend\nX$n --> L\nX$n ---> C"
     let out=render_flowchart(src)
-    assert out.split("class=\"pele-marker\"").len()==5
+    assert out.split("class=\"siren-marker\"").len()==5
     assert out==render_flowchart(src.replace("subgraph R\ndirection TB","subgraph R\ndirection LR"))
     assert out!=render_flowchart(src.replace("subgraph L\ndirection TB","subgraph L\ndirection LR"))
 }
@@ -230,8 +230,8 @@ test "flow links to group members inherit parent direction while whole group lin
 test "flow crossing titles move over edge strokes when every title position is obstructed" {
     let source="flowchart TB\nC-->B\nsubgraph S\nA-->B\nend\nsubgraph T[two]\nX-->Y\nend\nsubgraph U\nC-->D\nend\nS-->T\nU-->T\nT-->D"
     let out=render_flowchart(source)
-    assert out.contains("class=\"pele-cluster-title\" data-id=\"T\"")
-    assert out.split("class=\"pele-marker\"").len()==8
+    assert out.contains("class=\"siren-cluster-title\" data-id=\"T\"")
+    assert out.split("class=\"siren-marker\"").len()==8
 }
 
 test "flow options apply padding to coordinates and viewport across layouts" (seed:u64,mut t:std.Tape) {
@@ -283,7 +283,7 @@ test "flow wraps phrases without splitting long identifiers" (seed:u64,mut t:std
 test "flow reciprocal arrows have separate ports" (seed:u64,mut t:std.Tape) {
     let n=t.pick(1000)
     let out=render_flowchart("flowchart LR\nA$n --> B$n\nB$n --> A$n")
-    assert out.split("class=\"pele-marker\"").len()==3
+    assert out.split("class=\"siren-marker\"").len()==3
     assert out.contains(",24L") && out.contains(",40L")
 }
 
@@ -322,7 +322,7 @@ test "flow rank balance works across horizontal returning edges with labels" (se
     let n=t.pick(100)
     let src="flowchart LR\nClient --> A\nA --> B\nB -->|check $n| C\nC --> A\nA --> Client"
     let output=render_flowchart(src)
-    assert output.split("class=\"pele-marker\"").len()==6
+    assert output.split("class=\"siren-marker\"").len()==6
     assert output.contains(">check $n</text>")
     assert output.contains("data-id=\"L_C_A_0\"")
 }
@@ -331,7 +331,7 @@ test "flow wide merges reserve an outside track and align source faces" (seed:u6
     let n=t.pick(9)
     let src="flowchart LR\nA --> E\nB --> E\nC --> E\nD[$n] --> E"
     let out=render_flowchart(src)
-    assert out.split("class=\"pele-marker\"").len()==5
+    assert out.split("class=\"siren-marker\"").len()==5
     assert out.contains("width=\"180\"")
 }
 
@@ -341,7 +341,7 @@ test "flow anonymous groups have a generated ID and no title area" (seed:u64,mut
     let out=render_flowchart(source)
     assert out.contains("viewBox=\"0 0 104 200\"")
     assert out.contains("data-id=\"subGraph0\"")
-    assert !out.contains("pele-cluster-label")
+    assert !out.contains("siren-cluster-label")
     assert render_flowchart("flowchart TD\nsubgraph\nX").is_empty()
 }
 
@@ -349,7 +349,7 @@ test "flow empty graph preserves the padded root" (seed:u64,mut t:std.Tape) {
     let pad=t.pick(40)+1
     let out=render_flow_options(preprocess("flowchart"),pad.to_f64(),0.0,false)
     assert out.contains("viewBox=\"0 0 ${pad*2} ${pad*2}\"")
-    assert out.contains("<g class=\"pele-nodes\"></g>")
+    assert out.contains("<g class=\"siren-nodes\"></g>")
 }
 
 test "flow entity references decode once before measuring and serializing" (seed:u64,mut t:std.Tape) {
@@ -365,7 +365,7 @@ test "flow fan-in preserves separate approach labels and markers" (seed:u64,mut 
     let out=render_flowchart("flowchart TD\nA[Mermaid.js] -->|derivative $n| B[Beautiful Mermaid]\nC[Mermaid ASCII] -.->|ASCII component port| B")
     assert out.contains("x=\"65.11\" y=\"93.9\"")
     assert out.contains("x=\"234.46\" y=\"93.9\"")
-    assert out.split("class=\"pele-marker\"").len()==3
+    assert out.split("class=\"siren-marker\"").len()==3
 }
 
 test "flow and state self loops keep labels beside the owner" (seed:u64,mut t:std.Tape) {
@@ -373,8 +373,8 @@ test "flow and state self loops keep labels beside the owner" (seed:u64,mut t:st
     let body=""
     for i in 0..n { body.push("A --> A: retry $i\n") }
     let out=render_state("stateDiagram-v2\n[*] --> A\n$body")
-    assert out.split("class=\"pele-edge-label\"").len()==n+1
-    assert out.split("class=\"pele-marker\"").len()==n+2
+    assert out.split("class=\"siren-edge-label\"").len()==n+1
+    assert out.split("class=\"siren-marker\"").len()==n+2
     assert render_flowchart("flowchart TD\nA --> A").contains("M82,24C108,16 108,48")
 }
 
@@ -382,9 +382,9 @@ test "flow grouped decision entries share the diamonds sloped face" (seed:u64,mu
     let n=t.pick(9)
     let graph="flowchart LR\nsubgraph Source\nA --> B\nend\nsubgraph Stage\nC --> D\nD --> E{Tests pass?}\nend\nsubgraph Next\nF --> G\nend\nB --> C\nE -->|go $n| F\nE -->|retry| A"
     let out=render_flowchart(graph)
-    assert out.contains("class=\"pele-node pele-shape-diam\"")
+    assert out.contains("class=\"siren-node siren-shape-diam\"")
     assert out.contains(">go $n</text>") && out.contains(">retry</text>")
-    assert out.contains("height=\"157.95\"") && out.split("class=\"pele-marker\"").len()==8
+    assert out.contains("height=\"157.95\"") && out.split("class=\"siren-marker\"").len()==8
 }
 
 test "flow fan labels preserve the multiline tag and the diamond body" (seed:u64,mut t:std.Tape) {
@@ -392,15 +392,15 @@ test "flow fan labels preserve the multiline tag and the diamond body" (seed:u64
     let out=render_flowchart("flowchart TD\nA{Accept?<br/>Review} -->|yes<br/>approve $n| B\nA -->|no| C")
     assert out.contains(">Review</tspan>") && out.contains(">approve $n</tspan>")
     assert out.contains("height=\"36\" rx=\"3\"")
-    assert out.split("class=\"pele-marker\"").len()==3
+    assert out.split("class=\"siren-marker\"").len()==3
 }
 
 test "flow child edges keep local labels when an outer node enters the group" (seed:u64,mut t:std.Tape) {
     let n=t.pick(25)
     let out=render_flowchart("flowchart TD\nA --> B{Branch}\nA --> C\nsubgraph Work\nB -->|submit $n| D\nB -->|cancel| E\nC\nend")
-    assert out.contains("class=\"pele-clusters\"") && out.contains(">submit $n</text>")
-    assert out.split("class=\"pele-edge-label\"").len()==3
-    assert out.split("class=\"pele-marker\"").len()==5
+    assert out.contains("class=\"siren-clusters\"") && out.contains(">submit $n</text>")
+    assert out.split("class=\"siren-edge-label\"").len()==3
+    assert out.split("class=\"siren-marker\"").len()==5
 }
 
 test "flow port fitting keeps attachments ordered and inside the face" (seed:u64,mut t:std.Tape) {
@@ -417,7 +417,7 @@ test "flow port fitting keeps attachments ordered and inside the face" (seed:u64
 test "flow multiple feedback loops preserve independent return paths" (seed:u64,mut t:std.Tape) {
     let n=t.pick(99)
     let out=render_flowchart("flowchart TD\nA --> B\nB --> C{Go?}\nC --> D\nC --> E[Try $n]\nE --> B\nD --> F\nF --> B")
-    assert out.split("class=\"pele-marker\"").len()==8
+    assert out.split("class=\"siren-marker\"").len()==8
     assert out.contains("data-id=\"L_E_B_0\"") && out.contains("data-id=\"L_F_B_0\"")
     assert !out.contains("NaN") && out.contains(">Try $n</text>")
 }
@@ -476,7 +476,7 @@ test "flow mapping quote modes protect delimiters and preserve prior attributes"
     let label=if quote=="'" { "a, b $n" } else { "a, } b $n" }
     assert render_flowchart("flowchart TD\nA@{ label: 'a, } b $n' } --> B").is_empty()
     let out=render_flowchart("flowchart TD\nA@{ shape: 'ellipse' }\nA@{ label: $quote$label$quote } --> B")
-    assert out.contains("pele-shape-ellipse")
+    assert out.contains("siren-shape-ellipse")
     assert out.contains(">$label</text>")
     assert out.contains("data-id=\"L_A_B_0\"")
 }
@@ -486,9 +486,9 @@ test "flow shape paths use the multiline label size and clipped ends" (seed:u64,
     let shape=shapes[t.pick(shapes.len())]
     let dir=if t.pick(2)==0 { "LR" } else { "TD" }
     let out=render_flowchart("flowchart $dir\nA --> B@{ shape: $shape, label: 'line one<br/>line two' } --> C")
-    assert out.contains("pele-shape-$shape")
+    assert out.contains("siren-shape-$shape")
     assert out.contains(">line two</tspan>")
-    assert out.split("class=\"pele-marker\"").len()==3
+    assert out.split("class=\"siren-marker\"").len()==3
     assert !out.contains("NaN")
 }
 
@@ -523,10 +523,10 @@ test "flow reopened groups keep the first owner and redirect folded descendants"
     let k=t.pick(200)
     let open="flowchart TB\nsubgraph A\nsubgraph B\nX$k --> Y\nend\nend\nsubgraph A\nZ\nend\nsubgraph C\nX$k --> W\nend\n"
     let out=render_flowchart(open)
-    assert out.split("class=\"pele-cluster\"").len()==4
+    assert out.split("class=\"siren-cluster\"").len()==4
     assert out.split("data-id=\"X$k\"").len()==2
     let compact=render_flowchart("${open}A@{ view: collapsed }")
-    assert compact.contains("pele-shape-collapsedGroup") && compact.contains("L_X${k}_W_0")
+    assert compact.contains("siren-shape-collapsedGroup") && compact.contains("L_X${k}_W_0")
     assert !compact.contains("data-id=\"X$k\"") && !compact.contains("L_X${k}_Y")
 }
 
@@ -536,10 +536,10 @@ test "flow repeated connectors retain distinct automatic ids and their metadata"
     for i in 0..n { source.push("a --> b\n") }
     source.push("L_a_b_$n@{ curve: linear }")
     let out=render_flowchart(source)
-    assert out.split("class=\"pele-node ").len()==3
+    assert out.split("class=\"siren-node ").len()==3
     assert out.contains("data-id=\"L_a_b_0\"")
     for i in 2..=n { assert out.split("data-id=\"L_a_b_$i\"").len()==2 }
-    assert out.split("class=\"pele-marker\"").len()==n+1
+    assert out.split("class=\"siren-marker\"").len()==n+1
 }
 
 test "flow filled group chooses a local foreground and a crossing casing" (seed:u64,mut t:std.Tape) {
@@ -548,9 +548,9 @@ test "flow filled group chooses a local foreground and a crossing casing" (seed:
     let color=if dark { "#030303" } else { "lightblue" }
     let ink=if dark { "on-dark" } else { "on-light" }
     let out=render_flowchart("flowchart $dir\nsubgraph S\nA --> B\nend\nB --> C\nstyle S fill:$color")
-    assert out.contains("class=\"pele-casings\"")
-    assert out.contains("data-id=\"L_A_B_0\" stroke=\"var(--pele-fg-$ink,")
-    assert out.split("class=\"pele-marker\"").len()==3
+    assert out.contains("class=\"siren-casings\"")
+    assert out.contains("data-id=\"L_A_B_0\" stroke=\"var(--siren-fg-$ink,")
+    assert out.split("class=\"siren-marker\"").len()==3
     assert out.contains("pointer-events=\"none\"")
 }
 
@@ -563,8 +563,8 @@ test "flow branch clips include lateral shape ports and loops stay attached" (se
     src.push("end\n")
     for i in 0..n { src.push("A --> B$i\n") }
     let out=render_flowchart(src)
-    assert out.contains("class=\"pele-clusters\"") && out.contains(">again</text>")
-    assert out.split("class=\"pele-marker\"").len()==n+2
+    assert out.contains("class=\"siren-clusters\"") && out.contains(">again</text>")
+    assert out.split("class=\"siren-marker\"").len()==n+2
     assert !out.contains("NaN") && !out.contains("Infinity")
 }
 
@@ -582,7 +582,7 @@ test "flow metadata label modes distinguish literal delimiters and escaped break
     let out=render_flowchart("flowchart LR\nA[`**literal**`] --> B@{label : '**bold $n**\\Nline', shape: note}")
     assert out.contains(">`**literal**`</text>")
     assert out.contains("font-weight=\"var(--_w)\">bold $n</tspan>") && out.contains(">line</tspan>")
-    assert out.contains("pele-shape-note")
+    assert out.contains("siren-shape-note")
 }
 
 test "flow punctuation belongs to IDs and inline link markers take precedence" (seed:u64,mut t:std.Tape) {
@@ -595,17 +595,17 @@ test "flow punctuation belongs to IDs and inline link markers take precedence" (
 test "flow mapping colons require separation and quoted line breaks remain visible" (seed:u64,mut t:std.Tape) {
     let n=t.pick(100)
     let out=render_flowchart("flowchart TD\nA@{shape:circle, label: \"one $n\n\"}")
-    assert out.contains("pele-shape-rect") && out.contains(">one $n</tspan>")
+    assert out.contains("siren-shape-rect") && out.contains(">one $n</tspan>")
     assert out.contains("> </tspan>")
     let other=render_flowchart("flowchart TD\nA@{shape: circle, label: 'one $n'}")
-    assert other.contains("pele-shape-circle")
+    assert other.contains("siren-shape-circle")
 }
 
 test "flow multiline inline labels and quoted tooltips close before the next statement" (seed:u64,mut t:std.Tape) {
     let n=t.pick(100)
     let out=render_flowchart("flowchart LR\nA <-- \"one $n\ntwo\" --> B\nclick A callback \"hint\n ---\n hint\"\nB --> C")
     assert out.contains(">one $n</tspan>") && out.contains(">two</tspan>")
-    assert out.contains("L_B_C_0") && out.split("class=\"pele-marker\"").len()==4
+    assert out.contains("L_B_C_0") && out.split("class=\"siren-marker\"").len()==4
     assert !out.contains("data-id=\"hint\"")
 }
 
@@ -665,7 +665,7 @@ test "flow metadata accepts trailing comments outside a quoted value" (seed:u64,
     assert g.nodes[0].label=="value #$n"
     assert flow_parse("flowchart TB\nA@{ label: \"bad\\q$n\" }").is_none()
     let s=render_flowchart("flowchart TB\nsubgraph ID[<img src=\"x$n\">]\nA\nend")
-    assert s.contains("pele-cluster-label") && s.contains("<tspan x=\"52\"")
+    assert s.contains("siren-cluster-label") && s.contains("<tspan x=\"52\"")
 }
 
 test "flow symbolic directions and dollar identifiers preserve ordinary grammar" (seed:u64,mut t:std.Tape) {
@@ -675,7 +675,7 @@ test "flow symbolic directions and dollar identifiers preserve ordinary grammar"
     raw.push("{choice $n} --> A")
     let out=render_flowchart("graph $symbol;$raw;")
     assert out==render_flowchart("graph $dir;$raw;") && out.contains("data-id=\"node$\"")
-    assert out.contains(">choice $n</text>") && out.contains("pele-shape-diam")
+    assert out.contains(">choice $n</text>") && out.contains("siren-shape-diam")
     assert render_flowchart("graph TD\nsubgraph id{choice $n}\nA\nend").is_empty()
     assert !render_flowchart("graph TD\nsubgraph id[\"choice {$n}\"]\nA\nend").is_empty()
 }
@@ -800,10 +800,10 @@ test "flow edge labels round the inherited size independently of class and node 
     src.font_size=size
     let out=render_flow_options(src,8.0,0.0,false)
     let edge=(size*0.875+0.5).floor()
-    assert out.contains("class=\"pele-edge-labels\" font-size=\"${num(edge)}\"")
+    assert out.contains("class=\"siren-edge-labels\" font-size=\"${num(edge)}\"")
     assert out.contains("y=\"5.6\" text-anchor=\"middle\">Fixed</text>")
     assert out.contains("y=\"${num(size*0.35)}\" text-anchor=\"middle\">Share</text>")
-    assert out.contains("pele-cluster-label") && out.contains("pele-title")
+    assert out.contains("siren-cluster-label") && out.contains("siren-title")
 }
 
 test "flow title metrics and captions scale even without ordinary boxes" (seed:u64,mut tape:std.Tape) {
@@ -827,7 +827,7 @@ test "closed empty groups keep their boundary and caption" (seed:u64,mut tape:st
     let prefix="flowchart $dir\nsubgraph $id"
     assert render_flowchart(prefix).is_empty()
     let out=render_flowchart("$prefix\nend")
-    assert out.contains("class=\"pele-cluster\" data-id=\"$id\"")
+    assert out.contains("class=\"siren-cluster\" data-id=\"$id\"")
     assert out.contains(">$id</text>")
-    assert out.contains("<g class=\"pele-nodes\"></g>")
+    assert out.contains("<g class=\"siren-nodes\"></g>")
 }

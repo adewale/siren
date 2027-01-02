@@ -170,7 +170,7 @@ priv fn gantt_exclusions(d: GanttDiagram) -> str {
         let x1 = std.f64.min(d.right, gantt_x(d,gantt_instant(end)))
         if x1 > x0 { out.push("<rect x=\"${num(x0)}\" y=\"${num(d.top)}\" width=\"${num(x1-x0)}\" height=\"${num(d.bottom-d.top)}\"/>") }
     }
-    if out.is_empty() { "" } else { "<g class=\"pele-excluded\" fill=\"var(--_a)\">$out</g>" }
+    if out.is_empty() { "" } else { "<g class=\"siren-excluded\" fill=\"var(--_a)\">$out</g>" }
 }
 
 test "Gantt retains integral millisecond intervals above one second" (seed:u64,mut t:std.Tape) {

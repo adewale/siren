@@ -58,13 +58,13 @@ priv fn timeline_parse(mut d: Timeline, rows: ChartRows) -> bool {
 
 priv fn timeline_axis(down: bool, x: f64, y: f64, tip: f64) -> str {
     let stem = if down { "V" } else { "H" }
-    let line = "<path class=\"pele-axis\" d=\"M${num(x)},${num(y)}$stem${num(tip - 7.0)}\" fill=\"none\" stroke=\"var(--_l)\"/>"
+    let line = "<path class=\"siren-axis\" d=\"M${num(x)},${num(y)}$stem${num(tip - 7.0)}\" fill=\"none\" stroke=\"var(--_l)\"/>"
     let head = if down {
         "M${num(x)},${num(tip)}L${num(x - 3.36)},${num(tip - 8.0)}L${num(x + 3.36)},${num(tip - 8.0)}Z"
     } else {
         "M${num(tip)},${num(y)}L${num(tip - 8.0)},${num(y + 3.36)}L${num(tip - 8.0)},${num(y - 3.36)}Z"
     }
-    "$line<path class=\"pele-marker\" d=\"$head\" fill=\"var(--_l)\" stroke=\"none\"/>"
+    "$line<path class=\"siren-marker\" d=\"$head\" fill=\"var(--_l)\" stroke=\"none\"/>"
 }
 
 // One period, its branch on the spine, and any number of stacked events.
@@ -89,18 +89,18 @@ priv fn timeline_period(p: TimelinePeriod, down: bool, color: str, ink: str, x: 
         last = ey + eh / 2.0
         if down { edge.push("M${num(dx + 14.0)},${num(last)}H${num(ex)}") }
         else if !cards.is_empty() { edge.push("M${num(dx)},${num(ey - 8.0)}V${num(ey)}") }
-        cards.push("<g class=\"pele-node pele-event\">")
+        cards.push("<g class=\"siren-node siren-event\">")
         cards.push(card_rect(ex, ey, ew, eh, " fill=\"$color\" fill-opacity=\"0.16\""))
         cards.push(card_text(label, ex + ew / 2.0, last, " font-size=\"${num(small)}\""))
         cards.push("</g>")
         ey += eh + 8.0
     }
     if down && !cards.is_empty() { edge.push("M${num(dx)},${num(cy)}H${num(dx + 14.0)}V${num(last)}") }
-    out.push("<g class=\"pele-node pele-period\" data-id=\"${esc(p.text)}\">")
+    out.push("<g class=\"siren-node siren-period\" data-id=\"${esc(p.text)}\">")
     out.push(card_rect(x, cy - h / 2.0, col, h, " fill=\"$color\""))
     out.push(card_text(p.label, x + col / 2.0, cy, " fill=\"$ink\""))
-    out.push("<path class=\"pele-edge\" d=\"$edge\" fill=\"none\" stroke=\"var(--_b)\"/>")
-    out.push("<circle class=\"pele-dot\" cx=\"${num(dx)}\" cy=\"${num(dy)}\" r=\"4\" fill=\"$color\" stroke=\"var(--_bg)\" stroke-width=\"2\"/>$cards</g>")
+    out.push("<path class=\"siren-edge\" d=\"$edge\" fill=\"none\" stroke=\"var(--_b)\"/>")
+    out.push("<circle class=\"siren-dot\" cx=\"${num(dx)}\" cy=\"${num(dy)}\" r=\"4\" fill=\"$color\" stroke=\"var(--_bg)\" stroke-width=\"2\"/>$cards</g>")
     std.f64.max(cy + h / 2.0, ey - 8.0)
 }
 
@@ -122,7 +122,7 @@ priv fn timeline_lines(text:str) -> str {
     move out
 }
 
-pub fn render_timeline(source: Source) -> str {
+priv fn render_timeline(source: Source) -> str {
     let text=timeline_lines(source.text)
     let .Some(rows) = chart_rows(text, "timeline") else { return "" }
     let d = Timeline { periods: [], groups: [] }
@@ -183,7 +183,7 @@ priv fn timeline_draw(mut d:Timeline,source:Source,rows:ChartRows) -> str {
             let label = timeline_label(group.name,size,true,w-24.0,true)
             let h = if d.down { std.f64.max((size*1.5).round()+16.0, label.h + 16.0) } else { header }
             let y = if d.down { bottom } else { top }
-            body.push("<g class=\"pele-cluster pele-section\" data-id=\"${esc(group.name)}\">")
+            body.push("<g class=\"siren-cluster siren-section\" data-id=\"${esc(group.name)}\">")
             body.push(card_rect(gx, y, w, h, " fill=\"${chart_series(section)}\""))
             body.push(card_text(label, gx + w / 2.0, y + h / 2.0, " font-weight=\"var(--_hw)\" fill=\"${palette.ink[section % 8]}\""))
             bottom = std.f64.max(bottom, y + h)
@@ -204,7 +204,7 @@ priv fn timeline_draw(mut d:Timeline,source:Source,rows:ChartRows) -> str {
     }
     let out = chart_accessible(rows.acc_title, rows.description)
     let total=(width+2.0*pad).ceil()
-    out.push(card_text(title,total/2.0,pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    out.push(card_text(title,total/2.0,pad+title.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\""))
     if d.down && !d.groups.is_empty() { bottom -= 20.0 }
     if drawn {
         if d.down { bottom += 20.0; out.push(timeline_axis(true, left + pitch, top, bottom)) }

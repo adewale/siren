@@ -1,0 +1,163 @@
+namespace siren_cli
+
+@derive(std.Json)
+priv struct Capability { type: str, formats: Vec<str> }
+
+priv fn capabilities(json: bool) -> str {
+    let data: Vec<Capability> = []
+    let listing = ""
+    for family in siren.families() {
+        let formats: Vec<str> = if siren.supports_scene(family) {
+            ["svg", "text", "ascii", "scene", "static"]
+        } else { ["svg"] }
+        if json {
+            data.push(Capability { type: family.clone(), formats: move formats })
+        } else {
+            listing.push(family)
+            for format in formats { listing.push("\t$format") }
+            listing.push("\n")
+        }
+    }
+    if !json { return move listing }
+    "{\"ok\":true,\"version\":${std.json.encode(siren.VERSION)},\"families\":${std.json.encode(data)}}\n"
+}
+
+// A valid UTF-8 document uses at most three bytes per UTF-16 code unit.
+// The core enforces the precise input limit and owns source positions.
+priv fn source(path: str) -> str needs { std.sys.Fs, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed, siren.Error, Usage } {
+    let bytes = try {
+        if path == "-" { std.sys.Stdio.read_all_bytes(150000)? }
+        else {
+            let fd = std.sys.Fs.open(path, .ReadNonBlock)?
+            defer std.sys.Fs.close(move fd)?
+            let stat = std.sys.Fs.stat_fd(fd)?
+            if !(stat.kind is .File) { fail Usage { message: "Use a regular input file or pipe a document to stdin" } }
+            std.sys.Fs.read_regular_bounded_fd(fd, 150000)?
+        }
+    } catch {
+        std.sys.IoError { kind: .Invalid, .. } => fail siren.Error {
+            code: "limit", message: "Input exceeds 50000 UTF-16 units",
+            resource: "input", limit: 50000, location: "input", line: 1, column: 1
+        }
+        _ => ?
+    }
+    bytes.to_str()?
+}
+
+// Only open a destination after rendering has succeeded. CreateNew performs
+// the existence check and creation as one operation, even for two writers.
+priv fn save(path: str, body: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, .CreateNew)?
+    defer std.sys.Fs.close(move fd)?
+    std.sys.Fs.write_all(fd, body)?
+}
+
+@derive(std.Json)
+priv struct Reply {
+    ok: bool = true
+    type: str
+    width: f64
+    height: f64
+    @std.Json(rename: "mermaidType", omit_empty) mermaid_type: str = ""
+    @std.Json(omit_empty) output: str = ""
+    @std.Json(omit_empty) svg: str = ""
+    @std.Json(omit_empty) text: str = ""
+    @std.Json(omit_empty) scene: Option<siren.Scene> = .None
+}
+
+priv fn projection(text: str, cmd: Command, json: bool) -> str needs { std.sys.Fs }
+    fails { siren.Error, std.sys.IoError } {
+    let scene = siren.layout_scene(text, cmd.options.limits)?
+    let body = match cmd.format {
+        "scene" => "${std.json.encode(scene)}\n",
+        "static" => siren.scene_static_svg(scene),
+        _ => "${siren.scene_terminal(scene, cmd.columns, cmd.rows, cmd.format == "ascii")?}\n"
+    }
+    let limit = cmd.options.limits.output
+    if body.len() > limit {
+        let units = 0u64
+        for c in body.chars() { units += if c >= 65536 { 2u64 } else { 1u64 } }
+        if units > limit {
+            fail siren.Error { code: "limit", message: "Output exceeds $limit UTF-16 units",
+                resource: "output", limit, location: "serialization", line: 1, column: 1 }
+        }
+    }
+    if !cmd.output.is_empty() { save(cmd.output, body)? }
+    if !json { return if cmd.output.is_empty() { move body } else { "" } }
+    let reply = Reply { type: scene.kind.clone(), width: scene.width.to_f64(), height: scene.height.to_f64() }
+    if !cmd.output.is_empty() { reply.output = cmd.output.clone() }
+    else if cmd.format == "scene" { reply.scene = .Some(move scene) }
+    else if cmd.format == "static" { reply.svg = move body }
+    else { reply.text = move body }
+    "${std.json.encode(reply)}\n"
+}
+
+priv fn run(cmd: Command, json: bool) -> str needs { std.sys.Fs, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed, siren.Error, Usage } {
+    match cmd.action {
+        .Help => return if json { "{\"ok\":true,\"help\":${std.json.encode(HELP)}}\n" } else { HELP },
+        .Version => return if json { "{\"ok\":true,\"version\":${std.json.encode(siren.VERSION)}}\n" } else { "${siren.VERSION}\n" },
+        .Capabilities => return capabilities(json),
+        .Check | .Render => {}
+    }
+    let input = source(cmd.input)?
+    if cmd.format != "svg" { return projection(input, cmd, json)? }
+    let drawing = siren.render(input, cmd.options)?
+    if !cmd.output.is_empty() { save(cmd.output, drawing.svg)? }
+    if !json {
+        if cmd.action is .Check || !cmd.output.is_empty() { return "" }
+        return move drawing.svg
+    }
+    let reply = Reply {
+        type: move drawing.kind, mermaid_type: move drawing.mermaid_type,
+        width: drawing.width, height: drawing.height, output: cmd.output.clone()
+    }
+    if cmd.action is .Render && cmd.output.is_empty() { reply.svg = move drawing.svg }
+    "${std.json.encode(reply)}\n"
+}
+
+priv fn problem(code: str, message: str, json: bool) -> u8 needs { std.sys.Stdio } {
+    let output = if json {
+        "{\"ok\":false,\"error\":{\"code\":${std.json.encode(code)},\"message\":${std.json.encode(message)}}}"
+    } else { "siren: $message" }
+    std.sys.Stdio.eprintln(output)
+    2
+}
+
+priv fn execute(args: Vec<str>) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let json = wants_json(args)
+    try {
+        let cmd = parse(args)?
+        let output = run(cmd, json)?
+        if !output.is_empty() { std.sys.Stdio.write_out(output)? }
+        0
+    } catch {
+        Usage { message } => problem("usage", message, json),
+        std.sys.IoError { path, kind } => problem("io", if path.is_empty() { "$kind" } else { "$path: $kind" }, json),
+        std.Malformed { .. } => problem("input", "Expected UTF-8 Mermaid source", json),
+        error => {
+            if json {
+                std.sys.Stdio.eprintln("{\"ok\":false,\"error\":${std.json.encode(error)}}")
+            } else {
+                std.sys.Stdio.eprintln("siren: ${error.line}:${error.column}: ${error.code}: ${error.message}")
+            }
+            1
+        }
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    // Reject malformed paths instead of opening a different name after
+    // lossy decoding (for example one containing the replacement character).
+    let args: Vec<str> = []
+    let invalid = false
+    for arg in std.os.args_bytes() {
+        match try arg.to_str() {
+            .Ok(value) => args.push(move value),
+            .Err(_) => invalid = true
+        }
+    }
+    if invalid { return problem("usage", "Arguments must be UTF-8", wants_json(args)) }
+    execute(args)
+}

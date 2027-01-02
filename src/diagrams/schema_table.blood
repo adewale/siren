@@ -105,14 +105,14 @@ priv fn schema_er_svg(n:FlowNode,box:FlowBox,style:SchemaStyle,table:SchemaTable
     let paint="${style.ink}${style.text}"
     let muted=if style.ink.is_empty() {" fill=\"var(--_m)\"${style.text}"} else {paint.clone()}
     let mid=if table.rows.is_empty() {0.0} else {top+table.head/2.0}
-    svg_positioned_group(mut out,"node pele-entity${style.classes}",n.id,box.x,box.y)
+    svg_positioned_group(mut out,"node siren-entity${style.classes}",n.id,box.x,box.y)
     out.push("<rect $shape fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>")
     let cells=""
     if !table.rows.is_empty() {
         let stroke=if style.stroke.is_empty() {"var(--_b)"} else {style.stroke.clone()}
         let line=(table.size*1.5+0.5).floor()
         let y=top+table.head
-        out.push("<g class=\"pele-er-stripes\"${style.stripes}>")
+        out.push("<g class=\"siren-er-stripes\"${style.stripes}>")
         for i in 0..table.rows.len() {
             let row=table.rows[i]
             if i%2==0 {
@@ -126,17 +126,17 @@ priv fn schema_er_svg(n:FlowNode,box:FlowBox,style:SchemaStyle,table:SchemaTable
             for k in 0..4 {
                 let color: view str=if k==1 {paint} else {muted}
                 let size=if k==2 {" font-size=\"${num(table.key)}\""} else {""}
-                let attrs=" class=\"pele-er-${types[k]}\"$size$color"
+                let attrs=" class=\"siren-er-${types[k]}\"$size$color"
                 cells.push(schema_cell_svg(row.cells[k],left+table.cols[k],baseline,attrs))
             }
             y+=row.h
         }
-        out.push("</g><path class=\"pele-er-divider\" d=\"M$x,${num(top+table.head)}H${num(left+box.width)}\" stroke=\"$stroke\"/>")
+        out.push("</g><path class=\"siren-er-divider\" d=\"M$x,${num(top+table.head)}H${num(left+box.width)}\" stroke=\"$stroke\"/>")
         out.push("<rect $shape fill=\"none\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.line}\"/>")
     }
     let (begin,end)=note_link(style.classes,n.label)
     out.push(begin)
-    flow_append_label(mut out,table.title,0.0,mid," class=\"pele-label\"$paint")
+    flow_append_label(mut out,table.title,0.0,mid," class=\"siren-label\"$paint")
     out.push(end)
     if !table.rows.is_empty() { svg_layer(mut out,"er-attributes"," font-size=\"${num(table.size)}\"",cells,true) }
     out.push("</g>")

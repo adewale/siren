@@ -11,7 +11,7 @@ priv fn packet_fit(text:str,room:f64,size:f64,least:f64) -> PacketLabel {
 }
 
 priv fn packet_box(mut out: str, start: u64, end: u64, x: f64, y: f64, w: f64, h: f64, label: PacketLabel,size:f64,down:bool) {
-    out.push("<g class=\"pele-node\" data-id=\"$start-$end\">")
+    out.push("<g class=\"siren-node\" data-id=\"$start-$end\">")
     out.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(w)}\" height=\"${num(h)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
     if down {
         let literal=chart_literal(label.text,size,std.f64.max(1.0,w-6.0),0,true)
@@ -39,7 +39,7 @@ priv fn packet_bits(mut out: str, start: u64, end: u64, x: f64, y: f64, w: f64, 
 
 // Pele src/diagrams/packet/render.ts. Split only while drawing. A long field
 // has at most two partial rows, so only the full-row fit needs caching.
-pub fn render_packet(source: Source) -> str {
+priv fn render_packet(source: Source) -> str {
     let .Some(rows) = chart_rows(packet_lines(source.text), "packet") else { return "" }
     let opts = packet_options(source.front)
     let .Some(fields) = packet_fields(rows.fields, opts.bits) else { return "" }
@@ -141,10 +141,10 @@ pub fn render_packet(source: Source) -> str {
     let total_w=(std.f64.max(width,heading.width)+2.0*pad).ceil().to_u64()
     let total_h=(h+2.0*pad).ceil().to_u64()
     let body=chart_accessible(rows.acc_title,rows.description)
-    if !boxes.is_empty() { body.push("<g class=\"pele-packet-fields\" font-size=\"${num(preferred)}\" text-anchor=\"middle\">$boxes</g>") }
-    if !bits.is_empty() { body.push("<g class=\"pele-packet-bits\" font-size=\"${num(bit)}\" fill=\"var(--_m)\">$bits</g>") }
+    if !boxes.is_empty() { body.push("<g class=\"siren-packet-fields\" font-size=\"${num(preferred)}\" text-anchor=\"middle\">$boxes</g>") }
+    if !bits.is_empty() { body.push("<g class=\"siren-packet-bits\" font-size=\"${num(bit)}\" fill=\"var(--_m)\">$bits</g>") }
     let ty=total_h.to_f64()-pad-heading.h/2.0
-    let title_svg=flow_label_svg(heading,total_w.to_f64()/2.0,ty," class=\"pele-title\"")
+    let title_svg=flow_label_svg(heading,total_w.to_f64()/2.0,ty," class=\"siren-title\"")
     body.push(title_svg.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     svg_sized("packet",total_w,total_h,body,size)
 }

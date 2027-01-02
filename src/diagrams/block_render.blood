@@ -30,8 +30,8 @@ priv fn block_cluster(v: BlockView, id: str, gap:f64) -> str {
     let rect = card_rect(b.x-b.width/2.0,top,b.width,b.height,attrs)
     if !v.style.shape.is_empty() { rect = rect.replace("rx:var(--_r)","rx:var(--_r);${v.style.shape}") }
     let ink = if v.style.text.is_empty() { " fill=\"var(--_m)\"" } else { v.style.text.clone() }
-    let label = flow_label_svg(v.label,b.x,top+(v.head+gap)/2.0+2.0," class=\"pele-cluster-label\"$ink")
-    "<g class=\"pele-cluster${v.style.classes}\" data-id=\"${esc(id)}\">$rect$label</g>"
+    let label = flow_label_svg(v.label,b.x,top+(v.head+gap)/2.0+2.0," class=\"siren-cluster-label\"$ink")
+    "<g class=\"siren-cluster${v.style.classes}\" data-id=\"${esc(id)}\">$rect$label</g>"
 }
 
 priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles,fit:BlockFit) -> str {
@@ -98,23 +98,23 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles,
                 let b = v.box
                 let id = g.nodes[cell.node].id
                 if b.kind == "block-group" { clusters.push(block_cluster(v,id,grid.gap)); continue }
-                nodes.push("<g class=\"pele-node pele-shape-${esc(b.kind)}${v.style.classes}\" data-id=\"${esc(id)}\" transform=\"translate(${num(b.x)},${num(b.y)})\">")
+                nodes.push("<g class=\"siren-node siren-shape-${esc(b.kind)}${v.style.classes}\" data-id=\"${esc(id)}\" transform=\"translate(${num(b.x)},${num(b.y)})\">")
                 nodes.push(block_outline(v))
                 let label=if cell.span>1 && v.label.lines.len()>1 && b.width>v.natural {
                     block_label(g.nodes[cell.node].label,v.label.width+(b.width-v.natural),v.label.size,flow_sized_paint(v.style.css,fit.size).base)
                 } else { v.label.clone() }
-                nodes.push(flow_label_svg(label,v.dx,b.dy," class=\"pele-label\"${v.style.text}"))
+                nodes.push(flow_label_svg(label,v.dx,b.dy," class=\"siren-label\"${v.style.text}"))
                 nodes.push("</g>")
             }
         }
     }
-    let body=flow_label_svg(title,width.to_f64()/2.0,fit.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
-    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
+    let body=flow_label_svg(title,width.to_f64()/2.0,fit.pad+title.h/2.0," class=\"siren-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+    if !clusters.is_empty() { body.push("<g class=\"siren-clusters\">$clusters</g>") }
     let labels = ""
     if !routes.is_empty() {
         let ids=Map.new<str,u64>()
         let casings=""
-        let paths="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">"
+        let paths="<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">"
         for route in routes {
             let edge=g.edges[route.index]
             let key = "${esc(g.nodes[edge.a].id)}-${esc(g.nodes[edge.b].id)}"
@@ -123,12 +123,12 @@ priv fn block_draw(g: FlowGraph, mut grids: Vec<BlockGrid>, styles: BlockStyles,
             paths.push(block_edge(views,edge.a,edge.b,check,edge.link,"$count-$key",route,ox,oy,mut labels,mut casings))
         }
         if !casings.is_empty() {
-            body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>")
+            body.push("<g class=\"siren-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>")
         }
         body.push("$paths</g>")
     }
-    body.push("<g class=\"pele-nodes\">$nodes</g>")
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(fit.edge_size)}\">$labels</g>") }
+    body.push("<g class=\"siren-nodes\">$nodes</g>")
+    if !labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"${num(fit.edge_size)}\">$labels</g>") }
     svg_sized("block",width,height,body,fit.size)
 }
 

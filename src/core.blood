@@ -1,51 +1,84 @@
 namespace siren
 
-pub enum RenderError { Limit, Unsupported, Invalid }
-
-pub fn render(text: str) -> str fails { RenderError } {
-    render_at(text,0.0)?
+/// Explicit inputs keep rendering deterministic, including time-dependent Gantt charts.
+/// now is in seconds since the Unix epoch. A negative padding sentinel uses family defaults.
+pub struct Options {
+    limits:RenderLimits=RenderLimits {}
+    now:f64=0.0
+    font_size:f64=16.0
+    padding:f64= -1.0
+    max_width:f64=0.0
+    auto_direction:bool=false
+    direction_breakpoint:f64=640.0
+    responsive:bool=true
+    links:bool=true
+    images:bool=true
 }
 
-// Raw native callers can select a deterministic reference clock. Timestamps
-// cross this boundary as seconds since the Unix epoch, including fractions.
-pub fn render_at(text:str,now:f64) -> str fails { RenderError } {
-    let rendered = render_sized(text,16.0,8.0,0.0,false,now)?
-    rendered.drawing
+pub struct Drawing {
+    svg:str
+    kind:str
+    mermaid_type:str
+    width:f64
+    height:f64
 }
 
-priv struct RenderedDocument { drawing:str, detected:Detected }
-
-priv fn render_sized(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64) -> RenderedDocument fails { RenderError } {
-    render_sized_prefixed(text,size,padding,max_width,auto_direction,now,.None,max_width>=640.0,padding!=8.0,false,0)?
+pub fn families() -> Vec<str> {
+    ["agentflow", "architecture", "block", "c4", "class", "cynefin",
+     "er", "eventmodeling", "flowchart", "gantt", "gitGraph", "info",
+     "ishikawa", "journey", "kanban", "mindmap", "packet", "pie",
+     "quadrantChart", "radar", "railroad", "requirement", "sankey", "sequence",
+     "state", "swimlane", "timeline", "treeView", "treemap", "usecase",
+     "venn", "wardley", "xychart"]
 }
 
-priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_direction:bool,now:f64,id_prefix:Option<str>,wide_graph_only:bool,padding_set:bool,edited_model:bool,budget:i32=0,work:Option<RenderWork> = .None,prepared:Option<FlowGraph> = .None) -> RenderedDocument fails { RenderError } {
-    // UTF-16 units never exceed the UTF-8 byte count. Scan only ambiguous inputs.
-    if (budget & 64)==0 && (text.len() > 150000 || (text.len()>50000 && utf16_len(text) > 50000)) { fail .Limit }
-    let source = preprocess(text)
-    if !source.valid { fail .Invalid }
+/// One request owns its work counters. Retries and nested layouts share
+/// them. A rejected request cannot affect the next call.
+pub fn render(text:str,options:Options=Options {}) -> Drawing fails { Error } {
+    let limits=options.limits
+    checked_input(text,limits.input)?
+    let cells:Vec<std.cell.Cell<BudgetState>>=[]
+    cells.push(std.cell.Cell.new(BudgetState {layout:limits.layout,routing:limits.routing}))
+    let work=RenderWork {cells:cells.view_of(),edges:limits.edges}
+    let result=try draw_document(text,options,.Some(work))
+    check_work(text,limits,cells[0].get())?
+    let drawing=result.unwrap_or_else { move err => fail move err }
+    if drawing.svg.len()>limits.output && utf16_len(drawing.svg)>limits.output {
+        fail checked_error(text,"limit","serialization","output",limits.output)
+    }
+    move drawing
+}
+
+priv fn draw_document(text:str,options:Options,work:Option<RenderWork>) -> Drawing fails { Error } {
+    let size=options.font_size
+    let padding=if options.padding== -1.0 { 8.0 } else { options.padding }
+    let max_width=options.max_width
+    let auto_direction=options.auto_direction
+    let now=options.now
+    if !now.is_finite() || now.abs()>8640000000000.0 || !size.is_finite() || size<=0.0 || size>10000.0 ||
+       !padding.is_finite() || padding<0.0 || padding>100000.0 ||
+       !max_width.is_finite() || max_width<0.0 || !options.direction_breakpoint.is_finite() || options.direction_breakpoint<0.0 {
+        fail checked_error(text,"invalid-option","options")
+    }
+    let source=preprocess(text)
+    if !source.valid { fail checked_error(text,"syntax","front matter") }
     source.font_size=size
     source.padding=padding
     source.max_width=max_width
-    source.auto_direction=auto_direction && !wide_graph_only
-    source.padding_set=padding_set
-    if budget>=256 { source.edge_limit=(budget/256).to_u64() }
-    if work is .Some(w) { source.edge_limit=w.edges }
-    source.extended_output=(budget & 128)!=0
-    let detected = detect_clean(source.text)
-    let kind = detected.kind
-    if prepared.is_some() && kind!="flowchart" { fail .Invalid }
-    if edited_model {
-        if kind!="flowchart" && kind!="swimlane" && kind!="pie" && kind!="info" && kind!="gantt" { fail .Invalid }
-        source.model_edits=(id_prefix ?? "").clone()
-    }
-    let access = GraphAccess {}
-    if ((kind == "info" && !edited_model) || kind == "treeView" || kind == "flowchart" || kind == "agentflow" || kind == "class" || kind == "architecture" || kind == "er" || kind == "requirement" || kind == "state" || kind == "usecase") &&
-       (source.text.contains("accTitle") || source.text.contains("accDescr")) {
-        if !graph_access(mut source,mut access) { fail .Invalid }
+    source.auto_direction=auto_direction && max_width<options.direction_breakpoint
+    source.padding_set=options.padding>=0.0
+    source.edge_limit=options.limits.edges
+    source.extended_output=options.limits.output>4000000
+    let detected=detect_clean(source.text)
+    let kind=detected.kind
+    let access=GraphAccess {}
+    if (kind=="info" || kind=="treeView" || kind=="flowchart" || kind=="agentflow" || kind=="class" ||
+        kind=="architecture" || kind=="er" || kind=="requirement" || kind=="state" || kind=="usecase") &&
+        (source.text.contains("accTitle") || source.text.contains("accDescr")) {
+        if !graph_access(mut source,mut access) { fail checked_error(text,"syntax","accessibility") }
     }
     let result = if kind == "info" { info_options(source,size,padding) }
-        else if kind == "flowchart" { render_flow_prepared(source,padding,max_width,auto_direction,work,prepared) }
+        else if kind == "flowchart" { render_flow_options(source,padding,max_width,source.auto_direction,work) }
         else if kind == "state" { render_state_source(source,work) }
         else if kind == "agentflow" { render_agentflow_options(source,padding,max_width,source.auto_direction,work) }
         else if kind == "architecture" { render_architecture_source(source) }
@@ -53,13 +86,13 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
         else if kind == "ishikawa" { render_ishikawa(source) }
         else if kind == "requirement" { render_requirement_source(source) }
         else if kind == "c4" { render_c4_source(source) }
-        else if kind == "cynefin" { cynefin_prefixed(source,max_width,id_prefix ?? "pele") }
+        else if kind == "cynefin" { cynefin_prefixed(source,max_width,"pele") }
         else if kind == "wardley" { render_wardley(source) }
         else if kind == "gantt" { render_gantt_sized(source,now,max_width) }
         else if kind == "radar" { render_radar(source) }
         else if kind == "venn" { render_venn(source) }
         else if kind == "swimlane" { render_swim_options(source,padding,max_width,source.auto_direction,work) }
-        else if kind == "sankey" { sankey_prefixed(source,id_prefix ?? "") }
+        else if kind == "sankey" { sankey_prefixed(source,"") }
         else if kind == "railroad" { render_railroad_source(source) }
         else if kind == "block" { render_block_source(source) }
         else if kind == "eventmodeling" { render_eventmodeling(source) }
@@ -72,20 +105,44 @@ priv fn render_sized_prefixed(text:str,size:f64,padding:f64,max_width:f64,auto_d
         else if kind == "class" { render_class_access(source,!access.title.is_empty() || !access.description.is_empty(),work) }
         else if kind == "er" { render_er_source(source,work) }
         else if kind == "sequence" { render_sequence_source(source,work) }
-        else if kind == "pie" { render_pie_source(source) }
+        else if kind == "pie" { paint_pie(source,pie_read(source.text,text)?,work) }
         else if kind == "packet" { render_packet(source) }
         else if kind == "timeline" { render_timeline(source) }
         else if kind == "journey" { render_journey(source) }
         else if kind == "treeView" { render_treeview(source) }
-        else { fail .Unsupported }
-    if result.is_empty() { fail .Invalid }
-    if !access.title.is_empty() || !access.description.is_empty() { result = graph_aria(result,access) }
-    if source.front.contains("useMaxWidth") {
-        let options=chart_options(source.front,kind)
-        if (options.get("useMaxWidth") ?? "")=="false" {
-            result=result.replace("style=\"max-width:100%;height:auto;","style=\"")
-        }
+        else { fail checked_error(text,"unsupported-diagram","header") }
+    if result.is_empty() { fail diagram_error(text,kind,source.text,work) }
+    if !access.title.is_empty() || !access.description.is_empty() { result=graph_aria(result,access) }
+    if !options.responsive || (source.front.contains("useMaxWidth") && (chart_options(source.front,kind).get("useMaxWidth") ?? "")=="false") {
+        result=result.replace("style=\"max-width:100%;height:auto;","style=\"")
     }
-    if !source.extended_output && result.len() > 4000000 && utf16_len(result) > 4000000 { fail .Limit }
-    RenderedDocument { drawing:move result,detected }
+    if !options.links { result=without_tags(result,"<a ").replace("</a>","") }
+    if !options.images { result=without_tags(result,"<image ") }
+    let width=svg_extent(result," width=\"")
+    let height=svg_extent(result," height=\"")
+    Drawing {svg:move result,kind:kind.clone(),mermaid_type:detected.mermaid_type.clone(),width,height}
+}
+
+// The writer escapes all user text and attributes. Only generated tags
+// reach this final output policy. Keep the children of disabled anchors.
+priv fn without_tags(svg:str,tag:str) -> str {
+    let start=0u64
+    let out=""
+    while start<svg.len() {
+        let at=svg.find_from(tag,start) ?? svg.len()
+        if at==svg.len() { break }
+        out.push(svg[start..at])
+        start=(svg.find_from(">",at) ?? (svg.len()-1))+1
+    }
+    out.push(svg[start..])
+    move out
+}
+
+
+priv fn svg_extent(output:str,key:str) -> f64 {
+    let at=output.find(key) ?? output.len()
+    if at==output.len() { return 0.0 }
+    let first=at+key.len()
+    let end=output.find_from("\"",first) ?? first
+    std.num.parse_f64(output[first..end]) ?? 0.0
 }

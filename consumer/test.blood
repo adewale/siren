@@ -1,0 +1,9 @@
+namespace consumer
+
+test "a capability-free application draws and receives diagnostics" {
+    let doc=siren.render("flowchart LR\nStart --> End")?
+    assert doc.width>0.0 && doc.height>0.0 && doc.kind=="flowchart"
+    assert doc.svg.starts_with("<svg")
+    let .Err(err)=try siren.render("pie\n\"A\": -5") else { assert false;return }
+    assert err.code=="semantic" && err.line==2
+}

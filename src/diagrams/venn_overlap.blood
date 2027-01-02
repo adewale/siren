@@ -104,8 +104,8 @@ priv fn venn_overlaps(c:VennChart,scale:f64,ox:f64,oy:f64) -> str {
         let path=venn_path(circles)
         if path.is_empty() { continue }
         let key=esc(decode_entities(part.key,false))
-        out.push("<path class=\"pele-venn-overlap\" data-id=\"$key\" d=\"$path\" fill=\"none\"${part.paint.shape}/>")
+        out.push("<path class=\"siren-venn-overlap\" data-id=\"$key\" d=\"$path\" fill=\"none\"${part.paint.shape}/>")
     }
     if out.is_empty() { return "" }
-    "<g class=\"pele-venn-overlaps\">$out</g>"
+    "<g class=\"siren-venn-overlaps\">$out</g>"
 }

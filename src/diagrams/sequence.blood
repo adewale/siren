@@ -35,6 +35,7 @@ priv struct SeqEvent {
 }
 
 priv struct SeqDiagram {
+    error_offset:u64=0
     actors: Vec<SeqActor>
     events: Vec<SeqEvent>
     title: str
@@ -299,6 +300,14 @@ priv fn seq_message_text(raw:str) -> str {
     raw[..i].trim()
 }
 
+priv fn seq_reserved(name:str) -> bool {
+    match std.text.ascii_lower_str(name) {
+        "actor" | "participant" | "par" | "par_over" | "loop" | "alt" | "opt" |
+        "critical" | "break" | "rect" | "box" | "and" | "else" | "option" | "end" => true,
+        _ => false
+    }
+}
+
 priv fn seq_message(mut d: SeqDiagram, line: str) -> bool {
     let colon = line.find(":") ?? line.len()
     if colon == line.len() { return false }
@@ -317,6 +326,12 @@ priv fn seq_message(mut d: SeqDiagram, line: str) -> bool {
         if from_dot { left = left[0..(left.len() - 2)].trim() }
         if to_dot { right = right[2..right.len()].trim() }
         if open || close { right = right[1..right.len()].trim() }
+        // Reserved frame and declaration tokens also win at a message
+        // destination. Longer identifiers such as "Actor2" stay legal.
+        if seq_reserved(right) {
+            d.error_offset=(line.find(pair) ?? 0)+pair.len()-right.len()
+            return false
+        }
         if !seq_valid_name(left,false) || !seq_valid_name(right,false) { return false }
         let a = seq_actor(mut d.actors, left)
         let b = seq_actor(mut d.actors, right)
@@ -470,7 +485,7 @@ priv fn seq_hash_in_id(source:str,start:u64,pos:u64) -> bool {
 // token owns its full payload through the first closing brace, including
 // any hashes, semicolons and physical newlines. Only complete tokens may
 // advance the event stream.
-priv fn seq_parse(mut d:SeqDiagram,source:str) -> bool {
+priv fn seq_parse(mut d:SeqDiagram,source:str,work:Option<RenderWork> = .None) -> bool {
     let header=false
     let i=0u64
     while i<source.len() {
@@ -553,7 +568,7 @@ priv fn seq_parse(mut d:SeqDiagram,source:str) -> bool {
             if line.starts_with("//--") || line.starts_with("/|-") || line.starts_with("\\|-") || line.starts_with("\\\\--") { break }
             line=line[1..].trim()
         }
-        if !seq_statement(mut d,line) || d.actors.len()>512 || d.events.len()>10000 { return false }
+        if !seq_statement(mut d,line) || d.actors.len()>512 || d.events.len()>10000 { mark_statement(work,start+d.error_offset); return false }
     }
     header && d.frames.is_empty()
 }

@@ -103,7 +103,7 @@ priv fn state_tip(p:FlowPath) -> str {
     let x=p.edy*3.36
     let y=p.edx*3.36
     let d="M${num(p.ex)},${num(p.ey)}L${num(bx-x)},${num(by+y)}L${num(bx+x)},${num(by-y)}Z"
-    "<path class=\"pele-marker\" d=\"$d\" fill=\"var(--_l)\" stroke=\"none\"/>"
+    "<path class=\"siren-marker\" d=\"$d\" fill=\"var(--_l)\" stroke=\"none\"/>"
 }
 
 priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> (str,str) {
@@ -122,7 +122,7 @@ priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> (str,str) {
         let id=esc(link.id)
         let note=link.style=="note"
         let path=if draw.edges[i].src==draw.edges[i].dst { state_loop(mut draw,i) } else { state_transition(draw,reach,i,note) }
-        let kind=if note { "pele-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4" } else { "pele-transition" }
+        let kind=if note { "siren-note-edge\" stroke=\"var(--_b)\" stroke-dasharray=\"3 4" } else { "siren-transition" }
         let color=""
         let parent=draw.nodes[g.edges[i].a].parent
         if !note && parent==draw.nodes[g.edges[i].b].parent {
@@ -137,7 +137,7 @@ priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> (str,str) {
             }
         }
         if !color.is_empty() { kind.push("\" stroke=\"${color[7..color.len()-1]}") }
-        paths.push("<g class=\"pele-edge "); paths.push(kind)
+        paths.push("<g class=\"siren-edge "); paths.push(kind)
         paths.push("\" data-id=\""); paths.push(id)
         paths.push("\"><path d=\""); paths.push(path.d); paths.push("\"/>")
         if !note {
@@ -151,7 +151,7 @@ priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> (str,str) {
             let x=draw.edges[i].label_x+draw.pad
             let y=draw.edges[i].label_y+draw.pad
             let w=label.width+8.0
-            labels.push("<g class=\"pele-edge-label\" data-id=\"")
+            labels.push("<g class=\"siren-edge-label\" data-id=\"")
             labels.push(id); labels.push("\">")
             svg_rect_start(mut labels,x-w/2.0,y-label.h/2.0,w,label.h)
             labels.push(" rx=\"3\" fill=\"var(--_bg)\"/>")

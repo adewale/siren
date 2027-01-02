@@ -1,0 +1,52 @@
+{
+  "flowchart": {
+    "peer": "graph TD; A --> B",
+    "invalid": "flowchart TD\nA[\"unclosed",
+    "examples": [
+      "flowchart LR\nOpen --> Decide{Ready}\nDecide -->|Yes| Go\nDecide -->|No| Open",
+      "flowchart TD\nsubgraph Queue\nWait --> Ready\nend\nReady --> Done",
+      "graph LR\nA & B --> C & D",
+      "flowchart TD\nAlpha[Alpha] -.-> Beta[Beta]\nBeta ==> Gamma[Gamma]"
+    ]
+  },
+  "sequence": {
+    "peer": "sequenceDiagram\n  A->>B: hi\n",
+    "invalid": "sequenceDiagram\n  A->>: hi\n",
+    "examples": [
+      "sequenceDiagram\nClient->>Server: Save\nServer-->>Client: Done",
+      "sequenceDiagram\nA->>+B: Open\nB-->>-A: Closed",
+      "sequenceDiagram\nloop Daily\nA->>B: Ping\nend",
+      "sequenceDiagram\nNote over A,B: Sync\nA->>B: Update"
+    ]
+  },
+  "class": {
+    "peer": "classDiagram\n  class A",
+    "invalid": "classDiagram\n  class A {\n    +int x",
+    "examples": [
+      "classDiagram\nVehicle <|-- Car\nVehicle <|-- Train",
+      "classDiagram\nclass Book {\n+String title\n+open()\n}",
+      "classDiagram\nCart *-- Item : contains",
+      "classDiagram\nUser --> Group\nGroup --> Project"
+    ]
+  },
+  "state": {
+    "peer": "stateDiagram-v2\n  A\n",
+    "invalid": "stateDiagram-v2\n  state A {\n    [*] --> B\n",
+    "examples": [
+      "stateDiagram-v2\n[*] --> Running\nRunning --> [*]",
+      "stateDiagram-v2\nQueued --> Running : start\nRunning --> Queued : retry",
+      "stateDiagram-v2\nstate Busy {\n[*] --> Read\nRead --> Write\n}",
+      "stateDiagram-v2\nA --> B\nB --> C\nC --> A"
+    ]
+  },
+  "pie": {
+    "peer": "pie showData\n  \"Dogs\" : 42\n  \"Cats\" : 42.5\n",
+    "invalid": "pie\n  \"Dogs\" : 10\n  \"Dogs\" : -1\n",
+    "examples": [
+      "pie\n\"One\": 10",
+      "pie title Regions\n\"North\": 10\n\"East\": 20\n\"South\": 30",
+      "pie showData\n\"Red\": 1.25\n\"Blue\": 3.75",
+      "pie\n\"Mono\": 1\n\"Stereo\": 3\n\"Quad\": 5\n\"Other\": 7"
+    ]
+  }
+}

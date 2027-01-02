@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0 candidate
+
+- Promoted the pure Blood package and added a standalone native command with file, stream, JSON and terminal support.
+- Removed the second parser, model editing, registry and legacy npm exports. The ESM library and editor now call the same checked Blood renderer.
+- Added authored diagnostics, shared limits, a separate comparison workspace and tests for a packed browser worker. SVG classes and theme variables now use Siren names.
+- Added static schematics and bounded terminal previews for the five shared families. The CLI is distributed separately from npm.
+
+
 ## Unreleased
 
 - Reduce work on [uncached source renders](docs/PORTS.md#what-helped-uncached-wasm) for flat flowcharts, Git histories, ER diagrams and plain text labels. Preserve the full parser for models, custom providers and uncertain syntax.

@@ -82,7 +82,7 @@ priv fn card_append_text(mut out:str,label:CardLabel,cx:f64,cy:f64,attrs:str) {
 }
 
 priv fn card_heading(title: CardLabel, width: f64) -> str {
-    card_text(title, 8.0 + width / 2.0, 8.0 + title.h / 2.0, " class=\"pele-title\" font-weight=\"var(--_tw)\"")
+    card_text(title, 8.0 + width / 2.0, 8.0 + title.h / 2.0, " class=\"siren-title\" font-weight=\"var(--_tw)\"")
 }
 
 priv fn card_rect(x: f64, y: f64, w: f64, h: f64, attrs: str) -> str {

@@ -73,7 +73,7 @@ priv fn state_paint(css: str) -> (str,str) {
             if valid { text.push("$raw;") }
         } else if raw.starts_with("color:") && !style.text.is_empty() { text.push(style.text[8..style.text.len()-1]) }
     }
-    if css.contains("fill:white") && style.text.is_empty() { style.ink = " fill=\"var(--pele-fg-on-light,#1f1f1f)\"" }
+    if css.contains("fill:white") && style.text.is_empty() { style.ink = " fill=\"var(--siren-fg-on-light,#1f1f1f)\"" }
     if !text.is_empty() { outer = " style=\"$text\"" }
     (move shape,"${style.ink}$outer")
 }

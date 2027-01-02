@@ -55,9 +55,9 @@ priv fn c4_boundary(e: C4Element) -> str {
         let l = e.labels[i]
         if l.lines.is_empty() { continue }
         let attrs = match i {
-            0 => "class=\"pele-cluster-label\" font-weight=\"var(--_hw)\""
-            1 => "class=\"pele-c4-type\" font-size=\"${num(l.size)}\""
-            _ => "class=\"pele-c4-descr\" font-size=\"${num(l.size)}\""
+            0 => "class=\"siren-cluster-label\" font-weight=\"var(--_hw)\""
+            1 => "class=\"siren-c4-type\" font-size=\"${num(l.size)}\""
+            _ => "class=\"siren-c4-descr\" font-size=\"${num(l.size)}\""
         }
         let ink = c4_ink(style,i != 0)
         let step = l.h/l.lines.len().to_f64()
@@ -78,7 +78,7 @@ priv fn c4_boundary(e: C4Element) -> str {
             y += step
         }
     }
-    "<g class=\"pele-cluster pele-c4-${e.kind}\" data-id=\"${esc(e.id)}\">$rect${c4_link(e.fields,text)}</g>"
+    "<g class=\"siren-cluster siren-c4-${e.kind}\" data-id=\"${esc(e.id)}\">$rect${c4_link(e.fields,text)}</g>"
 }
 
 priv fn c4_outline(e: C4Element,style: TmStyle,external: bool) -> str {
@@ -121,7 +121,7 @@ priv fn c4_node(e: C4Element) -> str {
     let b = e.box
     let style = c4_style(e)
     let ext = e.kind.starts_with("external")
-    let cls = if ext { " pele-c4-external" } else { "" }
+    let cls = if ext { " siren-c4-external" } else { "" }
     let contents = c4_outline(e,style,ext)
     let x = if b.form == "h-cyl" { -6.0 } else { 0.0 }
     let y = (if b.form == "person" { 13.0 } else if b.form == "cyl" { c4_cap(b.w)/2.0 } else { 0.0 })-e.text_h/2.0
@@ -129,17 +129,17 @@ priv fn c4_node(e: C4Element) -> str {
         if i == 3 { y += 4.0 }
         let label = e.labels[i]
         let attrs = match i {
-            0 => " class=\"pele-c4-type\" font-size=\"${num(label.size)}\""
-            1 => " class=\"pele-label\" font-weight=\"var(--_hw)\""
-            2 => " class=\"pele-c4-techn\" font-size=\"${num(label.size)}\""
-            _ => " class=\"pele-c4-descr\" font-size=\"${num(label.size)}\""
+            0 => " class=\"siren-c4-type\" font-size=\"${num(label.size)}\""
+            1 => " class=\"siren-label\" font-weight=\"var(--_hw)\""
+            2 => " class=\"siren-c4-techn\" font-size=\"${num(label.size)}\""
+            _ => " class=\"siren-c4-descr\" font-size=\"${num(label.size)}\""
         }
         attrs.push(c4_ink(style,i == 0 || i == 2))
         contents.push(c4_text(label,x,y+label.h/2.0,attrs))
         y += label.h
     }
     let at = "${num(b.x+b.w/2.0)},${num(b.y+b.h/2.0)}"
-    "<g class=\"pele-node pele-shape-${b.form} pele-c4-${e.kind}$cls\" data-id=\"${esc(e.id)}\" transform=\"translate($at)\">${c4_link(e.fields,contents)}</g>"
+    "<g class=\"siren-node siren-shape-${b.form} siren-c4-${e.kind}$cls\" data-id=\"${esc(e.id)}\" transform=\"translate($at)\">${c4_link(e.fields,contents)}</g>"
 }
 
 test "C4 malformed negative paint fields are escaped within their attribute" (seed:u64,mut t:std.Tape) {

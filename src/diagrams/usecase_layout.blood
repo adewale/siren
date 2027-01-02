@@ -107,10 +107,10 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,re
         e.label_x+=ox; e.label_y+=oy
         for j in 0..e.route.len()/3 { e.route[3*j]+=ox; e.route[3*j+1]+=oy }
     }
-    let body=card_text(title,width/2.0,g.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
+    let body=card_text(title,width/2.0,g.pad+title.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\"")
     let fills=Vec.new<FlowFill>()
     if !groups.is_empty() {
-        body.push("<g class=\"pele-clusters\">")
+        body.push("<g class=\"siren-clusters\">")
         for i in 0..groups.len() {
             let c=nodes[n+i]
             let b=groups[i].clone()
@@ -136,10 +136,10 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,re
         uc_edge(g.horizontal,edges[i],views[a],loops[a],link,ink,speed,labels[i],fills,mut layers)
         if a==edges[i].dst { loops[a]+=1 }
     }
-    if !layers.casings.is_empty() { body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">${layers.casings}</g>") }
-    if !layers.edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
-    if !layers.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(flow_edge_size(g))}\">${layers.labels}</g>") }
-    body.push("<g class=\"pele-nodes\">")
+    if !layers.casings.is_empty() { body.push("<g class=\"siren-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">${layers.casings}</g>") }
+    if !layers.edges.is_empty() { body.push("<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
+    if !layers.labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"${num(flow_edge_size(g))}\">${layers.labels}</g>") }
+    body.push("<g class=\"siren-nodes\">")
     for i in 0..n { body.push(uc_node(views[i],g.nodes[i].id)) }
     body.push("</g>")
     let result=svg_sized("usecase",width.to_u64(),height.to_u64(),body,g.font_size)

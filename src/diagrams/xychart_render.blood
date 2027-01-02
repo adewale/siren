@@ -62,7 +62,7 @@ priv fn xy_line(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n
             } else { out.notes.push(xy_aligned(caption,cx+10.0,cy,"start")) }
         }
     }
-    out.lines.push("<g class=\"pele-series pele-line\"$id fill=\"$color\">")
+    out.lines.push("<g class=\"siren-series siren-line\"$id fill=\"$color\">")
     if !d.is_empty() {
         out.lines.push("<path d=\"$d\" fill=\"none\" stroke=\"$color\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>")
     }
@@ -75,7 +75,7 @@ priv fn xy_bars(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n
     let gap = if total > 1.0 { std.f64.min(2.0, thickness * 0.2) } else { 0.0 }
     let offset = (bar.to_f64() - (total - 1.0) / 2.0) * thickness - (thickness - gap) / 2.0
     let base = xy_scale(p,0.0).clamp(0.0,1.0)
-    out.bars.push("<g class=\"pele-series pele-bars\"$id fill=\"$color\">")
+    out.bars.push("<g class=\"siren-series siren-bars\"$id fill=\"$color\">")
     for i in 0..n {
         let value = plot.data[i].value
         let c = xy_place(chart,p,i,n)
@@ -120,7 +120,7 @@ priv fn xy_series(chart: XyChart, p: XyLayout) -> XyDrawing {
             let row=std.f64.max(26.0,label.h+6.0)
             if ly+row>chart.height { ly=chart.height; continue }
             let y=ly+row/2.0
-            out.legend.push("<g class=\"pele-legend-item\"$id>")
+            out.legend.push("<g class=\"siren-legend-item\"$id>")
             if plot.bar {
                 out.legend.push("<rect x=\"${num(lx)}\" y=\"${num(y-6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"$color\"/>")
             } else {
@@ -136,7 +136,7 @@ priv fn xy_series(chart: XyChart, p: XyLayout) -> XyDrawing {
 }
 
 priv fn xy_group(mut body: str, class_name: str, attrs: str, inner: str) {
-    if !inner.is_empty() { body.push("<g class=\"pele-$class_name\" $attrs>$inner</g>") }
+    if !inner.is_empty() { body.push("<g class=\"siren-$class_name\" $attrs>$inner</g>") }
 }
 
 priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
@@ -175,11 +175,11 @@ priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
     titles.push(flow_label_svg(p.bottom_title,p.left+p.w/2.0,chart.height-chart.pad-p.bottom_title.h/2.0,""))
     let drawing = xy_series(chart,p)
     let body = chart.metadata.clone()
-    let title=flow_label_svg(p.title,chart.width/2.0,chart.pad+p.title.h/2.0," class=\"pele-title\"")
+    let title=flow_label_svg(p.title,chart.width/2.0,chart.pad+p.title.h/2.0," class=\"siren-title\"")
     body.push(title.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
-    if !grid.is_empty() { body.push("<path class=\"pele-grid\" d=\"$grid\" stroke=\"var(--_a)\"/>") }
-    body.push("<g class=\"pele-plot\">${drawing.bars}${drawing.lines}</g>")
-    if !axis.is_empty() { body.push("<path class=\"pele-axis\" d=\"$axis\" fill=\"none\" stroke=\"var(--_b)\"/>") }
+    if !grid.is_empty() { body.push("<path class=\"siren-grid\" d=\"$grid\" stroke=\"var(--_a)\"/>") }
+    body.push("<g class=\"siren-plot\">${drawing.bars}${drawing.lines}</g>")
+    if !axis.is_empty() { body.push("<path class=\"siren-axis\" d=\"$axis\" fill=\"none\" stroke=\"var(--_b)\"/>") }
     xy_group(mut body,"axis-labels","font-size=\"${num(chart.small)}\" fill=\"var(--_m)\"",labels)
     xy_group(mut body,"axis-titles","font-size=\"${num(chart.small)}\"",titles)
     xy_group(mut body,"data-labels","font-size=\"${num(chart.tiny)}\"",drawing.values)
@@ -190,7 +190,7 @@ priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
     result.replace("max-width:100%;height:auto;","")
 }
 
-pub fn render_xychart(source: Source) -> str {
+priv fn render_xychart(source: Source) -> str {
     let .Some(chart) = xy_parse(source) else { return "" }
     chart.size=source.font_size
     chart.small=(chart.size*0.875).round()

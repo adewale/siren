@@ -83,7 +83,7 @@ priv fn uc_marker(kind:str,x:f64,y:f64,dx:f64,dy:f64,color:str) -> str {
     if kind!="triangle" { return flow_graph_marker(kind,x,y,dx,dy,color,"none") }
     let bx=x-dx*12.0; let by=y-dy*12.0
     let d="M${num(x)},${num(y)}L${num(bx-dy*6.0)},${num(by+dx*6.0)}L${num(bx+dy*6.0)},${num(by-dx*6.0)}Z"
-    "<path class=\"pele-marker\" d=\"$d\" fill=\"var(--_bg)\" stroke=\"$color\" stroke-linejoin=\"round\"/>"
+    "<path class=\"siren-marker\" d=\"$d\" fill=\"var(--_bg)\" stroke=\"$color\" stroke-linejoin=\"round\"/>"
 }
 
 priv fn uc_edge(sideways:bool,e:CompoundEdge,v:UcView,k:u64,link:FlowLink,ink:RelInk,speed:str,label:RelText,fills:Vec<FlowFill>,mut layers:SchemaLayers) {
@@ -110,7 +110,7 @@ priv fn uc_edge(sideways:bool,e:CompoundEdge,v:UcView,k:u64,link:FlowLink,ink:Re
     }
     let dash=if link.style=="note" {" stroke-dasharray=\"2 3\""} else if link.style=="dotted" {" stroke-dasharray=\"5 4\""} else if !speed.is_empty() {" stroke-dasharray=\"9 5\""} else {""}
     let animation=if speed.is_empty() {""} else {" edge-animation-$speed"}
-    layers.edges.push("<g class=\"pele-edge pele-$kind${ink.cls}$animation\" data-id=\"$id\"$stroke${ink.line}><path d=\"${path.d}\"$dash/>")
+    layers.edges.push("<g class=\"siren-edge siren-$kind${ink.cls}$animation\" data-id=\"$id\"$stroke${ink.line}><path d=\"${path.d}\"$dash/>")
     layers.edges.push(uc_marker(tail,path.sx,path.sy,path.sdx,path.sdy,color))
     layers.edges.push(uc_marker(tip,path.ex,path.ey,path.edx,path.edy,color))
     layers.edges.push("</g>")

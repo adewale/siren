@@ -37,9 +37,9 @@ test "packet row segments exactly cover the original field" (seed: u64, mut tape
     let n = 1 + tape.pick(90)
     let opts = "    bitsPerRow: $width\n    bitOrder: descending\n    showBits: false"
     let out = render_packet(preprocess("---\nconfig:\n  packet:\n$opts\n---\npacket\n+$n: 'X'"))
-    assert !out.contains("pele-packet-bits")
+    assert !out.contains("siren-packet-bits")
     let rows = (n + width - 1) / width
-    assert out.split("class=\"pele-node\"").len() == rows + 1
+    assert out.split("class=\"siren-node\"").len() == rows + 1
     for i in 0..rows {
         let start = i * width
         let end = std.num.min(start + width, n) - 1

@@ -8,8 +8,8 @@ test "swimlanes partition ranked tasks and preserve an unnamed lane" (seed: u64,
         input.push("subgraph G$i\nA$i\nB$i\nend\nA$i --> Next\nB$i --> Next\n")
     }
     let result = render_swimlane(preprocess(input))
-    assert result.split("pele-lane").len() == n+2
-    assert result.split("pele-node pele-shape-").len() == n*2+2
+    assert result.split("siren-lane").len() == n+2
+    assert result.split("siren-node siren-shape-").len() == n*2+2
     assert result.contains("__swimlane_default__")
 }
 
@@ -40,9 +40,9 @@ test "swimlane ranked handoffs clear captions on return paths in every direction
     let gap=t.pick(10)
     let s="swimlane-beta $d\nsubgraph work [Sales &amp; support]\nA[Start]\nC((End))\nend\nsubgraph review\nB{Ready?}\nend\nA --> B\nB -->|accept| C\nB --retry--> A"
     let out=render_swim_options(preprocess(s),gap.to_f64(),0.0,false)
-    assert out.split("class=\"pele-cluster pele-lane").len()==3
+    assert out.split("class=\"siren-cluster siren-lane").len()==3
     assert out.contains("Sales &amp; support") && out.contains(">accept<") && out.contains(">retry<")
-    assert out.split("class=\"pele-marker\"").len()==4
+    assert out.split("class=\"siren-marker\"").len()==4
     assert !out.contains("NaN")
 }
 
@@ -51,8 +51,8 @@ test "swimlane nested frames and late accessibility statements remain separate" 
     let s="swimlane-beta LR\naccTitle: Queue $n\nA\naccDescr: Path to B\nsubgraph Staff\nsubgraph Dept\nB\nend\nend\nA -->\nB"
     let out=render_swimlane(preprocess(s))
     assert out.contains(">Queue $n</title>") && out.contains(">Path to B</desc>")
-    assert out.contains("pele-cluster pele-lane\" data-id=\"Staff\"")
-    assert out.contains("class=\"pele-cluster\" data-id=\"Dept\"")
+    assert out.contains("siren-cluster siren-lane\" data-id=\"Staff\"")
+    assert out.contains("class=\"siren-cluster\" data-id=\"Dept\"")
     assert out.contains("L_A_B_0") && out.contains("__swimlane_default__")
 }
 
@@ -63,7 +63,7 @@ test "swimlane margin routing keeps labelled branches after rank compression" (s
     src.push("end\n")
     for i in 0..n { src.push("A --> R$i -->|return $i| B\n") }
     let out=render_swimlane(preprocess(src))
-    assert out.split("class=\"pele-edge\"").len()==2*n+1
+    assert out.split("class=\"siren-edge\"").len()==2*n+1
     for i in 0..n { assert out.contains(">return $i<") }
 }
 

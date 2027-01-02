@@ -43,19 +43,19 @@ priv fn req_card(node: FlowNode,styles: BlockStyles,size:f64) -> ReqCard {
 priv fn req_node(node: FlowNode,c: ReqCard,at: str) -> str {
     let ink = c.ink
     let kind = if node.annotation == "«Element»" { "element" } else { "requirement" }
-    let out = "<g class=\"pele-node pele-${kind}${ink.cls}\" data-id=\"${esc(node.id)}\" transform=\"translate($at)\">"
+    let out = "<g class=\"siren-node siren-${kind}${ink.cls}\" data-id=\"${esc(node.id)}\" transform=\"translate($at)\">"
     let left = -c.w/2.0
     let top = -c.h/2.0
     out.push(rel_round(left,top,c.w,c.h,ink))
-    out.push(rel_svg(c.heading,0.0,top+10.0+c.heading.h/2.0," class=\"pele-stereotype\" font-size=\"${num(c.heading.size)}\"${ink.muted}${ink.text}",false))
-    out.push(rel_svg(c.name,0.0,top+10.0+c.heading.h+c.name.h/2.0," class=\"pele-label\" font-size=\"${num(c.name.size)}\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
+    out.push(rel_svg(c.heading,0.0,top+10.0+c.heading.h/2.0," class=\"siren-stereotype\" font-size=\"${num(c.heading.size)}\"${ink.muted}${ink.text}",false))
+    out.push(rel_svg(c.name,0.0,top+10.0+c.heading.h+c.name.h/2.0," class=\"siren-label\" font-size=\"${num(c.name.size)}\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
     if !c.fields.is_empty() {
         let y = top+c.head
-        out.push("<path class=\"pele-divider\" d=\"M${num(left)},${num(y)}H${num(-left)}\" stroke=\"var(--_b)\"${ink.line}/><g class=\"pele-fields\" font-size=\"${num(c.heading.size)}\">")
+        out.push("<path class=\"siren-divider\" d=\"M${num(left)},${num(y)}H${num(-left)}\" stroke=\"var(--_b)\"${ink.line}/><g class=\"siren-fields\" font-size=\"${num(c.heading.size)}\">")
         y += 10.0
         for f in c.fields {
-            out.push(rel_svg(f.key,left+14.0,y+f.key.h/2.0," class=\"pele-field\"${ink.muted}${ink.text}",true))
-            out.push(rel_svg(f.value,left+14.0+c.keys+12.0,y+f.value.h/2.0," class=\"pele-value\"${ink.color}${ink.text}",true))
+            out.push(rel_svg(f.key,left+14.0,y+f.key.h/2.0," class=\"siren-field\"${ink.muted}${ink.text}",true))
+            out.push(rel_svg(f.value,left+14.0+c.keys+12.0,y+f.value.h/2.0," class=\"siren-value\"${ink.color}${ink.text}",true))
             y += f.height+2.0
         }
         out.push("</g>")
@@ -83,12 +83,12 @@ priv fn req_marker(side: bool,contains: bool,along: f64,cross: f64,d: f64) -> st
         let cx = x-dx*6.0
         let cy = y-dy*6.0
         let path = "M${num(cx-dx*6.0)},${num(cy-dy*6.0)}L${num(x)},${num(y)}M${num(cx+dy*6.0)},${num(cy-dx*6.0)}L${num(cx-dy*6.0)},${num(cy+dx*6.0)}"
-        return "<circle class=\"pele-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"6\"/><path class=\"pele-marker\" d=\"$path\"/>"
+        return "<circle class=\"siren-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"6\"/><path class=\"siren-marker\" d=\"$path\"/>"
     }
     let bx = x-dx*9.0
     let by = y-dy*9.0
     let path = "M${num(bx-dy*4.5)},${num(by+dx*4.5)}L${num(x)},${num(y)}L${num(bx+dy*4.5)},${num(by-dx*4.5)}"
-    "<path class=\"pele-marker\" d=\"$path\" stroke-linejoin=\"round\"/>"
+    "<path class=\"siren-marker\" d=\"$path\" stroke-linejoin=\"round\"/>"
 }
 
 priv fn rel_curve(side: bool,a: f64,u: f64,b: f64,v: f64) -> str {
@@ -118,7 +118,7 @@ priv fn req_edge(l: RelLayout,cards:Vec<ReqCard>,line: UcPath,k: u64,id: str,con
     let marker = if contains { req_marker(side,true,start,u,-d) } else { req_marker(side,false,end,v,d) }
     let kind = if contains { "contains" } else { "arrow" }
     let dash = if contains { "" } else { " stroke-dasharray=\"5 4\"" }
-    "<g class=\"pele-edge pele-relationship-$kind\" data-id=\"$id\"><path d=\"$path\"$dash/>$marker</g>"
+    "<g class=\"siren-edge siren-relationship-$kind\" data-id=\"$id\"><path d=\"$path\"$dash/>$marker</g>"
 }
 
 priv fn req_loop(l: RelLayout,card: ReqCard,k: u64,index: u64,id: str,contains: bool,mut labels: str) -> str {
@@ -138,7 +138,7 @@ priv fn req_loop(l: RelLayout,card: ReqCard,k: u64,index: u64,id: str,contains: 
     let dash = if contains { "" } else { " stroke-dasharray=\"5 4\"" }
     let at = border+reach+4.0+(if side { arc.label.h+4.0 } else { arc.label.width+12.0 })/2.0
     labels.push(rel_label(id,arc.label,if side { v.along } else { at },if side { at } else { v.along },""))
-    "<g class=\"pele-edge pele-relationship-$kind\" data-id=\"$id\"><path d=\"$path\"$dash/>$marker</g>"
+    "<g class=\"siren-edge siren-relationship-$kind\" data-id=\"$id\"><path d=\"$path\"$dash/>$marker</g>"
 }
 
 priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
@@ -181,10 +181,10 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
     l.w = (page+2.0*g.pad).ceil().to_u64()
     l.h = (height+oy+g.pad).ceil().to_u64()
     for v in mut l.v { v.along += origin.at; v.cross += origin.cross }
-    let body = card_text(title,l.w.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
+    let body = card_text(title,l.w.to_f64()/2.0,g.pad+title.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\"")
     let labels = ""
     if !g.edges.is_empty() {
-        body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
+        body.push("<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">")
         let loops = Vec.filled<u64>(l.real,0)
         for k in 0..g.edges.len() {
             let e = g.edges[k]
@@ -194,9 +194,9 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
                 loops[e.a] += 1
             } else { body.push(req_edge(l,cards,lines[k],k,id,e.link.tail=="circle",mut labels)) }
         }
-        body.push("</g><g class=\"pele-edge-labels\" font-size=\"${num(flow_edge_size(g))}\" fill=\"var(--_m)\">$labels</g>")
+        body.push("</g><g class=\"siren-edge-labels\" font-size=\"${num(flow_edge_size(g))}\" fill=\"var(--_m)\">$labels</g>")
     }
-    body.push("<g class=\"pele-nodes\">")
+    body.push("<g class=\"siren-nodes\">")
     for i in 0..cards.len() {
         body.push(req_node(g.nodes[i],cards[i],flow_point(l.side,l.v[i].along,l.v[i].cross)))
     }

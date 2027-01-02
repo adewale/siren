@@ -9,7 +9,7 @@ test "flow 142 fits side-by-side nodes and wraps long subgraph titles" {
     let group=preprocess("flowchart LR\nsubgraph S[$title]\nA --> B\nend")
     let narrow=render_flow_options(group,8.0,320.0,true)
     assert flow_width(narrow)>0.0 && flow_width(narrow)<=320.0
-    assert narrow.contains("incoming") && narrow.contains("pele-cluster-label")
+    assert narrow.contains("incoming") && narrow.contains("siren-cluster-label")
     assert render_flow_options(group,8.0,1200.0,true)==render_flow_source(group)
 }
 
@@ -29,7 +29,7 @@ test "flow 142 narrowing never trades an existing fit for a wider trial" (seed:u
     let result=render_flow_options(source,8.0,available,true)
     assert flow_width(result)>0.0 && flow_width(result)<=available
     assert result.contains("stored") && result.contains("review") && result.contains("$n")
-    assert result.split("class=\"pele-edge\"").len()==5
+    assert result.split("class=\"siren-edge\"").len()==5
     assert flow_width(render_flow_options(source,8.0,50.0,true))<=flow_width(render_flow_source(source))
 }
 
@@ -37,9 +37,9 @@ test "flow 128 connects the visible node to its enclosing border" {
     let chart="flowchart TD\nsubgraph Subgraph\nNode\nNode --> Subgraph\nend"
     let out=render_flowchart(chart)
     assert out.contains("d=\"M65.12,96L65.12,109\"")
-    assert out.contains("class=\"pele-marker\" d=\"M65.12,116L")
+    assert out.contains("class=\"siren-marker\" d=\"M65.12,116L")
     let reverse=render_flowchart(chart.replace("Node --> Subgraph","Subgraph --> Node"))
-    assert reverse.contains("class=\"pele-marker\" d=\"M65.12,96L")
+    assert reverse.contains("class=\"siren-marker\" d=\"M65.12,96L")
     let both=render_flowchart("flowchart TB\nsubgraph G\nA\nend\nA --> G\nG --> A")
     assert both.contains("d=\"M52,96L52,109\"")
     assert both.contains("d=\"M96,72L83,72\"")
@@ -113,7 +113,7 @@ test "flow 110 long bypass and two adjacent siblings have a crossing-free order"
         assert initial[k].src==s.edges[k].src && initial[k].dst==s.edges[k].dst
     }
     let svg=render_flowchart(source)
-    assert svg.split("class=\"pele-edge\"").len()==8
+    assert svg.split("class=\"siren-edge\"").len()==8
     assert svg.contains(">x</text>") && svg.contains(">y</text>")
 }
 
@@ -166,8 +166,8 @@ test "flow self loop labels fit between distinct nested return paths" (seed:u64,
         }
     }
     let out=render_flowchart(chart)
-    assert out.split("class=\"pele-edge-label\"").len()==count+1
-    assert out.split("class=\"pele-marker\"").len()==count+3
+    assert out.split("class=\"siren-edge-label\"").len()==count+1
+    assert out.split("class=\"siren-marker\"").len()==count+3
 }
 
 test "flow self loop spacing leaves nonconflicting loops unchanged" {
@@ -185,7 +185,7 @@ test "leading arrows on open lines survive parallel bidirectional edges" (seed:u
     assert g.edges.len()==2 && g.edges[0].link.arrow && g.edges[0].link.reverse
     assert !g.edges[1].link.arrow && g.edges[1].link.reverse
     let svg=render_flowchart(raw)
-    assert svg.split("class=\"pele-marker\"").len()==4
+    assert svg.split("class=\"siren-marker\"").len()==4
     let plain=render_flowchart("${header}A $stroke B")
-    assert plain.split("class=\"pele-marker\"").len()==3
+    assert plain.split("class=\"siren-marker\"").len()==3
 }

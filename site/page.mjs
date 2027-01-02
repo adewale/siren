@@ -4,7 +4,7 @@ import * as icons from 'lucide'
 
 const choices=[
   ['counter','State · Counter'],['service','Sequence · HTTP request'],
-  ['retry','Flowchart · Retry a request'],['counts','Pie · Test results'],
+  ['retry','Flowchart · Retry a request'],['counts','Pie · Siren checks'],
   ['class','Class · Circle and point'],['er','Entity relationship · Books and chapters'],
   ['flow','Sankey · Requests'],['plan','Gantt · Write a chapter'],
   ['timeline','Timeline · Version history']
@@ -20,7 +20,7 @@ const control=(id,name,title)=>`<button class="bare" id="siren-${id}" title="${t
 const policy="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; connect-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'"
 const description='Edit a Mermaid diagram, see it redrawn as you type and export an SVG. Siren runs in your browser.'
 
-export const page=({script,style,favicon})=>`<!doctype html>
+export const page=({script,style,favicon,version})=>`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,6 +62,6 @@ export const page=({script,style,favicon})=>`<!doctype html>
   <p id="siren-error" role="alert" hidden></p>
   <p class="quiet">Diagrams stay in your browser. Nothing is saved, so download your edits before leaving the page.</p>
 </main>
-<footer class="wrap"><span>Siren is a <a href="https://github.com/anomalyco/blood">Blood</a> port of <a href="https://pele.run">Pele</a>.</span><a href="licenses.txt">Licenses</a></footer>
+<footer class="wrap"><span><a href="https://www.npmjs.com/package/@ade_oshineye/siren">Siren ${version}</a> renders Mermaid with <a href="https://github.com/anomalyco/blood">Blood</a> and WebAssembly.</span><a href="licenses.txt">Licenses</a></footer>
 <div id="toast" role="status"></div></body></html>
 `

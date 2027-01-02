@@ -2,7 +2,7 @@ namespace siren
 
 // Port of obsidianmd/pele src/diagrams/pie/{parser,model,render}.ts (MIT).
 // Preserve insertion order, including zero-valued sections in the legend.
-priv struct PieSection { label:str, value:f64, decimal:str="" }
+priv struct PieSection { label:str, value:f64 }
 
 priv struct PieModel {
     title: str,
@@ -10,7 +10,6 @@ priv struct PieModel {
     description: str,
     show_data: bool,
     sections: Vec<PieSection>,
-    transferred:bool=false,
     sum: f64,
 }
 
@@ -93,45 +92,45 @@ priv fn pie_section(mut model: PieModel, mut seen:Map<str,bool>, line: str) -> b
     std.f64.is_finite(model.sum)
 }
 
-priv fn pie_parse(source: str) -> Option<PieModel> {
-    let .Some(rows) = chart_rows(source, "pie") else { return .None }
+priv fn pie_parse(source:str) -> Option<PieModel> {
+    let .Ok(model)=try pie_read(source,source) else { return .None }
+    .Some(move model)
+}
+
+priv fn pie_read(source:str,original:str) -> PieModel fails { Error } {
+    let .Some(rows) = chart_rows(source, "pie") else { fail diagram_error(original,"pie") }
     let model = PieModel {
         title: rows.title.clone(), acc_title: rows.acc_title.clone(), description: rows.description.clone(),
         show_data: rows.show_data, sections: [], sum: 0.0,
     }
     let seen:Map<str,bool>=Map.new()
     for line in rows.fields {
-        if !pie_section(mut model,mut seen,line) { return .None }
+        if !pie_section(mut model,mut seen,line) {
+            let error=diagram_error(original,"pie")
+            let offset=0u64
+            if chart_string(line) is .Some((label,tail)) && tail.starts_with(":") {
+                let token=tail[1..].trim()
+                offset=line.len()-token.len()
+                if token.starts_with("-") && pie_number(token[1..].clone())>0.0 {
+                    error.code="semantic"
+                    error.message="A pie section cannot be negative."
+                }
+            }
+            let row=0u64
+            for raw in original.replace("\r\n","\n").replace("\r","\n").lines() {
+                row+=1
+                if row<error.line || raw.trim().starts_with("%%") { continue }
+                let .Ok(start)=try raw.find(line) else { continue }
+                error.line=row
+                error.column=1+utf16_len(raw[..start+offset].clone())
+                break
+            }
+            fail move error
+        }
     }
-    .Some(move model)
+    move model
 }
 
-
-// Public models are already built. Preserve every Map entry in order, even
-// when two different keys decode to the same display text. The final pair
-// member carries both the numeric value and its JS shortest decimal spelling.
-priv fn pie_fields(data:str) -> Option<PieModel> {
-    let fields=data.split("\0")
-    if fields.len()<5 || fields.len()%2==0 || fields[0]!="pie" || (fields[4]!="1" && fields[4]!="0") { return .None }
-    let model=PieModel { title:fields[1].clone(),acc_title:fields[2].clone(),description:fields[3].clone(),
-        show_data:fields[4]=="1",sections:[],sum:0.0,transferred:true }
-    let i=5u64
-    while i<fields.len() {
-        let value=std.num.parse_f64(fields[i+1]) ?? -1.0
-        if value<0.0 || !value.is_finite() { return .None }
-        model.sum+=value
-        model.sections.push(PieSection { label:fields[i].clone(),value,decimal:fields[i+1].clone() })
-        i+=2
-    }
-    .Some(move model)
-}
-
-priv fn chart_caption(text:str,transferred:bool) -> str {
-    if !transferred { return state_label_value(text) }
-    caption_lines(text)
-}
-
-priv fn pie_id(text:str,transferred:bool) -> str {
-    if transferred { return esc(text) }
+priv fn pie_id(text:str) -> str {
     esc(decode_entities(text,true))
 }

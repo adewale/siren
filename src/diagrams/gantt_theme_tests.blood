@@ -25,9 +25,9 @@ test "Gantt color settings validate individual roles and preserve legibility" (s
         let svg=render_gantt(preprocess("$prefix'$value'$suffix"))
         assert svg.contains("fill=\"$value\" stroke=\"teal\"")
         let ink=if value.starts_with("#0") { "#fff" } else { "#000" }
-        assert svg.contains("class=\"pele-label\" fill=\"$ink\"")
+        assert svg.contains("class=\"siren-label\" fill=\"$ink\"")
         assert svg.contains("--_b:$color")
-        assert svg.contains("class=\"pele-title\" fill=\"gold\"")
+        assert svg.contains("class=\"siren-title\" fill=\"gold\"")
     }
     for invalid in ["#1","#abcdefg","rgb(300,0,0)","red;display:none","url(http://invalid.test)","var(--x)"] {
         let svg=render_gantt(preprocess("$prefix'$invalid'$suffix"))

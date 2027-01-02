@@ -22,18 +22,18 @@ priv fn flow_arrow(kind: str, horiz: bool, at: f64, cross: f64, d: f64) -> str {
         let base = at-d*8.0
         let side = if horiz { d*3.36 } else { -d*3.36 }
         let marker = "M${flow_point(horiz,at,cross)}L${flow_point(horiz,base,cross+side)}L${flow_point(horiz,base,cross-side)}Z"
-        return "<path class=\"pele-marker\" d=\"$marker\" fill=\"var(--_l)\" stroke=\"none\"/>"
+        return "<path class=\"siren-marker\" d=\"$marker\" fill=\"var(--_l)\" stroke=\"none\"/>"
     }
     let cx = if horiz { at-d*4.0 } else { cross }
     let cy = if horiz { cross } else { at-d*4.0 }
     if kind == "circle" {
-        return "<circle class=\"pele-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3.5\" fill=\"var(--_l)\" stroke=\"none\"/>"
+        return "<circle class=\"siren-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3.5\" fill=\"var(--_l)\" stroke=\"none\"/>"
     }
     if kind == "cross" {
         let a = d*3.5
         let dx = if horiz { a } else { -a }
         let path = "M${num(cx-dx)},${num(cy-a)}L${num(cx+dx)},${num(cy+a)}M${num(cx-a)},${num(cy+dx)}L${num(cx+a)},${num(cy-dx)}"
-        return "<path class=\"pele-marker\" d=\"$path\"/>"
+        return "<path class=\"siren-marker\" d=\"$path\"/>"
     }
     ""
 }
@@ -69,7 +69,7 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
         "dotted" => " stroke-dasharray=\"3 4\"",
         _ => ""
     }
-    let cls = if state { "pele-edge pele-transition" } else { "pele-edge" }
+    let cls = if state { "siren-edge siren-transition" } else { "siren-edge" }
     let path = "M${flow_point(horiz,start,u)}"
     if link.curve == "linear" && link.arrow && start_kind.is_empty() && (u-v).abs()>0.001 && link.label.is_empty() {
         let length = ((b-a)*(b-a)+(v-u)*(v-u)).sqrt()
@@ -80,7 +80,7 @@ priv fn flow_adjacent(g: FlowGraph, edge: FlowEdge, src: FlowBox, dst: FlowBox, 
         let base = b-8.0*da
         let center = v-8.0*du
         let m = "M${flow_point(horiz,b,v)}L${flow_point(horiz,base-cross*du,center+cross*da)}L${flow_point(horiz,base+cross*du,center-cross*da)}Z"
-        paths.push("<g class=\"$cls\" data-id=\"$id\"${flow_edge_paint(link.css)}><path d=\"$path\"$style/><path class=\"pele-marker\" d=\"$m\" fill=\"var(--_l)\" stroke=\"none\"/></g>")
+        paths.push("<g class=\"$cls\" data-id=\"$id\"${flow_edge_paint(link.css)}><path d=\"$path\"$style/><path class=\"siren-marker\" d=\"$m\" fill=\"var(--_l)\" stroke=\"none\"/></g>")
         return
     }
     let center = (a+b-d*7.0)/2.0
@@ -151,7 +151,7 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
             flow_adjacent(pair,edge,boxes[edge.a],boxes[edge.b],port,port,false,false,mut paths,mut labels)
             pair.reverse=!pair.reverse
         }
-        let body="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g><g class=\"pele-nodes\">"
+        let body="<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g><g class=\"siren-nodes\">"
         for i in 0..n { flow_box_svg(g.nodes[i],boxes[i],mut body) }
         body.push("</g>")
         return .Some(flow_titled_svg("flowchart",g.title,width,height,body))
@@ -217,9 +217,9 @@ priv fn flow_layers(mut g: FlowGraph, state: bool) -> Option<str> {
         in_index[b] += 1
     }
     let body = flow_padded_heading(g.title,width.ceil().to_u64(),g.pad)
-    if !paths.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
-    body.push("<g class=\"pele-nodes\">")
+    if !paths.is_empty() { body.push("<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>") }
+    if !labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"14\">$labels</g>") }
+    body.push("<g class=\"siren-nodes\">")
     for i in 0..n {
         if state { state_box_svg(g.nodes[i],boxes[i],mut body) }
         else { flow_box_svg(g.nodes[i],boxes[i],mut body) }
@@ -235,7 +235,7 @@ priv fn flow_heading(title: str, width: u64) -> str {
 priv fn flow_padded_heading(title: str, width: u64, pad:f64) -> str {
     if title.is_empty() { return "" }
     let center = num(width.to_f64()/2.0)
-    "<text class=\"pele-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"$center\" y=\"${num(pad+17.6)}\">${esc(title)}</tspan></text>"
+    "<text class=\"siren-title\" font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"$center\" y=\"${num(pad+17.6)}\">${esc(title)}</tspan></text>"
 }
 
 
@@ -385,5 +385,5 @@ priv fn flow_edge_label(id:str,text:str,x:f64,y:f64) -> str {
     let label=flow_layout_label(text,14.0,200.0,0)
     let w=label.width+8.0
     let markup=flow_label_svg(label,x,y,"")
-    "<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>$markup</g>"
+    "<g class=\"siren-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>$markup</g>"
 }

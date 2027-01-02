@@ -17,16 +17,16 @@ test "radar tick count is bounded independently of the curve" (seed: u64, mut t:
     let out = render_radar(preprocess(src))
     assert out.split("<circle ").len() == std.num.min(ticks,32u64)+1
     assert out.contains("M0,0 C0,0")
-    assert !out.contains("pele-legend") && !out.contains("NaN")
+    assert !out.contains("siren-legend") && !out.contains("NaN")
 }
 
 test "radar rejects incomplete references and omits short positional curves" {
     let base = "radar-beta:\n axis A, B, C\n curve c"
     assert render_radar(preprocess("$base{A: 1, C: 4}")).is_empty()
     let out = render_radar(preprocess("$base{1,2}"))
-    assert out.contains("pele-legend") && !out.contains("pele-curve")
+    assert out.contains("siren-legend") && !out.contains("siren-curve")
     let multi = render_radar(preprocess("$base{\n1,\n2,\n3\n}\ngraticule polygon"))
-    assert multi.contains("<polygon class=\"pele-curve\"")
+    assert multi.contains("<polygon class=\"siren-curve\"")
 }
 
 test "radar quoted names keep escaped delimiters and embedded line breaks" (seed:u64,mut t:std.Tape) {
@@ -44,7 +44,7 @@ test "radar scalar section leaves independent palette available" (seed:u64,mut t
     let palette="---\nconfig:\n  themeVariables:\n    cScale0: '#ff0000'\n---"
     let svg=render_radar(preprocess("$config\n$source"))
     assert svg==render_radar(preprocess("$palette\n$source"))
-    assert svg.contains("--pele-series-1:#ff0000")
+    assert svg.contains("--siren-series-1:#ff0000")
 }
 
 test "radar curve separators are inert inside quoted labels" (seed:u64,mut t:std.Tape) {
@@ -68,7 +68,7 @@ test "radar init settings use the same numeric bounds and palette as front matte
     let init="%%{$key: {'radar': {'marginTop': $margin, 'axisLabelFactor': 1.25},\n 'themeVariables': {'cScale0': '#ee9933'}}}%%"
     let yaml="---\nconfig:\n  radar:\n    marginTop: $margin\n    axisLabelFactor: 1.25\n  themeVariables:\n    cScale0: '#ee9933'\n---"
     let actual=render_radar(preprocess("$init\n$body"))
-    assert actual.contains("--pele-series-1:#ee9933")
+    assert actual.contains("--siren-series-1:#ee9933")
     assert actual==render_radar(preprocess("$yaml\n$body"))
 }
 
@@ -80,7 +80,7 @@ test "radar moves the legend for narrow hosts and stops at the plot floor" (seed
     s.max_width=1.0+t.pick(140).to_f64()
     let tight=render_radar(s)
     assert flow_width(tight)<flow_width(wide)
-    assert tight.contains("pele-legend\" font-size=\"${num((s.font_size*0.875).round())}\"")
+    assert tight.contains("siren-legend\" font-size=\"${num((s.font_size*0.875).round())}\"")
     s.max_width=1.0
     assert tight==render_radar(s)
 }

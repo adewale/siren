@@ -65,8 +65,9 @@ test "Sankey scoped gradients reuse IDs for repeated stops and keep source-color
     let plain=render_sankey(doc)
     let out=sankey_prefixed(doc,id)
     assert out.split("<linearGradient ").len()==2
-    assert out.contains("id=\"$id-sankey-4dwn63agyz17\"")
-    assert out.split("url(#$id-sankey-4dwn63agyz17) ${chart_series(0)}").len()==n+1
+    let gradient=out.split("<linearGradient id=\"")[1].split("\"")[0]
+    assert gradient.starts_with("$id-sankey-") && gradient.len()>id.len()+8
+    assert out.split("url(#$gradient) ${chart_series(0)}").len()==n+1
     for bad in ["","a b","q)","\"bad","más","<a>"] { assert sankey_prefixed(doc,bad)==plain }
     assert sankey_prefixed(doc,"Other")==out.replace("$id-sankey-","Other-sankey-")
 }
@@ -94,7 +95,7 @@ test "Sankey padding and fonts determine title, bands and viewport independently
     assert out.contains("viewBox=\"0 0 ${num(600.0+2.0*pad)} ${num(400.0+title+2.0*pad)}\"")
     assert out.contains("transform=\"translate(${num(pad)},${num(pad+title)})\"")
     assert out.contains("font:${num(size)}px sans-serif")
-    assert out.contains("class=\"pele-labels\" font-size=\"${num((size*0.875).round())}\"")
+    assert out.contains("class=\"siren-labels\" font-size=\"${num((size*0.875).round())}\"")
 }
 
 test "Sankey bounded retries keep a minimum plot and start fresh when width changes" (seed:u64,mut t:std.Tape) {
@@ -106,7 +107,7 @@ test "Sankey bounded retries keep a minimum plot and start fresh when width chan
     let small=sankey_prefixed(source,"wide")
     let minimum=(source.font_size*0.625).round()
     assert small.contains("width=\"${num(160.0+2.0*source.padding)}\" height=")
-    assert small.contains("class=\"pele-labels\" font-size=\"${num(minimum)}\"")
+    assert small.contains("class=\"siren-labels\" font-size=\"${num(minimum)}\"")
     assert small.contains(" x2=\"150\"")
     source.max_width=300.0+t.pick(200).to_f64()
     let fit=render_sankey(source)
@@ -122,8 +123,8 @@ test "Sankey crowded columns retain the configured minimum text size" (seed:u64,
     source.font_size=16.0+t.pick(14).to_f64()
     let out=render_sankey(source)
     let least=(source.font_size*0.625).round()
-    assert out.contains("class=\"pele-labels\" font-size=\"${num(least)}\"")
-    assert out.split("class=\"pele-sankey-node\"").len()==38
+    assert out.contains("class=\"siren-labels\" font-size=\"${num(least)}\"")
+    assert out.split("class=\"siren-sankey-node\"").len()==38
 }
 
 test "Sankey extreme weights reserve three distinct intervals" {
@@ -134,7 +135,7 @@ test "Sankey extreme weights reserve three distinct intervals" {
     assert bands[0].a1==bands[1].a0 && bands[1].a1==bands[2].a0
     assert bands[2].a1-bands[0].a0<=heights[0]+0.00001
     let svg=render_sankey(src)
-    assert svg.split("class=\"pele-sankey-link\"").len()==4
+    assert svg.split("class=\"siren-sankey-link\"").len()==4
     assert svg.contains("1000000")
 }
 

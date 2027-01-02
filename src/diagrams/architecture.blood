@@ -190,8 +190,8 @@ test "architecture rows preserve service count and directed links" (seed: u64, m
         align.push(" db$i")
     }
     let result = render_architecture("$input$align")
-    assert result.split("class=\"pele-node ").len() == n+2
-    assert result.split("class=\"pele-edge\"").len() == n+1
+    assert result.split("class=\"siren-node ").len() == n+2
+    assert result.split("class=\"siren-edge\"").len() == n+1
     assert result.contains("Storage")
     assert render_architecture("$input\napi:L -- R:missing").is_empty()
 }
@@ -202,23 +202,24 @@ test "architecture keeps edge captions between service boxes and escapes labels"
     let input = "architecture-beta\nservice src(server)[Input]\nservice dst(database)[Output]\nsrc:$a -[read & write]-> $b:dst"
     let out = render_architecture(input)
     assert out.contains(">read &amp; write<")
-    assert out.split("class=\"pele-marker\"").len() == 2
-    assert out.split("class=\"pele-icon\"").len() == 3
+    assert out.split("class=\"siren-marker\"").len() == 2
+    assert out.split("class=\"siren-icon\"").len() == 3
     assert !out.contains("NaN")
 }
 
 test "architecture junctions and nested groups retain separate identities" {
     let input = "architecture-beta\ngroup outer(cloud)[Cloud]\ngroup inner[Data] in outer\nservice db(database)[Orders] in inner\njunction center in inner\ndb:R --> L:center"
     let out = render_architecture(input)
-    assert out.split("class=\"pele-cluster\"").len() == 3
-    assert out.contains("pele-junction")
+    assert out.split("class=\"siren-cluster\"").len() == 3
+    assert out.contains("siren-junction")
     assert out.contains("db-center")
 }
 
 test "architecture preserves visible heading and independent accessible descriptions" (seed:u64, mut tape:std.Tape) {
     let locale = ["City","中文","مدينة","🌆"][tape.pick(4)]
     let raw = "architecture-beta\n%% group\ntitle City Cloud\naccTitle: $locale\naccDescr: Read & write\nservice data(database)[Storage]"
-    let .Ok(out) = try render(raw) else { assert false; return }
+    let .Ok(doc) = try render(raw) else { assert false; return }
+    let out=doc.svg
     assert out.contains(">$locale</title>") && out.contains(">Read &amp; write</desc>")
     assert out.contains(">City Cloud</tspan>") && out.contains(">Storage</text>")
 }
@@ -237,8 +238,8 @@ test "architecture text icons and group endpoints stay independent of declaratio
     let prefix="architecture-beta service a \"A$n\"[First]\ngroup g(cloud)[Cloud]\nservice b(server)[Box] in g"
     let member=render_architecture("$prefix\na:R --> L:b")
     let group=render_architecture("$prefix\na:R --> L:b{group}")
-    assert group.contains("class=\"pele-icon-text\"") && group.contains(">A$n</text>")
-    assert group!=member && member.contains("class=\"pele-marker\"")
+    assert group.contains("class=\"siren-icon-text\"") && group.contains(">A$n</text>")
+    assert group!=member && member.contains("class=\"siren-marker\"")
     let separate=prefix.replace("beta ","beta\n")
     assert group==render_architecture("$separate\na:R --> L:b{group}")
 }

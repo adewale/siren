@@ -11,15 +11,15 @@ test "metadata and comments preserve detected kind" (seed: u64, mut t: std.Tape)
 }
 
 test "unsupported families are distinct from invalid syntax" {
-    let a = try render("unknown")
-    let b = try render("info bad")
-    assert match a { .Err(.Unsupported) => true, _ => false }
-    assert match b { .Err(.Invalid) => true, _ => false }
+    let a = try sample_svg("unknown")
+    let b = try sample_svg("info bad")
+    assert match a { .Err(err) => err.code=="unsupported-diagram", _ => false }
+    assert match b { .Err(err) => err.code=="syntax", _ => false }
 }
 
 test "info diagram keeps its accessible name separate from the title" {
-    let out = render("info\naccTitle: AT&T\ntitle <Siren>")?
-    assert out.contains("aria-labelledby=\"pele-title\"")
+    let out = sample_svg("info\naccTitle: AT&T\ntitle <Siren>")?
+    assert out.contains("aria-labelledby=\"siren-title\"")
     assert out.contains("AT&amp;T")
     assert out.contains("&lt;Siren&gt;")
 }
@@ -41,18 +41,18 @@ test "graph descriptions preserve lines and bind to the root only" (seed: u64, m
     let desc = ""
     for i in 0..n { desc.push("   <&> $i\n") }
     let input = "graph LR\naccTitle: A & B\naccDescr {\n${desc}}\nA --> B"
-    let result = render(input)?
-    assert result.contains(" aria-labelledby=\"pele-title\" aria-describedby=\"pele-desc\"><title id=\"pele-title\">A &amp; B</title>")
+    let result = sample_svg(input)?
+    assert result.contains(" aria-labelledby=\"siren-title\" aria-describedby=\"siren-desc\"><title id=\"siren-title\">A &amp; B</title>")
     assert result.split("&lt;&amp;&gt;").len() == n+1
-    assert result.split("id=\"pele-desc\"").len() == 2
-    assert (try render("graph LR\naccDescr {\nA --> B")) is .Err(_)
+    assert result.split("id=\"siren-desc\"").len() == 2
+    assert (try sample_svg("graph LR\naccDescr {\nA --> B")) is .Err(_)
 }
 
 test "multiline access blocks do not add tree or version rows" (seed:u64,mut t:std.Tape) {
     let n=t.pick(100)
     let block = "accTitle: Name$n\naccDescr {\n One\n Two\n}"
     for header in ["info","treeView-beta"] {
-        let out = render("$header\n$block")?
+        let out = sample_svg("$header\n$block")?
         assert out.contains(">Name$n</title>") && out.contains(">One\nTwo</desc>")
     }
 }
@@ -70,12 +70,12 @@ test "chart directives retain their values without reaching the statement lexer"
 test "time independent diagrams ignore the supplied reference instant" (seed:u64,mut t:std.Tape) {
     let instant=t.pick(2000000000).to_f64()
     let text="pie\n\"A\": 1"
-    assert render_at(text,instant)? == render(text)?
+    assert sample_svg(text,Options {now:instant})? == sample_svg(text)?
 }
 
 test "agentflow forwards leading accessibility records to the SVG" (seed:u64,mut t:std.Tape) {
     let i=t.pick(100)
-    let out=render("agentflow-beta TB\naccTitle: Workflow $i\nA --> B")?
+    let out=sample_svg("agentflow-beta TB\naccTitle: Workflow $i\nA --> B")?
     assert out.contains(">Workflow $i</title>")
 }
 
@@ -125,4 +125,26 @@ test "case folding compares only complete ASCII detector prefixes" (seed:u64,mut
     let i=t.pick(name.len())
     assert detect_clean("${upper[..i]}$tail").kind.is_empty()
     assert detect_clean("ISHIKAWA0").kind.is_empty()
+}
+
+priv fn sample_svg(text:str,options:Options=Options {}) -> str fails { Error } {
+    let drawing=render(text,options)?
+    drawing.svg
+}
+
+test "errors use document positions across CRLF, comments and Unicode" (seed:u64,mut t:std.Tape) {
+    let indent=""
+    let spaces=t.pick(18)
+    for _ in 0..spaces { indent.push(" ") }
+    let before="---\r\ntitle: Test\r\n---\r\n%% note\r\n"
+    let .Err(flow)=try render("${before}flowchart LR\r\n${indent}A -->") else { assert false;return }
+    assert flow.line==6 && flow.column==spaces+1
+    let .Err(json)=try render("${before}usecase-beta\r\n${indent}json P@{\"a\":\"#35;\", \"b\":}") else { assert false;return }
+    assert json.line==6 && json.column==spaces+25
+    let .Err(pie)=try render("${before}pie\r\n${indent}\"🌏\": -1") else { assert false;return }
+    assert pie.code=="semantic" && pie.line==6 && pie.column==spaces+7
+    let name=["Actor","pAr","END"][t.pick(3)]
+    let .Err(seq)=try render("${before}sequenceDiagram\r\n${indent}a->>$name: Ping") else { assert false;return }
+    assert seq.line==6 && seq.column==spaces+5
+    assert (try render("sequenceDiagram\na->>${name}2: Ping")) is .Ok(_)
 }

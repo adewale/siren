@@ -323,7 +323,7 @@ priv fn flow_caption(n:FlowNode,box:FlowBox,style:FlowPaint) -> Option<FlowLabel
 priv fn flow_measured_box(n:FlowNode,box:FlowBox,mut style:FlowPaint,caption:Option<FlowLabel>,mut out:str) {
     let classes=flow_classes(n.classes)
     let (open,close) = flow_click(n.click)
-    out.push("<g class=\"pele-node pele-shape-")
+    out.push("<g class=\"siren-node siren-shape-")
     out.push(box.kind); out.push(classes); out.push("\" data-id=\"")
     svg_escape(mut out,n.id)
     svg_point(mut out,"\" transform=\"translate(",box.x,box.y)
@@ -348,9 +348,9 @@ priv fn flow_measured_box(n:FlowNode,box:FlowBox,mut style:FlowPaint,caption:Opt
     if bare || box.under.r>=0.0 { flow_auto_ink(mut style,box.under,bare) }
     let paint="${style.ink}${style.text}"
     if caption is .Some(rich) {
-        flow_append_label(mut out,rich,0.0,box.dy," class=\"pele-label\"$paint")
+        flow_append_label(mut out,rich,0.0,box.dy," class=\"siren-label\"$paint")
     } else if box.label {
-        out.push("<text class=\"pele-label\""); out.push(paint); out.push(" x=\"0\" y=\"")
+        out.push("<text class=\"siren-label\""); out.push(paint); out.push(" x=\"0\" y=\"")
         svg_num(mut out,5.6+box.dy)
         out.push("\" text-anchor=\"middle\">"); svg_escape(mut out,n.label); out.push("</text>")
     }

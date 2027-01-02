@@ -9,11 +9,11 @@ priv fn seq_backed(mut out:str,d: SeqDiagram,label: CardLabel,x: f64,y: f64,fram
             break true
         }
     } else { false }
-    let attrs = if frame { " class=\"pele-frame-label\" fill=\"var(--_m)\" stroke=\"none\"" } else { "" }
+    let attrs = if frame { " class=\"siren-frame-label\" fill=\"var(--_m)\" stroke=\"none\"" } else { "" }
     if !backed {
         let color = if ink.is_empty() { seq_box_ink(d,left,left+label.width) } else { ink.clone() }
         if !color.is_empty() {
-            if frame { attrs = " class=\"pele-frame-label\" fill=\"$color\" stroke=\"none\"" }
+            if frame { attrs = " class=\"siren-frame-label\" fill=\"$color\" stroke=\"none\"" }
             else { attrs = " fill=\"$color\"" }
         }
     }
@@ -26,7 +26,7 @@ priv fn seq_marker(mut out:str,style: str,x: f64,y: f64,dir: f64,up: f64,color:s
         out.push(flow_arrow("cross",true,x,y,dir).replace("var(--_l)",color))
         return
     }
-    let start="<path class=\"pele-marker\" d=\"M"
+    let start="<path class=\"siren-marker\" d=\"M"
     if style.ends_with(")") {
         svg_point(mut out,start,tail,y-4.5)
         svg_point(mut out,"L",x,y)
@@ -64,7 +64,7 @@ priv fn seq_close(mut a: SeqActor,y: f64,mut page: SeqPage) -> f64 {
     let bottom = std.f64.max(y,top+14.0)
     let x = a.x - 5.0 + a.activations.len().to_f64()*4.0
     page.r = std.f64.max(page.r,x+10.0)
-    page.activations.push("<rect class=\"pele-activation\" data-id=\"${esc(a.id)}\" x=\"${num(x)}\" y=\"${num(top)}\" width=\"10\" height=\"${num(bottom-top)}\" rx=\"2\"/>")
+    page.activations.push("<rect class=\"siren-activation\" data-id=\"${esc(a.id)}\" x=\"${num(x)}\" y=\"${num(top)}\" width=\"10\" height=\"${num(bottom-top)}\" rx=\"2\"/>")
     bottom
 }
 
@@ -105,11 +105,11 @@ priv fn seq_draw_message(d: SeqDiagram, i: u64, y: f64, mut page: SeqPage, mut s
     let start = if same { line-22.0 } else { line }
     let extra_svg = ""
     if e.from_dot {
-        extra_svg.push("<circle class=\"pele-central\" cx=\"${num(a.x)}\" cy=\"${num(start)}\" r=\"4\" fill=\"$color\" stroke=\"none\"/>")
+        extra_svg.push("<circle class=\"siren-central\" cx=\"${num(a.x)}\" cy=\"${num(start)}\" r=\"4\" fill=\"$color\" stroke=\"none\"/>")
         x0 = a.x + forward*4.0
     }
     if e.to_dot {
-        extra_svg.push("<circle class=\"pele-central\" cx=\"${num(b.x)}\" cy=\"${num(line)}\" r=\"4\" fill=\"$color\" stroke=\"none\"/>")
+        extra_svg.push("<circle class=\"siren-central\" cx=\"${num(b.x)}\" cy=\"${num(line)}\" r=\"4\" fill=\"$color\" stroke=\"none\"/>")
         x1 = b.x-dir*4.0
     }
     let outer = std.f64.max(x0,x1)+28.0+bw/2.0
@@ -118,18 +118,18 @@ priv fn seq_draw_message(d: SeqDiagram, i: u64, y: f64, mut page: SeqPage, mut s
         let cy = if reverse { line } else { start }
         if !same && reverse && e.to_dot { cx -= dir*(bw/2.0+2.0) }
         if !same && !reverse && e.from_dot { cx += dir*(bw/2.0+2.0) }
-        extra_svg.push("<g class=\"pele-sequence-number\"><rect x=\"${num(cx-bw/2.0)}\" y=\"${num(cy-8.0)}\" width=\"${num(bw)}\" height=\"16\" rx=\"8\" fill=\"var(--_l)\" stroke=\"none\"/><text x=\"${num(cx)}\" y=\"${num(cy+d.tiny*0.35)}\" text-anchor=\"middle\" font-size=\"${num(d.tiny)}\" fill=\"var(--_bg)\" stroke=\"none\">${e.number}</text></g>")
+        extra_svg.push("<g class=\"siren-sequence-number\"><rect x=\"${num(cx-bw/2.0)}\" y=\"${num(cy-8.0)}\" width=\"${num(bw)}\" height=\"16\" rx=\"8\" fill=\"var(--_l)\" stroke=\"none\"/><text x=\"${num(cx)}\" y=\"${num(cy+d.tiny*0.35)}\" text-anchor=\"middle\" font-size=\"${num(d.tiny)}\" fill=\"var(--_bg)\" stroke=\"none\">${e.number}</text></g>")
         if reverse { x1 = cx-dir*bw/2.0 }
         else { x0 = cx+forward*bw/2.0 }
     }
     let from = if dual { x0+forward*trim } else { x0 }
     let to = x1-dir*trim
-    page.edges.push("<g class=\"pele-edge pele-message\" data-id=\"i")
+    page.edges.push("<g class=\"siren-edge siren-message\" data-id=\"i")
     std.text.push_u64(mut page.edges,e.index)
     page.edges.push("\""); page.edges.push(stroke)
     svg_point(mut page.edges,"><path d=\"M",from,start)
     if !label.lines.is_empty() {
-        page.labels.push("<g class=\"pele-edge-label\" data-id=\"i")
+        page.labels.push("<g class=\"siren-edge-label\" data-id=\"i")
         std.text.push_u64(mut page.labels,e.index)
         page.labels.push("\">")
     }
@@ -181,9 +181,9 @@ priv fn seq_draw_note(d: SeqDiagram,e: SeqEvent,top: f64,mut page: SeqPage,mut s
     if e.style == "left of" { x = seq_active_edge(a,0,false)-10.0-w }
     if e.style == "right of" { x = seq_active_edge(a,0,true)+10.0 }
     seq_extend(mut page,mut stack,x,x+w,d.frame_pad)
-    page.notes.push("<g class=\"pele-note\" data-id=\"i${e.index}\">")
+    page.notes.push("<g class=\"siren-note\" data-id=\"i${e.index}\">")
     card_append_rect(mut page.notes,x,top,w,h,"")
-    seq_text(mut page.notes,label,x+w/2.0,top+h/2.0," class=\"pele-label\" stroke=\"none\" fill=\"var(--_fg)\"")
+    seq_text(mut page.notes,label,x+w/2.0,top+h/2.0," class=\"siren-label\" stroke=\"none\" fill=\"var(--_fg)\"")
     page.notes.push("</g>")
     top+h
 }
@@ -205,12 +205,12 @@ priv fn seq_draw_frame(d: SeqDiagram,f: SeqFrame,bottom: f64,mut page: SeqPage,m
     if f.kind == "rect" {
         let paint = seq_rect_paint(f.label)
         let attrs = if paint.0.is_empty() { "fill-opacity=\"0.5\" style=\"rx:var(--_r)\"" } else { "style=\"rx:var(--_r);fill:${paint.0};\"" }
-        page.rects.push("<rect class=\"pele-rect\" x=\"${num(left)}\" y=\"${num(f.top)}\" width=\"${num(right-left)}\" height=\"${num(bottom-f.top)}\" $attrs/>")
+        page.rects.push("<rect class=\"siren-rect\" x=\"${num(left)}\" y=\"${num(f.top)}\" width=\"${num(right-left)}\" height=\"${num(bottom-f.top)}\" $attrs/>")
         return
     }
     let ink = ""
     for parent in stack { if parent.kind=="rect" { ink = parent.ink.clone() } }
-    page.frames.push("<g class=\"pele-frame pele-frame-${f.kind}\">")
+    page.frames.push("<g class=\"siren-frame siren-frame-${f.kind}\">")
     card_append_rect(mut page.frames,left,f.top,right-left,bottom-f.top," fill=\"none\"")
     for (text,dy,room) in f.branches {
         let cond = seq_condition(d,text,room)
@@ -218,7 +218,7 @@ priv fn seq_draw_frame(d: SeqDiagram,f: SeqFrame,bottom: f64,mut page: SeqPage,m
         seq_backed(mut page.frames,d,cond,left+8.0+cond.width/2.0,dy+2.0+cond.h/2.0,true,ink)
     }
     card_append_rect(mut page.frames,left,f.top,tab,20.0," fill=\"var(--_s)\"")
-    page.frames.push("<text class=\"pele-frame-kind\" x=\"${num(left+tab/2.0)}\" y=\"${num(f.top+10.0+d.tiny*0.35)}\" text-anchor=\"middle\" font-size=\"${num(d.tiny)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" stroke=\"none\">${f.kind}</text>")
+    page.frames.push("<text class=\"siren-frame-kind\" x=\"${num(left+tab/2.0)}\" y=\"${num(f.top+10.0+d.tiny*0.35)}\" text-anchor=\"middle\" font-size=\"${num(d.tiny)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" stroke=\"none\">${f.kind}</text>")
     seq_backed(mut page.frames,d,label,left+tab+8.0+label.width/2.0,f.top+std.f64.max(20.0,label.h)/2.0,true,ink)
     page.frames.push("</g>")
 }
@@ -231,14 +231,17 @@ priv fn seq_reverse_layer(mut out:str,opening:str,items:Vec<str>) {
     out.push("</g>")
 }
 
-pub fn render_sequence_source(source: Source,work:Option<RenderWork> = .None) -> str {
+priv fn render_sequence_source(source: Source,work:Option<RenderWork> = .None) -> str {
     seq_document(source,host_inline("messages",0.0,4)>0.0,work)
 }
 
 priv fn seq_document(source:Source,mono:bool,work:Option<RenderWork> = .None) -> str {
     let d = seq_options(source)
     if mono { d.message_style=4 }
-    if !seq_parse(mut d,source.text) || !seq_lifetimes(mut d) { return "" }
+    if !seq_parse(mut d,source.text,work) || !seq_lifetimes(mut d) { return "" }
+    let messages=0u64
+    for e in d.events { if e.kind=="message" { messages+=1 } }
+    if !work_edges(work,messages) { return "" }
     if source.max_width<=0.0 { return seq_scene(mut d,0.0,false,work) }
     let natural=d.clone()
     let wide=seq_scene(mut natural,source.max_width,false,work)
@@ -323,7 +326,7 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool,work:Option<RenderWo
                     let x = d.actors[destroy].x
                     let cy = line+16.0
                     d.actors[destroy].end = cy
-                    page.crosses.push("<path class=\"pele-destroy\" data-id=\"${esc(d.actors[destroy].id)}\" d=\"M${num(x-6.0)},${num(cy-6.0)}L${num(x+6.0)},${num(cy+6.0)}M${num(x+6.0)},${num(cy-6.0)}L${num(x-6.0)},${num(cy+6.0)}\"/>")
+                    page.crosses.push("<path class=\"siren-destroy\" data-id=\"${esc(d.actors[destroy].id)}\" d=\"M${num(x-6.0)},${num(cy-6.0)}L${num(x+6.0)},${num(cy+6.0)}M${num(x+6.0)},${num(cy-6.0)}L${num(x-6.0)},${num(cy+6.0)}\"/>")
                     y = std.f64.max(y,cy+6.0)
                 }
             }
@@ -339,7 +342,7 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool,work:Option<RenderWo
         while !a.activations.is_empty() { seq_close(mut a,y,mut page) }
         let end = if a.end > 0.0 { a.end } else { y }
         if end > a.top+a.h {
-            page.lines.push("<path class=\"pele-lifeline\" data-id=\"")
+            page.lines.push("<path class=\"siren-lifeline\" data-id=\"")
             svg_escape(mut page.lines,a.id)
             svg_point(mut page.lines,"\" d=\"M",a.x,a.top+a.h)
             page.lines.push("V"); svg_num(mut page.lines,end); page.lines.push("\"/>")
@@ -367,11 +370,11 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool,work:Option<RenderWo
             page.l = std.f64.min(page.l,left)
             page.r = std.f64.max(page.r,right)
             let attr = if name.is_empty() { "" } else { " data-id=\"${esc(name)}\"" }
-            page.boxes.push("<g class=\"pele-cluster pele-box\"$attr>")
+            page.boxes.push("<g class=\"siren-cluster siren-box\"$attr>")
             let paint = if fill.is_empty() { "fill-opacity=\"0.5\" style=\"rx:var(--_r)\"" } else { "style=\"rx:var(--_r);fill:$fill;\"" }
             let color = if ink.is_empty() { "var(--_m)" } else { ink.clone() }
             page.boxes.push("<rect x=\"${num(left)}\" y=\"0\" width=\"${num(right-left)}\" height=\"${num(bottom)}\" fill=\"var(--_a)\" stroke=\"var(--_b)\" $paint/>")
-            seq_text(mut page.boxes,label,(left+right)/2.0,d.box_pad/2.0+2.0+label.h/2.0," class=\"pele-cluster-label\" fill=\"$color\"")
+            seq_text(mut page.boxes,label,(left+right)/2.0,d.box_pad/2.0+2.0+label.h/2.0," class=\"siren-cluster-label\" fill=\"$color\"")
             page.boxes.push("</g>")
         }
     }
@@ -386,7 +389,7 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool,work:Option<RenderWo
     // Every varying fragment is a complete element. Nested spans are still
     // appended in reverse order, without building another copy of the body.
     let access=chart_accessible(d.acc_title,d.description)
-    let header=card_text(title,cx,title.h/2.0-th," class=\"pele-title\" font-weight=\"var(--_tw)\"")
+    let header=card_text(title,cx,title.h/2.0-th," class=\"siren-title\" font-weight=\"var(--_tw)\"")
     let uses=SvgUses {}
     svg_include(mut uses,access)
     svg_include(mut uses,header)
@@ -408,9 +411,9 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool,work:Option<RenderWo
     body.push(")\">")
     body.push(header)
     svg_layer(mut body,"boxes"," font-size=\"${num(d.small)}\"",page.boxes)
-    seq_reverse_layer(mut body,"<g class=\"pele-rects\" fill=\"var(--_a)\">",page.rects)
+    seq_reverse_layer(mut body,"<g class=\"siren-rects\" fill=\"var(--_a)\">",page.rects)
     svg_layer(mut body,"lifelines"," fill=\"none\" stroke=\"var(--_b)\"",page.lines)
-    seq_reverse_layer(mut body,"<g class=\"pele-activations\" fill=\"var(--_s)\" stroke=\"var(--_b)\">",page.activations)
+    seq_reverse_layer(mut body,"<g class=\"siren-activations\" fill=\"var(--_s)\" stroke=\"var(--_b)\">",page.activations)
     svg_layer(mut body,"frames"," font-size=\"${num(d.small)}\" stroke=\"var(--_b)\"",page.frames)
     svg_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",page.edges)
     svg_layer(mut body,"destroys"," fill=\"none\" stroke=\"var(--_l)\" stroke-width=\"1.5\" stroke-linecap=\"round\"",page.crosses)

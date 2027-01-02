@@ -14,12 +14,12 @@ priv fn rail_node(b: RailBox, x: f64, y: f64, m: RailMetrics) -> str {
     let stroke = m.stroke
     let text = esc(b.label)
     if b.kind == "terminal" {
-        return "<g class=\"pele-node pele-terminal\">$shape rx=\"${num(b.up)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\"$stroke/>$label font-family=\"var(--_fm)\">$text</text></g>"
+        return "<g class=\"siren-node siren-terminal\">$shape rx=\"${num(b.up)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\"$stroke/>$label font-family=\"var(--_fm)\">$text</text></g>"
     }
     if b.kind == "nonterminal" {
-        return "<g class=\"pele-node pele-nonterminal\" data-id=\"${esc(b.id)}\">$shape fill=\"var(--_bg)\" stroke=\"var(--_b)\"$stroke style=\"rx:var(--_r)\"/>$label>$text</text></g>"
+        return "<g class=\"siren-node siren-nonterminal\" data-id=\"${esc(b.id)}\">$shape fill=\"var(--_bg)\" stroke=\"var(--_b)\"$stroke style=\"rx:var(--_r)\"/>$label>$text</text></g>"
     }
-    "<g class=\"pele-node pele-special\">$shape fill=\"var(--_bg)\" stroke=\"var(--_b)\" stroke-dasharray=\"4 3\"$stroke style=\"rx:var(--_r)\"/>$label font-style=\"italic\"><tspan fill=\"var(--_m)\">? </tspan>$text<tspan fill=\"var(--_m)\"> ?</tspan></text></g>"
+    "<g class=\"siren-node siren-special\">$shape fill=\"var(--_bg)\" stroke=\"var(--_b)\" stroke-dasharray=\"4 3\"$stroke style=\"rx:var(--_r)\"/>$label font-style=\"italic\"><tspan fill=\"var(--_m)\">? </tspan>$text<tspan fill=\"var(--_m)\"> ?</tspan></text></g>"
 }
 
 // Emit the tracks for each parent before entering its children. Stack order
@@ -116,7 +116,7 @@ priv fn rail_paint(g: RailGrammar, root: u64, left: f64, baseline: f64, mut ink:
                 ink.track.push("M${num(x+arc)},${num(y)}${sw}V${num(ly-arc)}${se}H${num(right-arc)}${en}V${num(y+arc)}$wn")
                 ink.arrows.push("M${num(mid-3.5)},${num(ly)}l7,-3.5v7z")
                 if !box.label.is_empty() {
-                    ink.nodes.push("<text class=\"pele-edge-label pele-count\" x=\"${num(mid)}\" y=\"${num(ly+15.0)}\" font-size=\"12\" fill=\"var(--_m)\">${esc(box.label)}</text>")
+                    ink.nodes.push("<text class=\"siren-edge-label siren-count\" x=\"${num(mid)}\" y=\"${num(ly+15.0)}\" font-size=\"12\" fill=\"var(--_m)\">${esc(box.label)}</text>")
                 }
             }
             todo.push(RailPlace { box: id, x: kx, y })
@@ -146,12 +146,12 @@ priv fn rail_draw(g: RailGrammar,source:Source,room:f64) -> str {
         rail_line(mut ink,start,y,left)
         rail_line(mut ink,left+box.width,y,end)
         rail_paint(g,root,left,y,mut ink)
-        rules.push("<g class=\"pele-rule\" data-id=\"${esc(name)}\"><text class=\"pele-rule-name\" x=\"${num(pad)}\" y=\"${num(top+head_height/2.0+head*0.35)}\" font-size=\"${num(head)}\" font-weight=\"var(--_hw)\" text-anchor=\"start\">${esc(name)}</text>")
-        rules.push("<path class=\"pele-edge pele-track\" d=\"${ink.track}\" fill=\"none\" stroke=\"var(--_l)\"${g.m.stroke}/>")
-        if !ink.arrows.is_empty() { rules.push("<path class=\"pele-marker\" d=\"${ink.arrows}\" fill=\"var(--_l)\"/>") }
+        rules.push("<g class=\"siren-rule\" data-id=\"${esc(name)}\"><text class=\"siren-rule-name\" x=\"${num(pad)}\" y=\"${num(top+head_height/2.0+head*0.35)}\" font-size=\"${num(head)}\" font-weight=\"var(--_hw)\" text-anchor=\"start\">${esc(name)}</text>")
+        rules.push("<path class=\"siren-edge siren-track\" d=\"${ink.track}\" fill=\"none\" stroke=\"var(--_l)\"${g.m.stroke}/>")
+        if !ink.arrows.is_empty() { rules.push("<path class=\"siren-marker\" d=\"${ink.arrows}\" fill=\"var(--_l)\"/>") }
         if radius > 0.0 {
-            rules.push("<circle class=\"pele-marker pele-start\" cx=\"${num(pad+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
-            rules.push("<circle class=\"pele-marker pele-end\" cx=\"${num(end+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
+            rules.push("<circle class=\"siren-marker siren-start\" cx=\"${num(pad+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
+            rules.push("<circle class=\"siren-marker siren-end\" cx=\"${num(end+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
         }
         rules.push(ink.nodes)
         rules.push("</g>")
@@ -163,7 +163,7 @@ priv fn rail_draw(g: RailGrammar,source:Source,room:f64) -> str {
     let body = chart_accessible(g.acc_title,g.description)
     body.push(gantt_title_at(title,total,pad))
     if !rules.is_empty() {
-        body.push("<g class=\"pele-rules\" transform=\"translate(0.5,0.5)\" font-size=\"${num(g.m.size)}\" text-anchor=\"middle\">$rules</g>")
+        body.push("<g class=\"siren-rules\" transform=\"translate(0.5,0.5)\" font-size=\"${num(g.m.size)}\" text-anchor=\"middle\">$rules</g>")
     }
     svg_sized("railroad",total.to_u64(),(bottom+pad).ceil().to_u64(),body,source.font_size)
 }

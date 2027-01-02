@@ -97,7 +97,7 @@ priv fn flow_asset_svg(node: FlowNode, box: FlowBox) -> str {
         frame = "<rect x=\"${num(-h/2.0)}\" y=\"${num(top)}\" width=\"${num(h)}\" height=\"${num(h)}\" rx=\"$radius\"$attrs/>"
     }
     let glyph = h*0.6
-    frame.push("<svg class=\"pele-icon\" data-icon=\"${esc(media.icon)}\" x=\"${num(-glyph/2.0)}\" y=\"${num(top+(h-glyph)/2.0)}\" width=\"${num(glyph)}\" height=\"${num(glyph)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
+    frame.push("<svg class=\"siren-icon\" data-icon=\"${esc(media.icon)}\" x=\"${num(-glyph/2.0)}\" y=\"${num(top+(h-glyph)/2.0)}\" width=\"${num(glyph)}\" height=\"${num(glyph)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
     move frame
 }
 

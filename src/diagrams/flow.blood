@@ -332,6 +332,7 @@ priv fn flow_parse_statements(source:str,swim:bool,limit:u64,work:Option<RenderW
         flow_spaces(source,mut i)
         if i == source.len() { break }
         if source.byte(i) == ';' || source.byte(i) == '\n' { i += 1; continue }
+        mark_statement(work,i)
         // Accessibility statements are valid between lane declarations.
         // Scan only at statement boundaries, never inside a quoted label.
         if swim && (flow_at(source,i,"accTitle") || flow_at(source,i,"accDescr")) {

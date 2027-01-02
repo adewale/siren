@@ -157,7 +157,7 @@ priv fn rail_parse(source: Source) -> Option<RailGrammar> {
     .Some(move g)
 }
 
-pub fn render_railroad_source(source: Source) -> str {
+priv fn render_railroad_source(source: Source) -> str {
     let .Some(g) = rail_parse(source) else { return "" }
     let wide=rail_draw(g,source,4000.0)
     if source.max_width<=0.0 || flow_width(wide)<=source.max_width { return move wide }
@@ -175,9 +175,9 @@ test "railroad alternatives and quoted separators survive nesting" (seed: u64, m
     for i in 0..count { source.push(" | \"<$i>\"") }
     source.push(" )* ;")
     let result = render_railroad(source)
-    assert result.split("class=\"pele-node pele-terminal\"").len() == count+2
+    assert result.split("class=\"siren-node siren-terminal\"").len() == count+2
     assert result.contains("&lt;0&gt;")
-    assert result.contains("class=\"pele-edge pele-track\"")
+    assert result.contains("class=\"siren-edge siren-track\"")
     assert render_railroad(source.replace(")*","*")).is_empty()
 }
 
@@ -203,7 +203,7 @@ test "railroad metadata and lookahead are distinct from literal grammar text" {
     let source = "---\nconfig:\n  railroad:\n    strokeWidth: 2\n    showMarkers: false\n---\nrailroad-peg-beta\ntitle Test\naccTitle: A & B\nr <- !\"x\" . \"<br> #9829;\" ; # hidden"
     let out = render_railroad(source)
     assert out.contains("stroke-width=\"2\"") && !out.contains("<circle")
-    assert out.contains("<title id=\"pele-title\">A &amp; B</title>")
+    assert out.contains("<title id=\"siren-title\">A &amp; B</title>")
     assert out.contains("!&quot;x&quot;") && out.contains("&lt;br&gt; ♥")
     assert !out.contains("hidden")
     assert render_railroad("railroad-peg-beta\nr <- x** ;").is_empty()

@@ -114,10 +114,10 @@ function openEditor(){
        if(/^on/i.test(attr.localName)||(/^href$/i.test(attr.localName)&&!attr.value.startsWith('#')))node.removeAttributeNode(attr)
      }
    }
-   root.style.setProperty('--pele-accent','#c52925')
-   root.style.setProperty('--pele-surface','#f9f4ef')
-   root.style.setProperty('--pele-surface-alt','#fbe5e0')
-   root.style.setProperty('--pele-line','#423b36')
+   root.style.setProperty('--siren-accent','#c52925')
+   root.style.setProperty('--siren-surface','#f9f4ef')
+   root.style.setProperty('--siren-surface-alt','#fbe5e0')
+   root.style.setProperty('--siren-line','#423b36')
    const fresh=new XMLSerializer().serializeToString(root)
    // Decoding can outlive the edit that requested it. Keep the last good
    // image visible, but own the pending URL separately from the idle worker.
@@ -157,7 +157,7 @@ function openEditor(){
    clearTimeout(timer)
    // A busy worker cannot cancel synchronous layout. Retire it before
    // validating the next edit, even if that edit won't start a new job.
-   // An idle worker can reuse its compiled module and font measurements.
+   // An idle worker can reuse its compiled WebAssembly module.
    if(deadline!==null)stop()
    stale()
    if(!source.trim()){fail('Enter a Mermaid diagram. Start with flowchart LR or choose a sample.');return}

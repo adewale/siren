@@ -132,7 +132,7 @@ priv fn flow_fan_tree(g:FlowGraph,boxes:Vec<FlowBox>) -> Option<str> {
         let path=flow_fan_path(w,start,tip,top)
         flow_routed_edge(g,g.edges[w.id],path,false,tip.y,tip.x,1.0,tip.x,top+w.label_height/2.0,mut paths,mut labels)
     }
-    let body="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g><g class=\"pele-edge-labels\" font-size=\"14\">$labels</g><g class=\"pele-nodes\">"
+    let body="<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g><g class=\"siren-edge-labels\" font-size=\"14\">$labels</g><g class=\"siren-nodes\">"
     for i in 0..boxes.len() { flow_box_svg(g.nodes[i],p.boxes[i],mut body) }
     body.push("</g>")
     .Some(flow_titled_svg("flowchart",g.title,p.width+2.0*g.pad,p.height+2.0*g.pad,body))

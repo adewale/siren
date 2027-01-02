@@ -256,9 +256,9 @@ priv fn flow_long_layers(g:FlowGraph, input:Vec<FlowBox>) -> Option<str> {
         let path=flow_waypoints(points,h,leave,d)
         flow_routed_edge(g,e,path,h,stop,b.x+v,d,if h { y_label } else { x_label },if h { x_label } else { y_label },mut paths,mut labels)
     }
-    let body="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>"
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
-    body.push("<g class=\"pele-nodes\">")
+    let body="<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g>"
+    if !labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"14\">$labels</g>") }
+    body.push("<g class=\"siren-nodes\">")
     for i in 0..n { flow_box_svg(g.nodes[i],flow_project(boxes[i],h),mut body) }
     body.push("</g>")
     let cross=high-low+2.0*g.pad
@@ -301,7 +301,7 @@ priv fn flow_routed_edge(g: FlowGraph,e:FlowEdge,path:str,h:bool,tip:f64,x:f64,d
         "dotted" => " stroke-dasharray=\"3 4\"",
         _ => ""
     }
-    paths.push("<g class=\"pele-edge\" data-id=\"$id\"${flow_edge_paint(e.link.css)}><path d=\"$path\"$extra/>${flow_arrow("point",h,tip,x,d)}</g>")
+    paths.push("<g class=\"siren-edge\" data-id=\"$id\"${flow_edge_paint(e.link.css)}><path d=\"$path\"$extra/>${flow_arrow("point",h,tip,x,d)}</g>")
     if !e.link.label.is_empty() {
         labels.push(flow_edge_label(id,e.link.label,lx,ly))
     }

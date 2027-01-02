@@ -35,7 +35,7 @@ test "mindmap palettes start at cScale1 and do not copy active CSS" (seed:u64,mu
     let index=t.pick(8)+1
     let source="---\nconfig:\n  themeVariables:\n    cScale$index: '#abcdef'\n    cScale0: '#001122'\n---\nmindmap\n  root\n    child"
     let svg=render_mindmap(preprocess(source))
-    assert svg.contains("--pele-series-$index:#abcdef")
+    assert svg.contains("--siren-series-$index:#abcdef")
     assert !svg.contains("#001122")
     assert !render_mindmap(preprocess(source.replace("#abcdef","url(bad)"))).contains("url(bad)")
 }
@@ -63,9 +63,9 @@ test "mindmap outline retries preserve every branch and connect adjacent trunks"
     d.auto_direction=true
     let fit=render_mindmap(d)
     assert flow_width(fit)>0.0 && flow_width(fit)<flow_width(wide)
-    assert fit.contains("pele-shape-stadium pele-root")
-    assert fit.split("class=\"pele-edge\"").len()==3*n+1
-    assert fit.split("class=\"pele-branch ").len()==n+1
+    assert fit.contains("siren-shape-stadium siren-root")
+    assert fit.split("class=\"siren-edge\"").len()==3*n+1
+    assert fit.split("class=\"siren-branch ").len()==n+1
     assert !fit.contains("NaN")
     d.auto_direction=false
     assert render_mindmap(d)==wide

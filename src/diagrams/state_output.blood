@@ -42,13 +42,13 @@ priv fn state_divide(draw:StateDrawing,items:Vec<u64>,left:f64,top:f64,right:f64
         for j in 1..sorted.len() {
             let at=num((hi[sorted[j-1]]+lo[sorted[j]])/2.0+draw.pad)
             let line=if vertical { "$at,${num(top)}V${num(bottom)}" } else { "${num(left)},${at}H${num(right)}" }
-            body.push("<path class=\"pele-divider\" d=\"M$line\"/>")
+            body.push("<path class=\"siren-divider\" d=\"M$line\"/>")
         }
         return
     }
     for i in ids {
         let c=draw.nodes[i]
-        body.push("<rect x=\"${num(c.x-c.w/2.0+draw.pad)}\" y=\"${num(c.y-c.h/2.0+draw.pad)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" class=\"pele-divider\" rx=\"10\"/>")
+        body.push("<rect x=\"${num(c.x-c.w/2.0+draw.pad)}\" y=\"${num(c.y-c.h/2.0+draw.pad)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" class=\"siren-divider\" rx=\"10\"/>")
     }
 }
 
@@ -64,13 +64,13 @@ priv fn state_cluster(draw:StateDrawing,node:FlowNode,i:u64,children:Vec<u64>,mu
     let line=if stroke.is_empty() { "" } else { " style=\"${stroke[1..]}\"" }
     let extra=if node.classes.is_empty() { "" } else { " ${esc(node.classes)}" }
     let opacity=if shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
-    let result="<g class=\"pele-cluster pele-state-composite$extra\" data-id=\"${esc(node.id)}\">"
+    let result="<g class=\"siren-cluster siren-state-composite$extra\" data-id=\"${esc(node.id)}\">"
     result.push("<rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" rx=\"10\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\"$shape/>")
     if title_h>0.0 {
         result.push("<path d=\"M${num(left)},${num(top+title_h)}H${num(left+c.w)}\" fill=\"none\" stroke=\"var(--_b)\"$line/>")
         let (begin,end)=note_link(node.classes,node.label)
         result.push(begin)
-        result.push(flow_label_svg(label,x,top+title_h/2.0," class=\"pele-cluster-label\"$attrs"))
+        result.push(flow_label_svg(label,x,top+title_h/2.0," class=\"siren-cluster-label\"$attrs"))
         result.push(end)
     }
     result.push("</g>")
@@ -85,7 +85,7 @@ priv fn state_note_svg(mut body:str,node:FlowNode,box:FlowBox,wrap:f64,small:f64
     let turn=num(8.0-box.height/2.0)
     svg_positioned_group(mut body,"note",node.id,box.x,box.y)
     body.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\"/>")
-    flow_append_label(mut body,state_lines(node.label,small,false,false,std.f64.max(wrap,320.0)),0.0,0.0," class=\"pele-label\" font-size=\"${num(small)}\" fill=\"var(--_m)\"")
+    flow_append_label(mut body,state_lines(node.label,small,false,false,std.f64.max(wrap,320.0)),0.0,0.0," class=\"siren-label\" font-size=\"${num(small)}\" fill=\"var(--_m)\"")
     body.push("</g>")
 }
 
@@ -121,7 +121,7 @@ priv fn state_output(g:FlowGraph,mut draw:StateDrawing,w:f64,h:f64) -> str {
     if title.h>0.0 {
         full=std.f64.max(width,(title.width+2.0*g.pad).ceil())
         shift=title.h+12.0
-        header=card_text(title,full/2.0,g.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
+        header=card_text(title,full/2.0,g.pad+title.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\"")
     }
     let uses=SvgUses {}
     svg_include(mut uses,clusters)
@@ -135,7 +135,7 @@ priv fn state_output(g:FlowGraph,mut draw:StateDrawing,w:f64,h:f64) -> str {
     svg_layer(mut body,"dividers"," stroke-dasharray=\"4 4\" fill=\"none\" stroke=\"var(--_b)\"",dividers)
     svg_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",paths)
     if !labels.is_empty() { svg_layer(mut body,"edge-labels"," font-size=\"${num(flow_edge_size(g))}\"",labels) }
-    body.push("<g class=\"pele-nodes\">")
+    body.push("<g class=\"siren-nodes\">")
     body.push(nodes); body.push(notes); body.push("</g>")
     if shift>0.0 { body.push("</g>") }
     body.push("</svg>")

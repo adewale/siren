@@ -116,11 +116,11 @@ priv fn c4_caption(mut canvas: C4Canvas,e: C4Rel,r: C4Route,prefix: str,small:f6
     let fg = c4_color(e.fields,"textColor")
     let ink = if fg.is_empty() { "" } else { " style=\"fill:$fg;\"" }
     let label = c4_text(text,cx,top+text.h/2.0,ink)
-    label.push(c4_text(tech,cx,top+text.h+tech.h/2.0," class=\"pele-c4-techn\" fill=\"var(--_m)\"$ink"))
+    label.push(c4_text(tech,cx,top+text.h+tech.h/2.0," class=\"siren-c4-techn\" fill=\"var(--_m)\"$ink"))
     let desc = e.fields.get("descr") ?? ""
     let tooltip = if desc.is_empty() { "" } else { "<title>${esc(desc)}</title>" }
     let rect = "<rect x=\"${num(cx-w/2.0)}\" y=\"${num(top)}\" width=\"${num(w)}\" height=\"${num(h)}\" rx=\"3\" fill=\"var(--_bg)\"/>"
-    "<g class=\"pele-edge-label\" data-id=\"${esc(e.from)}-${esc(e.to)}\">$tooltip$rect${c4_link(e.fields,label)}</g>"
+    "<g class=\"siren-edge-label\" data-id=\"${esc(e.from)}-${esc(e.to)}\">$tooltip$rect${c4_link(e.fields,label)}</g>"
 }
 
 priv fn c4_draw(mut d: C4Diagram) -> str {
@@ -166,7 +166,7 @@ priv fn c4_draw(mut d: C4Diagram) -> str {
                 }
             }
         }
-        edges.push("<g class=\"pele-edge\" data-id=\"${esc(e.from)}-${esc(e.to)}\"$style><path d=\"${r.path}\"/>")
+        edges.push("<g class=\"siren-edge\" data-id=\"${esc(e.from)}-${esc(e.to)}\"$style><path d=\"${r.path}\"/>")
         if start { edges.push(c4_marker(mut canvas,r.start,r.sd,stroke)) }
         if end { edges.push(c4_marker(mut canvas,r.end,r.ed,stroke)) }
         edges.push("</g>")
@@ -195,13 +195,13 @@ priv fn c4_draw(mut d: C4Diagram) -> str {
     let ox = d.pad-canvas.x+(inner-(canvas.width-canvas.x))/2.0
     let oy = d.pad+heading-canvas.y
     let body = chart_accessible("",d.description)
-    body.push(c4_text(title,width/2.0,d.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    body.push(c4_text(title,width/2.0,d.pad+title.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\""))
     body.push("<g transform=\"translate(${num(ox)},${num(oy)})\">")
-    if !clusters.is_empty() { body.push("<g class=\"pele-clusters\">$clusters</g>") }
-    if !casings.is_empty() { body.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>") }
-    if !edges.is_empty() { body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$edges</g>") }
-    if !nodes.is_empty() { body.push("<g class=\"pele-nodes\">$nodes</g>") }
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(d.small)}\">$labels</g>") }
+    if !clusters.is_empty() { body.push("<g class=\"siren-clusters\">$clusters</g>") }
+    if !casings.is_empty() { body.push("<g class=\"siren-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>") }
+    if !edges.is_empty() { body.push("<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$edges</g>") }
+    if !nodes.is_empty() { body.push("<g class=\"siren-nodes\">$nodes</g>") }
+    if !labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"${num(d.small)}\">$labels</g>") }
     body.push("</g>")
     svg_sized("c4",width.to_u64(),height.to_u64(),body,d.size)
 }

@@ -182,8 +182,8 @@ priv fn seq_header(mut out:str, a: SeqActor, y: f64, footer: bool) {
     let kind = a.kind
     let x = a.x
     let left = x - a.w/2.0
-    let suffix = if footer { " pele-actor-footer" } else { "" }
-    out.push("<g class=\"pele-node pele-actor pele-actor-")
+    let suffix = if footer { " siren-actor-footer" } else { "" }
+    out.push("<g class=\"siren-node siren-actor siren-actor-")
     out.push(kind); out.push(suffix); out.push(a.classes)
     out.push("\" data-id=\"")
     svg_escape(mut out,a.id)
@@ -220,7 +220,7 @@ priv fn seq_header(mut out:str, a: SeqActor, y: f64, footer: bool) {
         cx -= 3.0
     } else { card_append_rect(mut out,left,y,a.w,a.h,shape) }
     let ink = if seq_figure(kind) && !a.ink.is_empty() { " fill=\"${a.ink}\"" } else { "" }
-    seq_text(mut out,a.title,cx,cy," class=\"pele-label\"$ink")
+    seq_text(mut out,a.title,cx,cy," class=\"siren-label\"$ink")
     out.push("</g>")
 }
 

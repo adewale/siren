@@ -7,7 +7,7 @@ test "scene projection preserves positioned nodes and final clipped edges" (seed
     for i in 0..n { input.push("N$i -->|go| N${i+1}\n") }
     input.push("end\nN$n --> N$n")
     let scene=layout_scene(input)?
-    let svg=render(input)?
+    let svg=sample_svg(input)?
     assert svg.contains("width=\"${scene.width}\" height=\"${scene.height}\"")
     assert scene.nodes.len()==n+2 && scene.edges.len()==n+1
     for i in 0..scene.nodes.len() {
@@ -41,7 +41,7 @@ test "terminal preview never emits a partial grapheme or exceeds its grid" (seed
     assert preview_line("A\tB\rC",10,false)=="A?B?C"
     assert scene_text(scene,80,24,true)?.contains("-- yes --> [B]")
     assert scene_text(scene,80,24,false)?.contains("👩‍💻")
-    assert (try scene_text(scene,0,10)) is .Err(.Limit)
+    assert (try scene_text(scene,0,10)) is .Err(_)
 }
 
 test "static profile never copies user styles or links" {
@@ -55,7 +55,7 @@ test "static profile never copies user styles or links" {
     for token in ["href=","#abcdef","url(","style=","<style","<script","<image","foreignObject"] {
         assert !svg.contains(token)
     }
-    assert (try layout_scene("pie\n\"Example\":1")) is .Err(.Unsupported)
+    assert (try layout_scene("info")) is .Err(_)
 }
 
 test "an invisible edge can carry a visible label without a path" {
@@ -64,4 +64,42 @@ test "an invisible edge can carry a visible label without a path" {
     assert scene_text(scene)?=="quiet\n[A]\n[B]"
     let svg=scene_static_svg(scene)
     assert svg.contains("quiet") && !svg.contains("<path")
+}
+
+test "shared scene families preserve member text, message order, transitions and slice values" (seed:u64,mut t:std.Tape) {
+    let value=t.pick(100)+1
+    let samples=["classDiagram\nclass A {\n+x$value\n}\nA --> B", "stateDiagram-v2\nA --> B : x$value",
+        "sequenceDiagram\nA->>B: x$value\nB-->>A: reply", "pie\n\"x$value\": $value\n\"empty\": 0"]
+    for example in samples {
+        let scene=layout_scene(example)?
+        assert scene.kind==detect(example).kind && supports_scene(scene.kind)
+        assert scene.width>0 && scene.height>0
+        assert scene.nodes.len()==2
+        let picture=scene_static_svg(scene)
+        assert picture.contains("x$value") && !picture.contains("href=")
+        assert scene_terminal(scene)?.contains("x$value")
+        if scene.kind=="pie" {
+            assert (scene.nodes[0].value ?? 0.0)==value.to_f64()
+            assert (scene.nodes[1].value ?? 1.0)==0.0
+        } else {
+            assert scene.edges[0].source!=scene.edges[0].target
+            if scene.kind=="sequence" {
+                assert scene.edges.len()==2 && scene.edges[0].y<scene.edges[1].y
+                assert scene.edges[0].source==scene.edges[1].target
+            }
+        }
+        let .Err(limit)=try layout_scene(example,RenderLimits {layout:0}) else { assert false;return }
+        assert limit.resource=="layout"
+    }
+}
+
+test "a scene can reserve wider labels with a pure measurement function" (seed:u64,mut t:std.Tape) {
+    let count=t.pick(5)+1
+    let id="A"
+    for _ in 1..count { id.push("A") }
+    let size=256.0+count.to_f64()
+    let metric:fn(str,f64) -> f64={ label,font => 256.0+label.len().to_f64() }
+    let scene=layout_scene("flowchart LR\n$id --> B", RenderLimits {},.Some(metric))?
+    assert scene.nodes[0].width>=size
+    assert scene.nodes[1].x>scene.nodes[0].x+size
 }

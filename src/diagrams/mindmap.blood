@@ -41,7 +41,7 @@ priv fn mind_edge(r: Branch, p: Branch, dir: f64) -> str {
     let start = p.x+dir*(p.w/2.0-mind_inset(p.shape))
     let end = r.x-dir*r.w/2.0+dir*mind_inset(r.shape)
     let mid = num((start+end)/2.0)
-    "<path class=\"pele-edge\" d=\"M${num(start)},${num(p.y)}C$mid,${num(p.y)} $mid,${num(r.y)} ${num(end)},${num(r.y)}\"/>"
+    "<path class=\"siren-edge\" d=\"M${num(start)},${num(p.y)}C$mid,${num(p.y)} $mid,${num(r.y)} ${num(end)},${num(r.y)}\"/>"
 }
 
 // Trunks advance only after a child joins them. The next sibling starts
@@ -53,10 +53,10 @@ priv fn mind_outline_edge(r:Branch,p:Branch,mut trunk:f64) -> str {
     let end=r.x-r.w/2.0+mind_inset(r.shape)
     let bend=std.f64.max(0.0,std.f64.min(8.0,std.f64.min(end-start,r.y-top)))
     trunk=r.y-bend
-    "<path class=\"pele-edge\" d=\"M${num(start)},${num(top)}V${num(trunk)}Q${num(start)},${num(r.y)} ${num(start+bend)},${num(r.y)}H${num(end)}\"/>"
+    "<path class=\"siren-edge\" d=\"M${num(start)},${num(top)}V${num(trunk)}Q${num(start)},${num(r.y)} ${num(start+bend)},${num(r.y)}H${num(end)}\"/>"
 }
 
-pub fn render_mindmap(source: Source) -> str {
+priv fn render_mindmap(source: Source) -> str {
     let rows = branches(source,"mindmap")
     if rows.is_empty() || (source.text!="mindmap\n" && rows[0].children.len() != 1) { return "" }
     let opts = chart_options(source.front,"mindmap")
@@ -95,21 +95,21 @@ priv fn mind_draw(source:Source,mut rows:Vec<Branch>,wrap:f64,down:bool) -> str 
         bottom = std.f64.max(bottom,r.y+r.h/2.0)
         if r.parent <= 1 {
             if !body.is_empty() {
-                out.push("<g class=\"pele-branch pele-section-$section\"><g class=\"pele-edges\" fill=\"none\" stroke=\"$color\" stroke-width=\"1.5\">$edges</g>$body</g>")
+                out.push("<g class=\"siren-branch siren-section-$section\"><g class=\"siren-edges\" fill=\"none\" stroke=\"$color\" stroke-width=\"1.5\">$edges</g>$body</g>")
                 body = ""
                 edges = ""
             }
             section = box.section
             color = chart_series(section)
         }
-        let cls = if i == 1 { " pele-root" } else { "" }
+        let cls = if i == 1 { " siren-root" } else { "" }
         if !r.classes.is_empty() { cls.push(" ${esc(r.classes)}") }
         let attrs = if i == 1 { " fill=\"var(--_s)\" stroke=\"var(--_b)\"" } else {
             if down { edges.push(mind_outline_edge(r,rows[r.parent],mut trunks[r.parent])) }
             else { edges.push(mind_edge(r,rows[r.parent],box.dir)) }
             " fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""
         }
-        body.push("<g class=\"pele-node pele-shape-${r.shape}$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(${num(r.x)},${num(r.y)})\">")
+        body.push("<g class=\"siren-node siren-shape-${r.shape}$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(${num(r.x)},${num(r.y)})\">")
         body.push(mind_shape(r,attrs))
         body.push(box.label)
         body.push("</g>")
@@ -127,7 +127,7 @@ priv fn mind_draw(source:Source,mut rows:Vec<Branch>,wrap:f64,down:bool) -> str 
     let palette=""
     for i in 1..9u64 {
         let color=vars.get("cScale$i") ?? ""
-        if color.starts_with("#") && chart_hex(color[1..]) {palette.push(";--pele-series-$i:$color")}
+        if color.starts_with("#") && chart_hex(color[1..]) {palette.push(";--siren-series-$i:$color")}
     }
     chart_palette_sized("mindmap",total.to_u64(),(bottom-top+title_h+2.0*pad).ceil().to_u64(),content,palette,size)
 }

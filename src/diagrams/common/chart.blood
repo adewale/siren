@@ -29,7 +29,7 @@ priv fn chart_label(text: str, x: f64, y: f64, size: f64, attrs: str) -> str {
 priv fn chart_title(text: str, x: f64, y: f64, size: f64) -> str {
     if text.is_empty() { return "" }
     let attr = if size == 16.0 { "" } else { " font-size=\"${num(size)}\"" }
-    let tag = "<text class=\"pele-title\"$attr font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\">"
+    let tag = "<text class=\"siren-title\"$attr font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\">"
     "${tag}<tspan x=\"${num(x)}\" y=\"${num(y+size*0.35)}\">${esc(text)}</tspan></text>"
 }
 

@@ -1,0 +1,1 @@
+Package { name: "siren_web", deps: [Dep { name: "siren" }], ffi: Ffi { common: Link { ld_flags: ["--allow-undefined"] }, symbols: ["siren_render", "siren_detect", "siren_write"] } }

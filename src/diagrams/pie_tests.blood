@@ -33,8 +33,8 @@ test "pie ignores tiny slices but keeps the legend and escapes metadata" {
     let out = render_pie(source)
     assert out.contains("&lt;title&gt;")
     assert out.contains("A &amp; B\nvia C")
-    assert !out.contains("class=\"pele-slice\" data-id=\"Tiny\"")
-    assert out.contains("class=\"pele-legend-item\" data-id=\"Tiny\"")
+    assert !out.contains("class=\"siren-slice\" data-id=\"Tiny\"")
+    assert out.contains("class=\"siren-legend-item\" data-id=\"Tiny\"")
     assert render_pie("pie\n accDescr {\n incompletely closed").is_empty()
 }
 
@@ -64,9 +64,9 @@ test "pie 162 positive slivers fill the circle without extra labels" (seed:u64,m
     for i in 0..count { data.push("\n'Small $i': 5") }
     for hole in ["0","0.5"] {
         let svg=render_pie("---\nconfig:\n  pie:\n    drawSmallSlices: true\n    donutHole: $hole\n---\n$data")
-        assert svg.split("class=\"pele-slice\"").len()==count+2
+        assert svg.split("class=\"siren-slice\"").len()==count+2
         assert svg.split("%</text>").len()==2
-        assert svg.split("class=\"pele-legend-item\"").len()==count+3
+        assert svg.split("class=\"siren-legend-item\"").len()==count+3
     }
 }
 
@@ -80,7 +80,7 @@ test "pie 162 almost complete arcs survive SVG coordinate rounding" (seed:u64,mu
         assert c!=d && c==b
     }
     let svg=render_pie("%%{init: {\"pie\":{\"drawSmallSlices\":true}}}%%\npie\n'large': $n\n'small': 0.001")
-    assert svg.split("class=\"pele-slice\"").len()==3
+    assert svg.split("class=\"siren-slice\"").len()==3
 }
 
 test "pie layout respects host padding, label size and minimum plot diameter" (seed:u64,mut t:std.Tape) {
@@ -105,14 +105,4 @@ test "pie numeric notation follows ECMAScript decimal thresholds" (seed:u64,mut 
     assert pie_decimal(std.num.parse_f64("${n}00000000000000000000") ?? 0.0)=="${n}00000000000000000000"
     assert pie_decimal(std.num.parse_f64("${n}e21") ?? 0.0)=="${n}e+21"
     assert pie_decimal(std.num.parse_f64("${n}e-7") ?? 0.0)=="${n}e-7"
-}
-
-test "pie model fields preserve literal text and ordered sections" (seed:u64,mut t:std.Tape) {
-    let n=t.pick(100)
-    let data="pie\0title\0A\0{state}\01\0Item #124; $n\01e-7\0Item #124; $n\01e+21"
-    let .Some(model)=pie_fields(data) else { assert false; return }
-    assert model.sections.len()==2 && model.description=="{state}"
-    assert model.sections[0].label=="Item #124; $n"
-    assert model.sections[0].value<0.000001 && model.sections[1].value>1.0e20
-    assert pie_fields("${data}\0dangling").is_none()
 }

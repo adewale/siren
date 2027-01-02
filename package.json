@@ -22,11 +22,8 @@
   "engines": {
     "node": ">=18.3"
   },
-  "sideEffects": [
-    "./css/contrast.css",
-    "./js/compile.mjs"
-  ],
-  "description": "Render Mermaid diagrams as SVG with Siren, a Blood port of Pele.",
+  "sideEffects": false,
+  "description": "Render Mermaid diagrams to SVG in Node, Bun and browsers with Siren's Blood engine.",
   "repository": "github:adewale/siren",
   "type": "module",
   "devDependencies": {
@@ -45,85 +42,42 @@
     "everystate": "0.4.14",
     "fast-check": "5.0.1",
     "lucide": "1.98.0",
-    "pele": "1.13.0",
     "playwright-core": "1.65.1",
-    "typescript": "5.9.3",
-    "zstddec": "0.3.4"
+    "typescript": "5.9.3"
   },
   "scripts": {
-    "build": "blood build siren.main -o siren",
-    "build:small": "blood build siren.main --release --opt s -o siren",
-    "build:pure": "node tools/pure.mjs",
-    "wasm": "mkdir -p dist && blood build siren.wasi.main --target wasm32-wasip1 -o dist/siren.wasm && node tests/wasm.mjs",
-    "test": "npm run verify:fixes",
-    "test:mermaid": "python3 -B evaluation/mermaid.py --revision HEAD --out dist/blood-peer",
+    "build": "mkdir -p dist && blood build siren_cli.main --release -o dist/siren",
+    "build:web": "node tools/web-target.mjs && node tools/embed.mjs",
+    "build:wasi": "mkdir -p dist && blood build siren_wasi.main --target wasm32-wasip1 -o dist/siren.wasm",
     "prepack": "npm run build:web",
-    "test:preview": "npm run upstream && npm run build:web && bash tools/test-archive.sh",
-    "test:reports": "TZ=UTC node evaluation/check-reports.mjs",
-    "test:access": "node tests/package.mjs --bun",
-    "corpus": "TZ=UTC node tests/corpus.mjs",
-    "upstream": "bash tools/upstream.sh",
-    "build:addon": "node tools/addon.mjs",
-    "build:web:small": "node tools/subset.mjs --small",
-    "build:speed": "node tools/subset.mjs --speed",
-    "build:subset": "node tools/subset.mjs",
-    "build:web": "mkdir -p dist && node tools/web-target.mjs && node tools/model-binding.mjs && node tools/embed.mjs",
+    "test": "npm run test:native && npm run build:web && npm run test:npm && npm run test:site",
+    "test:native": "blood check && blood test --engine native && npm run build && python3 -B tests/cli.py",
+    "test:npm": "node tests/unpack.mjs && node tests/npm.mjs && npm run test:geometry",
     "site": "node tools/site.mjs",
     "test:site": "npm run site && node tests/site.mjs",
     "site:publish": "npm run build:web && npm run test:site && node tools/publish-site.mjs",
-    "web": "export TZ=UTC && npm run build:web && node tests/web.mjs && node tests/payload.mjs && node tests/parse-only.mjs && node tests/fonts.mjs && node tests/width-run.mjs && node tests/flow-callbacks.mjs && node tests/repeat.mjs && node tests/cache.mjs && node tests/preview-commit.mjs && node tests/public-source.mjs && node tests/grammar-dispatch.mjs && node tests/simple-git.mjs && node tests/simple-er.mjs && node tests/flow-model.mjs && node tests/flow-metadata.mjs && node tests/flow-handles.mjs && node tests/flow-reuse.mjs && node tests/lexer-tables.mjs && node tests/lazy-grammars.mjs && node tests/features.mjs && node tests/host-parity.mjs && node tests/property-boundaries.mjs && node tests/edited-models.mjs && node tests/local-dates.mjs && node tests/raised-limits.mjs && node tests/painted-flow.mjs && node tests/model-capabilities.mjs && node tests/layout-geometry.mjs && node tests/route-clearance.mjs && node tests/project-svg.mjs && node tests/models.mjs && node tests/delivery.mjs && node tests/browser-delivery.mjs && node tests/text-labels.mjs && node tests/contrast.mjs",
-    "examples": "node tests/examples.mjs",
-    "verify": "bash tools/check.sh",
-    "trident": "bash tools/trident.sh",
-    "plan": "node tools/plan.mjs",
-    "bench": "TZ=UTC node evaluation/bench.mjs",
-    "visual": "TZ=UTC node evaluation/visual.mjs && TZ=UTC node evaluation/gallery.mjs",
-    "unit": "node tests/contract.test.mjs && node tests/unpack.mjs && blood check && blood test --engine native && npm run build:pure && npm run build && node tests/scene.mjs && node tests/properties.mjs && node tools/models.mjs",
-    "regression": "bash tools/check.sh --regression",
-    "verify:fixes": "export TZ=UTC && npm run regression && node tests/issue-regression.mjs && node evaluation/compare-replays.mjs && node evaluation/feature-matrix.mjs --check-report && node tests/option-controls.mjs && node tests/loop-clearance.mjs && node evaluation/agentic-review.mjs --browser --check > dist/agentic-review.json && node tests/agentic-assertions.mjs dist/agentic-review.json dist/index.js"
+    "verify": "npm run compare --prefix reference",
+    "test:mermaid": "python3 -B evaluation/mermaid.py --out dist/blood-peer",
+    "test:state": "node tests/state.mjs",
+    "test:hosts": "node tests/hosts.mjs",
+    "archive:cli": "python3 -B tools/archive-cli.py",
+    "test:geometry": "node tests/geometry.mjs"
   },
-  "version": "0.0.2",
+  "version": "0.1.0",
   "exports": {
     ".": {
       "types": "./js/index.d.ts",
       "default": "./dist/index.js"
-    },
-    "./browser": {
-      "types": "./js/index.d.ts",
-      "default": "./dist/browser.js"
-    },
-    "./node": {
-      "types": "./js/node.d.ts",
-      "default": "./dist/node.js"
-    },
-    "./factory": "./js/siren.mjs",
-    "./siren.wasm": "./dist/siren-web.wasm",
-    "./contrast.css": "./css/contrast.css"
+    }
   },
   "files": [
-    "js/siren.mjs",
-    "js/siren.d.mts",
     "js/index.d.ts",
-    "js/node.d.ts",
     "dist/index.js",
-    "dist/node.js",
-    "dist/browser.js",
-    "dist/model-types",
-    "dist/siren-web.wasm",
-    "COMPATIBILITY.md",
     "LICENSE.pele",
-    "LICENSE.zstddec",
-    "upstream.lock",
     "LICENSE.blood.txt",
-    "UNICODE-LICENSE.txt",
-    "js/compile.mjs",
-    "docs/AGENTS.md",
-    "css/contrast.css",
-    "docs/data/model-capabilities.json"
+    "UNICODE-LICENSE.txt"
   ],
   "main": "./dist/index.js",
-  "bin": {
-    "siren": "js/compile.mjs",
-    "siren-compile": "js/compile.mjs"
-  }
+  "homepage": "https://adewale.github.io/siren/",
+  "types": "./js/index.d.ts"
 }

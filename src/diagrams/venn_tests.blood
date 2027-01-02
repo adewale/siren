@@ -26,7 +26,7 @@ test "venn rejects unknown members and replaces repeated region labels" {
     assert render_venn(preprocess("venn-beta\nset a\nunion a")).is_empty()
     let out = render_venn(preprocess("venn-beta\nset a\nset b\nunion a,b[old]\nunion b,a[new]\n  text t[<safe>]"))
     assert !out.contains(">old<") && out.contains(">new<") && out.contains("&lt;safe&gt;")
-    assert out.split("class=\"pele-venn-region\"").len() == 4
+    assert out.split("class=\"siren-venn-region\"").len() == 4
 }
 
 test "venn intersection captions wrap within the available diameter" (seed:u64,mut tape:std.Tape) {
@@ -65,7 +65,7 @@ test "venn styles preserve intersections, override color, and reject injected de
     let red=t.pick(255)
     let input="venn-beta\nset A set B\nunion A,B[Both]\nstyle A, B fill:blue\nstyle B,A fill:rgb($red, 0, 0), stroke-width:4px\nstyle A fill:\"red,stroke:black\""
     let svg=render_venn(preprocess(input))
-    assert svg.contains("class=\"pele-venn-overlap\"") && svg.contains("fill:rgb($red, 0, 0);stroke-width:4 px;")
+    assert svg.contains("class=\"siren-venn-overlap\"") && svg.contains("fill:rgb($red, 0, 0);stroke-width:4 px;")
     assert !svg.contains("stroke:black") && !svg.contains("fill:blue")
 }
 
@@ -78,5 +78,5 @@ test "venn padding shifts the bounds without changing the sets" (seed:u64,mut t:
     let output=render_venn(s)
     assert flow_width(output)==flow_width(natural)+2.0*gap
     assert output.contains("font:${num(s.font_size)}px")
-    assert output.split("pele-venn-set\"").len()==3
+    assert output.split("siren-venn-set\"").len()==3
 }

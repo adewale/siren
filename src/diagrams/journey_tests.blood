@@ -5,7 +5,7 @@ test "journey rejects missing scores and escapes labels" {
     let out = render_journey(preprocess("journey\nClick <A>: 3: User & Co\nPause: 1: User & Co"))
     assert out.contains("Click &lt;A&gt;")
     assert out.contains("User &amp; Co")
-    assert out.split("pele-legend-item").len() == 2
+    assert out.split("siren-legend-item").len() == 2
 }
 
 test "journey renders a face and task per score" (seed: u64, mut random: std.Tape) {
@@ -18,9 +18,9 @@ test "journey renders a face and task per score" (seed: u64, mut random: std.Tap
         source.push("stage $i: $score: B, A\n")
     }
     let out = render_journey(preprocess(source))
-    assert out.split("pele-face-happy").len() == happy + 1
-    assert out.split("pele-node pele-task").len() == count + 1
-    assert out.split("pele-legend-item").len() == 3
+    assert out.split("siren-face-happy").len() == happy + 1
+    assert out.split("siren-node siren-task").len() == count + 1
+    assert out.split("siren-legend-item").len() == 3
 }
 
 test "journey unbroken task words widen all cards within the maximum" (seed:u64,mut t:std.Tape) {
@@ -62,7 +62,7 @@ test "journey narrow cards retain people and scores" (seed:u64,mut t:std.Tape) {
     s.auto_direction=false
     let wide=render_journey(s)
     assert flow_width(down)<flow_width(wide)
-    assert down.split("pele-journey-score").len()==3
+    assert down.split("siren-journey-score").len()==3
     assert down.contains("Reader") && down.contains("Author")
-    assert wide.contains("pele-grid")
+    assert wide.contains("siren-grid")
 }

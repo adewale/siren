@@ -2,7 +2,7 @@ namespace siren
 
 priv fn svg_layer(mut out:str,kind:str,attrs:str,content:str,keep_empty:bool=false) {
     if !keep_empty && content.is_empty() { return }
-    out.push("<g class=\"pele-"); out.push(kind); out.push("\"")
+    out.push("<g class=\"siren-"); out.push(kind); out.push("\"")
     out.push(attrs); out.push(">")
     out.push(content)
     out.push("</g>")
@@ -10,7 +10,7 @@ priv fn svg_layer(mut out:str,kind:str,attrs:str,content:str,keep_empty:bool=fal
 
 // Classes are computed by the caller. The raw node identifier must be escaped.
 priv fn svg_positioned_group(mut out:str,classes:str,id:str,x:f64,y:f64) {
-    out.push("<g class=\"pele-"); out.push(classes)
+    out.push("<g class=\"siren-"); out.push(classes)
     out.push("\" data-id=\""); svg_escape(mut out,id)
     svg_point(mut out,"\" transform=\"translate(",x,y)
     out.push(")\">")
@@ -36,7 +36,7 @@ test "shared SVG layers preserve empty groups on request and ordered spans" (see
     let keep=t.pick(2)==1
     let out="before"
     svg_layer(mut out,"notes"," fill=\"red\"",text,keep)
-    if keep || !text.is_empty() { assert out=="before<g class=\"pele-notes\" fill=\"red\">$text</g>" }
+    if keep || !text.is_empty() { assert out=="before<g class=\"siren-notes\" fill=\"red\">$text</g>" }
     else { assert out=="before" }
 }
 
@@ -45,11 +45,11 @@ test "positioned SVG nodes and title translations preserve arbitrary coordinates
     let y=t.pick(1200).to_f64()/20.0
     let id=["","台","<tag>","<&\"","a & b"][t.pick(5)]
     let out="prefix"
-    svg_positioned_group(mut out,"node pele-state",id,x,y)
+    svg_positioned_group(mut out,"node siren-state",id,x,y)
     let px=num(x)
     let py=num(y)
     let safe=esc(id)
-    assert out=="prefix<g class=\"pele-node pele-state\" data-id=\"$safe\" transform=\"translate($px,$py)\">"
+    assert out=="prefix<g class=\"siren-node siren-state\" data-id=\"$safe\" transform=\"translate($px,$py)\">"
     let uses=SvgUses {}
     let header="<text>title</text>"
     svg_include(mut uses,"<rect/>")
@@ -62,8 +62,8 @@ test "positioned SVG nodes and title translations preserve arbitrary coordinates
 
 test "layered SVG root counts UTF-8 bytes and preserves optional styles and metadata" (seed:u64,mut t:std.Tape) {
     let size=(11+t.pick(15)).to_f64()
-    let header=["","<title id=\"pele-title\">⚓</title>","<text font-weight=\"var(--_tw)\">台</text>"][t.pick(3)]
-    let fragments=["","<rect style=\"rx:var(--_r)\"/>","<desc id=\"pele-desc\">test</desc>",
+    let header=["","<title id=\"siren-title\">⚓</title>","<text font-weight=\"var(--_tw)\">台</text>"][t.pick(3)]
+    let fragments=["","<rect style=\"rx:var(--_r)\"/>","<desc id=\"siren-desc\">test</desc>",
         "<text font-weight=\"var(--_hw)\">字</text>","<text font-weight=\"var(--_w)\">bold</text>"]
     let uses=SvgUses {}
     let layers=""

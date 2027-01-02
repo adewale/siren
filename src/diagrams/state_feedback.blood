@@ -135,9 +135,9 @@ priv fn state_bend_path(edge: FlowEdge, a: FlowBox, b: FlowBox, bend: StateBend,
         cy -= 3.5
     }
     path.push("L${num(u)},${num(v-7.0*d)}")
-    paths.push("<g class=\"pele-edge pele-transition\" data-id=\"$id\"><path d=\"$path\"/>${flow_arrow("point",false,v,u,d)}</g>")
+    paths.push("<g class=\"siren-edge siren-transition\" data-id=\"$id\"><path d=\"$path\"/>${flow_arrow("point",false,v,u,d)}</g>")
     if !label.is_empty() {
         let w = flow_edge_width(label)+8.0
-        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(cx-w/2.0)}\" y=\"${num(cy-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"${num(cx)}\" y=\"${num(cy+4.9)}\" text-anchor=\"middle\">${esc(label)}</text></g>")
+        labels.push("<g class=\"siren-edge-label\" data-id=\"$id\"><rect x=\"${num(cx-w/2.0)}\" y=\"${num(cy-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"${num(cx)}\" y=\"${num(cy+4.9)}\" text-anchor=\"middle\">${esc(label)}</text></g>")
     }
 }
