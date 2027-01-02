@@ -1,3 +1,199 @@
 namespace siren
 
-priv fn state_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/state/{lexer,parser,graph}.ts. An inline %% ends an id, and
+// drops a text that starts with one. INVALID.word is the error the lexer
+// raises itself for a state named with more than one word. A class after
+// ::: may hold single hyphens, as tools/model-binding.mjs corrects.
+const STATE_GRAMMAR:str=r#"fold
+@start
+CLICK click\b
+HREF href\b
+STRING "[^"]*"
+DEFAULT default\b
+*direction
+NL \n+
+- \s+
+*comment
+scale>scale scale\s+
+*keyword
+SD stateDiagram(-v2)?\s+
+acc_title>title accTitle\s*:\s*
+acc_descr>descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+STRUCT_START>struct \{
+note>note note\s+
+HIDE_EMPTY hide empty description\b
+*name
+INVALID.one [^]
+NL $
+@struct
+*blank
+*comment
+*keyword
+*direction
+STRUCT_STOP< \}
+- \n
+note>note note\s+
+*name
+CONCURRENT --
+@direction
+direction_tb .*direction\s+TB[^\n]*
+direction_bt .*direction\s+BT[^\n]*
+direction_rl .*direction\s+RL[^\n]*
+direction_lr .*direction\s+LR[^\n]*
+@blank
+- ((?!\n)\s)+
+@comment
+- (#|%%(?!\{))[^\n]*
+@keyword
+style>style style\s+
+->state state\s+
+classDef>classdef classDef\s+
+class>class class\s+
+@name
+EDGE_STATE \[\*\]
+- %%[^:\s{-]*
+ID ([^:\s{%-]|%(?!%))+
+DESCR :([^:\n;]|:[^:\n;])+
+STYLE_SEPARATOR>css :::
+'-->' -->
+@css
+-< (?="|\[\*\]|(click|href|default)\b)
+ID< ([^:\s{%-]|%(?!%))*-(?!-)([^:\s{%-]|%(?!%)|-(?!-))*
+-<
+@state
+*blank
+*comment
+FORK< .*<<fork>>
+JOIN< .*<<join>>
+CHOICE< .*<<choice>>
+FORK< .*\[\[fork\]\]
+JOIN< .*\[\[join\]\]
+CHOICE< .*\[\[choice\]\]
+->string "
+AS>id \s*as\s+
+-< \n
+STRUCT_START<>struct \{
+INVALID.word \w+\s+\w[^{\n\r\u2028\u2029]*\{
+COMPOSIT_STATE [^{\s]+
+@string
+-< "
+STATE_DESCR [^"]*
+@id
+- %%[^\n{]*
+ID< ([^\n{%]|%(?!%))*
+@scale
+WIDTH \d+
+-< \s+width\b
+@title
+acc_title_value< [^\n]*
+@descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]*
+@classdef
+DEFAULT_CLASSDEF_ID<>classdefs default\s+
+CLASSDEF_ID<>classdefs \w+\s+
+@classdefs
+CLASSDEF_STYLEOPTS< [^\n]*
+@class
+CLASSENTITY_IDS<>classes \w+(,\s*\w+)*
+@classes
+STYLECLASS< [^\n]*
+@style
+STYLE_IDS<>styles [\w,]+\s+
+@styles
+STYLEDEF_STYLEOPTS< [^\n]*
+@note
+left_of<>noteid left of\b
+right_of<>noteid right of\b
+-<>floating "
+@noteid
+- %%[^:\s-]*
+ID<>notetext \s*(?=[^:\s-])([^:\s%-]|%(?!%))*
+@notetext
+NOTE_TEXT< \s*:[^:\n;]+
+NOTE_TEXT< [^]*?\n\s*end note\b
+@floating
+AS<>floatid \s*as\s*
+- "
+NOTE_TEXT [^"]*
+@floatid
+- %%[^\n]*
+ID< ([^\n%]|%(?!%))*
+#
+%S NL ID HIDE_EMPTY scale COMPOSIT_STATE STATE_DESCR FORK JOIN CHOICE CONCURRENT note acc_title acc_descr acc_descr_multiline_value CLICK classDef style class direction_tb direction_bt direction_rl direction_lr EDGE_STATE
+<start> = NL* SD{NL SD} <line>{$end %S}~$end
+<line> = NL | <id> (DESCR | '-->' <id> DESCR?)? | HIDE_EMPTY | scale WIDTH | COMPOSIT_STATE <body>? | STATE_DESCR AS ID <body>? | FORK | JOIN | CHOICE | CONCURRENT | note (left_of ID NOTE_TEXT | right_of ID NOTE_TEXT | NOTE_TEXT AS ID){NOTE_TEXT left_of right_of} | direction_tb | direction_bt | direction_rl | direction_lr | acc_title acc_title_value | acc_descr acc_descr_value | acc_descr_multiline_value | CLICK <id> (HREF STRING | STRING STRING){STRING HREF} NL | classDef CLASSDEF_ID CLASSDEF_STYLEOPTS | style STYLE_IDS STYLEDEF_STYLEOPTS | class CLASSENTITY_IDS STYLECLASS
+<id> = (ID | EDGE_STATE){ID EDGE_STATE} (STYLE_SEPARATOR ID)?
+<body> = STRUCT_START <line>{STRUCT_STOP %S}~STRUCT_STOP
+"#
+
+// Descriptions and contents by state, in the order the graph meets them.
+priv struct StateCheck {
+    ids:Vec<str>=[]
+    texts:Vec<u64>=[]
+    groups:Vec<bool>=[]
+    parents:Vec<str>=["root"]
+}
+
+priv fn state_visit(mut m:StateCheck,raw:str,end:bool,texts:u64,group:bool) {
+    let id=js_trim(raw).clone()
+    if id=="[*]" { id="${m.parents[m.parents.len()-1]}_${if end { "end" } else { "start" }}" }
+    if group { m.parents.push(id.clone()) }
+    if id.is_empty() || id=="root" { return }
+    let at=grammar_intern(mut m.ids,id)
+    if at==m.texts.len() { m.texts.push(0); m.groups.push(false) }
+    m.texts[at]+=texts
+    if group { m.groups[at]=true }
+}
+
+priv fn state_step(g:Grammar,r:Reading,mut m:StateCheck,src:str,mut i:u64) {
+    let kind=reading_kind(g,r,i)
+    let text=reading_text(r,src,i)
+    i+=1
+    match kind {
+        "ID" | "EDGE_STATE" => {
+            if reading_kind(g,r,i)=="STYLE_SEPARATOR" { i+=2 }
+            let label=if reading_kind(g,r,i)=="DESCR" { reading_text(r,src,i) } else { "" }
+            state_visit(mut m,text,false,if js_trim(label).len()>1 { 1 } else { 0 },false)
+            if reading_kind(g,r,i)=="-->" { state_visit(mut m,reading_text(r,src,i+1),true,0,false); i+=2 }
+        },
+        "COMPOSIT_STATE" => { state_visit(mut m,text,false,0,reading_kind(g,r,i)=="STRUCT_START") },
+        "STATE_DESCR" => {
+            let id=reading_text(r,src,i+1)
+            i+=2
+            let group=reading_kind(g,r,i)=="STRUCT_START"
+            // Without a body, a colon in the id starts a second description.
+            let colon=if group { id.len() } else { id.find(":") ?? id.len() }
+            let texts=if colon<id.len() { 2u64 } else if group && !text.is_empty() || !js_trim(text).is_empty() { 1u64 } else { 0u64 }
+            state_visit(mut m,id[..colon].clone(),false,texts,group)
+        },
+        "FORK" | "JOIN" | "CHOICE" => { state_visit(mut m,text[..text.len()-if kind=="CHOICE" { 10 } else { 8 }].clone(),false,0,false) },
+        "note" => {
+            if reading_kind(g,r,i)!="NOTE_TEXT" { state_visit(mut m,reading_text(r,src,i+1),false,0,false) }
+            i+=3
+        },
+        "STYLE_SEPARATOR" | "CLICK" => { i+=1 },
+        "STRUCT_STOP" => { m.parents.truncate(m.parents.len()-1) },
+        _ => {}
+    }
+}
+
+priv fn state_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(STATE_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    if r.fault.is_some() && reading_kind(g,r,r.i)=="INVALID.word" {
+        return .Some(Fault {at:r.starts[r.i],message:"Error: State name must be a single word. Found: \"${reading_text(r,src,r.i)}\""})
+    }
+    // A reading that gave up says nothing about the statements.
+    if r.fault.is_some() || r.i+1!=r.kinds.len() { return r.fault.clone() }
+    let m=StateCheck {}
+    let i=0u64
+    while i<r.i { state_step(g,r,mut m,src,mut i) }
+    for k in 0..m.ids.len() {
+        if m.groups[k] && m.texts[k]>1 { return model_fault("Group nodes can only have label. Remove the additional description for node [${m.ids[k]}]") }
+    }
+    .None
+}

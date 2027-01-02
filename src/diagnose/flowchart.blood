@@ -109,7 +109,7 @@ TEXT [\\/]
 CLICK \S*
 @name
 -< \(\s*\)
-->args< \(
+-<>args \(
 CALLBACKNAME [^(]*
 @args
 -< \)

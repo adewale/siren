@@ -1,3 +1,98 @@
 namespace siren
 
-priv fn requirement_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/requirement/{lexer,parser}.ts.
+const REQUIREMENT_GRAMMAR:str=r#"fold
+@start
+title title\s[^#\n;]+
+acc_title>title accTitle\s*:\s*
+acc_descr>descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+direction_tb .*direction\s+TB[^\n]*
+direction_bt .*direction\s+BT[^\n]*
+direction_rl .*direction\s+RL[^\n]*
+direction_lr .*direction\s+LR[^\n]*
+NEWLINE (\r?\n)+
+- \s+
+- [#%][^\n]*
+RD requirementDiagram\b
+ID id\b
+TEXT text\b
+RISK risk\b
+VERIFYMTHD verifymethod\b
+REQUIREMENT requirement\b
+FUNCTIONAL_REQUIREMENT functionalrequirement\b
+INTERFACE_REQUIREMENT interfacerequirement\b
+PERFORMANCE_REQUIREMENT performancerequirement\b
+PHYSICAL_REQUIREMENT physicalrequirement\b
+DESIGN_CONSTRAINT designconstraint\b
+LOW_RISK low\b
+MED_RISK medium\b
+HIGH_RISK high\b
+VERIFY_ANALYSIS analysis\b
+VERIFY_DEMONSTRATION demonstration\b
+VERIFY_INSPECTION inspection\b
+VERIFY_TEST test\b
+ELEMENT element\b
+CONTAINS contains\b
+COPIES copies\b
+DERIVES derives\b
+SATISFIES satisfies\b
+VERIFIES verifies\b
+REFINES refines\b
+TRACES traces\b
+TYPE type\b
+DOCREF docref\b
+STYLE>style style\b
+CLASSDEF>style classDef\b
+CLASS>style class\b
+unqString \w[^:,\r\n{<>=-]*
+STRUCT_START \{
+STRUCT_STOP \}
+STYLE_SEPARATOR :::
+COLONSEP :
+END_ARROW_L <-
+END_ARROW_R ->
+LINE -
+->string "
+COMMA ,
+EOF $
+@style
+ALPHA \w+
+COLON :
+SEMICOLON ;
+PERCENT %
+MINUS -
+BRKT #
+-  
+->string "
+-< \n
+COMMA ,
+@string
+-< "
+qString [^"]*
+@title
+acc_title_value< [^\n]*
+@descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]*
+#
+%A acc_title acc_descr acc_descr_multiline_value
+%R REQUIREMENT FUNCTIONAL_REQUIREMENT INTERFACE_REQUIREMENT PERFORMANCE_REQUIREMENT PHYSICAL_REQUIREMENT DESIGN_CONSTRAINT
+%L NEWLINE EOF %A direction_tb direction_bt direction_rl direction_lr %R ELEMENT CLASSDEF CLASS STYLE unqString qString
+<start> = (<acc> NEWLINE?)* RD{RD %A} NEWLINE <line>{%L}~EOF
+<acc> = acc_title acc_title_value | acc_descr acc_descr_value | acc_descr_multiline_value
+<line> = NEWLINE | <acc> | direction_tb | direction_bt | direction_rl | direction_lr | (REQUIREMENT | FUNCTIONAL_REQUIREMENT | INTERFACE_REQUIREMENT | PERFORMANCE_REQUIREMENT | PHYSICAL_REQUIREMENT | DESIGN_CONSTRAINT) <text> <classes> <field>{ID TEXT RISK VERIFYMTHD NEWLINE STRUCT_STOP}~STRUCT_STOP | ELEMENT <text> <classes> <detail>{TYPE DOCREF NEWLINE STRUCT_STOP}~STRUCT_STOP | (STYLE | CLASSDEF) <ids> <styles> | CLASS <ids> <ids> | <text> (STYLE_SEPARATOR <ids> | END_ARROW_L <relation> LINE <text> | LINE <relation> END_ARROW_R <text>){STYLE_SEPARATOR END_ARROW_L LINE}
+<text> = (qString | unqString){qString unqString}
+<classes> = (STYLE_SEPARATOR <ids> STRUCT_START | STRUCT_START){STRUCT_START STYLE_SEPARATOR} NEWLINE
+<field> = NEWLINE | (ID | TEXT) COLONSEP <text> NEWLINE | RISK COLONSEP (LOW_RISK | MED_RISK | HIGH_RISK){LOW_RISK MED_RISK HIGH_RISK} NEWLINE | VERIFYMTHD COLONSEP (VERIFY_ANALYSIS | VERIFY_DEMONSTRATION | VERIFY_INSPECTION | VERIFY_TEST){VERIFY_ANALYSIS VERIFY_DEMONSTRATION VERIFY_INSPECTION VERIFY_TEST} NEWLINE
+<detail> = NEWLINE | (TYPE | DOCREF) COLONSEP <text> NEWLINE
+<ids> = <id> (COMMA <id>)*
+<id> = (ALPHA | unqString | qString){qString unqString ALPHA}
+<styles> = <style>+ (COMMA <style>+)*
+<style> = (ALPHA | COLON | SEMICOLON | MINUS | BRKT){ALPHA COLON SEMICOLON MINUS BRKT}
+<relation> = (CONTAINS | COPIES | DERIVES | SATISFIES | VERIFIES | REFINES | TRACES){CONTAINS COPIES DERIVES SATISFIES VERIFIES REFINES TRACES}
+"#
+
+priv fn requirement_fault(src:str,source:Source) -> Option<Fault> { grammar_fault(REQUIREMENT_GRAMMAR,src) }

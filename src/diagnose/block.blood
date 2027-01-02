@@ -39,7 +39,7 @@ MD_STR [^`"]+
 NODE_DEND< \((-|\(\(?)?|\)(\)\)?|\])?|\}\}?|-\)|\][\])>]?|[\\/]\]
 @arrow
 *quote
-->turn< \]>\s*\(
+-<>turn \]>\s*\(
 @turn
 BLOCK_ARROW_END< \)\s*
 DIR ,?\s*(right|left|x|y|up|down)\s*
@@ -48,16 +48,16 @@ DIR ,?\s*(right|left|x|y|up|down)\s*
 LINK_LABEL>string "
 LINK< \s*[xo<]?(-?\.+-[xo>]?|--+[xo>]|==+[xo>]|---+|===+)\s*
 @define
-DEFAULT_CLASSDEF_ID>defined< DEFAULT\s+
-CLASSDEF_ID>defined< \w+\s+
+DEFAULT_CLASSDEF_ID<>defined DEFAULT\s+
+CLASSDEF_ID<>defined \w+\s+
 @defined
 CLASSDEF_STYLEOPTS< [^\n]*
 @apply
-CLASSENTITY_IDS>applied< \w+(,\s*\w+)*
+CLASSENTITY_IDS<>applied \w+(,\s*\w+)*
 @applied
 STYLECLASS< [^\n]*
 @style
-STYLE_ENTITY_IDS>styled< \w+(,\s*\w+)*
+STYLE_ENTITY_IDS<>styled \w+(,\s*\w+)*
 @styled
 STYLE_DEFINITION_DATA< [^\n]*
 @title
