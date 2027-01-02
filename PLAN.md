@@ -323,4 +323,4 @@ Keep the 43-suite observation digests fixed. Report the previous two implementat
 | F32 | F31 | Complete | Use [one render per command](tests/package-cli.mjs), opt in to diagnostics alone, and exercise [installed consumers](tests/package.mjs) on older Node. |
 | F33 | F32 | Complete | Separate [plan status](tools/plan.mjs), [historical research](evaluation/check-reports.mjs) and [archive tests](tools/test-archive.sh). |
 | F34 | F32 | Complete | Check [filtered SVG](tests/project-svg.mjs), [hidden updates](verification/MountLimits.md), [mount limits and configuration](tests/dom.mjs) and [reentrant sanitization](tests/mount-sanitize.mjs). |
-| F35 | F33, F34 | In progress | Verify 0.0.1 against the reviewed traces and test the exact private archive before a [release decision](docs/PREVIEW.md). |
+| F35 | F33, F34 | Complete | [Replayed 43 suites](docs/data/performance/preview/replay.json), checked the exact [private archive](docs/data/performance/preview/access-compatibility.json) and compared [Trident drawings](docs/data/performance/preview/drawing.json). Recorded the [release decision](docs/PREVIEW.md). |

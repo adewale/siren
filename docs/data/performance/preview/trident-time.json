@@ -1,0 +1,187 @@
+{
+  "candidate": {
+    "project": "adewale/siren",
+    "component": "primary",
+    "registry": "local-candidate",
+    "package": "@adewale/siren",
+    "version": "0.0.1",
+    "revision": "83dadf9edf4058dcd8a0338658d0fb6674742ff9",
+    "integrity": "sha256-ZGCCKKB4qsvh4dwQs9P5BhMD9MdqZRTRjSbPqO9lYTA="
+  },
+  "trident": "2e0df3ef766f06a89a5445261f6981f31126c92a",
+  "previous": "c6e16ac411917cc78f51a5e135014ab6ee1c5b56",
+  "startedAt": "2027-01-02T00:04:22.113Z",
+  "updatedAt": "2027-01-02T00:05:39.735Z",
+  "summary": [
+    {
+      "project": "adewale/siren",
+      "version": "0.0.1",
+      "format": "svg",
+      "boundary": "Chromium public SVG API",
+      "completed": [
+        1306,
+        1306,
+        1306
+      ],
+      "failed": [
+        36,
+        36,
+        36
+      ],
+      "totalMs": [
+        703.1999996751547,
+        640.0999999940395,
+        668.7999999821186
+      ],
+      "medianTotalMs": 668.7999999821186,
+      "runs": 3
+    },
+    {
+      "project": "adewale/siren",
+      "version": "0.0.1",
+      "format": "png",
+      "boundary": "Chromium SVG API + canvas PNG conversion",
+      "completed": [
+        1306,
+        1306,
+        1306
+      ],
+      "failed": [
+        36,
+        36,
+        36
+      ],
+      "totalMs": [
+        10188.700000077486,
+        10130.100000187755,
+        9965.700000062585
+      ],
+      "medianTotalMs": 10130.100000187755,
+      "runs": 3
+    }
+  ],
+  "failureIndexes": [
+    11,
+    12,
+    41,
+    42,
+    1310,
+    1311,
+    1312,
+    1313,
+    1314,
+    1315,
+    1316,
+    1317,
+    1318,
+    1319,
+    1320,
+    1321,
+    1322,
+    1323,
+    1324,
+    1325,
+    1326,
+    1327,
+    1328,
+    1329,
+    1330,
+    1331,
+    1332,
+    1333,
+    1334,
+    1335,
+    1336,
+    1337,
+    1338,
+    1339,
+    1340,
+    1341
+  ],
+  "runs": [
+    {
+      "format": "svg",
+      "run": 1,
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 703.1999996751547,
+      "failures": {
+        "error: Parse error on line N:": "11-12",
+        "error: No diagram type detected for the given text.": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0
+    },
+    {
+      "format": "svg",
+      "run": 2,
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 640.0999999940395,
+      "failures": {
+        "error: Parse error on line N:": "11-12",
+        "error: No diagram type detected for the given text.": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0
+    },
+    {
+      "format": "svg",
+      "run": 3,
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 668.7999999821186,
+      "failures": {
+        "error: Parse error on line N:": "11-12",
+        "error: No diagram type detected for the given text.": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0
+    },
+    {
+      "format": "png",
+      "run": 1,
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 10188.700000077486,
+      "failures": {
+        "error: Parse error on line N:": "11-12",
+        "error: No diagram type detected for the given text.": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0
+    },
+    {
+      "format": "png",
+      "run": 2,
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 10130.100000187755,
+      "failures": {
+        "error: Parse error on line N:": "11-12",
+        "error: No diagram type detected for the given text.": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0
+    },
+    {
+      "format": "png",
+      "run": 3,
+      "attempted": 1342,
+      "completed": 1306,
+      "failed": 36,
+      "timeouts": 0,
+      "totalMs": 9965.700000062585,
+      "failures": {
+        "error: Parse error on line N:": "11-12",
+        "error: No diagram type detected for the given text.": "41-42,1310-1341"
+      },
+      "strictXmlInvalid": 0
+    }
+  ]
+}

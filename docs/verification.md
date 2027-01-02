@@ -8,6 +8,8 @@ The [compact graph comparison](COMPACT.md#final-comparison) covers the measured 
 
 ## Pinned replay
 
+The [0.0.1 candidate](PREVIEW.md) at [83dadf9](https://github.com/adewale/siren/tree/83dadf9) reproduced all [43 suite results](data/performance/preview/replay.json) and the independent observation digests. The pre-existing option differences also reproduced. Browser lifecycle corrections have dedicated controls outside this matrix.
+
 The [43-suite report](data/performance/four/replay.json) covers **113,532 comparisons** through six interfaces for 18,675 distinct input hashes. All acceptance decisions agreed. There were 65,548 exact SVGs, 46,728 shared rejections and 1,256 different drawings. Agreement was 98.89% including rejections and 98.12% among drawings. The strict verdict is **incompatible**. The [reviewed check](../tests/issue-regression.mjs) binds every row, including successful matches and diagnostics, to a suite fingerprint and checks the local build.
 
 | Interface | Comparisons | Exact SVG | Both rejected | Changed drawing |

@@ -1,13 +1,15 @@
 # Siren 0.0.1 npm preview
 
-The candidate is private and unpublished. It includes the `siren` command, JavaScript modules, declarations and WebAssembly. Once installed, it needs no compiler, Pele installation or runtime npm dependencies. The [local archive guide](ACCESS.md) works before publication.
+**Ready for local preview testing.** The candidate is private and unpublished. It includes the `siren` command, JavaScript modules, declarations and WebAssembly. Once installed, it needs no compiler, Pele installation or runtime npm dependencies. The [local archive guide](ACCESS.md) works before publication.
 
 ## What we tested
 
 [83dadf9](https://github.com/adewale/siren/tree/83dadf9edf4058dcd8a0338658d0fb6674742ff9) produced the same 2,219,926-byte archive from a clean local clone and the working checkout. The 77-file package has SHA-256 `64608228a078aacbe1e1dc10b3d3f9061303f4c76a6514d18d26cfa8ef656130`. An offline npm dry run reproduced its complete file inventory and integrity hash. Registry credentials were unavailable.
 
+* **Pele.** The [43-suite replay](data/performance/preview/replay.json) had identical observation digests to the reviewed baseline. All 113,532 acceptance decisions agreed with Pele 1.13. Of 66,804 drawings, 65,548 matched byte for byte. The [remaining 1,256 differences](verification.md#what-makes-strict-comparison-fail) account for 232 inputs. Separately, 50 of 4,698 option observations differed. These are known limits on compatibility.
 * **Consumers.** Linux installs passed on Node 22.23.4, Node 24.19.0 and Bun 1.4.2. The [Node 24 and Bun comparison](data/performance/preview/access-compatibility.json) agreed on all 7,915 decisions and 7,146 successful outputs through both JavaScript entries. One malformed JSON message differs by runtime. Pele has the same wording difference.
-* **Trident.** [Drawing Correctness](data/performance/preview/drawing.json) scored 126 of 127. The ZenUML case remains unsupported. All 126 successful SVG hashes and every case verdict matched the previous build. This measures the label rubric. It gives no credit for untested geometry.
+* **Trident.** [Drawing Correctness](data/performance/preview/drawing.json) scored 126 of 127. The ZenUML case remains unsupported. All 126 successful SVG hashes and every case verdict matched the previous build. This checks labels. Geometry has separate controls.
+* **Browser timing.** [Trident DaveBench](data/performance/preview/trident-time.json) measured a median **668.8 ms SVG** and **10.13 s PNG** over three runs each. Every run completed 1,306 of 1,342 inputs with the same 36 failures and zero timeouts. The [previous campaign](COMPACT.md#trident-browser-exports) recorded 641.3 ms and 10.12 s. The new SVG median was 4.3% higher. These are separate runs, so the difference cannot be attributed to a particular code change. No peers were retimed for this candidate.
 * **Browser updates.** [Chromium](../tests/dom.mjs) tested tighter limits, nested configuration changes, hidden drafts and output budgets during fitting. A [separate regression](../tests/mount-sanitize.mjs) checks both callbacks and DOM mutations after an interrupted drawing.
 
 ### Reproduce locally
@@ -51,7 +53,7 @@ The unfiltered control moved in both directions across runs. There is no evidenc
 
 * [Cold startup and portable bytes](PERFORMANCE.md#where-first-draw-time-goes) still cost more than the original targets. Measure generated code and the grammar separately before removing code or changing compression. Static pages can ship the SVG alone.
 * [Compact graphs](COMPACT.md) avoid repeat parsing for eligible flowcharts. Other shapes and families can still pay for both grammars. Preserve errors and callback order when extending coverage. The retained graph test cost another 320 KiB of WebAssembly capacity.
-* [Presizing and packed scratch storage](SHARED-MODEL.md) helped selected paths. General arena allocation did not justify replacing the existing representation. Keep checking peak process memory on native builds.
+* [Presizing and packed scratch storage](SHARED-MODEL.md) helped selected paths. The arena trials favored keeping the existing representation. Keep checking peak process memory on native builds.
 * [PNG conversion](PNG.md) was profiled separately. Browser SVG export and first visits still favor Ondine in the [recorded comparisons](../README.md#how-siren-compares). No new all-engine ranking follows from a local improvement.
 
 ## Earlier archive evidence
