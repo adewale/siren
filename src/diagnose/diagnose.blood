@@ -1,0 +1,42 @@
+namespace siren
+
+// Explain a rejected diagram as the pinned public parser does. src is the
+// prepared text that parser receives. source carries its settings.
+pub fn diagnose_parsed(kind:str,src:str,source:Source) -> Option<Fault> {
+    match kind {
+        "er" => er_fault(src,source),
+        "agentflow" => agentflow_fault(src,source),
+        "architecture" => architecture_fault(src,source),
+        "block" => block_fault(src,source),
+        "c4" => c4_fault(src,source),
+        "class" => class_fault(src,source),
+        "cynefin" => cynefin_fault(src,source),
+        "eventmodeling" => eventmodeling_fault(src,source),
+        "flowchart" => flowchart_fault(src,source),
+        "gantt" => gantt_fault(src,source),
+        "gitGraph" => gitgraph_fault(src,source),
+        "info" => info_fault(src,source),
+        "ishikawa" => ishikawa_fault(src,source),
+        "journey" => journey_fault(src,source),
+        "kanban" => kanban_fault(src,source),
+        "mindmap" => mindmap_fault(src,source),
+        "packet" => packet_fault(src,source),
+        "pie" => pie_fault(src,source),
+        "quadrantChart" => quadrantchart_fault(src,source),
+        "radar" => radar_fault(src,source),
+        "railroad" => railroad_fault(src,source),
+        "requirement" => requirement_fault(src,source),
+        "sankey" => sankey_fault(src,source),
+        "sequence" => sequence_fault(src,source),
+        "state" => state_fault(src,source),
+        "swimlane" => swimlane_fault(src,source),
+        "timeline" => timeline_fault(src,source),
+        "treeView" => treeview_fault(src,source),
+        "treemap" => treemap_fault(src,source),
+        "usecase" => usecase_fault(src,source),
+        "venn" => venn_fault(src,source),
+        "wardley" => wardley_fault(src,source),
+        "xychart" => xychart_fault(src,source),
+        _ => .None
+    }
+}

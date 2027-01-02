@@ -103,3 +103,18 @@ test "edge budget is scoped to the complete Cartesian product" (seed:u64,mut t:s
     assert g.edges.len()==limit
     assert flow_parse_graph(text,false,0).is_none()
 }
+
+// Input is a family name, a line break, its settings, a zero byte and the
+// prepared text. Zero means the public grammar accepts it.
+@export("siren_fault")
+pub fn fault_buffer(input:[u8],mut out:[u8]) -> i32 {
+    let text=std.text.from_utf8_slice(input) ?? ""
+    let cut=text.find("\n") ?? 0
+    let end=text.find("\0") ?? cut
+    let source=Source {text:text[end+1..].clone(),front:text[cut+1..end].clone(),title:""}
+    let kind=text[..cut].clone()
+    let body=source.text.clone()
+    let .Some(f)=diagnose_parsed(kind,body,source) else { return 0 }
+    let place=if f.at==NO_PLACE { "" } else { "${f.at}" }
+    transfer("$place\t${f.lexical}\t${f.semantic}\t${f.line}\t${f.column}\t${f.message}\t${f.detail}",mut out)
+}

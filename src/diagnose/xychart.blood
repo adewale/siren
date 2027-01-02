@@ -1,0 +1,94 @@
+namespace siren
+
+// Pele src/diagrams/xychart/{lexer,parser}.ts. Jison tries the rules of
+// the last state once more against the empty rest of the input.
+const XYCHART_GRAMMAR:str=r#"fold
+@start
+*all
+@axis
+*end
+*arrow
+*number
+*open-band
+*all
+@band
+*close
+*all
+@data
+*end
+*open-inner
+*all
+@inner
+*close
+*number
+*all
+@string
+-< "
+STR [^"]+
+STR $
+@title
+acc_title_value< [^\n]*
+@descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]+
+acc_descr_multiline_value $
+@end
+- %%[^\n]*
+NEWLINE< \r?\n
+@arrow
+ARROW_DELIMITER -->
+@number
+NUMBER_WITH_DECIMAL [+-]?(\d+(\.\d+)?|\.\d+)
+@open-band
+SQUARE_BRACES_START>band \[
+@open-inner
+SQUARE_BRACES_START>inner \[
+@close
+SQUARE_BRACES_END< \]
+@all
+- %%[^\n]*
+NEWLINE [\n\r]+
+title title\b
+acc_title>title accTitle\s*:\s*
+acc_descr>descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+XYCHART xychart-beta\b|xychart\b
+X_AXIS>axis x-axis\b
+Y_AXIS>axis y-axis\b
+CHART_ORIENTATION vertical|horizontal
+LINE>data line\b
+BAR>data bar\b
+SQUARE_BRACES_START \[
+SQUARE_BRACES_END \]
+->string "
+ALPHA [a-z]+
+NUM \d+
+- \s+
+COLON :
+PLUS \+
+COMMA ,
+EQUALS =
+MULT \*
+BRKT #
+UNDERSCORE _
+DOT \.
+AMP &
+MINUS -
+SEMI ;
+EOF $
+#
+%S title X_AXIS Y_AXIS LINE BAR acc_title acc_descr acc_descr_multiline_value
+<start> = (<eol> | XYCHART CHART_ORIENTATION?)* <statement>{%S}~$end
+<eol> = NEWLINE | SEMI | EOF
+<word> = AMP | NUM | ALPHA | PLUS | EQUALS | MULT | DOT | BRKT | MINUS | UNDERSCORE
+<text> = (STR | <word>+){STR ALPHA NUM}
+<range> = NUMBER_WITH_DECIMAL ARROW_DELIMITER NUMBER_WITH_DECIMAL
+<point> = NUMBER_WITH_DECIMAL STR?
+<statement> = (title <text> | X_AXIS (<text> (<band> | <range>)? | <band> | <range>){NUMBER_WITH_DECIMAL} | Y_AXIS (<text> <range>? | <range>){NUMBER_WITH_DECIMAL} | (LINE | BAR) (<text> <points> | <points>){STR ALPHA NUM} | acc_title acc_title_value | acc_descr acc_descr_value | acc_descr_multiline_value) <eol>*
+<points> = SQUARE_BRACES_START <point> (COMMA <point>)* SQUARE_BRACES_END
+<band> = SQUARE_BRACES_START <text> (COMMA <text>)* SQUARE_BRACES_END
+"#
+
+priv fn xychart_fault(src:str,source:Source) -> Option<Fault> { grammar_fault(XYCHART_GRAMMAR,src) }

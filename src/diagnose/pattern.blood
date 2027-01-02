@@ -1,0 +1,185 @@
+namespace siren
+
+// A bounded matcher for the token patterns in src/diagnose. It reads the
+// subset of JavaScript syntax used by the pinned lexers: classes, groups,
+// lookahead, greedy and lazy repeats, \s \d \w \b and alternation. The
+// caller's budget bounds backtracking, so a hostile source cannot stall.
+@derive(Copy)
+priv struct PatternOp { op:u64, a:u64=0, b:u64=0 }
+
+priv struct Pattern { ops:Vec<PatternOp>=[], ranges:Vec<(u64,u64)>=[], fold:bool=false }
+
+// ops: 0 match, 1 scalar a, 2 any but line ends, 3 class ranges a..b,
+// 4 negated class, 5 try a then b, 6 jump a, 7 lookahead to a, 8 negative
+// lookahead to a, 9 word boundary, 10 end of text
+priv fn pattern_compile(src:str,fold:bool) -> Pattern {
+    let p=Pattern {fold}
+    let at=pattern_alternatives(mut p,src,0)
+    p.ops.push(PatternOp {op:0})
+    p
+}
+
+priv fn pattern_shift(mut p:Pattern,from:u64,by:u64) {
+    for i in from..p.ops.len() {
+        let o=p.ops[i]
+        if o.op>=5 && o.op<=8 && o.a>=from { o.a+=by }
+        if o.op==5 && o.b>=from { o.b+=by }
+        p.ops[i]=o
+    }
+    for k in 0..by { p.ops.push(PatternOp {op:0}) }
+    let i=p.ops.len()
+    while i>from+by { i-=1; p.ops[i]=p.ops[i-by] }
+}
+
+priv fn pattern_alternatives(mut p:Pattern,src:str,from:u64) -> u64 {
+    let start=p.ops.len()
+    let at=from
+    while at<src.len() && src.byte(at)!=124 && src.byte(at)!=41 { at=pattern_item(mut p,src,at) }
+    if at<src.len() && src.byte(at)==124 {
+        pattern_shift(mut p,start,1)
+        let jump=p.ops.len()
+        p.ops.push(PatternOp {op:6})
+        p.ops[start]=PatternOp {op:5,a:start+1,b:jump+1}
+        at=pattern_alternatives(mut p,src,at+1)
+        p.ops[jump]=PatternOp {op:6,a:p.ops.len()}
+    }
+    at
+}
+
+priv fn pattern_class(mut p:Pattern,c:u64) -> bool {
+    if c==115 {
+        for r in [(9u64,13u64),(32,32),(0xa0,0xa0),(0x1680,0x1680),(0x2000,0x200a),(0x2028,0x2029),(0x202f,0x202f),(0x205f,0x205f),(0x3000,0x3000),(0xfeff,0xfeff)] { p.ranges.push(r) }
+        return true
+    }
+    if c==100 || c==119 { p.ranges.push((48,57)) }
+    if c==119 { p.ranges.push((65,90)); p.ranges.push((97,122)); p.ranges.push((95,95)) }
+    c==100 || c==119
+}
+
+priv fn pattern_escape(src:str,at:u64) -> (u64,u64) {
+    let c=src.byte(at).to_u64()
+    if c==117 {
+        let n=0u64
+        for k in 1..5 { let d=src.byte(at+k).to_u64(); n=n*16+if d>96 { d-87 } else if d>64 { d-55 } else { d-48 } }
+        return (n,at+5)
+    }
+    (if c==110 { 10 } else if c==114 { 13 } else if c==116 { 9 } else { c },at+1)
+}
+
+priv fn pattern_item(mut p:Pattern,src:str,from:u64) -> u64 {
+    let start=p.ops.len()
+    let at=from
+    let c=src.byte(at).to_u64()
+    if c==40 {
+        let look=if src[at..].starts_with("(?=") { 7u64 } else if src[at..].starts_with("(?!") { 8u64 } else { 0u64 }
+        if look>0 { p.ops.push(PatternOp {op:look}) }
+        at=pattern_alternatives(mut p,src,at+if src.byte(at+1)==63 { 3 } else { 1 })+1
+        if look>0 { p.ops.push(PatternOp {op:0}); p.ops[start]=PatternOp {op:look,a:p.ops.len()} }
+    } else if c==91 {
+        at+=1
+        let negate=src.byte(at)==94
+        if negate { at+=1 }
+        let first=p.ranges.len()
+        while src.byte(at)!=93 {
+            let d=std.text.decode_char(src,at)
+            let lo:u64=pattern_scalar(d.c)
+            at+=d.len
+            if lo==92 {
+                if pattern_class(mut p,src.byte(at).to_u64()) { at+=1; continue }
+                let (v,next)=pattern_escape(src,at)
+                lo=v
+                at=next
+            }
+            let hi=lo
+            if src.byte(at)==45 && src.byte(at+1)!=93 {
+                let e=std.text.decode_char(src,at+1)
+                hi=pattern_scalar(e.c)
+                at+=1+e.len
+                if hi==92 { let (v,next)=pattern_escape(src,at); hi=v; at=next }
+            }
+            p.ranges.push((lo,hi))
+        }
+        at+=1
+        p.ops.push(PatternOp {op:if negate { 4 } else { 3 },a:first,b:p.ranges.len()})
+    } else if c==46 { at+=1; p.ops.push(PatternOp {op:2}) }
+    else if c==36 { at+=1; p.ops.push(PatternOp {op:10}) }
+    else if c==92 {
+        let k=src.byte(at+1).to_u64()
+        let first=p.ranges.len()
+        if k==98 { p.ops.push(PatternOp {op:9}); at+=2 }
+        else if k==83 { let ok=pattern_class(mut p,115); p.ops.push(PatternOp {op:4,a:first,b:p.ranges.len()}); at+=2 }
+        else if pattern_class(mut p,k) { p.ops.push(PatternOp {op:3,a:first,b:p.ranges.len()}); at+=2 }
+        else { let (v,next)=pattern_escape(src,at+1); p.ops.push(PatternOp {op:1,a:v}); at=next }
+    } else {
+        let d=std.text.decode_char(src,at)
+        p.ops.push(PatternOp {op:1,a:pattern_scalar(d.c)})
+        at+=d.len
+    }
+    if at>=src.len() { return at }
+    let r=src.byte(at)
+    if r!=42 && r!=43 && r!=63 { return at }
+    at+=1
+    let lazy=at<src.len() && src.byte(at)==63
+    if lazy { at+=1 }
+    if r!=43 { pattern_shift(mut p,start,1) }
+    let end=p.ops.len()
+    let body=if r==43 { start } else { start+1 }
+    if r==43 { p.ops.push(if lazy { PatternOp {op:5,a:end+1,b:start} } else { PatternOp {op:5,a:start,b:end+1} }); return at }
+    if r==42 { p.ops.push(PatternOp {op:6,a:start}) }
+    let after=p.ops.len()
+    p.ops[start]=if lazy { PatternOp {op:5,a:after,b:body} } else { PatternOp {op:5,a:body,b:after} }
+    at
+}
+
+priv fn pattern_word(text:str,at:u64) -> bool {
+    if at>=text.len() { return false }
+    let c=text.byte(at)
+    (c>=48 && c<=57) || (c>=65 && c<=90) || (c>=97 && c<=122) || c==95
+}
+
+priv fn pattern_in(p:Pattern,o:PatternOp,c:u64) -> bool {
+    for i in o.a..o.b { let (lo,hi)=p.ranges[i]; if c>=lo && c<=hi { return true } }
+    false
+}
+
+priv fn pattern_scalar(c:u32) -> u64 { c.to_u64() }
+
+// Return one past the end of a match at from, so zero means no match.
+priv fn pattern_match(p:Pattern,text:str,from:u64,entry:u64,mut budget:u64) -> u64 {
+    let stack:Vec<(u64,u64)>=[(entry,from)]
+    while !stack.is_empty() {
+        let (pc,at)=stack[stack.len()-1]
+        stack.truncate(stack.len()-1)
+        loop {
+            if budget==0 { return 0 }
+            budget-=1
+            let o=p.ops[pc]
+            pc+=1
+            if o.op==0 { return at+1 }
+            if o.op==5 { stack.push((o.b,at)); pc=o.a; continue }
+            if o.op==6 { pc=o.a; continue }
+            if o.op==7 || o.op==8 {
+                if (pattern_match(p,text,at,pc,mut budget)>0)!=(o.op==7) { break }
+                pc=o.a
+                continue
+            }
+            if o.op==9 { if pattern_word(text,at)==(at>0 && pattern_word(text,at-1)) { break }; continue }
+            if o.op==10 { if at<text.len() { break }; continue }
+            if at>=text.len() { break }
+            let d=std.text.decode_char(text,at)
+            // JavaScript reads an astral character as two surrogates.
+            let scalar=pattern_scalar(d.c)
+            let c=if scalar>0xffff { 0xd800u64 } else { scalar }
+            let other=if p.fold && c>=65 && c<=90 { c+32 } else if p.fold && c>=97 && c<=122 { c-32 } else { c }
+            let ok=match o.op {
+                1 => c==o.a || other==o.a,
+                2 => c!=10 && c!=13 && c!=0x2028 && c!=0x2029,
+                3 => pattern_in(p,o,c) || pattern_in(p,o,other),
+                _ => !pattern_in(p,o,c) && !pattern_in(p,o,other)
+            }
+            if !ok { break }
+            at+=d.len
+        }
+    }
+    0
+}

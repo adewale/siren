@@ -1,0 +1,361 @@
+namespace siren
+
+// A rejected diagram is read again with its family's public grammar to
+// name the token, position and expectation as the pinned parser does.
+// Grammars are tables: one interpreter is far smaller than 33 parsers.
+//
+//   @state          token rules until the next state, first match wins
+//   *s              the rules of state s, which may be a shared group
+//   KIND pattern    a token. "-" skips it, "=" names it after its text.
+//   KIND>s pattern  also push state s. KIND< pops.
+//   #               grammar rules follow
+//   %M a b          an expectation list, quoted when written
+//   <rule> = a (b | c)* d? e~END f{M} {M}
+//
+// e~END repeats e until END and consumes it. x{M} expects M where x
+// cannot start. A bare {M} always fails. $end matches without moving.
+// A list starting with a quote is written as it stands. Quote a name to
+// use punctuation: '-'. Choices look at one token.
+// at is a byte offset in the parsed text. A detail completes the shared
+// "Parse error on line" message. A message replaces it, and at NO_PLACE
+// gives no position, as for the model checks that follow a parse.
+const NO_PLACE:u64=std.u64.MAX
+pub struct Fault {
+    at:u64=NO_PLACE, detail:str="", lexical:bool=false
+    message:str="", semantic:bool=false
+    // Some checks report a position without an excerpt, or only a line.
+    line:u64=0, column:u64=0
+}
+
+priv struct TokenRule { kind:u64, state:u64, push:u64=0, pop:bool=false, named:bool=false, group:bool=false, pattern:Pattern }
+
+// ops: 1 token a, 2 sequence, 3 choice, 4 repeat, 5 optional, 6 label a,
+// 7 rule a, 8 repeat until a, 9 always fail a, 10 same as node a
+priv struct Node { op:u64, a:u64=0, kid:u64=0, next:u64=0 }
+
+priv struct Grammar {
+    names:Vec<str>=["$$end","INVALID"," "]
+    states:Vec<str>=[]
+    tokens:Vec<TokenRule>=[]
+    orders:Vec<Vec<u64>>=[]
+    nodes:Vec<Node>=[]
+    rules:Map<str,u64> = Map.new()
+    labels:Vec<str>=[]
+    lists:Map<str,str> = Map.new()
+    langium:bool=false
+}
+
+priv fn grammar_intern(mut list:Vec<str>,name:view str) -> u64 {
+    for i in 0..list.len() { if list[i]==name { return i } }
+    list.push(name.to_owned())
+    list.len()-1
+}
+
+priv fn grammar_load(table:str) -> Grammar {
+    let g=Grammar {nodes:[Node {op:0}]}
+    let fold=false
+    let state=0u64
+    let grammar=false
+    for line in table.split("\n") {
+        if line.is_empty() { continue }
+        if line=="langium" { g.langium=true; continue }
+        if line=="fold" { fold=true; continue }
+        if line=="#" { grammar=true; continue }
+        let cut=line.find(" ") ?? line.len()
+        let head:view str=line[..cut]
+        let tail:view str=if cut<line.len() { line[cut+1..] } else { "" }
+        if grammar {
+            if head.starts_with("%") { g.lists.insert(head[1..].clone(),tail.to_owned()); continue }
+            let at=2u64
+            let node=grammar_choice(mut g,tail,mut at)
+            g.rules.insert(head.to_owned(),node)
+            continue
+        }
+        if head.starts_with("@") { state=grammar_intern(mut g.states,head[1..]); continue }
+        if head.starts_with("*") && head.len()>1 {
+            let group=grammar_intern(mut g.states,head[1..])
+            g.tokens.push(TokenRule {kind:0,state,push:group,group:true,pattern:Pattern {}})
+            continue
+        }
+        let push=head.find(">") ?? head.len()
+        let pop=head.ends_with("<")
+        let name:view str=head[..if pop { head.len()-1 } else { push }]
+        let kind=if name=="-" { 2 } else { grammar_intern(mut g.names,if name.starts_with("'") { name[1..name.len()-1] } else { name }) }
+        let goto=if push<head.len() { 1+grammar_intern(mut g.states,head[push+1..]) } else { 0u64 }
+        g.tokens.push(TokenRule {kind,state,push:goto,pop,named:head.starts_with("="),pattern:pattern_compile(tail,fold)})
+    }
+    for s in 0..g.states.len() {
+        let order:Vec<u64>=[]
+        grammar_order(g,s,mut order)
+        g.orders.push(move order)
+    }
+    g
+}
+
+priv fn grammar_order(g:Grammar,state:u64,mut order:Vec<u64>) {
+    for k in 0..g.tokens.len() {
+        if g.tokens[k].state!=state { continue }
+        if g.tokens[k].group { grammar_order(g,g.tokens[k].push,mut order) } else { order.push(k) }
+    }
+}
+
+priv fn grammar_add(mut g:Grammar,move n:Node) -> u64 { g.nodes.push(move n); g.nodes.len()-1 }
+
+priv fn grammar_choice(mut g:Grammar,src:str,mut at:u64) -> u64 {
+    let first=grammar_sequence(mut g,src,mut at)
+    if at>=src.len() || src.byte(at)!=124 { return first }
+    let last=first
+    while at<src.len() && src.byte(at)==124 {
+        at+=1
+        let next=grammar_sequence(mut g,src,mut at)
+        g.nodes[last].next=next
+        last=next
+    }
+    grammar_add(mut g,Node {op:3,kid:first})
+}
+
+priv fn grammar_name(src:str,mut at:u64) -> str {
+    let from=at
+    if src.byte(at)==39 {
+        // A kind named after its text can be punctuation: '?'
+        at=(src.find_from("'",at+1) ?? src.len())+1
+        return src[from+1..at-1].clone()
+    }
+    while at<src.len() && !r" ()|*?+~{}".contains(src[at..at+1]) { at+=1 }
+    src[from..at].clone()
+}
+
+priv fn grammar_sequence(mut g:Grammar,src:str,mut at:u64) -> u64 {
+    let first=0u64
+    let last=0u64
+    loop {
+        while at<src.len() && src.byte(at)==32 { at+=1 }
+        if at>=src.len() || src.byte(at)==124 || src.byte(at)==41 { break }
+        let node=0u64
+        if src.byte(at)==40 { at+=1; node=grammar_choice(mut g,src,mut at); at+=1 }
+        else if src.byte(at)!=123 {
+            let name=grammar_name(src,mut at)
+            node=if name.starts_with("<") { grammar_add(mut g,Node {op:7,a:grammar_intern(mut g.labels,name)}) }
+                else { grammar_add(mut g,Node {op:1,a:grammar_intern(mut g.names,name)}) }
+        }
+        while at<src.len() {
+            let c=src.byte(at)
+            if c==123 {
+                let end=src.find_from("}",at) ?? src.len()
+                let label=grammar_intern(mut g.labels,src[at+1..end].clone())
+                at=end+1
+                node=if node==0 { grammar_add(mut g,Node {op:9,a:label}) } else { grammar_add(mut g,Node {op:6,a:label,kid:node}) }
+            } else if c==42 { at+=1; node=grammar_add(mut g,Node {op:4,kid:node}) }
+            else if c==63 { at+=1; node=grammar_add(mut g,Node {op:5,kid:node}) }
+            else if c==43 {
+                at+=1
+                let again=grammar_add(mut g,Node {op:10,a:node})
+                g.nodes[node].next=grammar_add(mut g,Node {op:4,kid:again})
+                node=grammar_add(mut g,Node {op:2,kid:node})
+            } else if c==126 {
+                at+=1
+                let name=grammar_name(src,mut at)
+                node=grammar_add(mut g,Node {op:8,a:grammar_intern(mut g.names,name),kid:node})
+            } else { break }
+        }
+        if first==0 { first=node } else { g.nodes[last].next=node }
+        last=node
+    }
+    grammar_add(mut g,Node {op:2,kid:first})
+}
+
+priv struct Reading {
+    kinds:Vec<u64>=[]
+    starts:Vec<u64>=[]
+    ends:Vec<u64>=[]
+    i:u64=0
+    depth:u64=0
+    fault:Option<Fault> = .None
+}
+
+// The pinned lexers stop at the first character no rule accepts. Jison
+// reports it only when the grammar reaches it, Langium before parsing.
+priv fn grammar_lex(mut g:Grammar,src:str) -> Option<Reading> {
+    let r=Reading {}
+    let stack:Vec<u64>=[0]
+    let budget=4000000u64
+    let p=0u64
+    loop {
+        let state=stack[stack.len()-1]
+        let hit=false
+        for x in 0..g.orders[state].len() {
+            let k=g.orders[state][x]
+            let found=pattern_match(g.tokens[k].pattern,src,p,0,mut budget)
+            if budget==0 { return .None }
+            if found==0 { continue }
+            let end=found-1
+            let moves=g.tokens[k].push>0 || g.tokens[k].pop
+            if end==p && p<src.len() && !moves { continue }
+            let kind=if g.tokens[k].named { let text=src[p..end].clone(); grammar_intern(mut g.names,text) } else { g.tokens[k].kind }
+            if kind!=2 { r.kinds.push(kind); r.starts.push(p); r.ends.push(end) }
+            if g.tokens[k].pop && stack.len()>1 { stack.truncate(stack.len()-1) }
+            if g.tokens[k].push>0 { stack.push(g.tokens[k].push-1) }
+            hit=true
+            if p==src.len() { hit=false }
+            p=end
+            break
+        }
+        if hit { continue }
+        if p<src.len() {
+            if g.langium { r.fault=.Some(Fault {at:p,detail:"",lexical:true}) }
+            r.kinds.push(1)
+            r.starts.push(p)
+            r.ends.push(p)
+        }
+        r.kinds.push(0)
+        r.starts.push(src.len())
+        r.ends.push(src.len())
+        return .Some(move r)
+    }
+}
+
+priv fn grammar_starts(g:Grammar,n:u64,kind:u64) -> bool {
+    let node=g.nodes[n]
+    match node.op {
+        1 => node.a==kind,
+        2 => {
+            let k=node.kid
+            while k>0 {
+                if grammar_starts(g,k,kind) { return true }
+                if !grammar_empty(g,k) { return false }
+                k=g.nodes[k].next
+            }
+            false
+        },
+        3 => { let k=node.kid; while k>0 { if grammar_starts(g,k,kind) { return true }; k=g.nodes[k].next }; false },
+        7 => grammar_starts(g,g.rules.get(g.labels[node.a]) ?? 0,kind),
+        8 => kind==node.a || grammar_starts(g,node.kid,kind),
+        10 => grammar_starts(g,node.a,kind),
+        4 | 5 | 6 => grammar_starts(g,node.kid,kind),
+        _ => false
+    }
+}
+
+priv fn grammar_empty(g:Grammar,n:u64) -> bool {
+    let node=g.nodes[n]
+    match node.op {
+        2 => { let k=node.kid; while k>0 { if !grammar_empty(g,k) { return false }; k=g.nodes[k].next }; true },
+        3 => { let k=node.kid; while k>0 { if grammar_empty(g,k) { return true }; k=g.nodes[k].next }; false },
+        4 | 5 => true,
+        6 => grammar_empty(g,node.kid),
+        7 => grammar_empty(g,g.rules.get(g.labels[node.a]) ?? 0),
+        10 => grammar_empty(g,node.a),
+        _ => false
+    }
+}
+
+priv fn grammar_expected(g:Grammar,label:str) -> str {
+    if label.starts_with("\"") { return label[1..].clone() }
+    let out=""
+    for word in label.split(" ") {
+        if !out.is_empty() { out.push(", ") }
+        if word.starts_with("%") { out.push(grammar_expected(g,g.lists.get(word[1..]) ?? "")) }
+        else { out.push("'"); out.push(word); out.push("'") }
+    }
+    move out
+}
+
+// A suffix after a dot tells apart two kinds with one public name.
+priv fn grammar_public(g:Grammar,kind:u64) -> str {
+    let name=g.names[kind].clone()
+    let dot=name.find(".") ?? 0
+    if dot>0 { name[..dot].clone() } else { name }
+}
+
+priv fn grammar_fail(g:Grammar,mut r:Reading,src:str,expected:str) -> bool {
+    if r.fault.is_some() { return false }
+    let kind=r.kinds[r.i]
+    let at=r.starts[r.i]
+    if kind==1 { r.fault=.Some(Fault {at,detail:"",lexical:true}); return false }
+    if !g.langium {
+        let got=grammar_public(g,kind)
+        r.fault=.Some(Fault {at,detail:"Expecting $expected, got '$got'"})
+        return false
+    }
+    let found="end of input"
+    if kind==0 {
+        // Locate the end after the last visible token.
+        let k=r.i
+        while k>0 && js_trim(src[r.starts[k-1]..r.ends[k-1]]).is_empty() { k-=1 }
+        if k>0 { at=r.ends[k-1] }
+    } else { found="`${src[r.starts[r.i]..r.ends[r.i]]}`" }
+    r.fault=.Some(Fault {at,detail:"Expecting $expected but found $found."})
+    false
+}
+
+priv fn grammar_walk(g:Grammar,mut r:Reading,src:str,n:u64,label:u64) -> bool {
+    let node=g.nodes[n]
+    let kind=r.kinds[r.i]
+    match node.op {
+        1 => {
+            if node.a==kind { if kind>0 { r.i+=1 }; return true }
+            let name=grammar_public(g,node.a)
+            let text=if label>0 { grammar_expected(g,g.labels[label-1]) } else if g.langium { "token of type '$name'" } else { "'$name'" }
+            grammar_fail(g,mut r,src,text)
+        },
+        2 => {
+            let k=node.kid
+            let l=label
+            while k>0 {
+                if !grammar_walk(g,mut r,src,k,l) { return false }
+                l=0
+                k=g.nodes[k].next
+            }
+            true
+        },
+        3 => {
+            let k=node.kid
+            let empty=0u64
+            while k>0 {
+                if grammar_starts(g,k,kind) { return grammar_walk(g,mut r,src,k,0) }
+                if empty==0 && grammar_empty(g,k) { empty=k }
+                k=g.nodes[k].next
+            }
+            if empty>0 { return grammar_walk(g,mut r,src,empty,0) }
+            grammar_fail(g,mut r,src,if label>0 { grammar_expected(g,g.labels[label-1]) } else { "" })
+        },
+        4 => { while grammar_starts(g,node.kid,r.kinds[r.i]) { if !grammar_walk(g,mut r,src,node.kid,0) { return false } }; true },
+        5 => !grammar_starts(g,node.kid,kind) || grammar_walk(g,mut r,src,node.kid,0),
+        6 => grammar_walk(g,mut r,src,node.kid,node.a+1),
+        7 => {
+            // Nested groups recurse. Give up before the host stack does.
+            if r.depth>200 { return false }
+            r.depth+=1
+            let ok=grammar_walk(g,mut r,src,g.rules.get(g.labels[node.a]) ?? 0,label)
+            r.depth-=1
+            ok
+        },
+        8 => {
+            while r.kinds[r.i]!=node.a { if !grammar_walk(g,mut r,src,node.kid,label) { return false } }
+            if node.a>0 { r.i+=1 }
+            true
+        },
+        9 => grammar_fail(g,mut r,src,grammar_expected(g,g.labels[node.a])),
+        _ => grammar_walk(g,mut r,src,node.a,label)
+    }
+}
+
+// The first failure, or none if this grammar accepts the source.
+pub fn grammar_fault(table:str,src:str) -> Option<Fault> {
+    let g=grammar_load(table)
+    let r=grammar_read(mut g,src)
+    r.fault.clone()
+}
+
+// The same, keeping the tokens for the model checks after the grammar.
+// i is one past the last token read. Without tokens nothing can be said.
+priv fn grammar_read(mut g:Grammar,src:str) -> Reading {
+    let .Some(r)=grammar_lex(mut g,src) else { return Reading {} }
+    if r.fault.is_none() { let _ok=grammar_walk(g,mut r,src,g.rules.get("<start>") ?? 0,0) }
+    move r
+}
+
+priv fn reading_kind(g:Grammar,r:Reading,i:u64) -> str { if i<r.kinds.len() { g.names[r.kinds[i]].clone() } else { "" } }
+priv fn reading_text(r:Reading,src:str,i:u64) -> str { if i<r.kinds.len() { src[r.starts[i]..r.ends[i]].clone() } else { "" } }
+
+priv fn model_fault(message:str) -> Option<Fault> { .Some(Fault {message:message.clone(),semantic:true}) }
