@@ -43,6 +43,23 @@ try{
         try{api.render('info junk');throw Error('Accepted invalid input')}
         catch(e){if(!(e instanceof api.PeleError) || e.code!=='syntax')throw e}
       }
+      // The external grammar and drawing host share one policy. Changing
+      // it must not reset an independent, already-warm embedded module.
+      const source='flowchart LR\nA[Begin] --> B[End]';
+      const saved=embedded.cacheStats();
+      external.clearCache();
+      check(external.cacheStats().entries,0,'streamed reset');
+      const first=external.render(source);
+      check(external.render(source),first,'preview');
+      const stats=external.cacheStats();
+      check(stats.hits,1,'streamed drawing hit');
+      check(stats.validation.hits,1,'streamed validation hit');
+      if(!stats.widths.entries)throw Error('Expected cached canvas measurements');
+      external.configureCache({enabled:false});
+      check(external.render(source),first,'cache-off');
+      check(external.cacheStats().entries,0,'disabled streamed cache');
+      check(external.cacheStats().widths.hits,0,'disabled canvas cache');
+      check(embedded.cacheStats(),saved,'independent policies');
       if(direct && frames!==1)throw Error('Expected a single direct decode for the embedded renderer');
       return {streamed,count:examples.length};
     },documents());

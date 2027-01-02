@@ -53,6 +53,15 @@ for(const api of [embedded, external]){
   assert.equal(check(api).enabled,false);
   api.configureCache({maxBytes:8192});
   assert.equal(check(api).enabled,true);
+  // Use measured costs to put pressure on several layers together.
+  // Independent per-layer limits masquerading as a shared cap fail here.
+  api.configureCache({maxBytes:prior.bytes});
+  const draw=source=>{for(let i=0;i<3;i++){api.render(source,now);check(api)}};
+  draw(graph);
+  assert.equal(check(api).bytes,prior.bytes);
+  draw(graph.replace('example.com','example.net'));
+  assert.ok(check(api).evictions>0);
+  api.configureCache({maxBytes:8192});
   const model=api.parse(plain);
   const expected=api.render(plain,now);
   for(let i=0;i<3;i++)assert.deepEqual(api.render(model,now),expected);
