@@ -1,3 +1,13 @@
 namespace siren
 
-priv fn journey_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/journey/{lexer,parser}.ts.
+const JOURNEY_TOKENS:str=r"journey journey\b
+title title\s[^#\n;]+
+section section\s[^#\n;:]+
+taskData :[^#\n;]+
+: :
+taskName [^;:][^#\n;:]*
+"
+const JOURNEY_RULES:str="<start> = journey (<common> | taskName taskData){%S taskName}~EOF"
+
+priv fn journey_fault(src:str,source:Source) -> Option<Fault> { scan_fault(src,JOURNEY_TOKENS,JOURNEY_RULES) }

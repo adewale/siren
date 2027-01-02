@@ -1,0 +1,41 @@
+namespace siren
+
+// Pele src/diagrams/common/scan.ts, the token rules that timeline and
+// journey share. A family adds its own tokens after them. A value that
+// runs to the end leaves no EOF token, as in the generated lexer.
+const SCAN_TABLE:str=r#"INVALID.token [^]
+@scan
+- %(?!\{)[^\n]*
+NEWLINE \n+
+- \s+
+- #[^\n]*
+- title\s*?(?=\n|$)
+acc_title>title accTitle\s*:\s*
+acc_descr>descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+EOF $
+@title
+acc_title_value< [^\n]*
+@descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]*
+#
+%S EOF SPACE NEWLINE title acc_title acc_descr acc_descr_multiline_value section
+<common> = NEWLINE | title | acc_title acc_title_value | acc_descr acc_descr_value | acc_descr_multiline_value | section
+"#
+
+priv fn scan_fault(src:str,tokens:str,rules:str) -> Option<Fault> {
+    let g=grammar_load("fold\n@start\n*scan\n$tokens$SCAN_TABLE$rules")
+    // These generated parsers print the number of the end token.
+    g.names[0]="1"
+    let r=grammar_read(mut g,src)
+    // timeline/db.ts checks each event while the grammar reads on.
+    for i in 0..r.i {
+        let kind=reading_kind(g,r,i)
+        if kind=="period" { break }
+        if kind=="event" { return model_fault("An event needs a time period before it.") }
+    }
+    r.fault.clone()
+}
