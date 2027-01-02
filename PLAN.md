@@ -345,5 +345,5 @@ Compare the exact builds measured in the two Trident campaigns. Keep the rendere
 | --- | --- | --- | --- |
 | F43 | F42 | Complete | [Public cache controls](docs/USAGE.md#cache-controls), [policy and reentrancy checks](tests/cache.mjs) and [bounded reset model](verification/CacheBudget.md). |
 | F44 | F42 | Complete | [Classified 101 distinct Node SVG differences](docs/SVG-DIFFERENCES.md) and [checked all source hashes, controls and Chromium results](docs/data/svg-differences.json). |
-| F45 | F43 | In progress | Measure native, embedded and external WebAssembly delivery with disabled result reuse. |
+| F45 | F43 | Complete | [Measured native, embedded and external WebAssembly delivery without reuse](docs/data/performance/cache/delivery.json) and [Zebra’s native result cache](docs/data/performance/cache/zebra.json). |
 | F46 | F43, F45 | In progress | Compare direct and equally memoized renderer APIs and update the README. |
