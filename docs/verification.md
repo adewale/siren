@@ -212,6 +212,7 @@ The strict run uses at least 12,000 generated edits with the fixed seed 424242. 
 | `npm run unit` | Run host and Blood tests, the native build, generated properties and model checks. |
 | `npm run verify:fixes` | Run a fresh comparison, check the [reviewed layout fingerprints](../tests/issue-layouts.json), reproduce the headless measurement control and verify the option report. |
 | `npm run regression` | Check native snapshots and produce a diagnostic comparison. This mode can exit successfully with reported differences. |
+| `node tests/acceptance.mjs [seed]` | Damage each fixture once and report where Blood alone and Pele disagree on accepting it. Known differences remain, so only `--strict` fails. Use `--family` to list them. |
 | `npm run corpus` | Require exact native output on the documentation corpus after building. |
 
 ## Keeping the port in sync
