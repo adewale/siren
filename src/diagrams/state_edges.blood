@@ -106,7 +106,7 @@ priv fn state_tip(p:FlowPath) -> str {
     "<path class=\"pele-marker\" d=\"$d\" fill=\"var(--_l)\" stroke=\"none\"/>"
 }
 
-priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing,mut result:str) {
+priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing) -> (str,str) {
     // All edges meeting the side of a box share the longest marker lead.
     let reach=Vec.filled<bool>(draw.nodes.len()*5,false)
     for i in 0..g.edges.len() {
@@ -158,6 +158,5 @@ priv fn state_draw_edges(g:FlowGraph,mut draw:StateDrawing,mut result:str) {
             flow_append_label(mut labels,label,x,y,""); labels.push("</g>")
         }
     }
-    svg_layer(mut result,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",paths)
-    if !labels.is_empty() { svg_layer(mut result,"edge-labels"," font-size=\"${num(flow_edge_size(g))}\"",labels) }
+    (move paths,move labels)
 }

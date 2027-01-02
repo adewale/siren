@@ -67,3 +67,23 @@ test "sequence output measures one row the same as the first of two rows" (seed:
     assert single.lines[0]==pair.lines[0] && pair.lines[0]==pair.lines[1]
     assert single.width==pair.width
 }
+
+test "sequence output gathers access metadata and optional CSS from separate layers" (seed:u64,mut t:std.Tape) {
+    let source="sequenceDiagram\n"
+    let title=t.pick(2)>0
+    let desc=t.pick(2)>0
+    if title { source.push("accTitle: Greeting\n") }
+    if desc { source.push("accDescr: Hello world\n") }
+    let props=["--_r","--_hw","--_tw","--_w"]
+    let prop=props[t.pick(props.len())]
+    let markup="var($prop)"
+    let note=t.pick(2)>0
+    source.push("A->>B: hello")
+    if note { source.push("\nnote over B: ") }
+    source.push(markup)
+    let out=render_sequence(source)
+    assert out.starts_with("<svg ") && out.ends_with("</g></svg>")
+    assert out.contains("aria-labelledby=\"pele-title\"")==title
+    assert out.contains("aria-describedby=\"pele-desc\"")==desc
+    assert out.contains("$prop:var(")
+}

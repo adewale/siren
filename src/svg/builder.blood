@@ -108,10 +108,12 @@ priv fn svg_viewport_sized(kind:str,w:u64,h:u64,width:u64,height:u64,body:str,si
 priv struct SvgUses {
     radius:bool=false, title_weight:bool=false, heading_weight:bool=false, bold:bool=false
     title:bool=false, description:bool=false
+    bytes:u64=0
 }
 
 priv fn svg_include(mut uses:SvgUses,body:str) {
     if body.is_empty() { return }
+    uses.bytes+=body.len()
     if !uses.radius && body.contains("var(--_r)") { uses.radius=true }
     // Necessary substrings avoid a second full scan on plain geometry.
     if body.contains("w)") {

@@ -112,22 +112,32 @@ priv fn state_output(g:FlowGraph,mut draw:StateDrawing,w:f64,h:f64) -> str {
         if node.shape=="note" { state_note_svg(mut notes,node,box,draw.wrap,flow_edge_size(g)) }
         else { state_box_paint(node,box,draw.wrap,draw.size,mut nodes) }
     }
-    let body=std.text.with_capacity(clusters.len()+dividers.len()+nodes.len()+notes.len()+g.edges.len()*216+192)
-    svg_layer(mut body,"clusters","",clusters)
-    svg_layer(mut body,"dividers"," stroke-dasharray=\"4 4\" fill=\"none\" stroke=\"var(--_b)\"",dividers)
-    state_draw_edges(g,mut draw,mut body)
-    body.push("<g class=\"pele-nodes\">")
-    body.push(nodes); body.push(notes); body.push("</g>")
+    let (paths,labels)=state_draw_edges(g,mut draw)
     let title=card_lines(g.title,g.font_size,true,4000.0)
     let width=w.ceil()
-    let height=h.ceil()
+    let full=width
+    let shift=0.0
+    let header=""
     if title.h>0.0 {
-        let full=std.f64.max(width,(title.width+2.0*g.pad).ceil())
-        let shift=title.h+12.0
-        let header=card_text(title,full/2.0,g.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
-        body=svg_titled_body(header,(full-width)/2.0,shift,body)
-        width=full
-        height+=shift
+        full=std.f64.max(width,(title.width+2.0*g.pad).ceil())
+        shift=title.h+12.0
+        header=card_text(title,full/2.0,g.pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\"")
     }
-    svg_sized("state",width.to_u64(),height.ceil().to_u64(),body,g.font_size)
+    let uses=SvgUses {}
+    svg_include(mut uses,clusters)
+    svg_include(mut uses,dividers)
+    svg_include(mut uses,paths)
+    svg_include(mut uses,labels)
+    svg_include(mut uses,nodes)
+    svg_include(mut uses,notes)
+    let body=svg_graph_open("state",full,h.ceil()+shift,g.font_size,header,(full-width)/2.0,shift,mut uses)
+    svg_layer(mut body,"clusters","",clusters)
+    svg_layer(mut body,"dividers"," stroke-dasharray=\"4 4\" fill=\"none\" stroke=\"var(--_b)\"",dividers)
+    svg_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",paths)
+    if !labels.is_empty() { svg_layer(mut body,"edge-labels"," font-size=\"${num(flow_edge_size(g))}\"",labels) }
+    body.push("<g class=\"pele-nodes\">")
+    body.push(nodes); body.push(notes); body.push("</g>")
+    if shift>0.0 { body.push("</g>") }
+    body.push("</svg>")
+    move body
 }

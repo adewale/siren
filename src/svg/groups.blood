@@ -16,12 +16,18 @@ priv fn svg_positioned_group(mut out:str,classes:str,id:str,x:f64,y:f64) {
     out.push(")\">")
 }
 
-// Preserve the title's centering and shift as a parent translation.
-priv fn svg_titled_body(header:str,dx:f64,dy:f64,content:str) -> str {
-    let out=std.text.with_capacity(header.len()+content.len()+80)
+// Titles on state and class diagrams shift the entire graph. The ER
+// layout already included the header in its coordinates, so dy stays zero.
+priv fn svg_graph_open(kind:str,w:f64,h:f64,size:f64,header:str,dx:f64,dy:f64,mut uses:SvgUses) -> str {
+    svg_include(mut uses,header)
+    let width=w.to_u64()
+    let height=h.ceil().to_u64()
+    let out=svg_open_document(kind,width,height,width,height,size,"",uses,uses.bytes+320)
     out.push(header)
-    svg_point(mut out,"<g transform=\"translate(",dx,dy)
-    out.push(")\">"); out.push(content); out.push("</g>")
+    if dy>0.0 {
+        svg_point(mut out,"<g transform=\"translate(",dx,dy)
+        out.push(")\">")
+    }
     move out
 }
 
@@ -44,6 +50,30 @@ test "positioned SVG nodes and title translations preserve arbitrary coordinates
     let py=num(y)
     let safe=esc(id)
     assert out=="prefix<g class=\"pele-node pele-state\" data-id=\"$safe\" transform=\"translate($px,$py)\">"
-    let titled=svg_titled_body("<text>title</text>",x,y,"<rect/>")
-    assert titled=="<text>title</text><g transform=\"translate($px,$py)\"><rect/></g>"
+    let uses=SvgUses {}
+    let header="<text>title</text>"
+    svg_include(mut uses,"<rect/>")
+    let dy=y+1.0
+    let titled=svg_graph_open("state",200.0,100.0,16.0,header,x,dy,mut uses)
+    titled.push("<rect/></g></svg>")
+    let expected="$header<g transform=\"translate($px,${num(dy)})\"><rect/></g>"
+    assert titled==svg_sized("state",200,100,expected,16.0)
+}
+
+test "layered SVG root counts UTF-8 bytes and preserves optional styles and metadata" (seed:u64,mut t:std.Tape) {
+    let size=(11+t.pick(15)).to_f64()
+    let header=["","<title id=\"pele-title\">⚓</title>","<text font-weight=\"var(--_tw)\">台</text>"][t.pick(3)]
+    let fragments=["","<rect style=\"rx:var(--_r)\"/>","<desc id=\"pele-desc\">test</desc>",
+        "<text font-weight=\"var(--_hw)\">字</text>","<text font-weight=\"var(--_w)\">bold</text>"]
+    let uses=SvgUses {}
+    let layers=""
+    for i in 0..t.pick(12) {
+        let fragment=fragments[t.pick(fragments.len())]
+        svg_include(mut uses,fragment)
+        layers.push(fragment)
+    }
+    assert uses.bytes==layers.len()
+    let out=svg_graph_open("er",224.0,131.25,size,header,0.0,0.0,mut uses)
+    out.push(layers); out.push("</svg>")
+    assert out==svg_sized("er",224,132,"$header$layers",size)
 }

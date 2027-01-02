@@ -51,6 +51,10 @@ priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut
     move result
 }
 
+priv fn schema_header(title:FlowLabel,w:f64,pad:f64) -> str {
+    flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+}
+
 priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
     let styles=d.styles
     let title=schema_label(g.title,g.font_size,4000.0,1,false)
@@ -60,15 +64,12 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
         if title.h>0.0 { d.oy+=title.h+12.0; d.h+=title.h+12.0 }
     }
     // Choose cluster title candidates in layout coordinates before applying the page origin.
-    let body=""
+    let clusters=""
     let titles=""
     let w=(d.w+2.0*g.pad).ceil(); let h=(d.h+2.0*g.pad).ceil()
-    if d.er && title.h>0.0 { body.push(flow_label_svg(title,w/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")) }
-    if d.groups>0 {
-        body.push("<g class=\"pele-clusters\">")
-        for i in 0..d.groups { body.push(schema_cluster(g.nodes[i],d,i,styles[i],mut titles)) }
-        body.push("</g>")
-    }
+    // Preserve title measurement order relative to the user-supplied measurer.
+    let header=if d.er && title.h>0.0 { schema_header(title,w,g.pad) } else { "" }
+    for i in 0..d.groups { clusters.push(schema_cluster(g.nodes[i],d,i,styles[i],mut titles)) }
     for i in 0..d.nodes.len() {
         d.nodes[i].x+=d.ox; d.nodes[i].y+=d.oy
         d.boxes[i].x=d.nodes[i].x; d.boxes[i].y=d.nodes[i].y
@@ -77,34 +78,47 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
         for k in 0..e.route.len()/3 { e.route[3*k]+=d.ox; e.route[3*k+1]+=d.oy }
     }
     let layers=schema_paths(g,d)
-    // Paths and captions are complete. Allow room for the node shells as well.
-    let payload=layers.casings.len()+layers.edges.len()+titles.len()+layers.labels.len()+layers.cards.len()
-    std.text.reserve(mut body,payload+(g.nodes.len()-d.groups)*448+256)
+    let nodes=std.text.with_capacity((g.nodes.len()-d.groups)*448)
+    for i in d.groups..g.nodes.len() {
+        let node=g.nodes[i]; let box=d.boxes[i]
+        if d.er { schema_er_svg(node,box,styles[i],d.tables[i],mut nodes) }
+        else if node.shape=="class" { schema_class_svg(node,box,styles[i],mut nodes) }
+        else if node.shape=="note" { schema_note_svg(node,box,d.small,mut nodes) }
+        else {
+            svg_positioned_group(mut nodes,"node pele-interface",node.id,box.x,box.y)
+            nodes.push("<text class=\"pele-label\" font-size=\""); svg_num(mut nodes,d.small)
+            nodes.push("\" x=\"0\" y=\""); svg_num(mut nodes,d.small*0.35)
+            nodes.push("\" text-anchor=\"middle\">")
+            svg_escape(mut nodes,node.label); nodes.push("</text></g>")
+        }
+    }
+    let full=w
+    let shift=0.0
+    if !d.er && title.h>0.0 {
+        full=std.f64.max(w,(title.width+2.0*g.pad).ceil())
+        shift=title.h+12.0
+        header=schema_header(title,full,g.pad)
+    }
+    let uses=SvgUses {}
+    svg_include(mut uses,clusters)
+    svg_include(mut uses,layers.casings)
+    svg_include(mut uses,layers.edges)
+    svg_include(mut uses,titles)
+    svg_include(mut uses,layers.labels)
+    svg_include(mut uses,layers.cards)
+    svg_include(mut uses,nodes)
+    let kind=if d.er { "er" } else { "class" }
+    let body=svg_graph_open(kind,full,h+shift,g.font_size,header,(full-w)/2.0,shift,mut uses)
+    svg_layer(mut body,"clusters","",clusters,d.groups>0)
     svg_layer(mut body,"casings"," fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"",layers.casings)
     svg_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",layers.edges)
     svg_layer(mut body,"cluster-titles","",titles)
     if !layers.labels.is_empty() { svg_layer(mut body,"edge-labels"," font-size=\"${num(d.small)}\"",layers.labels) }
     if !layers.cards.is_empty() { svg_layer(mut body,"cardinalities"," font-size=\"${num(d.tiny)}\" fill=\"var(--_m)\"",layers.cards) }
-    body.push("<g class=\"pele-nodes\">")
-    for i in d.groups..g.nodes.len() {
-        let node=g.nodes[i]; let box=d.boxes[i]
-        if d.er { schema_er_svg(node,box,styles[i],d.tables[i],mut body) }
-        else if node.shape=="class" { schema_class_svg(node,box,styles[i],mut body) }
-        else if node.shape=="note" { schema_note_svg(node,box,d.small,mut body) }
-        else {
-            body.push("<g class=\"pele-node pele-interface\" data-id=\"${esc(node.id)}\" transform=\"translate(${num(box.x)},${num(box.y)})\"><text class=\"pele-label\" font-size=\"${num(d.small)}\" x=\"0\" y=\"${num(d.small*0.35)}\" text-anchor=\"middle\">${esc(node.label)}</text></g>")
-        }
-    }
-    body.push("</g>")
-    if !d.er && title.h>0.0 {
-        let full=std.f64.max(w,(title.width+2.0*g.pad).ceil())
-        let shift=title.h+12.0
-        let header=flow_label_svg(title,full/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
-        body=svg_titled_body(header,(full-w)/2.0,shift,body)
-        w=full
-        h+=shift
-    }
-    svg_sized(if d.er { "er" } else { "class" },w.to_u64(),h.ceil().to_u64(),body,g.font_size)
+    svg_layer(mut body,"nodes","",nodes,true)
+    if shift>0.0 { body.push("</g>") }
+    body.push("</svg>")
+    move body
 }
 
 priv fn schema_draw_graph(g:FlowGraph,er:bool,source:str,front:str,available:f64,work:Option<RenderWork> = .None) -> str {

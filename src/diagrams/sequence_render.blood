@@ -382,14 +382,31 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool,work:Option<RenderWo
     let th = if title.h > 0.0 { title.h+12.0 } else { 0.0 }
     page.l = std.f64.min(page.l,cx-title.width/2.0)
     page.r = std.f64.max(page.r,cx+title.width/2.0)
-    let body = chart_accessible(d.acc_title,d.description)
-    let hint=page.boxes.len()+page.lines.len()+page.frames.len()+page.edges.len()+
-        page.crosses.len()+page.labels.len()+page.notes.len()+page.heads.len()
-    for item in page.activations { hint+=item.len() }
-    for item in page.rects { hint+=item.len() }
-    std.text.reserve(mut body,hint+512)
-    body.push("<g transform=\"translate(${num(d.pad-page.l)},${num(d.pad+th)})\">")
-    body.push(card_text(title,cx,title.h/2.0-th," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    // Capture style and accessibility dependencies before opening the root.
+    // Every varying fragment is a complete element. Nested spans are still
+    // appended in reverse order, without building another copy of the body.
+    let access=chart_accessible(d.acc_title,d.description)
+    let header=card_text(title,cx,title.h/2.0-th," class=\"pele-title\" font-weight=\"var(--_tw)\"")
+    let uses=SvgUses {}
+    svg_include(mut uses,access)
+    svg_include(mut uses,header)
+    svg_include(mut uses,page.boxes)
+    svg_include(mut uses,page.lines)
+    svg_include(mut uses,page.frames)
+    svg_include(mut uses,page.edges)
+    svg_include(mut uses,page.crosses)
+    svg_include(mut uses,page.labels)
+    svg_include(mut uses,page.notes)
+    svg_include(mut uses,page.heads)
+    for item in page.activations { svg_include(mut uses,item) }
+    for item in page.rects { svg_include(mut uses,item) }
+    let w=(page.r-page.l+2.0*d.pad).ceil().to_u64()
+    let h=(bottom+th+2.0*d.pad).ceil().to_u64()
+    let body=svg_open_document("sequence",w,h,w,h,d.size,"",uses,uses.bytes+512)
+    body.push(access)
+    svg_point(mut body,"<g transform=\"translate(",d.pad-page.l,d.pad+th)
+    body.push(")\">")
+    body.push(header)
     svg_layer(mut body,"boxes"," font-size=\"${num(d.small)}\"",page.boxes)
     seq_reverse_layer(mut body,"<g class=\"pele-rects\" fill=\"var(--_a)\">",page.rects)
     svg_layer(mut body,"lifelines"," fill=\"none\" stroke=\"var(--_b)\"",page.lines)
@@ -401,8 +418,8 @@ priv fn seq_scene(mut d:SeqDiagram,available:f64,tight:bool,work:Option<RenderWo
     svg_layer(mut body,"edge-labels"," font-size=\"${num(d.small)}\"$font",page.labels)
     svg_layer(mut body,"notes"," font-size=\"${num(d.small)}\" fill=\"var(--_a)\" stroke=\"var(--_b)\"",page.notes)
     svg_layer(mut body,"nodes","",page.heads)
-    body.push("</g>")
-    svg_sized("sequence",(page.r-page.l+2.0*d.pad).ceil().to_u64(),(bottom+th+2.0*d.pad).ceil().to_u64(),body,d.size)
+    body.push("</g></svg>")
+    move body
 }
 
 priv fn render_sequence(source: str) -> str { render_sequence_source(preprocess(source)) }

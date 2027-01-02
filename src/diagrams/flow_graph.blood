@@ -343,8 +343,7 @@ priv fn flow_write_document(kind:str,w:u64,h:u64,size:f64,parts:FlowParts,paths:
     svg_include(mut uses,parts.nodes)
     // The fragments have known lengths. Only fixed group wrappers and
     // one font size remain, regardless of how many elements they contain.
-    let bytes=parts.body.len()+parts.clusters.len()+parts.nodes.len()+parts.titles.len()+64
-    bytes+=paths.edges.len()+paths.casings.len()+paths.labels.len()
+    let bytes=uses.bytes+64
     if !paths.casings.is_empty() { bytes+=144 }
     if !parts.titles.is_empty() { bytes+=36 }
     if !paths.labels.is_empty() { bytes+=64 }
