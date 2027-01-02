@@ -36,6 +36,17 @@ Each invocation writes a fresh directory under `dist/reference`. Treat a run as 
 * `normalizedSvg` additionally compares strings after folding Siren's generated presentation prefix back to Pele's. The raw count stays visible. The normalization leaves label content, link destinations and data IDs intact. Formatting, text grouping, dimensions, diagnoses and styling can still differ. Neither count establishes semantic or visual correctness.
 * The comparison fails on missing, repeated or reordered observations, changed controls, invalid candidate XML, unexpected exceptions, traps, invalid CLI exits and lost documentation coverage. A full run also requires identical Siren observations across hosts for each common input. The JS probes render `info` after a rejection. Reproducible differences against Pele remain visible in the report, including acceptances and rejections. Investigate these individually against Mermaid syntax and independent Siren tests. No script updates a product baseline automatically.
 
+## Damaged diagrams
+
+The panel above is fixed, so it cannot find new disagreements. This command damages each Pele, Mermaid 13 and Trident example once and lists the inputs that only one renderer accepts. Each seed gives about 5,800 new inputs.
+
+```sh
+npm run acceptance --prefix reference -- 7
+npm run acceptance --prefix reference -- 7 --family flowchart
+```
+
+Disagreements remain, so the command reports them and succeeds. Add `--strict` to fail on any.
+
 ## Mermaid language controls
 
 The [Mermaid corpus](../tests/corpora/README.md) supplies examples, while this small additional probe executes the actual Mermaid 13.0.0 parser. A pinned browser bundle is loaded into a network-disabled Chromium page. The probe checks acceptance of 19 sequence participant names against the Siren npm build and records their outcomes in `dist/reference/mermaid.json`.

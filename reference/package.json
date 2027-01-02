@@ -5,6 +5,7 @@
   "scripts": {
     "fetch": "node checkout.mjs",
     "compare": "node compare.mjs",
+    "acceptance": "node acceptance.mjs",
     "test": "node --test observations.test.mjs"
   },
   "devDependencies": {
