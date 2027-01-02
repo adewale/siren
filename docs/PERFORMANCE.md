@@ -1,5 +1,7 @@
 # Performance after the four optimisation trials
 
+For [uncached rendering, cache hits and matched peer results](CACHE-BENCHMARK.md), use the newer study. The warm numbers here include repeated drawings.
+
 [Measured renderer 35b6d48](https://github.com/adewale/siren/tree/35b6d48544a2497739641a7cceec4fb613b715fa) · [Samples](data/performance/four) · [Previous measurements](PERFORMANCE-cdfb11e.md) · [Other ports](../README.md#headless-rendering) · [Compatibility](verification.md)
 
 **Four of eight original targets passed.** Warm Node throughput and Trident PNG joined the two passes from [cdfb11e](PERFORMANCE-cdfb11e.md). The native throughput margin is extremely small. The main gain comes from reusing work on recurring sources. [Ondine won every first visit](#first-and-recurring-visits) in Node and finished the browser SVG batch faster. The [README](../README.md#how-siren-compares) gives the peer medians. No observation in the [43 compatibility suites](verification.md) changed.

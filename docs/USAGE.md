@@ -96,7 +96,7 @@ Use `npm run build` followed by `npm run web` to include the native comparison a
 
 Run `node tests/package.mjs` after building the web module to pack a temporary copy and install it offline in an isolated application. This runs the installed README example, compiler, Node entry points, factory and streamed browser module. It compiles strict TypeScript consumers with and without DOM types and checks notices and dependencies. Set `CHROMIUM` as above if needed. With Bun on PATH, `npm run test:access` also installs the archive in a separate Bun application and exercises both command names.
 
-Install the resulting local tarball in a consumer with `npm install /path/to/ade_oshineye-siren-0.0.2.tgz`. The [0.0.2 preview release](https://github.com/adewale/siren/releases/tag/v0.0.2) provides the same package. Alternatively, import `./dist/index.js` directly.
+Install the resulting local tarball in a consumer with `npm install /path/to/ade_oshineye-siren-0.0.2.tgz`. The [0.0.2 preview release](https://github.com/adewale/siren/releases/tag/v0.0.2) uses the same filename. Build from `main` for changes since that release, including [cache controls](#cache-controls). Alternatively, import `./dist/index.js` directly.
 
 ```js
 import { render, detectType, supports } from '@ade_oshineye/siren'

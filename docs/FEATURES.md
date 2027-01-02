@@ -13,7 +13,7 @@ Siren draws SVG from Mermaid text. **Keep the `.mmd` file** so you can revise, r
 | Browser and app developers | `@ade_oshineye/siren` or `@ade_oshineye/siren/browser` | The root module embeds WebAssembly in one file. The browser entry streams a separate binary for independent caching. Both include interactive controls. |
 | Blood developers and systems integrators | [Source builds](USAGE.md) | Render with a native executable, a library with no declared capabilities, or a WASI command. |
 
-The [npm preview](PREVIEW.md) is private and unpublished. Install a trusted local tarball or [build one](ACCESS.md#start-with-a-local-archive). It includes the CLI, JavaScript modules, types and web binary, with no runtime npm dependencies. Avoid the unrelated unscoped `siren` package.
+Install the [npm preview](PREVIEW.md) with `npm install @ade_oshineye/siren@next` or [build a local archive](ACCESS.md#start-with-a-local-archive). It includes the CLI, JavaScript modules, types and web binary, with no runtime npm dependencies. Avoid the unrelated unscoped `siren` package.
 
 ## Choose a diagram
 
@@ -87,7 +87,7 @@ The [public API](../js/node.d.ts) supports synchronous draws and typed models. T
 
 **Editable models.** Flowcharts and swimlanes support titles, direction, node and edge text and label types. Pie and info support titles and accessibility captions. Pie also supports sections and `showData`. For topology changes, reordered edges and other families, edit the source and parse again. Unsupported structural edits raise a semantic error. See the [field list](data/model-capabilities.json).
 
-**Repeated work.** The root and Node entries defer renderer startup until the first built-in draw. Keep one module instance for repeated previews. Siren can reuse successful checks, measured text and eligible flowchart graphs in bounded caches. [Simple source renders](../tests/public-source.mjs) can skip building a public model.
+**Repeated work.** The root and Node entries defer renderer startup until the first built-in draw. Keep one module instance for repeated previews. Siren can reuse successful checks, measured text, eligible flowchart graphs and raw drawings. On `main`, [cache controls](USAGE.md#cache-controls) let long-lived services inspect hit counts, set a byte budget, clear retained data or turn off reuse. They postdate 0.0.2. [Simple source renders](../tests/public-source.mjs) can skip building a public model.
 
 ### Render options
 
