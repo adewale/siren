@@ -76,6 +76,25 @@ priv fn svg_rect_start(mut out:str,x:f64,y:f64,w:f64,h:f64) {
     out.push("\"")
 }
 
+// Expand a fixed shape template. # introduces a slot: 0 to 9 then a to z
+// select a coordinate, S writes the default surface paint and L the line
+// paint. Templates are program text, never diagram input.
+priv fn svg_fill(mut out:str,template:str,slots:[f64]) {
+    let from=0u64
+    let i=0u64
+    while i+1<template.len() {
+        if template.byte(i)!=35 { i+=1; continue }
+        out.push(template[from..i])
+        let c=template.byte(i+1).to_u64()
+        if c==83 { out.push(" fill=\"var(--_s)\" stroke=\"var(--_b)\"") }
+        else if c==76 { out.push(" fill=\"none\" stroke=\"var(--_b)\"") }
+        else { svg_num(mut out,slots[if c>=97 { c-87 } else { c-48 }]) }
+        i+=2
+        from=i
+    }
+    out.push(template[from..])
+}
+
 const ROOT_STYLE: str = "--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg)"
 const FONT_STYLE: str = ";--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)"
 
