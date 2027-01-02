@@ -1,0 +1,130 @@
+namespace siren
+
+// Pele src/diagrams/usecase/json.ts passes on the message of JSON.parse.
+// These are the words of V8. Other engines have their own.
+priv fn usecase_string(s:str,mut i:u64) -> str {
+    i+=1
+    while s.byte(i)!='"' {
+        if s.byte(i)<32 { return "Bad control character in string literal" }
+        if s.byte(i)=='\\' {
+            i+=1
+            if s.byte(i)=='u' {
+                for _k in 0..4u64 { i+=1; if !"0123456789abcdefABCDEF".contains(s[i..s.floor_char_boundary(i+1)]) { return "Bad Unicode escape" } }
+            } else if !"\"\\/bfnrt".contains(s[i..s.floor_char_boundary(i+1)]) { return "Bad escaped character" }
+        }
+        i+=1
+    }
+    i+=1
+    ""
+}
+
+priv fn usecase_digits(s:str,mut i:u64) -> bool {
+    let from=i
+    while xy_digit(s,i) { i+=1 }
+    i>from
+}
+
+priv fn usecase_number(s:str,mut i:u64) -> str {
+    if s.byte(i)=='-' { i+=1 }
+    let zero=s.byte(i)=='0'
+    if zero { i+=1; if xy_digit(s,i) { return "Unexpected number" } }
+    else if !usecase_digits(s,mut i) { return "No number after minus sign" }
+    if s.byte(i)=='.' { i+=1; if !usecase_digits(s,mut i) { return "Unterminated fractional number" } }
+    if (s.byte(i)|32)=='e' {
+        i+=1
+        if s.byte(i)=='+' || s.byte(i)=='-' { i+=1 }
+        if !usecase_digits(s,mut i) { return "Exponent part is missing a number" }
+    }
+    ""
+}
+
+// Why the text is no JSON, with i at the place. A bare "?" is a token that
+// cannot start a value. The lexer has balanced the braces and quotes.
+priv fn usecase_json(s:str,mut i:u64) -> str {
+    let open=""
+    let after=false
+    let key=false
+    let fresh=false
+    while i<s.len() {
+        let c=s.byte(i)
+        if c==32 || c==9 || c==10 || c==13 { i+=1; continue }
+        let object=open.ends_with("{")
+        if (after || fresh) && !open.is_empty() && c==(if object { '}' } else { ']' }) {
+            open=open[..open.len()-1].clone()
+            after=true
+            fresh=false
+            i+=1
+            continue
+        }
+        if after {
+            if c!=',' { return if object { "Expected ',' or '}' after property value" } else { "Expected ',' or ']' after array element" } }
+            after=false
+            key=object
+            i+=1
+            continue
+        }
+        if key {
+            if c!='"' { return if fresh { "Expected property name or '}'" } else { "Expected double-quoted property name" } }
+            let why=usecase_string(s,mut i)
+            if !why.is_empty() { return why }
+            while s.byte(i)==32 || s.byte(i)==9 || s.byte(i)==10 || s.byte(i)==13 { i+=1 }
+            if s.byte(i)!=':' { return "Expected ':' after property name" }
+            i+=1
+            key=false
+            fresh=false
+            continue
+        }
+        fresh=c=='{' || c=='['
+        key=c=='{'
+        after=!fresh
+        if fresh { open.push(s[i..i+1]); i+=1; continue }
+        let why=if c=='"' { usecase_string(s,mut i) }
+            else if c=='-' || xy_digit(s,i) { usecase_number(s,mut i) }
+            else {
+                let word=if c=='t' { "true" } else if c=='f' { "false" } else if c=='n' { "null" } else { "" }
+                if word.is_empty() { return "?" }
+                for k in 0..word.len() {
+                    let d=s.byte(i)
+                    if d!=word.byte(k) { return if d=='"' { "Unexpected string" } else if d=='-' || xy_digit(s,i) { "Unexpected number" } else { "?" } }
+                    i+=1
+                }
+                ""
+            }
+        if !why.is_empty() { return why }
+    }
+    ""
+}
+
+// A byte offset n UTF-16 units before or after another.
+priv fn usecase_near(s:str,at:u64,n:u64,back:bool) -> u64 {
+    let i=at
+    let left=n
+    while left>0 && (if back { i>0 } else { i<s.len() }) {
+        let from=i
+        i=if back { s.floor_char_boundary(i-1) } else { i+std.text.decode_char(s,i).len }
+        // Four bytes are two units.
+        left-=if i==from+4 || i+4==from { std.num.min(left,2) } else { 1 }
+    }
+    i
+}
+
+priv fn usecase_literal(src:str,from:u64,to:u64) -> Option<Fault> {
+    // Codes hidden while parsing are shown again.
+    let text=src[from..to].clone().replace("ﬂ°°","#").replace("ﬂ°","#").replace("¶ß",";")
+    let i=0u64
+    let message=usecase_json(text,mut i)
+    if message.is_empty() { return .None }
+    let (line,column)=usecase_position(text,i)
+    if message=="?" {
+        let token=text[i..i+std.text.decode_char(text,i).len]
+        let n=utf16_len(text)
+        let at=utf16_len(text[..i])
+        let a=if n>20 && at>=10 { usecase_near(text,i,10,true) } else { 0 }
+        let b=if n>20 && at+10<n { usecase_near(text,i,10,false) } else { text.len() }
+        message=svg_join("Unexpected token '^', ^\"^\"^ is not valid JSON",[],[token,if a>0 { "..." } else { "" },text[a..b],if b<text.len() { "..." } else { "" }])
+    } else { message="$message in JSON at position ${utf16_len(text[..i])} (line $line column $column)" }
+    let (row,start)=usecase_position(src,from)
+    if line==1 { column+=start-1 }
+    line+=row-1
+    .Some(Fault {message:"Invalid JSON: $message (line $line, column $column)",line,column})
+}
