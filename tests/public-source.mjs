@@ -40,7 +40,14 @@ for(const n of Object.values(counts))assert(n>750);
 // Inputs outside the proof grammar must use ordinary provider diagnostics.
 for(const [type,header,lines] of [
   ['flowchart','flowchart TD',['A-->B\nL_A_B_0-->C','A:::red','A-->END','subgraph X','A[direction RL]','A-->','a[unclosed']],
-  ['sequence','sequenceDiagram',['a->>-b: Pop','a->>pAr: Ping','a->>Actor: Ping','loop','a->>b']],
+  ['sequence','sequenceDiagram',['a->>-b: Pop','a->>pAr: Ping','a->>Actor: Ping','loop','a->>b',
+    '   ','autonumber  \nA->B: Hello','participant Dan@{"type":"entity"} \nDan->B: Body',
+    'participant actor','A-XB: hello','A--xend: bye','Note over par,B: hello']],
+  ['journey','journey',['TITLE: 2','Section: 3','Task','Task: 2; end','Task: 3\njourney: 3']],
+  ['timeline','timeline',[': Event','section Next\n: Event','TITLE: Event','Section: Event',
+    'section X\nTimeline: 1','2025:missing space','2025: One :']],
+  ['packet','packet-beta',['+0: "Zero"','0-1: "A"\n2-1: "B"','1: "Hole"',
+    '+2: "A"\n1: "Overlap"','+8192: "A"\n+1: "Overflow"','00: "Bad"']],
   ['pie','pie',['"A": -1','"A": 1e5','"A": 02','"open: 3']]
 ]) {
   for(const line of lines) {
@@ -109,6 +116,41 @@ fc.assert(fc.property(fc.constantFrom('graph','flowchart'),fc.constantFrom(' ','
       assert.deepEqual(syntax.detectDiagram(source),{type:'flowchart',mermaidType:'flowchart-v2'});
     }),{numRuns:384,seed:93275});
 const fixed={now:1768478400000};
+// Exercise fresh source and full grammar on the identical input, including
+// front matter and comments already removed by the public preprocessor.
+function structural(type,text){
+  assert.ok(simplePublicSource(type,subject.modelSyntax.preprocess(text).text),text);
+  assert.equal(reference.parse(text).type,type);
+  const reads=subject.reads;
+  const rendered=subject.render(text,fixed);
+  assert.equal(subject.reads,reads,text);
+  assert.deepEqual(rendered,subject.render(subject.parse(text),fixed));
+  assert.equal(subject.reads,reads+1);
+}
+structural('sequence','sequenceDiagram\nautonumber');
+structural('timeline','timeline\n2000: New\nsection Next\n: More');
+structural('packet','---\nconfig:\n  packet:\n    bitsPerRow: 6\n---\npacket\n0-7: "Head"\n+2: "Tail"');
+await fc.assert(fc.property(
+  fc.integer({min:1,max:128}),fc.integer({min:1,max:5}),
+  fc.constantFrom('->','-->','->>','-->>','-)','--)','-x','--x'),
+  fc.constantFrom('entity','boundary','database','control','queue','collections'),
+  fc.stringMatching(/^[a-zA-Z0-9][a-zA-Z0-9_.,?!+-]{1,12}$/),
+  (n,score,arrow,kind,label)=>{
+    structural('packet','packet-beta\ntitle '+label+'\n0-'+(n-1)+': "A"\n+'+score+': "B"\n'+(n+score)+': "Tail"');
+    structural('timeline','timeline TD\nsection '+label+'\n'+n+' : Start : Next\n: Finish');
+    structural('journey','journey\n%% comment\ntitle Trip\nsection First\nTask '+label+': '+score+': Alice, Bob');
+    structural('sequence','sequenceDiagram\n  autonumber\n  actor A\n  participant B@{ "type": "'+kind+'" } as Server\n'+
+      '  A'+arrow+'B: '+label+'\n  Note over A,B: Done\n  Note right of A: Ack');
+  }),{seed:7169,numRuns:80});
+// Supplying render options after a structural hit must still trigger
+// provider validation. A structural result cannot stand in for a model.
+for(const text of ['packet\n0: "Opt"','timeline\nToday: Options','journey\nWait: 1','sequenceDiagram\nactor Tester']){
+  const type=subject.detectType(text);
+  structural(type,text);
+  const reads=subject.reads;
+  subject.render(text,{...fixed,fontSize:17});
+  assert.equal(subject.reads,reads+1);
+}
 const checks=[
   ['block-beta\ncolumns 2\nA B',true],
   ['C4Context\nPerson(a,"A")\nPerson(b,"B")\nRel(a,b,"x")',true],

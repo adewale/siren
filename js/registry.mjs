@@ -11,11 +11,61 @@ function plainFlowSource(text) {
 // invoke the pinned provider so errors retain their original positions.
 const plainFlowKeyword=/^(?:accTitle|accDescr|call|classDef|class|click|style|subgraph|default|linkStyle|interpolate|href|flowchart|graph|end|x|o|v|direction)$/i;
 const plainActorKeyword=/^(?:actor|alt|and|activate|accTitle|accDescr|autonumber|box|break|create|critical|destroy|details|deactivate|else|end|loop|left|links?|note|opt|option|over|off|participant|par|par_over|properties|rect|right|sequenceDiagram|title)$/i;
+// timeline and journey share line-oriented titles and sections. Require a
+// task before continuation events, and a score on every journey task.
+function simpleTasks(timeline,lines) {
+  if(timeline ? !/^timeline(?: LR| TD)?$/.test(lines[0]) : lines[0]!=='journey')return false;
+  let task=false;
+  for(let i=1;i<lines.length;i++){
+    const line=lines[i].trim();
+    if(!line || /^(?:title|section) +[A-Za-z0-9][\w .,'!?()/&+-]*$/.test(line))continue;
+    // A reserved word in name position can change how ':' is tokenized.
+    if(/^(?:timeline|journey|title|section|accTitle|accDescr)/i.test(line))return false;
+    const colon=line.indexOf(':');
+    if(colon===0){
+      if(!timeline || !task)return false;
+    } else {
+      if(!/^[A-Za-z0-9][\w .,'!?()/&+-]*$/.test(colon<0?line:line.slice(0,colon)))return false;
+      task=true;
+    }
+    if(timeline){
+      if(colon>=0 && !/^(?:: +[A-Za-z0-9][\w .,'!?()/&+-]*)+$/.test(line.slice(colon)))return false;
+    } else if(colon<0 || !/^: *[1-5](?: *: *[A-Za-z0-9][\w .,'!?()/&+-]*)?$/.test(line.slice(colon)))return false;
+  }
+  return task;
+}
+
+// packet/{parser,model}.ts. An absolute range must begin at the very
+// next bit. A positive relative length always advances that same cursor.
+function simplePacket(lines) {
+  if(!/^packet(?:-beta)?$/.test(lines[0]))return false;
+  let next=0;
+  for(let i=1;i<lines.length;i++){
+    const line=lines[i].trim();
+    if(!line || /^title +[A-Za-z0-9][\w .,'!?()/&+-]*$/.test(line))continue;
+    const field=/^(?:\+([1-9]\d{0,3})|(0|[1-9]\d{0,3})(?:-(0|[1-9]\d{0,3}))?) *: *"[A-Za-z0-9][\w .,'!?()/&+-]*"$/.exec(line);
+    if(!field)return false;
+    if(field[1])next+=Number(field[1]);
+    else {
+      const end=Number(field[3]??field[2]);
+      if(Number(field[2])!==next || end<next)return false;
+      next=end+1;
+    }
+    if(next>8192)return false; // Below MAX_ROWS even at one bit per row.
+  }
+  return next>0;
+}
 function simplePublicSource(type,text) {
-  if(type!=='pie' && type!=='flowchart' && type!=='sequence')return false;
+  if(type!=='pie' && type!=='flowchart' && type!=='sequence' &&
+      type!=='timeline' && type!=='journey' && type!=='packet')return false;
   if(text.length>16384 || /[^\x20-\x7e\n]/.test(text))return false;
-  const lines=text.trim().split('\n');
+  const lines=(type==='sequence'?text.trimStart():text.trim()).split('\n');
   if(lines.length<2 || lines.length>1024)return false;
+  if(type==='timeline' || type==='journey' || type==='packet'){
+    // Leading newlines can precede the header token in these lexers.
+    if(!text.startsWith(lines[0]))return false;
+    return type==='packet'?simplePacket(lines):simpleTasks(type==='timeline',lines);
+  }
   if(type==='flowchart') {
     // flowchart/{lexer,parser,db}.ts. No commands, custom ids, grouping,
     // Cartesian products or activation of the direction lexer in a label.
@@ -34,13 +84,26 @@ function simplePublicSource(type,text) {
       }
     }
   } else if(type==='sequence'){
-    // sequence/{lexer,parser}.ts. Every message introduces its two actors.
-    // No activation signs, lifetimes, configuration or block keywords.
+    // sequence/{lexer,parser,db}.ts. Messages introduce their own actors.
+    // No activations, lifetimes or boxes. The only metadata allowed is
+    // one quoted type field, valid YAML without escapes or aliases.
     if(lines[0]!=='sequenceDiagram')return false;
+    let statement=false;
     for(let i=1;i<lines.length;i++){
-      const m=/^([A-Za-z]\w*)--?>>([A-Za-z]\w*): *[A-Za-z0-9][\w .,?!+-]*$/.exec(lines[i].trim());
-      if(!m || plainActorKeyword.test(m[1]) || plainActorKeyword.test(m[2]))return false;
+      const line=lines[i].trimStart();
+      if(!line)continue;
+      // A trailing space after autonumber or '}' can swallow the newline
+      // in the initial lexer state. Only accept explicit line boundaries.
+      if(line.endsWith(' '))return false;
+      statement=true;
+      if(line==='autonumber')continue;
+      const m=/^([A-Za-z]\w*)--?(?:>>?|\)|x)([A-Za-z]\w*): *[A-Za-z0-9][\w .,?!()+/-]*$/.exec(line)
+        ?? /^(?:participant|actor) +([A-Za-z]\w*)(?:@\{ *"type" *: *"(?:boundary|control|entity|database|queue|collections)" *\})?(?: +as +[A-Za-z0-9][\w .,?!+-]*)?$/.exec(line)
+        ?? /^Note +over +([A-Za-z]\w*), *([A-Za-z]\w*): *[A-Za-z0-9][\w .,?!()+/-]*$/i.exec(line)
+        ?? /^Note +(?:left|right) of +([A-Za-z]\w*): *[A-Za-z0-9][\w .,?!()+/-]*$/i.exec(line);
+      if(!m || plainActorKeyword.test(m[1]) || (m[2] && plainActorKeyword.test(m[2])))return false;
     }
+    return statement;
   } else {
     // pie/{parser,model}.ts. Literal quoted labels and bounded nonnegative
     // NUMBER_PIE tokens. Duplicate labels retain their first value in Blood.
@@ -141,7 +204,10 @@ function createRegistry(native, syntax) {
     const config = extra ? {...extra,...pre.config} : pre.config;
     // Never store a structural check as a full provider validation. A
     // later parse, custom option or provider must still run its own grammar.
-    if (eligible && builtins.has(provider) && simplePublicSource(family.type,text)
+    // These providers read pre.text without comments. The grammar
+    // excludes entity syntax, so their input is identical after encoding.
+    const body=family.type==='timeline'||family.type==='journey'||family.type==='packet'||family.type==='sequence'?pre.text:text;
+    if (eligible && builtins.has(provider) && simplePublicSource(family.type,body)
         && Object.keys(options).every(key=>key==='now')) {
       return {provider,family,config,text,version,structural:true};
     }
