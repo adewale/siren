@@ -1,7 +1,7 @@
 // Compare entry points and behavior. Each option must affect the reference
 // or this would only prove that both engines can ignore an option.
 import * as pele from 'pele';
-import * as siren from '@adewale/siren';
+import * as siren from '@ade_oshineye/siren';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';

@@ -11,7 +11,7 @@ import {verifyBands} from './bands.mjs';
 
 const target=process.argv[2];
 const draw=
-  await import(target ? pathToFileURL(target) : '@adewale/siren').then(api=>s=>api.render(s,{now}).svg);
+  await import(target ? pathToFileURL(target) : '@ade_oshineye/siren').then(api=>s=>api.render(s,{now}).svg);
 const options={seed:872315,numRuns:72};
 const direction=fc.constantFrom('TB','LR','BT','RL');
 

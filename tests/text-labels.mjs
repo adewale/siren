@@ -1,6 +1,6 @@
 // Exercise complete UTF-8 labels through the public JS/WASM boundary.
 // This file also runs under Bun to exercise JavaScriptCore independently.
-import {render} from '@adewale/siren';
+import {render} from '@ade_oshineye/siren';
 import assert from 'node:assert/strict';
 
 for(const text of ['📝','👩🏽‍💻','𠀀','𝄞','📝 & 🔀']) {

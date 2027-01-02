@@ -1,4 +1,4 @@
-import {render,detectType,supports,SirenError} from '@adewale/siren';
+import {render,detectType,supports,SirenError} from '@ade_oshineye/siren';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -97,7 +97,7 @@ for (const src of [
 }
 
 // Checked against the original source, including CRLFs and indented lines.
-const {PeleError}=await import('@adewale/siren');
+const {PeleError}=await import('@ade_oshineye/siren');
 for(const [source,options] of [
   ['%% header\r\ngraph LR\r\n  A-->y\r\n  y-->\r\n',{}],
   ['%% header\r\ngraph LR\r\n  x-->y\r\n  y-->\r\n',{}],
@@ -156,7 +156,7 @@ for (const source of [
 }
 
 // Pele #157. Parsing a header never creates a synthetic link.
-const {parse}=await import('@adewale/siren');
+const {parse}=await import('@ade_oshineye/siren');
 const dataRows='    Leads,Qualified,50\n    Qualified,Proposal,30\n    Proposal,Won,10\n    Proposal,Lost,20';
 const expectedFlow=render('sankey-beta\n'+dataRows);
 for(const header of ['Source,Target,Value',' source, TARGET ,value','"Source","Target","Value"']){

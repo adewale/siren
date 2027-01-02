@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {build} from 'esbuild';
 import assert from 'node:assert/strict';
 import * as pele from 'pele';
-import * as siren from '@adewale/siren';
+import * as siren from '@ade_oshineye/siren';
 import {verifyBands} from './bands.mjs';
 import {documents} from './edits.mjs';
 import {now} from './runner.mjs';

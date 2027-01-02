@@ -15,7 +15,7 @@ assert.ok(!(trident&&customLimit),'Run each control separately');
 // The full comparison accounts for the 36 dual rejections. This timing
 // control isolates successful draws from exceptions and transport work.
 const sources=(trident?readFixtures('trident'):documents()).map(({source})=>source);
-const scripts=['pele','@adewale/siren'].map(name=>readFileSync(new URL(import.meta.resolve(name)),'utf8'));
+const scripts=['pele','@ade_oshineye/siren'].map(name=>readFileSync(new URL(import.meta.resolve(name)),'utf8'));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',headless:true});
 try{
   const page=await browser.newPage({timezoneId:'UTC',offline:true,serviceWorkers:'block'});

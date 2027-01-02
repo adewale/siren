@@ -1,4 +1,4 @@
-/* Optional for inline SVG. Import "@adewale/siren/contrast.css" once.
+/* Optional for inline SVG. Import "@ade_oshineye/siren/contrast.css" once.
    Use the actual chip color in supporting browsers. The fallback assumes
    the default opaque palette. Each --siren-on-* override takes priority. */
 .pele rect[fill^="var(--pele-series-1,"] + text[fill="var(--_bg)"] {

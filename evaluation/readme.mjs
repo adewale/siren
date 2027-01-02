@@ -2,7 +2,7 @@
 // variables and a background so the SVG remains legible on dark pages.
 import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {render} from '@adewale/siren';
+import {render} from '@ade_oshineye/siren';
 import {checkSvg,now} from '../tests/runner.mjs';
 
 const palette={

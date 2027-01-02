@@ -6,7 +6,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {inspect} from 'node:util';
 import {Script,createContext} from 'node:vm';
-import * as siren from '@adewale/siren';
+import * as siren from '@ade_oshineye/siren';
 import {checkout} from '../tools/checkout.mjs';
 
 const bundle=readFileSync('dist/model-syntax.js','utf8');

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import * as fc from 'fast-check'
 import * as pele from 'pele'
-import * as siren from '@adewale/siren'
+import * as siren from '@ade_oshineye/siren'
 
 const pie='pie showData\naccDescr: {state}\n"A": 1'
 function edited(source, steps, options={}) {

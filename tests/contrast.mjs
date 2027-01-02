@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright-core';
-import {render} from '@adewale/siren';
+import {render} from '@ade_oshineye/siren';
 
-const css=readFileSync(new URL(import.meta.resolve('@adewale/siren/contrast.css')),'utf8');
+const css=readFileSync(new URL(import.meta.resolve('@ade_oshineye/siren/contrast.css')),'utf8');
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM??'/usr/bin/chromium'});
 try {
   const page=await browser.newPage();

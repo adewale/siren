@@ -4,7 +4,7 @@
 import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {render as pele} from 'pele';
-import {render as siren} from '@adewale/siren';
+import {render as siren} from '@ade_oshineye/siren';
 import {lock} from '../tools/checkout.mjs';
 import {now,checkSvg} from '../tests/runner.mjs';
 

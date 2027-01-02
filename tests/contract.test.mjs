@@ -27,7 +27,7 @@ test('the differential report locates a one-byte SVG change between two matching
   `);
   const hooks=registerHooks({resolve(specifier,context,next){
     const {parentURL}=context;
-    if(specifier==='@adewale/siren' && (parentURL===self || parentURL===changed))
+    if(specifier==='@ade_oshineye/siren' && (parentURL===self || parentURL===changed))
       return {shortCircuit:true,url:parentURL===self?upstream:mutant};
     return next(specifier,context);
   }});

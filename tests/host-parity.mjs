@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as fc from 'fast-check'
 import * as pele from 'pele'
-import * as siren from '@adewale/siren'
-import {createSiren} from '@adewale/siren/factory'
+import * as siren from '@ade_oshineye/siren'
+import {createSiren} from '@ade_oshineye/siren/factory'
 
 const seed=424242
 const source='flowchart LR\n A[Caption] --> B'

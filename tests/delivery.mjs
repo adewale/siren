@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {loadSiren} from '@adewale/siren/factory';
-import {render} from '@adewale/siren';
+import {loadSiren} from '@ade_oshineye/siren/factory';
+import {render} from '@ade_oshineye/siren';
 import {siren} from './runner.mjs';
 
 const source='flowchart LR\nA-->B\nclick B "https://example.org"';
@@ -47,7 +47,7 @@ for (const value of ['0','NaN','Infinity','invalid']){
 // The Node compiler reads the raw binary from disk and has the same model
 // and option contract as the self-contained module.
 {
-  const node=await import('@adewale/siren/node');
+  const node=await import('@ade_oshineye/siren/node');
   const {documents}=await import('./edits.mjs');
   const options={now:Date.UTC(2026,0,15,12)};
   for(const {id,source} of documents()){

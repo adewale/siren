@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 verifyCheckout();
 const trident=process.argv.includes('--trident');
 const sources=(trident?readFixtures('trident'):documents()).map(x=>x.source);
-const scripts=['pele','@adewale/siren'].map(name=>readFileSync(new URL(import.meta.resolve(name)),'utf8'));
+const scripts=['pele','@ade_oshineye/siren'].map(name=>readFileSync(new URL(import.meta.resolve(name)),'utf8'));
 const warmed=JSON.parse(readFileSync(trident?'dist/browser-davebench.json':'dist/browser-profile.json'));
 assert.equal(warmed.corpus,hash(JSON.stringify(sources)));
 assert.equal(warmed.cases,trident?1306:522);

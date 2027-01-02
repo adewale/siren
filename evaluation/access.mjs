@@ -23,7 +23,7 @@ const digest=value=>hash(JSON.stringify(value));
 const read=path=>JSON.parse(readFileSync(path));
 assert.deepEqual(groups.docs.map(row=>row.id),Object.keys(read('tests/coverage.json')),'Documentation input drift');
 const bin={node:process.execPath,bun:process.env.BUN||'bun'};
-const entries={node:'@adewale/siren/node',embedded:'@adewale/siren',pele:import.meta.resolve('pele')};
+const entries={node:'@ade_oshineye/siren/node',embedded:'@ade_oshineye/siren',pele:import.meta.resolve('pele')};
 assert.equal(read('node_modules/pele/package.json').version,lock.tag);
 const temp=mkdtempDisposableSync(join(tmpdir(),'siren-access-'));
 const cwd=temp.path;
@@ -43,7 +43,7 @@ try {
   copyFileSync('evaluation/access-worker.mjs',join(cwd,'worker.mjs'));
   const files={};
   for(const path of ['dist/index.js','dist/node.js','dist/siren-web.wasm','js/compile.mjs']){
-    files[path]=hash(readFileSync(join(cwd,'node_modules/@adewale/siren',path)));
+    files[path]=hash(readFileSync(join(cwd,'node_modules/@ade_oshineye/siren',path)));
     assert.equal(files[path],hash(readFileSync(path)));
   }
   const report={now,zone:env.TZ,cpu:cpus()[0].model,platform:process.platform,arch:process.arch,
