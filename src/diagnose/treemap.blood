@@ -1,3 +1,24 @@
 namespace siren
 
-priv fn treemap_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/treemap/parser.ts. Line breaks are hidden, so a blank
+// run belongs to the next row unless a colon or comma follows it.
+const TREEMAP_GRAMMAR:str=r#"langium
+@start
+*meta
+TITLE [\t ]*title([\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|(?!\w))
+TREEMAP_KEYWORD treemap-beta|treemap
+CLASS_DEF classDef\s+[a-zA-Z_][a-zA-Z0-9_]+(\s+[^;\r\n]*)?;?
+STYLE_SEPARATOR :::
+SEPARATOR [:,]
+INDENTATION.v [ \t]+(?=(\r?\n|%%[^\n]*)*(:(?!::)|,))
+INDENTATION [ \t]+
+- %%[^\n]*|\r?\n
+ID2 [a-zA-Z_][a-zA-Z0-9_]*
+NUMBER2 [0-9_.,]+
+STRING2 "[^"]*"|'[^']*'
+#
+<start> = TREEMAP_KEYWORD (<meta> | <row> | (INDENTATION | INDENTATION.v) <row>){"a node, a class definition, or a title}~$end
+<row> = (CLASS_DEF | STRING2 (INDENTATION.v? SEPARATOR (INDENTATION | INDENTATION.v)? NUMBER2)? (STYLE_SEPARATOR ID2)?){"token of type 'STRING2'}
+"#
+
+priv fn treemap_fault(src:str,source:Source) -> Option<Fault> { grammar_fault(TREEMAP_GRAMMAR,src) }
