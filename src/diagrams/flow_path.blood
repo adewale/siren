@@ -80,3 +80,120 @@ test "simple flow path agrees with the compound solver in all four directions" (
         assert !flow_is_path(scene,opt)
     }
 }
+
+// With no groups the compound tree consists of one level, in declaration
+// order, with no border ports or offsets. Project into that same layer
+// directly. Keep parallel edges separate and leave loops out of ranking.
+priv fn flow_place_flat(mut s:FlowScene,dir:str,opt:LayerOptions) -> Option<(f64,f64)> {
+    let vertical=compound_vertical(dir)
+    let nodes=Vec.with_capacity<LayerNode>(s.nodes.len())
+    let edges=Vec.with_capacity<LayerEdge>(s.edges.len())
+    for n in s.nodes {
+        nodes.push(LayerNode { w:if vertical { n.w } else { n.h },h:if vertical { n.h } else { n.w },span:n.span })
+    }
+    for e in s.edges {
+        if e.src>=nodes.len() || e.dst>=nodes.len() { return .None }
+        if e.src==e.dst { continue }
+        edges.push(LayerEdge { tail:e.src,head:e.dst,minlen:e.minlen,
+            label_w:if vertical { e.label_w } else { e.label_h },label_h:if vertical { e.label_h } else { e.label_w } })
+    }
+    let .Some((width,height))=layered(mut nodes,mut edges,opt) else { return .None }
+    let w=if vertical { width } else { height }
+    let h=if vertical { height } else { width }
+    let frame=CompoundFrame { vertical,flip:dir=="RL" || dir=="BT",height,ox:0.0,oy:0.0,w,h }
+    for i in 0..nodes.len() {
+        let (x,y)=compound_point(frame,nodes[i].x,nodes[i].y)
+        s.nodes[i].x=x; s.nodes[i].y=y
+    }
+    let j=0u64
+    for e in mut s.edges {
+        if e.src==e.dst {
+            let a=s.nodes[e.src]
+            e.route=[]
+            e.label_x=a.x+a.w/2.0+28.0+e.label_w/2.0
+            e.label_y=a.y
+            continue
+        }
+        let link=edges[j]
+        j+=1
+        if e.label_w>0.0 {
+            let (x,y)=compound_point(frame,link.label_x,link.label_y)
+            e.label_x=x; e.label_y=y
+        }
+        // Convert and join this single fragment in one pass, applying
+        // the same consecutive-point tolerance as compound_append.
+        let route=Vec.with_capacity<f64>(link.points.len()/2*3)
+        let axis=if vertical { 0.0 } else { 1.0 }
+        for k in 0..link.points.len()/2 {
+            let (x,y)=compound_point(frame,link.points[2*k],link.points[2*k+1])
+            let n=route.len()
+            if n>=3 && (route[n-3]-x).abs()<0.01 && (route[n-2]-y).abs()<0.01 { continue }
+            route.push(x); route.push(y); route.push(axis)
+        }
+        e.route=move route
+    }
+    .Some((w,h))
+}
+
+test "flat flow projection preserves compound positions labels and routes" (seed:u64,mut t:std.Tape) {
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let n=t.pick(10)
+    let opt=LayerOptions { node_sep:t.pick(80).to_f64(),rank_sep:t.pick(80).to_f64(),
+        tracks:t.pick(2)==1,straight:t.pick(2)==1 }
+    let scene=FlowScene {}
+    for i in 0..n {
+        let w=32.0+t.pick(1400).to_f64()/11.0
+        let h=32.0+t.pick(1400).to_f64()/11.0
+        scene.nodes.push(CompoundNode { w,h,seq:i,span:t.pick(30).to_f64() })
+    }
+    let count=if n==0 { 0u64 } else { t.pick(15) }
+    for i in 0..count {
+        // Force a loop and parallel links among otherwise arbitrary arcs.
+        let src=if i<3 { 0u64 } else { t.pick(n) }
+        let dst=if i==0 { src } else if i<3 { n-1 } else { t.pick(n) }
+        let label=t.pick(2)==1
+        scene.edges.push(CompoundEdge { src,dst,minlen:1+t.pick(3),
+            label_w:if label { 12.0+t.pick(90).to_f64() } else { 0.0 },
+            label_h:if label { 22.4 } else { 0.0 } })
+    }
+    let control=scene.clone()
+    let want=compound_layout(mut control.nodes,mut control.edges,dir,opt)
+    let got=flow_place_flat(mut scene,dir,opt)
+    assert want==got
+    if got.is_none() { return }
+    for i in 0..n {
+        assert control.nodes[i].x==scene.nodes[i].x && control.nodes[i].y==scene.nodes[i].y
+    }
+    for j in 0..count {
+        assert control.edges[j].label_x==scene.edges[j].label_x
+        assert control.edges[j].label_y==scene.edges[j].label_y
+        assert control.edges[j].route==scene.edges[j].route
+    }
+}
+
+test "flow scene keeps flat node identities and agrees with a checked draw" (seed:u64,mut t:std.Tape) {
+    let dir=["TB","BT","LR","RL"][t.pick(4)]
+    let text="flowchart $dir\nA --> B --> C --> D"
+    let extra=t.pick(6)
+    for i in 0..extra {
+        let a=["A","B","C","D"][t.pick(4)]
+        let b=["A","B","C","D"][t.pick(4)]
+        let arrow=["-->","--o","--x","---","-.->","-->|label|"][t.pick(6)]
+        text.push("\n$a $arrow $b")
+    }
+    let .Some(g)=flow_parse(text) else { assert false; return }
+    let .Some(s)=flow_scene(g) else { assert false; return }
+    let reserved=s.clone()
+    flow_reserve_ports(g,mut reserved)
+    for i in 0..s.nodes.len() {
+        assert s.order[i]==i && s.nodes[i].seq==i && s.nodes[i].parent==std.u64.MAX
+        assert s.nodes[i].span==reserved.nodes[i].span
+        assert s.nodes[i].w==reserved.nodes[i].w && s.nodes[i].h==reserved.nodes[i].h
+    }
+    for j in 0..s.edges.len() {
+        assert s.edges[j].src==g.edges[j].a && s.edges[j].dst==g.edges[j].b
+    }
+    let .Ok(svg)=try render(text) else { assert false; return }
+    let .Ok(expected)=try render_checked(text,RenderLimits {}) else { assert false; return }
+    assert svg==expected
+}

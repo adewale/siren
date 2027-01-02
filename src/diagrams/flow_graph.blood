@@ -56,10 +56,13 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
     // Even a diagram containing only a title or empty group needs
     // the same font metrics and padding as a populated scene.
     if g.closed.len()!=groups || ((g.swim || g.agent) && g.nodes.is_empty()) { return .None }
-    let slot=Vec.filled<u64>(groups+1,std.u64.MAX)
-    let refs=Vec.filled<u64>(g.nodes.len(),std.u64.MAX)
-    let owner=Vec.filled<u64>(g.nodes.len(),0)
-    let depth=Vec.with_capacity<u64>(nodes)
+    // Without subgraphs every node keeps its original index, and
+    // there are no owners, aliases or ancestor chains to resolve.
+    let mapped=if groups>0 { g.nodes.len() } else { 0u64 }
+    let slot=Vec.filled<u64>(if groups>0 { groups+1 } else { 0u64 },std.u64.MAX)
+    let refs=Vec.filled<u64>(mapped,std.u64.MAX)
+    let owner=Vec.filled<u64>(mapped,0)
+    let depth=Vec.with_capacity<u64>(groups)
     let pad=if g.tight { 12.0 } else { 20.0 }
     for i in 0..groups {
         let k=g.closed[groups-1-i]
@@ -86,14 +89,15 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
         for member in g.groups[k].members { owner[member]=k+1 }
     }
     for j in 0..g.nodes.len() {
-        if refs[j]!=std.u64.MAX {
+        if groups>0 && refs[j]!=std.u64.MAX {
             if owner[j]>0 && slot[owner[j]]!=refs[j] { s.nodes[refs[j]].parent=slot[owner[j]] }
             continue
         }
         let .Some(box)=flow_sized_box(g.nodes[j],g.font_size) else { return .None }
         let i=s.nodes.len()
-        refs[j]=i
-        s.nodes.push(CompoundNode { w:box.width,h:box.height,seq:i,parent:slot[owner[j]] })
+        let parent=std.u64.MAX
+        if groups>0 { refs[j]=i; parent=slot[owner[j]] }
+        s.nodes.push(CompoundNode { w:box.width,h:box.height,seq:i,parent })
         s.boxes.push(move box)
         s.order.push(j)
     }
@@ -103,9 +107,11 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
         let tree=compound_tree(mut s.nodes,"TB")
         for k in 0..groups { depth[k]=tree.depth[k]+1 }
     }
+    let special_tips=false
     for edge in g.edges {
-        let a=refs[edge.a]
-        let b=refs[edge.b]
+        let a=if groups>0 { refs[edge.a] } else { edge.a }
+        let b=if groups>0 { refs[edge.b] } else { edge.b }
+        if !edge.link.tail.is_empty() || !edge.link.tip.is_empty() { special_tips=true }
         if a!=b && groups>0 { flow_crossed(mut s.nodes,depth,a,b) }
         let label=flow_typed_label(edge.link.label,flow_edge_size(g),g.wrap,0,edge.link.label_type)
         s.edges.push(CompoundEdge { src:a,dst:b,minlen:edge.link.length,
@@ -128,7 +134,9 @@ priv fn flow_scene(g:FlowGraph) -> Option<FlowScene> {
             s.nodes[i].span=flow_shape_span(s.boxes[i],side)
         }
     }
-    if !g.swim && !g.agent { flow_reserve_ports(g,mut s) }
+    // Only mixed marker kinds require extra width. Without named tips
+    // all visible ends are either ordinary arrows or unmarked.
+    if special_tips && !g.swim && !g.agent { flow_reserve_ports(g,mut s) }
     let loops=0u64
     for i in 0..s.edges.len() {
         let e=s.edges[i]
@@ -178,7 +186,7 @@ priv fn flow_positioned(g:FlowGraph,mut s:FlowScene,work:Option<RenderWork> = .N
 priv fn flow_place_scene(g:FlowGraph,mut s:FlowScene,work:Option<RenderWork> = .None) -> Option<(f64,f64)> {
     let dir=if g.horizontal { if g.reverse { "RL" } else { "LR" } } else if g.reverse { "BT" } else { "TB" }
     let opt=LayerOptions { node_sep:g.node_gap,rank_sep:g.rank_gap,tracks:g.curve.starts_with("step"),straight:g.curve=="linear" }
-    if !g.swim && !g.agent {
+    if !g.swim && !g.agent && !g.groups.is_empty() {
         flow_port_padding(mut s,g,dir,opt.port_sep)
         // A caption on a link to an ancestor needs its own stretch
         // of clear border space, even when there are no sibling nodes.
@@ -192,12 +200,15 @@ priv fn flow_place_scene(g:FlowGraph,mut s:FlowScene,work:Option<RenderWork> = .
         }
     }
     // Keep checked callers on the general path so work charges agree.
+    let path=false
     let layout:Option<(f64,f64)>=if g.swim { swim_layout(mut s.nodes,mut s.edges,dir,opt,g.tight,work) }
-        else if work.is_none() && !g.agent && g.groups.is_empty() && flow_is_path(s,opt) {
-            .Some(flow_place_path(mut s,dir,opt.rank_sep))
+        else if work.is_none() && !g.agent && g.groups.is_empty() {
+            path=flow_is_path(s,opt)
+            if path { .Some(flow_place_path(mut s,dir,opt.rank_sep)) }
+            else { flow_place_flat(mut s,dir,opt) }
         } else { compound_layout(mut s.nodes,mut s.edges,dir,opt,work) }
     let .Some((w,h))=layout else { return .None }
-    if !g.swim && !g.agent {
+    if !path && !g.swim && !g.agent {
         if g.groups.is_empty() {
             if flow_unwind_fans(mut s,dir,opt,work) is .Some(size) { w=size.0; h=size.1 }
         } else { flow_ancestor_links(mut s) }
