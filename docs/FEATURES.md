@@ -111,6 +111,7 @@ Build these targets from a [source checkout](USAGE.md#choose-a-build) with Blood
 | Who | Entry point | Purpose and scope |
 | --- | --- | --- |
 | Shell users | `blood build siren.main -o siren` | Pipe stdin to `./siren` for SVG or use `--detect` for both type names. Supports width, breakpoint, responsive and clock flags. Native Gantt uses UTC and defaults to the Unix epoch. |
+| Memory-constrained hosts | `npm run build:small` | Compile the native CLI with `--release --opt s`. This can reduce the working set at a cost in throughput. |
 | Service operators | [Native `--checked`](USAGE.md#checked-rendering) | Put it first. Success returns SVG. Render failures give JSON diagnostics. Lower `--max-input`, `--max-output` and `--max-edges` or set `--max-layout` and `--max-routing` to count work in instrumented families. Enforce timeouts separately. |
 | Terminal and geometry tools | [Native flowchart modes](USAGE.md#native-flowchart-tools) | `--scene` emits positioned geometry as JSON. `--text` and `--ascii` summarize connections within `--columns` and `--rows`. `--static` draws a simplified SVG without links, assets or custom shapes. These require a supported compound flowchart layout. |
 | Blood applications | [`npm run build:pure`](USAGE.md#blood-workspace-library) | Use `detect`, `render`, `render_at` with seconds, or `render_checked` with `RenderLimits` and `RenderDiagnostic`. Reuse `layout_scene` through `scene_text` and `scene_static_svg`. |

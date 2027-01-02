@@ -15,17 +15,44 @@ const selected=process.argv[2]==='--subset' ? new Set(process.argv.slice(3)) : n
 
 // Keep the pinned registry's order. The public name, exported identifier
 // and directory can differ, e.g. class, classDiagram and ./class/index.js.
-function selectedRegistry(path) {
+// Give esbuild a static require at each parse boundary. It emits private
+// synchronous initializers in this same module, so detecting a type or
+// drawing a flowchart no longer initializes 32 unrelated grammars. Read
+// the eager fields from the actual object and reject new provider hooks.
+function publicRegistry(path) {
   const registry=readFileSync(path,'utf8');
   const providers=new Map();
-  for(const [line,name,file] of registry.matchAll(/^import \{ (\w+) \} from '(\.\/\w+\/index\.js)';$/gm)) {
-    const index=readFileSync(join(dirname(path),file.replace(/\.js$/,'.ts')),'utf8');
-    const type=index.match(/^  type: '(\w+)'/m)?.[1];
-    assert.ok(type,'Missing diagram type in '+file);
-    if(selected.has(type)) providers.set(name,line);
+  for(const [,name,file] of registry.matchAll(/^import \{ (\w+) \} from '(\.\/\w+\/index\.js)';$/gm)) {
+    const index=join(dirname(path),file.replace(/\.js$/,'.ts'));
+    const ast=ts.createSourceFile(index,readFileSync(index,'utf8'),ts.ScriptTarget.Latest);
+    const declaration=ast.statements.filter(ts.isVariableStatement)
+      .flatMap(s=>s.declarationList.declarations).find(d=>d.name.getText(ast)===name);
+    const object=declaration?.initializer;
+    assert.ok(object && ts.isObjectLiteralExpression(object),'Review diagram provider '+file);
+    const fields={};
+    const methods=[];
+    for(const prop of object.properties){
+      const key=prop.name.getText(ast);
+      if(key==='parse'||key==='render')methods.push(key);
+      else if(key==='type'||key==='section'){
+        assert.ok(ts.isStringLiteral(prop.initializer),file);
+        fields[key]=prop.initializer.text;
+      }else{
+        assert.ok((key==='math'||key==='keepComments') && prop.initializer.kind===ts.SyntaxKind.TrueKeyword,
+          'Review provider property '+key+' in '+file);
+        fields[key]=true;
+      }
+    }
+    assert.deepEqual(methods,['parse','render'],file);
+    assert.ok(fields.type,file);
+    if(selected && !selected.has(fields.type))continue;
+    providers.set(name,`const ${name}={...${JSON.stringify(fields)},parse(...args){
+      return require('${file}').${name}.parse(...args);
+    }};`);
   }
   const order=Array.from(registry.matchAll(/^  (\w+),$/gm),m=>m[1]).filter(name=>providers.has(name));
-  assert.ok(selected.size && order.length===selected.size,'Selected diagrams missing from upstream registry');
+  assert.equal(order.length,selected?.size??33,'Review upstream diagram registry');
+  assert.equal(new Set(order).size,order.length);
   return {loader:'ts',contents:[...providers.values(),'export const all = ['+order.join(',')+'];'].join('\n')};
 }
 const src=resolve(checkout,'src');
@@ -39,7 +66,7 @@ const result=await build({
   stdin:{contents:imports,resolveDir:src},write:false,platform:'browser',target:'es2022',
   format:'iife',globalName:'modelSyntax',bundle:true,minify:true,metafile:true,
   plugins:[{name:'public-models',setup(builder){
-    if(selected) builder.onLoad({filter:/\/diagrams\/registry\.ts$/},({path})=>selectedRegistry(path));
+    builder.onLoad({filter:/\/diagrams\/registry\.ts$/},({path})=>publicRegistry(path));
     builder.onLoad({filter:/\/diagrams\/\w+\/index\.ts$/},({path})=>{
       const original=readFileSync(path,'utf8');
       const body=original.slice(original.indexOf('export const ' + (path.endsWith('/swimlane/index.ts')?'swimlane':'')));

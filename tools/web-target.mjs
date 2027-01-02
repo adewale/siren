@@ -99,7 +99,8 @@ extern service Canvas {
 }
 `);
   execFileSync('blood',['build','siren','--target','wasm32-unknown-unknown','--emit','cdylib','--release',
-    '--opt',process.argv[2]==='--speed'?'3':'z','--wasm-stack-size','262144','-o',resolve('dist/siren-web.wasm')],{cwd,stdio:'inherit'});
+    // Whole-program linking reduces code and data in the size build.
+    ...(process.argv[2]==='--speed'?['--opt','3']:['--lto','full','--opt','z']),'--wasm-stack-size','262144','-o',resolve('dist/siren-web.wasm')],{cwd,stdio:'inherit'});
 } finally {
   target.remove();
 }

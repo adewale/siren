@@ -13,7 +13,8 @@ import {readFixtures} from '../tests/differential.mjs'
 import * as full from '@adewale/siren'
 
 const text=readFileSync(new URL(import.meta.resolve('@adewale/siren')),'utf8')
-const gate='function simplePublicSource(type,text){'
+const [gate,kind]=text.match(/function simplePublicSource\((\w+),\w+\)\{/)??[]
+assert.ok(gate,'Review the generated source predicate')
 assert.equal(text.split(gate).length,2)
 const scratch=mkdtempDisposableSync('dist/.host-grammar-')
 const cases=documents()
@@ -31,7 +32,7 @@ function observe(api,source){
 }
 try{
   const module=join(scratch.path,'trial.mjs')
-  writeFileSync(module,text.replace(gate,gate+'return !["sankey","gantt","c4","xychart","block"].includes(type);'))
+  writeFileSync(module,text.replace(gate,gate+'return !["sankey","gantt","c4","xychart","block"].includes('+kind+');'))
   const trial=await import(pathToFileURL(module))
   const byBatch={},examples={}
   for(const [name,rows] of Object.entries(batches)){

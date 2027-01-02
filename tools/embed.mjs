@@ -29,8 +29,7 @@ const helpers=['siren','browser','dom','model-source']
   });
 assert.doesNotMatch(helpers,/^export\b/m,'Review public binding declarations');
 const {code}=await transform(helpers,{...compact,minifyIdentifiers:true});
-// Keep parameter names in the registry for the grammar control experiment.
-const dispatch=await transform(readFileSync('js/registry.mjs','utf8'),compact);
+const dispatch=await transform(readFileSync('js/registry.mjs','utf8'),{...compact,minifyIdentifiers:true});
 const binding=code+'export {'+names.join(',')+'};\n'+dispatch.code;
 const lazy=`
 // Parser-only clients pay no WebAssembly compilation or linear memory cost.
