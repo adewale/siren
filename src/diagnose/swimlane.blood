@@ -1,3 +1,4 @@
 namespace siren
 
-priv fn swimlane_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/swimlane/index.ts parses with the flowchart parser.
+priv fn swimlane_fault(src:str,source:Source) -> Option<Fault> { flowchart_fault(src,source) }

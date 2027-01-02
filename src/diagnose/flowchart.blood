@@ -1,3 +1,351 @@
 namespace siren
 
-priv fn flowchart_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/flowchart/{lexer,parser,db}.ts. Agentflow extends
+// this language, so both families read the shared rules below. A family
+// adds its keywords, links and separators, and its own block headers.
+const FLOW_SHARED:str=r##"#
+@words
+*quote
+acc_title>title accTitle\s*:\s*
+acc_descr>descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+SHAPE_DATA>data @\{
+->name call\s+
+CLASSDEF classDef\b
+CLASS class\b
+->click click\s+
+STYLE style\b
+DEFAULT default\b
+LINKSTYLE linkStyle\b
+INTERPOLATE interpolate\b
+HREF href\s
+LINK_TARGET (_self|_blank|_parent|_top)\b
+direction_tb .*direction\s+TB[^\n]*
+direction_bt .*direction\s+BT[^\n]*
+direction_rl .*direction\s+RL[^\n]*
+direction_lr .*direction\s+LR[^\n]*
+direction_td .*direction\s+TD[^\n]*
+LINK_ID [^\s"]+@(?=[^{"])
+NUM \d+
+BRKT #
+STYLE_SEPARATOR :::
+COLON :
+AMP &
+SEMI ;
+COMMA ,
+MULT \*
+@rest
+TAGSTART <
+VERTEX_WITH_PROPS_START \[\|
+*open
+PIPE>text \|
+TAGEND>text >
+UP ^
+SEP \\\|
+DOWN v\b
+NODE_STRING ([\w!"$#%&'*+.`?\\/]|-(?![>.-]))+
+MINUS -
+UNICODE_TEXT \p
+EOF $
+@open
+'(-'>ellipse \(-
+STADIUMSTART>text \(\[
+DOUBLECIRCLESTART>text \(\(\(
+PS>text \(
+SUBROUTINESTART>text \[\[
+CYLINDERSTART>text \[\(
+TRAPSTART>trap \[/
+INVTRAPSTART>trap \[\\
+SQS>text \[
+DIAMOND_START>text \{
+@quote
+->md "`
+->string "
+@string
+->md "`
+-< "
+STR [^"]+
+@md
+-< `"
+*quote
+MD_STR [^`"]+
+@title
+acc_title_value< [^\n]*
+@descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]*
+@dir
+*quote
+NODIR>init (\r?\n)*\s*\n
+DIR>init \s*((LR|RL|TB|BT|TD|BR|v)\b|[<>^])
+*open
+PIPE>text \|
+@text
+*quote
+STADIUMEND< \]\)
+SUBROUTINEEND< \]\]
+SQE< \]
+CYLINDEREND< \)\]
+DOUBLECIRCLEEND< \)\)\)
+PE< \)
+PIPE< \|
+DIAMOND_STOP< \}
+*open
+@ellipse
+*quote
+'-)'< [-/)]\)
+*open
+@trap
+*quote
+TRAPEND< [(\\\])?=]\]
+INVTRAPEND< /\]
+*open
+TEXT [\\/]
+@click
+*quote
+-< \s
+CLICK \S*
+@name
+-< \(\s*\)
+->args< \(
+CALLBACKNAME [^(]*
+@args
+-< \)
+CALLBACKARGS [^)]*
+@data
+SHAPE_DATA>quoted "
+-< \}
+SHAPE_DATA [^}^"]+
+@quoted
+SHAPE_DATA< "
+SHAPE_DATA [^"]+
+#
+%X UNICODE_TEXT TEXT TAGSTART
+%Y %X TAGEND STR MD_STR
+%V NODE_STRING NUM COLON BRKT
+<line> = SEMI | NEWLINE | SPACE | EOF | $end {end} | <own> | acc_title acc_title_value | acc_descr acc_descr_value | acc_descr_multiline_value | direction_tb | direction_bt | direction_rl | direction_lr | direction_td | (<command> | !s <node> !p (!k <link> <node> !p !e)*) <sep>{%E}
+<command> = (STYLE | CLASSDEF) SPACE <id> SPACE <styles> | CLASS SPACE <id> SPACE <id> | LINKSTYLE SPACE !n (DEFAULT | NUM (COMMA NUM)*){NUM DEFAULT} SPACE (INTERPOLATE SPACE <alpha>{NODE_STRING}+ (SPACE <styles>)? | <styles>){%V} !l | CLICK (CALLBACKNAME CALLBACKARGS? (SPACE STR)? | HREF STR <target>? | STR <target>? | <alpha>+ (SPACE STR)?){NODE_STRING}
+<target> = SPACE (LINK_TARGET | STR (SPACE LINK_TARGET)?){STR LINK_TARGET}
+<char> = NUM | NODE_STRING | DOWN | MINUS | COLON | AMP | BRKT | MULT | UNICODE_TEXT
+<alpha> = <char> | COMMA | DIR
+<id> = (<char> | COMMA | DEFAULT){NODE_STRING}+
+<styles> = <style> (COMMA <style>)*
+<style> = (NUM | NODE_STRING | COLON | SPACE | BRKT | STYLE){%V}+
+<node> = !i <id> !v <shape>? (STYLE_SEPARATOR <id>)? !p (!d SHAPE_DATA+ !f (SPACE+ AMP SPACE+ <node>)? | SPACE+ (AMP SPACE+ <node>)?)?
+<shape> = SQS <text> SQE{SQE %X} | DOUBLECIRCLESTART <text> DOUBLECIRCLEEND{DOUBLECIRCLEEND %X} | PS (PS <text> PE{PE %X} PE | <text> PE{PE %X}){%Y} | '(-' <text> '-)'{-) %X} | STADIUMSTART <text> STADIUMEND{STADIUMEND %X} | SUBROUTINESTART <text> SUBROUTINEEND{SUBROUTINEEND %X} | VERTEX_WITH_PROPS_START NODE_STRING COLON NODE_STRING PIPE <text> SQE{SQE %X} | CYLINDERSTART <text> CYLINDEREND{CYLINDEREND %X} | DIAMOND_START (DIAMOND_START <text> DIAMOND_STOP{DIAMOND_STOP %X} DIAMOND_STOP | <text> DIAMOND_STOP{DIAMOND_STOP %X}){%Y} | TAGEND <text> SQE{SQE %X} | TRAPSTART <text> (INVTRAPEND | TRAPEND){TRAPEND %X} | INVTRAPSTART <text> (TRAPEND | INVTRAPEND){INVTRAPEND %X}
+<text> = (STR | MD_STR | <plain>){%Y} <plain>*
+<plain> = TEXT | TAGSTART | TAGEND | UNICODE_TEXT
+<link> = LINK_ID? (LINK (PIPE <text> PIPE{PIPE %X} SPACE?)? | START_LINK (EDGE_TEXT | STR | MD_STR){EDGE_TEXT STR MD_STR} EDGE_TEXT* LINK{LINK EDGE_TEXT}){LINK START_LINK}
+<title> = (STR | MD_STR | <bare>){NODE_STRING STR MD_STR} <bare>*
+<bare> = <char> | SPACE | STYLE | LINKSTYLE | CLASSDEF | CLASS | CLICK | GRAPH | DIR | end | UP | START_LINK | <block>
+"##
+
+const FLOWCHART_OWN:str=r##"@start
+GRAPH>dir (swimlane-beta|flowchart-elk|flowchart|graph)\b
+*init
+@init
+GRAPH (swimlane-beta|flowchart-elk|flowchart|graph)\b
+subgraph subgraph\b
+end end\b\s*
+*words
+LINK \s*[xo<]?--+[-xo>]\s*
+START_LINK>edge \s*[xo<]?--\s*
+LINK \s*[xo<]?==+[=xo>]\s*
+START_LINK>thick \s*[xo<]?==\s*
+LINK \s*[xo<]?-?\.+-[xo>]?\s*
+START_LINK>dotted \s*[xo<]?-\.\s*
+*invisible
+NEWLINE (\r?\n)+
+SPACE ((?!\n)\s)+
+*rest
+@invisible
+LINK \s*~~~+\s*
+@dir
+*invisible
+@text
+*invisible
+TEXT [^[\](){}|"]+
+@ellipse
+*invisible
+TEXT ((?![-/]\)|\s*~~~)[^"()[\]{}])+
+@trap
+*invisible
+TEXT (?!"|[?=]\])[^\\[\](){}/]+
+@edge
+*quote
+LINK< \s*[xo<]?--+[-xo>]\s*
+EDGE_TEXT ((?!--|\s*[xo<]?--+[-xo>])[^"])+
+@thick
+*quote
+LINK< \s*[xo<]?==+[=xo>]\s*
+EDGE_TEXT ((?!=|\s*[xo<]?==+[=xo>])[^"])+
+@dotted
+*quote
+LINK< \s*[xo<]?-?\.+-[xo>]?\s*
+EDGE_TEXT ((?!\.|\s*[xo<]?-?\.+-)[^"])+
+#
+%E SEMI NEWLINE EOF
+%S SEMI NEWLINE SPACE EOF subgraph acc_title acc_descr acc_descr_multiline_value STYLE LINKSTYLE CLASSDEF CLASS CLICK NODE_STRING
+<start> = (SPACE | NEWLINE)* GRAPH{GRAPH SPACE NEWLINE} (NODIR | DIR (SPACE+ NEWLINE{NEWLINE SPACE} | SEMI | NEWLINE){SEMI NEWLINE SPACE}){DIR NODIR} <line>{%S}~$end
+<sep> = SEMI | NEWLINE | EOF
+<block> = subgraph
+<own> = subgraph (!s <sep> !g | SPACE !i <title> !v (SQS <text> SQE{SQE %X})? <sep>{%E SQS} !g){SPACE %E} <line>{%S}~end !z
+"##
+
+// Mermaid trims the blanks between a closing brace and a line end. Turn
+// them into line ends, which read as one token and keep every offset.
+priv fn flow_brace_lines(src:str) -> str {
+    let out=""
+    let from=0u64
+    while from<src.len() {
+        let at=src.find_from("}",from) ?? src.len()
+        if at==src.len() { break }
+        at+=1
+        let rest=src[at..]
+        let (gap,_end)=js_trim_bounds(rest)
+        let last=0u64
+        for i in 0..gap { if rest.byte(i)==10 { last=i+1 } }
+        out.push(src[from..at])
+        for _i in 0..last { out.push("\n") }
+        out.push(rest[last..gap])
+        from=at+gap
+    }
+    out.push(src[from..])
+    move out
+}
+
+// The model checks run while the pinned parser reads, so a check that
+// fails comes before any later parse error. marks holds their order:
+// s a statement or header, i the start of an id, v its end, d and f the
+// ends of metadata, p the point that applies it, k a link, e its end, n
+// and l the ends of a linkStyle, g an open block and z its end.
+priv struct FlowChecks {
+    agent:bool, taken:std.Set<str>
+    id:str="", owner:str="", from:u64=0, to:u64=0
+}
+
+priv fn flow_tokens_text(r:Reading,src:str,from:u64,to:u64) -> str { src[r.starts[from]..r.ends[to-1]].clone() }
+
+priv fn flow_shape_value(raw:str) -> str {
+    let value=js_trim(raw).clone()
+    let quote=if value.is_empty() { 0u8 } else { value.byte(0) }
+    let quoted=quote==34 || quote==39
+    value=if quoted { value[1..yaml_closed(value,0)-1].clone() } else { yaml_uncommented(value) }
+    if !quoted && agent_shape_absent(js_trim(value)) { return "" }
+    if quoted && !value.contains("\n") { return value.replace("''","'") }
+    let lines:Vec<str>=[]
+    for line in value.split("\n") { lines.push(js_trim(line).clone()) }
+    std.text.join(lines," ").replace("''","'")
+}
+
+// Only names in lower case without an underscore get this far.
+priv fn flow_known_shape(name:str,agent:bool) -> bool {
+    flow_valid_shape(name) || (agent && match name {
+        "task" | "tool" | "input" | "refdoc" | "action" | "round" | "constructor" => true
+        _ => false
+    })
+}
+
+// Apply the metadata read last to the node, edge or block it follows.
+priv fn flow_apply(c:FlowChecks,r:Reading,src:str) -> Option<Fault> {
+    let raw=""
+    let quoted=false
+    for k in c.from+1..c.to {
+        let part=src[r.starts[k]..r.ends[k]].clone()
+        if part=="\"" { quoted=!quoted }
+        while quoted && part.contains("\n") {
+            let at=part.find("\n") ?? 0
+            let rest=part[at+1..].clone()
+            let (next,_end)=js_trim_bounds(rest)
+            raw.push(part[..at])
+            raw.push("<br/>")
+            part=rest[next..].clone()
+        }
+        raw.push(part)
+    }
+    let y=yaml_read(if raw.contains("\n") { "$raw\n" } else { "{\n$raw\n}" })
+    let fault=Fault {at:NO_PLACE}
+    if c.agent {
+        let before=src[..r.starts[c.from]].clone()
+        let line=before.split("\n")
+        fault.line=line.len()
+        fault.column=utf16_len(line[line.len()-1])+1
+    }
+    if !y.error.is_empty() {
+        let place=if c.agent { " (${fault.line}:${fault.column})" } else { "" }
+        fault.message="Metadata of \"${c.owner}\" is not valid YAML. ${y.error}$place"
+        return .Some(move fault)
+    }
+    if y.shape.is_empty() || c.taken.contains(c.owner) { return .None }
+    let name=flow_shape_value(y.shape)
+    if name.is_empty() { return .None }
+    let odd=name.contains("_") || name!=std.text.ascii_lower_str(name)
+    if !odd && flow_known_shape(name,c.agent) { return .None }
+    fault.semantic=true
+    fault.message="No such shape: $name.${if odd { " Shape names should be lowercase." } else { "" }}"
+    .Some(move fault)
+}
+
+priv fn flow_checked(g:Grammar,r:Reading,src:str,agent:bool) -> Option<Fault> {
+    let c=FlowChecks {agent,taken:Set.new<str>()}
+    if agent { let _new=c.taken.insert("connectors") }
+    let blocks:Vec<(str,u64,u64)>=[]
+    let link=""
+    let at=0u64
+    let edges=0u64
+    let before=0u64
+    let now=0u64
+    for (label,i) in r.marks {
+        match g.labels[label] {
+            "!s" => { now=0; c.id="" }
+            "!v" => { c.id=flow_tokens_text(r,src,at,i); now+=1 }
+            "!f" => { c.owner=c.id.clone(); c.from=at; c.to=i }
+            "!p" => if c.to>0 {
+                let fault=flow_apply(c,r,src)
+                if fault.is_some() { return move fault }
+                c.to=0
+            }
+            "!k" => {
+                before=now
+                now=0
+                link=if reading_kind(g,r,i)=="LINK_ID" { reading_text(r,src,i).replace("@","") } else { "" }
+            }
+            "!e" => {
+                edges+=before*now
+                if edges>5000 { return model_fault("Edge limit exceeded. The limit is 5000.") }
+                if !link.is_empty() { let _new=c.taken.insert(link.clone()) }
+            }
+            "!l" => while reading_kind(g,r,at)=="NUM" || reading_kind(g,r,at)=="COMMA" {
+                let index=reading_text(r,src,at)
+                at+=1
+                if index!="," && (std.num.parse_u64(index) ?? std.u64.MAX)>=edges {
+                    return model_fault("The index $index for linkStyle is out of bounds. Valid indices for linkStyle are between 0 and ${edges.to_i64()-1}. (Help: Ensure that the index is within the range of existing edges.)")
+                }
+            }
+            "!g" => { blocks.push((c.id.clone(),c.from,c.to)); c.to=0 }
+            "!z" => {
+                let (id,from,to)=blocks.pop() ?? ("",0u64,0u64)
+                c.owner=id.clone()
+                c.from=from
+                c.to=to
+                let _new=c.taken.insert(id.clone())
+                if to>0 {
+                    let fault=flow_apply(c,r,src)
+                    if fault.is_some() { return move fault }
+                    c.to=0
+                }
+            }
+            _ => at=i
+        }
+    }
+    r.fault.clone()
+}
+
+priv fn flowchart_fault(src:str,source:Source) -> Option<Fault> {
+    let text=flow_brace_lines(src)
+    let g=grammar_load("$FLOWCHART_OWN$FLOW_SHARED")
+    let r=grammar_read(mut g,text)
+    flow_checked(g,r,text,false)
+}
