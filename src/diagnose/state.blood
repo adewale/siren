@@ -2,7 +2,8 @@ namespace siren
 
 // Pele src/diagrams/state/{lexer,parser}.ts. An inline %% ends an id, and
 // drops a text that starts with one. INVALID.word is the error the lexer
-// raises itself for a state named with more than one word.
+// raises itself for a state named with more than one word. A class after
+// ::: may hold single hyphens, as tools/model-binding.mjs corrects.
 const STATE_GRAMMAR:str=r#"fold
 @start
 CLICK click\b
@@ -54,8 +55,12 @@ EDGE_STATE \[\*\]
 - %%[^:\s{-]*
 ID ([^:\s{%-]|%(?!%))+
 DESCR :([^:\n;]|:[^:\n;])+
-STYLE_SEPARATOR :::
+STYLE_SEPARATOR>css :::
 '-->' -->
+@css
+-< (?="|\[\*\]|(click|href|default)\b)
+ID< ([^:\s{%-]|%(?!%))*-(?!-)([^:\s{%-]|%(?!%)|-(?!-))*
+-<
 @state
 *blank
 *comment
