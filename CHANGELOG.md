@@ -9,6 +9,11 @@
 - Declare Node 18.3 as the minimum version, and add an author and keywords to the npm listing.
 - Let bundlers drop Siren when its exports are unused. An unused import previously added about 360 KB to a minified bundle.
 - Document [supported environments](docs/USAGE.md#supported-environments), including `require()` and TypeScript resolution.
+- Write SVG from templates instead of building a string per value. Drawings are unchanged and the download is smaller.
+- Read kanban card metadata as Pele does. Siren misread or rejected some single-line metadata, such as a key without a value, a colon without a space, comments and escaped quotes.
+- Read the `\b`, `\f`, `\v` and `\0` escapes in quoted labels. They previously drew a stray letter or digit.
+- `mount()` keeps the diagram text instead of a parsed model. An `update()` while the element is hidden now reports a syntax error when the element is shown.
+- Compare which damaged diagrams Blood alone and Pele accept with [`node tests/acceptance.mjs`](docs/verification.md).
 
 ## 0.0.2 · Preview · 2 January 2027
 
