@@ -41,4 +41,4 @@ Supply UTF-8 input of at most 50,000 UTF-16 code units. The SVG limit is 4,000,0
 
 ## Hand off to a person
 
-Give the recipient the `.mmd` source and the rendered `.svg`. They can edit the source in [Blood By Example’s Mermaid workbench](https://blood-by-example.annualclock32.chatgpt.site/workbench/#siren). Check what may be shared before distributing either file.
+Give the recipient the `.mmd` source and the rendered `.svg`. They can edit the source in the [Siren editor](https://adewale.github.io/siren/). Check what may be shared before distributing either file.

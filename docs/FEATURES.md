@@ -6,7 +6,7 @@ Siren draws SVG from Mermaid text. **Keep the `.mmd` file** so you can revise, r
 
 | Who | Start here | What it gives you |
 | --- | --- | --- |
-| Writers and reviewers | [Blood By Example workbench](ACCESS.md#edit-a-diagram) | Open a local `.mmd`, edit, preview and export SVG in a browser. The hosted workbench runs a worker locally and has its own size limits. |
+| Writers and reviewers | [Siren editor](ACCESS.md#edit-a-diagram) | Open a local `.mmd`, edit, preview and export SVG in a browser. The hosted editor runs a worker locally and has its own size limits. |
 | Documentation and site builders | [Installed `siren` command](ACCESS.md#start-with-a-local-archive) | Turn a UTF-8 file or stdin into SVG at build time. Static pages can ship just the drawing. |
 | Agents and automation authors | [CLI contract](AGENTS.md) | Discover supported features, capture dimensions and handle failures using JSON. |
 | Node and Bun developers | `@ade_oshineye/siren/node` | Process multiple inputs in one process. Keep the adjacent WebAssembly file. TypeScript declarations work without DOM types. |
@@ -127,5 +127,5 @@ Build these targets from a [source checkout](USAGE.md#choose-a-build) with Blood
 
 - **Port maintainers** use [upstream tracking](USAGE.md#track-pele) to pin and check Pele, property tests and [bounded state models](../verification/) to exercise failure paths, and [Trident](TRIDENT.md) to compare drawings independently.
 - **Release reviewers** run `npm test` for reviewed behavior and `npm run verify` for strict comparison, which flags intentional differences too. [Archive checks](PREVIEW.md#reproduce-locally) exercise installed consumers. These are local development tools.
-- **Editor users** can open their source in Blood By Example. Siren retired the `--editor` HTML generator.
+- **Editor users** can open their source in the [hosted editor](ACCESS.md#edit-a-diagram). Siren retired the `--editor` HTML generator.
 - **Integration boundaries.** Siren has no Mermaid source serializer, MCP server, built-in PNG exporter or ZenUML renderer. [PNG measurements](PNG.md) include browser conversion by Trident.

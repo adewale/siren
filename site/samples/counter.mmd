@@ -1,0 +1,10 @@
+stateDiagram-v2
+  state "0" as Zero
+  state "1" as One
+  state "2" as Two
+  Zero --> One : Increment
+  Zero --> Zero : Decrement
+  One --> Two : Increment
+  One --> Zero : Decrement
+  Two --> Two : Increment
+  Two --> One : Decrement

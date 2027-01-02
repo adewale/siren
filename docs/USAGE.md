@@ -240,6 +240,19 @@ npm run trident -- ../trident ../mermaid
 
 This imports Trident’s input extractor and checks each example against the two renderers, including examples rejected by both. The command leaves Trident unchanged. [PR 109](https://github.com/adewale/trident/pull/109) adds a separate opt-in Trident candidate and observer controls. It measures compatibility only. Browser completion and timing are separate DaveBench measurements. See `dist/examples.json` for exact matches and individual error codes. For the [four-engine study](TRIDENT.md), follow the [separate pinned Trident instructions](../evaluation/ports/README.md) instead.
 
+## Build and publish the editor
+
+The [Siren editor](https://adewale.github.io/siren/) is a static page in [`site/`](../site/). It runs the public module from `dist/index.js` in a worker. Build that module first, then build and test the page with Chromium as described above.
+
+```sh
+npm run build:web
+npm run test:site
+```
+
+The build writes `dist/site`. Its addresses are relative, so you can serve that directory from any path.
+
+To publish after a change reaches `main`, run `npm run site:publish` from a clean checkout of the latest `main`. It rebuilds and tests the page, then commits the files to the `gh-pages` branch and pushes it. GitHub Pages serves that branch.
+
 ## Track Pele
 
 1. From a clean Siren checkout run `npm ci --ignore-scripts`, then `npm run upstream -- 1.12.0` for a rollback rehearsal, or use a newer stable version. `npm run upstream -- latest` checks the npm release and compares it only when it differs from the pin. The command fetches both Git objects into a disposable checkout, builds the requested release and compiles a fresh Siren CLI. Choose trusted releases because the candidate build and renderer execute locally. Nothing runs on push.

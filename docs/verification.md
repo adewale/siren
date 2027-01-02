@@ -140,6 +140,7 @@ Everystate exhausted **43,074 distinct states across 52 models**, summing the se
 | [CliOutput](../verification/CliOutput.md) | 62 | Concurrent file writers cannot replace an existing diagram. |
 | [Compatibility](../verification/Compatibility.md) | 1,776 | Only a fresh, complete strict run can pass, even if another run overwrites the report. |
 | [CynefinScope](../verification/CynefinScope.md) | 25 | A title or transition closes the preceding list of domain items. |
+| [EditorPreview](../verification/EditorPreview.md) | 1,300 | A late image cannot replace a newer drawing in the hosted editor or become exportable. |
 | [FlowAttributes](../verification/FlowAttributes.md) | 30 | Quoted separators in a flowchart attribute stay in one field. |
 | [FlowFit](../verification/FlowFit.md) | 80 | Only a successful fit can replace the original drawing after wrapping. |
 | [FlowHandles](../verification/FlowHandles.md) | 28 | Replacing the renderer or retiring a graph invalidates its old handles. A draw holds an exclusive lease. |

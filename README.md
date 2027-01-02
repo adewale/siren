@@ -4,7 +4,7 @@ Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Sire
 
 ![An approval flow. Approved drafts go to publication and rejected drafts return for revision.](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/review.svg)
 
-[Features and who they’re for](https://github.com/adewale/siren/blob/main/docs/FEATURES.md) · [Diagram source](https://github.com/adewale/siren/blob/main/docs/examples/review.mmd) · [Open a .mmd file in Blood By Example](https://blood-by-example.annualclock32.chatgpt.site/workbench/#siren)
+[Features and who they’re for](https://github.com/adewale/siren/blob/main/docs/FEATURES.md) · [Diagram source](https://github.com/adewale/siren/blob/main/docs/examples/review.mmd) · [Edit a diagram in your browser](https://adewale.github.io/siren/)
 
 ## Use the npm package
 
