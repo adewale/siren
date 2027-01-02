@@ -4,10 +4,10 @@ priv fn mind_shape(r: Branch, attrs: str) -> str {
     let x = r.w/2.0
     let y = r.h/2.0
     if r.shape == "text" { return "" }
-    if r.shape == "circle" { return "<circle r=\"${num(x)}\"$attrs/>" }
+    if r.shape == "circle" { return svg_join("<circle r=\"~\"^/>",[x],[attrs]) }
     if r.shape == "hex" {
         let m = x-y/2.0
-        let points = "${num(-m)},${num(-y)} ${num(m)},${num(-y)} ${num(x)},0 ${num(m)},${num(y)} ${num(-m)},${num(y)} ${num(-x)},0"
+        let points = svg_join("~,~ ~,~ ~,0 ~,~ ~,~ ~,0",[-m,-y,m,-y,x,m,y,-m,y,-x],[])
         return "<polygon points=\"$points\"$attrs/>"
     }
     if r.shape == "bang" {
@@ -16,21 +16,21 @@ priv fn mind_shape(r: Branch, attrs: str) -> str {
             let a = 3.141592653589793*i.to_f64()/14.0-1.5707963267948966
             let radius = if i%2 == 0 { 1.0 } else { 0.82 }
             if i > 0 { points.push(" ") }
-            points.push("${num(a.cos()*x*radius)},${num(a.sin()*y*radius)}")
+            svg_put(mut points,"~,~",[a.cos()*x*radius,a.sin()*y*radius],[])
         }
         return "<polygon points=\"$points\"$attrs/>"
     }
     if r.shape == "cloud" {
         let c = y*0.55
-        let path = "M${num(-x+c)},${num(y)}A${num(c)},${num(c)} 0 0 1 ${num(-x+c*0.6)},${num(-y*0.1)}"
-        path.push("A${num(x*0.42)},${num(y*0.7)} 0 0 1 ${num(-x*0.1)},${num(-y*0.72)}")
-        path.push("A${num(x*0.4)},${num(y*0.62)} 0 0 1 ${num(x*0.62)},${num(-y*0.42)}")
-        path.push("A${num(c*1.05)},${num(c*1.05)} 0 0 1 ${num(x-c)},${num(y)}Z")
+        let path = svg_join("M~,~A~,~ 0 0 1 ~,~",[-x+c,y,c,c,-x+c*0.6,-y*0.1],[])
+        svg_put(mut path,"A~,~ 0 0 1 ~,~",[x*0.42,y*0.7,-x*0.1,-y*0.72],[])
+        svg_put(mut path,"A~,~ 0 0 1 ~,~",[x*0.4,y*0.62,x*0.62,-y*0.42],[])
+        svg_put(mut path,"A~,~ 0 0 1 ~,~Z",[c*1.05,c*1.05,x-c,y],[])
         return "<path d=\"$path\"$attrs/>"
     }
     if r.shape == "rect" { return card_rect(-x,-y,r.w,r.h,attrs) }
     let radius = if r.shape == "rounded" { 12.0 } else { y }
-    "<rect x=\"${num(-x)}\" y=\"${num(-y)}\" width=\"${num(r.w)}\" height=\"${num(r.h)}\" rx=\"${num(radius)}\"$attrs/>"
+    svg_join("<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" rx=\"~\"^/>",[-x,-y,r.w,r.h,radius],[attrs])
 }
 
 priv fn mind_inset(shape: str) -> f64 {
@@ -41,7 +41,7 @@ priv fn mind_edge(r: Branch, p: Branch, dir: f64) -> str {
     let start = p.x+dir*(p.w/2.0-mind_inset(p.shape))
     let end = r.x-dir*r.w/2.0+dir*mind_inset(r.shape)
     let mid = num((start+end)/2.0)
-    "<path class=\"siren-edge\" d=\"M${num(start)},${num(p.y)}C$mid,${num(p.y)} $mid,${num(r.y)} ${num(end)},${num(r.y)}\"/>"
+    svg_join("<path class=\"siren-edge\" d=\"M~,~C^,~ ^,~ ~,~\"/>",[start,p.y,p.y,r.y,end,r.y],[mid,mid])
 }
 
 // Trunks advance only after a child joins them. The next sibling starts
@@ -53,7 +53,7 @@ priv fn mind_outline_edge(r:Branch,p:Branch,mut trunk:f64) -> str {
     let end=r.x-r.w/2.0+mind_inset(r.shape)
     let bend=std.f64.max(0.0,std.f64.min(8.0,std.f64.min(end-start,r.y-top)))
     trunk=r.y-bend
-    "<path class=\"siren-edge\" d=\"M${num(start)},${num(top)}V${num(trunk)}Q${num(start)},${num(r.y)} ${num(start+bend)},${num(r.y)}H${num(end)}\"/>"
+    svg_join("<path class=\"siren-edge\" d=\"M~,~V~Q~,~ ~,~H~\"/>",[start,top,trunk,start,r.y,start+bend,r.y,end],[])
 }
 
 priv fn render_mindmap(source: Source) -> str {
@@ -95,7 +95,7 @@ priv fn mind_draw(source:Source,mut rows:Vec<Branch>,wrap:f64,down:bool) -> str 
         bottom = std.f64.max(bottom,r.y+r.h/2.0)
         if r.parent <= 1 {
             if !body.is_empty() {
-                out.push("<g class=\"siren-branch siren-section-$section\"><g class=\"siren-edges\" fill=\"none\" stroke=\"$color\" stroke-width=\"1.5\">$edges</g>$body</g>")
+                svg_put(mut out,"<g class=\"siren-branch siren-section-~\"><g class=\"siren-edges\" fill=\"none\" stroke=\"^\" stroke-width=\"1.5\">^</g>^</g>",[section.to_f64()],[color,edges,body])
                 body = ""
                 edges = ""
             }
@@ -103,13 +103,13 @@ priv fn mind_draw(source:Source,mut rows:Vec<Branch>,wrap:f64,down:bool) -> str 
             color = chart_series(section)
         }
         let cls = if i == 1 { " siren-root" } else { "" }
-        if !r.classes.is_empty() { cls.push(" ${esc(r.classes)}") }
+        if !r.classes.is_empty() { svg_put(mut cls," `",[],[r.classes]) }
         let attrs = if i == 1 { " fill=\"var(--_s)\" stroke=\"var(--_b)\"" } else {
             if down { edges.push(mind_outline_edge(r,rows[r.parent],mut trunks[r.parent])) }
             else { edges.push(mind_edge(r,rows[r.parent],box.dir)) }
             " fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""
         }
-        body.push("<g class=\"siren-node siren-shape-${r.shape}$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(${num(r.x)},${num(r.y)})\">")
+        svg_put(mut body,"<g class=\"siren-node siren-shape-^^\" data-id=\"`\" transform=\"translate(~,~)\">",[r.x,r.y],[r.shape,cls,r.node_id])
         body.push(mind_shape(r,attrs))
         body.push(box.label)
         body.push("</g>")
@@ -122,12 +122,12 @@ priv fn mind_draw(source:Source,mut rows:Vec<Branch>,wrap:f64,down:bool) -> str 
     let total = (width+2.0*pad).ceil()
     let dx = pad-left+(width-right+left)/2.0
     let content = gantt_title_at(title,total,pad)
-    content.push("<g transform=\"translate(${num(dx)},${num(pad+title_h-top)})\">$out</g>")
+    svg_put(mut content,"<g transform=\"translate(~,~)\">^</g>",[dx,pad+title_h-top],[out])
     let vars=chart_options(source.front,"themeVariables")
     let palette=""
     for i in 1..9u64 {
         let color=vars.get("cScale$i") ?? ""
-        if color.starts_with("#") && chart_hex(color[1..]) {palette.push(";--siren-series-$i:$color")}
+        if color.starts_with("#") && chart_hex(color[1..]) {svg_put(mut palette,";--siren-series-~:^",[i.to_f64()],[color])}
     }
     chart_palette_sized("mindmap",total.to_u64(),(bottom-top+title_h+2.0*pad).ceil().to_u64(),content,palette,size)
 }

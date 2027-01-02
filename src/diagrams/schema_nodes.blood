@@ -128,17 +128,17 @@ priv fn schema_class_svg(n: FlowNode, box: FlowBox, style: SchemaStyle, mut out:
     }
     if !n.annotation.is_empty() {
         let paint = if style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
-        out.push("<text class=\"siren-annotation\" x=\"0\" y=\"${num(top+8.0+tiny_h/2.0+tiny*0.35)}\" text-anchor=\"middle\" font-size=\"${num(tiny)}\"$paint>${esc(n.annotation)}</text>")
+        svg_put(mut out,"<text class=\"siren-annotation\" x=\"0\" y=\"~\" text-anchor=\"middle\" font-size=\"~\"^>`</text>",[top+8.0+tiny_h/2.0+tiny*0.35,tiny],[paint,n.annotation])
     }
-    let title_size=if style.size==style.root { "" } else { " font-size=\"${num(style.size)}\"" }
+    let title_size=if style.size==style.root { "" } else { svg_join(" font-size=\"~\"",[style.size],[]) }
     let attrs=" class=\"siren-label\"$title_size font-weight=\"var(--_hw)\"${style.ink}${style.text}"
     let name=flow_label_svg(title,0.0,first-8.0-name_h/2.0,attrs)
     if n.label.trim().is_empty() {
-        out.push("<text$attrs text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"0\" y=\"${num(first-8.0-name_h/2.0+style.size*0.35)}\" font-weight=\"var(--_w)\"></tspan></text>")
+        svg_put(mut out,"<text^ text-anchor=\"middle\" xml:space=\"preserve\"><tspan x=\"0\" y=\"~\" font-weight=\"var(--_w)\"></tspan></text>",[first-8.0-name_h/2.0+style.size*0.35],[attrs])
     } else { out.push(name.replace(" font-weight=\"var(--_w)\"","")) }
     if !n.fields.is_empty() || !n.methods.is_empty() {
         let font=if style.mono { flow_span_style(4) } else { "" }
-        out.push("<g class=\"siren-members\" font-size=\"${num(member)}\"${style.ink}$font>")
+        svg_put(mut out,"<g class=\"siren-members\" font-size=\"~\"^^>",[member],[style.ink,font])
         schema_members(n.fields,"attribute",12.0-x,first,style,mut out)
         schema_members(n.methods,"method",12.0-x,second,style,mut out)
         out.push("</g>")
@@ -161,9 +161,9 @@ priv fn schema_note_svg(n: FlowNode, box: FlowBox,small:f64,mut out: str) {
     let fold = num(box.width/2.0-8.0)
     let turn = num(8.0-box.height/2.0)
     svg_positioned_group(mut out,"node siren-note",n.annotation,box.x,box.y)
-    out.push("<path d=\"M$left,-${h}H${fold}L$w,${turn}V${h}H${left}Z\" fill=\"var(--_a)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
-    out.push("<path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
+    svg_put(mut out,"<path d=\"M^,-^H^L^,^V^H^Z\" fill=\"var(--_a)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>",[],[left,h,fold,w,turn,h,left])
+    svg_put(mut out,"<path d=\"M^,-^V^H^\" fill=\"none\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>",[],[fold,h,turn,w])
     let label=schema_label(n.label,small,260.0,0,true)
-    flow_append_label(mut out,label,0.0,0.0," class=\"siren-label\" font-size=\"${num(small)}\"")
+    flow_append_label(mut out,label,0.0,0.0,svg_join(" class=\"siren-label\" font-size=\"~\"",[small],[]))
     out.push("</g>")
 }

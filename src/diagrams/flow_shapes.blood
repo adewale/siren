@@ -122,8 +122,8 @@ priv fn flow_sized_box(n:FlowNode,size:f64) -> Option<FlowBox> {
     .Some(move box)
 }
 
-priv fn flow_wave(x:f64,y:f64,attrs:str) -> str {
-    "<path d=\"M${num(-x)},${num(-y)}H${num(x)}V${num(y-10.0)}q${num(-x/2.0)},-12 ${num(-x)},0t${num(-x)},0Z\"$attrs/>"
+priv fn flow_wave(mut out:str,x:f64,y:f64) {
+    svg_fill(mut out,"<path d=\"M#1,#2H#0V#3q#4,-12 #1,0t#1,0Z\"#S/>",[x,-x,-y,y-10.0,-x/2.0])
 }
 
 priv fn flow_inset(box:FlowBox,h:bool,positive:bool,t:f64) -> f64 {
@@ -175,131 +175,148 @@ priv fn flow_basic_outline(mut out:str,box:FlowBox,paint:str) -> bool {
     true
 }
 
+// Shapes are templates, so each one costs its text instead of a run of
+// temporary strings. Slots 0 to 5 hold the half width, half height, their
+// negatives, and the full size. Each shape sets its own slots from 6.
 priv fn flow_box_outline(box: FlowBox) -> str {
-    let x = box.width/2.0
-    let y = box.height/2.0
-    let r = num(x)
-    let b = num(y)
-    let l = num(-x)
-    let t = num(-y)
-    let s = num(x-12.0)
+    let out=""
+    let w=box.width
+    let h=box.height
+    let x=w/2.0
+    let y=h/2.0
+    let v:[f64;20]=[0.0;20]
+    v[0]=x; v[1]=y; v[2]= -x; v[3]= -y; v[4]=w; v[5]=h
+    v[6]=x-12.0
     if box.kind == "collapsedGroup" {
-        let fill = " fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\""
-        return "<rect x=\"${num(6.0-x)}\" y=\"${num(8.0-y)}\" width=\"${num(box.width-12.0)}\" height=\"${num(box.height-8.0)}\"$fill/><rect x=\"$l\" y=\"$t\" width=\"${num(box.width)}\" height=\"${num(box.height-4.0)}\"$fill/>"
+        v[6]=6.0-x; v[7]=8.0-y; v[8]=w-12.0; v[9]=h-8.0; v[10]=h-4.0
+        svg_fill(mut out,"<rect x=\"#6\" y=\"#7\" width=\"#8\" height=\"#9\"#S style=\"rx:var(--_r)\"/><rect x=\"#2\" y=\"#3\" width=\"#4\" height=\"#a\"#S style=\"rx:var(--_r)\"/>",v)
+        return move out
     }
-    let attrs = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
-    let line = " fill=\"none\" stroke=\"var(--_b)\""
     let polygon=flow_polygon_points(flow_polygon(box))
-    if !polygon.is_empty() { return "<polygon points=\"$polygon\"$attrs/>" }
-    let rect = "<rect x=\"$l\" y=\"$t\" width=\"${num(box.width)}\" height=\"${num(box.height)}\""
-    let pill = "$rect$attrs style=\"rx:var(--_r)\"/>"
-    let circle = "<circle r=\"$r\"$attrs/>"
+    if !polygon.is_empty() {
+        out.push("<polygon points=\""); out.push(polygon)
+        svg_fill(mut out,"\"#S/>",v)
+        return move out
+    }
+    // These shapes draw over one of three common bases.
     match box.kind {
-        "ellipse" => "<ellipse rx=\"$r\" ry=\"$b\"$attrs/>",
+        "fork" | "stadium" | "rounded" | "text" | "brace" | "brace-r" | "braces" | "datastore" =>
+            svg_rect_start(mut out,-x,-y,w,h),
+        "circle" | "sm-circ" | "dbl-circ" | "fr-circ" | "cross-circ" =>
+            svg_fill(mut out,"<circle r=\"#0\"#S/>",v),
+        "ellipse" | "folder" | "bucket" | "person" | "bang" | "cloud" | "f-circ" | "doc" | "tag-doc" |
+        "lin-doc" | "docs" | "st-rect" | "flag" | "h-cyl" | "curv-trap" | "bow-rect" | "delay" |
+        "cyl" | "lin-cyl" => {},
+        _ => {
+            svg_rect_start(mut out,-x,-y,w,h)
+            svg_fill(mut out,"#S style=\"rx:var(--_r)\"/>",v)
+        }
+    }
+    let shape=match box.kind {
+        "ellipse" => "<ellipse rx=\"#0\" ry=\"#1\"#S/>",
         "folder" => {
-            let tab=std.f64.min(box.width*0.4,48.0)-x
-            "<path d=\"M$l,${t}H${num(tab)}L${num(tab+8.0)},${num(8.0-y)}H${r}V${b}H${l}Z\"$attrs/>"
+            let tab=std.f64.min(w*0.4,48.0)-x
+            v[6]=tab; v[7]=tab+8.0; v[8]=8.0-y
+            "<path d=\"M#2,#3H#6L#7,#8H#0V#1H#2Z\"#S/>"
         },
         "bucket" => {
-            let cap=num(5.0-y)
-            let lower=num(y-5.0)
-            let taper=num(x-box.height/6.0)
-            "<path d=\"M$l,${cap}A$r,5 0 0 1 $r,${cap}L$taper,${lower}A$taper,5 0 0 1 -$taper,${lower}Z\"$attrs/><path d=\"M$l,${cap}A$r,5 0 0 0 $r,$cap\"$line/>"
+            v[6]=5.0-y; v[7]=y-5.0; v[8]=x-h/6.0
+            "<path d=\"M#2,#6A#0,5 0 0 1 #0,#6L#8,#7A#8,5 0 0 1 -#8,#7Z\"#S/><path d=\"M#2,#6A#0,5 0 0 0 #0,#6\"#L/>"
         },
-        "console" | "browser" => {
-            let divider="M$l,${num(12.0-y)}H$r"
-            if box.kind=="console" {
-                divider.push("M${num(7.0-x)},${num(4.0-y)}l3,2.5l-3,2.5M${num(13.0-x)},${num(9.0-y)}h4")
-            }
-            let browser="$pill<path d=\"$divider\"$line/>"
-            if box.kind=="browser" {
-                for i in 0..3u64 { browser.push("<circle cx=\"${num(8.0-x+7.0*i.to_f64())}\" cy=\"${num(6.0-y)}\" r=\"1.5\"$line/>") }
-            }
-            move browser
+        "console" => {
+            v[6]=12.0-y; v[7]=7.0-x; v[8]=4.0-y; v[9]=13.0-x; v[10]=9.0-y
+            "<path d=\"M#2,#6H#0M#7,#8l3,2.5l-3,2.5M#9,#ah4\"#L/>"
         },
-        "person" => "<rect x=\"$l\" y=\"${num(26.0-y)}\" width=\"${num(box.width)}\" height=\"${num(box.height-26.0)}\" rx=\"12\"$attrs/><circle cy=\"${num(14.0-y)}\" r=\"13\"$attrs/>",
+        "browser" => {
+            v[6]=12.0-y; v[7]=8.0-x; v[8]=8.0-x+7.0; v[9]=8.0-x+14.0; v[10]=6.0-y
+            "<path d=\"M#2,#6H#0\"#L/><circle cx=\"#7\" cy=\"#a\" r=\"1.5\"#L/><circle cx=\"#8\" cy=\"#a\" r=\"1.5\"#L/><circle cx=\"#9\" cy=\"#a\" r=\"1.5\"#L/>"
+        },
+        "person" => {
+            v[6]=26.0-y; v[7]=h-26.0; v[8]=14.0-y
+            "<rect x=\"#2\" y=\"#6\" width=\"#4\" height=\"#7\" rx=\"12\"#S/><circle cy=\"#8\" r=\"13\"#S/>"
+        },
         "bang" => {
-            let points=""
+            out.push("<polygon points=\"")
             for i in 0..28u64 {
                 let angle=3.141592653589793*i.to_f64()/14.0-1.5707963267948966
                 let k=if i%2==0 { 1.0 } else { 0.82 }
-                if i>0 { points.push(" ") }
-                points.push("${num(std.f64.cos(angle)*x*k)},${num(std.f64.sin(angle)*y*k)}")
+                svg_point(mut out,if i>0 { " " } else { "" },std.f64.cos(angle)*x*k,std.f64.sin(angle)*y*k)
             }
-            "<polygon points=\"$points\"$attrs/>"
+            "\"#S/>"
         },
         "cloud" => {
             let arc=y*0.55
-            let p=num(arc)
-            let q=num(arc*1.05)
-            "<path d=\"M${num(arc-x)},${b}A$p,$p 0 0 1 ${num(arc*0.6-x)},${num(-0.1*y)}A${num(x*0.42)},${num(y*0.7)} 0 0 1 ${num(-x*0.1)},${num(-y*0.72)}A${num(x*0.4)},${num(y*0.62)} 0 0 1 ${num(x*0.62)},${num(-y*0.42)}A$q,$q 0 0 1 ${num(x-arc)},${b}Z\"$attrs/>"
+            v[6]=arc; v[7]=arc*1.05; v[8]=arc-x; v[9]=arc*0.6-x; v[10]= -0.1*y; v[11]=x*0.42; v[12]=y*0.7
+            v[13]= -x*0.1; v[14]= -y*0.72; v[15]=x*0.4; v[16]=y*0.62; v[17]=x*0.62; v[18]= -y*0.42; v[19]=x-arc
+            "<path d=\"M#8,#1A#6,#6 0 0 1 #9,#aA#b,#c 0 0 1 #d,#eA#f,#g 0 0 1 #h,#iA#7,#7 0 0 1 #j,#1Z\"#S/>"
         },
-        "circle" | "sm-circ" => circle.clone(),
-        "dbl-circ" => "$circle<circle r=\"${num(x-5.0)}\"$line/>",
-        "f-circ" => "<circle r=\"$r\" fill=\"var(--_l)\" stroke=\"var(--_b)\"/>",
-        "fr-circ" => "$circle<circle r=\"5\" fill=\"var(--_l)\" stroke=\"var(--_b)\"/>",
-        "fork" => "$rect rx=\"2\" fill=\"var(--_l)\" stroke=\"var(--_b)\"/>",
-        "stadium" => "$rect rx=\"$b\"$attrs/>",
-        "rounded" => "$rect rx=\"12\"$attrs/>",
-        "text" => "$rect fill=\"none\" stroke=\"none\"/>",
-        "fr-rect" => "$pill<path d=\"M${num(8.0-x)},${t}V${b}M${num(x-8.0)},${t}V$b\"$line/>",
-        "lin-rect" => "$pill<path d=\"M${num(8.0-x)},${t}V$b\"$line/>",
+        "dbl-circ" => { v[6]=x-5.0; "<circle r=\"#6\"#L/>" },
+        "f-circ" => "<circle r=\"#0\" fill=\"var(--_l)\" stroke=\"var(--_b)\"/>",
+        "fr-circ" => "<circle r=\"5\" fill=\"var(--_l)\" stroke=\"var(--_b)\"/>",
+        "fork" => " rx=\"2\" fill=\"var(--_l)\" stroke=\"var(--_b)\"/>",
+        "stadium" => " rx=\"#1\"#S/>",
+        "rounded" => " rx=\"12\"#S/>",
+        "text" => " fill=\"none\" stroke=\"none\"/>",
+        "fr-rect" => { v[6]=8.0-x; v[7]=x-8.0; "<path d=\"M#6,#3V#1M#7,#3V#1\"#L/>" },
+        "lin-rect" => { v[6]=8.0-x; "<path d=\"M#6,#3V#1\"#L/>" },
         "brace" | "brace-r" | "braces" => {
-            let base = "$rect fill=\"none\" stroke=\"none\"/>"
-            if box.kind != "brace-r" { base.push("<path d=\"M-$s,${t}q-6,0 -6,6V-6q0,6 -6,6q6,0 6,6V${num(y-6.0)}q0,6 6,6\"$line/>") }
-            if box.kind != "brace" { base.push("<path d=\"M$s,${t}q6,0 6,6V-6q0,6 6,6q-6,0 -6,6V${num(y-6.0)}q0,6 -6,6\"$line/>") }
-            move base
+            v[7]=y-6.0
+            out.push(" fill=\"none\" stroke=\"none\"/>")
+            if box.kind!="brace-r" { svg_fill(mut out,"<path d=\"M-#6,#3q-6,0 -6,6V-6q0,6 -6,6q6,0 6,6V#7q0,6 6,6\"#L/>",v) }
+            if box.kind=="brace" { "" } else { "<path d=\"M#6,#3q6,0 6,6V-6q0,6 6,6q-6,0 -6,6V#7q0,6 -6,6\"#L/>" }
         },
-        "doc" => flow_wave(x,y,attrs),
-        "tag-doc" => "${flow_wave(x,y,attrs)}<path d=\"M$s,${num(y-14.0)}L$r,${num(y-26.0)}\"$line/>",
-        "lin-doc" => "${flow_wave(x,y,attrs)}<path d=\"M${num(8.0-x)},${t}V${num(y-6.0)}\"$line/>",
+        "doc" | "tag-doc" | "lin-doc" => {
+            flow_wave(mut out,x,y)
+            v[7]=y-14.0; v[8]=y-26.0; v[9]=8.0-x; v[10]=y-6.0
+            if box.kind=="doc" { "" }
+            else if box.kind=="tag-doc" { "<path d=\"M#6,#7L#0,#8\"#L/>" }
+            else { "<path d=\"M#9,#3V#a\"#L/>" }
+        },
         "docs" => {
-            let wave = flow_wave(x-4.0,y-4.0,attrs)
-            "<g transform=\"translate(4,-4)\">$wave</g><g transform=\"translate(0,0)\">$wave</g><g transform=\"translate(-4,4)\">$wave</g>"
+            for at in ["4,-4","0,0","-4,4"] {
+                out.push("<g transform=\"translate("); out.push(at); out.push(")\">")
+                flow_wave(mut out,x-4.0,y-4.0)
+                out.push("</g>")
+            }
+            ""
         },
         "st-rect" => {
-            let out = ""
             for i in 0..3u64 {
-                let k = i.to_f64()*4.0
-                out.push("<rect x=\"${num(8.0-x-k)}\" y=\"${num(k-y)}\" width=\"${num(box.width-8.0)}\" height=\"${num(box.height-8.0)}\"$attrs style=\"rx:var(--_r)\"/>")
+                let k=i.to_f64()*4.0
+                svg_rect_start(mut out,8.0-x-k,k-y,w-8.0,h-8.0)
+                svg_fill(mut out,"#S style=\"rx:var(--_r)\"/>",v)
             }
-            move out
+            ""
         },
-        "flag" => "<path d=\"M$l,${num(8.0-y)}q${num(x/2.0)},-10 $r,0t$r,0V${num(y-8.0)}q${num(-x/2.0)},10 $l,0t$l,0Z\"$attrs/>",
-        "tag-rect" => "$pill<path d=\"M$s,${b}L$r,${num(y-12.0)}\"$line/>",
-        "datastore" => "$rect fill=\"var(--_s)\" stroke=\"none\"/><path d=\"M$l,${t}H${r}M$l,${b}H$r\"$line/>",
-        "cross-circ" => "$circle<path d=\"M-15.56,-15.56L15.56,15.56M15.56,-15.56L-15.56,15.56\"$line/>",
-        "div-rect" => "$pill<path d=\"M$l,${num(8.0-y)}H$r\"$line/>",
-        "win-pane" => "$pill<path d=\"M${num(8.0-x)},${t}V${b}M$l,${num(8.0-y)}H$r\"$line/>",
-        "h-cyl" => "<path d=\"M-$s,${t}H${s}A12,$b 0 0 1 $s,${b}H-${s}A12,$b 0 0 1 -$s,${t}Z\"$attrs/><path d=\"M$s,${t}A12,$b 0 0 0 $s,$b\"$line/>",
+        "flag" => {
+            v[6]=8.0-y; v[7]=x/2.0; v[8]=y-8.0; v[9]= -x/2.0
+            "<path d=\"M#2,#6q#7,-10 #0,0t#0,0V#8q#9,10 #2,0t#2,0Z\"#S/>"
+        },
+        "tag-rect" => { v[7]=y-12.0; "<path d=\"M#6,#1L#0,#7\"#L/>" },
+        "datastore" => " fill=\"var(--_s)\" stroke=\"none\"/><path d=\"M#2,#3H#0M#2,#1H#0\"#L/>",
+        "cross-circ" => "<path d=\"M-15.56,-15.56L15.56,15.56M15.56,-15.56L-15.56,15.56\"#L/>",
+        "div-rect" => { v[6]=8.0-y; "<path d=\"M#2,#6H#0\"#L/>" },
+        "win-pane" => { v[6]=8.0-x; v[7]=8.0-y; "<path d=\"M#6,#3V#1M#2,#7H#0\"#L/>" },
+        "h-cyl" => "<path d=\"M-#6,#3H#6A12,#1 0 0 1 #6,#1H-#6A12,#1 0 0 1 -#6,#3Z\"#S/><path d=\"M#6,#3A12,#1 0 0 0 #6,#1\"#L/>",
         "curv-trap" => {
-            let k=num(x-box.height*0.3)
-            let rx=num(box.height*0.3)
-            "<path d=\"M-$k,${t}H${k}A$rx,$b 0 0 1 $k,${b}H-${k}L$l,0Z\"$attrs/>"
+            v[6]=x-h*0.3; v[7]=h*0.3
+            "<path d=\"M-#6,#3H#6A#7,#1 0 0 1 #6,#1H-#6L#2,0Z\"#S/>"
         },
         "bow-rect" => {
-            let k=num(box.height*0.2-x)
-            let rx=num(box.height*0.2)
-            "<path d=\"M$k,${t}H${r}A$rx,$b 0 0 0 $r,${b}H${k}A$rx,$b 0 0 1 $k,${t}Z\"$attrs/>"
+            v[6]=h*0.2-x; v[7]=h*0.2
+            "<path d=\"M#6,#3H#0A#7,#1 0 0 0 #0,#1H#6A#7,#1 0 0 1 #6,#3Z\"#S/>"
         },
-        "delay" => {
-            let k=num(x-y)
-            "<path d=\"M$l,${t}H${k}A$b,$b 0 0 1 $k,${b}H${l}Z\"$attrs/>"
-        },
+        "delay" => { v[6]=x-y; "<path d=\"M#2,#3H#6A#1,#1 0 0 1 #6,#1H#2Z\"#S/>" },
         "cyl" | "lin-cyl" => {
-            let ry=std.f64.min(12.0,std.f64.max(6.0,box.width/14.0))
-            let top=num(ry-y)
-            let bottom=num(y-ry)
-            let cap=num(ry)
-            let arc="M$l,${top}A$r,$cap 0 0 0 $r,$top"
-            if box.kind=="lin-cyl" {
-                let inner=num(ry-y+8.0)
-                arc.push("M$l,${inner}A$r,$cap 0 0 0 $r,$inner")
-            }
-            "<path d=\"M$l,${top}A$r,$cap 0 0 1 $r,${top}V${bottom}A$r,$cap 0 0 1 $l,${bottom}Z\"$attrs/><path d=\"$arc\"$line/>"
+            let ry=std.f64.min(12.0,std.f64.max(6.0,w/14.0))
+            v[6]=ry; v[7]=ry-y; v[8]=y-ry; v[9]=ry-y+8.0
+            svg_fill(mut out,"<path d=\"M#2,#7A#0,#6 0 0 1 #0,#7V#8A#0,#6 0 0 1 #2,#8Z\"#S/><path d=\"M#2,#7A#0,#6 0 0 0 #0,#7",v)
+            if box.kind=="cyl" { "\"#L/>" } else { "M#2,#9A#0,#6 0 0 0 #0,#9\"#L/>" }
         },
-        _ => move pill
+        _ => ""
     }
+    svg_fill(mut out,shape,v)
+    move out
 }
 
 priv fn flow_box_svg(n: FlowNode, box: FlowBox, mut out: str) {

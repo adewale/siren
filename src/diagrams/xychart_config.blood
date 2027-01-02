@@ -33,7 +33,7 @@ priv fn xy_palette(value:str) -> str {
             let (paint,ink)=seq_paint(c)
             if paint.is_empty() { continue }
         }
-        css.push(";--siren-series-${i+1}:$c")
+        svg_put(mut css,";--siren-series-~:^",[(i+1).to_f64()],[c])
     }
     move css
 }

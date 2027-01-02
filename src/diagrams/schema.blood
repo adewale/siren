@@ -17,24 +17,24 @@ priv fn schema_draw(n: FlowNode, mut body: str) {
     let cx = n.w/2
     let title_y = if n.annotation.is_empty() { 24u64 } else { 42u64 }
     let bottom = title_y + 12
-    body.push("<rect width=\"${n.w}\" height=\"${n.h}\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/>")
-    body.push("<rect width=\"${n.w}\" height=\"$bottom\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>")
+    svg_put(mut body,"<rect width=\"~\" height=\"~\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/>",[n.w.to_f64(),n.h.to_f64()],[])
+    svg_put(mut body,"<rect width=\"~\" height=\"~\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>",[n.w.to_f64(),bottom.to_f64()],[])
     if !n.annotation.is_empty() {
-        body.push("<text x=\"$cx\" y=\"17\" font-size=\"13\" font-style=\"italic\">${esc(n.annotation)}</text>")
+        svg_put(mut body,"<text x=\"~\" y=\"17\" font-size=\"13\" font-style=\"italic\">`</text>",[cx.to_f64()],[n.annotation])
     }
-    body.push("<text x=\"$cx\" y=\"$title_y\" font-weight=\"bold\">${esc(n.label)}</text>")
+    svg_put(mut body,"<text x=\"~\" y=\"~\" font-weight=\"bold\">`</text>",[cx.to_f64(),title_y.to_f64()],[n.label])
     let y = bottom + 6
     body.push("<g font-size=\"14\" text-anchor=\"start\">")
     for row in n.fields {
-        body.push("<text x=\"12\" y=\"${y+15}\">${esc(row)}</text>")
+        svg_put(mut body,"<text x=\"12\" y=\"~\">`</text>",[(y+15).to_f64()],[row])
         y += 20
     }
     if n.shape == "class" {
         y += 6
-        body.push("<path d=\"M0 $y H${n.w}\" stroke=\"var(--_b)\"/>")
+        svg_put(mut body,"<path d=\"M0 ~ H~\" stroke=\"var(--_b)\"/>",[y.to_f64(),n.w.to_f64()],[])
         y += 6
         for row in n.methods {
-            body.push("<text x=\"12\" y=\"${y+15}\">${esc(row)}</text>")
+            svg_put(mut body,"<text x=\"12\" y=\"~\">`</text>",[(y+15).to_f64()],[row])
             y += 20
         }
     }
@@ -233,7 +233,7 @@ priv fn schema_read(input:Source,er:bool) -> Option<(FlowGraph,str)> {
             note_lines = ""
         }
         if !alias.is_empty() {
-            alias.push("\n$row")
+            svg_put(mut alias,"\n^",[],[row])
             if !row.contains(close) { continue }
             raw=alias.trim_end(); alias=""
         }
@@ -278,7 +278,7 @@ priv fn schema_read(input:Source,er:bool) -> Option<(FlowGraph,str)> {
         if !er && schema_quoted_id(raw) {
             alias=raw.clone(); close="`"; continue
         }
-        if !raw.starts_with("note ") && (!raw.contains("\n") || raw.starts_with("callback ") || raw.starts_with("click ") || raw.starts_with("link ")) { styles.push("$raw\n") }
+        if !raw.starts_with("note ") && (!raw.contains("\n") || raw.starts_with("callback ") || raw.starts_with("click ") || raw.starts_with("link ")) { svg_put(mut styles,"^\n",[],[raw]) }
         if raw=="classDef" || raw=="style" || (!er && raw=="class") { return .None }
         if (raw.starts_with("classDef ") || raw.starts_with("style ")) && !schema_style_parts(raw,er) { return .None }
         if schema_assignment(raw,er) || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }

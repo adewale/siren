@@ -8,11 +8,11 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
     let leaf = r.children.is_empty()
     let color = chart_series(box.series)
     let kind = if leaf { "leaf" } else { "section" }
-    let cls = if r.shape.is_empty() { "" } else { " ${esc(r.shape)}" }
-    let out = "<g class=\"siren-node siren-${kind}$cls\" data-id=\"${esc(r.name)}\">"
-    let rect = "<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(r.w)}\" height=\"${num(r.h)}\""
+    let cls = if r.shape.is_empty() { "" } else { svg_join(" `",[],[r.shape]) }
+    let out = svg_join("<g class=\"siren-node siren-^^\" data-id=\"`\">",[],[kind,cls,r.name])
+    let rect = svg_join("<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\"",[x,y,r.w,r.h],[])
     let cap = std.f64.min(r.w,r.h)/4.0
-    let radius = if cap < 4.0 { "min(var(--_r),${num(cap)}px)" } else { "var(--_r)" }
+    let radius = if cap < 4.0 { svg_join("min(var(--_r),~px)",[cap],[]) } else { "var(--_r)" }
     let suffix = style.shape
     let shape = " style=\"rx:${radius}$suffix\"/>"
     let ink = style.ink
@@ -22,7 +22,7 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
     let drawn = ""
     let content = ""
     if leaf {
-        content.push("$rect fill=\"$color\"$shape")
+        svg_put(mut content,"^ fill=\"^\"^",[],[rect,color,shape])
         let room = r.w-8.0
         let min=if fixed { style.size } else { least }
         let max=if !fixed { std.f64.min(base_size,((r.h-4.0)/1.25).floor()) }
@@ -36,17 +36,17 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
             let lines = (size+tiny)*1.25
             let show = !value.is_empty() && lines <= r.h-4.0 && styled_width(value,tiny,style.base) <= room
             let first = if show { cy-lines/2.0+size*1.25/2.0 } else { cy }
-            content.push("<text x=\"$cx\" y=\"${num(first+size*0.35)}\" font-size=\"${num(size)}\"$ink$css>${esc(label)}</text>")
+            svg_put(mut content,"<text x=\"^\" y=\"~\" font-size=\"~\"^^>`</text>",[first+size*0.35,size],[cx,ink,css,label])
             if show {
                 let second = cy+lines/2.0-tiny*1.25/2.0
-                content.push("<text class=\"siren-value\" x=\"$cx\" y=\"${num(second+tiny*0.35)}\" font-size=\"${num(tiny)}\"$ink$css>${esc(value)}</text>")
+                svg_put(mut content,"<text class=\"siren-value\" x=\"^\" y=\"~\" font-size=\"~\"^^>`</text>",[second+tiny*0.35,tiny],[cx,ink,css,value])
             }
         }
     } else if box.header == 0.0 {
-        content.push("$rect fill=\"none\"/>")
+        svg_put(mut content,"^ fill=\"none\"/>",[],[rect])
     } else {
         let tint = if style.shape.contains("fill:") { "" } else { " fill-opacity=\"0.12\"" }
-        content.push("$rect fill=\"$color\"$tint stroke=\"$color\"$shape")
+        svg_put(mut content,"^ fill=\"^\"^ stroke=\"^\"^",[],[rect,color,tint,color,shape])
         let room = r.w-16.0
         let short = box.header < 28.0
         let size = if fixed { style.size } else if short { detail } else { small }
@@ -58,16 +58,16 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
         drawn = label.clone()
         let base = y+box.header/2.0+1.0
         if !label.is_empty() {
-            let attr = if short { " font-size=\"${num(size)}\"" } else { "" }
-            content.push("<text x=\"${num(x+8.0)}\" y=\"${num(base+size*0.35)}\" font-weight=\"var(--_hw)\"$attr$ink$css>${esc(label)}</text>")
+            let attr = if short { svg_join(" font-size=\"~\"",[size],[]) } else { "" }
+            svg_put(mut content,"<text x=\"~\" y=\"~\" font-weight=\"var(--_hw)\"^^^>`</text>",[x+8.0,base+size*0.35],[attr,ink,css,label])
         }
         if show && tiny*1.25<=28.0 {
             let paint = if ink.is_empty() { " fill=\"var(--_m)\"" } else { ink }
-            content.push("<text class=\"siren-value\" x=\"${num(x+r.w-8.0)}\" y=\"${num(base+tiny*0.35)}\" font-size=\"${num(detail)}\" text-anchor=\"end\"$paint$css>${esc(value)}</text>")
+            svg_put(mut content,"<text class=\"siren-value\" x=\"~\" y=\"~\" font-size=\"~\" text-anchor=\"end\"^^>`</text>",[x+r.w-8.0,base+tiny*0.35,detail],[paint,css,value])
         }
     }
     let full=if name.is_empty() { path.clone() } else if path.is_empty() { name.clone() } else { "$path › $name" }
-    if !full.is_empty() && (drawn!=name || !path.is_empty()) { out.push("<title>${esc(full)}</title>") }
+    if !full.is_empty() && (drawn!=name || !path.is_empty()) { svg_put(mut out,"<title>`</title>",[],[full]) }
     out.push(content)
     out.push("</g>")
     move out
@@ -113,7 +113,7 @@ priv fn render_treemap(source: Source) -> str {
     let body=chart_accessible(m.access,m.description)
     let heading=flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"siren-title\"")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
-    if !sections.is_empty() { body.push("<g class=\"siren-sections\" font-size=\"${num(small)}\">$sections</g>") }
-    if !leaves.is_empty() { body.push("<g class=\"siren-leaves\" text-anchor=\"middle\" fill=\"var(--_bg)\">$leaves</g>") }
+    if !sections.is_empty() { svg_put(mut body,"<g class=\"siren-sections\" font-size=\"~\">^</g>",[small],[sections]) }
+    if !leaves.is_empty() { svg_put(mut body,"<g class=\"siren-leaves\" text-anchor=\"middle\" fill=\"var(--_bg)\">^</g>",[],[leaves]) }
     chart_palette_sized("treemap",w.to_u64(),(height+title_h+2.0*pad).ceil().to_u64(),body,palette.style,base)
 }

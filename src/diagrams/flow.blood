@@ -149,7 +149,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
                     update_label = true
                 }
                 if part.starts_with("icon:") || part.starts_with("img:") || part.starts_with("form:") || part.starts_with("w:") || part.starts_with("h:") || part.starts_with("pos:") || part.starts_with("constraint:") {
-                    asset.push("$part,")
+                    svg_put(mut asset,"^,",[],[part])
                 }
             }
             if explicit { label_type=move mode }
@@ -182,7 +182,7 @@ priv fn flow_node(mut g: FlowGraph, s: str, mut i: u64) -> Option<u64> {
         if classes.is_empty() || flow_reserved_class(classes) { return .None }
     }
     if g.ids.lookup(id) is .Some(index) {
-        if !classes.is_empty() { g.nodes[index].classes.push(" $classes") }
+        if !classes.is_empty() { svg_put(mut g.nodes[index].classes," ^",[],[classes]) }
         if !asset.is_empty() { g.nodes[index].asset.push(asset) }
         if update_label { g.nodes[index].label = move label; g.nodes[index].label_type=move label_type }
         if update_shape { g.nodes[index].shape = move shape }

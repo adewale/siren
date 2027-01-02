@@ -76,6 +76,52 @@ priv fn svg_rect_start(mut out:str,x:f64,y:f64,w:f64,h:f64) {
     out.push("\"")
 }
 
+// Expand a fixed shape template. # introduces a slot: 0 to 9 then a to z
+// select a coordinate, S writes the default surface paint and L the line
+// paint. Templates are program text, never diagram input.
+priv fn svg_fill(mut out:str,template:str,slots:[f64]) {
+    let from=0u64
+    let i=0u64
+    while i+1<template.len() {
+        if template.byte(i)!=35 { i+=1; continue }
+        out.push(template[from..i])
+        let c=template.byte(i+1).to_u64()
+        if c==83 { out.push(" fill=\"var(--_s)\" stroke=\"var(--_b)\"") }
+        else if c==76 { out.push(" fill=\"none\" stroke=\"var(--_b)\"") }
+        else { svg_num(mut out,slots[if c>=97 { c-87 } else { c-48 }]) }
+        i+=2
+        from=i
+    }
+    out.push(template[from..])
+}
+
+// Write a template. Each ~ takes the next number, each ^ the next text and
+// each ` the next text with its markup escaped. One call replaces a string
+// per value, so callers hold no temporaries and release none. Templates are
+// literals. Values are never scanned for markers.
+priv fn svg_put(mut out:str,template:str,nums:[f64],texts:[view str]) {
+    let from=0u64
+    let n=0u64
+    let s=0u64
+    let bytes:[u8]=template
+    for i in 0..bytes.len() {
+        let c=bytes[i]
+        if c!=126 && c!=94 && c!=96 { continue }
+        if i>from { out.push(template[from..i]) }
+        from=i+1
+        if c==126 { svg_num(mut out,nums[n]); n+=1; continue }
+        if c==94 { out.push(texts[s]) } else { svg_escape(mut out,texts[s]) }
+        s+=1
+    }
+    if from<bytes.len() { out.push(template[from..]) }
+}
+
+priv fn svg_join(template:str,nums:[f64],texts:[view str]) -> str {
+    let out=""
+    svg_put(mut out,template,nums,texts)
+    move out
+}
+
 const ROOT_STYLE: str = "--_bg:var(--siren-bg,#fff);--_fg:var(--siren-fg,#1f1f1f);--_m:var(--siren-muted,#6e6e6e);--_l:var(--siren-line,#1f1f1f);--_s:var(--siren-surface,#f3f3f3);--_a:var(--siren-surface-alt,#e6e6e6);--_b:var(--siren-border,#8a8a8a);--_c:var(--siren-accent,#5b7bd5);color:var(--_fg)"
 const FONT_STYLE: str = ";--_fm:var(--siren-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--siren-font,sans-serif)"
 

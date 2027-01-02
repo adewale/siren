@@ -19,9 +19,9 @@ priv fn ward_pipelines(mut m: WardMap,mut b: WardBounds) -> str {
         m.nodes[parent].x = (lo+hi)/2.0
         m.nodes[parent].y = y-12.0-10.0/6.0
         ward_grow(mut b,lo-15.0,y-12.0,hi-lo+30.0,24.0)
-        out.push("<g class=\"siren-wardley-pipeline\" data-id=\"${ward_id(id)}\">")
+        svg_put(mut out,"<g class=\"siren-wardley-pipeline\" data-id=\"^\">",[],[ward_id(id)])
         out.push(card_rect(lo-15.0,y-12.0,hi-lo+30.0,24.0," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
-        if (m.members.lookup(id) ?? count)>1 { out.push("<path d=\"M${num(lo)},${num(y)}H${num(hi)}\" stroke=\"var(--_l)\" stroke-dasharray=\"4 4\"/>") }
+        if (m.members.lookup(id) ?? count)>1 { svg_put(mut out,"<path d=\"M~,~H~\" stroke=\"var(--_l)\" stroke-dasharray=\"4 4\"/>",[lo,y,hi],[]) }
         out.push("</g>")
     }
     move out
@@ -38,31 +38,31 @@ priv fn ward_symbol(p: WardPoint) -> str {
             "outsource" => "var(--_m)"
             _ => "var(--_bg)"
         }
-        body.push("<circle class=\"siren-wardley-${p.strategy}\" cx=\"$x\" cy=\"$y\" r=\"12\" fill=\"$fill\" stroke=\"var(--_l)\"/>")
+        svg_put(mut body,"<circle class=\"siren-wardley-^\" cx=\"^\" cy=\"^\" r=\"12\" fill=\"^\" stroke=\"var(--_l)\"/>",[],[p.strategy,x,y,fill])
     }
     if p.strategy == "market" {
         let bx = 3.6*std.f64.sqrt(3.0)
         let by = p.y+3.6
         let top = p.y-7.2
-        body.push("<path d=\"M$x,${num(top)}L${num(p.x-bx)},${num(by)}H${num(p.x+bx)}Z\" fill=\"none\" stroke=\"var(--_l)\"/>")
+        svg_put(mut body,"<path d=\"M^,~L~,~H~Z\" fill=\"none\" stroke=\"var(--_l)\"/>",[top,p.x-bx,by,p.x+bx],[x])
         for (cx,cy) in [(p.x,top),(p.x-bx,by),(p.x+bx,by)] {
-            body.push("<circle cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"4.2\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
+            svg_put(mut body,"<circle cx=\"~\" cy=\"~\" r=\"4.2\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>",[cx,cy],[])
         }
     } else if p.parent {
-        body.push("<rect x=\"${num(p.x-5.0)}\" y=\"${num(p.y-5.0)}\" width=\"10\" height=\"10\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
+        svg_put(mut body,"<rect x=\"~\" y=\"~\" width=\"10\" height=\"10\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>",[p.x-5.0,p.y-5.0],[])
     } else if p.kind != "anchor" {
-        body.push("<circle cx=\"$x\" cy=\"$y\" r=\"6\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
+        svg_put(mut body,"<circle cx=\"^\" cy=\"^\" r=\"6\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>",[],[x,y])
     }
     if p.inertia {
         let dx: f64 = if p.parent { 15.0 } else { 16.0 }
         if !p.strategy.is_empty() { dx += 10.0 }
-        body.push("<rect class=\"siren-wardley-inertia\" x=\"${num(p.x+dx)}\" y=\"${num(p.y-6.0)}\" width=\"4\" height=\"12\" fill=\"var(--_l)\"/>")
+        svg_put(mut body,"<rect class=\"siren-wardley-inertia\" x=\"~\" y=\"~\" width=\"4\" height=\"12\" fill=\"var(--_l)\"/>",[p.x+dx,p.y-6.0],[])
     }
     move body
 }
 
 priv fn ward_label(m:WardMap,p: WardPoint,mut b: WardBounds) -> str {
-    let attrs = " class=\"siren-label\" font-size=\"${num(m.small)}\""
+    let attrs = svg_join(" class=\"siren-label\" font-size=\"~\"",[m.small],[])
     let l = ward_label_data(p.name,m.small,p.kind == "anchor",if p.kind=="anchor" { m.anchor_room } else { m.room })
     if p.kind == "anchor" {
         return ward_center(mut b,l,p.x,p.y-3.0,"$attrs font-weight=\"var(--_hw)\"")
@@ -113,7 +113,7 @@ priv fn ward_draw(mut m:WardMap,source:Source) -> str {
     body.push(links)
     for p in m.nodes {
         let kind=if p.parent && p.kind!="anchor" { "pipeline-parent" } else { p.kind.clone() }
-        body.push("<g class=\"siren-node siren-wardley-$kind\" data-id=\"${ward_id(p.id)}\">")
+        svg_put(mut body,"<g class=\"siren-node siren-wardley-^\" data-id=\"^\">",[],[kind,ward_id(p.id)])
         body.push(ward_symbol(p))
         body.push(ward_label(m,p,mut b))
         body.push("</g>")
@@ -128,7 +128,7 @@ priv fn ward_draw(mut m:WardMap,source:Source) -> str {
     let ty = pad+th-b.top
     let out = m.metadata.clone()
     out.push(ward_text(title,tx+m.w/2.0,pad+title.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\""))
-    out.push("<g transform=\"translate(${num(tx)},${num(ty)})\">$body</g>")
+    svg_put(mut out,"<g transform=\"translate(~,~)\">^</g>",[tx,ty],[body])
     let result=svg_sized("wardley",(right-left+2.0*pad).ceil().to_u64(),(b.bottom-b.top+th+2.0*pad).ceil().to_u64(),out,source.font_size)
     if !m.responsive { return result.replace("style=\"max-width:100%;height:auto;","style=\"") }
     move result

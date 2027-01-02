@@ -422,8 +422,8 @@ priv fn state_regions(source: str) -> str {
         }
         if row.starts_with("state ") && row.ends_with("{") { stack.push(i) }
         if row=="--" && next.contains(i) { result.push("}\n") }
-        else { result.push("$line\n") }
-        if next.lookup(i) is .Some(id) { result.push("state divider-id-$id {\n") }
+        else { svg_put(mut result,"^\n",[],[line]) }
+        if next.lookup(i) is .Some(id) { svg_put(mut result,"state divider-id-~ {\n",[id.to_f64()],[]) }
     }
     move result
 }

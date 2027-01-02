@@ -61,22 +61,22 @@ priv fn rel_svg(label: RelText,x: f64,y: f64,attrs: str,left: bool) -> str {
     let step = label.h/n.to_f64()
     let at = y+label.size*0.35 - (label.h-step)/2.0
     if !left && n == 1 && label.lines[0].len() == 1 && !label.bold && !label.italic {
-        return "<text$attrs x=\"$pos\" y=\"${num(at)}\" text-anchor=\"middle\">${esc(label.lines[0][0].text)}</text>"
+        return svg_join("<text^ x=\"^\" y=\"~\" text-anchor=\"middle\">`</text>",[at],[attrs,pos,label.lines[0][0].text])
     }
     let out = "<text$attrs"
     if label.bold && !attrs.contains(" font-weight=") { out.push(" font-weight=\"var(--_w)\"") }
     if label.italic { out.push(" font-style=\"italic\"") }
     let anchor = if left { "start" } else { "middle" }
-    out.push(" text-anchor=\"$anchor\" xml:space=\"preserve\">")
+    svg_put(mut out," text-anchor=\"^\" xml:space=\"preserve\">",[],[anchor])
     for line in label.lines {
         let first = true
         for run in line {
             out.push("<tspan")
-            if first { out.push(" x=\"$pos\" y=\"${num(at)}\""); first = false }
+            if first { svg_put(mut out," x=\"^\" y=\"~\"",[at],[pos]); first = false }
             if run.bold && !label.bold { out.push(" font-weight=\"var(--_w)\"") }
             if run.italic && !label.italic { out.push(" font-style=\"italic\"") }
             if run.extra!=0 { out.push(flow_span_style(run.extra)) }
-            out.push(">${esc(run.text)}</tspan>")
+            svg_put(mut out,">`</tspan>",[],[run.text])
         }
         at += step
     }
@@ -87,7 +87,7 @@ priv fn rel_svg(label: RelText,x: f64,y: f64,attrs: str,left: bool) -> str {
 priv fn rel_label(id: str, label: RelText,x: f64,y: f64,attrs: str) -> str {
     if label.width == 0.0 { return "" }
     let w = label.width+8.0
-    let rect = "<rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>"
+    let rect = svg_join("<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" rx=\"3\" fill=\"var(--_bg)\"/>",[x-w/2.0,y-label.h/2.0,w,label.h],[])
     "<g class=\"siren-edge-label\" data-id=\"$id\">$rect${rel_svg(label,x,y,attrs,false)}</g>"
 }
 
@@ -102,7 +102,7 @@ priv fn rel_declarations(styles:BlockStyles,id:str,mut ink:RelInk) -> str {
     let used = Set.new<str>()
     for key in classes.replace(","," ").split(" ") {
         if key.is_empty() || !used.insert(key.clone()) { continue }
-        ink.cls.push(" ${esc(key)}")
+        svg_put(mut ink.cls," `",[],[key])
         raw.push(";")
         raw.push(styles.defs.get(key) ?? "")
     }
@@ -137,7 +137,7 @@ priv fn rel_ink(styles: BlockStyles,id: str) -> RelInk {
         }
         if key=="font-size" && value.ends_with("px") {
             let number=std.num.parse_u64(value[..value.len()-2]) ?? 0
-            if number>0 && number<=512 { ink.font_size=number.to_f64(); font.push("font-size:${number}px;") }
+            if number>0 && number<=512 { ink.font_size=number.to_f64(); svg_put(mut font,"font-size:~px;",[number.to_f64()],[]) }
         }
         if (key=="color" || !font.is_empty()) && first_text.is_empty() { first_text=key.clone() }
         if key=="stroke-dasharray" {
@@ -145,12 +145,12 @@ priv fn rel_ink(styles: BlockStyles,id: str) -> RelInk {
             let n=std.num.parse_u64(digits) ?? 0
             if "$n"==digits { dash="stroke-dasharray:$digits;" }
         }
-        resolved.push("$key:$value;")
+        svg_put(mut resolved,"^:^;",[],[key,value])
     }
     let base = tm_style(resolved)
     ink.shape = "$dash${base.shape}"
     for prop in ink.shape.split(";") {
-        if prop.starts_with("stroke") { ink.line.push("$prop;") }
+        if prop.starts_with("stroke") { svg_put(mut ink.line,"^;",[],[prop]) }
         if prop.starts_with("stroke:") { ink.stroke = prop[7..].clone() }
     }
     ink.line = block_style(ink.line)

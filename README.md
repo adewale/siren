@@ -84,4 +84,4 @@ Siren owns its syntax decisions and test expectations. The [separate comparison 
 
 ## Credits
 
-Siren is MIT licensed. Parts of the rendering and layout code derive from [Pele](https://github.com/obsidianmd/pele). See [Pele's license](LICENSE.pele), [Blood's license](LICENSE.blood.txt) and [Unicode terms](UNICODE-LICENSE.txt).
+Siren is MIT licensed. Parts of the rendering and layout code derive from [Pele](https://github.com/obsidianmd/pele). See [Pele's license](LICENSE.pele), [Blood's license](LICENSE.blood.txt), the [Zstandard decoder's license](LICENSE.zstddec) and [Unicode terms](UNICODE-LICENSE.txt).

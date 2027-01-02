@@ -76,7 +76,7 @@ async function published(page, base) {
     const bytes = await readFile(process.env.SIREN_TARBALL)
     expect(notices).toContain(createHash('sha256').update(bytes).digest('hex'))
   }
-  for (const name of ['LICENSE.pele', 'LICENSE.blood.txt', 'codemirror', 'newsreader', 'lucide']) expect(notices).toContain(name)
+  for (const name of ['LICENSE.pele', 'LICENSE.blood.txt', 'LICENSE.zstddec', 'codemirror', 'newsreader', 'lucide']) expect(notices).toContain(name)
   for (const colorScheme of ['dark', 'light']) {
     await page.emulateMedia({colorScheme})
     await page.goto(base)

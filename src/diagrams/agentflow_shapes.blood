@@ -65,7 +65,7 @@ priv fn agent_cluster(n:AgentNode,crossings:Vec<f64>) -> str {
     let rect=card_rect(x,y,n.w,n.h,agent_tint(n)).replace("rx:var(--_r)\"","rx:var(--_r)${style.shape}\"")
     let ink=if style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
     let title=flow_label_svg(n.label,tx,y+8.0+n.label.h/2.0," class=\"siren-cluster-label\"$ink${style.text}")
-    "<g class=\"siren-cluster siren-flow${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\">$rect$title</g>"
+    svg_join("<g class=\"siren-cluster siren-flow^\" data-id=\"`\">^^</g>",[],[flow_classes(n.classes),n.id,rect,title])
 }
 
 priv fn agent_outline(n: AgentNode) -> str {
@@ -80,25 +80,25 @@ priv fn agent_outline(n: AgentNode) -> str {
     let stroke = " fill=\"none\" stroke=\"$color\""
     let s = num(x-y/2.0)
     if n.shape == "rounded" {
-        return "<rect x=\"$l\" y=\"$t\" width=\"${num(n.w)}\" height=\"${num(n.h)}\" rx=\"12\"$fill/>"
+        return svg_join("<rect x=\"^\" y=\"^\" width=\"~\" height=\"~\" rx=\"12\"^/>",[n.w,n.h],[l,t,fill])
     }
     if n.shape == "lin-doc" {
-        let wave = "M$l,${t}H${r}V${num(y-10.0)}q${num(-x/2.0)},-12 $l,0t$l,0Z"
-        let fold = "M${num(8.0-x)},${t}V${num(y-6.0)}"
+        let wave = svg_join("M^,^H^V~q~,-12 ^,0t^,0Z",[y-10.0,-x/2.0],[l,t,r,l,l])
+        let fold = svg_join("M~,^V~",[8.0-x,y-6.0],[t])
         return "<path d=\"$wave\"$fill/><path d=\"$fold\"$stroke/>"
     }
     if n.shape == "collapsed" {
         let rect = card_rect(-x,-y,n.w,n.h,fill)
-        let line = "M${num(10.0-x)},${num(y-16.0)}H${num(x-10.0)}"
+        let line = svg_join("M~,~H~",[10.0-x,y-16.0,x-10.0],[])
         let dots = ""
         for cx in [-9.0f64,0.0,9.0] {
-            dots.push("M${num(cx-1.75)},${num(y-8.0)}a1.75,1.75 0 1 0 3.5,0a1.75,1.75 0 1 0 -3.5,0Z")
+            svg_put(mut dots,"M~,~a1.75,1.75 0 1 0 3.5,0a1.75,1.75 0 1 0 -3.5,0Z",[cx-1.75,y-8.0],[])
         }
         return "$rect<path d=\"$line\"$stroke stroke-dasharray=\"3 3\"/><path class=\"siren-collapsed-mark\" d=\"$dots\" fill=\"$color\" stroke=\"none\"/>"
     }
     if n.shape == "fr-rect" {
         let rect = card_rect(-x,-y,n.w,n.h,fill)
-        let path = "M${num(8.0-x)},${t}V${b}M${num(x-8.0)},${t}V$b"
+        let path = svg_join("M~,^V^M~,^V^",[8.0-x,x-8.0],[t,b,t,b])
         return "$rect<path d=\"$path\"$stroke/>"
     }
     let points = match n.shape {
@@ -128,5 +128,5 @@ priv fn agent_draw_node(n: AgentNode) -> str {
     let text=flow_label_svg(n.label,0.0,n.dy," class=\"siren-label\"${style.ink}${style.text}")
     let (open,close)=flow_click(n.click)
     let (begin,end)=if open.is_empty() { note_link(n.classes,n.name) } else { ("","") }
-    "<g class=\"siren-node siren-shape-${n.shape}$kind${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(n.x)},${num(n.y)})\">$open$shape$begin$text$end$close</g>"
+    svg_join("<g class=\"siren-node siren-shape-^^^\" data-id=\"`\" transform=\"translate(~,~)\">^^^^^^</g>",[n.x,n.y],[n.shape,kind,flow_classes(n.classes),n.id,open,shape,begin,text,end,close])
 }

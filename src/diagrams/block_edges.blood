@@ -5,17 +5,17 @@ priv fn block_marker_typed(kind:str,x: f64,y: f64,dx: f64,dy: f64) -> str {
     let cx=x-dx*4.0
     let cy=y-dy*4.0
     if kind=="circle" {
-        return "<circle class=\"siren-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3.5\" fill=\"var(--_l)\" stroke=\"none\"/>"
+        return svg_join("<circle class=\"siren-marker\" cx=\"~\" cy=\"~\" r=\"3.5\" fill=\"var(--_l)\" stroke=\"none\"/>",[cx,cy],[])
     }
     if kind=="cross" {
         let u=(dx-dy)*3.5
         let v=(dy+dx)*3.5
-        let path="M${num(cx-u)},${num(cy-v)}L${num(cx+u)},${num(cy+v)}M${num(cx-v)},${num(cy+u)}L${num(cx+v)},${num(cy-u)}"
+        let path=svg_join("M~,~L~,~M~,~L~,~",[cx-u,cy-v,cx+u,cy+v,cx-v,cy+u,cx+v,cy-u],[])
         return "<path class=\"siren-marker\" d=\"$path\"/>"
     }
     let base_x = x-dx*8.0
     let base_y = y-dy*8.0
-    "<path class=\"siren-marker\" d=\"M${num(x)},${num(y)}L${num(base_x-dy*3.36)},${num(base_y+dx*3.36)}L${num(base_x+dy*3.36)},${num(base_y-dx*3.36)}Z\" fill=\"var(--_l)\" stroke=\"none\"/>"
+    svg_join("<path class=\"siren-marker\" d=\"M~,~L~,~L~,~Z\" fill=\"var(--_l)\" stroke=\"none\"/>",[x,y,base_x-dy*3.36,base_y+dx*3.36,base_x+dy*3.36,base_y-dx*3.36],[])
 }
 
 // Intersect the open interior of a block with a connector segment.
@@ -245,7 +245,7 @@ priv fn block_edge(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink
         let first=(cx-sx).abs()+(cy-sy).abs()
         let last=(ex-cx).abs()+(ey-cy).abs()
         let r = std.f64.max(0.0,std.f64.min(8.0,std.f64.min(first-start,last-end)))
-        joint = "L${num(cx-ax*r)},${num(cy-ay*r)}Q${num(cx)},${num(cy)} ${num(cx+bx*r)},${num(cy+by*r)}"
+        joint = svg_join("L~,~Q~,~ ~,~",[cx-ax*r,cy-ay*r,cx,cy,cx+bx*r,cy+by*r],[])
     } else if src!=dst {
         let length=std.f64.hypot(ex-sx,ey-sy)
         if start+end>length {
@@ -254,7 +254,7 @@ priv fn block_edge(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink
             end*=scale
         }
     }
-    let d = "M${num(sx+ax*start)},${num(sy+ay*start)}${joint}L${num(ex-bx*end)},${num(ey-by*end)}"
+    let d = svg_join("M~,~^L~,~",[sx+ax*start,sy+ay*start,ex-bx*end,ey-by*end],[joint])
     let attrs = if link.style == "dotted" { " stroke-dasharray=\"3 4\"" } else if link.style == "thick" { " stroke-width=\"2.5\"" } else { "" }
     let label=route.label
     let w=label.width+8.0
@@ -275,7 +275,7 @@ priv fn block_edge(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink
         let el=std.f64.hypot(ex-x2,ey-y2)
         if sl>0.0 { ax=(x1-sx)/sl; ay=(y1-sy)/sl }
         if el>0.0 { bx=(ex-x2)/el; by=(ey-y2)/el }
-        d="M${num(x1)},${num(y1)}A${num(r)},${num(r)} 0 $flag 1 ${num(x2)},${num(y2)}"
+        d=svg_join("M~,~A~,~ 0 ~ 1 ~,~",[x1,y1,r,r,flag.to_f64(),x2,y2],[])
     }
     let markers=block_marker_typed(tail,sx,sy,-ax,-ay)
     markers.push(block_marker_typed(head,ex,ey,bx,by))
@@ -284,7 +284,7 @@ priv fn block_edge(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink
         let ink=block_edge_ink(views,sx,sy,ex,ey,if src==dst { ordinal } else { std.u64.MAX },a)
         if ink=="casing" {
             if link.style=="thick" { casings.push("<g stroke-width=\"6.5\">") }
-            casings.push("<path d=\"$d\"/>")
+            svg_put(mut casings,"<path d=\"^\"/>",[],[d])
             casings.push(markers.replace(" class=\"siren-marker\"","").replace("var(--_l)","var(--_bg)").replace("stroke=\"none\"","stroke=\"var(--_bg)\""))
             if link.style=="thick" { casings.push("</g>") }
         } else if !ink.is_empty() {
@@ -294,7 +294,7 @@ priv fn block_edge(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink
     }
     let edge = "<g class=\"siren-edge\" data-id=\"$id\"$stroke><path d=\"$d\"$attrs/>$markers"
     if label.width>0.0 {
-        labels.push("<g class=\"siren-edge-label\" data-id=\"$id\"><rect x=\"${num(lx-w/2.0)}\" y=\"${num(ly-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+        svg_put(mut labels,"<g class=\"siren-edge-label\" data-id=\"^\"><rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" rx=\"3\" fill=\"var(--_bg)\"/>",[lx-w/2.0,ly-label.h/2.0,w,label.h],[id])
         labels.push(flow_label_svg(label,lx,ly,""))
         labels.push("</g>")
     }

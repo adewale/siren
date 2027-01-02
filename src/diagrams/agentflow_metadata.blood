@@ -14,7 +14,7 @@ priv fn agent_mapping(raw:str,strip:bool) -> Option<str> {
     for line in raw.split("\n") {
         let indent=line.len()-line.trim_start().len()
         if block!=std.u64.MAX && (indent>block || line.trim().is_empty()) {
-            result.push("$line\n")
+            svg_put(mut result,"^\n",[],[line])
             continue
         }
         block=std.u64.MAX
@@ -38,7 +38,7 @@ priv fn agent_mapping(raw:str,strip:bool) -> Option<str> {
         if shape!=std.u64.MAX && !code.is_empty() {
             if code.trim()=="---" || code.trim()=="..." {
                 shape=std.u64.MAX
-                result.push("$code\n")
+                svg_put(mut result,"^\n",[],[code])
                 continue
             }
             if indent>shape {
@@ -56,7 +56,7 @@ priv fn agent_mapping(raw:str,strip:bool) -> Option<str> {
             if !code.contains(": ") && !code.ends_with(":") { return .None }
             shape=std.u64.MAX
         }
-        if quote!=0 || depth>0 { result.push("$line\n"); continue }
+        if quote!=0 || depth>0 { svg_put(mut result,"^\n",[],[line]); continue }
         let colon=code.find(":") ?? code.len()
         if colon<code.len() {
             let value=code[colon+1..].trim()
@@ -74,7 +74,7 @@ priv fn agent_mapping(raw:str,strip:bool) -> Option<str> {
             }
         }
         if strip && code.ends_with(",") { code=code[..code.len()-1].clone() }
-        result.push("$code\n")
+        svg_put(mut result,"^\n",[],[code])
     }
     // Preserve whether the final break was inside a quoted scalar.
     .Some(result[..result.len()-1].clone())

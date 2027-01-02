@@ -38,13 +38,13 @@ priv fn flow_outline(n: FlowNode) -> str {
     if !path.is_empty() { return "<path d=\"$path\"/>" }
     if n.shape == "circle" || n.shape == "dbl-circ" || n.shape == "cross-circ" {
         let circle = "<circle cx=\"$x\" cy=\"$y\" r=\"$x\"/>"
-        if n.shape == "dbl-circ" { circle.push("<circle cx=\"$x\" cy=\"$y\" r=\"${x-5}\"/>") }
-        if n.shape == "cross-circ" { circle.push("<path d=\"M0 $y H$w M$x 0V$h\"/>") }
+        if n.shape == "dbl-circ" { svg_put(mut circle,"<circle cx=\"~\" cy=\"~\" r=\"~\"/>",[x.to_f64(),y.to_f64(),(x-5).to_f64()],[]) }
+        if n.shape == "cross-circ" { svg_put(mut circle,"<path d=\"M0 ~ H~ M~ 0V~\"/>",[y.to_f64(),w.to_f64(),x.to_f64(),h.to_f64()],[]) }
         return move circle
     }
     let radius = if n.shape == "stadium" { y } else if n.shape == "rounded" { 10u64 } else { 4u64 }
     let rect = "<rect width=\"$w\" height=\"$h\" rx=\"$radius\"/>"
-    if n.shape == "subproc" { rect.push("<path d=\"M8 0V$h M${w-8} 0V$h\"/>") }
+    if n.shape == "subproc" { svg_put(mut rect,"<path d=\"M8 0V~ M~ 0V~\"/>",[h.to_f64(),(w-8).to_f64(),h.to_f64()],[]) }
     move rect
 }
 
@@ -52,19 +52,19 @@ priv fn flow_draw_node(n: FlowNode, mut body: str) {
     let x = n.w/2
     let y = n.h/2
     let id = esc(n.id)
-    body.push("<g class=\"node\" data-id=\"$id\" transform=\"translate(${n.x-x} ${n.y-y})\">")
+    svg_put(mut body,"<g class=\"node\" data-id=\"^\" transform=\"translate(~ ~)\">",[(n.x-x).to_f64(),(n.y-y).to_f64()],[id])
     if n.shape == "class" || n.shape == "entity" { schema_draw(n,mut body); body.push("</g>"); return }
-    body.push("<g fill=\"var(--_s)\" stroke=\"var(--_b)\">${flow_outline(n)}</g>")
+    svg_put(mut body,"<g fill=\"var(--_s)\" stroke=\"var(--_b)\">^</g>",[],[flow_outline(n)])
     if n.label.is_empty() { body.push("</g>"); return }
     if flow_markdown(n.label) {
         let (label,text) = flow_marked_text(n.label)
-        body.push("<g transform=\"translate($x,$y)\">$text</g></g>")
+        svg_put(mut body,"<g transform=\"translate(~,~)\">^</g></g>",[x.to_f64(),y.to_f64()],[text])
         return
     }
     let lines = n.label.split("\n")
     let base_y = y - (lines.len() - 1) * 10 + if n.shape == "use-actor" { 29u64 } else { 5u64 }
     for k in 0..lines.len() {
-        body.push("<text x=\"$x\" y=\"${base_y + k*20}\">${esc(lines[k])}</text>")
+        svg_put(mut body,"<text x=\"~\" y=\"~\">`</text>",[x.to_f64(),(base_y + k*20).to_f64()],[lines[k]])
     }
     body.push("</g>")
 }
@@ -89,7 +89,7 @@ priv fn flow_marker(kind: str, label: str, x: u64, y: u64, angle: u64) -> str {
     if !label.is_empty() {
         let tx = if angle == 180 { x-16 } else { x+16 }
         let ty = if angle == 90 { y+16 } else { y-10 }
-        out.push("<text x=\"$tx\" y=\"$ty\" font-size=\"12\">${esc(label)}</text>")
+        svg_put(mut out,"<text x=\"~\" y=\"~\" font-size=\"12\">`</text>",[tx.to_f64(),ty.to_f64()],[label])
     }
     move out
 }
@@ -160,16 +160,16 @@ priv fn flow_draw_edge(a: FlowNode, b: FlowNode, link: FlowLink, lateral: bool, 
         "dotted" => " stroke-dasharray=\"4 4\"",
         _ => " stroke-width=\"1.5\""
     }
-    body.push("<g class=\"edge\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"$style/>")
+    svg_put(mut body,"<g class=\"edge\"><path d=\"^\" fill=\"none\" stroke=\"var(--_l)\"^/>",[],[path,style])
     body.push(markers)
-    if link.arrow { body.push("<path fill=\"var(--_l)\" d=\"$head\"/>") }
-    if link.reverse && !start.is_empty() { body.push("<path fill=\"var(--_l)\" d=\"$start\"/>") }
+    if link.arrow { svg_put(mut body,"<path fill=\"var(--_l)\" d=\"^\"/>",[],[head]) }
+    if link.reverse && !start.is_empty() { svg_put(mut body,"<path fill=\"var(--_l)\" d=\"^\"/>",[],[start]) }
     if flow_markdown(link.label) {
         let (label,text) = flow_marked_text(link.label)
-        body.push("<g transform=\"translate($mx,$my)\">$text</g>")
+        svg_put(mut body,"<g transform=\"translate(~,~)\">^</g>",[mx.to_f64(),my.to_f64()],[text])
     } else if !link.label.is_empty() {
         let label = esc(link.label)
-        body.push("<text x=\"$mx\" y=\"${my+5}\" font-size=\"14\" stroke=\"var(--_bg)\" stroke-width=\"5\" paint-order=\"stroke\">$label</text>")
+        svg_put(mut body,"<text x=\"~\" y=\"~\" font-size=\"14\" stroke=\"var(--_bg)\" stroke-width=\"5\" paint-order=\"stroke\">^</text>",[mx.to_f64(),(my+5).to_f64()],[label])
     }
     body.push("</g>")
 }
@@ -339,12 +339,12 @@ priv fn flow_emit(g: FlowGraph, kind: str, width: u64, height: u64) -> str {
             right = std.num.max(right,n.x + n.w/2 + inset/2 + 12)
             bottom = std.num.max(bottom,n.y + n.h/2 + inset/2 + 12)
         }
-        body.push("<g class=\"siren-cluster\"><rect x=\"$x\" y=\"$y\" width=\"${right-x}\" height=\"${bottom-y}\" stroke=\"var(--_b)\" fill=\"var(--_a)\" fill-opacity=\"0.35\" rx=\"6\"/>")
+        svg_put(mut body,"<g class=\"siren-cluster\"><rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" stroke=\"var(--_b)\" fill=\"var(--_a)\" fill-opacity=\"0.35\" rx=\"6\"/>",[x.to_f64(),y.to_f64(),(right-x).to_f64(),(bottom-y).to_f64()],[])
         if flow_markdown(group.title) {
             let (label,text) = flow_marked_text(group.title)
-            body.push("<g transform=\"translate(${(x+right)/2},${y+15})\">$text</g></g>")
+            svg_put(mut body,"<g transform=\"translate(~,~)\">^</g></g>",[((x+right)/2).to_f64(),(y+15).to_f64()],[text])
         } else {
-            body.push("<text x=\"${(x+right)/2}\" y=\"${y+20}\" font-size=\"14\">${esc(group.title)}</text></g>")
+            svg_put(mut body,"<text x=\"~\" y=\"~\" font-size=\"14\">`</text></g>",[((x+right)/2).to_f64(),(y+20).to_f64()],[group.title])
         }
     }
     let detour = kind == "state" || kind == "requirement"

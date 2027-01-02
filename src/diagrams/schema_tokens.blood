@@ -152,7 +152,7 @@ priv fn schema_option_scope(front:str) -> str {
         let depth=raw.find(line) ?? 0
         if depth<=root { root=std.u64.MAX }
         if line=="config:" { root=depth }
-        else if depth>root { config.push("$raw\n") }
+        else if depth>root { svg_put(mut config,"^\n",[],[raw]) }
     }
     move config
 }

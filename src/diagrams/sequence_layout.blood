@@ -198,13 +198,13 @@ priv fn seq_header(mut out:str, a: SeqActor, y: f64, footer: bool) {
         let r = num(x+14.0)
         match kind {
             "actor" => {
-                out.push("<circle cx=\"${num(x)}\" cy=\"${num(y+7.0)}\" r=\"6\"$shape/>")
-                out.push("<path d=\"M${num(x)},${num(y+13.0)}V${num(y+24.0)}M${num(x-10.0)},${num(y+17.0)}H${num(x+10.0)}M${num(x-8.0)},${num(y+34.0)}L${num(x)},${num(y+24.0)}L${num(x+8.0)},${num(y+34.0)}\"$line/>")
+                svg_put(mut out,"<circle cx=\"~\" cy=\"~\" r=\"6\"^/>",[x,y+7.0],[shape])
+                svg_put(mut out,"<path d=\"M~,~V~M~,~H~M~,~L~,~L~,~\"^/>",[x,y+13.0,y+24.0,x-10.0,y+17.0,x+10.0,x-8.0,y+34.0,x,y+24.0,x+8.0,y+34.0],[line])
             }
-            "entity" => out.push("<circle cx=\"${num(x)}\" cy=\"${num(y+15.0)}\" r=\"11\"$shape/><path d=\"M${num(x-11.0)},${num(y+30.0)}H${num(x+11.0)}\"$line/>")
-            "control" => out.push("<circle cx=\"${num(x)}\" cy=\"${num(y+21.0)}\" r=\"11\"$shape/><path d=\"M${num(x+5.0)},${num(y+5.0)}L${num(x-1.0)},${num(y+10.0)}L${num(x+5.0)},${num(y+15.0)}\"$line/>")
-            "boundary" => out.push("<path d=\"M${num(x-19.0)},${num(y+6.0)}V${num(y+28.0)}M${num(x-19.0)},${num(y+17.0)}H${num(x-8.0)}\"$line/><circle cx=\"${num(x+3.0)}\" cy=\"${num(y+17.0)}\" r=\"11\"$shape/>")
-            _ => out.push("<path d=\"M$l,${num(y+7.0)}V${num(y+27.0)}A14,5 0 0 0 $r,${num(y+27.0)}V${num(y+7.0)}A14,5 0 0 0 $l,${num(y+7.0)}Z\"$shape/><path d=\"M$l,${num(y+7.0)}A14,5 0 0 0 $r,${num(y+7.0)}\"$line/>")
+            "entity" => svg_put(mut out,"<circle cx=\"~\" cy=\"~\" r=\"11\"^/><path d=\"M~,~H~\"^/>",[x,y+15.0,x-11.0,y+30.0,x+11.0],[shape,line])
+            "control" => svg_put(mut out,"<circle cx=\"~\" cy=\"~\" r=\"11\"^/><path d=\"M~,~L~,~L~,~\"^/>",[x,y+21.0,x+5.0,y+5.0,x-1.0,y+10.0,x+5.0,y+15.0],[shape,line])
+            "boundary" => svg_put(mut out,"<path d=\"M~,~V~M~,~H~\"^/><circle cx=\"~\" cy=\"~\" r=\"11\"^/>",[x-19.0,y+6.0,y+28.0,x-19.0,y+17.0,x-8.0,x+3.0,y+17.0],[line,shape])
+            _ => svg_put(mut out,"<path d=\"M^,~V~A14,5 0 0 0 ^,~V~A14,5 0 0 0 ^,~Z\"^/><path d=\"M^,~A14,5 0 0 0 ^,~\"^/>",[y+7.0,y+27.0,y+27.0,y+7.0,y+7.0,y+7.0,y+7.0],[l,r,l,shape,l,r,line])
         }
     } else if kind == "collections" {
         card_append_rect(mut out,left+5.0,y,a.w-5.0,a.h-5.0,shape)
@@ -216,7 +216,7 @@ priv fn seq_header(mut out:str, a: SeqActor, y: f64, footer: bool) {
         let finish = num(left+a.w-6.0)
         let cap = num(a.h/2.0)
         let bottom = num(y+a.h)
-        out.push("<path d=\"M$start,${num(y)}H${finish}A6,$cap 0 0 1 $finish,${bottom}H${start}A6,$cap 0 0 1 $start,${num(y)}Z\"$shape/><path d=\"M$finish,${num(y)}A6,$cap 0 0 0 $finish,$bottom\"$line/>")
+        svg_put(mut out,"<path d=\"M^,~H^A6,^ 0 0 1 ^,^H^A6,^ 0 0 1 ^,~Z\"^/><path d=\"M^,~A6,^ 0 0 0 ^,^\"^/>",[y,y,y],[start,finish,cap,finish,bottom,start,cap,start,shape,finish,cap,finish,bottom,line])
         cx -= 3.0
     } else { card_append_rect(mut out,left,y,a.w,a.h,shape) }
     let ink = if seq_figure(kind) && !a.ink.is_empty() { " fill=\"${a.ink}\"" } else { "" }

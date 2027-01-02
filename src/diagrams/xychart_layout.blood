@@ -108,12 +108,12 @@ priv fn xy_layout(c: XyChart, l: XyAxis, b: XyAxis) -> XyLayout {
 
 priv fn xy_label(text: str, x: f64, y: f64, size: f64, anchor: str) -> str {
     if text.is_empty() { return "" }
-    "<text x=\"${num(x)}\" y=\"${num(y + size * 0.35)}\" text-anchor=\"$anchor\">${esc(text)}</text>"
+    svg_join("<text x=\"~\" y=\"~\" text-anchor=\"^\">`</text>",[x,y + size * 0.35],[anchor,text])
 }
 
 priv fn xy_rule(p: XyLayout, v: f64) -> str {
-    if p.vertical { return "M${num(p.left)},${num(p.top + p.h - v * p.h)}H${num(p.left + p.w)}" }
-    "M${num(p.left + v * p.w)},${num(p.top)}V${num(p.top + p.h)}"
+    if p.vertical { return svg_join("M~,~H~",[p.left,p.top + p.h - v * p.h,p.left + p.w],[]) }
+    svg_join("M~,~V~",[p.left + v * p.w,p.top,p.top + p.h],[])
 }
 
 priv fn xy_point(p: XyLayout, c: f64, v: f64) -> (f64, f64) {
@@ -123,5 +123,5 @@ priv fn xy_point(p: XyLayout, c: f64, v: f64) -> (f64, f64) {
 
 priv fn xy_pos(p: XyLayout, c: f64, v: f64) -> str {
     let (x, y) = xy_point(p, c, v)
-    "${num(x)},${num(y)}"
+    svg_join("~,~",[x,y],[])
 }

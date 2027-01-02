@@ -65,7 +65,7 @@ priv fn cy_edge(a: u64,z: u64,src: CyBlock,dst: CyBlock,f: CyFrame,repeat: u64,t
     if el == 0.0 { el = 1.0 }
     let ux = (ex-qx)/el
     let uy = (ey-qy)/el
-    let d = "M${num(sx)},${num(sy)}Q${num(qx)},${num(qy)} ${num(ex-7.0*ux)},${num(ey-7.0*uy)}"
+    let d = svg_join("M~,~Q~,~ ~,~",[sx,sy,qx,qy,ex-7.0*ux,ey-7.0*uy],[])
     let edge = "<g class=\"siren-edge\" data-id=\"${cy_name(a)}-${cy_name(z)}\"><path d=\"$d\" fill=\"none\" stroke=\"var(--_l)\"/>"
     edge.push(block_marker(ex,ey,ux,uy))
     if !text.is_empty() {
@@ -74,7 +74,7 @@ priv fn cy_edge(a: u64,z: u64,src: CyBlock,dst: CyBlock,f: CyFrame,repeat: u64,t
         let away = nx.abs()*l.width/2.0+ny.abs()*l.h/2.0+6.0
         let half = l.width/2.0+4.0
         let tx = std.f64.clamp(lx+nx*away,f.cx-f.w+half,std.f64.max(f.cx-f.w+half,f.cx+f.w-half))
-        edge.push(flow_label_svg(l,tx,ly+ny*away," class=\"siren-edge-label\" font-size=\"${num(small)}\""))
+        edge.push(flow_label_svg(l,tx,ly+ny*away,svg_join(" class=\"siren-edge-label\" font-size=\"~\"",[small],[])))
     }
     edge.push("</g>")
     move edge

@@ -137,13 +137,13 @@ priv fn gantt_theme_svg(width:u64,height:u64,body:str,colors:Map<str,str>,bound:
     if colors.is_empty() { return svg_viewport_sized("gantt",width,height,w,h,body,size) }
     let css=""
     let background=colors.get("background") ?? ""
-    if !background.is_empty() { css.push(";background-color:$background;--_bg:$background") }
+    if !background.is_empty() { svg_put(mut css,";background-color:^;--_bg:^",[],[background,background]) }
     let text=colors.get("textColor") ?? ""
-    if !text.is_empty() { css.push(";--_fg:$text;--_m:$text;--_l:$text") }
+    if !text.is_empty() { svg_put(mut css,";--_fg:^;--_m:^;--_l:^",[],[text,text,text]) }
     let grid=colors.get("gridColor") ?? ""
-    if !grid.is_empty() { css.push(";--_b:$grid") }
+    if !grid.is_empty() { svg_put(mut css,";--_b:^",[],[grid]) }
     let vert=colors.get("vertLineColor") ?? ""
-    if !vert.is_empty() { css.push(";--_l:$vert") }
+    if !vert.is_empty() { svg_put(mut css,";--_l:^",[],[vert]) }
     let title=colors.get("titleColor") ?? ""
     if title.is_empty() { return svg_viewport_sized("gantt",width,height,w,h,body,size,css) }
     let content=body.replace("class=\"siren-title\"","class=\"siren-title\" fill=\"$title\"")
