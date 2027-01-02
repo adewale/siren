@@ -1,3 +1,61 @@
 namespace siren
 
-priv fn railroad_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/railroad/{common,ebnf,abnf,peg,ir}.ts. The keyword
+// picks one of four notations, in any case. It must then be lowercase.
+const RAILROAD_GRAMMAR:str=r#"langium
+@start
+fold
+EBNF>ebnf (?=\s*railroad-ebnf-beta)
+ABNF>abnf (?=\s*railroad-abnf-beta)
+PEG>peg (?=\s*railroad-peg-beta)
+IR>ir (?=\s*railroad-beta)
+fold
+@rail
+- [\t \r\n]+
+*meta
+TITLE title([\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|(?![\w-]))
+*hidden
+@ebnf
+= railroad-ebnf-beta((?=%%)|(?!\S))
+*rail
+- \(\*[^]*?\*\)|/\*[^]*?\*/
+SPECIAL \?(?=[^?;]*[^?\s;][^?;]*\?)[^?;]*\?
+= ::=|[=;|,(){}?*+-]|\[|\]
+EBNF_ID [A-Z_a-z][\w-]*
+*string
+@abnf
+= railroad-abnf-beta((?=%%)|(?!\S))
+- ;[^\n\r]+
+= [=;/()]|\[|\]
+*rail
+ABNF_RULENAME [A-Za-z][A-Za-z0-9-]*
+STRING "[^"]*"
+STRING %[xXdDbB][0-9A-Fa-f]+(-[0-9A-Fa-f]+|\.[0-9A-Fa-f]+)*
+REPEAT [0-9]*\*[0-9]*|[0-9]+
+@peg
+= railroad-peg-beta((?=%%)|(?!\S))
+= <-|[;/&!?*+().]
+*rail
+PEG_ID [A-Z_a-z][\w-]*
+*string
+- #[^\n\r]*
+@ir
+= railroad-beta((?=%%)|(?!\S))
+= (nonterminal|zeroOrMore|oneOrMore|sequence|optional|terminal|special|choice)(?![\w-])
+= [=;(,)]
+*rail
+RR_ID [A-Z_a-z][\w-]*
+RR_STRING "([^"\\]|\\[^\n\r\u2028\u2029])*"|'([^'\\]|\\[^\n\r\u2028\u2029])*'
+- /\*[^]*?\*/
+#
+<start> = EBNF railroad-ebnf-beta <meta>* (EBNF_ID ('=' | '::='){"token of type '::='} <ebnf> ';')~$end | ABNF railroad-abnf-beta <meta>* (ABNF_RULENAME '=' <abnf> ';')~$end | PEG railroad-peg-beta <meta>* (PEG_ID '<-' <peg> ';')~$end | IR railroad-beta <meta>* (RR_ID '=' <ir> ';')~$end
+<ebnf> = <term> (('|' | ',' | '-')? <term>)*
+<term> = (STRING | EBNF_ID | SPECIAL | '(' <ebnf> ')' | '[' <ebnf> ']' | '{' <ebnf> '}'){"a terminal, a name, or an opening bracket} ('?' | '*' | '+')*
+<abnf> = <part> ('/'? <part>)*
+<part> = REPEAT? (STRING | ABNF_RULENAME | '(' <abnf> ')' | '[' <abnf> ']'){"a string, a number, a name, or an opening bracket}
+<peg> = <item> ('/'? <item>)*
+<item> = ('&' | '!')? (STRING | PEG_ID | '.' | '(' <peg> ')'){"a literal, a name, a dot, or an opening parenthesis} ('?' | '*' | '+')?
+<ir> = ((terminal | nonterminal | special) '(' RR_STRING ')' | (sequence | choice) '(' <ir> (',' <ir>)* ')' | (optional | oneOrMore | zeroOrMore) '(' <ir> ')'){"an expression}
+"#
+
+priv fn railroad_fault(src:str,source:Source) -> Option<Fault> { grammar_fault(RAILROAD_GRAMMAR,src) }
