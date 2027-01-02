@@ -19,7 +19,7 @@ priv fn uc_route(side: bool, line: UcPath, sx: f64,sy: f64,ex: f64,ey: f64, st: 
     let path = "M${flow_point(side,start,sy)}"
     if st > 0.0 && (sy-pts[1].cross).abs() >= 0.01 {
         let lead = std.f64.min((pts[1].at-start).abs()/4.0,6.0)
-        if lead >= 1.0 { pts[0].at += d*lead; path.push("L${flow_point(side,pts[0].at,sy)}") }
+        if lead >= 1.0 { pts[0].at += d*lead; svg_put(mut path,"L^",[],[flow_point(side,pts[0].at,sy)]) }
     }
     let x = pts[0].at
     let y = sy
@@ -28,11 +28,11 @@ priv fn uc_route(side: bool, line: UcPath, sx: f64,sy: f64,ex: f64,ey: f64, st: 
         if (x-p.at).abs() < 0.01 && (y-p.cross).abs() < 0.01 { continue }
         if (p.cross-y).abs() < 0.01 || (p.at-x).abs() < 0.01 {
             if i+1 < pts.len() && (pts[i+1].cross-y).abs() < 0.01 && (p.at-x)*(pts[i+1].at-p.at)>0.0 { continue }
-            path.push("L${flow_point(side,p.at,p.cross)}")
+            svg_put(mut path,"L^",[],[flow_point(side,p.at,p.cross)])
         } else {
             let ratio = std.f64.min(0.5,std.f64.max(0.25,4.0*(x-p.at).abs()/(y-p.cross).abs()))
             let k = ratio*(p.at-x)
-            path.push("C${flow_point(side,x+k,y)} ${flow_point(side,p.at-k,p.cross)} ${flow_point(side,p.at,p.cross)}")
+            svg_put(mut path,"C^ ^ ^",[],[flow_point(side,x+k,y),flow_point(side,p.at-k,p.cross),flow_point(side,p.at,p.cross)])
         }
         x = p.at
         y = p.cross

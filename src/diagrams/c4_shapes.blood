@@ -30,7 +30,7 @@ priv fn c4_style(e: C4Element) -> TmStyle {
 priv fn c4_link(fields: Map<str,str>, body: str) -> str {
     let href = anchor_href(fields.get("link") ?? "")
     if href.is_empty() { return body.clone() }
-    "<a href=\"${esc(href)}\" rel=\"noopener\">$body</a>"
+    svg_join("<a href=\"`\" rel=\"noopener\">^</a>",[],[href,body])
 }
 
 priv fn c4_ink(style: TmStyle, muted: bool) -> str {
@@ -47,7 +47,7 @@ priv fn c4_boundary(e: C4Element) -> str {
     let b = e.box
     let style = c4_style(e)
     let dash = if e.kind == "node" { "" } else { " stroke-dasharray=\"6 4\"" }
-    let rect = "<rect x=\"${num(b.x)}\" y=\"${num(b.y)}\" width=\"${num(b.w)}\" height=\"${num(b.h)}\" fill=\"none\" stroke=\"var(--_b)\"$dash${c4_round(style)}/>"
+    let rect = svg_join("<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" fill=\"none\" stroke=\"var(--_b)\"^^/>",[b.x,b.y,b.w,b.h],[dash,c4_round(style)])
     let x = num(b.x+e.head_x)
     let y = b.y+10.0
     let text = ""
@@ -56,8 +56,8 @@ priv fn c4_boundary(e: C4Element) -> str {
         if l.lines.is_empty() { continue }
         let attrs = match i {
             0 => "class=\"pele-cluster-label\" font-weight=\"var(--_hw)\""
-            1 => "class=\"pele-c4-type\" font-size=\"${num(l.size)}\""
-            _ => "class=\"pele-c4-descr\" font-size=\"${num(l.size)}\""
+            1 => svg_join("class=\"pele-c4-type\" font-size=\"~\"",[l.size],[])
+            _ => svg_join("class=\"pele-c4-descr\" font-size=\"~\"",[l.size],[])
         }
         let ink = c4_ink(style,i != 0)
         let step = l.h/l.lines.len().to_f64()
@@ -70,15 +70,15 @@ priv fn c4_boundary(e: C4Element) -> str {
             for span in line {
                 let own=flow_span_style(span.style & (FLOW_STYLE_BITS^shared))
                 if own.is_empty() { content.push(esc(span.text)) }
-                else { content.push("<tspan$own>${esc(span.text)}</tspan>") }
+                else { svg_put(mut content,"<tspan^>`</tspan>",[],[own,span.text]) }
             }
             if !content.is_empty() {
-                text.push("<text $attrs$ink$style x=\"$x\" y=\"$pos\" text-anchor=\"start\" xml:space=\"preserve\">$content</text>")
+                svg_put(mut text,"<text ^^^ x=\"^\" y=\"^\" text-anchor=\"start\" xml:space=\"preserve\">^</text>",[],[attrs,ink,style,x,pos,content])
             }
             y += step
         }
     }
-    "<g class=\"pele-cluster pele-c4-${e.kind}\" data-id=\"${esc(e.id)}\">$rect${c4_link(e.fields,text)}</g>"
+    svg_join("<g class=\"pele-cluster pele-c4-^\" data-id=\"`\">^^</g>",[],[e.kind,e.id,rect,c4_link(e.fields,text)])
 }
 
 priv fn c4_outline(e: C4Element,style: TmStyle,external: bool) -> str {
@@ -101,7 +101,7 @@ priv fn c4_outline(e: C4Element,style: TmStyle,external: bool) -> str {
         let ry=num(cap_h)
         let left=num(-x)
         let top=num(cap_h-y)
-        let path = "M$left,${top}A$r,$ry 0 0 1 $r,${top}V${h}A$r,$ry 0 0 1 $left,${h}Z"
+        let path = svg_join("M^,^A^,^ 0 0 1 ^,^V^A^,^ 0 0 1 ^,^Z",[],[left,top,r,ry,r,top,h,r,ry,left,h])
         let cap = "M$left,${top}A$r,$ry 0 0 0 $r,$top"
         return "<path d=\"$path\"$attrs/><path d=\"$cap\"$line/>"
     }
@@ -129,17 +129,17 @@ priv fn c4_node(e: C4Element) -> str {
         if i == 3 { y += 4.0 }
         let label = e.labels[i]
         let attrs = match i {
-            0 => " class=\"pele-c4-type\" font-size=\"${num(label.size)}\""
+            0 => svg_join(" class=\"pele-c4-type\" font-size=\"~\"",[label.size],[])
             1 => " class=\"pele-label\" font-weight=\"var(--_hw)\""
-            2 => " class=\"pele-c4-techn\" font-size=\"${num(label.size)}\""
-            _ => " class=\"pele-c4-descr\" font-size=\"${num(label.size)}\""
+            2 => svg_join(" class=\"pele-c4-techn\" font-size=\"~\"",[label.size],[])
+            _ => svg_join(" class=\"pele-c4-descr\" font-size=\"~\"",[label.size],[])
         }
         attrs.push(c4_ink(style,i == 0 || i == 2))
         contents.push(c4_text(label,x,y+label.h/2.0,attrs))
         y += label.h
     }
-    let at = "${num(b.x+b.w/2.0)},${num(b.y+b.h/2.0)}"
-    "<g class=\"pele-node pele-shape-${b.form} pele-c4-${e.kind}$cls\" data-id=\"${esc(e.id)}\" transform=\"translate($at)\">${c4_link(e.fields,contents)}</g>"
+    let at = svg_join("~,~",[b.x+b.w/2.0,b.y+b.h/2.0],[])
+    svg_join("<g class=\"pele-node pele-shape-^ pele-c4-^^\" data-id=\"`\" transform=\"translate(^)\">^</g>",[],[b.form,e.kind,cls,e.id,at,c4_link(e.fields,contents)])
 }
 
 test "C4 malformed negative paint fields are escaped within their attribute" (seed:u64,mut t:std.Tape) {

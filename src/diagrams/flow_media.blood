@@ -9,7 +9,7 @@ priv fn flow_click(raw: str) -> (str,str) {
         if end>=raw.len() { return ("","") }
         let tip=raw[end+1..].trim()
         if tip.len()>2 && tip.starts_with("\"") && tip.ends_with("\"") {
-            return ("<title>${esc(decode_entities(tip[1..tip.len()-1].clone(),false))}</title>","")
+            return (svg_join("<title>`</title>",[],[decode_entities(tip[1..tip.len()-1].clone(),false)]),"")
         }
         return ("","")
     }
@@ -26,12 +26,12 @@ priv fn flow_click(raw: str) -> (str,str) {
             if dest == "_blank" || dest == "_self" || dest == "_parent" || dest == "_top" {
                 attr = " target=\"$dest\""
             }
-            a = "<a href=\"${esc(url)}\"$attr rel=\"noopener\">"
+            a = svg_join("<a href=\"`\"^ rel=\"noopener\">",[],[url,attr])
         }
         if parts.len() >= 5 { tooltip = parts[3].clone() }
     } else { tooltip = parts[1].clone() }
     let close = if a.is_empty() { "" } else { "</a>" }
-    if !tooltip.is_empty() { a.push("<title>${esc(decode_entities(tooltip,false))}</title>") }
+    if !tooltip.is_empty() { svg_put(mut a,"<title>`</title>",[],[decode_entities(tooltip,false)]) }
     (move a,move close)
 }
 
@@ -86,18 +86,18 @@ priv fn flow_asset_svg(node: FlowNode, box: FlowBox) -> str {
         let href = web_href(media.image)
         if href.is_empty() { return "" }
         let aspect = if media.meet { "xMidYMid meet" } else { "none" }
-        return "<image href=\"${esc(href)}\" x=\"${num(-media.width/2.0)}\" y=\"${num(top)}\" width=\"${num(media.width)}\" height=\"${num(h)}\" preserveAspectRatio=\"$aspect\"/>"
+        return svg_join("<image href=\"`\" x=\"~\" y=\"~\" width=\"~\" height=\"~\" preserveAspectRatio=\"^\"/>",[-media.width/2.0,top,media.width,h],[href,aspect])
     }
     let attrs = " fill=\"var(--_s)\" stroke=\"var(--_b)\""
     let frame = ""
     if media.kind == "iconCircle" {
-        frame = "<circle cy=\"${num(top+h/2.0)}\" r=\"${num(h/2.0)}\"$attrs/>"
+        frame = svg_join("<circle cy=\"~\" r=\"~\"^/>",[top+h/2.0,h/2.0],[attrs])
     } else if media.kind != "icon" {
         let radius = if media.kind == "iconRounded" { "8" } else { "0" }
-        frame = "<rect x=\"${num(-h/2.0)}\" y=\"${num(top)}\" width=\"${num(h)}\" height=\"${num(h)}\" rx=\"$radius\"$attrs/>"
+        frame = svg_join("<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" rx=\"^\"^/>",[-h/2.0,top,h,h],[radius,attrs])
     }
     let glyph = h*0.6
-    frame.push("<svg class=\"pele-icon\" data-icon=\"${esc(media.icon)}\" x=\"${num(-glyph/2.0)}\" y=\"${num(top+(h-glyph)/2.0)}\" width=\"${num(glyph)}\" height=\"${num(glyph)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
+    svg_put(mut frame,"<svg class=\"pele-icon\" data-icon=\"`\" x=\"~\" y=\"~\" width=\"~\" height=\"~\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>",[-glyph/2.0,top+(h-glyph)/2.0,glyph,glyph],[media.icon])
     move frame
 }
 

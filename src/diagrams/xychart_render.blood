@@ -30,9 +30,9 @@ priv fn xy_segment(mut path: str, p: XyLayout, c0: f64, v0: f64, c: f64, v: f64)
     }
     if begin > end { return }
     if v0 < 0.0 || v0 > 1.0 || begin > 0.0 {
-        path.push("M${xy_pos(p, c0 + (c-c0)*begin, v0 + delta*begin)}")
+        svg_put(mut path,"M^",[],[xy_pos(p, c0 + (c-c0)*begin, v0 + delta*begin)])
     }
-    path.push("L${xy_pos(p, c0 + (c-c0)*end, v0 + delta*end)}")
+    svg_put(mut path,"L^",[],[xy_pos(p, c0 + (c-c0)*end, v0 + delta*end)])
 }
 
 priv fn xy_line(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n: u64, color: str, id: str) {
@@ -46,13 +46,13 @@ priv fn xy_line(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n
         let v = xy_scale(p,point.value)
         let visible = v >= 0.0 && v <= 1.0
         if i == 0 {
-            if visible { d.push("M${xy_pos(p,c,v)}") }
+            if visible { svg_put(mut d,"M^",[],[xy_pos(p,c,v)]) }
         } else { xy_segment(mut d,p,prev_c,prev_v,c,v) }
         prev_c = c
         prev_v = v
         if !visible { continue }
         let (cx,cy) = xy_point(p,c,v)
-        if p.span >= 12.0 { dots.push("<circle cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3\"/>") }
+        if p.span >= 12.0 { svg_put(mut dots,"<circle cx=\"~\" cy=\"~\" r=\"3\"/>",[cx,cy],[]) }
         let caption=xy_rich(point.label,chart.tiny,4000.0,0)
         if caption.h>0.0 {
             if p.vertical {
@@ -62,11 +62,11 @@ priv fn xy_line(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n
             } else { out.notes.push(xy_aligned(caption,cx+10.0,cy,"start")) }
         }
     }
-    out.lines.push("<g class=\"pele-series pele-line\"$id fill=\"$color\">")
+    svg_put(mut out.lines,"<g class=\"pele-series pele-line\"^ fill=\"^\">",[],[id,color])
     if !d.is_empty() {
-        out.lines.push("<path d=\"$d\" fill=\"none\" stroke=\"$color\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>")
+        svg_put(mut out.lines,"<path d=\"^\" fill=\"none\" stroke=\"^\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",[],[d,color])
     }
-    out.lines.push("$dots</g>")
+    svg_put(mut out.lines,"^</g>",[],[dots])
 }
 
 priv fn xy_bars(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n: u64, color: str, id: str, bar: u64) {
@@ -75,7 +75,7 @@ priv fn xy_bars(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n
     let gap = if total > 1.0 { std.f64.min(2.0, thickness * 0.2) } else { 0.0 }
     let offset = (bar.to_f64() - (total - 1.0) / 2.0) * thickness - (thickness - gap) / 2.0
     let base = xy_scale(p,0.0).clamp(0.0,1.0)
-    out.bars.push("<g class=\"pele-series pele-bars\"$id fill=\"$color\">")
+    svg_put(mut out.bars,"<g class=\"pele-series pele-bars\"^ fill=\"^\">",[],[id,color])
     for i in 0..n {
         let value = plot.data[i].value
         let c = xy_place(chart,p,i,n)
@@ -86,7 +86,7 @@ priv fn xy_bars(mut out: XyDrawing, chart: XyChart, p: XyLayout, plot: XyPlot, n
         if p.vertical { x += offset } else { y += offset }
         let w = if p.vertical { thickness-gap } else { (hi-lo)*p.w }
         let h = if p.vertical { (hi-lo)*p.h } else { thickness-gap }
-        out.bars.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(w)}\" height=\"${num(h)}\"/>")
+        svg_put(mut out.bars,"<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\"/>",[x,y,w,h],[])
         if !chart.values { continue }
         let text = xy_decimal(value)
         if p.vertical {
@@ -110,7 +110,7 @@ priv fn xy_series(chart: XyChart, p: XyLayout) -> XyDrawing {
     for i in 0..chart.plots.len() {
         let plot = chart.plots[i]
         let color = chart_series(i)
-        let id = if plot.title.is_empty() { "" } else { " data-id=\"${esc(plot.title)}\"" }
+        let id = if plot.title.is_empty() { "" } else { svg_join(" data-id=\"`\"",[],[plot.title]) }
         let n = plot.data.len()
         if !chart.x.categories.is_empty() { n = std.num.min(n, chart.x.categories.len()) }
         if plot.bar { xy_bars(mut out,chart,p,plot,n,color,id,bar); bar += 1 }
@@ -120,11 +120,11 @@ priv fn xy_series(chart: XyChart, p: XyLayout) -> XyDrawing {
             let row=std.f64.max(26.0,label.h+6.0)
             if ly+row>chart.height { ly=chart.height; continue }
             let y=ly+row/2.0
-            out.legend.push("<g class=\"pele-legend-item\"$id>")
+            svg_put(mut out.legend,"<g class=\"pele-legend-item\"^>",[],[id])
             if plot.bar {
-                out.legend.push("<rect x=\"${num(lx)}\" y=\"${num(y-6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"$color\"/>")
+                svg_put(mut out.legend,"<rect x=\"~\" y=\"~\" width=\"12\" height=\"12\" rx=\"2\" fill=\"^\"/>",[lx,y-6.0],[color])
             } else {
-                out.legend.push("<path d=\"M${num(lx)},${num(y)}h12\" stroke=\"$color\" stroke-width=\"2\" stroke-linecap=\"round\"/>")
+                svg_put(mut out.legend,"<path d=\"M~,~h12\" stroke=\"^\" stroke-width=\"2\" stroke-linecap=\"round\"/>",[lx,y],[color])
             }
             let tx = lx + 20.0 + label.width / 2.0
             out.legend.push(flow_label_svg(label,tx,y,""))
@@ -136,7 +136,7 @@ priv fn xy_series(chart: XyChart, p: XyLayout) -> XyDrawing {
 }
 
 priv fn xy_group(mut body: str, class_name: str, attrs: str, inner: str) {
-    if !inner.is_empty() { body.push("<g class=\"pele-$class_name\" $attrs>$inner</g>") }
+    if !inner.is_empty() { svg_put(mut body,"<g class=\"pele-^\" ^>^</g>",[],[class_name,attrs,inner]) }
 }
 
 priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
@@ -149,18 +149,18 @@ priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
     let axis = ""
     let labels = ""
     let titles = ""
-    if left_axis.line { axis.push("M$left,${num(p.top)}V$b") }
-    if bottom_axis.line { axis.push("M$left,${b}H${num(p.left+p.w)}") }
+    if left_axis.line { svg_put(mut axis,"M^,~V^",[p.top],[left,b]) }
+    if bottom_axis.line { svg_put(mut axis,"M^,^H~",[p.left+p.w],[left,b]) }
     for mark in p.left_marks {
         if p.vertical { grid.push(xy_rule(p,mark.at)) }
         let y = if p.vertical { bottom - mark.at * p.h } else { p.top + mark.at * p.h }
-        if left_axis.tick > 0.0 { axis.push("M$left,${num(y)}h-4") }
+        if left_axis.tick > 0.0 { svg_put(mut axis,"M^,~h-4",[y],[left]) }
         if left_axis.labels { labels.push(xy_aligned(mark.label,p.left-left_axis.tick-6.0,y,"end")) }
     }
     for mark in p.bottom_marks {
         if !p.vertical { grid.push(xy_rule(p,mark.at)) }
         let x = p.left + mark.at * p.w
-        if bottom_axis.tick > 0.0 { axis.push("M${num(x)},${b}v4") }
+        if bottom_axis.tick > 0.0 { svg_put(mut axis,"M~,^v4",[x],[b]) }
         if bottom_axis.labels { labels.push(xy_aligned(mark.label,x,bottom+bottom_axis.tick+4.0+mark.label.h/2.0,"middle")) }
     }
     if chart.bars > 0 {
@@ -168,7 +168,7 @@ priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
         if base > 0.0 && base < 1.0 { axis.push(xy_rule(p,base)) }
     }
     if p.left_title.h>0.0 {
-        titles.push("<g transform=\"translate(${num(chart.pad+p.left_title.h/2.0)},${num(p.top+p.h/2.0)}) rotate(-90)\">")
+        svg_put(mut titles,"<g transform=\"translate(~,~) rotate(-90)\">",[chart.pad+p.left_title.h/2.0,p.top+p.h/2.0],[])
         titles.push(flow_label_svg(p.left_title,0.0,0.0,""))
         titles.push("</g>")
     }
@@ -177,14 +177,14 @@ priv fn xy_draw(chart: XyChart, left_axis: XyAxis, bottom_axis: XyAxis) -> str {
     let body = chart.metadata.clone()
     let title=flow_label_svg(p.title,chart.width/2.0,chart.pad+p.title.h/2.0," class=\"pele-title\"")
     body.push(title.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
-    if !grid.is_empty() { body.push("<path class=\"pele-grid\" d=\"$grid\" stroke=\"var(--_a)\"/>") }
-    body.push("<g class=\"pele-plot\">${drawing.bars}${drawing.lines}</g>")
-    if !axis.is_empty() { body.push("<path class=\"pele-axis\" d=\"$axis\" fill=\"none\" stroke=\"var(--_b)\"/>") }
-    xy_group(mut body,"axis-labels","font-size=\"${num(chart.small)}\" fill=\"var(--_m)\"",labels)
-    xy_group(mut body,"axis-titles","font-size=\"${num(chart.small)}\"",titles)
-    xy_group(mut body,"data-labels","font-size=\"${num(chart.tiny)}\"",drawing.values)
-    xy_group(mut body,"point-labels","font-size=\"${num(chart.tiny)}\"",drawing.notes)
-    xy_group(mut body,"legend","font-size=\"${num(chart.small)}\"",drawing.legend)
+    if !grid.is_empty() { svg_put(mut body,"<path class=\"pele-grid\" d=\"^\" stroke=\"var(--_a)\"/>",[],[grid]) }
+    svg_put(mut body,"<g class=\"pele-plot\">^^</g>",[],[drawing.bars,drawing.lines])
+    if !axis.is_empty() { svg_put(mut body,"<path class=\"pele-axis\" d=\"^\" fill=\"none\" stroke=\"var(--_b)\"/>",[],[axis]) }
+    xy_group(mut body,"axis-labels",svg_join("font-size=\"~\" fill=\"var(--_m)\"",[chart.small],[]),labels)
+    xy_group(mut body,"axis-titles",svg_join("font-size=\"~\"",[chart.small],[]),titles)
+    xy_group(mut body,"data-labels",svg_join("font-size=\"~\"",[chart.tiny],[]),drawing.values)
+    xy_group(mut body,"point-labels",svg_join("font-size=\"~\"",[chart.tiny],[]),drawing.notes)
+    xy_group(mut body,"legend",svg_join("font-size=\"~\"",[chart.small],[]),drawing.legend)
     let result=chart_palette_sized("xychart",chart.width.to_u64(),chart.height.to_u64(),body,chart.palette,chart.size)
     if chart.responsive { return move result }
     result.replace("max-width:100%;height:auto;","")

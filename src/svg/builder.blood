@@ -95,6 +95,33 @@ priv fn svg_fill(mut out:str,template:str,slots:[f64]) {
     out.push(template[from..])
 }
 
+// Write a template. Each ~ takes the next number, each ^ the next text and
+// each ` the next text with its markup escaped. One call replaces a string
+// per value, so callers hold no temporaries and release none. Templates are
+// literals. Values are never scanned for markers.
+priv fn svg_put(mut out:str,template:str,nums:[f64],texts:[view str]) {
+    let from=0u64
+    let n=0u64
+    let s=0u64
+    let bytes:[u8]=template
+    for i in 0..bytes.len() {
+        let c=bytes[i]
+        if c!=126 && c!=94 && c!=96 { continue }
+        if i>from { out.push(template[from..i]) }
+        from=i+1
+        if c==126 { svg_num(mut out,nums[n]); n+=1; continue }
+        if c==94 { out.push(texts[s]) } else { svg_escape(mut out,texts[s]) }
+        s+=1
+    }
+    if from<bytes.len() { out.push(template[from..]) }
+}
+
+priv fn svg_join(template:str,nums:[f64],texts:[view str]) -> str {
+    let out=""
+    svg_put(mut out,template,nums,texts)
+    move out
+}
+
 const ROOT_STYLE: str = "--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg)"
 const FONT_STYLE: str = ";--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)"
 

@@ -2,7 +2,7 @@ namespace siren
 
 // Pele src/diagrams/pie/render.ts, with bounded plot retries from common/fit-width.ts.
 priv fn pie_point(angle: f64, r: f64) -> str {
-    "${num(std.f64.sin(angle) * r)},${num(-std.f64.cos(angle) * r)}"
+    svg_join("~,~",[std.f64.sin(angle) * r,-std.f64.cos(angle) * r],[])
 }
 
 priv fn pie_ring(radius: f64, sweep: u64) -> str {
@@ -107,7 +107,7 @@ priv fn pie_draw(model: PieModel, opts: PieOptions,theme:Map<str,str>) -> PieDra
         if share <= 0.0 || (small && !opts.draw_small) { continue }
         let end = angle + share * std.f64.TAU
         let path = pie_path(angle, end, opts.radius, opts.hole*opts.radius)
-        drawing.paths.push("<path class=\"pele-slice\" data-id=\"${pie_id(label,model.transferred)}\" d=\"$path\" fill=\"${chart_series(i)}\"/>")
+        svg_put(mut drawing.paths,"<path class=\"pele-slice\" data-id=\"^\" d=\"^\" fill=\"^\"/>",[],[pie_id(label,model.transferred),path,chart_series(i)])
         let mid = (angle + end) / 2.0
         angle = end
         // Drawing a small sector advances the next one without adding a label.
@@ -132,25 +132,25 @@ priv fn pie_draw(model: PieModel, opts: PieOptions,theme:Map<str,str>) -> PieDra
         }
         let color=theme.get("pie${i+1}") ?? ""
         let contrast=if !outside && color.starts_with("#") && chart_hex(color[1..]) { tm_style("fill:$color").ink } else { "" }
-        let tag = "<text x=\"${num(x)}\" y=\"${num(y + opts.small*0.35)}\"$contrast>$text</text>"
+        let tag = svg_join("<text x=\"~\" y=\"~\"^>^</text>",[x,y + opts.small*0.35],[contrast,text])
         if outside { drawing.outside.push(tag) } else { drawing.inside.push(tag) }
     }
     if drawing.paths.is_empty() {
-        drawing.paths = "<circle class=\"pele-slice\" r=\"${num(opts.radius)}\" fill=\"none\" stroke=\"var(--_b)\"/>"
+        drawing.paths = svg_join("<circle class=\"pele-slice\" r=\"~\" fill=\"none\" stroke=\"var(--_b)\"/>",[opts.radius],[])
     }
     move drawing
 }
 
 priv fn pie_legend(model: PieModel, drawing: PieDrawing, x: f64, top: f64, small:f64) -> str {
     if drawing.legend.is_empty() { return "" }
-    let out = "<g class=\"pele-legend\" font-size=\"${num(small)}\">"
+    let out = svg_join("<g class=\"pele-legend\" font-size=\"~\">",[small],[])
     for i in 0..drawing.legend.len() {
         let entry = drawing.legend[i]
         let id = pie_id(model.sections[i].label,model.transferred)
         let y = top + i.to_f64() * 26.0 + 13.0
         let tx = x + 20.0 + entry.width / 2.0
-        out.push("<g class=\"pele-legend-item\" data-id=\"$id\">")
-        out.push("<rect x=\"${num(x)}\" y=\"${num(y - 6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"${chart_series(i)}\"/>")
+        svg_put(mut out,"<g class=\"pele-legend-item\" data-id=\"^\">",[],[id])
+        svg_put(mut out,"<rect x=\"~\" y=\"~\" width=\"12\" height=\"12\" rx=\"2\" fill=\"^\"/>",[x,y - 6.0],[chart_series(i)])
         out.push(flow_label_svg(entry,tx,y,""))
         out.push("</g>")
     }
@@ -198,11 +198,11 @@ priv fn pie_layout(model: PieModel, opts: PieOptions, drawing: PieDrawing) -> (s
         let title_svg=flow_label_svg(title,w.to_f64()/2.0,opts.pad+title.h/2.0," class=\"pele-title\"")
         body.push(title_svg.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     }
-    let transform = "transform=\"translate(${num(cx)},${num(cy)})\""
-    body.push("<g class=\"pele-slices\" $transform stroke=\"var(--_bg)\" stroke-width=\"1\" stroke-linejoin=\"round\">${drawing.paths}</g>")
-    let group = "<g class=\"pele-slice-labels\" $transform font-size=\"${num(opts.small)}\" text-anchor=\"middle\""
-    if !drawing.inside.is_empty() { body.push("$group fill=\"var(--_bg)\">${drawing.inside}</g>") }
-    if !drawing.outside.is_empty() { body.push("$group>${drawing.outside}</g>") }
+    let transform = svg_join("transform=\"translate(~,~)\"",[cx,cy],[])
+    svg_put(mut body,"<g class=\"pele-slices\" ^ stroke=\"var(--_bg)\" stroke-width=\"1\" stroke-linejoin=\"round\">^</g>",[],[transform,drawing.paths])
+    let group = svg_join("<g class=\"pele-slice-labels\" ^ font-size=\"~\" text-anchor=\"middle\"",[opts.small],[transform])
+    if !drawing.inside.is_empty() { svg_put(mut body,"^ fill=\"var(--_bg)\">^</g>",[],[group,drawing.inside]) }
+    if !drawing.outside.is_empty() { svg_put(mut body,"^>^</g>",[],[group,drawing.outside]) }
     body.push(pie_legend(model, drawing, lx, ly,opts.small))
     (svg_sized("pie",w,h,body,opts.font),w.to_f64())
 }
@@ -236,7 +236,7 @@ pub fn render_pie_source(source: Source) -> str {
     let colors=""
     for i in 1..13u64 {
         let color=theme.get("pie$i") ?? ""
-        if color.starts_with("#") && chart_hex(color[1..]) { colors.push(";--pele-series-$i:$color") }
+        if color.starts_with("#") && chart_hex(color[1..]) { svg_put(mut colors,";--pele-series-~:^",[i.to_f64()],[color]) }
     }
     if colors.is_empty() { return move output }
     output.replace("sans-serif)\" fill=","sans-serif)$colors\" fill=")

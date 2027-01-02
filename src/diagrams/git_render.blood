@@ -84,12 +84,12 @@ priv fn git_layout(mut d: GitDiagram) {
 priv fn git_x(d: GitDiagram, m: f64, c: f64) -> f64 { if d.vertical { c } else { m } }
 priv fn git_y(d: GitDiagram, m: f64, c: f64) -> f64 { if d.flip { -m } else if d.vertical { m } else { c } }
 priv fn git_point(d: GitDiagram, m: f64, c: f64) -> str {
-    "${num(git_x(d,m,c))},${num(git_y(d,m,c))}"
+    svg_join("~,~",[git_x(d,m,c),git_y(d,m,c)],[])
 }
 
 priv fn git_branches(d: GitDiagram, palette: CardPalette, mut bounds: GitBounds) -> str {
     if !d.branches { return "" }
-    let out = "<g class=\"pele-branches\" fill=\"none\" font-size=\"${num(d.medium)}\">"
+    let out = svg_join("<g class=\"pele-branches\" fill=\"none\" font-size=\"~\">",[d.medium],[])
     for i in 0..d.lanes.len() {
         let lane = d.lanes[i]
         let color = chart_series(i)
@@ -104,7 +104,7 @@ priv fn git_branches(d: GitDiagram, palette: CardPalette, mut bounds: GitBounds)
         let y = git_y(d,end,c)
         git_grow(mut bounds, x, y, x, y)
         git_grow(mut bounds, cx - w / 2.0, cy - h / 2.0, cx + w / 2.0, cy + h / 2.0)
-        out.push("<g class=\"pele-branch\" data-id=\"${esc(lane.name)}\"><path class=\"pele-lane\" d=\"M${git_point(d,-20.0,c)}L${git_point(d,end,c)}\" stroke=\"$color\" stroke-dasharray=\"2 4\"/>")
+        svg_put(mut out,"<g class=\"pele-branch\" data-id=\"`\"><path class=\"pele-lane\" d=\"M^L^\" stroke=\"^\" stroke-dasharray=\"2 4\"/>",[],[lane.name,git_point(d,-20.0,c),git_point(d,end,c),color])
         out.push(card_rect(cx - w / 2.0, cy - h / 2.0, w, h, " fill=\"$color\""))
         out.push(card_text(lane.label,cx,cy," class=\"pele-label\" fill=\"${palette.ink[i % 8]}\""))
         out.push("</g>")
@@ -135,18 +135,18 @@ priv fn git_edges(d: GitDiagram) -> str {
             let c1 = d.lanes[p.lane].cross
             let path = "M${git_point(d,m1,c1)}"
             if c.lane == p.lane {
-                lines.push("<path class=\"pele-edge\" d=\"${path}L${git_point(d,m2,c2)}\" stroke=\"${chart_series(c.lane)}\"/>")
+                svg_put(mut lines,"<path class=\"pele-edge\" d=\"^L^\" stroke=\"^\"/>",[],[path,git_point(d,m2,c2),chart_series(c.lane)])
                 continue
             }
             let merged = j > 0 && c.merge
             let picked = j > 0 && !merged
             if m2 <= m1 {
                 let mid = (m1 + m2) / 2.0
-                path.push("C${git_point(d,mid,c1)} ${git_point(d,mid,c2)} ${git_point(d,m2,c2)}")
+                svg_put(mut path,"C^ ^ ^",[],[git_point(d,mid,c1),git_point(d,mid,c2),git_point(d,m2,c2)])
             } else if !merged && !git_busy(d, c.lane, m1, m2) {
                 let s = std.f64.min(36.0, m2 - m1)
                 let mid = m1 + s / 2.0
-                path.push("C${git_point(d,mid,c1)} ${git_point(d,mid,c2)} ${git_point(d,m1+s,c2)}L${git_point(d,m2,c2)}")
+                svg_put(mut path,"C^ ^ ^L^",[],[git_point(d,mid,c1),git_point(d,mid,c2),git_point(d,m1+s,c2),git_point(d,m2,c2)])
             } else {
                 let end = if p.lane < c.lane && m2 - c.lead > m1 { m2 - c.lead } else { m2 }
                 let s = std.f64.min(36.0, end - m1)
@@ -155,16 +155,16 @@ priv fn git_edges(d: GitDiagram) -> str {
                     side = if c1 > c2 { c2 + d.lanes[c.lane].hi + 4.0 } else { c2 - d.lanes[c.lane].lo - 4.0 }
                     s = std.f64.min(36.0, (end - m1) / 2.0)
                     let mid = m1 + s / 2.0
-                    path.push("C${git_point(d,mid,c1)} ${git_point(d,mid,side)} ${git_point(d,m1+s,side)}")
+                    svg_put(mut path,"C^ ^ ^",[],[git_point(d,mid,c1),git_point(d,mid,side),git_point(d,m1+s,side)])
                 }
                 let mid = end - s / 2.0
-                path.push("L${git_point(d,end-s,side)}C${git_point(d,mid,side)} ${git_point(d,mid,c2)} ${git_point(d,end,c2)}")
-                if end < m2 { path.push("L${git_point(d,m2,c2)}") }
+                svg_put(mut path,"L^C^ ^ ^",[],[git_point(d,end-s,side),git_point(d,mid,side),git_point(d,mid,c2),git_point(d,end,c2)])
+                if end < m2 { svg_put(mut path,"L^",[],[git_point(d,m2,c2)]) }
             }
             let suffix = if merged { " pele-edge-merge" } else if picked { " pele-edge-cherry-pick" } else { "" }
             let color = chart_series(if merged { p.lane } else { c.lane })
             let dash = if picked { " stroke-dasharray=\"4 3\"" } else { "" }
-            curves.push("<path class=\"pele-edge$suffix\" d=\"$path\" stroke=\"$color\"$dash/>")
+            svg_put(mut curves,"<path class=\"pele-edge^\" d=\"^\" stroke=\"^\"^/>",[],[suffix,path,color,dash])
         }
     }
     if curves.is_empty() && lines.is_empty() { return "" }
@@ -172,19 +172,19 @@ priv fn git_edges(d: GitDiagram) -> str {
 }
 
 priv fn git_symbol(kind: str, x: f64, y: f64, color: str) -> str {
-    let at = "cx=\"${num(x)}\" cy=\"${num(y)}\""
+    let at = svg_join("cx=\"~\" cy=\"~\"",[x,y],[])
     if kind == "highlight" {
-        return "<rect x=\"${num(x-8.0)}\" y=\"${num(y-8.0)}\" width=\"16\" height=\"16\" rx=\"2\" fill=\"$color\"/>"
+        return svg_join("<rect x=\"~\" y=\"~\" width=\"16\" height=\"16\" rx=\"2\" fill=\"^\"/>",[x-8.0,y-8.0],[color])
     }
     if kind == "merge" {
         return "<circle $at r=\"6\" fill=\"var(--_bg)\" stroke=\"$color\" stroke-width=\"2\"/><circle $at r=\"2.5\" fill=\"$color\"/>"
     }
     let dot = "<circle $at r=\"7\" fill=\"$color\"/>"
     if kind == "reverse" {
-        dot.push("<path d=\"M${num(x-3.0)},${num(y-3.0)}l6,6M${num(x-3.0)},${num(y+3.0)}l6,-6\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"1.5\" stroke-linecap=\"round\"/>")
+        svg_put(mut dot,"<path d=\"M~,~l6,6M~,~l6,-6\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"1.5\" stroke-linecap=\"round\"/>",[x-3.0,y-3.0,x-3.0,y+3.0],[])
     } else if kind == "cherry-pick" {
-        dot.push("<path d=\"M${num(x-2.6)},${num(y+1.0)}L${num(x+0.8)},${num(y-4.2)}L${num(x+2.6)},${num(y+1.0)}\" fill=\"none\" stroke=\"var(--_bg)\" stroke-linejoin=\"round\"/>")
-        dot.push("<circle cx=\"${num(x-2.6)}\" cy=\"${num(y+2.2)}\" r=\"1.8\" fill=\"var(--_bg)\"/><circle cx=\"${num(x+2.6)}\" cy=\"${num(y+2.2)}\" r=\"1.8\" fill=\"var(--_bg)\"/>")
+        svg_put(mut dot,"<path d=\"M~,~L~,~L~,~\" fill=\"none\" stroke=\"var(--_bg)\" stroke-linejoin=\"round\"/>",[x-2.6,y+1.0,x+0.8,y-4.2,x+2.6,y+1.0],[])
+        svg_put(mut dot,"<circle cx=\"~\" cy=\"~\" r=\"1.8\" fill=\"var(--_bg)\"/><circle cx=\"~\" cy=\"~\" r=\"1.8\" fill=\"var(--_bg)\"/>",[x-2.6,y+2.2,x+2.6,y+2.2],[])
     }
     move dot
 }
@@ -195,8 +195,8 @@ priv fn git_commit_svg(d: GitDiagram, c: GitCommit, mut bounds: GitBounds, mut o
     let y = git_y(d, c.main, cross)
     git_grow(mut bounds, x-8.0, y-8.0, x+8.0, y+8.0)
     let suffix = if c.merge && c.mode != "merge" { " pele-commit-merge" } else { "" }
-    out.push("<g class=\"pele-commit pele-commit-${c.mode}$suffix\" data-id=\"${esc(c.id)}\">")
-    if !c.message.is_empty() { out.push("<title>${esc(c.message)}</title>") }
+    svg_put(mut out,"<g class=\"pele-commit pele-commit-^^\" data-id=\"`\">",[],[c.mode,suffix,c.id])
+    if !c.message.is_empty() { svg_put(mut out,"<title>`</title>",[],[c.message]) }
     out.push(git_symbol(c.mode, x, y, chart_series(c.lane)))
     if c.label {
         let label = card_lines(c.id.trim(), d.small, false, 4000.0)
@@ -211,14 +211,14 @@ priv fn git_commit_svg(d: GitDiagram, c: GitCommit, mut bounds: GitBounds, mut o
             let reach = 0.7071067811865476 * w + k
             git_grow(mut bounds, ax - reach, if d.flip { ay - reach } else { ay - k }, ax + k, if d.flip { ay + k } else { ay + reach })
             let angle = if d.flip { "45" } else { "-45" }
-            out.push("<g class=\"pele-commit-label\" transform=\"rotate($angle ${num(ax)} ${num(ay)})\">")
+            svg_put(mut out,"<g class=\"pele-commit-label\" transform=\"rotate(^ ~ ~)\">",[ax,ay],[angle])
             cx = ax - w / 2.0
             cy = ay
         } else {
             git_grow(mut bounds, cx - w / 2.0, cy - h / 2.0, cx + w / 2.0, cy + h / 2.0)
             out.push("<g class=\"pele-commit-label\">")
         }
-        out.push("<rect x=\"${num(cx-w/2.0-2.0)}\" y=\"${num(cy-h/2.0+2.0)}\" width=\"${num(w+4.0)}\" height=\"${num(h-4.0)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+        svg_put(mut out,"<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" rx=\"3\" fill=\"var(--_bg)\"/>",[cx-w/2.0-2.0,cy-h/2.0+2.0,w+4.0,h-4.0],[])
         out.push(card_text(label,cx,cy,""))
         out.push("</g>")
     }
@@ -233,8 +233,8 @@ priv fn git_commit_svg(d: GitDiagram, c: GitCommit, mut bounds: GitBounds, mut o
         let cy = if d.vertical { y } else { y - offset - h / 2.0 }
         offset += if d.vertical { w + 4.0 } else { h + 3.0 }
         git_grow(mut bounds, left, cy - h / 2.0, left + w, cy + h / 2.0)
-        out.push("<g class=\"pele-tag\"><path d=\"M${num(left)},${num(cy)}L${num(left+7.0)},${num(cy-h/2.0)}H${num(left+w)}V${num(cy+h/2.0)}H${num(left+7.0)}Z\" fill=\"var(--_s)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
-        out.push("<circle cx=\"${num(left+7.0)}\" cy=\"${num(cy)}\" r=\"1.5\" fill=\"var(--_b)\"/>")
+        svg_put(mut out,"<g class=\"pele-tag\"><path d=\"M~,~L~,~H~V~H~Z\" fill=\"var(--_s)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>",[left,cy,left+7.0,cy-h/2.0,left+w,cy+h/2.0,left+7.0],[])
+        svg_put(mut out,"<circle cx=\"~\" cy=\"~\" r=\"1.5\" fill=\"var(--_b)\"/>",[left+7.0,cy],[])
         out.push(card_text(tag,left + 11.0 + tag.width / 2.0,cy," fill=\"var(--_fg)\""))
         out.push("</g>")
     }
@@ -265,7 +265,7 @@ priv fn git_draw(mut d:GitDiagram,rows:ChartRows,source:Source) -> str {
     let out = git_branches(d, palette, mut b)
     out.push(git_edges(d))
     if !d.commits.is_empty() {
-        out.push("<g class=\"pele-commits\" font-size=\"${num(d.small)}\" fill=\"var(--_m)\">")
+        svg_put(mut out,"<g class=\"pele-commits\" font-size=\"~\" fill=\"var(--_m)\">",[d.small],[])
         for c in d.commits { git_commit_svg(d,c,mut b,mut out) }
         out.push("</g>")
     }
@@ -280,7 +280,7 @@ priv fn git_draw(mut d:GitDiagram,rows:ChartRows,source:Source) -> str {
     let head = chart_accessible(rows.acc_title, rows.description)
     head.push(card_text(title,width/2.0,pad+title.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
     std.text.reserve(mut head,out.len()+80)
-    head.push("<g transform=\"translate(${num(dx)},${num(dy)})\">")
+    svg_put(mut head,"<g transform=\"translate(~,~)\">",[dx,dy],[])
     head.push(out)
     head.push("</g>")
     chart_palette_sized("gitGraph",width.to_u64(),height.to_u64(),head,palette.style,source.font_size)

@@ -8,7 +8,7 @@ priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, 
     let end_x = x-group.rise/2.0
     let end_y = sign*group.rise
     let length = std.f64.sqrt(1.25)
-    let path = "M${num(x-3.5/length)},${num(sign*7.0/length)}L${num(end_x)},${num(end_y)}"
+    let path = svg_join("M~,~L~,~",[x-3.5/length,sign*7.0/length,end_x,end_y],[])
     let texts = ""
     for id in group.bones {
         let bone = nodes[id]
@@ -16,10 +16,10 @@ priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, 
         let y = sign*bone.rise
         let right = x+bone.text_end-bone.rise/2.0
         if bone.depth%2 == 0 {
-            path.push("M${num(px)},${num(y)}H${num(right+5.0)}")
+            svg_put(mut path,"M~,~H~",[px,y,right+5.0],[])
         } else {
             let start = nodes[bone.parent].rise
-            path.push("M${num(x+bone.at-start/2.0)},${num(sign*start)}L${num(px)},${num(y)}")
+            svg_put(mut path,"M~,~L~,~",[x+bone.at-start/2.0,sign*start,px,y],[])
         }
         let attr = if bone.depth > 2 { " fill=\"var(--_m)\"" } else { "" }
         texts.push(flow_label_svg(bone.label,right-bone.label.width/2.0,y,attr))
@@ -31,12 +31,12 @@ priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, 
     bounds.top = std.f64.min(bounds.top,center-group.h/2.0)
     bounds.bottom = std.f64.max(bounds.bottom,center+group.h/2.0)
     let node = nodes[group.id]
-    let body = "<g class=\"pele-ishikawa-category\" data-id=\"${esc(decode_entities(node.text,true))}\">"
-    body.push("<path class=\"pele-ishikawa-bones\" d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/>")
+    let body = svg_join("<g class=\"pele-ishikawa-category\" data-id=\"`\">",[],[decode_entities(node.text,true)])
+    svg_put(mut body,"<path class=\"pele-ishikawa-bones\" d=\"^\" fill=\"none\" stroke=\"var(--_l)\"/>",[],[path])
     body.push(block_marker(x,0.0,0.5/length,-sign/length))
     body.push(card_rect(end_x-group.w/2.0,center-group.h/2.0,group.w,group.h," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
     body.push(flow_label_svg(node.label,end_x,center," class=\"pele-label\""))
-    if !texts.is_empty() { body.push("<g class=\"pele-ishikawa-causes\" font-size=\"${num(small)}\">$texts</g>") }
+    if !texts.is_empty() { svg_put(mut body,"<g class=\"pele-ishikawa-causes\" font-size=\"~\">^</g>",[small],[texts]) }
     body.push("</g>")
     move body
 }
@@ -89,13 +89,13 @@ pub fn render_ishikawa(source: Source) -> str {
     let ox = pad+(inner-(bounds.right-bounds.left))/2.0-bounds.left
     let oy = pad+title_h-bounds.top
     let body = gantt_title_at(title,w,pad)
-    body.push("<g transform=\"translate(${num(ox)},${num(oy)})\">")
-    body.push("<path class=\"pele-ishikawa-spine\" d=\"M${num(tail)},0H-7\" fill=\"none\" stroke=\"var(--_l)\"/>")
+    svg_put(mut body,"<g transform=\"translate(~,~)\">",[ox,oy],[])
+    svg_put(mut body,"<path class=\"pele-ishikawa-spine\" d=\"M~,0H-7\" fill=\"none\" stroke=\"var(--_l)\"/>",[tail],[])
     body.push(block_marker(0.0,0.0,1.0,0.0))
     body.push(content)
-    body.push("<g class=\"pele-ishikawa-head\" data-id=\"${esc(decode_entities(nodes[0].text,true))}\">")
+    svg_put(mut body,"<g class=\"pele-ishikawa-head\" data-id=\"`\">",[],[decode_entities(nodes[0].text,true)])
     let r = num(radius)
-    body.push("<path d=\"M0,-${r}H${num(face)}A$r,$r 0 0 1 ${num(face)},${r}H0Z\" fill=\"var(--_s)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
+    svg_put(mut body,"<path d=\"M0,-^H~A^,^ 0 0 1 ~,^H0Z\" fill=\"var(--_s)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>",[face,face],[r,r,r,r])
     let heading=flow_label_svg(head,12.0+head.width/2.0,0.0," class=\"pele-label\"")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_hw)\""))
     body.push("</g></g>")

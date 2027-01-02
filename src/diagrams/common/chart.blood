@@ -23,14 +23,14 @@ priv fn chart_length(opts: Map<str,str>, key: str, fallback: f64, max: f64) -> f
 
 priv fn chart_label(text: str, x: f64, y: f64, size: f64, attrs: str) -> str {
     if text.is_empty() { return "" }
-    "<text$attrs x=\"${num(x)}\" y=\"${num(y + size*0.35)}\" text-anchor=\"middle\">${esc(text)}</text>"
+    svg_join("<text^ x=\"~\" y=\"~\" text-anchor=\"middle\">`</text>",[x,y + size*0.35],[attrs,text])
 }
 
 priv fn chart_title(text: str, x: f64, y: f64, size: f64) -> str {
     if text.is_empty() { return "" }
-    let attr = if size == 16.0 { "" } else { " font-size=\"${num(size)}\"" }
+    let attr = if size == 16.0 { "" } else { svg_join(" font-size=\"~\"",[size],[]) }
     let tag = "<text class=\"pele-title\"$attr font-weight=\"var(--_tw)\" text-anchor=\"middle\" xml:space=\"preserve\">"
-    "${tag}<tspan x=\"${num(x)}\" y=\"${num(y+size*0.35)}\">${esc(text)}</tspan></text>"
+    svg_join("^<tspan x=\"~\" y=\"~\">`</tspan></text>",[x,y+size*0.35],[tag,text])
 }
 
 priv fn chart_hex(text: str) -> bool {

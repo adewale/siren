@@ -4,20 +4,20 @@ priv struct RailPaint { track: str = "", arrows: str = "", nodes: str = "" }
 priv struct RailPlace { box: u64, x: f64, y: f64 }
 
 priv fn rail_line(mut ink: RailPaint,x: f64,y: f64,end: f64) {
-    if end > x { ink.track.push("M${num(x)},${num(y)}H${num(end)}") }
+    if end > x { svg_put(mut ink.track,"M~,~H~",[x,y,end],[]) }
 }
 
 priv fn rail_node(b: RailBox, x: f64, y: f64, m: RailMetrics) -> str {
     let space = if b.label.starts_with(" ") || b.label.ends_with(" ") || b.label.contains("  ") { " xml:space=\"preserve\"" } else { "" }
-    let shape = "<rect x=\"${num(x)}\" y=\"${num(y-b.up)}\" width=\"${num(b.width)}\" height=\"${num(m.height)}\""
-    let label = "<text x=\"${num(x+b.width/2.0)}\" y=\"${num(y+m.size*0.35)}\"$space"
+    let shape = svg_join("<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\"",[x,y-b.up,b.width,m.height],[])
+    let label = svg_join("<text x=\"~\" y=\"~\"^",[x+b.width/2.0,y+m.size*0.35],[space])
     let stroke = m.stroke
     let text = esc(b.label)
     if b.kind == "terminal" {
-        return "<g class=\"pele-node pele-terminal\">$shape rx=\"${num(b.up)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\"$stroke/>$label font-family=\"var(--_fm)\">$text</text></g>"
+        return svg_join("<g class=\"pele-node pele-terminal\">^ rx=\"~\" fill=\"var(--_s)\" stroke=\"var(--_b)\"^/>^ font-family=\"var(--_fm)\">^</text></g>",[b.up],[shape,stroke,label,text])
     }
     if b.kind == "nonterminal" {
-        return "<g class=\"pele-node pele-nonterminal\" data-id=\"${esc(b.id)}\">$shape fill=\"var(--_bg)\" stroke=\"var(--_b)\"$stroke style=\"rx:var(--_r)\"/>$label>$text</text></g>"
+        return svg_join("<g class=\"pele-node pele-nonterminal\" data-id=\"`\">^ fill=\"var(--_bg)\" stroke=\"var(--_b)\"^ style=\"rx:var(--_r)\"/>^>^</text></g>",[],[b.id,shape,stroke,label,text])
     }
     "<g class=\"pele-node pele-special\">$shape fill=\"var(--_bg)\" stroke=\"var(--_b)\" stroke-dasharray=\"4 3\"$stroke style=\"rx:var(--_r)\"/>$label font-style=\"italic\"><tspan fill=\"var(--_m)\">? </tspan>$text<tspan fill=\"var(--_m)\"> ?</tspan></text></g>"
 }
@@ -62,14 +62,14 @@ priv fn rail_paint(g: RailGrammar, root: u64, left: f64, baseline: f64, mut ink:
                 let row=g.boxes[id]
                 let ky=y+offset
                 rows.push(RailPlace { box:id,x:start,y:ky })
-                ink.track.push("M${num(start+row.width)},${num(ky)}")
+                svg_put(mut ink.track,"M~,~",[start+row.width,ky],[])
                 if i+1<box.kids.len() {
                     let gap=std.f64.max(g.m.sep,2.0*arc)
                     let mid=ky+row.down+gap/2.0
                     offset+=row.down+gap+g.boxes[box.kids[i+1]].up
-                    ink.track.push("H${num(right-2.0*arc)}V${num(mid)}H${num(x+arc)}V${num(y+offset)}H${num(start)}")
-                    ink.arrows.push("M${num(start-7.0)},${num(y+offset-3.5)}l7,3.5l-7,3.5z")
-                } else { ink.track.push("H${num(right-arc)}V${num(y)}H${num(right)}") }
+                    svg_put(mut ink.track,"H~V~H~V~H~",[right-2.0*arc,mid,x+arc,y+offset,start],[])
+                    svg_put(mut ink.arrows,"M~,~l7,3.5l-7,3.5z",[start-7.0,y+offset-3.5],[])
+                } else { svg_put(mut ink.track,"H~V~H~",[right-arc,y,right],[]) }
             }
             while !rows.is_empty() { todo.push(rows.pop() ?? RailPlace {box:root,x,y}) }
         } else if box.kind == "choice" {
@@ -87,14 +87,14 @@ priv fn rail_paint(g: RailGrammar, root: u64, left: f64, baseline: f64, mut ink:
                     rail_line(mut ink,kx+kid.width,y,right)
                 } else {
                     let last = i+1 == box.kids.len()
-                    if last { ink.track.push("M${num(x)},${num(y)}${es}V${num(ky-arc)}") }
-                    else { ink.track.push("M${num(x+arc)},${num(ky-arc)}") }
+                    if last { svg_put(mut ink.track,"M~,~^V~",[x,y,ky-arc],[es]) }
+                    else { svg_put(mut ink.track,"M~,~",[x+arc,ky-arc],[]) }
                     ink.track.push(se)
-                    if kx > x+arc+arc { ink.track.push("H${num(kx)}") }
-                    ink.track.push("M${num(kx+kid.width)},${num(ky)}")
-                    if kx > x+arc+arc { ink.track.push("H${num(right-arc-arc)}") }
+                    if kx > x+arc+arc { svg_put(mut ink.track,"H~",[kx],[]) }
+                    svg_put(mut ink.track,"M~,~",[kx+kid.width,ky],[])
+                    if kx > x+arc+arc { svg_put(mut ink.track,"H~",[right-arc-arc],[]) }
                     ink.track.push(en)
-                    if last { ink.track.push("V${num(y+arc)}$ne") }
+                    if last { svg_put(mut ink.track,"V~^",[y+arc],[ne]) }
                 }
                 branches.push(RailPlace { box: id, x: kx, y: ky })
             }
@@ -109,14 +109,14 @@ priv fn rail_paint(g: RailGrammar, root: u64, left: f64, baseline: f64, mut ink:
             rail_line(mut ink,x,y,kx)
             rail_line(mut ink,kx+kid.width,y,right)
             if box.kind == "bypass" {
-                ink.track.push("M${num(x)},${num(y)}${en}V${num(y-box.reach+arc)}${ne}H${num(right-2.0*arc)}${es}V${num(y-arc)}$se")
+                svg_put(mut ink.track,"M~,~^V~^H~^V~^",[x,y,y-box.reach+arc,right-2.0*arc,y-arc],[en,ne,es,se])
             } else {
                 let ly = y + box.reach
                 let mid = x + box.width/2.0
-                ink.track.push("M${num(x+arc)},${num(y)}${sw}V${num(ly-arc)}${se}H${num(right-arc)}${en}V${num(y+arc)}$wn")
-                ink.arrows.push("M${num(mid-3.5)},${num(ly)}l7,-3.5v7z")
+                svg_put(mut ink.track,"M~,~^V~^H~^V~^",[x+arc,y,ly-arc,right-arc,y+arc],[sw,se,en,wn])
+                svg_put(mut ink.arrows,"M~,~l7,-3.5v7z",[mid-3.5,ly],[])
                 if !box.label.is_empty() {
-                    ink.nodes.push("<text class=\"pele-edge-label pele-count\" x=\"${num(mid)}\" y=\"${num(ly+15.0)}\" font-size=\"12\" fill=\"var(--_m)\">${esc(box.label)}</text>")
+                    svg_put(mut ink.nodes,"<text class=\"pele-edge-label pele-count\" x=\"~\" y=\"~\" font-size=\"12\" fill=\"var(--_m)\">`</text>",[mid,ly+15.0],[box.label])
                 }
             }
             todo.push(RailPlace { box: id, x: kx, y })
@@ -146,12 +146,12 @@ priv fn rail_draw(g: RailGrammar,source:Source,room:f64) -> str {
         rail_line(mut ink,start,y,left)
         rail_line(mut ink,left+box.width,y,end)
         rail_paint(g,root,left,y,mut ink)
-        rules.push("<g class=\"pele-rule\" data-id=\"${esc(name)}\"><text class=\"pele-rule-name\" x=\"${num(pad)}\" y=\"${num(top+head_height/2.0+head*0.35)}\" font-size=\"${num(head)}\" font-weight=\"var(--_hw)\" text-anchor=\"start\">${esc(name)}</text>")
-        rules.push("<path class=\"pele-edge pele-track\" d=\"${ink.track}\" fill=\"none\" stroke=\"var(--_l)\"${g.m.stroke}/>")
-        if !ink.arrows.is_empty() { rules.push("<path class=\"pele-marker\" d=\"${ink.arrows}\" fill=\"var(--_l)\"/>") }
+        svg_put(mut rules,"<g class=\"pele-rule\" data-id=\"`\"><text class=\"pele-rule-name\" x=\"~\" y=\"~\" font-size=\"~\" font-weight=\"var(--_hw)\" text-anchor=\"start\">`</text>",[pad,top+head_height/2.0+head*0.35,head],[name,name])
+        svg_put(mut rules,"<path class=\"pele-edge pele-track\" d=\"^\" fill=\"none\" stroke=\"var(--_l)\"^/>",[],[ink.track,g.m.stroke])
+        if !ink.arrows.is_empty() { svg_put(mut rules,"<path class=\"pele-marker\" d=\"^\" fill=\"var(--_l)\"/>",[],[ink.arrows]) }
         if radius > 0.0 {
-            rules.push("<circle class=\"pele-marker pele-start\" cx=\"${num(pad+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
-            rules.push("<circle class=\"pele-marker pele-end\" cx=\"${num(end+radius)}\" cy=\"${num(y)}\" r=\"${num(radius)}\" fill=\"var(--_l)\"/>")
+            svg_put(mut rules,"<circle class=\"pele-marker pele-start\" cx=\"~\" cy=\"~\" r=\"~\" fill=\"var(--_l)\"/>",[pad+radius,y,radius],[])
+            svg_put(mut rules,"<circle class=\"pele-marker pele-end\" cx=\"~\" cy=\"~\" r=\"~\" fill=\"var(--_l)\"/>",[end+radius,y,radius],[])
         }
         rules.push(ink.nodes)
         rules.push("</g>")
@@ -163,7 +163,7 @@ priv fn rail_draw(g: RailGrammar,source:Source,room:f64) -> str {
     let body = chart_accessible(g.acc_title,g.description)
     body.push(gantt_title_at(title,total,pad))
     if !rules.is_empty() {
-        body.push("<g class=\"pele-rules\" transform=\"translate(0.5,0.5)\" font-size=\"${num(g.m.size)}\" text-anchor=\"middle\">$rules</g>")
+        svg_put(mut body,"<g class=\"pele-rules\" transform=\"translate(0.5,0.5)\" font-size=\"~\" text-anchor=\"middle\">^</g>",[g.m.size],[rules])
     }
     svg_sized("railroad",total.to_u64(),(bottom+pad).ceil().to_u64(),body,source.font_size)
 }

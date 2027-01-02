@@ -87,3 +87,15 @@ test "root hints require exact matches at arbitrary offsets" (seed:u64,mut t:std
     for i in 0..tokens.len() { assert doc.contains(attrs[i])==body.contains(tokens[i]) }
     assert doc.ends_with(">$body</svg>")
 }
+
+test "templates match interpolation and never scan values for markers" (seed:u64,mut t:std.Tape) {
+    let parts=["~","^","`","<a & \"b\">","","plain","日本\u{7}"]
+    let a=parts[t.pick(parts.len())].clone()
+    let b=parts[t.pick(parts.len())].clone()
+    let x=t.pick(90000).to_f64()/97.0-300.0
+    let n=t.pick(1000000)
+    let out="kept^"
+    svg_put(mut out,"<g a=\"`\" b=\"^\" x=\"~,~\">`^~",[x,n.to_f64(),-x],[a,b,b,a])
+    assert out=="kept^<g a=\"${esc(a)}\" b=\"$b\" x=\"${num(x)},$n\">${esc(b)}$a${num(-x)}"
+    assert svg_join("",[],[])=="" && svg_join("~",[x],[])==num(x) && svg_join("plain",[],[])=="plain"
+}

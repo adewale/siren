@@ -53,13 +53,13 @@ priv fn flow_outer(a: FlowNode, b: FlowNode, link: FlowLink, h: bool, span: u64,
     if h && clear {
         let y1 = if near { a.y-a.h/2 } else { a.y+a.h/2 }
         let y2 = if near { b.y-b.h/2 } else { b.y+b.h/2 }
-        path = "M${a.x} $y1 V${num(lane)} H${b.x} V$y2"
+        path = svg_join("M~ ~ V~ H~ V~",[a.x.to_f64(),y1.to_f64(),lane,b.x.to_f64(),y2.to_f64()],[])
         let angle = if near { 270u64 } else { 90u64 }
         marks.push(flow_marker(link.tail,"",a.x,y1,angle))
         marks.push(flow_marker(link.tip,"",b.x,y2,angle))
         if link.arrow { marks.push(flow_arrow("point",false,y2.to_f64(),b.x.to_f64(),if near { 1.0 } else { -1.0 })) }
     } else if h {
-        path = "M$src ${a.y} H$turn_a V${num(lane)} H$turn_b V${b.y} H$dst"
+        path = svg_join("M~ ~ H~ V~ H~ V~ H~",[src.to_f64(),a.y.to_f64(),turn_a.to_f64(),lane,turn_b.to_f64(),b.y.to_f64(),dst.to_f64()],[])
         marks.push(flow_marker(link.tail,"",src,a.y,if forward { 0 } else { 180 }))
         marks.push(flow_marker(link.tip,"",dst,b.y,if forward { 180 } else { 0 }))
         if link.arrow { marks.push(flow_arrow("point",true,dst.to_f64(),b.y.to_f64(),if forward { 1.0 } else { -1.0 })) }
@@ -68,20 +68,20 @@ priv fn flow_outer(a: FlowNode, b: FlowNode, link: FlowLink, h: bool, span: u64,
         // each box directly, leaving its vertical ports for shorter edges.
         let x1 = if near { a.x-a.w/2 } else { a.x+a.w/2 }
         let x2 = if near { b.x-b.w/2 } else { b.x+b.w/2 }
-        path = "M$x1 ${a.y} H${num(lane)} V${b.y} H$x2"
+        path = svg_join("M~ ~ H~ V~ H~",[x1.to_f64(),a.y.to_f64(),lane,b.y.to_f64(),x2.to_f64()],[])
         let angle = if near { 180u64 } else { 0u64 }
         marks.push(flow_marker(link.tail,"",x1,a.y,angle))
         marks.push(flow_marker(link.tip,"",x2,b.y,angle))
         if link.arrow { marks.push(flow_arrow("point",true,x2.to_f64(),b.y.to_f64(),if near { 1.0 } else { -1.0 })) }
     } else {
-        path = "M${a.x} $src V$turn_a H${num(lane)} V$turn_b H${b.x} V$dst"
+        path = svg_join("M~ ~ V~ H~ V~ H~ V~",[a.x.to_f64(),src.to_f64(),turn_a.to_f64(),lane,turn_b.to_f64(),b.x.to_f64(),dst.to_f64()],[])
         marks.push(flow_marker(link.tail,"",a.x,src,if forward { 90 } else { 270 }))
         marks.push(flow_marker(link.tip,"",b.x,dst,if forward { 270 } else { 90 }))
         if link.arrow { marks.push(flow_arrow("point",false,b.x.to_f64(),dst.to_f64(),if forward { 1.0 } else { -1.0 })) }
     }
-    body.push("<g class=\"edge\" data-route=\"outer\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"$stroke/>$marks")
+    svg_put(mut body,"<g class=\"edge\" data-route=\"outer\"><path d=\"^\" fill=\"none\" stroke=\"var(--_l)\"^/>^",[],[path,stroke,marks])
     if !link.label.is_empty() {
-        body.push("<text x=\"${num(mx)}\" y=\"${num(my+5.0)}\" font-size=\"14\" stroke=\"var(--_bg)\" stroke-width=\"5\" paint-order=\"stroke\">${esc(link.label)}</text>")
+        svg_put(mut body,"<text x=\"~\" y=\"~\" font-size=\"14\" stroke=\"var(--_bg)\" stroke-width=\"5\" paint-order=\"stroke\">`</text>",[mx,my+5.0],[link.label])
     }
     body.push("</g>")
 }

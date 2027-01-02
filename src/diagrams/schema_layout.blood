@@ -32,7 +32,7 @@ priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut
     let kind=if d.er { style.classes.clone() } else { " pele-namespace" }
     let ink=if d.er && !style.ink.is_empty() { style.ink.clone() } else { " fill=\"var(--_m)\"" }
     let opacity=if d.er && style.shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
-    let result="<g class=\"pele-cluster$kind\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>"
+    let result=svg_join("<g class=\"pele-cluster^\" data-id=\"^\"><rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" fill=\"var(--_a)\"^ stroke=\"var(--_b)\" style=\"rx:var(--_r)^\"/>",[left,top,c.w,c.h],[kind,id,opacity,style.shape])
     let cy=top+8.0+label.h/2.0
     let title=flow_label_svg(label,cx,cy," class=\"pele-cluster-label\"$ink${style.text}")
     if !d.er && struck {
@@ -45,7 +45,7 @@ priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut
         }
         let pct=num(100.0-remaining)
         let coat=flow_label_svg(label,cx,cy," fill=\"none\" stroke=\"color-mix(in srgb,var(--_a) $pct%,$color)\" stroke-width=\"5\" stroke-linejoin=\"round\"")
-        titles.push("<g class=\"pele-cluster-title\" data-id=\"$id\">$coat$title</g>")
+        svg_put(mut titles,"<g class=\"pele-cluster-title\" data-id=\"^\">^^</g>",[],[id,coat,title])
     } else { result.push(title) }
     result.push("</g>")
     move result
@@ -113,8 +113,8 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
     svg_layer(mut body,"casings"," fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"",layers.casings)
     svg_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",layers.edges)
     svg_layer(mut body,"cluster-titles","",titles)
-    if !layers.labels.is_empty() { svg_layer(mut body,"edge-labels"," font-size=\"${num(d.small)}\"",layers.labels) }
-    if !layers.cards.is_empty() { svg_layer(mut body,"cardinalities"," font-size=\"${num(d.tiny)}\" fill=\"var(--_m)\"",layers.cards) }
+    if !layers.labels.is_empty() { svg_layer(mut body,"edge-labels",svg_join(" font-size=\"~\"",[d.small],[]),layers.labels) }
+    if !layers.cards.is_empty() { svg_layer(mut body,"cardinalities",svg_join(" font-size=\"~\" fill=\"var(--_m)\"",[d.tiny],[]),layers.cards) }
     svg_layer(mut body,"nodes","",nodes,true)
     if shift>0.0 { body.push("</g>") }
     body.push("</svg>")

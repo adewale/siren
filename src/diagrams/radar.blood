@@ -144,7 +144,7 @@ priv fn radar_config(front:str) -> str {
         let line=raw.trim()
         if line.is_empty() || line.starts_with("#") { continue }
         if line.starts_with("%%{") || !init.is_empty() {
-            init.push("$line\n")
+            svg_put(mut init,"^\n",[],[line])
             continue
         }
         let depth=raw.find(line) ?? 0
@@ -153,7 +153,7 @@ priv fn radar_config(front:str) -> str {
         if depth<=root { continue }
         let colon=line.find(":") ?? line.len()
         if colon==line.len() { return "" }
-        config.push("$raw\n")
+        svg_put(mut config,"^\n",[],[raw])
     }
     for value in chart_initializers(init) {
         let radar=value.get("radar") ?? std.json.Value.Null
@@ -167,7 +167,7 @@ priv fn radar_config(front:str) -> str {
         for i in 0..8u64 {
             let option=theme.get("cScale$i") ?? std.json.Value.Null
             if option.as_str() is .Some(color) {
-                if color.starts_with("#") && chart_hex(color[1..]) { config.push("  cScale$i: '$color'\n") }
+                if color.starts_with("#") && chart_hex(color[1..]) { svg_put(mut config,"  cScale~: '^'\n",[i.to_f64()],[color]) }
             }
         }
     }
@@ -186,7 +186,7 @@ priv fn radar_parse(source: Source) -> Option<RadarChart> {
     let partial = ""
     for raw in rows.fields {
         let line=raw[..radar_separator(raw,"%%")].trim()
-        if !partial.is_empty() { partial.push(" $line"); line = std.mem.take(mut partial) }
+        if !partial.is_empty() { svg_put(mut partial," ^",[],[line]); line = std.mem.take(mut partial) }
         if line.starts_with("axis ") {
             for part in radar_parts(line[5..]) {
                 let .Some(name) = radar_name(part) else { return .None }

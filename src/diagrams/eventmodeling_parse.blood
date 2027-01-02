@@ -171,7 +171,7 @@ priv fn em_parse(source:Source) -> Option<EmModel> {
                 if tokens[i]!=keyword { return .None }
                 i+=1
                 if !text.is_empty() { text.push("\n") }
-                text.push("$heading  ")
+                svg_put(mut text,"^  ",[],[heading])
                 let first=i
                 while !em_kind(tokens[i]).is_empty() {
                     if !em_identifier(tokens[i+1]) { return .None }

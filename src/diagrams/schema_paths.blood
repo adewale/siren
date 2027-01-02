@@ -116,18 +116,18 @@ priv fn schema_paths(g:FlowGraph,d:SchemaDiagram) -> SchemaLayers {
         if flow_under(path,fills,false) is .Some(ink) {
             if ink.is_empty() {
                 let tips=markers.replace(" class=\"pele-marker\"","")
-                result.casings.push("<path d=\"${path.d}\"/>$tips")
+                svg_put(mut result.casings,"<path d=\"^\"/>^",[],[path.d,tips])
             } else { paint=" stroke=\"$ink\"" }
         }
-        result.edges.push("<g class=\"pele-edge pele-$kind\" data-id=\"$id\"$paint><path d=\"${path.d}\"$dash/>$markers</g>")
+        svg_put(mut result.edges,"<g class=\"pele-edge pele-^\" data-id=\"^\"^><path d=\"^\"^/>^</g>",[],[kind,id,paint,path.d,dash,markers])
         if label.width>0.0 {
             let w=label.width+8.0
-            result.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+            svg_put(mut result.labels,"<g class=\"pele-edge-label\" data-id=\"^\"><rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" rx=\"3\" fill=\"var(--_bg)\"/>",[x-w/2.0,y-label.h/2.0,w,label.h],[id])
             result.labels.push(flow_label_svg(label,x,y,"")); result.labels.push("</g>")
         }
     }
     for c in d.cards {
-        result.cards.push("<text class=\"pele-cardinality\" x=\"${num(c.x+d.ox)}\" y=\"${num(c.y+d.oy+d.tiny*0.35)}\" text-anchor=\"middle\">${esc(c.text)}</text>")
+        svg_put(mut result.cards,"<text class=\"pele-cardinality\" x=\"~\" y=\"~\" text-anchor=\"middle\">`</text>",[c.x+d.ox,c.y+d.oy+d.tiny*0.35],[c.text])
     }
     move result
 }

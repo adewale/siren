@@ -23,7 +23,7 @@ priv struct VennStyle { key:str, value:str }
 // intersection of A and B never share their styles or text nodes.
 priv fn venn_key(ids:Vec<str>) -> str {
     let key=""
-    for id in ids { key.push("${id.len()}:$id") }
+    for id in ids { svg_put(mut key,"~:^",[id.len().to_f64()],[id]) }
     move key
 }
 

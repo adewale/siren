@@ -4,7 +4,7 @@ namespace siren
 @derive(Copy)
 priv struct RadarPoint { x: f64, y: f64 }
 
-priv fn radar_xy(x: f64, y: f64) -> str { "${num(x)},${num(y)}" }
+priv fn radar_xy(x: f64, y: f64) -> str { svg_join("~,~",[x,y],[]) }
 
 priv fn radar_polygon(points: Vec<RadarPoint>, r:f64) -> str {
     let out = ""
@@ -26,7 +26,7 @@ priv fn radar_spline(points: Vec<RadarPoint>, t: f64) -> str {
         let e = points[(i+2)%n]
         let first = radar_xy(b.x+(c.x-a.x)*t,b.y+(c.y-a.y)*t)
         let last = radar_xy(c.x-(e.x-b.x)*t,c.y-(e.y-b.y)*t)
-        d.push(" C$first $last ${radar_xy(c.x,c.y)}")
+        svg_put(mut d," C^ ^ ^",[],[first,last,radar_xy(c.x,c.y)])
     }
     d.push(" Z")
     move d
@@ -49,9 +49,9 @@ priv fn radar_shapes(c: RadarChart, unit: Vec<RadarPoint>, radius: f64) -> str {
             points.push(RadarPoint { x: unit[j].x*r, y: unit[j].y*r })
         }
         let color = chart_series(i)
-        let attrs = "class=\"pele-curve\" data-id=\"${esc(curve.name.id)}\" fill=\"$color\" stroke=\"$color\""
-        if c.polygon { out.push("<polygon $attrs points=\"${radar_polygon(points,1.0)}\"/>") }
-        else { out.push("<path $attrs d=\"${radar_spline(points,t)}\"/>") }
+        let attrs = svg_join("class=\"pele-curve\" data-id=\"`\" fill=\"^\" stroke=\"^\"",[],[curve.name.id,color,color])
+        if c.polygon { svg_put(mut out,"<polygon ^ points=\"^\"/>",[],[attrs,radar_polygon(points,1.0)]) }
+        else { svg_put(mut out,"<path ^ d=\"^\"/>",[],[attrs,radar_spline(points,t)]) }
     }
     move out
 }
@@ -66,7 +66,7 @@ priv fn radar_palette(front: str) -> str {
     for i in 0..8u64 {
         let color = theme.get("cScale$i") ?? ""
         if color.starts_with("#") && chart_hex(color[1..]) {
-            palette.push(";--pele-series-${i+1}:$color")
+            svg_put(mut palette,";--pele-series-~:^",[(i+1).to_f64()],[color])
         }
     }
     move palette
@@ -113,14 +113,14 @@ priv fn radar_draw(c:RadarChart,source:Source,width:f64,height:f64,tight:bool) -
         let x = std.f64.cos(angle)
         let y = std.f64.sin(angle)
         unit.push(RadarPoint { x,y })
-        spokes.push("M0,0L${radar_xy(x*reach,y*reach)}")
+        svg_put(mut spokes,"M0,0L^",[],[radar_xy(x*reach,y*reach)])
         let axis = c.axes[i]
         let label=xy_rich(axis.label,small,4000.0,0)
         let w=label.width
         let h=label.h
         let cx = x*distance + radar_offset(x,w)
         let cy = y*distance + radar_offset(y,h)
-        labels.push("<g class=\"pele-axis-label\" data-id=\"${esc(axis.id)}\">")
+        svg_put(mut labels,"<g class=\"pele-axis-label\" data-id=\"`\">",[],[axis.id])
         labels.push(flow_label_svg(label,cx,cy,""))
         labels.push("</g>")
         x0 = std.f64.min(x0,cx-w/2.0)
@@ -131,8 +131,8 @@ priv fn radar_draw(c:RadarChart,source:Source,width:f64,height:f64,tight:bool) -
     let grid = ""
     for i in 0..c.ticks.ceil().to_u64() {
         let r = std.f64.min(radius,radius*(i+1).to_f64()/c.ticks)
-        if c.polygon { grid.push("<polygon points=\"${radar_polygon(unit,r)}\"/>") }
-        else { grid.push("<circle r=\"${num(r)}\"/>") }
+        if c.polygon { svg_put(mut grid,"<polygon points=\"^\"/>",[],[radar_polygon(unit,r)]) }
+        else { svg_put(mut grid,"<circle r=\"~\"/>",[r],[]) }
     }
     let shapes = radar_shapes(c,unit,radius)
     let legend = ""
@@ -162,8 +162,8 @@ priv fn radar_draw(c:RadarChart,source:Source,width:f64,height:f64,tight:bool) -
             let label=xy_rich(name.label,small,4000.0,0)
             let w=label.width
             x1 = std.f64.max(x1,lx+20.0+w)
-            legend.push("<g class=\"pele-legend-item\" data-id=\"${esc(name.id)}\">")
-            legend.push("<rect x=\"${num(lx)}\" y=\"${num(y-6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"$color\" fill-opacity=\"0.4\" stroke=\"$color\"/>")
+            svg_put(mut legend,"<g class=\"pele-legend-item\" data-id=\"`\">",[],[name.id])
+            svg_put(mut legend,"<rect x=\"~\" y=\"~\" width=\"12\" height=\"12\" rx=\"2\" fill=\"^\" fill-opacity=\"0.4\" stroke=\"^\"/>",[lx,y-6.0],[color,color])
             legend.push(flow_label_svg(label,lx+20.0+w/2.0,y,""))
             legend.push("</g>")
         }
@@ -178,12 +178,12 @@ priv fn radar_draw(c:RadarChart,source:Source,width:f64,height:f64,tight:bool) -
     let body = c.metadata.clone()
     let heading=flow_label_svg(title,total_w.to_f64()/2.0,pad+title.h/2.0," class=\"pele-title\"")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
-    body.push("<g transform=\"translate($origin)\">")
-    if !grid.is_empty() { body.push("<g class=\"pele-graticule\" fill=\"none\" stroke=\"var(--_a)\">$grid</g>") }
-    if !spokes.is_empty() { body.push("<path class=\"pele-axes\" d=\"$spokes\" fill=\"none\" stroke=\"var(--_b)\"/>") }
-    if !shapes.is_empty() { body.push("<g class=\"pele-curves\" fill-opacity=\"0.2\" stroke-width=\"1.5\" stroke-linejoin=\"round\">$shapes</g>") }
-    if !labels.is_empty() { body.push("<g class=\"pele-axis-labels\" font-size=\"${num(small)}\">$labels</g>") }
-    if !legend.is_empty() { body.push("<g class=\"pele-legend\" font-size=\"${num(small)}\">$legend</g>") }
+    svg_put(mut body,"<g transform=\"translate(^)\">",[],[origin])
+    if !grid.is_empty() { svg_put(mut body,"<g class=\"pele-graticule\" fill=\"none\" stroke=\"var(--_a)\">^</g>",[],[grid]) }
+    if !spokes.is_empty() { svg_put(mut body,"<path class=\"pele-axes\" d=\"^\" fill=\"none\" stroke=\"var(--_b)\"/>",[],[spokes]) }
+    if !shapes.is_empty() { svg_put(mut body,"<g class=\"pele-curves\" fill-opacity=\"0.2\" stroke-width=\"1.5\" stroke-linejoin=\"round\">^</g>",[],[shapes]) }
+    if !labels.is_empty() { svg_put(mut body,"<g class=\"pele-axis-labels\" font-size=\"~\">^</g>",[small],[labels]) }
+    if !legend.is_empty() { svg_put(mut body,"<g class=\"pele-legend\" font-size=\"~\">^</g>",[small],[legend]) }
     body.push("</g>")
     chart_palette_sized("radar",total_w,total_h,body,radar_palette(radar_config(source.front)),size)
 }

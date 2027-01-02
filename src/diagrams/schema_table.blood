@@ -90,7 +90,7 @@ priv fn schema_cell_svg(label:FlowLabel,x:f64,y:f64,attrs:str) -> str {
     if label.lines.len()==1 && label.lines[0].len()==1 {
         let span=label.lines[0][0]
         if span.style==4 && !span.text.contains("  ") {
-            return "<text$attrs${flow_span_style(4)} x=\"${num(x)}\" y=\"${num(y)}\">${esc(span.text)}</text>"
+            return svg_join("<text^^ x=\"~\" y=\"~\">`</text>",[x,y],[attrs,flow_span_style(4),span.text])
         }
     }
     let center=y-label.size*0.35-label.step/2.0+label.h/2.0
@@ -101,43 +101,43 @@ priv fn schema_er_svg(n:FlowNode,box:FlowBox,style:SchemaStyle,table:SchemaTable
     let top= -box.height/2.0
     let left= -box.width/2.0
     let x=num(left); let w=num(box.width)
-    let shape="x=\"$x\" y=\"${num(top)}\" width=\"$w\" height=\"${num(box.height)}\""
+    let shape=svg_join("x=\"^\" y=\"~\" width=\"^\" height=\"~\"",[top,box.height],[x,w])
     let paint="${style.ink}${style.text}"
     let muted=if style.ink.is_empty() {" fill=\"var(--_m)\"${style.text}"} else {paint.clone()}
     let mid=if table.rows.is_empty() {0.0} else {top+table.head/2.0}
     svg_positioned_group(mut out,"node pele-entity${style.classes}",n.id,box.x,box.y)
-    out.push("<rect $shape fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>")
+    svg_put(mut out,"<rect ^ fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)^\"/>",[],[shape,style.shape])
     let cells=""
     if !table.rows.is_empty() {
         let stroke=if style.stroke.is_empty() {"var(--_b)"} else {style.stroke.clone()}
         let line=(table.size*1.5+0.5).floor()
         let y=top+table.head
-        out.push("<g class=\"pele-er-stripes\"${style.stripes}>")
+        svg_put(mut out,"<g class=\"pele-er-stripes\"^>",[],[style.stripes])
         for i in 0..table.rows.len() {
             let row=table.rows[i]
             if i%2==0 {
-                let span="x=\"$x\" width=\"$w\" y=\"${num(y)}\""
+                let span=svg_join("x=\"^\" width=\"^\" y=\"~\"",[y],[x,w])
                 if i+1==table.rows.len() {
-                    out.push("<rect $span height=\"${num(row.h)}\" style=\"rx:var(--_r)\"/><rect $span height=\"${num(row.h/2.0)}\"/>")
-                } else { out.push("<rect $span height=\"${num(row.h)}\"/>") }
+                    svg_put(mut out,"<rect ^ height=\"~\" style=\"rx:var(--_r)\"/><rect ^ height=\"~\"/>",[row.h,row.h/2.0],[span,span])
+                } else { svg_put(mut out,"<rect ^ height=\"~\"/>",[row.h],[span]) }
             }
             let baseline=y+4.5+line/2.0+table.size*0.35
             let types=["type","name","keys","comment"]
             for k in 0..4 {
                 let color: view str=if k==1 {paint} else {muted}
-                let size=if k==2 {" font-size=\"${num(table.key)}\""} else {""}
+                let size=if k==2 {svg_join(" font-size=\"~\"",[table.key],[])} else {""}
                 let attrs=" class=\"pele-er-${types[k]}\"$size$color"
                 cells.push(schema_cell_svg(row.cells[k],left+table.cols[k],baseline,attrs))
             }
             y+=row.h
         }
-        out.push("</g><path class=\"pele-er-divider\" d=\"M$x,${num(top+table.head)}H${num(left+box.width)}\" stroke=\"$stroke\"/>")
-        out.push("<rect $shape fill=\"none\" stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.line}\"/>")
+        svg_put(mut out,"</g><path class=\"pele-er-divider\" d=\"M^,~H~\" stroke=\"^\"/>",[top+table.head,left+box.width],[x,stroke])
+        svg_put(mut out,"<rect ^ fill=\"none\" stroke=\"var(--_b)\" style=\"rx:var(--_r)^\"/>",[],[shape,style.line])
     }
     let (begin,end)=note_link(style.classes,n.label)
     out.push(begin)
     flow_append_label(mut out,table.title,0.0,mid," class=\"pele-label\"$paint")
     out.push(end)
-    if !table.rows.is_empty() { svg_layer(mut out,"er-attributes"," font-size=\"${num(table.size)}\"",cells,true) }
+    if !table.rows.is_empty() { svg_layer(mut out,"er-attributes",svg_join(" font-size=\"~\"",[table.size],[]),cells,true) }
     out.push("</g>")
 }

@@ -58,11 +58,11 @@ priv fn timeline_parse(mut d: Timeline, rows: ChartRows) -> bool {
 
 priv fn timeline_axis(down: bool, x: f64, y: f64, tip: f64) -> str {
     let stem = if down { "V" } else { "H" }
-    let line = "<path class=\"pele-axis\" d=\"M${num(x)},${num(y)}$stem${num(tip - 7.0)}\" fill=\"none\" stroke=\"var(--_l)\"/>"
+    let line = svg_join("<path class=\"pele-axis\" d=\"M~,~^~\" fill=\"none\" stroke=\"var(--_l)\"/>",[x,y,tip - 7.0],[stem])
     let head = if down {
-        "M${num(x)},${num(tip)}L${num(x - 3.36)},${num(tip - 8.0)}L${num(x + 3.36)},${num(tip - 8.0)}Z"
+        svg_join("M~,~L~,~L~,~Z",[x,tip,x - 3.36,tip - 8.0,x + 3.36,tip - 8.0],[])
     } else {
-        "M${num(tip)},${num(y)}L${num(tip - 8.0)},${num(y + 3.36)}L${num(tip - 8.0)},${num(y - 3.36)}Z"
+        svg_join("M~,~L~,~L~,~Z",[tip,y,tip - 8.0,y + 3.36,tip - 8.0,y - 3.36],[])
     }
     "$line<path class=\"pele-marker\" d=\"$head\" fill=\"var(--_l)\" stroke=\"none\"/>"
 }
@@ -80,27 +80,27 @@ priv fn timeline_period(p: TimelinePeriod, down: bool, color: str, ink: str, x: 
     let dy = if down { cy } else { y + h + 20.0 }
     let ex = if down { dx + 28.0 } else { x }
     let ey = if down { cy - first / 2.0 } else { dy + 20.0 }
-    let edge = if down { "M${num(x + col)},${num(cy)}H${num(dx)}" }
-        else { "M${num(dx)},${num(y + h)}V${num(if p.events.is_empty() { dy } else { ey })}" }
+    let edge = if down { svg_join("M~,~H~",[x + col,cy,dx],[]) }
+        else { svg_join("M~,~V~",[dx,y + h,if p.events.is_empty() { dy } else { ey }],[]) }
     let cards = ""
     let last = cy
     for label in events {
         let eh = std.f64.max(minimum, label.h + 16.0)
         last = ey + eh / 2.0
-        if down { edge.push("M${num(dx + 14.0)},${num(last)}H${num(ex)}") }
-        else if !cards.is_empty() { edge.push("M${num(dx)},${num(ey - 8.0)}V${num(ey)}") }
+        if down { svg_put(mut edge,"M~,~H~",[dx + 14.0,last,ex],[]) }
+        else if !cards.is_empty() { svg_put(mut edge,"M~,~V~",[dx,ey - 8.0,ey],[]) }
         cards.push("<g class=\"pele-node pele-event\">")
         cards.push(card_rect(ex, ey, ew, eh, " fill=\"$color\" fill-opacity=\"0.16\""))
-        cards.push(card_text(label, ex + ew / 2.0, last, " font-size=\"${num(small)}\""))
+        cards.push(card_text(label, ex + ew / 2.0, last, svg_join(" font-size=\"~\"",[small],[])))
         cards.push("</g>")
         ey += eh + 8.0
     }
-    if down && !cards.is_empty() { edge.push("M${num(dx)},${num(cy)}H${num(dx + 14.0)}V${num(last)}") }
-    out.push("<g class=\"pele-node pele-period\" data-id=\"${esc(p.text)}\">")
+    if down && !cards.is_empty() { svg_put(mut edge,"M~,~H~V~",[dx,cy,dx + 14.0,last],[]) }
+    svg_put(mut out,"<g class=\"pele-node pele-period\" data-id=\"`\">",[],[p.text])
     out.push(card_rect(x, cy - h / 2.0, col, h, " fill=\"$color\""))
     out.push(card_text(p.label, x + col / 2.0, cy, " fill=\"$ink\""))
-    out.push("<path class=\"pele-edge\" d=\"$edge\" fill=\"none\" stroke=\"var(--_b)\"/>")
-    out.push("<circle class=\"pele-dot\" cx=\"${num(dx)}\" cy=\"${num(dy)}\" r=\"4\" fill=\"$color\" stroke=\"var(--_bg)\" stroke-width=\"2\"/>$cards</g>")
+    svg_put(mut out,"<path class=\"pele-edge\" d=\"^\" fill=\"none\" stroke=\"var(--_b)\"/>",[],[edge])
+    svg_put(mut out,"<circle class=\"pele-dot\" cx=\"~\" cy=\"~\" r=\"4\" fill=\"^\" stroke=\"var(--_bg)\" stroke-width=\"2\"/>^</g>",[dx,dy],[color,cards])
     std.f64.max(cy + h / 2.0, ey - 8.0)
 }
 
@@ -183,7 +183,7 @@ priv fn timeline_draw(mut d:Timeline,source:Source,rows:ChartRows) -> str {
             let label = timeline_label(group.name,size,true,w-24.0,true)
             let h = if d.down { std.f64.max((size*1.5).round()+16.0, label.h + 16.0) } else { header }
             let y = if d.down { bottom } else { top }
-            body.push("<g class=\"pele-cluster pele-section\" data-id=\"${esc(group.name)}\">")
+            svg_put(mut body,"<g class=\"pele-cluster pele-section\" data-id=\"`\">",[],[group.name])
             body.push(card_rect(gx, y, w, h, " fill=\"${chart_series(section)}\""))
             body.push(card_text(label, gx + w / 2.0, y + h / 2.0, " font-weight=\"var(--_hw)\" fill=\"${palette.ink[section % 8]}\""))
             bottom = std.f64.max(bottom, y + h)

@@ -41,14 +41,14 @@ priv fn state_divide(draw:StateDrawing,items:Vec<u64>,left:f64,top:f64,right:f64
         if !apart { continue }
         for j in 1..sorted.len() {
             let at=num((hi[sorted[j-1]]+lo[sorted[j]])/2.0+draw.pad)
-            let line=if vertical { "$at,${num(top)}V${num(bottom)}" } else { "${num(left)},${at}H${num(right)}" }
-            body.push("<path class=\"pele-divider\" d=\"M$line\"/>")
+            let line=if vertical { svg_join("^,~V~",[top,bottom],[at]) } else { svg_join("~,^H~",[left,right],[at]) }
+            svg_put(mut body,"<path class=\"pele-divider\" d=\"M^\"/>",[],[line])
         }
         return
     }
     for i in ids {
         let c=draw.nodes[i]
-        body.push("<rect x=\"${num(c.x-c.w/2.0+draw.pad)}\" y=\"${num(c.y-c.h/2.0+draw.pad)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" class=\"pele-divider\" rx=\"10\"/>")
+        svg_put(mut body,"<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" class=\"pele-divider\" rx=\"10\"/>",[c.x-c.w/2.0+draw.pad,c.y-c.h/2.0+draw.pad,c.w,c.h],[])
     }
 }
 
@@ -62,12 +62,12 @@ priv fn state_cluster(draw:StateDrawing,node:FlowNode,i:u64,children:Vec<u64>,mu
     let (shape,attrs)=state_paint(node.css)
     let stroke=schema_paint(node.css,false).line
     let line=if stroke.is_empty() { "" } else { " style=\"${stroke[1..]}\"" }
-    let extra=if node.classes.is_empty() { "" } else { " ${esc(node.classes)}" }
+    let extra=if node.classes.is_empty() { "" } else { svg_join(" `",[],[node.classes]) }
     let opacity=if shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
-    let result="<g class=\"pele-cluster pele-state-composite$extra\" data-id=\"${esc(node.id)}\">"
-    result.push("<rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" rx=\"10\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\"$shape/>")
+    let result=svg_join("<g class=\"pele-cluster pele-state-composite^\" data-id=\"`\">",[],[extra,node.id])
+    svg_put(mut result,"<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" rx=\"10\" fill=\"var(--_a)\"^ stroke=\"var(--_b)\"^/>",[left,top,c.w,c.h],[opacity,shape])
     if title_h>0.0 {
-        result.push("<path d=\"M${num(left)},${num(top+title_h)}H${num(left+c.w)}\" fill=\"none\" stroke=\"var(--_b)\"$line/>")
+        svg_put(mut result,"<path d=\"M~,~H~\" fill=\"none\" stroke=\"var(--_b)\"^/>",[left,top+title_h,left+c.w],[line])
         let (begin,end)=note_link(node.classes,node.label)
         result.push(begin)
         result.push(flow_label_svg(label,x,top+title_h/2.0," class=\"pele-cluster-label\"$attrs"))
@@ -84,8 +84,8 @@ priv fn state_note_svg(mut body:str,node:FlowNode,box:FlowBox,wrap:f64,small:f64
     let fold=num(box.width/2.0-8.0)
     let turn=num(8.0-box.height/2.0)
     svg_positioned_group(mut body,"note",node.id,box.x,box.y)
-    body.push("<path d=\"M-$w,-${h}H${fold}L$w,${turn}V${h}H-${w}Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M$fold,-${h}V${turn}H$w\" fill=\"none\" stroke=\"var(--_b)\"/>")
-    flow_append_label(mut body,state_lines(node.label,small,false,false,std.f64.max(wrap,320.0)),0.0,0.0," class=\"pele-label\" font-size=\"${num(small)}\" fill=\"var(--_m)\"")
+    svg_put(mut body,"<path d=\"M-^,-^H^L^,^V^H-^Z\" fill=\"var(--_bg)\" stroke=\"var(--_b)\"/><path d=\"M^,-^V^H^\" fill=\"none\" stroke=\"var(--_b)\"/>",[],[w,h,fold,w,turn,h,w,fold,h,turn,w])
+    flow_append_label(mut body,state_lines(node.label,small,false,false,std.f64.max(wrap,320.0)),0.0,0.0,svg_join(" class=\"pele-label\" font-size=\"~\" fill=\"var(--_m)\"",[small],[]))
     body.push("</g>")
 }
 
@@ -134,7 +134,7 @@ priv fn state_output(g:FlowGraph,mut draw:StateDrawing,w:f64,h:f64) -> str {
     svg_layer(mut body,"clusters","",clusters)
     svg_layer(mut body,"dividers"," stroke-dasharray=\"4 4\" fill=\"none\" stroke=\"var(--_b)\"",dividers)
     svg_layer(mut body,"edges"," fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\"",paths)
-    if !labels.is_empty() { svg_layer(mut body,"edge-labels"," font-size=\"${num(flow_edge_size(g))}\"",labels) }
+    if !labels.is_empty() { svg_layer(mut body,"edge-labels",svg_join(" font-size=\"~\"",[flow_edge_size(g)],[]),labels) }
     body.push("<g class=\"pele-nodes\">")
     body.push(nodes); body.push(notes); body.push("</g>")
     if shift>0.0 { body.push("</g>") }

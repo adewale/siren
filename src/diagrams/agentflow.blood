@@ -190,7 +190,7 @@ priv fn agent_node(mut g: AgentGraph, s: str, mut i: u64, frame: u64, shared: bo
         i+=3
         let cls=agent_identifier(s,mut i)
         if cls.is_empty() { return .None }
-        g.nodes[index].classes.push(" $cls")
+        svg_put(mut g.nodes[index].classes," ^",[],[cls])
         flow_spaces(s,mut i)
     }
     if flow_at(s,i,"@{") {

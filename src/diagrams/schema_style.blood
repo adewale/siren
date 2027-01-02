@@ -30,9 +30,9 @@ priv fn schema_paint(raw: str, er: bool) -> SchemaStyle {
         if key == "stroke" { style.stroke = value.clone() }
         if key == "stroke-dasharray" && er { value = value.replace(" ","") }
         if key == "stroke" || key == "stroke-width" || key == "stroke-dasharray" {
-            line.push("$key:$value;")
-            shape.push("$key:$value;")
-        } else if key == "fill" { shape.push("$key:$value;") }
+            svg_put(mut line,"^:^;",[],[key,value])
+            svg_put(mut shape,"^:^;",[],[key,value])
+        } else if key == "fill" { svg_put(mut shape,"^:^;",[],[key,value]) }
     }
     if !shape.is_empty() { style.shape = ";$shape" }
     if !line.is_empty() { style.line = ";$line" }
@@ -60,7 +60,7 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
     for row in source.lines() {
         let raw = row.trim()
         if !pending.is_empty() {
-            pending.push("\n$row")
+            svg_put(mut pending,"\n^",[],[row])
             if !row.contains("\"") { continue }
             raw=pending.trim_end(); pending=""
         }
@@ -102,7 +102,7 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
                     let url = anchor_href(parts[1])
                     let dest = parts[parts.len()-1].trim()
                     let target = if dest=="_self" || dest=="_parent" || dest=="_top" { dest } else { "_blank" }
-                    if !url.is_empty() { anchor = "<a href=\"${esc(url)}\" target=\"$target\" rel=\"noopener\">" }
+                    if !url.is_empty() { anchor = svg_join("<a href=\"`\" target=\"^\" rel=\"noopener\">",[],[url,target]) }
                 }
                 anchors.insert(id.clone(),anchor)
             }
@@ -150,7 +150,7 @@ priv fn schema_styles(g: FlowGraph, source: str, er: bool) -> Vec<SchemaStyle> {
         }
         style.text=paint.text.clone()
         style.mono=schema_monospace(monospace,style.text)
-        if !name.is_empty() { style.classes = " ${esc(name)}" }
+        if !name.is_empty() { style.classes = svg_join(" `",[],[name]) }
         if tips.lookup(n.id) is .Some(tip) {
             style.classes.push(" clickable")
             style.tooltip = esc(tip)

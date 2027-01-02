@@ -113,7 +113,7 @@ priv fn ward_stages(mut m:WardMap,tokens:Vec<WardToken>,mut i:u64) -> bool {
         }
         if ward_accept(tokens,mut i,"/") {
             let .Some(second)=ward_name(tokens,mut i) else { return false }
-            if !second.is_empty() { label.push(" / ${second.trim()}") }
+            if !second.is_empty() { svg_put(mut label," / ^",[],[second.trim()]) }
         }
         m.stages.push(move label)
         if !ward_accept(tokens,mut i,"->") { break }
