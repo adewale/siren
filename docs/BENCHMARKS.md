@@ -1,6 +1,6 @@
 # Benchmarks on 0711abf
 
-See [the Blood 0.0.30 rerun](PERFORMANCE.md) for the current paired results. This page preserves the historical measurements.
+See [uncached and repeated rendering](CACHE-BENCHMARK.md) for the current paired results and [the Blood 0.0.30 rerun](PERFORMANCE.md) for the earlier targets. This page preserves the historical measurements.
 
 The [README](../README.md#headless-rendering) compares 25 renderers on 247 shared drawings. The sample includes 112 flowcharts, compared with 114 in the full set of 522. The two portable implementations of Pele and Siren generated the same SVG bytes on this smaller sample. Other renderers produce different amounts of output and use different styling. A time on shared inputs cannot establish that the engines did equal work. [Trident](TRIDENT.md) measures a separate browser workload. The [earlier measurements](https://github.com/adewale/siren/blob/b00c499/docs/BENCHMARKS.md) include the custom-budget and unbundled factory experiments.
 

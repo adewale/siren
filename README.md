@@ -67,11 +67,38 @@ Siren renders all [522 examples](https://github.com/adewale/siren/blob/main/COMP
 
 Across [43 suites](https://github.com/adewale/siren/blob/main/docs/verification.md#what-makes-strict-comparison-fail), all 113,532 accept or reject decisions agree. Of 66,804 successful renders, 98.12% match Pele byte for byte.
 
-[Bug fixes](https://github.com/adewale/siren/blob/main/docs/PORTS.md#visual-review) change some drawings. ZenUML is unsupported. See [verification and model editing limits](https://github.com/adewale/siren/blob/main/docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
+We traced [101 distinct inputs with different SVGs](https://github.com/adewale/siren/blob/main/docs/SVG-DIFFERENCES.md) in the four Node source benchmarks. Siren corrects a demonstrated problem in 43. The other 58 reflect emoji widths, Gantt colors or layout choices. ZenUML is unsupported. See [verification and model editing limits](https://github.com/adewale/siren/blob/main/docs/verification.md). Run `npm run verify:fixes` locally. `npm run verify` flags every difference from Pele.
 
 ## How Siren compares
 
-The tables below identify the builds we measured. The [current preview](https://github.com/adewale/siren/blob/main/docs/PREVIEW.md) also covers filtered SVG, CLI defaults and browser updates.
+**Pele was faster when Siren recomputed every drawing.** Embedded Siren took 159.63 ms versus Pele’s 126.14 ms. Pele won all eight paired rounds. Repeating the same inputs brought Siren down to 11.74 ms, with 503 of 522 drawings served from its cache.
+
+The table shows **milliseconds per 522 diagrams** across 33 families in Node. Lower is better. Both tests use warm processes and repeated inputs. Recompute disables Siren’s caches before warm-up. Peers use their normal APIs. Default repeat allows Siren to reuse work too. The last two columns use the same 16 MiB application cache (LRU) for fresh result records or SVG strings. Bezel’s adapter returns only strings.
+
+<!-- cache-comparison -->
+| Node · 522 inputs | Recompute | Default repeat | Record LRU | SVG LRU |
+| --- | ---: | ---: | ---: | ---: |
+| Siren embedded WASM | 159.63 | 11.74 | 0.827 | 0.658 |
+| Siren external WASM | 149.30 | 11.32 | 0.630 | 0.676 |
+| Pele | 126.14 | 126.14 | 0.745 | 0.630 |
+| Ondine | 104.20 | 104.20 | 1.280 | 1.006 |
+| Bezel | 77.09 | 77.09 | — | 0.801 |
+<!-- /cache-comparison -->
+
+![Two Siren charts showing rendering time with reuse disabled and the effect of priming half or all the inputs](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/cache-comparison.svg)
+
+With half the inputs primed, embedded Siren took **99.12 ms**. With every SVG stored by the application, Pele had the lowest median at **0.630 ms** and embedded Siren took **0.658 ms**. Their ranges overlapped. At that point the benchmark measures lookup and byte counting.
+
+In a separate [uncached delivery test](https://github.com/adewale/siren/blob/main/docs/CACHE-BENCHMARK.md#delivery-and-startup), native Blood took **26.79 ms**, embedded WASM **150.79 ms** and external WASM **150.57 ms**. Native calls Blood directly. This trial discarded results after counting bytes. The Node comparison above kept every result for verification.
+
+On the [original 247 inputs](https://github.com/adewale/siren/blob/main/docs/CACHE-BENCHMARK.md#the-original-247-inputs), embedded Siren took **63.03 ms** uncached versus Pele’s **54.21 ms**. With built-in caching, Siren took **6.63 ms** and Agentic Mermaid **900.03 ms**. Zebra Mermaid’s native Rust cache returned shared results for all 522 in **1.04 ms**.
+
+The [benchmark report](https://github.com/adewale/siren/blob/main/docs/CACHE-BENCHMARK.md) includes the original 247 inputs, Agentic Mermaid, Zebra Mermaid, startup costs, hit counts and raw timings. The old 5.32 ms versus 48.64 ms comparison measured revisits. It overstated Siren’s advantage for new diagrams.
+
+From a checkout, use `npm run bench` for uncached rendering or `npm run bench -- --cached` for repeats. The new [cache controls](https://github.com/adewale/siren/blob/main/docs/USAGE.md#cache-controls) are available on `main` and postdate the 0.0.2 package.
+
+<details>
+<summary>Historical browser, memory, bundle size and repeated-render measurements</summary>
 
 [Flowchart and Trident results](https://github.com/adewale/siren/blob/main/docs/COMPACT.md#final-comparison) for [c6e16ac](https://github.com/adewale/siren/tree/c6e16ac). On 114 flowcharts in Node, fresh renders took 12.38 ms, parsed redraws 7.41 ms and edits 8.56 ms. Across five corpora the compact format cut input traffic by 26%. Retaining graphs cost 320 KiB more WebAssembly capacity in the eviction test.
 
@@ -88,7 +115,7 @@ All four finished the same 1,306 of 1,342 Chromium inputs. Times are medians of 
 
 The charts and figures below use the [35b6d48 measurements](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md) for a consistent comparison across memory, size and speed.
 
-**Siren beat Ondine on repeated Node renders. Ondine was faster on new documents.** On 522 diagrams across 33 families, a warm Node pass took **9.25 ms** for portable Siren, 49.57 ms for Ondine and 115.44 ms for Pele. Siren’s optional Linux addon took 8.60 ms.
+On 522 diagrams across 33 families, a warm Node pass took **9.25 ms** for portable Siren, 49.57 ms for Ondine and 115.44 ms for Pele. Siren’s optional Linux addon took 8.60 ms.
 
 On a [first pass after import](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md#first-and-recurring-visits) the same 522 documents took 481 ms for Siren, 301 ms for Ondine and 445 ms for Pele. Siren can reuse successful validation and retain drawings after a repeat. The cache helps an editor revisiting diagrams more than a batch of new files.
 
@@ -105,11 +132,13 @@ Lower is better in each panel. Siren rendered the [four charts](https://github.c
 | Bezel | 43.80 | 316.0 | 2001 | 487.1 | 10.82 |
 <!-- /current -->
 
-Node times cover 247 shared drawings after warm-up. Siren beat Ondine in all eight rounds. Peak memory covers the whole process. Size counts the Node payload. Trident timed 1,342 Chromium attempts including 1,306 successes per renderer. Ondine led both browser timings. Siren tied for second on PNG under Trident’s overlap rule. Ondine uses a smaller module in the browser.
+Node times cover 247 repeated drawings. Siren could reuse its cached results. Peak memory covers the whole process. Size counts the Node payload. Trident timed 1,342 Chromium attempts including 1,306 successes per renderer. Ondine led both browser timings. Siren tied for second on PNG under Trident’s overlap rule. Ondine uses a smaller module in the browser.
 
 **[Blood Mermaid](https://github.com/adewale/siren/blob/main/docs/BLOOD-MERMAID.md)** drew 149 of the 522 examples. Siren drew all 522. On those 149 in native Blood, Siren took 5.24 ms and peaked at 3.48 MiB. Blood Mermaid took 3.18 ms and peaked at 1.72 MiB.
 
 Siren met four of eight [performance targets](https://github.com/adewale/siren/blob/main/docs/PERFORMANCE.md). Warm Node time, Node peak memory, native time and PNG passed. First draw, SVG export, gzip size and native peak memory remain [open](https://github.com/adewale/siren/blob/main/docs/SESSION-REVIEW.md).
+
+</details>
 
 <details>
 <summary>Earlier study of 25 renderers, including native ports, correctness and size</summary>

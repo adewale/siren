@@ -126,7 +126,7 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
-Everystate exhausted **43,036 distinct states across 50 models**, summing the separate state counts. Each of the 50 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
+Everystate exhausted **43,074 distinct states across 52 models**, summing the separate state counts. Each of the 52 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
 
 | Model and audit | Distinct states | What the model checks |
 | --- | ---: | --- |
@@ -135,6 +135,7 @@ Everystate exhausted **43,036 distinct states across 50 models**, summing the se
 | [BlockSettle](../verification/BlockSettle.md) | 2,055 | Shared boundaries retain the greatest requested displacement for each pass. |
 | [BlockVisibility](../verification/BlockVisibility.md) | 48 | Replacing a group with a leaf hides its descendants during measurement and drawing. |
 | [C4](../verification/C4.md) | 4,972 | Closing a frame restores its parent. Children are measured before their enclosing frame. |
+| [CacheBudget](../verification/CacheBudget.md) | 28 | A clear or policy change prevents an older draw from repopulating the cache, including during a callback. |
 | [ChartDelimiter](../verification/ChartDelimiter.md) | 121 | Quoted quadrant and radar labels keep delimiters as text. |
 | [CliOutput](../verification/CliOutput.md) | 62 | Concurrent file writers cannot replace an existing diagram. |
 | [Compatibility](../verification/Compatibility.md) | 1,776 | Only a fresh, complete strict run can pass, even if another run overwrites the report. |

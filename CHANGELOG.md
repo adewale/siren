@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Manage [cached rendering](docs/USAGE.md#cache-controls) with `configureCache({enabled, maxBytes})`, `cacheStats()` and `clearCache()` on each JavaScript entry point and factory instance.
+- Measure [uncached performance](docs/CACHE-BENCHMARK.md) by default with `npm run bench`. Use `npm run bench -- --cached` for repeats.
+- [Trace the 101 distinct SVG differences](docs/SVG-DIFFERENCES.md) across the four Node source benchmarks to their causes.
 - Declare Node 18.3 as the minimum version, and add an author and keywords to the npm listing.
 - Let bundlers drop Siren when its exports are unused. An unused import previously added about 360 KB to a minified bundle.
 - Document [supported environments](docs/USAGE.md#supported-environments), including `require()` and TypeScript resolution.

@@ -12,3 +12,12 @@ for(const file of ['check-readme','network-report','scorecard','status','shared-
   execFileSync(process.execPath,['evaluation/'+file+'.mjs'],{stdio:'inherit'});
 for(const flag of ['--compact','--path'])
   execFileSync(process.execPath,['evaluation/shared-model.mjs',flag],{stdio:'inherit'});
+// Recompute the arithmetic from individual samples. The pinned input
+// checkout is required, but the competing engines need not be installed.
+const cache='docs/data/performance/cache/';
+for(const [script,file] of [['uncached','delivery'],['zebra-cache','zebra']])
+  execFileSync('python3',['-B','evaluation/'+script+'.py','--check',cache+file+'.json'],{stdio:'inherit'});
+for(const count of [247,522])
+  execFileSync(process.execPath,['evaluation/cache.mjs','--check',cache+'cache-'+count+'.json'],{stdio:'inherit'});
+for(const args of [['cache-control/check.mjs'],['cache-report.mjs'],['scorecard.mjs','--cache']])
+  execFileSync(process.execPath,['evaluation/'+args[0],...args.slice(1)],{stdio:'inherit'});
