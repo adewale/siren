@@ -31,3 +31,20 @@ test "polygon ports touch an outline segment including off-centre arrivals" (see
     }
     assert hit
 }
+
+test "shape templates match interpolation and fill every slot" (seed:u64,mut t:std.Tape) {
+    let a=t.pick(90000).to_f64()/97.0-300.0
+    let b=t.pick(90000).to_f64()/89.0-300.0
+    let slots:[f64;20]=[0.0;20]
+    slots[0]=a; slots[9]=b; slots[10]=a+b; slots[19]=a-b
+    let out="kept"
+    svg_fill(mut out,"M#0,#9q-#a,1 #j,#0\"#S/><g#L",slots)
+    assert out=="keptM${num(a)},${num(b)}q-${num(a+b)},1 ${num(a-b)},${num(a)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/><g fill=\"none\" stroke=\"var(--_b)\""
+    for kind in ["collapsedGroup","rect","ellipse","folder","bucket","console","browser","person","bang","cloud",
+        "circle","dbl-circ","f-circ","fr-circ","fork","stadium","rounded","text","fr-rect","lin-rect","brace","brace-r",
+        "braces","doc","tag-doc","lin-doc","docs","st-rect","flag","tag-rect","datastore","cross-circ","div-rect",
+        "win-pane","h-cyl","curv-trap","bow-rect","delay","cyl","lin-cyl","diam"] {
+        let body=flow_box_outline(FlowBox {kind:kind.clone(),width:40.0+b.abs(),height:30.0+a.abs()})
+        assert body.starts_with("<") && body.ends_with(">") && !body.contains("#")
+    }
+}
