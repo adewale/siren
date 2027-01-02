@@ -1,0 +1,286 @@
+namespace siren
+
+// Pele src/preprocess.ts, keeping the origin of every byte. The pinned
+// host replays a log of edits. An origin per byte gives the same answer,
+// and only a rejected source pays for it.
+priv fn prepared_find(text:str,needle:str,at:u64) -> Option<u64> {
+    let i=text.find_from(needle,at) ?? std.u64.MAX
+    if i==std.u64.MAX { .None } else { .Some(i) }
+}
+
+priv struct Prepared { text:str="", from:Vec<u32>=[], front:str="" }
+
+priv fn prepared_push(mut out:Prepared,src:Prepared,a:u64,b:u64) {
+    out.text.push(src.text[a..b])
+    for i in a..b { out.from.push(src.from[i]) }
+}
+
+priv fn prepared_slice(src:Prepared,a:u64) -> Prepared {
+    let out=Prepared {front:src.front.clone()}
+    prepared_push(mut out,src,a,src.text.len())
+    out
+}
+
+priv fn prepared_space(text:str,at:u64) -> u64 {
+    if at>=text.len() { return 0 }
+    let d=std.text.decode_char(text,at)
+    if js_space(d.c) { d.len } else { 0 }
+}
+
+priv fn prepared_trim(src:Prepared) -> Prepared {
+    let at=0u64
+    loop { let n=prepared_space(src.text,at); if n==0 { break }; at+=n }
+    prepared_slice(src,at)
+}
+
+// Double quotes around an attribute of a tag become single, in place.
+priv fn prepared_tags(text:str) -> str {
+    if !text.contains("<") { return text.clone() }
+    let out=""
+    let from=0u64
+    let i=0u64
+    while prepared_find(text,"<",i) is .Some(open) {
+        let at=open+1
+        while at<text.len() && entity_word(text.byte(at)) { at+=1 }
+        if at==open+1 { i=at; continue }
+        let .Some(close)=prepared_find(text,">",at) else { break }
+        while prepared_find(text,"=\"",at) is .Some(eq) {
+            let .Some(end)=prepared_find(text,"\"",eq+2) else { break }
+            if end>=close { break }
+            out.push(text[from..eq+1])
+            out.push("'")
+            out.push(text[eq+2..end])
+            out.push("'")
+            from=end+1
+            at=from
+        }
+        i=close+1
+    }
+    out.push(text[from..])
+    move out
+}
+
+// A fence closes the front matter if only space follows on its line. The
+// blank lines after it go too. Zero means this is not a fence.
+priv fn prepared_fence(text:str,at:u64) -> u64 {
+    let q=at
+    let last=0u64
+    loop {
+        let n=prepared_space(text,q)
+        if n==0 { return last }
+        if text.byte(q)==10 { last=q+1 }
+        q+=n
+    }
+}
+
+priv fn prepared_front(src:Prepared) -> Prepared {
+    let indent=0u64
+    while prepared_space(src.text,indent)>0 && src.text.byte(indent)!=10 { indent+=prepared_space(src.text,indent) }
+    if !src.text[indent..].starts_with("---") { return src.clone() }
+    let first=src.text.find_from("\n",indent) ?? 0
+    let body=prepared_fence(src.text,indent+3)
+    if body==0 { return src.clone() }
+    let fence="\n${src.text[..indent]}---"
+    let last=0u64
+    let at=first+1
+    while prepared_find(src.text,fence,at) is .Some(i) {
+        if prepared_fence(src.text,i+fence.len())>0 { last=i }
+        at=i+1
+    }
+    if last==0 { return src.clone() }
+    // Blank lines may end the opening fence, up to the last closing one.
+    while body>last { body-=1; while body>0 && src.text.byte(body-1)!=10 { body-=1 } }
+    at=body-1
+    while prepared_find(src.text,fence,at) is .Some(i) {
+        at=i+1
+        if i<body { continue }
+        let end=prepared_fence(src.text,i+fence.len())
+        if end==0 { continue }
+        let out=prepared_slice(src,end)
+        out.front=src.text[body..i].clone()
+        if indent>0 { out.front=out.front.replace("\n${src.text[..indent]}","\n"); if out.front.starts_with(src.text[..indent]) { out.front=out.front[indent..].clone() } }
+        return out
+    }
+    src.clone()
+}
+
+priv fn prepared_directives(src:Prepared) -> Prepared {
+    if !src.text.contains("%%{") { return src.clone() }
+    let p=pattern_compile(r"%%\{\s*(\w+\s*:|\w+)\s*(\w+|((?!\}%%).|\n)*)?\s*(\}%%)?",false)
+    let out=Prepared {front:src.front.clone()}
+    let budget=4000000u64
+    let from=0u64
+    let at=0u64
+    while prepared_find(src.text,"%%{",at) is .Some(i) {
+        let end=pattern_match(p,src.text,i,0,mut budget)
+        if end==0 { at=i+1; continue }
+        prepared_push(mut out,src,from,i)
+        from=end-1
+        at=from
+    }
+    prepared_push(mut out,src,from,src.text.len())
+    out
+}
+
+priv fn prepared_comments(src:Prepared) -> Prepared {
+    if !src.text.contains("%%") { return src.clone() }
+    let out=Prepared {front:src.front.clone()}
+    let text=src.text.clone()
+    let from=0u64
+    let at=0u64
+    while at<text.len() {
+        let q=at
+        loop { let n=prepared_space(text,q); if n==0 { break }; q+=n }
+        let end=std.bytes.find_byte(text,q,text.len(),10)
+        if text[q..end].starts_with("%%") && end>q+2 && text.byte(q+2)!=123 {
+            prepared_push(mut out,src,from,at)
+            from=std.num.min(end+1,text.len())
+        }
+        at=end+1
+    }
+    prepared_push(mut out,src,from,text.len())
+    out
+}
+
+// A style line keeps its colour but loses the last semicolon after it.
+priv fn prepared_colours(src:Prepared,keyword:str) -> Prepared {
+    if !src.text.contains(keyword) { return src.clone() }
+    let out=Prepared {front:src.front.clone()}
+    let text=src.text.clone()
+    let from=0u64
+    let at=0u64
+    while prepared_find(text,keyword,at) is .Some(i) {
+        let end=std.bytes.find_byte(text,i,text.len(),10)
+        let colon=false
+        let hash=0u64
+        let j=i+keyword.len()
+        while j<end && hash==0 {
+            let c=text.byte(j)
+            if c==58 { colon=true } else if c==35 && colon { hash=j }
+            let n=prepared_space(text,j)
+            if n>0 { colon=false }
+            j+=if n>0 { n } else { std.text.decode_char(text,j).len }
+        }
+        if hash>0 {
+            let semi=end
+            while semi>hash && (semi==end || text.byte(semi)!=59) { semi-=1 }
+            if semi>hash { prepared_push(mut out,src,from,semi); from=semi+1 }
+        }
+        at=std.num.min(end+1,text.len())
+    }
+    prepared_push(mut out,src,from,text.len())
+    out
+}
+
+// Entity codes hide behind the placeholders that Mermaid's grammars see.
+priv fn prepared_entities(src:Prepared) -> Prepared {
+    if !src.text.contains("#") { return src.clone() }
+    let coloured=prepared_colours(prepared_colours(src,"style"),"classDef")
+    let text=coloured.text.clone()
+    let out=Prepared {front:src.front.clone()}
+    let from=0u64
+    let at=0u64
+    while prepared_find(text,"#",at) is .Some(i) {
+        let end=i+1
+        let digits=true
+        while end<text.len() && entity_word(text.byte(end)) { digits=digits && entity_digit(text.byte(end)); end+=1 }
+        at=i+1
+        if end==i+1 || end>=text.len() || text.byte(end)!=59 { continue }
+        prepared_push(mut out,coloured,from,i)
+        let code="\u{fb02}\u{b0}${if digits { "\u{b0}" } else { "" }}${text[i+1..end]}\u{b6}\u{df}"
+        out.text.push(code)
+        // Placeholder units map one to one, then stay on the semicolon.
+        let unit=0u64
+        for c in code.chars() {
+            for k in 0..if c<128 { 1u64 } else if c<0x800 { 2u64 } else { 3u64 } { out.from.push(coloured.from[std.num.min(i+unit,end)]) }
+            unit+=1
+        }
+        from=end+1
+        at=from
+    }
+    prepared_push(mut out,coloured,from,text.len())
+    out
+}
+
+// Restore codes that a message quotes from the prepared text.
+priv fn prepared_written(text:str) -> str {
+    if !text.contains("\u{b6}\u{df}") { return text.clone() }
+    let out=""
+    let at=0u64
+    while prepared_find(text,"\u{fb02}\u{b0}",at) is .Some(i) {
+        let start=i+5
+        if text[start..].starts_with("\u{b0}") { start+=2 }
+        let end=start
+        while end<text.len() && entity_word(text.byte(end)) { end+=1 }
+        if end==start || !text[end..].starts_with("\u{b6}\u{df}") { out.push(text[at..i+5]); at=i+5; continue }
+        out.push(text[at..i])
+        out.push("#")
+        out.push(text[start..end])
+        out.push(";")
+        at=end+4
+    }
+    out.push(text[at..])
+    move out
+}
+
+priv struct Diagnosis { kind:Detected, code:str="syntax", message:str="", snippet:str="", line:u64=0, column:u64=0 }
+
+priv fn prepared_source(raw:str) -> (str,Prepared) {
+    let text=raw.replace("\r\n","\n").replace("\r","\n")
+    let first=Prepared {text:prepared_tags(text)}
+    for i in 0..text.len() { first.from.push(i.to_u32()) }
+    (text,prepared_directives(prepared_front(first)))
+}
+
+// These two lexers read comments themselves. pre still has its comments.
+priv fn prepared_parsed(kind:str,pre:Prepared,clean:Prepared) -> Prepared {
+    let out=prepared_entities(if kind=="agentflow" || kind=="eventmodeling" { pre } else { clean })
+    out.text.push("\n")
+    out
+}
+
+// Place a fault in the authored text, as Pele src/errors.ts locate().
+priv fn diagnosis_place(raw:str,p:Prepared,f:Fault,kind:Detected) -> Diagnosis {
+    let source="$raw\n"
+    let (_start,end)=js_trim_bounds(p.text)
+    let at=f.at
+    if end>0 && at>=end {
+        // Errors at the end stay after the last character written.
+        let last=std.text.char_start_before(p.text,end)
+        at=p.from[last].to_u64()
+        at+=std.text.decode_char(source,at).len
+    } else if at<p.from.len() { at=p.from[at].to_u64() } else { at=raw.len() }
+    let line=1u64
+    let start=0u64
+    for i in 0..at { if source.byte(i)==10 { line+=1; start=i+1 } }
+    let stop=std.bytes.find_byte(source,at,source.len(),10)
+    let column=1+utf16_len(source[start..at].clone())
+    let snippet="${source[start..stop]}\n"
+    for i in 1..column { snippet.push("-") }
+    snippet.push("^")
+    Diagnosis {kind:kind.clone(),line,column,snippet}
+}
+
+// Explain a rejected source. None leaves the caller its generic error.
+pub fn diagnose(raw:str) -> Option<Diagnosis> {
+    let (text,pre)=prepared_source(raw)
+    if !pre.front.is_empty() {
+        // Settings are read before the diagram type is known.
+        let problem=yaml_error(pre.front)
+        if !problem.is_empty() { return .Some(Diagnosis {kind:Detected {kind:"",mermaid_type:""},message:"Front matter is not valid YAML. $problem"}) }
+    }
+    let clean=prepared_trim(prepared_comments(pre))
+    let detected=detect_clean(clean.text)
+    let kind=detected.kind.clone()
+    let p=prepared_parsed(kind,pre,clean)
+    let body=p.text.clone()
+    let .Some(f)=diagnose_parsed(kind,body,Source {text:body.clone(),front:pre.front.clone(),title:""}) else { return .None }
+    let d=if f.at==NO_PLACE { Diagnosis {kind:detected.clone(),line:f.line,column:f.column} } else { diagnosis_place(text,p,f,detected) }
+    if f.semantic { d.code="semantic" }
+    d.message=if !f.message.is_empty() { f.message.clone() }
+        else if f.lexical { "Lexical error on line ${d.line}. Unrecognized text.\n${d.snippet}" }
+        else { "Parse error on line ${d.line}:\n${d.snippet}\n${f.detail}" }
+    d.message=prepared_written(d.message)
+    d.snippet=prepared_written(d.snippet)
+    .Some(d)
+}

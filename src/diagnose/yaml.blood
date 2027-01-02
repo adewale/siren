@@ -1,0 +1,249 @@
+namespace siren
+
+// Name the first problem in a YAML document as Pele src/util/yaml.ts
+// does. Values are not built. i is the start of a line, past the end of
+// the text once every line has been read.
+priv struct Yaml { s:str, i:u64=0, error:str="" }
+
+priv fn yaml_fail(mut y:Yaml,message:str) -> u64 {
+    if y.error.is_empty() { y.error=message.clone() }
+    y.s.len()+1
+}
+priv fn yaml_more(y:Yaml) -> bool { y.error.is_empty() && y.i<=y.s.len() }
+priv fn yaml_next(mut y:Yaml) { y.i=yaml_end(y.s,y.i)+1 }
+priv fn yaml_row(y:Yaml,from:u64) -> str { y.s[std.num.min(from,y.s.len())..yaml_end(y.s,std.num.min(from,y.s.len()))].clone() }
+
+priv fn yaml_pass(mut y:Yaml) {
+    while yaml_more(y) {
+        let row=js_trim(yaml_row(y,y.i))
+        if !row.is_empty() && !row.starts_with("#") && row!="---" { return }
+        yaml_next(mut y)
+    }
+}
+
+priv fn yaml_indent(mut y:Yaml) -> u64 {
+    let k=y.i
+    while k<y.s.len() && y.s.byte(k)==32 { k+=1 }
+    if k<y.s.len() && y.s.byte(k)==9 { let _end=yaml_fail(mut y,"YAML: tabs are not allowed for indentation") }
+    k-y.i
+}
+
+// Skip a quoted run from its opening quote. Zero means it never closes.
+priv fn yaml_closed(s:str,from:u64) -> u64 {
+    let quote=s.byte(from)
+    let i=from+1
+    while i<s.len() {
+        let c=s.byte(i)
+        if c==92 && quote==34 { i+=2; continue }
+        i+=1
+        if c!=quote { continue }
+        if quote==34 || i>=s.len() || s.byte(i)!=39 { return i }
+        i+=1
+    }
+    0
+}
+
+priv fn yaml_escapes(mut y:Yaml,from:u64,to:u64) {
+    let i=from
+    while i<to && y.error.is_empty() {
+        if y.s.byte(i)!=92 { i+=1; continue }
+        let c=y.s.byte(i+1)
+        i+=2
+        if c==10 { continue }
+        let digits=if c==120 { 2u64 } else if c==117 { 4u64 } else if c==85 { 8u64 } else { 0u64 }
+        if digits==0 {
+            if !yaml_special(c,"0abtnvfre \"/\\N_LP") { let _end=yaml_fail(mut y,"YAML: unknown escape sequence") }
+            continue
+        }
+        // The pinned reader leaves a bad code to String.fromCodePoint.
+        let n=0u64
+        let read=0u64
+        while read<digits && i+read<to && rail_hex(y.s.byte(i+read)) {
+            let d=y.s.byte(i+read).to_u64()
+            n=n*16+if d>96 { d-87 } else if d>64 { d-55 } else { d-48 }
+            read+=1
+        }
+        if read==0 { let _end=yaml_fail(mut y,"Invalid code point NaN") }
+        else if n>0x10ffff { let _end=yaml_fail(mut y,"Invalid code point $n") }
+        i+=digits
+    }
+}
+
+priv fn yaml_flow(mut y:Yaml,from:u64,stops:str,depth:u64) -> u64 {
+    if depth>64 { return yaml_fail(mut y,"YAML: nesting is too deep") }
+    let i=from
+    yaml_skip(y.s,mut i)
+    let n=y.s.len()
+    if i>=n { return i }
+    let c=y.s.byte(i)
+    if c==123 || c==91 {
+        let separated=true
+        i+=1
+        loop {
+            yaml_skip(y.s,mut i)
+            if i>=n { return yaml_fail(mut y,"YAML: unexpected end of the stream within a flow collection") }
+            if y.s.byte(i)==c+2 { return i+1 }
+            if !separated { return yaml_fail(mut y,"YAML: missed comma between flow collection entries") }
+            if y.s.byte(i)==44 { return yaml_fail(mut y,"YAML: expected the node content, but found ','") }
+            i=yaml_flow(mut y,i,if c==123 { ":,}" } else { ",]" },depth+1)
+            if !y.error.is_empty() { return i }
+            yaml_skip(y.s,mut i)
+            if c==123 && i<n && y.s.byte(i)==58 {
+                i=yaml_flow(mut y,i+1,",}",depth+1)
+                if !y.error.is_empty() { return i }
+                yaml_skip(y.s,mut i)
+            }
+            separated=i<n && y.s.byte(i)==44
+            if separated { i+=1 }
+        }
+    }
+    if c==34 || c==39 {
+        let end=yaml_closed(y.s,i)
+        if end==0 { return yaml_fail(mut y,if c==34 { "YAML: unexpected end of the stream within a double quoted scalar" } else { "YAML: unexpected end of the stream within a single quoted scalar" }) }
+        if c==34 { yaml_escapes(mut y,i+1,end-1) }
+        return end
+    }
+    let start=i
+    while i<n {
+        let b=y.s.byte(i)
+        if yaml_special(b,stops) && (b!=58 || i+1>=n || yaml_space(y.s.byte(i+1)) || yaml_special(y.s.byte(i+1),",[]{}")) { break }
+        if b==35 && i>start && yaml_space(y.s.byte(i-1)) { return yaml_end(y.s,i) }
+        i+=1
+    }
+    i
+}
+
+// The offset of a value after "key:" in one row. Zero means no key.
+priv fn yaml_split(row:str) -> u64 {
+    if row.is_empty() || (row.byte(0)!=34 && row.byte(0)!=39) { return yaml_key(row) }
+    let i=yaml_closed(row,0)
+    if i==0 { return 0 }
+    while i<row.len() && yaml_space(row.byte(i)) { i+=1 }
+    if i>=row.len() || row.byte(i)!=58 || (i+1<row.len() && !yaml_space(row.byte(i+1))) { return 0 }
+    i+=1
+    while i<row.len() && yaml_space(row.byte(i)) { i+=1 }
+    i
+}
+
+priv fn yaml_uncommented(row:str) -> str {
+    let quote=0u8
+    let i=0u64
+    while i<row.len() {
+        let c=row.byte(i)
+        if quote!=0 { if c==92 && quote==34 { i+=1 } else if c==quote { quote=0 } }
+        else if c==34 || c==39 { quote=c }
+        else if c==35 && (i==0 || row.byte(i-1)==32 || row.byte(i-1)==9) { return row[..i].clone() }
+        i+=1
+    }
+    row.clone()
+}
+
+priv fn yaml_depth(row:str) -> u64 { let (start,_end)=js_trim_bounds(row); start }
+
+// A value from at to the end of its row, and the later rows it takes.
+// parent is one more than its indentation, so zero stands for none.
+priv fn yaml_taken(mut y:Yaml,at:u64,parent:u64) {
+    let rest=js_trim(yaml_row(y,at)).clone()
+    let c=if rest.is_empty() { 0u8 } else { rest.byte(0) }
+    if c==123 || c==91 || c==34 || c==39 {
+        let end=yaml_flow(mut y,at,"",0)
+        if !y.error.is_empty() { return }
+        if !js_trim(yaml_uncommented(yaml_row(y,end))).is_empty() { let _end=yaml_fail(mut y,"YAML: unexpected content after a value"); return }
+        y.i=end
+        yaml_next(mut y)
+        return
+    }
+    yaml_next(mut y)
+    // The pinned reader looks for an indentation digit in the whole block
+    // header, comment included.
+    let block=c==124 || c==62
+    let fixed=0u64
+    if block {
+        let i=1u64
+        while i<rest.len() && (entity_digit(rest.byte(i)) || rest.byte(i)==43 || rest.byte(i)==45) { i+=1 }
+        while i<rest.len() && yaml_space(rest.byte(i)) { i+=1 }
+        block=i==rest.len() || rest.byte(i)==35
+        for k in 1..rest.len() { let b=rest.byte(k); if block && fixed==0 && b>48 && b<58 { fixed=parent+(b-48).to_u64() } }
+    }
+    while yaml_more(y) {
+        let row=yaml_row(y,y.i)
+        if js_trim(row).is_empty() {
+            if !block {
+                // Blank rows belong to a plain value only before more of it.
+                let ahead=Yaml {s:y.s.clone(),i:y.i}
+                while yaml_more(ahead) && js_trim(yaml_row(ahead,ahead.i)).is_empty() { yaml_next(mut ahead) }
+                if !yaml_more(ahead) || yaml_depth(yaml_row(ahead,ahead.i))+1<=parent { return }
+                y.i=ahead.i
+                continue
+            }
+        } else {
+            let k=yaml_depth(row)+1
+            if k<=parent && fixed==0 { return }
+            if block && fixed==0 { fixed=k }
+            if block && k<fixed { return }
+        }
+        yaml_next(mut y)
+    }
+}
+
+priv fn yaml_problem(mut y:Yaml,least:u64,lead:u64,depth:u64) {
+    if depth>64 { let _end=yaml_fail(mut y,"YAML: nesting is too deep"); return }
+    if lead==0 { yaml_pass(mut y) }
+    if !yaml_more(y) { return }
+    let indent=if lead>0 { lead } else { yaml_indent(mut y) }
+    if indent<least || !y.error.is_empty() { return }
+    let first=yaml_row(y,y.i+indent)
+    let list=lead==0 && (first=="-" || first.starts_with("- "))
+    if !list && yaml_split(first)==0 { let at=y.i+indent; yaml_taken(mut y,at,indent); return }
+    let start=true
+    while yaml_more(y) {
+        let own=start && lead>0
+        start=false
+        if !own { yaml_pass(mut y) }
+        if !yaml_more(y) { return }
+        let k=if own { lead } else { yaml_indent(mut y) }
+        if !y.error.is_empty() || k<indent { return }
+        let at=y.i+k
+        let row=yaml_row(y,at)
+        if list {
+            if k>indent || (row!="-" && !row.starts_with("- ")) { return }
+            let rest=row[1..].clone()
+            let pad=yaml_depth(rest)+1
+            let body=js_trim(yaml_uncommented(rest))
+            if body.is_empty() { yaml_next(mut y); yaml_problem(mut y,indent+1,0,depth+1) }
+            else if yaml_split(body)>0 { yaml_problem(mut y,indent+pad,indent+pad,depth+1) }
+            else { yaml_taken(mut y,at+pad,indent+1) }
+            continue
+        }
+        if k>indent { let _end=yaml_fail(mut y,"YAML: bad indentation of a mapping entry"); return }
+        let value=yaml_split(row)
+        if value==0 { let _end=yaml_fail(mut y,"YAML: can not read a block mapping entry"); return }
+        if row.byte(0)==34 { let _end=yaml_flow(mut y,at,"",0) }
+        if !js_trim(yaml_uncommented(row[value..].clone())).is_empty() { yaml_taken(mut y,at+value,indent+1); continue }
+        yaml_next(mut y)
+        yaml_pass(mut y)
+        if !yaml_more(y) { return }
+        let next=yaml_indent(mut y)
+        if !y.error.is_empty() { return }
+        let below=yaml_row(y,y.i+next)
+        let dash=below=="-" || below.starts_with("- ")
+        if next>indent || (dash && next==indent) { yaml_problem(mut y,if dash { indent } else { indent+1 },0,depth+1) }
+    }
+}
+
+// Empty if the pinned reader accepts the document.
+pub fn yaml_error(text:str) -> str {
+    let whole=js_trim(text)
+    if whole.starts_with("{") || whole.starts_with("[") {
+        let y=Yaml {s:whole.clone()}
+        let end=yaml_flow(mut y,0,"",0)
+        if !y.error.is_empty() { return y.error.clone() }
+        yaml_skip(y.s,mut end)
+        if end>=y.s.len() { return "" }
+    }
+    let y=Yaml {s:text.clone()}
+    yaml_problem(mut y,0,0,0)
+    yaml_pass(mut y)
+    if yaml_more(y) && js_trim(yaml_row(y,y.i))!="..." { let _end=yaml_fail(mut y,"YAML: end of the stream or a document separator is expected") }
+    y.error.clone()
+}

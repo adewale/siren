@@ -2,6 +2,6 @@ Package {
     name: "siren"
     version: "0.0.2"
     toolchain: "0.0.30"
-    ffi: Ffi { symbols: ["siren_fault", "siren_render", "siren_detect", "siren_edge_count", "siren_render_at", "siren_render_prefixed", "siren_render_options"] }
+    ffi: Ffi { symbols: ["siren_fault", "siren_diagnose", "siren_yaml_error", "siren_render", "siren_detect", "siren_edge_count", "siren_render_at", "siren_render_prefixed", "siren_render_options"] }
     entry: "siren.main"
 }
