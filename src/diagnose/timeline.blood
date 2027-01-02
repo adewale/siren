@@ -1,3 +1,14 @@
 namespace siren
 
-priv fn timeline_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/timeline/{lexer,parser}.ts.
+const TIMELINE_TOKENS:str=r"timeline_lr timeline[ \t]+lr\b
+timeline_td timeline[ \t]+td\b
+timeline timeline\b
+title title\s[^\n]*
+section section\s[^:\n]+
+period [^:][^#:\n]*
+event :\s([^:\n]|:(?!\s))+
+"
+const TIMELINE_RULES:str="<start> = (timeline | timeline_lr | timeline_td){timeline timeline_lr timeline_td} (<common> | period | event){%S period event}~EOF"
+
+priv fn timeline_fault(src:str,source:Source) -> Option<Fault> { scan_fault(src,TIMELINE_TOKENS,TIMELINE_RULES) }

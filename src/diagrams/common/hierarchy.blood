@@ -167,7 +167,7 @@ priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
             "ticket" => b.ticket = val.clone()
             "priority" => b.priority = val.clone()
             "label" => b.name = val.clone()
-            "shape" => { if std.text.ascii_lower_str(val) != val || val.contains("_") { return false } }
+            "shape" => { if std.text.ascii_lower_str(val) != val || val.contains("_") { b.shape=val.clone(); return false } }
             _ => {}
         }
     }

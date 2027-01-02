@@ -1,3 +1,124 @@
 namespace siren
 
-priv fn quadrantchart_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/quadrant/{lexer,parser,tokens}.ts. A point keeps its
+// outer states on the stack, which costs less than a second way to pop.
+const QUADRANT_TABLE:str=r#"fold
+@start
+- %%[^\n]*
+NEWLINE [\n\r]+
+title>title title\b
+acc_title>acc_title accTitle\s*:\s*
+acc_descr>acc_descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+X-AXIS  *x-axis *
+Y-AXIS  *y-axis *
+AXIS-TEXT-DELIMITER  *--+> *
+QUADRANT_1  *quadrant-1 *
+QUADRANT_2  *quadrant-2 *
+QUADRANT_3  *quadrant-3 *
+QUADRANT_4  *quadrant-4 *
+QUADRANT  *quadrantchart *
+CLASSDEF classdef\b
+->md "`
+->string "
+->class :::
+point_start>point \s*:\s*\[\s*
+ALPHA [a-z]+
+UNICODE_TEXT [\u0080-\uffff]+
+NUM \d+
+COLON :
+PLUS \+
+COMMA ,
+EQUALS =
+MULT \*
+BRKT #
+UNDERSCORE _
+DOT \.
+AMP &
+MINUS -
+SPACE [ \t\u000b\u000c]
+SEMI ;
+PUNCTUATION [!$%'`?\\/]
+EOF $
+@title
+title_value< [^\n]*
+@acc_title
+acc_title_value< [^\n]*
+@acc_descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]+
+acc_descr_multiline_value $
+@string
+-< "
+STR [^"]+
+STR $
+@md
+-< `"
+MD_STR [^`"]+
+@class
+class_name< \w+
+@point
+point_x>x 1|0(.\d+)?
+->start \s*\] *
+@x
+->y \s*,\s*
+@y
+point_y>point 1|0(.\d+)?
+#
+<start> = (<eol> | SPACE)* QUADRANT (SPACE* <statement>? <eol>{NEWLINE SEMI EOF})~$end
+<eol> = NEWLINE | SEMI | EOF
+<word> = PUNCTUATION | AMP | NUM | ALPHA | COMMA | PLUS | EQUALS | MULT | DOT | BRKT | UNDERSCORE | UNICODE_TEXT
+<text> = (STR | MD_STR | <word>){STR MD_STR ALPHA NUM UNICODE_TEXT PUNCTUATION} (<word> | SPACE | MINUS)*
+<id> = ALPHA | NUM | MINUS | COMMA | COLON | AMP | BRKT | MULT | UNICODE_TEXT
+<style> = (ALPHA | NUM | COLON | SPACE | BRKT | MINUS){ALPHA NUM COLON SPACE BRKT MINUS}+
+<styles> = <style> (COMMA <style>)*
+<statement> = CLASSDEF SPACE <id>{ALPHA NUM UNICODE_TEXT}+ SPACE <styles> | (X-AXIS | Y-AXIS) <text> (AXIS-TEXT-DELIMITER <text>?)? | (QUADRANT_1 | QUADRANT_2 | QUADRANT_3 | QUADRANT_4) <text> | title title_value | acc_title acc_title_value | acc_descr acc_descr_value | acc_descr_multiline_value | <text> class_name? point_start point_x point_y <styles>?
+"#
+
+const QUADRANT_HEX:str=r"#?[\da-f][\da-f][\da-f]([\da-f][\da-f][\da-f])?$"
+
+// Pele src/diagrams/quadrant/db.ts, one pattern and noun for each style.
+priv fn quadrant_style(style:str) -> str {
+    let text=js_trim(style)
+    let colon=text.find(":") ?? text.len()
+    let key=js_trim(text[..colon])
+    let value="undefined"
+    if colon<text.len() {
+        let rest=js_trim(text[colon+1..])
+        value=js_trim(rest[..rest.find(":") ?? rest.len()]).clone()
+    }
+    for (name,pattern,noun) in [("radius",r"\d+$","number"),("color",QUADRANT_HEX,"hex code"),("stroke-color",QUADRANT_HEX,"hex code"),("stroke-width",r"\d+px$","number of pixels (eg. 10px)")] {
+        if key!=name { continue }
+        let budget=value.len()*64+64
+        if pattern_match(pattern_compile(pattern,name.contains("color")),value,0,0,mut budget)>0 { return "" }
+        return "value for $name $value is invalid, please use a valid $noun"
+    }
+    "style named $key is not supported."
+}
+
+// Styles are checked as soon as their list ends, before the line does.
+priv fn quadrantchart_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(QUADRANT_TABLE)
+    let r=grammar_read(mut g,src)
+    let i=0u64
+    while i<r.i {
+        let kind=reading_kind(g,r,i)
+        i+=1
+        if kind=="CLASSDEF" {
+            i+=1
+            while i<r.i && reading_kind(g,r,i)!="SPACE" { i+=1 }
+            i+=1
+        } else if kind!="point_y" { continue }
+        let from=i
+        while i<r.i && " ALPHA NUM COLON SPACE BRKT MINUS COMMA ".contains(" ${reading_kind(g,r,i)} ") { i+=1 }
+        if i<=from || (i==r.i && reading_kind(g,r,i-1)=="COMMA") { continue }
+        let list=src[r.starts[from]..r.ends[i-1]].clone()
+        for style in list.split(",") {
+            let message=quadrant_style(style)
+            if !message.is_empty() { return model_fault(message) }
+        }
+    }
+    r.fault.clone()
+}

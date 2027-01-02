@@ -1,3 +1,10 @@
 namespace siren
 
-priv fn kanban_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/kanban/{parser,db}.ts.
+const KANBAN_TOKENS:str=r"KANBAN kanban\b
+SHAPE_DATA>data @\{
+NODE_ID [^([\n){}@]+
+"
+const KANBAN_RULES:str="%W KANBAN\n%D %O SHAPE_DATA\n%E %O NODE_DSTART SHAPE_DATA\n<word> = KANBAN"
+
+priv fn kanban_fault(src:str,source:Source) -> Option<Fault> { outline_fault(src,KANBAN_TOKENS,KANBAN_RULES) }

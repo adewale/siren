@@ -1,3 +1,20 @@
 namespace siren
 
-priv fn ishikawa_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/ishikawa/{lexer,parser}.ts.
+const ISHIKAWA_TABLE:str=r"fold
+@start
+SPACELINE \s*%%.*
+SPACELINE \s+\n
+NL \n
+SPACELIST \s+
+ISHIKAWA ishikawa(-beta)?\b
+TEXT [^\n]+
+EOF $
+#
+%O SPACELINE NL EOF
+<start> = (SPACELINE (SPACELINE | NL)* ISHIKAWA{SPACELINE NL ISHIKAWA} | ISHIKAWA){SPACELINE ISHIKAWA} NL? <line>{SPACELINE SPACELIST TEXT}~$end
+<line> = (TEXT <stop>{%O} | SPACELINE <stop>{%O} | SPACELIST (TEXT <stop>{%O} | <stop>){%O TEXT}) (NL | EOF)*
+<stop> = SPACELINE | NL | EOF
+"
+
+priv fn ishikawa_fault(src:str,source:Source) -> Option<Fault> { grammar_fault(ISHIKAWA_TABLE,src) }
