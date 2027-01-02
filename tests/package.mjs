@@ -8,6 +8,7 @@ import {mkdtempDisposableSync,readFileSync,writeFileSync,statSync} from 'node:fs
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {chromium} from 'playwright-core';
+import {build} from 'esbuild';
 import {installedCli} from './package-cli.mjs';
 
 const read=file=>readFileSync(file,'utf8');
@@ -108,6 +109,33 @@ function consumers(run,cwd) {
   `,'es2022,dom');
 }
 
+// package.json tells bundlers that importing an entry changes nothing else.
+// Check that claim in a fresh process before relying on it to drop code.
+async function unusedImports(run,cwd,name,svg) {
+  run(node,['--input-type=module','-e',`
+    const roots=[globalThis,...Object.getOwnPropertyNames(globalThis).filter(k=>/^[A-Z]/.test(k))
+      .flatMap(k=>[globalThis[k],globalThis[k]?.prototype])].filter(x=>x&&/object|function/.test(typeof x));
+    const state=()=>roots.map(x=>Reflect.ownKeys(x).map(k=>[k,Object.getOwnPropertyDescriptor(x,k)]));
+    const before=state();
+    for(const entry of ['','/node','/factory'])await import('${name}'+entry);
+    const same=(a,b)=>a.length===b.length&&a.every(([k,d],i)=>k===b[i][0]&&
+      ['value','get','set','writable','enumerable','configurable'].every(p=>Object.is(d[p],b[i][1][p])));
+    state().forEach((rows,i)=>{if(!same(before[i],rows))throw Error('Import changed a global')});
+  `]);
+  const bundle=async (contents,platform='browser')=>(await build({stdin:{contents,resolveDir:cwd},outdir:cwd,
+    write:false,bundle:true,minify:true,format:'esm',platform,logLevel:'error',logOverride:{'ignored-bare-import':'silent'}})).outputFiles;
+  for(const entry of ['','/browser','/node','/factory'])
+    for(const code of [`import '${name}${entry}'`,`import * as unused from '${name}${entry}'`]) {
+      const files=await bundle(code,entry==='/node'?'node':'browser');
+      assert.equal(files.map(f=>f.text).join('').trim(),'',entry+' keeps code for an unused import');
+    }
+  const styles=await bundle(`import '${name}/contrast.css'`);
+  assert.ok(styles.some(f=>f.path.endsWith('.css')&&f.text.includes('--siren-chip')),'Dropped the stylesheet');
+  const [used]=await bundle(`import {render} from '${name}';process.stdout.write(render(${JSON.stringify(source)}).svg)`);
+  writeFileSync(join(cwd,'bundled.mjs'),used.text);
+  assert.equal(run(node,['bundled.mjs']),svg);
+}
+
 async function browserEntry(root,pkg) {
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',headless:true});
   try {
@@ -147,6 +175,9 @@ try {
   const root=join(cwd,'node_modules',manifest.name);
   const pkg=JSON.parse(read(join(root,'package.json')));
   assert.deepEqual(pkg.exports,manifest.exports);
+  assert.deepEqual(pkg.engines,lock[''].engines);
+  assert.ok(pkg.author&&pkg.keywords.includes('mermaid'));
+  assert.ok(pkg.sideEffects.every(path=>archive.files.some(f=>'./'+f.path===path)));
   assert.deepEqual(Object.keys(JSON.parse(read(join(cwd,'package-lock.json'))).packages).sort(),['','node_modules/'+manifest.name]);
   assert.ok(!archive.files.some(f=>/\.node$|^dist\/(native\.js|siren\.wasm)$/.test(f.path)));
   assert.ok(!Object.hasOwn(pkg.scripts,'editor'));
@@ -199,7 +230,8 @@ try {
     const script=String.raw`
       import * as api from '${manifest.name}${entry}';
       import {readFileSync} from 'node:fs';
-      const asset=name=>readFileSync(new URL(import.meta.resolve('${manifest.name}/'+name)));
+      import {createRequire} from 'node:module';
+      const asset=name=>readFileSync(createRequire(process.cwd()+'/').resolve('${manifest.name}/'+name));
       if(!asset('contrast.css').length) throw Error('Missing CSS');
       const engine=api.render?api:api.createSiren(asset('siren.wasm'));
       if(api.parse){
@@ -213,6 +245,7 @@ try {
   }
   console.log('Installed CLI, README and JS entry points passed on Node',run(node,['--version']).trim());
   consumers(run,cwd);
+  await unusedImports(run,cwd,manifest.name,svg);
   await browserEntry(root,pkg);
   console.log(archive.filename,archive.files.length,'files, zero runtime dependencies. Installed entry points and types passed.');
 } finally {temp.remove()}
