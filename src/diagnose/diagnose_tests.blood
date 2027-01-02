@@ -63,3 +63,16 @@ test "quoted labels read every pinned escape" (seed:u64,mut t:std.Tape) {
     let .Some((label,_rest))=chart_string("\"a\\${codes[k]}$n\" : 1") else { assert false; return }
     assert label=="a${values[k]}$n"
 }
+
+test "card metadata follows YAML keys, quotes and comments" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let b=Branch {name:"old",indent:0,parent:0}
+    assert branch_metadata("foo, label: 'it''s $n', ticket: a$n # note",mut b)
+    assert b.name=="it's $n" && b.ticket=="a$n"
+    assert branch_metadata("label:x$n, shape:tRect, priority: \"\\x41\\u00e9$n\"",mut b)
+    assert b.name=="it's $n" && b.priority=="Aé$n"
+    let c=Branch {name:"old",indent:0,parent:0}
+    assert branch_metadata("label: a$n, label: null, shape: R, shape: r",mut c) && c.name=="old"
+    assert !branch_metadata("shape: R$n",mut b) && b.shape=="R$n"
+    assert !branch_metadata("label: \"a\\\"$n\"",mut b)
+}
