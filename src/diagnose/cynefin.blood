@@ -1,3 +1,17 @@
 namespace siren
 
-priv fn cynefin_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/cynefin/parser.ts.
+const CYNEFIN_GRAMMAR:str=r#"langium
+@start
+= cynefin-beta:
+= cynefin-beta((?=%%)|(?!\S))
+= -->|:
+DOMAIN_NAME complex|complicated|clear|chaotic|confusion
+*line
+*string
+#
+<start> = NEWLINE* ('cynefin-beta' | 'cynefin-beta:'){"'cynefin-beta'} <line>~$end
+<line> = (NEWLINE | <meta> <end> | DOMAIN_NAME ('-->' DOMAIN_NAME (: STRING)? <end> | NEWLINE* (STRING NEWLINE*)*)){"a domain, a transition, a title, or a line break}
+"#
+
+priv fn cynefin_fault(src:str,source:Source) -> Option<Fault> { grammar_fault(CYNEFIN_GRAMMAR,src) }

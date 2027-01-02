@@ -1,3 +1,101 @@
 namespace siren
 
-priv fn treeview_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/treeview/{parser,boxDrawing}.ts. A keyword followed
+// by more text is a name.
+const TREEVIEW_GRAMMAR:str=r#"langium
+@start
+treeView-beta treeView-beta(?=[\n\r]|[ \t]+(:::[ \t]*[A-Za-z_]|icon\(|##)|(?![^]))
+*meta
+TITLE [\t ]*title([\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|(?!(?!%%)[^\n\r]))
+NOTE [ \t]+(:::[ \t]*[A-Za-z_][\w-]*|icon\([\w-]*(:[\w-]+)?\)|##[^\n\r]*)
+INDENTATION [ \t]+
+NAME "[^"]*"|'[^']*'
+- %%[^\n]*|\r?\n
+NAME (?!:::|icon\(|##)[^ \t\n\r"']((?![ \t]+(:::[ \t]*[A-Za-z_]|icon\(|##))[^\n\r])*
+#
+<start> = treeView-beta <meta>* (INDENTATION? NAME{"a name} NOTE*){"a name}~$end
+"#
+
+// A line of the text after box drawing becomes indentation. Its first
+// indent bytes stand for the original line up to byte skip, where a tab
+// counts as four. Without box drawing nothing was moved.
+priv struct TreePlace { from:u64, line:u64, indent:u64=0, skip:u64=0 }
+
+priv fn treeview_matches(pattern:str,text:str) -> bool {
+    let budget=100000u64
+    pattern_match(pattern_compile(pattern,false),text,0,0,mut budget)>0
+}
+
+priv fn treeview_passes(line:str) -> bool {
+    treeview_matches(r"\s*($|%%|title[\t ]|accTitle[\t ]*:|accDescr[\t ]*[:{])",line)
+}
+
+priv fn treeview_fail(line:u64,message:str) -> Option<Fault> { .Some(Fault {line,message:"Line $line: $message"}) }
+
+// Rewrite the branches in src. lines keeps the way back.
+priv fn treeview_unbox(src:str,mut out:str,mut lines:Vec<TreePlace>) -> Option<Fault> {
+    let rows=src.split("\n")
+    let first=0u64
+    while first<rows.len() && js_trim(rows[first])!="treeView-beta" { first+=1 }
+    let drawn=false
+    let width=0u64
+    for i in first+1..rows.len() {
+        if treeview_passes(rows[i]) || treeview_matches(r"[\s│┃]+$",rows[i]) { continue }
+        let row=rows[i].replace("\t","    ")
+        if treeview_matches("[^]*[─━│┃└┗├┣]",row) { drawn=true }
+        let at=tree_branch(row)
+        if width==0 && at<row.len() { width=utf16_len(row[..at]) }
+    }
+    if !drawn { return .None }
+    if width==0 { width=4 }
+    for i in 0..rows.len() {
+        let here=TreePlace {from:out.len(),line:i}
+        let row=rows[i].replace("\t","    ")
+        if i<=first || treeview_passes(rows[i]) { out.push(rows[i]) }
+        else if treeview_matches(r"[\s│┃]+$",rows[i]) { continue }
+        else if tree_branch(row)<row.len() {
+            let at=tree_branch(row)
+            here.indent=4*((2*utf16_len(row[..at])+width)/(2*width)+1)
+            at+=3
+            while flow_at(row,at,"─") || flow_at(row,at,"━") { at+=3 }
+            while flow_at(row,at," ") { at+=1 }
+            here.skip=at
+            let (_start,end)=js_trim_bounds(row)
+            if end<=at { return treeview_fail(i+1,"Empty node — expected a filename or directory name after the box-drawing prefix") }
+            for k in 0..here.indent { out.push(" ") }
+            out.push(row[at..end])
+        } else if treeview_matches(r"[\s─━│┃]+$",row) { continue }
+        else if !treeview_matches("[^]*[─━│┃]",row) && treeview_matches(r"\s",row) {
+            return treeview_fail(i+1,"Unexpected indentation without box-drawing characters. In box-drawing format, use ├── or └── prefixes for indented nodes.")
+        } else { out.push(rows[i]) }
+        out.push("\n")
+        lines.push(here)
+    }
+    .None
+}
+
+// The place in src of a place in the rewritten text.
+priv fn treeview_place(src:str,lines:Vec<TreePlace>,at:u64) -> u64 {
+    let k=lines.len()-1
+    while k>0 && lines[k].from>at { k-=1 }
+    let row=lines[k]
+    let p=0u64
+    for i in 0..row.line { p=1+(src.find_from("\n",p) ?? src.len()) }
+    if row.indent==0 { return p+at-row.from }
+    let want=row.skip+if at>row.from+row.indent { at-row.from-row.indent } else { 0 }
+    let seen=0u64
+    while seen<want && p<src.len() && src.byte(p)!=10 { seen+=if src.byte(p)==9 { 4 } else { 1 }; p+=1 }
+    p
+}
+
+priv fn treeview_fault(src:str,source:Source) -> Option<Fault> {
+    let text=""
+    let lines:Vec<TreePlace>=[]
+    let broken=treeview_unbox(src,mut text,mut lines)
+    if broken.is_some() { return move broken }
+    if lines.is_empty() { return grammar_fault(TREEVIEW_GRAMMAR,src) }
+    let .Some(fault)=grammar_fault(TREEVIEW_GRAMMAR,text) else { return .None }
+    let (_start,end)=js_trim_bounds(text)
+    fault.at=treeview_place(src,lines,std.num.min(fault.at,end))
+    .Some(move fault)
+}

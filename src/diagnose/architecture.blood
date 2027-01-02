@@ -1,3 +1,101 @@
 namespace siren
 
-priv fn architecture_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/architecture/{parser,db}.ts.
+const ARCHITECTURE_GRAMMAR:str=r#"langium
+@start
+*meta
+*hidden
+= (architecture-beta|junction|service|column|group|align|row|in)(?![-\w]*\w)
+= --|:|-
+ARROW_DIRECTION [LRTB]
+ARROW_GROUP \{group\}
+ARROW_INTO [<>]
+TITLE [\t ]*title([\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|(?![-\w]*\w))
+*string
+ID \w([-\w]*\w)?
+- [\t ]+
+ARCH_ICON \([\w:-]+\)
+ARCH_TITLE \[("([^"\\]|\\[^\n\r\u2028\u2029])*"|'([^'\\]|\\[^\n\r\u2028\u2029])*'|[^\[\]\r\n]+)\]
+#
+<start> = NEWLINE* architecture-beta <line>~$end
+<line> = (NEWLINE | (<meta> | group ID ARCH_ICON? ARCH_TITLE? <in> | service ID (STRING | ARCH_ICON)? ARCH_TITLE? <in> | junction ID <in> | <edge> | align (row | column){"'row' or 'column'} ID ID+) <end>){"a group, a service, a junction, an edge, an alignment, a title, or a line break}
+<in> = (in ID)?
+<edge> = ID ARROW_GROUP? : ARROW_DIRECTION ARROW_INTO? ('--' | '-' ARCH_TITLE '-'){"'--' or '-'} ARROW_INTO? ARROW_DIRECTION : ID ARROW_GROUP?
+"#
+
+// The registered names, each with its parent after a slash, or "/" alone
+// for a group. No name contains a slash.
+priv fn architecture_declare(g:Grammar,r:Reading,src:str,kind:str,mut known:Map<str,str>) -> Option<Fault> {
+    for i in 1..r.kinds.len() {
+        if reading_kind(g,r,i-1)!=kind { continue }
+        let id=reading_text(r,src,i)
+        if known.contains(id) {
+            return model_fault("The $kind id [$id] is already in use by another ${if (known.get(id) ?? "")=="/" { "group" } else { "node" }}")
+        }
+        let k=i
+        while reading_kind(g,r,k)!="in" && reading_kind(g,r,k)!="NEWLINE" && k+1<r.kinds.len() { k+=1 }
+        let parent=""
+        if reading_kind(g,r,k)=="in" {
+            parent=reading_text(r,src,k+1)
+            if parent==id { return model_fault("The $kind [$id] cannot be placed within itself") }
+            let .Some(owner)=known.lookup(parent) else { return model_fault("The $kind [$id]'s parent does not exist. Please make sure the parent is created before this $kind") }
+            if owner!="/" { return model_fault("The $kind [$id]'s parent is not a group") }
+        }
+        known.insert(move id,if kind=="group" { "/" } else { parent })
+    }
+    .None
+}
+
+priv fn architecture_edge(g:Grammar,r:Reading,src:str,at:u64,known:Map<str,str>) -> Option<Fault> {
+    let to=at+1
+    while reading_kind(g,r,to)!="ID" { to+=1 }
+    let ends=[("left",reading_text(r,src,at),reading_kind(g,r,at+1)=="ARROW_GROUP"),("right",reading_text(r,src,to),reading_kind(g,r,to+1)=="ARROW_GROUP")]
+    for (side,id,_crosses) in ends {
+        if !known.contains(id) { return model_fault("The $side-hand id [$id] does not yet exist. Please create the service/group before declaring an edge to it.") }
+    }
+    for (side,id,_crosses) in ends {
+        if (known.get(id) ?? "")=="/" { return model_fault("The $side-hand id [$id] is a group. Add {group} to a service inside it instead.") }
+    }
+    let parent=known.get(ends[0].1) ?? ""
+    if parent.is_empty() || (known.get(ends[1].1) ?? "")!=parent { return .None }
+    for (side,id,crosses) in ends {
+        if crosses { return model_fault("The $side-hand id [$id] is modified to traverse the group boundary, but the edge does not pass through two groups.") }
+    }
+    .None
+}
+
+priv fn architecture_align(g:Grammar,r:Reading,src:str,at:u64,known:Map<str,str>) -> Option<Fault> {
+    let axis=reading_kind(g,r,at+1)
+    let seen:Map<str,bool> = Map.new()
+    let k=at+2
+    while reading_kind(g,r,k)=="ID" {
+        let id=reading_text(r,src,k)
+        if (known.get(id) ?? "/")=="/" { return model_fault("align $axis references [$id], which is not a service or junction") }
+        if seen.contains(id) { return model_fault("align $axis lists [$id] more than once") }
+        seen.insert(move id,true)
+        k+=1
+    }
+    .None
+}
+
+// The model takes every group first, then services, junctions, edges and
+// alignments, whatever their order in the source.
+priv fn architecture_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(ARCHITECTURE_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    if r.fault.is_some() { return r.fault.clone() }
+    let known:Map<str,str> = Map.new()
+    for kind in ["group","service","junction"] {
+        let fault=architecture_declare(g,r,src,kind,mut known)
+        if fault.is_some() { return move fault }
+    }
+    for pass in ["ID","align"] {
+        for i in 1..r.kinds.len() {
+            let before=reading_kind(g,r,i-1)
+            if reading_kind(g,r,i)!=pass || (before!="NEWLINE" && before!="architecture-beta") { continue }
+            let fault=if pass=="ID" { architecture_edge(g,r,src,i,known) } else { architecture_align(g,r,src,i,known) }
+            if fault.is_some() { return move fault }
+        }
+    }
+    .None
+}

@@ -1,3 +1,74 @@
 namespace siren
 
-priv fn radar_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/radar/{parser,model}.ts. An option's value may run
+// into the next name, as in "graticule polygonaxis".
+const RADAR_GRAMMAR:str=r#"langium
+@start
+= radar-beta:
+= radar-beta((?=%%)|(?!\S))
+showLegend>boolean showLegend(?![-\w]*\w)
+graticule>graticule graticule(?![-\w]*\w)
+= (curve|ticks|axis|max|min)(?![-\w]*\w)
+= [:,{}]|\[|\]
+GRATICULE (circle|polygon)(?![-\w]*\w)
+BOOLEAN (true|false)(?![-\w]*\w)
+*meta
+TITLE [\t ]*title([\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|(?![-\w]*\w))
+NUMBER [0-9]+\.[0-9]+(?!\.)|0|[1-9][0-9]*(?!\.)
+*string
+ID \w([-\w]*\w)?
+*hidden
+- [\t ]+
+@graticule
+GRATICULE< circle|polygon
+*value
+@boolean
+BOOLEAN< true|false
+*value
+@value
+- [\t ]+(?=circle|polygon|true|false)
+-<
+#
+<start> = NEWLINE* (radar-beta: | radar-beta :?){"token of type 'radar-beta'} <line>~$end
+<line> = (NEWLINE | <meta> <end> | axis <name> (, <name>)* | curve <curve> (, <curve>)* | <option> (, <option>{"an option})*){"an axis, a curve, an option, a title, or a line break}
+<name> = ID ('[' STRING ']')?
+<curve> = <name> '{' NEWLINE* (NUMBER (, NEWLINE* NUMBER)* | <entry> (, NEWLINE* <entry>)*){"a number or an axis name} NEWLINE* '}'
+<entry> = ID :? NUMBER
+<option> = (showLegend BOOLEAN | graticule GRATICULE | (ticks | max | min) NUMBER)
+"#
+
+// The label of each declared axis, in order, after its name.
+priv fn radar_axes(g:Grammar,r:Reading,src:str) -> Vec<(str,str)> {
+    let axes:Vec<(str,str)>=[]
+    let inside=false
+    for i in 1..r.kinds.len() {
+        let kind=reading_kind(g,r,i)
+        if kind=="ID" && inside {
+            let name=reading_text(r,src,i)
+            let label=if reading_kind(g,r,i+1)=="[" { reading_string(r,src,i+2) } else { name.clone() }
+            axes.push((move name,move label))
+        }
+        if kind!="," && kind!="[" && kind!="]" && kind!="STRING" && kind!="ID" { inside=kind=="axis" }
+    }
+    move axes
+}
+
+priv fn radar_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(RADAR_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    if r.fault.is_some() { return r.fault.clone() }
+    let axes=radar_axes(g,r,src)
+    for i in 0..r.kinds.len() {
+        if reading_kind(g,r,i)!="{" { continue }
+        let named:Map<str,bool> = Map.new()
+        let k=i+1
+        while reading_kind(g,r,k)!="}" {
+            if reading_kind(g,r,k)=="ID" { named.insert(reading_text(r,src,k),true) }
+            k+=1
+        }
+        if named.is_empty() { continue }
+        if axes.is_empty() { return model_fault("Axes must be populated before curves for reference entries") }
+        for (name,label) in axes { if !named.contains(name) { return model_fault("Missing entry for axis $label") } }
+    }
+    .None
+}

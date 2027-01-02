@@ -1,3 +1,97 @@
 namespace siren
 
-priv fn wardley_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/wardley/{parser,model}.ts.
+const WARDLEY_GRAMMAR:str=r#"langium
+@start
+- [ \t]+
+= [\[\],@/(){}]
+WARDLEY_NUMBER [0-9]+\.[0-9]+
+ARROW ->
+LINK_PORT \+<>|\+>|\+<
+LINK_ARROW -->|-\.->|>|\+'[^']*'(<>|<|>)
+LINK_LABEL ;[^\n\r]+
+STRATEGY build|buy|outsource|market
+KW_WARDLEY wardley-beta
+KW_COMPONENT component
+KW_LABEL label
+KW_INERTIA inertia
+= size|evolution|anchor|evolve|pipeline|note|annotations|annotation|accelerator|deaccelerator
+NAME (?!title\s|accTitle|accDescr)[A-Za-z]([A-Za-z0-9_()&]|-(?!>))*([ \t]+[A-Za-z(]([A-Za-z0-9_()&]|-(?!>))*)*
+*line
+'-' -
+INT 0|[1-9][0-9]*(?!\.)
+*string
+ID \w([-\w]*\w)?
+#
+<start> = NEWLINE* KW_WARDLEY <line>~$end
+<line> = (NEWLINE | (<meta> | size '[' INT , INT ']' | evolution <stage> (ARROW <stage>)+ | (anchor | accelerator | deaccelerator) <name> <at> | <component> | evolve <name> WARDLEY_NUMBER | pipeline <name> '{' NEWLINE+ (KW_COMPONENT <name> '[' WARDLEY_NUMBER ']' <label>? <end>)+ '}' | note STRING <at> | annotations <spot> | annotation INT , <spot> STRING | <link>) <end>){"a statement}
+<name> = (STRING | ID | NAME){"a name}
+<at> = '[' WARDLEY_NUMBER , WARDLEY_NUMBER ']'
+<spot> = '[' <number> , <number> ']'
+<number> = (WARDLEY_NUMBER | INT){"token of type 'INT'}
+<label> = KW_LABEL '[' '-'? INT , '-'? INT ']'
+<stage> = <name> (@ WARDLEY_NUMBER)? (/ <name>)?
+<component> = KW_COMPONENT <name> <at> <label>? (KW_INERTIA | '(' (STRATEGY ')' (KW_INERTIA | '(' KW_INERTIA ')')? | KW_INERTIA ')'){"token of type 'KW_INERTIA'})?
+<link> = <name> LINK_PORT? (LINK_ARROW | ARROW)? <name> LINK_PORT? LINK_LABEL?
+"#
+
+priv fn wardley_percent(r:Reading,src:str,at:u64,context:str) -> Option<Fault> {
+    let text=reading_text(r,src,at)
+    if reading_value(text)<=100.0 { return .None }
+    model_fault("$context must be between 0-1 (decimal) or 0-100 (percentage). Received: ${reading_number(text)}")
+}
+
+// A pair is [visibility, evolution], and the evolution is checked first.
+priv fn wardley_pair(r:Reading,src:str,at:u64,context:str) -> Option<Fault> {
+    let fault=wardley_percent(r,src,at+3,"$context evolution")
+    if fault.is_some() { fault } else { wardley_percent(r,src,at+1,"$context visibility") }
+}
+
+// One kind of statement at i. nodes holds every id with coordinates.
+priv fn wardley_check(g:Grammar,r:Reading,src:str,i:u64,mut nodes:Map<str,bool>) -> Option<Fault> {
+    let kind=reading_kind(g,r,i)
+    if kind=="annotations" { return wardley_pair(r,src,i+1,"Annotations box") }
+    if kind=="annotation" { return wardley_pair(r,src,i+3,"Annotation ${reading_number(reading_text(r,src,i+1))}") }
+    let name=reading_string(r,src,i+1)
+    if kind=="evolve" {
+        if !nodes.contains(name) { return .None }
+        return wardley_percent(r,src,i+2,"Evolve target for \"$name\"")
+    }
+    if kind=="pipeline" {
+        if !nodes.contains(name) { return model_fault("Pipeline \"$name\" must reference an existing component with coordinates.") }
+        let k=i+2
+        while reading_kind(g,r,k)!="}" {
+            if reading_kind(g,r,k)=="KW_COMPONENT" {
+                let part=reading_string(r,src,k+1)
+                let fault=wardley_percent(r,src,k+3,"Pipeline component \"$part\" evolution")
+                if fault.is_some() { return move fault }
+                nodes.insert("${name}_$part",true)
+            }
+            k+=1
+        }
+        return .None
+    }
+    // Inside a pipeline a component has one coordinate.
+    if reading_kind(g,r,i+4)!="," { return .None }
+    let label=match kind { "anchor" => "Anchor", "note" => "Note", "accelerator" => "Accelerator", "deaccelerator" => "Deaccelerator", _ => "Component" }
+    if kind=="anchor" || kind=="KW_COMPONENT" { nodes.insert(name.clone(),true) }
+    wardley_pair(r,src,i+2,"$label \"$name\"")
+}
+
+// The model is filled one kind of statement at a time, in this order.
+priv fn wardley_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(WARDLEY_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    if r.fault.is_some() { return r.fault.clone() }
+    let nodes:Map<str,bool> = Map.new()
+    for kind in ["anchor","KW_COMPONENT","note","pipeline","evolve","annotations","annotation","accelerator","deaccelerator"] {
+        for i in 0..r.kinds.len() {
+            if reading_kind(g,r,i)!=kind { continue }
+            let fault=wardley_check(g,r,src,i,mut nodes)
+            if fault.is_some() { return move fault }
+            // Only the first box is placed.
+            if kind=="annotations" { break }
+        }
+    }
+    .None
+}
