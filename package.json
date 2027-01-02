@@ -30,6 +30,7 @@
     "corpus": "TZ=UTC node tests/corpus.mjs",
     "upstream": "bash tools/upstream.sh",
     "build:addon": "node tools/addon.mjs",
+    "build:web:small": "node tools/subset.mjs --small",
     "build:speed": "node tools/subset.mjs --speed",
     "build:subset": "node tools/subset.mjs",
     "build:web": "mkdir -p dist && node tools/web-target.mjs && node tools/model-binding.mjs && node tools/embed.mjs",

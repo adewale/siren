@@ -43,5 +43,7 @@ function buildStandalone(output,flags,description){
 
 if(import.meta.main){
   if(process.argv[2]==='--speed' && process.argv.length===3)buildSpeed();
+  else if(process.argv[2]==='--small' && process.argv.length===3)
+    buildStandalone('dist/small',['--small'],'all families, optimized for size');
   else buildSubset(process.argv.slice(2));
 }

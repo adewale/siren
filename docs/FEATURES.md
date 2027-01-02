@@ -120,6 +120,7 @@ Build these targets from a [source checkout](USAGE.md#choose-a-build) with Blood
 | Custom web hosts | Packed `@adewale/siren/factory` and `@adewale/siren/siren.wasm` | Use `createSiren` or `loadSiren` for direct text rendering, detection and font resets. This binary needs browser host imports. The factory omits the public model grammar. |
 | Native integrators | [Buffer exports](../src/exports.blood) | Detect, count expanded edges and render into caller-owned memory. Pair the adapter with its matching build. |
 | Deployment teams | `npm run build:subset -- flowchart pie` or `npm run build:speed` | Build a standalone module with selected providers or a speed-oriented all-family build. Check availability with `supports` on subsets. |
+| Bandwidth-constrained sites | `npm run build:web:small` | Write the all-family module to `dist/small/index.js` using full link-time optimization. It saves transfer bytes but can slow down rendering. |
 | Linux Node services | `npm run build:addon` | Use local `dist/native.js` for headless draws. Keep its matching hashed native and WebAssembly files for workers and callback fallback. |
 
 ## Maintenance and scope

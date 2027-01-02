@@ -98,9 +98,12 @@ extern service Canvas {
     fn width(text:[u8],size:f64,style:u32) -> f64 = "siren_text_width"
 }
 `);
+  const profile=process.argv[2]==='--speed'?['--opt','3']:
+    ['--lto',selected || process.argv[2]==='--small'?'full':'thin','--opt','z'];
   execFileSync('blood',['build','siren','--target','wasm32-unknown-unknown','--emit','cdylib','--release',
-    // Whole-program linking reduces code and data in the size build.
-    ...(process.argv[2]==='--speed'?['--opt','3']:['--lto','full','--opt','z']),'--wasm-stack-size','262144','-o',resolve('dist/siren-web.wasm')],{cwd,stdio:'inherit'});
+    // Full linking reduces bytes but slows first draws. Reserve it for
+    // explicitly size-oriented builds, including family selections.
+    ...profile,'--wasm-stack-size','262144','-o',resolve('dist/siren-web.wasm')],{cwd,stdio:'inherit'});
 } finally {
   target.remove();
 }
