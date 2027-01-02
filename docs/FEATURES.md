@@ -63,13 +63,13 @@ Run one command per diagram. Both `siren` and the compatibility alias `siren-com
 ./node_modules/.bin/siren --json diagram.mmd -o diagram.svg
 ```
 
-| Task | Flags and behavior |
-| --- | --- |
-| Save or pipe a drawing | Omit the input or use `-` for stdin. SVG goes to stdout by default. `-o` or `--output` creates a new file and refuses overwrites. |
-| Get diagnostics alone | **Opt in with `--check`**. Ordinary rendering already validates the input. Check mode renders once, discards SVG and excludes `-o`. |
-| Automate a pipeline | `--json` includes SVG and links for stdout rendering, or metadata for file output and checks. Read success on stdout and errors on stderr. Exit codes are 0 for success, 1 for processing failures and 2 for usage errors. |
-| Discover a build | `--help`, `--version` and `--capabilities` also accept `--json`. The version identifies Siren. Capabilities include the JS model fields you can edit. |
-| Prepare for publication | `--no-responsive` omits responsive CSS. `--max-width` requests a width and `--direction-breakpoint` limits turning. `--no-links` and `--no-images` suppress references. `--now` fixes the Gantt clock in Unix milliseconds. |
+| Who | Task | Flags and behavior |
+| --- | --- | --- |
+| Shell users | Save or pipe a drawing | Omit the input or use `-` for stdin. SVG goes to stdout by default. `-o` or `--output` creates a new file and refuses overwrites. |
+| Authors and reviewers | Get diagnostics alone | **Opt in with `--check`**. Ordinary rendering already validates the input. Check mode renders once, discards SVG and excludes `-o`. |
+| Agents and scripts | Automate a pipeline | `--json` includes SVG and links for stdout rendering, or metadata for file output and checks. Read success on stdout and errors on stderr. Exit codes are 0 for success, 1 for processing failures and 2 for usage errors. |
+| Tool integrators | Discover a build | `--help`, `--version` and `--capabilities` also accept `--json`. The version identifies Siren. Capabilities include the JS model fields you can edit. |
+| Documentation teams | Prepare for publication | `--no-responsive` omits responsive CSS. `--max-width` requests a width and `--direction-breakpoint` limits turning. `--no-links` and `--no-images` suppress references. `--now` fixes the Gantt clock in Unix milliseconds. |
 
 ## JavaScript and TypeScript
 
@@ -78,8 +78,9 @@ The [public API](../js/node.d.ts) supports synchronous draws and typed models. T
 | Who | Feature | Why and when to use it |
 | --- | --- | --- |
 | Editors | `detectType`, `supports`, `registered` | Identify the family or check provider availability before offering a preview. A recognized header can still have an invalid body. |
-| Applications | `render(text, options)` | Get `svg`, `type`, `mermaidType`, `width`, `height` and `links`. Handle `SirenError` by code — `unsupported-diagram`, `syntax`, `semantic` or `limit`. |
+| Applications | `render(text, options)` | Get `svg`, `type`, `mermaidType`, `width`, `height` and `links`. Handle `SirenError` (a subclass of `PeleError`) by code — `unsupported-diagram`, `syntax`, `semantic` or `limit`. |
 | Inspectors and editors | `parse(text, options)`, `render(model, options)` | Inspect a fresh model and draw it in the same registry. The model retains its parse-time configuration and budgets for input and edges. Rendering can surface additional errors. |
+| Bundle authors | [Parser-only imports](../tests/parse-only.mjs) | Import only the registry and parsing functions from the root entry so a tree-shaking bundler can omit the renderer. Useful for search indexes and source inspection. |
 | Plugin authors | `register(...diagrams)` | Install trusted providers in this registry. Existing parsed models retain their provider. Plugins control their own output. |
 | Interactive readers | `mount`, `enableZoom` | Fit to a container, pan and zoom. A mount exposes source, result, error and zoom. Use `update`, `refresh` and `destroy` to manage it. A rejected update can leave the last good image visible. |
 | Frontend developers | `onRender`, `onError`, `sanitize`, `zoom` | Observe updates, supply a sanitizing DOM conversion, and configure controls, labels and maximum scale. Zoom also works separately with `zoomBy`, `zoomTo`, `reset`, `refresh` and `destroy`. |

@@ -332,7 +332,7 @@ Compare the exact builds measured in the two Trident campaigns. Keep the rendere
 | ID | Requires | Status | Evidence |
 | --- | --- | --- | --- |
 | F36 | F35 | Complete | [Measured the SVG branch](docs/data/performance/boost/projection.json) and [compared the original, policy-only and preview builds](docs/data/performance/boost/incident.json). |
-| F37 | F35 | In progress | Reduce cold startup cost and measure fresh processes. |
+| F37 | F35 | Complete | [Delayed provider setup](tools/model-binding.mjs) and [measured import and first draw](docs/data/performance/boost/startup.json). End-to-end startup remains open. |
 | F38 | F35 | Complete | [Linked for size](tools/web-target.mjs) and [measured portable and external bytes](docs/OPTIMISATIONS.md#portable-bytes). |
 | F39 | F35 | Complete | [Checked additional grammars](tests/public-source.mjs) against [19,915 source occurrences](docs/data/performance/boost/coverage.json). |
 | F40 | F35 | Complete | [Measured native allocations, peak memory and throughput](docs/data/performance/boost/native.json) and provided a smaller release build. |
