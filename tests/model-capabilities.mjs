@@ -100,31 +100,39 @@ console.log(families.length,'authoritative model descriptors, structural edit di
 // nested provider replacement; a cached record never contains a public model.
 const registry=readFileSync('js/registry.mjs','utf8')
 const makeRegistry=runInNewContext(source+'\n'+registry+'\ncreateRegistry')
-let parses=0
-const provider={type:'sequence',parse(){parses++;return {}}}
-const syntax={
-  all:[provider],
-  preprocess:text=>({text,withComments:text,config:{}}),
-  detectDiagram:()=>({type:'sequence',mermaidType:'sequence'}),
-  encodeEntities:s=>s,locatingIn:(_source,parse)=>parse(),
+// A bare participant uses the structural proof. A loop requires a full
+// provider. Count preparation on both so a cache bug cannot hide behind
+// the absence of a public model.
+for(const [text,expectedParses] of [
+  ['sequenceDiagram\nparticipant A',0],
+  ['sequenceDiagram\nparticipant A\nloop Retry\nA->>A: Ping\nend',2]
+]){
+  let parses=0,preparations=0
+  const provider={type:'sequence',parse(){parses++;return {}}}
+  const syntax={
+    all:[provider],
+    preprocess(text){preparations++;return {text,withComments:text,config:{}}},
+    detectDiagram:()=>({type:'sequence',mermaidType:'sequence'}),
+    encodeEntities:s=>s,locatingIn:(_source,parse)=>parse(),
+  }
+  const failure=new Error('interrupted draw')
+  let stage='failure'
+  const replacement={type:'sequence',parse(){return {}},render(){return {svg:'replacement',links:[]}}}
+  const api=makeRegistry({render(){
+    if(stage==='failure')throw failure
+    if(stage==='replace')api.register(replacement)
+    return {svg:'original'}
+  }},syntax)
+  assert.throws(()=>api.render(text),e=>e===failure)
+  stage='success'
+  api.render(text)
+  api.render(text)
+  assert.equal(preparations,2)
+  assert.equal(parses,expectedParses)
+  assert.notEqual(api.parse(text),api.parse(text))
+  assert.equal(parses,expectedParses+2)
+  stage='replace'
+  assert.equal(api.render(text+'\n').svg,'original')
+  assert.equal(api.render(text+'\n').svg,'replacement')
 }
-const text='sequenceDiagram\nparticipant A'
-const failure=new Error('interrupted draw')
-let stage='failure'
-const replacement={type:'sequence',parse(){return {}},render(){return {svg:'replacement',links:[]}}}
-const api=makeRegistry({render(){
-  if(stage==='failure')throw failure
-  if(stage==='replace')api.register(replacement)
-  return {svg:'original'}
-}},syntax)
-assert.throws(()=>api.render(text),e=>e===failure)
-stage='success'
-api.render(text)
-api.render(text)
-assert.equal(parses,2)
-assert.notEqual(api.parse(text),api.parse(text))
-assert.equal(parses,4)
-stage='replace'
-assert.equal(api.render(text+'\n').svg,'original')
-assert.equal(api.render(text+'\n').svg,'replacement')
 console.log('Interrupted and nested draws cannot publish a stale provider validation')
