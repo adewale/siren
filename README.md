@@ -6,12 +6,12 @@ Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Sire
 
 [Features and who they’re for](https://github.com/adewale/siren/blob/main/docs/FEATURES.md) · [Diagram source](https://github.com/adewale/siren/blob/main/docs/examples/review.mmd) · [Open a .mmd file in Blood By Example](https://blood-by-example.annualclock32.chatgpt.site/workbench/#siren)
 
-## Use the local npm package
+## Use the npm package
 
-Siren is unpublished. [Build the archive](#build-from-source) or use a trusted copy. We tested the package on Linux with Node 22.23.4, Node 24.19.0 and Bun 1.4.2.
+Install the archive from the [0.0.1 preview release](https://github.com/adewale/siren/releases/tag/v0.0.1), or [build it yourself](#build-from-source). We tested the package on Linux with Node 22.23.4, Node 24.19.0 and Bun 1.4.2, and on Apple silicon with Node 24.22.3, Node 26.13.1 and Bun 1.4.4.
 
 ```sh
-npm install /path/to/adewale-siren-0.0.1.tgz
+npm install https://github.com/adewale/siren/releases/download/v0.0.1/adewale-siren-0.0.1.tgz
 printf 'flowchart LR\n  Draft --> Publish\n' | ./node_modules/.bin/siren -o diagram.svg
 ```
 
@@ -40,7 +40,7 @@ blood build siren.main -o siren
 
 The [native flowchart tools](https://github.com/adewale/siren/blob/main/docs/USAGE.md#native-flowchart-tools) also export JSON geometry, ASCII and static SVG.
 
-For JavaScript, add Node 24.4 or newer in the 24 series, Git and LLD with `wasm-ld`. Build the unpublished module locally.
+For JavaScript, add Node 24.4 or newer in the 24 series, Git and LLD with `wasm-ld`. Build the module locally.
 
 ```sh
 npm ci --ignore-scripts

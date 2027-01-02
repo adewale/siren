@@ -152,6 +152,7 @@ Everystate exhausted **43,036 distinct states across 50 models**, summing the se
 | [Pie](../verification/Pie.md) | 81 | The first quantity for a repeated label wins, including zero. |
 | [MountLimits](../verification/MountLimits.md) | 33 | A hidden update followed by rejection cannot publish the pending model. |
 | [MountPublish](../verification/MountPublish.md) | 14 | A nested callback can replace or reject a draw without leaking its width cache. |
+| [MountReject](../verification/MountReject.md) | 10 | A rejected update is reported once and never reveals an abandoned drawing. |
 | [Preview](../verification/Preview.md) | 27 | An eligible repeat uses the current font generation and source. |
 | [Registry](../verification/Registry.md) | 156 | A parsed model keeps its original provider across later registrations. |
 | [RenderScope](../verification/RenderScope.md) | 6 | Reentrant callbacks own separate slots and clean up after failures. |
@@ -182,6 +183,14 @@ Everystate exhausted **43,036 distinct states across 50 models**, summing the se
 ## Reproduce the checks
 
 Use the toolchain in the [README](../README.md). Full verification requires local Chromium. Set `CHROMIUM` if it is outside `/usr/bin/chromium`. The first run fetches the pinned Pele source unless `PELE` points to a clean checkout at that commit.
+
+### macOS
+
+We ran every stage on Apple silicon with macOS 27, Node 24.22.3, Apple Clang 21 and LLD 23 on 2 January 2027. All 643 native tests passed. The 35 suites without a browser reproduced the reviewed observations exactly. All 113,532 accept or reject decisions agreed with Pele.
+
+`npm test` still stops on a Mac. Seven Chromium suites use fonts that differ from the reviewed Linux run, so their digests differ. Each has the same number of differences from Pele as on Linux. Inspect these instead of replacing the reviewed digests. The font probe needs `PROBE_FONT` set to a copy of `DejaVuSansMono.ttf`.
+
+Install the build tools with `brew install node@24 lld` and put `$(brew --prefix node@24)/bin` first on your path. Node 26 runs the installed package but cannot regenerate the browser host, because it removed the TypeScript transform that the script uses.
 
 ```sh
 npm ci --ignore-scripts

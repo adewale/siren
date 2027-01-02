@@ -8,7 +8,7 @@ Use [Blood By Example’s Mermaid workbench](https://blood-by-example.annualcloc
 
 ## Start with a local archive
 
-`@adewale/siren` is private and unpublished. There is no GitHub release download yet. If you already have a trusted tarball, skip the build. Building the archive from source requires Node 24.4 or newer in the 24 series and the [other build tools](USAGE.md). Run these commands in a Siren checkout.
+Download `adewale-siren-0.0.1.tgz` from the [0.0.1 preview release](https://github.com/adewale/siren/releases/tag/v0.0.1) to skip the build. Building the archive from source requires Node 24.4 or newer in the 24 series and the [other build tools](USAGE.md). Run these commands in a Siren checkout.
 
 ```sh
 npm ci --ignore-scripts

@@ -147,7 +147,7 @@ try {
   const markdown=read(join(root,'README.md'));
   for(const {path} of archive.files)
     if(path.endsWith('.md'))checkReadme(read(join(root,path)));
-  assert.ok(markdown.includes('npm install /path/to/'+archive.filename));
+  assert.ok(markdown.includes('npm install https://github.com/adewale/siren/releases/download/v'+manifest.version+'/'+archive.filename+'\n'));
   const start=markdown.match(/\x60{3}js\n([\s\S]*?)\n\x60{3}/)[1];
   writeFileSync(join(cwd,'diagram.mjs'),start);
   const svg=run(node,['diagram.mjs']).trimEnd();

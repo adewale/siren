@@ -20,7 +20,7 @@
 
    const view = (): typeof globalThis => windowOf(element);
    const fit = (): number => (natural.width > 0 && rest.width > 0 ? rest.width / natural.width : 1);
-@@ -105,21 +107,72 @@
+@@ -105,20 +107,71 @@
      if (!svg || scale !== 0) return;
      const at = svg.getBoundingClientRect();
      rest = { width: at.width, height: at.height };
@@ -47,7 +47,7 @@
    let bar: HTMLElement | undefined;
    const buttons: Partial<Record<keyof typeof ICONS, HTMLButtonElement>> = {};
    let positioned = false;
-
++
 +  // Keep Reset reachable when the page, a scroll pane or the host itself
 +  // scrolls over a tall drawing. Work in viewport pixels until the final
 +  // translation. A transform never changes the layout of the host.
@@ -96,10 +96,9 @@
 +    if (active) dock();
 +    else if (bar) bar.style.translate = '';
 +  };
-+
+
    const offer = (): void => {
      if (options.controls === false) return;
-     const can = zoomable();
 @@ -150,6 +203,16 @@
        positioned = true;
      }
@@ -254,15 +253,26 @@
    let model: DiagramModel | undefined;
    // The model of what is shown, drawn again for a change of width or fonts while the text last
    // given cannot be drawn.
-@@ -146,6 +155,7 @@
+@@ -146,6 +155,18 @@
    let stale = false;
    let waiting = false;
    let destroyed = false;
 +  let revision = 0;
++  // The sizing of the drawing that is shown. A callback can abandon a draw
++  // after fit() has replaced these values, and a resize must not reuse them.
++  let committed = { fonts, natural, adapts, drawnFor };
++  const commit = (): void => {
++    committed = { fonts, natural, adapts, drawnFor };
++  };
++  const restore = (): void => {
++    ({ fonts, natural, adapts, drawnFor } = committed);
++    // Without a committed drawing there is no sizing for a resize to use.
++    stale ||= natural === undefined;
++  };
 
    const fit = (style: CSSStyleDeclaration, fresh: boolean): RenderResult => {
      const { onRender, onError, sanitize, ...rest } = settings;
-@@ -162,17 +172,32 @@
+@@ -162,17 +183,32 @@
      }
      const available = settings.maxWidth ?? room(element, style);
      drawnFor = available;
@@ -299,7 +309,7 @@
    };
 
    // Shows the error, if there is one, over the drawing or in its place. The drawing is dimmed.
-@@ -223,6 +248,7 @@
+@@ -223,9 +259,15 @@
 
    // A quiet draw leaves the element alone when it would show the same thing.
    const draw = (fresh: boolean, quiet = !fresh): void => {
@@ -307,30 +317,53 @@
      const style = windowOf(element).getComputedStyle(element);
      const drawing = (element.firstElementChild as HTMLElement | null) ?? null;
      const before = { fonts, natural, adapts, drawnFor, stale };
-@@ -241,8 +267,9 @@
++    // A newer request owns the mount. Keep a redraw that was due before.
++    const abandon = (): void => {
++      restore();
++      stale ||= before.stale;
++    };
+     let next: RenderResult;
+     try {
+       if (fresh) {
+@@ -235,14 +277,16 @@
+       next = fit(style, fresh);
+       if (quiet && next.svg === shown?.svg) {
+         if (fresh) drawnModel = model;
++        commit();
+         if (current && error !== undefined) {
+           error = undefined;
+           mark();
          }
          return;
        }
 -      put(next.svg);
-+      if (!put(next.svg, started)) return;
++      if (!put(next.svg, started)) return abandon();
      } catch (failure) {
-+      if (destroyed || revision !== started) return;
++      if (destroyed || revision !== started) return abandon();
        // The element is as it was, and so is what it was drawn for.
        ({ fonts, natural, adapts, drawnFor, stale } = before);
        throw failure;
-@@ -255,9 +282,10 @@
+@@ -255,9 +299,10 @@
          fonts = seen;
          try {
            const second = fit(style, true);
 -          put(second.svg);
-+          if (!put(second.svg, started)) return;
++          if (!put(second.svg, started)) return abandon();
            next = second;
          } catch {
-+          if (destroyed || revision !== started) return;
++          if (destroyed || revision !== started) return abandon();
            // What was drawn for the element's own font is in the element, and stays, whether the
            // drawing or the host's sanitizer failed.
            ({ fonts, natural, adapts, drawnFor } = first);
-@@ -277,6 +305,7 @@
+@@ -266,6 +311,7 @@
+     }
+     // From here the drawing is the one shown. Nothing above throws once the element has changed.
+     shown = next;
++    commit();
+     if (current) error = undefined;
+     mark();
+     zoomer?.refresh();
+@@ -277,6 +323,7 @@
    let zoomer: ReturnType<typeof zoomWith> | undefined;
    let zooming: MountOptions['zoom'] = false;
    const zoom = (): void => {
@@ -338,7 +371,7 @@
      const wanted = settings.zoom ?? 'auto';
      if (wanted === zooming) return;
      zoomer?.destroy();
-@@ -362,23 +391,33 @@
+@@ -362,23 +409,33 @@
        return zoomer;
      },
      update(next, nextOptions = settings) {
@@ -373,20 +406,20 @@
 +          model = drawnModel;
            current = false;
 +          // fit() may have staged a different SVG before the sanitizer
-+          // requested this update. Discard its width cache on refresh.
-+          stale = true;
++          // requested this update. onError can already refresh.
++          restore();
            fail(failure);
            zoom();
            return;
-@@ -403,6 +442,7 @@
+@@ -403,6 +460,7 @@
          }
          model = drawnModel;
          current = false;
-+        stale = true;
++        restore();
          fail(failure);
        }
        zoom();
-@@ -419,20 +459,27 @@
+@@ -419,20 +477,27 @@
        if (mounts.get(element) === handle) mounts.delete(element);
      },
    };
@@ -425,5 +458,4 @@
 -  watch();
 -  mounts.set(element, handle);
 -  return handle;
--}
-+}
+ }

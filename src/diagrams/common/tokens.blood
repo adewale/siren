@@ -60,7 +60,7 @@ priv fn chart_string(line: str) -> Option<(str, str)> {
 
 priv struct ChartRows {
     title: str = "", acc_title: str = "", description: str = "",
-    show_data: bool = false, fields: Vec<str>,
+    show_data: bool = false, direction: str = "", fields: Vec<str>,
 }
 
 priv fn chart_rows(source: str, keyword: str) -> Option<ChartRows> {
@@ -79,6 +79,18 @@ priv fn chart_rows(source: str, keyword: str) -> Option<ChartRows> {
             if keyword == "pie" && chart_keyword(line, "showData") {
                 model.show_data = true
                 line = line[8..].trim()
+            }
+            // timeline/lexer.ts reads LR or TD as part of the header token.
+            // The same word on a later line is an ordinary period.
+            if keyword == "timeline" {
+                let lower = std.text.ascii_lower_str(line)
+                for direction in ["lr", "td"] {
+                    if lower.starts_with(direction) && (line.len() == 2 || !flow_word(line.byte(2))) {
+                        model.direction = direction.clone()
+                        line = line[2..].trim()
+                        break
+                    }
+                }
             }
             if line.is_empty() || line.starts_with("%%") { continue }
         }

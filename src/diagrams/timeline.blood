@@ -16,11 +16,8 @@ priv struct Timeline {
 
 priv fn timeline_parse(mut d: Timeline, rows: ChartRows) -> bool {
     let follows_section = false
+    d.down = rows.direction == "td"
     for row in rows.fields {
-        if d.groups.is_empty() && (row == "LR" || row == "TD") {
-            d.down = row == "TD"
-            continue
-        }
         let line = row.replace("\t", " ").trim()
         if line.starts_with("#") { continue }
         if line.ends_with(":") { return false }

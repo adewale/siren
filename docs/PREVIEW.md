@@ -1,6 +1,6 @@
 # Siren 0.0.1 npm preview
 
-**Ready for local preview testing.** The candidate is private and unpublished. It includes the `siren` command, JavaScript modules, declarations and WebAssembly. Once installed, it needs no compiler, Pele installation or runtime npm dependencies. The [local archive guide](ACCESS.md) works before publication.
+**Approved for the 0.0.1 preview.** The package includes the `siren` command, JavaScript modules, declarations and WebAssembly. Once installed, it needs no compiler, Pele installation or runtime npm dependencies. The [local archive guide](ACCESS.md) works before publication.
 
 The [follow-up measurements](OPTIMISATIONS.md) cover the current implementation and the latest Trident rerun. The results below describe the original preview.
 
@@ -32,6 +32,12 @@ The [compatibility limits](verification.md#feature-coverage) include deliberatel
 ## Where it would go
 
 The proposed preview is `@adewale/siren@0.0.1` on public npm with the `next` tag. A matching [GitHub release](https://github.com/adewale/siren/releases) can identify the source, archive checksum and compatibility notes. Native binaries, separate WASI downloads and the experimental Node addon are independent distribution decisions.
+
+## Current candidate
+
+The [fixes after the tested archive](../CHANGELOG.md) change its contents, so the SHA-256 above does not identify this candidate. The [macOS run](verification.md#macos) covers the current source, including offline installs on Node 24.22.3, Node 26.13.1 and Bun 1.4.4. The [GitHub release](https://github.com/adewale/siren/releases/tag/v0.0.1) records the checksum of the published archive.
+
+On Linux we compared the release branch with the previous `main` in one container with Debian 13 on ARM, Node 24.19.0 and Chromium 156. All 43 suites gave identical results on both, so the fixes changed no drawing in the comparison. `npm test` itself stopped at the reviewed Chromium digests, which came from Chromium 154 on x86-64. Two more browser drawings differ from Pele in width in that container, a CJK flowchart and a generated sequence diagram. They differ on the previous `main` too.
 
 ## Before publishing
 

@@ -195,7 +195,18 @@ function asciiExpressions(code) {
   visit(file);
   return parts.join('')+code.slice(cursor);
 }
-const script=asciiExpressions(result.outputFiles[0].text);
+// esbuild caches the first exception from a lazy module. A stack overflow
+// in the caller's first parse would then disable that family for the life
+// of the page. Restore the initializer instead, so that a later call runs
+// it again. These modules only assign their own bindings, and finished
+// dependencies stay initialized. Clear it first to keep cycles finite.
+function retryInitializers(code) {
+  const helper=/var ([\w$]+)=\(([\w$]+),([\w$]+),([\w$]+)\)=>\(\)=>\{if\(\4\)throw \4\[0\];try\{return \2&&\(\3=\2\(\2=0\)\),\3\}catch\(([\w$]+)\)\{throw \4=\[\5\],\5\}\};/g;
+  assert.equal(code.match(helper)?.length,1,'Review the esbuild module initializer');
+  return code.replace(helper,(_,name,init,value,held,error)=>
+    `var ${name}=(${init},${value})=>()=>{if(${init}){let ${held}=${init};${init}=0;try{${value}=${held}()}catch(${error}){throw ${init}=${held},${error}}}return ${value}};`);
+}
+const script=asciiExpressions(retryInitializers(result.outputFiles[0].text));
 assert.doesNotMatch(script,/<svg[ >]|<path |<rect |<text |<polyline /);
 mkdirSync('dist',{recursive:true});
 writeFileSync('dist/model-syntax.js','// Public model syntax from '+lock.commit+' under LICENSE.pele\n'+script);
