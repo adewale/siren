@@ -1,6 +1,6 @@
 namespace siren
 
-// Pele src/diagrams/state/{lexer,parser}.ts. An inline %% ends an id, and
+// Pele src/diagrams/state/{lexer,parser,graph}.ts. An inline %% ends an id, and
 // drops a text that starts with one. INVALID.word is the error the lexer
 // raises itself for a state named with more than one word. A class after
 // ::: may hold single hyphens, as tools/model-binding.mjs corrects.
@@ -130,9 +130,70 @@ ID< ([^\n%]|%(?!%))*
 <body> = STRUCT_START <line>{STRUCT_STOP %S}~STRUCT_STOP
 "#
 
+// Descriptions and contents by state, in the order the graph meets them.
+priv struct StateCheck {
+    ids:Vec<str>=[]
+    texts:Vec<u64>=[]
+    groups:Vec<bool>=[]
+    parents:Vec<str>=["root"]
+}
+
+priv fn state_visit(mut m:StateCheck,raw:str,end:bool,texts:u64,group:bool) {
+    let id=js_trim(raw).clone()
+    if id=="[*]" { id="${m.parents[m.parents.len()-1]}_${if end { "end" } else { "start" }}" }
+    if group { m.parents.push(id.clone()) }
+    if id.is_empty() || id=="root" { return }
+    let at=grammar_intern(mut m.ids,id)
+    if at==m.texts.len() { m.texts.push(0); m.groups.push(false) }
+    m.texts[at]+=texts
+    if group { m.groups[at]=true }
+}
+
+priv fn state_step(g:Grammar,r:Reading,mut m:StateCheck,src:str,mut i:u64) {
+    let kind=reading_kind(g,r,i)
+    let text=reading_text(r,src,i)
+    i+=1
+    match kind {
+        "ID" | "EDGE_STATE" => {
+            if reading_kind(g,r,i)=="STYLE_SEPARATOR" { i+=2 }
+            let label=if reading_kind(g,r,i)=="DESCR" { reading_text(r,src,i) } else { "" }
+            state_visit(mut m,text,false,if js_trim(label).len()>1 { 1 } else { 0 },false)
+            if reading_kind(g,r,i)=="-->" { state_visit(mut m,reading_text(r,src,i+1),true,0,false); i+=2 }
+        },
+        "COMPOSIT_STATE" => { state_visit(mut m,text,false,0,reading_kind(g,r,i)=="STRUCT_START") },
+        "STATE_DESCR" => {
+            let id=reading_text(r,src,i+1)
+            i+=2
+            let group=reading_kind(g,r,i)=="STRUCT_START"
+            // Without a body, a colon in the id starts a second description.
+            let colon=if group { id.len() } else { id.find(":") ?? id.len() }
+            let texts=if colon<id.len() { 2u64 } else if group && !text.is_empty() || !js_trim(text).is_empty() { 1u64 } else { 0u64 }
+            state_visit(mut m,id[..colon].clone(),false,texts,group)
+        },
+        "FORK" | "JOIN" | "CHOICE" => { state_visit(mut m,text[..text.len()-if kind=="CHOICE" { 10 } else { 8 }].clone(),false,0,false) },
+        "note" => {
+            if reading_kind(g,r,i)!="NOTE_TEXT" { state_visit(mut m,reading_text(r,src,i+1),false,0,false) }
+            i+=3
+        },
+        "STYLE_SEPARATOR" | "CLICK" => { i+=1 },
+        "STRUCT_STOP" => { m.parents.truncate(m.parents.len()-1) },
+        _ => {}
+    }
+}
+
 priv fn state_fault(src:str,source:Source) -> Option<Fault> {
     let g=grammar_load(STATE_GRAMMAR)
     let r=grammar_read(mut g,src)
-    if r.fault.is_none() || reading_kind(g,r,r.i)!="INVALID.word" { return r.fault.clone() }
-    .Some(Fault {at:r.starts[r.i],message:"Error: State name must be a single word. Found: \"${reading_text(r,src,r.i)}\""})
+    if r.fault.is_some() && reading_kind(g,r,r.i)=="INVALID.word" {
+        return .Some(Fault {at:r.starts[r.i],message:"Error: State name must be a single word. Found: \"${reading_text(r,src,r.i)}\""})
+    }
+    // A reading that gave up says nothing about the statements.
+    if r.fault.is_some() || r.i+1!=r.kinds.len() { return r.fault.clone() }
+    let m=StateCheck {}
+    let i=0u64
+    while i<r.i { state_step(g,r,mut m,src,mut i) }
+    for k in 0..m.ids.len() {
+        if m.groups[k] && m.texts[k]>1 { return model_fault("Group nodes can only have label. Remove the additional description for node [${m.ids[k]}]") }
+    }
+    .None
 }
