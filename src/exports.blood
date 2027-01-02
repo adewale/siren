@@ -118,3 +118,16 @@ pub fn fault_buffer(input:[u8],mut out:[u8]) -> i32 {
     let place=if f.at==NO_PLACE { "" } else { "${f.at}" }
     transfer("$place\t${f.lexical}\t${f.semantic}\t${f.line}\t${f.column}\t${f.message}\t${f.detail}",mut out)
 }
+
+// Explain a source that a render export rejected. Zero leaves the host
+// its generic error. Fields end with a zero byte, which no source line
+// that reaches a grammar can contain.
+@export("siren_yaml_error")
+pub fn yaml_error_buffer(input:[u8],mut out:[u8]) -> i32 { transfer(yaml_error(std.text.from_utf8_slice(input) ?? ""),mut out) }
+
+@export("siren_diagnose")
+pub fn diagnose_buffer(input:[u8],mut out:[u8]) -> i32 {
+    let text=std.text.from_utf8_slice(input) ?? ""
+    let .Some(d)=diagnose(text) else { return 0 }
+    transfer("${d.kind.kind}\0${d.kind.mermaid_type}\0${d.code}\0${d.line}\0${d.column}\0${d.snippet}\0${d.message}",mut out)
+}

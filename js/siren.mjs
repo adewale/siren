@@ -20,68 +20,6 @@ export class SirenError extends PeleError {
   }
 }
 
-function syntaxDiagnostic(source,kind) {
-  const lines=source.split(/\r\n?|\n/);
-  function located(i,offset,detail) {
-    const snippet=lines[i]+'\n'+'-'.repeat(offset)+'^';
-    const line=i+1;
-    const message=detail ? 'Parse error on line '+line+':\n'+snippet+'\n'+detail :
-      'Lexical error on line '+line+'. Unrecognized text.\n'+snippet;
-    return new SirenError('syntax',message,{...kind,line,column:offset+1,snippet});
-  }
-  const body=[];
-  let front=false,first=true;
-  for(const [i,raw] of lines.entries()) {
-    const line=raw.trim();
-    if(!line || line.startsWith('%%')) continue;
-    if(first && line==='---'){front=true;first=false;continue}
-    first=false;
-    if(front){if(line==='---') front=false;continue}
-    body.push(i);
-  }
-  if(!body.length || !kind) return new SirenError('syntax',undefined,kind??{});
-  const last=body.at(-1);
-  const tail=lines[last].trimEnd();
-  if(kind.type==='flowchart' && body.length>1 && /^\s*[xo]--/.test(lines[body[1]])) {
-    // Mermaid reserves x-- and o-- as decorated edge starts.
-    return located(body[0],lines[body[0]].trimEnd().length,"Expecting 'SEMI', 'NEWLINE', 'SPACE', got 'LINK'");
-  }
-  if(kind.type==='flowchart' && /(?:--+>|--+-|==+>|-\.+->)$/.test(tail)) {
-    return located(last,tail.length,"Expecting 'NODE_STRING', got 'EOF'");
-  }
-  if(kind.type==='sequence'){
-    for(const i of body){
-      const token=lines[i].match(/--?>>?\s*(?=-x)/);
-      if(token) return located(i,token.index+token[0].length,"Expecting 'ACTOR', got 'SOLID_CROSS'");
-    }
-  }
-  if(kind.type==='sequence' && /^\s*[^:<>\s]+\s*--?>>?\s*[^:<>\s]+$/.test(tail)) {
-    return located(last,tail.length,"Expecting 'TXT', got 'NEWLINE'");
-  }
-  if(kind.type==='info') {
-    for(const i of body){
-      const line=lines[i];
-      if(i===body[0]){
-        const prefix=line.match(/^\s*info\b\s*(?:showInfo\b\s*)?/);
-        const at=prefix?.[0].length??line.search(/\S/);
-        if(at<line.length) return located(i,at);
-      } else if(!/^\s*(?:title\s|accTitle\s*:|accDescr\s*:|showInfo\b)/.test(line)) {
-        return located(i,line.search(/\S/));
-      }
-    }
-  }
-  if(kind.type==='pie') {
-    for(const i of body){
-      const match=lines[i].match(/^\s*"([^"]*)"\s*:\s*(-(?:0|[1-9]\d*)(?:\.\d+)?)\s*$/);
-      if(match && Number(match[2])<0) {
-        const message='"'+match[1]+'" has invalid value: '+Number(match[2])+'. Negative values are not allowed in pie charts. All slice values must be >= 0.';
-        return new SirenError('semantic',message,kind);
-      }
-    }
-  }
-  return new SirenError('syntax',undefined,kind);
-}
-
 // The Blood emitter escapes attributes with these four entities. Read only
 // generated tags so a label containing the spelling of a link stays text.
 function attribute(text) {
@@ -542,7 +480,7 @@ function bindSiren(module,accelerator,cache=createCache()) {
       const result=fields===undefined?accelerator.draw(text,...params):accelerator.draw(text,...params,fields);
       if(typeof result==='string')return result;
       if(result!==-2)throw new SirenError(result===-1?'unsupported-diagram':'limit');
-      // Reconstruct syntax diagnostics with the existing factory path.
+      // Explain the rejection with the WebAssembly grammar tables.
     }
     if (!instance) {
       module??=accelerator.load();
@@ -624,6 +562,14 @@ function bindSiren(module,accelerator,cache=createCache()) {
         }
       }
     }
+  }
+
+  // Blood reads a rejected source again with the pinned public grammar.
+  // The record maps to the authored text, before any preprocessing.
+  function explain(text) {
+    const [type,mermaidType,code,line,column,snippet,...message]=call('siren_diagnose',text).split('\0');
+    return code ? new SirenError(code,message.join('\0'),{type:type||null,mermaidType:mermaidType||null,line:+line,column:+column,snippet})
+      : new SirenError('syntax',undefined,detect(text)??{});
   }
 
   function detect(text) {
@@ -762,7 +708,7 @@ function bindSiren(module,accelerator,cache=createCache()) {
       svg=result.slice(end+1);
     }
     catch(e) {
-      if(instance && e instanceof SirenError && e.code==='syntax') throw syntaxDiagnostic(text,detect(text));
+      if(instance && e instanceof SirenError && e.code==='syntax') throw explain(text);
       throw e;
     }
     const links=[];
