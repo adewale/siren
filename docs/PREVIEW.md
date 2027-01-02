@@ -1,6 +1,6 @@
-# Siren 0.0.1 npm preview
+# Siren npm preview
 
-**Approved for the 0.0.1 preview.** The package includes the `siren` command, JavaScript modules, declarations and WebAssembly. Once installed, it needs no compiler, Pele installation or runtime npm dependencies. The [local archive guide](ACCESS.md) works before publication.
+**0.0.2 is the current candidate.** It is 0.0.1 under a new package name. The package includes the `siren` command, JavaScript modules, declarations and WebAssembly. Once installed, it needs no compiler, Pele installation or runtime npm dependencies. The [local archive guide](ACCESS.md) works before publication.
 
 The [follow-up measurements](OPTIMISATIONS.md) cover the current implementation and the latest Trident rerun. The results below describe the original preview.
 
@@ -23,7 +23,7 @@ npm ci --ignore-scripts
 npm run test:preview
 ```
 
-The [archive test](../tools/test-archive.sh) writes `dist/adewale-siren-0.0.1.tgz`. Each consumer verifies that the supplied bytes match the build. It checks the CLI, README, imports, types, browser behavior and [cross-runtime outputs](../evaluation/access.mjs). To check an additional Node version, use the [consumer override](ACCESS.md#reproduce-the-runtime-checks).
+The [archive test](../tools/test-archive.sh) writes `dist/ade_oshineye-siren-0.0.2.tgz`. Each consumer verifies that the supplied bytes match the build. It checks the CLI, README, imports, types, browser behavior and [cross-runtime outputs](../evaluation/access.mjs). To check an additional Node version, use the [consumer override](ACCESS.md#reproduce-the-runtime-checks).
 
 For changes to rendering, use `npm test` and then `bash tools/test-archive.sh` in that same checkout. This reuses the freshly built module. The [replay](verification.md) records the strict result and checks every observation against the reviewed baseline. Use `npm run verify` if you want a failing exit status for intentional differences too. The project plan and saved benchmark reports have independent checks.
 
@@ -31,19 +31,21 @@ The [compatibility limits](verification.md#feature-coverage) include deliberatel
 
 ## Where it would go
 
-The proposed preview is `@adewale/siren@0.0.1` on public npm with the `next` tag. A matching [GitHub release](https://github.com/adewale/siren/releases) can identify the source, archive checksum and compatibility notes. Native binaries, separate WASI downloads and the experimental Node addon are independent distribution decisions.
+The preview is `@ade_oshineye/siren@0.0.2` on public npm with the `next` tag. A matching [GitHub release](https://github.com/adewale/siren/releases) can identify the source, archive checksum and compatibility notes. Native binaries, separate WASI downloads and the experimental Node addon are independent distribution decisions.
 
 ## Current candidate
 
-The [fixes after the tested archive](../CHANGELOG.md) change its contents, so the SHA-256 above does not identify this candidate. The [macOS run](verification.md#macos) covers the current source, including offline installs on Node 24.22.3, Node 26.13.1 and Bun 1.4.4. The [GitHub release](https://github.com/adewale/siren/releases/tag/v0.0.1) records the checksum of the published archive.
+Version 0.0.2 renames the package from `@adewale/siren` to `@ade_oshineye/siren`, the npm scope that the publishing account owns. 0.0.1 went out on GitHub only and keeps its original name. The renderer is unchanged, so the results below come from the 0.0.1 source.
 
-On Linux we compared the release branch with the previous `main` in one container with Debian 13 on ARM, Node 24.19.0 and Chromium 156. All 43 suites gave identical results on both, so the fixes changed no drawing in the comparison. `npm test` itself stopped at the reviewed Chromium digests, which came from Chromium 154 on x86-64. Two more browser drawings differ from Pele in width in that container, a CJK flowchart and a generated sequence diagram. They differ on the previous `main` too.
+The [fixes after the tested archive](../CHANGELOG.md) change its contents, so the SHA-256 above does not identify this candidate. The [macOS run](verification.md#macos) covers that source, including offline installs on Node 24.22.3, Node 26.13.1 and Bun 1.4.4. The [GitHub release](https://github.com/adewale/siren/releases/tag/v0.0.2) records the checksum of the published archive.
+
+On Linux we compared the 0.0.1 release branch with the previous `main` in one container with Debian 13 on ARM, Node 24.19.0 and Chromium 156. All 43 suites gave identical results on both, so the fixes changed no drawing in the comparison. `npm test` itself stopped at the reviewed Chromium digests, which came from Chromium 154 on x86-64. Two more browser drawings differ from Pele in width in that container, a CJK flowchart and a generated sequence diagram. They differ on the previous `main` too.
 
 ## Before publishing
 
-1. Confirm npm scope ownership, registry history, rights to publish and authorization to release. The three manifests agree on 0.0.1, which sorts below the earlier private 0.1.0 development versions.
+1. Confirm npm scope ownership, registry history, rights to publish and authorization to release. The three manifests agree on 0.0.2, which sorts below the earlier private 0.1.0 development versions.
 2. Remove the private guard only for an approved release. Rebuild and test that final archive. Review its contents, [license notices](USAGE.md#choose-a-build) and SHA-256. Run an npm publication dry run against those exact bytes.
-3. Publish the reviewed tarball, tag the same source and test a clean installation by version. Keep the checksum, release notes and deprecation procedure. Published npm versions cannot be reused.
+3. Publish the reviewed tarball with an explicit `--tag next`, because npm ignores `publishConfig.tag` for a tarball. Then tag the same source and test a clean installation by version. Keep the checksum, release notes and deprecation procedure. Published npm versions cannot be reused.
 
 ## Filtered SVG performance
 

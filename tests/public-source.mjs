@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as fc from 'fast-check';
 import * as reference from 'pele';
-import * as candidate from '@adewale/siren';
+import * as candidate from '@ade_oshineye/siren';
 
 const code = ['model-source', 'registry'].map(name =>
   readFileSync(new URL('../js/'+name+'.mjs',import.meta.url),'utf8')

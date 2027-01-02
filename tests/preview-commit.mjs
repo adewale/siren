@@ -1,6 +1,6 @@
 // Exercise the raw binding with the registry's internal preview permission
 // so the cache and post-processing can be tested independently.
-import {createSiren} from '@adewale/siren/factory';
+import {createSiren} from '@ade_oshineye/siren/factory';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';

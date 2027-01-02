@@ -8,25 +8,27 @@ Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Sire
 
 ## Use the npm package
 
-Install the archive from the [0.0.1 preview release](https://github.com/adewale/siren/releases/tag/v0.0.1), or [build it yourself](#build-from-source). We tested the package on Linux with Node 22.23.4, Node 24.19.0 and Bun 1.4.2, and on Apple silicon with Node 24.22.3, Node 26.13.1 and Bun 1.4.4.
+Install the preview from npm, or [build it yourself](#build-from-source). The `@next` tag selects the newest preview. We tested the package on Linux with Node 22.23.4, Node 24.19.0 and Bun 1.4.2, and on Apple silicon with Node 24.22.3, Node 26.13.1 and Bun 1.4.4.
 
 ```sh
-npm install https://github.com/adewale/siren/releases/download/v0.0.1/adewale-siren-0.0.1.tgz
+npm install @ade_oshineye/siren@next
 printf 'flowchart LR\n  Draft --> Publish\n' | ./node_modules/.bin/siren -o diagram.svg
 ```
+
+The [0.0.2 release](https://github.com/adewale/siren/releases/tag/v0.0.2) has the same archive. Install it with `npm install https://github.com/adewale/siren/releases/download/v0.0.2/ade_oshineye-siren-0.0.2.tgz`.
 
 **For agents**, start with `./node_modules/.bin/siren --capabilities --json`. Keep the Mermaid source. Use `siren --json -o diagram.svg input.mmd` to render once, or `siren --check --json input.mmd` for diagnostics alone. See the [agent contract](https://github.com/adewale/siren/blob/main/docs/AGENTS.md) and [Bun and CLI guide](https://github.com/adewale/siren/blob/main/docs/ACCESS.md).
 
 For the JavaScript API, save this as `diagram.mjs` and run `node diagram.mjs > review.svg`.
 
 ```js
-import { render } from '@adewale/siren/node'
+import { render } from '@ade_oshineye/siren/node'
 
 const { svg } = render('flowchart LR\n  Draft --> Review --> Publish')
 console.log(svg)
 ```
 
-For a browser, import `@adewale/siren` with a bundler or copy the self-contained `dist/index.js` from the package. Keep the [license notices](https://github.com/adewale/siren/blob/main/docs/USAGE.md#choose-a-build) with redistributed code.
+For a browser, import `@ade_oshineye/siren` with a bundler or copy the self-contained `dist/index.js` from the package. Keep the [license notices](https://github.com/adewale/siren/blob/main/docs/USAGE.md#choose-a-build) with redistributed code.
 
 ## Build from source
 
@@ -49,7 +51,7 @@ npm run build:web
 npm pack --ignore-scripts
 ```
 
-Install `adewale-siren-0.0.1.tgz` in a separate project.
+Install `ade_oshineye-siren-0.0.2.tgz` in a separate project.
 
 [Verification](https://github.com/adewale/siren/blob/main/docs/verification.md) · [Release checklist](https://github.com/adewale/siren/blob/main/docs/PREVIEW.md) · [Usage and options](https://github.com/adewale/siren/blob/main/docs/USAGE.md) · [Browser controls](https://github.com/adewale/siren/blob/main/docs/USAGE.md#interactive-diagrams) · [Static sites](https://github.com/adewale/siren/blob/main/docs/USAGE.md#static-pages-and-streaming)
 
@@ -67,7 +69,7 @@ Across [43 suites](https://github.com/adewale/siren/blob/main/docs/verification.
 
 ## How Siren compares
 
-The tables below identify the builds we measured. The [0.0.1 preview](https://github.com/adewale/siren/blob/main/docs/PREVIEW.md) also covers filtered SVG, CLI defaults and browser updates.
+The tables below identify the builds we measured. The [current preview](https://github.com/adewale/siren/blob/main/docs/PREVIEW.md) also covers filtered SVG, CLI defaults and browser updates.
 
 [Flowchart and Trident results](https://github.com/adewale/siren/blob/main/docs/COMPACT.md#final-comparison) for [c6e16ac](https://github.com/adewale/siren/tree/c6e16ac). On 114 flowcharts in Node, fresh renders took 12.38 ms, parsed redraws 7.41 ms and edits 8.56 ms. Across five corpora the compact format cut input traffic by 26%. Retaining graphs cost 320 KiB more WebAssembly capacity in the eviction test.
 

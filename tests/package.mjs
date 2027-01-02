@@ -67,9 +67,9 @@ function consumers(run,cwd) {
       '--target','es2022','--module','nodenext','--lib',lib,...types,file]);
   };
   compile('headless.mts',`
-    import {render, parse, SirenError, type RenderResult} from '@adewale/siren/node'
-    import {render as embedded} from '@adewale/siren'
-    import {createSiren,loadSiren} from '@adewale/siren/factory'
+    import {render, parse, SirenError, type RenderResult} from '@ade_oshineye/siren/node'
+    import {render as embedded} from '@ade_oshineye/siren'
+    import {createSiren,loadSiren} from '@ade_oshineye/siren/factory'
     import {readFileSync} from 'node:fs'
     const result: RenderResult = render(parse('info'))
     new SirenError('limit')
@@ -86,8 +86,8 @@ function consumers(run,cwd) {
     render('info',{fontSize:'large'})
   `,'es2022',['--typeRoots',resolve('node_modules/@types'),'--types','node']);
   compile('browser.mts',`
-    import {mount,enableZoom,createSiren,loadSiren} from '@adewale/siren/browser'
-    import {mount as embedded} from '@adewale/siren'
+    import {mount,enableZoom,createSiren,loadSiren} from '@ade_oshineye/siren/browser'
+    import {mount as embedded} from '@ade_oshineye/siren'
     const controller=mount(document.body,'info',{sanitize:svg=>document.createTextNode(svg)})
     controller.destroy()
     embedded(document.body,'pie').destroy()
@@ -147,7 +147,8 @@ try {
   const markdown=read(join(root,'README.md'));
   for(const {path} of archive.files)
     if(path.endsWith('.md'))checkReadme(read(join(root,path)));
-  assert.ok(markdown.includes('npm install https://github.com/adewale/siren/releases/download/v'+manifest.version+'/'+archive.filename+'\n'));
+  assert.ok(markdown.includes('\nnpm install '+manifest.name+'@'+manifest.publishConfig.tag+'\n'));
+  assert.ok(markdown.includes('npm install https://github.com/adewale/siren/releases/download/v'+manifest.version+'/'+archive.filename+'`'));
   const start=markdown.match(/\x60{3}js\n([\s\S]*?)\n\x60{3}/)[1];
   writeFileSync(join(cwd,'diagram.mjs'),start);
   const svg=run(node,['diagram.mjs']).trimEnd();

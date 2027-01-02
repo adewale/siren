@@ -5,7 +5,7 @@ import {writeFileSync,readFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';
 import * as pele from 'pele';
-import * as siren from '@adewale/siren';
+import * as siren from '@ade_oshineye/siren';
 import {documents} from '../tests/edits.mjs';
 import {now,checkSvg} from '../tests/runner.mjs';
 import {lock,verifyCheckout} from '../tools/checkout.mjs';

@@ -5,7 +5,7 @@
 Use the same imported module for multiple calls. Use a model to edit individual labels or the direction. Reparse the source when adding or removing nodes, edges or groups.
 
 ```js
-import { parse, render } from '@adewale/siren'
+import { parse, render } from '@ade_oshineye/siren'
 
 const diagram = parse('flowchart LR\n A[Draft] --> B[Publish]')
 const first = render(diagram)

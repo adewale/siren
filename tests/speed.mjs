@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
-import * as standard from '@adewale/siren';
+import * as standard from '@ade_oshineye/siren';
 const profile=process.argv.includes('--small')?'small':'speed';
 const variant=await import('../dist/'+profile+'/index.js');
 import {readFixtures} from './differential.mjs';

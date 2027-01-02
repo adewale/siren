@@ -2,7 +2,7 @@
 // parser rejections are observations. Unexpected exceptions are test failures.
 import * as pele from 'pele';
 import {lock} from '../tools/checkout.mjs';
-import * as siren from '@adewale/siren';
+import * as siren from '@ade_oshineye/siren';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';

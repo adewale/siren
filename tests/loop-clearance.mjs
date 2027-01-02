@@ -8,7 +8,7 @@ import * as pele from 'pele';
 import {readFixtures} from './differential.mjs';
 import {checkSvg,now} from './runner.mjs';
 
-const siren=await import(process.argv[2]?pathToFileURL(process.argv[2]):'@adewale/siren');
+const siren=await import(process.argv[2]?pathToFileURL(process.argv[2]):'@ade_oshineye/siren');
 const numbers=s=>s.match(/-?\d+(?:\.\d+)?/g).map(Number);
 function bounds(points){
   const x=points.filter((_,i)=>i%2===0),y=points.filter((_,i)=>i%2===1);

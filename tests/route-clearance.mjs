@@ -2,7 +2,7 @@
 // Pele 1.13.0 crosses unrelated services in this nested Azure diagram.
 import assert from 'node:assert/strict';
 import * as pele from 'pele';
-import * as siren from '@adewale/siren';
+import * as siren from '@ade_oshineye/siren';
 import {readFixtures} from './differential.mjs';
 import {checkSvg} from './runner.mjs';
 

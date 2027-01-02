@@ -81,7 +81,7 @@ function diagnostic({id,source,options={}},reference,candidate) {
 async function collect(browser,docs) {
   const context=await browser.newContext({timezoneId:'UTC',offline:true,serviceWorkers:'block'});
   await context.route('**/*',route=>route.abort());
-  const packages=await Promise.all(['pele','@adewale/siren'].map(name=>load(context,name)));
+  const packages=await Promise.all(['pele','@ade_oshineye/siren'].map(name=>load(context,name)));
   const rows=[],verified=new Set();
   for(let i=0;i<docs.length;i+=16) {
     const batch=docs.slice(i,i+16);

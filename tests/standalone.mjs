@@ -3,7 +3,7 @@
 // classified rejection. Only the package promises detailed JS diagnostics.
 import {readFileSync,writeFileSync,openSync,closeSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {createSiren,SirenError} from '@adewale/siren/factory';
+import {createSiren,SirenError} from '@ade_oshineye/siren/factory';
 import {PeleError,render} from 'pele';
 import {streamHost} from './wasi-host.mjs';
 import {now} from './runner.mjs';

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import * as fc from 'fast-check';
 import * as reference from 'pele';
-import * as candidate from '@adewale/siren';
+import * as candidate from '@ade_oshineye/siren';
 
 const countYaml=runInNewContext(readFileSync('dist/model-syntax.js','utf8')+String.raw`
 (() => {

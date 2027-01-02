@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {hash,verifyMatrix} from './contract.mjs';
 import assert from 'node:assert/strict';
 import * as pele from 'pele';
-import * as siren from '@adewale/siren';
+import * as siren from '@ade_oshineye/siren';
 import {verifyCheckout,lock} from '../tools/checkout.mjs';
 import {standalone} from './standalone.mjs';
 import {browserDocs} from './chromium.mjs';

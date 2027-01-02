@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.2 · Preview · 2 January 2027
+
+The package is now `@ade_oshineye/siren`. Nothing else changes in the renderer, command or API. Version 0.0.1 was released on GitHub as `@adewale/siren` and never published to npm.
+
+```sh
+npm install @ade_oshineye/siren@next
+```
+
+If you installed the 0.0.1 archive, run `npm uninstall @adewale/siren` and change your imports to the new name. The `siren` command keeps its name.
+
+The [0.0.1 highlights and known limitations](#001--preview--2-january-2027) still apply.
+
 ## 0.0.1 · Preview · 2 January 2027
 
 Siren renders Mermaid diagrams as SVG. This preview targets [Pele 1.13.0](upstream.lock) and was tested on 2 January 2027 on Linux and [macOS](docs/verification.md#macos). The unscoped `siren` package on npm is unrelated.

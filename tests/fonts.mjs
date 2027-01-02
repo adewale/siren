@@ -2,7 +2,7 @@
 // synchronous WASM calls, including inside an options getter.
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {createSiren} from '@adewale/siren/factory';
+import {createSiren} from '@ade_oshineye/siren/factory';
 import * as fc from 'fast-check';
 
 let unit=10,ready=true,failure;
