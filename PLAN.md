@@ -331,10 +331,10 @@ Compare the exact builds measured in the two Trident campaigns. Keep the rendere
 
 | ID | Requires | Status | Evidence |
 | --- | --- | --- | --- |
-| F36 | F35 | In progress | Isolate the observed SVG timing change using [paired browser runs](evaluation/paired-svg.mjs). |
+| F36 | F35 | Complete | [Measured the SVG branch](docs/data/performance/boost/projection.json) and [compared the original, policy-only and preview builds](docs/data/performance/boost/incident.json). |
 | F37 | F35 | In progress | Reduce cold startup cost and measure fresh processes. |
-| F38 | F35 | In progress | Reduce portable delivery size and measure both raw and compressed bytes. |
-| F39 | F35 | In progress | Avoid duplicate parsing for more diagram families and test fallback behavior. |
-| F40 | F35 | In progress | Reduce native peak memory and measure the throughput cost. |
-| F41 | F35 | In progress | Reduce browser work with the full Trident input set and preserve font accuracy. |
+| F38 | F35 | Complete | [Linked for size](tools/web-target.mjs) and [measured portable and external bytes](docs/OPTIMISATIONS.md#portable-bytes). |
+| F39 | F35 | Complete | [Checked additional grammars](tests/public-source.mjs) against [19,915 source occurrences](docs/data/performance/boost/coverage.json). |
+| F40 | F35 | Complete | [Measured native allocations, peak memory and throughput](docs/data/performance/boost/native.json) and provided a smaller release build. |
+| F41 | F35 | Complete | [Reduced cached text measurement work](docs/data/performance/boost/width-replay.json) with [font and callback controls](tests/width-run.mjs). |
 | F42 | F36, F37, F38, F39, F40, F41 | In progress | Integrate the changes, repeat the full compatibility replay and rerun Trident on the packed artifact. |

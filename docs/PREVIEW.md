@@ -2,6 +2,8 @@
 
 **Ready for local preview testing.** The candidate is private and unpublished. It includes the `siren` command, JavaScript modules, declarations and WebAssembly. Once installed, it needs no compiler, Pele installation or runtime npm dependencies. The [local archive guide](ACCESS.md) works before publication.
 
+The [follow-up measurements](OPTIMISATIONS.md) cover the current implementation and the latest Trident rerun. The results below describe the original preview.
+
 ## What we tested
 
 [83dadf9](https://github.com/adewale/siren/tree/83dadf9edf4058dcd8a0338658d0fb6674742ff9) produced the same 2,219,926-byte archive from a clean local clone and the working checkout. The 77-file package has SHA-256 `64608228a078aacbe1e1dc10b3d3f9061303f4c76a6514d18d26cfa8ef656130`. An offline npm dry run reproduced its complete file inventory and integrity hash. Registry credentials were unavailable.

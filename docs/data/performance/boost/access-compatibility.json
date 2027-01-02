@@ -1,0 +1,138 @@
+{
+  "now": 1768478400000,
+  "zone": "UTC",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "platform": "linux",
+  "arch": "x64",
+  "tarball": "a2296862d28e4a81b1711f8be69a028540c501d7e46a7c568860235d95ec0e57",
+  "files": {
+    "dist/index.js": "72f89d3b713ad850c16fe034fc9e0aaa9e9347e6a21fe0e862c5a6ecb2d3e409",
+    "dist/node.js": "ce2b8c994d06c92373714eba8f874bf909f2c0f7d7e989df4a54b846e045ac3f",
+    "dist/siren-web.wasm": "f970f787ee250d2ba4c99242b79288e66fc73eef97e1d724b2fc64ea6c856ca0",
+    "js/compile.mjs": "a03ff2aa01897d3ffa688af50018ac391ef3109a7964af8e3515ab03f707940d"
+  },
+  "pele": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "peleModule": "37bea5005aa6d2dde929032ced5d2958cf642667cbc1fe675f9dfacf4ba15a51",
+  "corpus": "45cdbb7c89ff2569938452ea0cdd5ed765767518aa743e18ae21c65e72526a09",
+  "total": 7915,
+  "groups": {
+    "docs": 522,
+    "trident": 1342,
+    "drawing": 127,
+    "mermaid13": 3799,
+    "upstream": 2125
+  },
+  "versions": {
+    "node": "24.19.0",
+    "bun": "1.4.2"
+  },
+  "checks": {
+    "node/node": {
+      "accepted": 7146,
+      "rejected": 769,
+      "sha256": "a50ca4e18072f861d99184222ddc3faf1a59c4916e022a5b845d234a16658bc4",
+      "differences": {
+        "acceptance": [],
+        "output": [],
+        "diagnostic": []
+      }
+    },
+    "node/embedded": {
+      "accepted": 7146,
+      "rejected": 769,
+      "sha256": "a50ca4e18072f861d99184222ddc3faf1a59c4916e022a5b845d234a16658bc4",
+      "differences": {
+        "acceptance": [],
+        "output": [],
+        "diagnostic": []
+      }
+    },
+    "bun/node": {
+      "accepted": 7146,
+      "rejected": 769,
+      "sha256": "539931ddea3a7d12a62d9db320d5c26cfd4b4cf5c70a784e34e9177cf1850016",
+      "differences": {
+        "acceptance": [],
+        "output": [],
+        "diagnostic": [
+          {
+            "group": "upstream",
+            "id": "combined-6da9ba55d11b"
+          }
+        ]
+      }
+    },
+    "bun/embedded": {
+      "accepted": 7146,
+      "rejected": 769,
+      "sha256": "539931ddea3a7d12a62d9db320d5c26cfd4b4cf5c70a784e34e9177cf1850016",
+      "differences": {
+        "acceptance": [],
+        "output": [],
+        "diagnostic": [
+          {
+            "group": "upstream",
+            "id": "combined-6da9ba55d11b"
+          }
+        ]
+      }
+    }
+  },
+  "diagnostics": [
+    {
+      "group": "upstream",
+      "id": "combined-6da9ba55d11b",
+      "baseline": {
+        "code": "syntax",
+        "message": "Invalid JSON: Unexpected token '}', \"{\"a\":\"#35;\", \"b\":}\" is not valid JSON (line 2, column 25)",
+        "type": "usecase",
+        "mermaidType": "usecase",
+        "line": 2,
+        "column": 25,
+        "snippet": ""
+      },
+      "observed": {
+        "bun/node": {
+          "code": "syntax",
+          "message": "Invalid JSON: JSON Parse error: Unexpected token '}' (line 2, column 25)",
+          "type": "usecase",
+          "mermaidType": "usecase",
+          "line": 2,
+          "column": 25,
+          "snippet": ""
+        },
+        "bun/embedded": {
+          "code": "syntax",
+          "message": "Invalid JSON: JSON Parse error: Unexpected token '}' (line 2, column 25)",
+          "type": "usecase",
+          "mermaidType": "usecase",
+          "line": 2,
+          "column": 25,
+          "snippet": ""
+        }
+      },
+      "pele": {
+        "node": {
+          "code": "syntax",
+          "message": "Invalid JSON: Unexpected token '}', \"{\"a\":\"#35;\", \"b\":}\" is not valid JSON (line 2, column 25)",
+          "type": "usecase",
+          "mermaidType": "usecase",
+          "line": 2,
+          "column": 25,
+          "snippet": ""
+        },
+        "bun": {
+          "code": "syntax",
+          "message": "Invalid JSON: JSON Parse error: Unexpected token '}' (line 2, column 25)",
+          "type": "usecase",
+          "mermaidType": "usecase",
+          "line": 2,
+          "column": 25,
+          "snippet": ""
+        }
+      },
+      "sameFields": true,
+      "matchesPele": true
+    }
+  ]
+}

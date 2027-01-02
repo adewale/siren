@@ -14,6 +14,15 @@ import * as siren from '@adewale/siren'
 import {documents} from './edits.mjs'
 
 const families=verifyCapabilities({write:process.argv[2]==='--write'})
+// Check the names readers copy from the feature guide. New families
+// should have both a usable header and a description of who needs them.
+const guide=readFileSync('docs/FEATURES.md','utf8').split('## Choose a diagram')[1].split('## Installed CLI')[0]
+const listed=Array.from(guide.matchAll(/^\| `(\w+)` \| `([^\x60]+)` \| ([^|]+) \| ([^|]+) \|$/gm))
+assert.deepEqual(listed.map(m=>m[1]).sort(),families.map(f=>f.type).sort())
+for(const [,type,header,audience,purpose] of listed){
+  assert.equal(siren.detectType(header+'\n'),type,header)
+  assert.ok(audience.trim() && purpose.trim(),type)
+}
 // An old but valid descriptor must fail the quick build without being rewritten.
 const temp=mkdtempDisposableSync(join(tmpdir(),'siren-capabilities-'))
 try {

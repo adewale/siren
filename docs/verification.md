@@ -1,5 +1,7 @@
 # Verification record
 
+See the [post-preview comparison](OPTIMISATIONS.md) for the renderer changes, the tests against the previous package and the Trident results.
+
 The target is [Pele 1.13.0](../upstream.lock). `npm test` checks reviewed corrections and compares every replay digest. The same run records the unfiltered verdict in `dist/compatibility.json`. `npm run verify` compares against the original bytes and exits nonzero on deliberate repairs. Both use the [same local runner](../tools/check.sh). Inspect the exit status and `dist/compatibility.json` from that run. The [31-suite comparison](RESULTS.md), [historical audit](COMPATIBILITY-AUDIT.md) and [first issue review](UPSTREAM-ISSUES.md#verification) describe earlier revisions.
 
 The [Agentic Mermaid review](AGENTIC-MERMAID.md) now guards small numeric model edits, accessibility descriptions, alpha colors and identical SVGs with incorrect geometry. The pinned results below describe only the inputs and assertions that were run.

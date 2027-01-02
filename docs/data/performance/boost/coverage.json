@@ -1,0 +1,61 @@
+{
+  "driver": "3a159dfee0ab9123fcab8a2bfdcb255b954387ce6db4f58fba4ad4c404ff26d1",
+  "modules": [
+    "48baee23ec265edfcda07e3e14caee7a9f6b3589001cd2b2d582f4c6d631a35e",
+    "72f89d3b713ad850c16fe034fc9e0aaa9e9347e6a21fe0e862c5a6ecb2d3e409"
+  ],
+  "options": {
+    "now": 1768478400000
+  },
+  "counts": {
+    "docs": {
+      "inputs": 522,
+      "eligible": 28,
+      "additional": 28,
+      "retired": 0
+    },
+    "drawing": {
+      "inputs": 127,
+      "eligible": 3,
+      "additional": 2,
+      "retired": 0
+    },
+    "mermaid13": {
+      "inputs": 3799,
+      "eligible": 108,
+      "additional": 108,
+      "retired": 0
+    },
+    "trident": {
+      "inputs": 1342,
+      "eligible": 69,
+      "additional": 69,
+      "retired": 0
+    },
+    "upstream": {
+      "inputs": 2125,
+      "eligible": 72,
+      "additional": 69,
+      "retired": 0
+    },
+    "mutations": {
+      "inputs": 6000,
+      "eligible": 48,
+      "additional": 48,
+      "retired": 0
+    },
+    "extension": {
+      "inputs": 6000,
+      "eligible": 54,
+      "additional": 54,
+      "retired": 0
+    }
+  },
+  "total": {
+    "inputs": 19915,
+    "eligible": 382,
+    "additional": 378,
+    "retired": 0
+  },
+  "uniqueAdditional": 312
+}
