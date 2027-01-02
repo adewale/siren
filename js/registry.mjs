@@ -206,10 +206,11 @@ function createRegistry(native, syntax) {
     // later parse, custom option or provider must still run its own grammar.
     // These providers read pre.text without comments. The grammar
     // excludes entity syntax, so their input is identical after encoding.
-    const body=family.type==='timeline'||family.type==='journey'||family.type==='packet'||family.type==='sequence'?pre.text:text;
+    const normalized=family.type==='timeline'||family.type==='journey'||family.type==='packet'||family.type==='sequence';
+    const body=normalized?pre.text:text;
     if (eligible && builtins.has(provider) && simplePublicSource(family.type,body)
         && Object.keys(options).every(key=>key==='now')) {
-      return {provider,family,config,text,version,structural:true};
+      return {provider,family,config,text,version,structural:true,checkClock:normalized || undefined};
     }
     const keep = provider.keepComments===true;
     let parsed = (plain?text:syntax.encodeEntities(keep ? pre.withComments : pre.text))+'\n';
@@ -275,7 +276,9 @@ function createRegistry(native, syntax) {
         record.flow=flowFields(model,record.flowSource,record.labels?record:undefined);
         record.flowSource=undefined;
       }
-      const dates=model && checked(()=>validateForDrawing(record,options.now),family);
+      // Even a no-op validation reads the clock before copying the options.
+      // Preserve that observable getter on a fresh source, never on a cache hit.
+      const dates=(model || record.checkClock) && checked(()=>validateForDrawing(record,options.now),family);
       try {
         const drawing=text;
         // Source and edge limits are parse-time contracts. Count only the

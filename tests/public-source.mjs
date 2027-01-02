@@ -151,6 +151,17 @@ for(const text of ['packet\n0: "Opt"','timeline\nToday: Options','journey\nWait:
   subject.render(text,{...fixed,fontSize:17});
   assert.equal(subject.reads,reads+1);
 }
+// A throwing getter must abort the first attempt before anything is cached.
+// These four paths previously read the clock in validation and in the copy.
+for(const source of ['packet\n0: "Clock"','timeline\nNow: Clock','journey\nClock: 2','sequenceDiagram\nactor Clock']){
+  let reads=0;
+  const options={get now(){if(++reads===2)throw Error('clock');return fixed.now}};
+  assert.throws(()=>candidate.render(source,options),/clock/);
+  const result=candidate.render(source,options);
+  assert.equal(reads,4);
+  assert.deepEqual(candidate.render(source,options),result);
+  assert.equal(reads,5);
+}
 const checks=[
   ['block-beta\ncolumns 2\nA B',true],
   ['C4Context\nPerson(a,"A")\nPerson(b,"B")\nRel(a,b,"x")',true],
