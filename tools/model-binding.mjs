@@ -49,15 +49,20 @@ function publicRegistry(path) {
     // Cache only the module's constant provider object. esbuild wraps
     // a require of TypeScript exports in a fresh set of property getters.
     // Failed initializations must leave the slot empty for the next parse.
-    providers.set(name,`let ${name}Provider; const ${name}={...${JSON.stringify(fields)},parse(...args){
-      return (${name}Provider??=require('${file}').${name}).parse(...args);
-    }};`);
+    providers.set(name,`provider(${JSON.stringify(fields)},()=>require('${file}').${name})`);
   }
   const order=Array.from(registry.matchAll(/^  (\w+),$/gm),m=>m[1]).filter(name=>providers.has(name));
   assert.ok(order.length,'Select at least one diagram');
   assert.equal(order.length,selected?.size??33,'Review upstream diagram registry');
   assert.equal(new Set(order).size,order.length);
-  return {loader:'ts',contents:[...providers.values(),'export const all = ['+order.join(',')+'];'].join('\n')};
+  // Keep one shared parse method body in the bundle. Each factory call
+  // owns only its immutable provider descriptor and lazy module reference.
+  return {loader:'ts',contents:`
+    function provider(fields,load){
+      let target;
+      return {...fields,parse(...args){return (target??=load()).parse(...args)}};
+    }
+    export const all = [${order.map(name=>providers.get(name)).join(',')}];`};
 }
 const src=resolve(checkout,'src');
 const imports=`
