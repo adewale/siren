@@ -174,9 +174,9 @@ function modelDescriptor(provider) {
 // structural edits even when a pair of edges has identical labels and IDs.
 function sourceShape(record,descriptor) {
   const {model}=record;
-  const rootMutable=new Set(descriptor.editable);
   const graph=descriptor.transfer==='graph-edits';
   const schedule=descriptor.transfer==='schedule';
+  const rootMutable=descriptor.editable.length || schedule ? new Set(descriptor.editable) : undefined;
   const labels=graph ? new Set([...model.nodes.values(),...model.edges]) : null;
   const tasks=schedule ? new Set(model.tasks) : null;
   if(schedule)for(const name of ['now','work','includeSet','excludeSet','excludedDays','datedTokens'])rootMutable.add(name);
@@ -197,8 +197,16 @@ function sourceShape(record,descriptor) {
       if(object===model)ignore=rootMutable;
       else if(labels?.has(object))ignore=graphCaptionFields;
       else if(tasks?.has(object))ignore=scheduleResults;
-      keys=Object.keys(object).filter(key=>!ignore?.has(key));
-      values=keys.map(key=>object[key]);
+      // The key list belongs to this record. Compact it in place only
+      // for editable fields, then read every tracked value exactly once.
+      keys=Object.keys(object);
+      if(ignore){
+        let n=0;
+        for(const key of keys)if(!ignore.has(key))keys[n++]=key;
+        keys.length=n;
+      }
+      values=new Array(keys.length);
+      for(let i=0;i<keys.length;i++)values[i]=object[keys[i]];
       shape.push({object,keys,values,ignore});
     }
     if(!keys)shape.push({object,values});
@@ -247,7 +255,9 @@ function snapshot(record) {
   record.shape=sourceShape(record,descriptor);
   if(descriptor.transfer==='chart-fields')record.chart=chartValues(record.model);
   if(descriptor.transfer==='graph-edits') {
-    record.labels = new Map(Array.from(record.model.nodes,([id,v])=>[id,{text:v.text,labelType:v.labelType}]));
+    const labels=new Map();
+    for(const [id,v] of record.model.nodes)labels.set(id,{text:v.text,labelType:v.labelType});
+    record.labels=labels;
     record.direction = record.model.direction;
     record.title = record.model.title;
     record.edges = record.model.edges.map(({id,text,labelType})=>({id,text,labelType}));

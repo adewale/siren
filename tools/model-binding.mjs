@@ -46,8 +46,11 @@ function publicRegistry(path) {
     assert.deepEqual(methods,['parse','render'],file);
     assert.ok(fields.type,file);
     if(selected && !selected.has(fields.type))continue;
-    providers.set(name,`const ${name}={...${JSON.stringify(fields)},parse(...args){
-      return require('${file}').${name}.parse(...args);
+    // Cache only the module's constant provider object. esbuild wraps
+    // a require of TypeScript exports in a fresh set of property getters.
+    // Failed initializations must leave the slot empty for the next parse.
+    providers.set(name,`let ${name}Provider; const ${name}={...${JSON.stringify(fields)},parse(...args){
+      return (${name}Provider??=require('${file}').${name}).parse(...args);
     }};`);
   }
   const order=Array.from(registry.matchAll(/^  (\w+),$/gm),m=>m[1]).filter(name=>providers.has(name));
@@ -78,6 +81,43 @@ const result=await build({
         .filter(line=>!path.endsWith('/swimlane/index.ts') || line.includes('/flowchart/index.js'))
         .map(line=>line.replace('agentGraph, renderAgentflow','agentGraph')).join('\n');
       return {contents:imports+'\n'+body.replace(/^  render: .*$/m,''),loader:'ts'};
+    });
+    // Index the pinned detectors by first character. Their anchored
+    // expressions and order still decide the match. Keep all candidates
+    // for leading whitespace and non-string arguments (including plugins).
+    builder.onLoad({filter:/\/detect\.ts$/},({path})=>{
+      const text=readFileSync(path,'utf8').replace(/\r\n/g,'\n');
+      assert.equal(createHash('sha256').update(text).digest('hex'),
+        '1653f1560b8eada261190b00402841392e314a963eb442f7adb8c0d6d3c57531',
+        'Review diagram detector prefixes in '+path);
+      const buckets=new Map();
+      const rows=[...text.matchAll(/^  \['\w+', '[\w-]+', \/\^\\s\*(.+)\/(i?)\],$/gm)];
+      assert.equal(rows.length,37);
+      for(const [i,[,pattern,flag]] of rows.entries()){
+        // In this revision only C4 and graph have leading alternatives.
+        const starts=pattern[0]==='('?pattern.slice(1,pattern.indexOf(')')).replace(/^\?:/,'').split('|'):[pattern];
+        for(const prefix of starts){
+          assert.match(prefix,/^[a-zA-Z]/);
+          for(const ch of flag?[prefix[0],prefix[0].toUpperCase()]:[prefix[0]]){
+            if(!buckets.has(ch))buckets.set(ch,new Set());
+            buckets.get(ch).add(i);
+          }
+        }
+      }
+      const table=JSON.stringify(Array.from(buckets,([key,row])=>[key,[...row]]));
+      const declaration='export function detectDiagram(cleaned: string): Detected | null {';
+      assert.equal(text.split(declaration).length,2);
+      return {loader:'ts',contents:text.replace(declaration,`
+const byInitial = new Map(${table});
+${declaration}
+  const candidates = typeof cleaned === 'string' && byInitial.get(cleaned[0]);
+  if (candidates) {
+    for (const i of candidates) {
+      const row = DETECTORS[i];
+      if (row[2].test(cleaned)) return { type: row[0], mermaidType: row[1] };
+    }
+    return null;
+  }`)};
     });
     // In a single-line flow map these two plain keys and an unescaped
     // double-quoted scalar need no folding. Require blanks after each
