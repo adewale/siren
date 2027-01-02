@@ -1,7 +1,13 @@
 namespace siren
 
-fn digit36(n: u8) -> u64 {
-    if n < 58 { n.to_u64() - 48 } else { n.to_u64() - 87 }
+// Pele's generated advances are pairs of lower-case base-36 digits.
+// Bit 6 distinguishes 'a'..'z' from '0'..'9'. Subtract 48 from both
+// bytes and another 39 from letters, with no borrow between digits.
+// load_u16_le keeps the high-order base-36 digit in the low byte.
+priv fn ascii_advance(table:[u8],index:u64) -> u64 {
+    let pair=std.bytes.load_u16_le(table,index).to_u64()
+    let digits=pair-0x3030-((pair>>6)&0x0101)*39
+    (digits&255)*36+(digits>>8)
 }
 
 // Headless metrics use Pele’s advances except for color emoji. Reserve
@@ -33,7 +39,7 @@ priv fn styled_width(text:str,size:f64,style:u32) -> f64 {
         if byte>=32 && byte<127 &&
            (pos+1==bytes.len() || (bytes[pos+1]!=0xe2 && bytes[pos+1]!=0xef)) {
             let index=(byte.to_u64()-32)*2
-            units+=if mono { 600 } else { digit36(table[index])*36+digit36(table[index+1]) }
+            units+=if mono { 600 } else { ascii_advance(table,index) }
             pos+=1
             regional=false
             joined=false
@@ -70,7 +76,7 @@ priv fn styled_width(text:str,size:f64,style:u32) -> f64 {
         if c < 32 { continue }
         if c < 127 {
             let i = (c.to_u64() - 32) * 2
-            units += if mono { 600 } else { digit36(table[i]) * 36 + digit36(table[i+1]) }
+            units += if mono { 600 } else { ascii_advance(table,i) }
         } else if c == 173 || (c >= 768 && c <= 879) || (c >= 8203 && c <= 8207) ||
                   (c >= 65024 && c <= 65039) || c == 65279 {
             continue

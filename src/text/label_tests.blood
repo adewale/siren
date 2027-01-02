@@ -87,6 +87,25 @@ test "plain labels and parsed spans agree for trimming and line breaks" (seed:u6
     }
 }
 
+priv fn digit36(n: u8) -> u64 {
+    if n < 58 { n.to_u64() - 48 } else { n.to_u64() - 87 }
+}
+
+test "packed advances decode both digits at any byte alignment" (seed:u64,mut t:std.Tape) {
+    let alphabet="0123456789abcdefghijklmnopqrstuvwxyz"
+    let row=""
+    for i in 0..t.pick(8) { row.push("x") }
+    let start=row.len()
+    for i in 0..64u64 {
+        let at=t.pick(36)
+        row.push(alphabet[at..at+1])
+    }
+    let bytes:[u8]=row
+    for i in start..row.len()-1 {
+        assert ascii_advance(bytes,i)==36*digit36(bytes[i])+digit36(bytes[i+1])
+    }
+}
+
 test "borrowed ASCII font tables preserve every advance" (seed:u64,mut t:std.Tape) {
     let style=t.pick(8).to_u32()
     let size=(8+t.pick(25)).to_f64()

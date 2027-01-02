@@ -34,6 +34,10 @@ priv fn entity_code(name: str, numeric: bool) -> u64 {
 // Mermaid #name; and #123; codes decode once. Most labels also decode HTML
 // entities, but literal terminals such as "&lt;" must show what was typed.
 pub fn decode_entities(value: str, html: bool) -> str {
+    // No token can finish without a semicolon. Clone plain labels
+    // directly instead of slicing and appending their whole contents.
+    let raw:view str=value
+    if !value.contains(";") { return raw.to_owned() }
     let result = ""
     let pos = 0u64
     let start = 0u64
@@ -51,10 +55,11 @@ pub fn decode_entities(value: str, html: bool) -> str {
             pos += 1
         }
         if pos == first || pos >= value.len() || value.byte(pos) != ';' { continue }
-        let name = value[first..pos]
+        let name:view str = value[first..pos]
         let number = numeric || (c == '#' && digits)
         let n = entity_code(name,number)
-        result.push(value[start..token])
+        let before:view str=value[start..token]
+        result.push(before)
         if n > 0 && n < 1114112 && (n < 55296 || n > 57343) {
             std.text.push_char(mut result,std.text.Char(n.to_u32()))
         } else if number { result.push("&#$name;") }
@@ -62,8 +67,20 @@ pub fn decode_entities(value: str, html: bool) -> str {
         pos += 1
         start = pos
     }
-    result.push(value[start..])
+    if start==0 { return raw.to_owned() }
+    let tail:view str=value[start..]
+    result.push(tail)
     move result
+}
+
+test "entity-free labels and incomplete tails preserve literal UTF-8" (seed:u64,mut t:std.Tape) {
+    let pieces=["x","字","é","🇿🇦","&#","&amp","&quot","#9829"]
+    let raw=""
+    for i in 0..t.pick(50) { raw.push(pieces[t.pick(8)]) }
+    let html=t.pick(2)==1
+    assert decode_entities(raw,html)==raw
+    assert decode_entities("&#; #; $raw",html)=="&#; #; $raw"
+    assert decode_entities("#9829;$raw",html)=="♥$raw"
 }
 
 test "entities decode once and respect literal terminal text" {
