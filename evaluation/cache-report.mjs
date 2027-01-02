@@ -1,6 +1,7 @@
 // Regenerate only the new comparison tables. Older results retain their
 // original renderer hashes, cache policies, measurements and labels.
 import assert from 'node:assert/strict';
+import {hash} from '../tests/contract.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 
 const read=name=>JSON.parse(readFileSync('docs/data/performance/cache/'+name+'.json'));
@@ -115,4 +116,37 @@ const last=pressure.scans.at(-1).scans.at(-1);
 assert.deepEqual(last.uncached,{gantt:11,sankey:8});
 assert.equal(last.hits/full.panel,full.summary['siren.default'].steady.hitFraction);
 replace(report,'limits',table(['Limit (MiB)','Charged bytes','Hits','Misses','Bypasses','Evictions'],rows));
+
+for(const name of ['timing','timing-cached']){
+  const quick=read(name),disabled=name==='timing';
+  assert.equal(quick.jsSha256,full.modules.siren.sha256[0]);
+  assert.equal(quick.lock.commit,full.reference);
+  assert.equal(quick.count,522);
+  assert.equal(quick.rounds.length,10);
+  assert.equal(quick.sirenCache,disabled?'disabled':'enabled');
+  for(const {cache} of quick.rounds){
+    assert.equal(cache.hits,disabled?0:503);
+    assert.equal(cache.bypasses,disabled?522:19);
+    if(disabled)assert.equal(cache.bytes+cache.entries+cache.misses,0);
+  }
+  for(const key of ['pele','siren']){
+    const sorted=quick.rounds.map(r=>r[key].ms).sort((a,b)=>a-b);
+    assert.equal(quick.summary[key].medianBatchMs,(sorted[4]+sorted[5])/2);
+  }
+}
+const controls=read('pairs'),proof=read('source-checks');
+assert.deepEqual(controls.settings.after,full.modules.node.sha256);
+assert.equal(proof.driver,hash(readFileSync('evaluation/source-checks.mjs')));
+assert.equal(proof.module,full.modules.siren.sha256[0]);
+assert.equal(proof.reference,full.reference);
+assert.equal(proof.now,full.clockMs);
+assert.equal(proof.total,19915);
+assert.equal(proof.total,Object.values(proof.counts).reduce((n,c)=>n+c.inputs,0));
+assert.equal(proof.admitted,Object.values(proof.counts).reduce((n,c)=>n+c.gitGraph+c.er+c.flowchart,0));
+assert.ok(proof.distinct>0 && proof.distinct<=proof.admitted);
+const labels={before:'Previous Siren public API',after:'Current Siren public API',
+  factory:'Current Siren factory',pele:'Pele public API'};
+replace(report,'wasm-pairs',table(['Node · 522 inputs','Median (ms)','Range (ms)','Current / row, paired','Current public wins'],
+  Object.entries(controls.summary).map(([key,row])=>[labels[key],digits(row.medianMs),
+    row.rangeMs.map(n=>digits(n,1)).join('–'),key==='after'?'—':digits(row.ratioAfterToArm,3),key==='after'?'—':row.afterFaster+'/8'])));
 console.log('Cache tables match the saved runs and renderer hashes.');

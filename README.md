@@ -71,27 +71,27 @@ We traced [101 distinct inputs with different SVGs](https://github.com/adewale/s
 
 ## How Siren compares
 
-**Pele was faster when Siren recomputed every drawing.** Embedded Siren took 159.63 ms versus Pele’s 126.14 ms. Pele won all eight paired rounds. Repeating the same inputs brought Siren down to 11.74 ms, with 503 of 522 drawings served from its cache.
+**Pele still led on uncached renders.** Recomputing 522 diagrams took Pele 146.71 ms, external Siren 149.83 ms and embedded Siren 153.28 ms. Each Siren build beat Pele in three of eight rounds. With 503 drawing hits, embedded Siren took 13.56 ms.
 
-The table shows **milliseconds per 522 diagrams** across 33 families in Node. Lower is better. Both tests use warm processes and repeated inputs. Recompute disables Siren’s caches before warm-up. Peers use their normal APIs. Default repeat allows Siren to reuse work too. The last two columns use the same 16 MiB application cache (LRU) for fresh result records or SVG strings. Bezel’s adapter returns only strings.
+The table shows **milliseconds per 522 diagrams** across 33 families in Node. Lower is better. Recompute disables Siren’s caches before warm-up. Peers use their default APIs. Default repeat lets Siren reuse work. The last two columns use the same 16 MiB application cache for result records or SVG strings. Bezel returns only strings.
 
 <!-- cache-comparison -->
 | Node · 522 inputs | Recompute | Default repeat | Record LRU | SVG LRU |
 | --- | ---: | ---: | ---: | ---: |
-| Siren embedded WASM | 159.63 | 11.74 | 0.827 | 0.658 |
-| Siren external WASM | 149.30 | 11.32 | 0.630 | 0.676 |
-| Pele | 126.14 | 126.14 | 0.745 | 0.630 |
-| Ondine | 104.20 | 104.20 | 1.280 | 1.006 |
-| Bezel | 77.09 | 77.09 | — | 0.801 |
+| Siren embedded WASM | 153.28 | 13.56 | 0.684 | 0.678 |
+| Siren external WASM | 149.83 | 13.26 | 0.715 | 0.613 |
+| Pele | 146.71 | 146.71 | 0.725 | 0.698 |
+| Ondine | 87.40 | 87.40 | 1.268 | 1.118 |
+| Bezel | 86.89 | 86.89 | — | 1.035 |
 <!-- /cache-comparison -->
 
 ![Two Siren charts showing rendering time with reuse disabled and the effect of priming half or all the inputs](https://raw.githubusercontent.com/adewale/siren/main/docs/examples/cache-comparison.svg)
 
-With half the inputs primed, embedded Siren took **99.12 ms**. With every SVG stored by the application, Pele had the lowest median at **0.630 ms** and embedded Siren took **0.658 ms**. Their ranges overlapped. At that point the benchmark measures lookup and byte counting.
+In a [matched comparison](https://github.com/adewale/siren/blob/main/docs/CACHE-BENCHMARK.md#what-the-public-api-costs), the current public Node entry beat the previous build in six of eight rounds. The median time reduction within a round was 8.0%. The lower-level WASM factory took 80.13 ms. It skips the public grammar and model layer. [What we learned from Zebra, Ondine and Bezel](https://github.com/adewale/siren/blob/main/docs/PORTS.md#what-helped-uncached-wasm).
 
-In a separate [uncached delivery test](https://github.com/adewale/siren/blob/main/docs/CACHE-BENCHMARK.md#delivery-and-startup), native Blood took **26.79 ms**, embedded WASM **150.79 ms** and external WASM **150.57 ms**. Native calls Blood directly. This trial discarded results after counting bytes. The Node comparison above kept every result for verification.
+The [delivery test](https://github.com/adewale/siren/blob/main/docs/CACHE-BENCHMARK.md#delivery-and-startup) timed native Blood at **27.79 ms**, embedded WASM at **148.58 ms** and external WASM at **149.14 ms**. Native calls Blood directly. This test discarded results after counting bytes. The table above retained and verified every result.
 
-On the [original 247 inputs](https://github.com/adewale/siren/blob/main/docs/CACHE-BENCHMARK.md#the-original-247-inputs), embedded Siren took **63.03 ms** uncached versus Pele’s **54.21 ms**. With built-in caching, Siren took **6.63 ms** and Agentic Mermaid **900.03 ms**. Zebra Mermaid’s native Rust cache returned shared results for all 522 in **1.04 ms**.
+On the [original 247 inputs](https://github.com/adewale/siren/blob/main/docs/CACHE-BENCHMARK.md#the-original-247-inputs), uncached external Siren took **60.18 ms**, embedded Siren **62.01 ms** and Pele **62.51 ms**. Each Siren build won two of four rounds against Pele. With built-in caching, embedded Siren took 6.21 ms and Agentic Mermaid 986.44 ms. Zebra’s native Rust cache returned shared results for all 522 inputs in 1.03 ms.
 
 The [benchmark report](https://github.com/adewale/siren/blob/main/docs/CACHE-BENCHMARK.md) includes the original 247 inputs, Agentic Mermaid, Zebra Mermaid, startup costs, hit counts and raw timings. The old 5.32 ms versus 48.64 ms comparison measured revisits. It overstated Siren’s advantage for new diagrams.
 
@@ -221,6 +221,7 @@ Pele 1.13 drops a reverse arrowhead, overlaps retry labels and routes links thro
 | Mermaid 13 | Count neighbors before allocating a flat adjacency array. |
 | Limu | Merge wide ranks while preserving tie order. |
 | imuxin’s pele-go | Search nearby caption candidates before scanning the whole diagram. |
+| Zebra | Avoid building a second model for simple source draws. Keep editable models independent. |
 | Ondine | Ship only the diagram families a page needs. Return large SVGs without running layout twice. |
 | Bezel | Skip markup processing for plain labels. |
 | Pelers | Write coordinates directly into the SVG buffer. Offer a native Node binding. |

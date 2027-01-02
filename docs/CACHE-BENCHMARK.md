@@ -1,6 +1,6 @@
 # Rendering and cache performance
 
-[Siren build 4ae129a](https://github.com/adewale/siren/tree/4ae129a) · Node 24.19.0 · Blood 0.0.30 · Linux x86-64 · Intel Xeon Platinum 8573C · UTC
+[Siren build 067ccf8](https://github.com/adewale/siren/tree/067ccf8) · Node 24.19.0 · Blood 0.0.30 · Linux x86-64 · Intel Xeon Platinum 8573C · UTC
 
 The [previous headline](PERFORMANCE.md) compared 5.32 ms for Siren with 48.64 ms for Pele. Those 247 diagrams had already been drawn three times in each process. That makes the old result useful for a client revisiting unchanged documents. It cannot tell us which renderer computes a new diagram faster.
 
@@ -11,30 +11,66 @@ The primary measure is the time to render the complete collection once on a warm
 <!-- node-522 -->
 | Node · 522 inputs | Recompute | Default repeat | Record LRU | SVG LRU |
 | --- | ---: | ---: | ---: | ---: |
-| Siren embedded WASM | 159.63 | 11.74 | 0.827 | 0.658 |
-| Siren external WASM | 149.30 | 11.32 | 0.630 | 0.676 |
-| Pele | 126.14 | 126.14 | 0.745 | 0.630 |
-| Ondine | 104.20 | 104.20 | 1.280 | 1.006 |
-| Bezel | 77.09 | 77.09 | — | 0.801 |
+| Siren embedded WASM | 153.28 | 13.56 | 0.684 | 0.678 |
+| Siren external WASM | 149.83 | 13.26 | 0.715 | 0.613 |
+| Pele | 146.71 | 146.71 | 0.725 | 0.698 |
+| Ondine | 87.40 | 87.40 | 1.268 | 1.118 |
+| Bezel | 86.89 | 86.89 | — | 1.035 |
 
 | Node · 522 inputs | Recompute range | First pass | Mixed | 32 repeated | Mixed SVG LRU | Mixed record LRU |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Siren embedded WASM | 125.0–180.9 | 524.61 | 99.12 | 0.961 | 105.43 | 111.04 |
-| Siren external WASM | 126.6–163.5 | 524.84 | 105.69 | 0.911 | 105.02 | 114.00 |
-| Pele | 109.7–157.9 | 427.15 | 111.96 | 5.953 | 95.63 | 110.19 |
-| Ondine | 57.4–114.9 | 338.41 | 54.26 | 2.716 | 74.26 | 71.96 |
-| Bezel | 61.7–123.6 | 393.51 | 65.67 | 3.426 | 84.43 | — |
+| Siren embedded WASM | 121.3–224.8 | 551.16 | 106.48 | 0.664 | 112.01 | 95.18 |
+| Siren external WASM | 120.2–197.2 | 545.30 | 110.50 | 0.661 | 107.59 | 123.11 |
+| Pele | 122.5–168.0 | 487.42 | 123.29 | 7.484 | 106.13 | 112.20 |
+| Ondine | 61.4–123.9 | 362.13 | 54.48 | 3.001 | 81.49 | 83.44 |
+| Bezel | 77.3–114.6 | 429.13 | 75.25 | 4.440 | 96.29 | — |
 <!-- /node-522 -->
 
-**With caching disabled, embedded Siren took 26.6% more time than Pele** by ratio of the medians. Only Siren exposes the off switch on this panel. The peers use their standard APIs. These are repeated inputs on a warm engine, so runtime optimizations and internal state can still affect every call. The median within-round gap was 20.5%. Pele, Ondine and Bezel each finished before embedded Siren in all eight rounds. Bezel returns only SVG. Among record APIs Ondine had the lowest median. The workload holds source text constant. It does not guarantee the same amount of drawing work. Pele emitted 1,764,643 bytes, Siren 1,764,620, Bezel 1,783,967 and Ondine 2,051,463.
+**Pele finished first against each Siren build in five of eight rounds.** Dividing the medians gives 4.5% more time for embedded Siren and 2.1% more for external Siren. Comparing within each round first gives median gaps of 9.7% and 4.6% respectively. The ranges overlap. Ondine and Bezel each finished ahead of embedded Siren in all eight rounds. Bezel returns only SVG. Among record APIs Ondine had the lowest median. All engines receive the same source, but their output and validation contracts differ.
 
-**Siren’s built-in cache reduced the embedded median by 92.6%.** The median of the eight paired speedups was 13.33×. Each pass hit 503 drawings (96.36%) and bypassed 19. The 11 Gantt examples use date-dependent validation. Eight Sankey examples keep the model available to diagnose cycles. In this fixed-clock experiment neither family receives a reusable validation key. With half of the sources primed, only 250–255 of the 522 calls hit. The median then rose to 99.12 ms. The benefit depends on the request sequence and reuse eligibility.
+**Siren’s built-in cache cut the embedded median from 153.28 to 13.56 ms.** The median of the eight paired speedups was 10.33×. Each warmed pass hit 503 drawings and bypassed 19. The 11 Gantt examples use date-dependent validation. Eight Sankey examples keep the model available to diagnose cycles. With half the sources primed, only 250–255 calls hit and the median rose to 106.48 ms.
 
-**The application cache was faster than any built-in Node path here.** With all 522 SVGs retained, Pele had the lowest median, 0.630 ms. Embedded Siren took 0.658 ms and won three of eight pairs. For fresh records with copied links, external Siren had the lowest median, 0.630 ms against Pele’s 0.745 ms, winning five pairs. The ranges overlap. All these hits bypass the renderer. The small differences reflect the returned values and runtime variation, so they offer little evidence for choosing a rendering engine.
+**A full application cache mainly measures retrieval and copying.** The lowest median for immutable SVG hits was external Siren at 0.613 ms. Embedded Siren took 0.684 ms for fresh records with links, followed by external Siren at 0.715 ms and Pele at 0.725 ms. These hits skip rendering, so small differences say little about the underlying engine.
 
 A complete application cache has stricter requirements. A source-only key is safe here because the options, clock, output policy and font environment are fixed. Siren’s cache still performs checks, reconstructs link records and applies output policy after a drawing hit. For a service with recurring, identical, immutable exports, caching the finished SVG can avoid that work. For changing access policies or time-dependent diagrams, include those dependencies in the key or skip reuse.
 
 The second table shows the range of process medians for recomputation, plus the median time for each additional workload. The first pass starts with empty caches after import. Mixed means every other input was primed. The 32-input test starts with the larger working set already warm. Reading down a column keeps the workload fixed. The [raw times, hit counts and output digests](data/performance/cache/cache-522.json) include every round.
+
+## What the public API costs
+
+A separate [controlled replay](data/performance/cache/pairs.json) rotates four arms through all starting positions and reverses their order in adjacent rounds. Each arm runs alone in a fresh process. Every Siren arm disables caches before the first draw. The same [worker](../evaluation/cache-worker.mjs) checks every returned record, including links, outside the timer.
+
+<!-- wasm-pairs -->
+| Node · 522 inputs | Median (ms) | Range (ms) | Current / row, paired | Current public wins |
+| --- | ---: | ---: | ---: | ---: |
+| Previous Siren public API | 164.18 | 147.7–189.1 | 0.920 | 6/8 |
+| Current Siren public API | 155.71 | 135.1–169.4 | — | — |
+| Current Siren factory | 80.13 | 65.0–93.6 | 1.936 | 0/8 |
+| Pele public API | 151.07 | 127.0–174.2 | 1.059 | 3/8 |
+<!-- /wasm-pairs -->
+
+**The updated public entry beat its predecessor in six of eight rounds.** Its median time fell from 164.18 to 155.71 ms. Within-round ratios show an 8.0% median reduction. Pele led in five of the eight matched comparisons with the updated entry. This control agrees with the larger campaign on the direction of that gap.
+
+The previous and current public entries both load external WASM. Compare those two rows to measure the effect of the changes together. Compare the current entry with its factory to estimate the cost of the registry, grammar, model projection and options layer. The ratio is the median of eight within-round ratios. Values below 1 favor the current public entry. A win is a lower median in the same round.
+
+All three Siren paths returned identical records on these 522 **valid** inputs. The factory offers fewer checks and diagnostics on other inputs. It is a useful control for renderer development. The main comparison above uses the public API, which handles malformed diagrams, plugins and editable models.
+
+The simpler [npm benchmark](data/performance/cache/timing.json) alternates Siren and Pele in a single Node process. It shuffles each pass, clocks individual calls and consumes SVG character counts. Over ten passes embedded Siren took 154.43 ms per batch against Pele’s 149.66 ms. Siren’s median call was 209 microseconds and its 95th percentile was 797 microseconds. Pele’s were 188 and 767 microseconds. The [cached control](data/performance/cache/timing-cached.json) recorded 19.48 ms per Siren batch. The main tables use separate processes and check every returned record.
+
+### Compiler settings
+
+The [separate compiler trial](data/performance/cache/speed.json) paired the optional `npm run build:speed` module with Pele. It used the same 522 inputs, cache switch, worker and pinned record hashes. We alternated which engine ran first in eight pairs. Siren won twice. The median times were **176.98 ms for Siren and 152.52 ms for Pele**. On the first pass after import the medians were 850.38 and 551.71 ms.
+
+The speed build (`--opt 3`) grew from 960,411 to 1,363,838 gzip bytes. Its public API matched the default build on 19,915 input occurrences and all 522 custom-measurer cases with caches disabled. We kept the smaller build as the default. This trial measures a short-lived process. Longer-running services may spend a different fraction of their time compiling WASM.
+
+### What changed
+
+The [previous campaign](https://github.com/adewale/siren/blob/f9032b8/docs/CACHE-BENCHMARK.md) measured embedded Siren at 159.63 ms and Pele at 126.14 ms. Compare builds using the matched rounds above. Even a pinned version of Pele can post different timings on a later run.
+
+* [Flat flowcharts](../src/diagrams/flow_path.blood) keep the layered solver but skip the compound hierarchy. Plain labels read the packed glyph advances directly. [Experiments and trade-offs](PORTS.md#what-helped-uncached-wasm) include the inline caption prototype we dropped.
+* [Indexed detector dispatch](../tools/model-binding.mjs) still tries candidate expressions in the pinned order. Only the grammar module is loaded once. Each call that requires a public model gets a new model.
+* The new checks admitted 45 named-shape flowcharts, 33 Git graphs and 10 ER diagrams in the 522 examples. Blood still parses each admitted source. This avoids constructing a second graph just to validate a string. Invalid or uncertain syntax goes through the full provider. On an [audit of 19,915 occurrences](data/performance/cache/source-checks.json), the full provider accepted all 709 admitted cases (515 distinct texts). Turning off the three checks preserved every observed result or error.
+* The external Node entry grew from 138,208 to 138,999 gzip bytes at level 9. The [reviewed size limit](../tests/payload.mjs) for each external JS entry rose by 1 KiB to 136 KiB. The embedded, WASM and raw limits stayed fixed.
 
 ## Sizing the cache
 
@@ -44,14 +80,14 @@ These are counts on the fourth pass over the same 522 sources in canonical order
 | Limit (MiB) | Charged bytes | Hits | Misses | Bypasses | Evictions |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 0 | 0 | 0 | 0 | 522 | 0 |
-| 0.25 | 251,746 | 0 | 503 | 19 | 400 |
-| 1 | 1,045,642 | 0 | 503 | 19 | 503 |
-| 2 | 2,077,284 | 0 | 503 | 19 | 503 |
-| 4 | 3,851,384 | 503 | 0 | 19 | 0 |
-| 16 | 3,851,384 | 503 | 0 | 19 | 0 |
+| 0.25 | 261,408 | 0 | 503 | 19 | 479 |
+| 1 | 1,047,740 | 0 | 503 | 19 | 503 |
+| 2 | 2,096,152 | 0 | 503 | 19 | 503 |
+| 4 | 3,844,436 | 503 | 0 | 19 | 0 |
+| 16 | 3,844,436 | 503 | 0 | 19 | 0 |
 <!-- /limits -->
 
-The warmed working set charged **3,851,384 bytes**. At 4 MiB and 16 MiB the same 503 drawings stayed resident. At 2 MiB the FIFO evicted them before their next use. The fourth pass had zero drawing hits, even though some validation and graph data remained reusable. This is a worst case for cyclic scans. An editor revisiting a few sources can get hits with much less space. Measure `cacheStats().drawings` against the actual request order before picking a limit.
+The warmed working set charged **3,844,436 bytes**. At 4 MiB and 16 MiB the same 503 drawings stayed resident. At 2 MiB the FIFO evicted them before their next use. The fourth pass had zero drawing hits, even though some validation and graph data remained reusable. This is a worst case for cyclic scans. An editor revisiting a few sources can get hits with much less space. Measure `cacheStats().drawings` against the actual request order before picking a limit.
 
 [Full scan history](data/performance/cache/limits.json) · [What counts toward the limit](USAGE.md#cache-controls)
 
@@ -62,40 +98,40 @@ This is the [same subset](data/performance/cache/cache-247.json) used for the 5.
 <!-- node-247 -->
 | Node · 247 inputs | Recompute | Default repeat | Record LRU | SVG LRU |
 | --- | ---: | ---: | ---: | ---: |
-| Siren embedded WASM | 63.03 | 6.63 | 0.424 | 0.189 |
-| Siren external WASM | 63.53 | 6.75 | 0.266 | 0.297 |
-| Pele | 54.21 | 54.21 | 0.274 | 0.225 |
-| Ondine | 42.32 | 42.32 | 0.351 | 0.374 |
-| Bezel | 37.71 | 37.71 | — | 0.345 |
-| Agentic Mermaid | 1231.89 | 900.03 | — | 0.435 |
+| Siren embedded WASM | 62.01 | 6.21 | 0.403 | 0.258 |
+| Siren external WASM | 60.18 | 5.94 | 0.261 | 0.231 |
+| Pele | 62.51 | 62.51 | 0.232 | 0.257 |
+| Ondine | 42.01 | 42.01 | 0.363 | 0.368 |
+| Bezel | 34.58 | 34.58 | — | 0.384 |
+| Agentic Mermaid | 1416.25 | 986.44 | — | 0.405 |
 
 | Node · 247 inputs | Recompute range | First pass | Mixed | 32 repeated | Mixed SVG LRU | Mixed record LRU |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Siren embedded WASM | 53.7–66.4 | 223.41 | 54.62 | 0.191 | 42.90 | 44.92 |
-| Siren external WASM | 60.7–64.3 | 209.32 | 44.51 | 0.152 | 46.39 | 51.34 |
-| Pele | 44.9–55.6 | 188.26 | 42.93 | 6.572 | 40.90 | 50.03 |
-| Ondine | 40.1–46.2 | 186.55 | 20.67 | 2.011 | 21.45 | 21.66 |
-| Bezel | 33.0–59.5 | 181.39 | 27.93 | 3.190 | 34.57 | — |
-| Agentic Mermaid | 1142.5–1333.8 | 2598.74 | — | 92.751 | 752.24 | — |
+| Siren embedded WASM | 58.8–66.7 | 237.01 | 39.58 | 0.165 | 45.34 | 45.17 |
+| Siren external WASM | 51.4–70.3 | 213.73 | 39.24 | 0.139 | 40.15 | 40.20 |
+| Pele | 56.3–66.7 | 209.49 | 44.23 | 7.833 | 44.65 | 46.91 |
+| Ondine | 30.6–47.4 | 174.50 | 20.53 | 2.688 | 22.69 | 21.17 |
+| Bezel | 31.1–52.2 | 212.12 | 29.88 | 3.572 | 32.17 | — |
+| Agentic Mermaid | 1349.6–1531.2 | 2903.88 | — | 102.374 | 926.01 | — |
 <!-- /node-247 -->
 
-**On the original inputs the ranking reverses when Siren recomputes every diagram.** Pele took 54.21 ms. Embedded Siren took 63.03 ms with its cache off and 6.63 ms with its defaults. On each warmed pass, Siren reused 237 drawings and bypassed the ten Gantt cases. The archived timing data do not include per-call cache counters. The 237 hits describe this replay.
+**Siren had lower medians on the smaller panel, but each WASM build split its four rounds with Pele.** External Siren took 60.18 ms and embedded Siren 62.01 ms against 62.51 ms for Pele. The median within-round ratios to Pele were 1.003 and 1.031 respectively. These measurements do not establish a consistent lead. With default caching the embedded entry took 6.21 ms. Each warmed Siren pass reused 237 drawings and bypassed ten Gantt cases.
 
-**Agentic Mermaid’s own caches cut its median from 1,231.89 to 900.03 ms.** Its [position and drawing tiers](https://github.com/adewale/agentic-mermaid/blob/f49196e7f5d6d2f0970a4a76fe62644ee5e9d004/src/experimental/position-cache.ts#L21-L43) can each hold 128 entries. In the untimed diagnostic pass its observer recorded 128 drawing hits and 119 misses. Siren fits more of this collection in its cache. Agentic Mermaid also checks rendered geometry and returned 1,285,746 bytes of SVG, twice Siren’s 635,712 bytes. Neither the difference in hit rate nor the byte count alone explains the time gap.
+**Agentic Mermaid’s own caches cut its median from 1,416.25 to 986.44 ms.** Its [position and drawing tiers](https://github.com/adewale/agentic-mermaid/blob/f49196e7f5d6d2f0970a4a76fe62644ee5e9d004/src/experimental/position-cache.ts#L21-L43) can each hold 128 entries. In the untimed diagnostic pass its observer recorded 128 drawing hits and 119 misses. Siren fits more of this collection in its cache. Agentic Mermaid also checks rendered geometry and returned 1,285,746 bytes of SVG, twice Siren’s 635,712 bytes. Neither the difference in hit rate nor the byte count alone explains the time gap.
 
-With the same external SVG cache serving all 247 requests, embedded Siren recorded the lowest median (0.189 ms), followed by Pele (0.225 ms). That ordering flipped on the full set. The smallest differences are sensitive to workload and timing variation.
+On the 247-input external SVG cache, external Siren took 0.231 ms, Pele 0.257 ms and embedded Siren 0.258 ms. These small differences are sensitive to timing variation.
 
 ## Delivery and startup
 
 <!-- delivery -->
 | Build | 522 recomputed (ms) | Range (ms) | One new process (ms) | Peak MiB | gzip KiB |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Native Blood | 26.79 | 25.2–28.3 | 2.11 | 4.9 | 1949.4 |
-| Embedded WASM | 150.79 | 128.7–172.2 | 122.99 | 107.3 | 940.1 |
-| External WASM | 150.57 | 129.1–166.6 | 105.89 | 105.0 | 1059.6 |
+| Native Blood | 27.79 | 25.9–30.6 | 2.08 | 4.9 | 1951.0 |
+| Embedded WASM | 148.58 | 142.4–161.8 | 120.68 | 98.1 | 941.8 |
+| External WASM | 149.14 | 129.5–157.2 | 108.29 | 97.7 | 1061.0 |
 <!-- /delivery -->
 
-**The two WASM packages took almost the same time after warm-up.** Their medians differed by 0.22 ms (0.14%), well within the spread of repeated runs. They load the same binary. In the launch trial the external file saved 17.1 ms at the median, but the ranges overlapped and one external launch took 208 ms. Native rendering took about one sixth of the time of either Node path. This experiment changes the runtime, API and host work at once. It cannot isolate a cost for the WASM boundary.
+**Both WASM packages load the same binary.** The warm medians differed by 0.56 ms, well within the observed variation. Loading the external file saved 12.4 ms at the median in the one-document launch test. The native worker has a smaller API boundary and bypasses JavaScript.
 
 The [standalone trial](data/performance/cache/delivery.json) uses eight fresh processes per build, three warm-ups and seven measured passes over the same ordered 522 texts each round. Every build reproduced the same 522 reviewed SVG hashes, totaling 1,764,620 bytes. Native calls Blood’s `render_at` in a persistent worker. The Node paths validate the public source, cross the WASM boundary, construct a result object and count UTF-8 SVG bytes. They recorded 5,220 bypasses, zero hits, zero retained entries and zero charged bytes in each worker. The timers consume output lengths and discard results. The earlier Node comparison retains every result for verification, so the two studies can yield different medians.
 
@@ -103,7 +139,7 @@ The new-process column measures launching a new process for one fixed `agentflow
 
 ## Native result caching
 
-On all 522 inputs, **Zebra’s native result cache took 1.04 ms** compared with 36.97 ms for Zebra recomputing and 26.79 ms for native Siren recomputing. Zebra’s median peak RSS rose from 7.94 MiB to 13.85 MiB. Each cached worker saw 522 misses followed by 4,698 hits per layer, including the two repeat warm-ups. The timed passes had a 100% hit rate.
+On all 522 inputs, **Zebra’s native Rust cache took 1.03 ms** compared with 38.63 ms for Zebra recomputing and 27.79 ms for native Siren recomputing. Zebra’s median peak RSS rose from 8.15 MiB to 13.85 MiB. Each cached worker saw 522 misses followed by 4,698 hits per layer, including two repeat warm-ups. The timed passes had a 100% hit rate.
 
 [Zebra Mermaid](https://github.com/entropysniper-app/zebra-mermaid/tree/a003fd7b6a2b03b84546fd2296f7d53e6ad407c3) offers separate caches for parsed and rendered results. We used 1,024 slots and 8 MiB per layer. Its accounting excludes parsed object storage. The [worker](../evaluation/zebra-cache.rs) consumes the SVG length through an immutable Rust `Arc` on a hit. The [eight rounds](data/performance/cache/zebra.json) used the same orders and clock as native Siren. Both Zebra paths reproduced all 522 Pele hashes. Siren differs on three inputs. The Rust hit avoids both SVG copying and JavaScript result construction. The native Blood API does not retain completed drawings across requests.
 
@@ -153,6 +189,18 @@ node evaluation/cache.mjs --ondine "$P" --bezel "$BEZEL" --panel 522 --rounds 8 
 node evaluation/cache.mjs --ondine "$P" --bezel "$BEZEL" --panel 247 --agentic "$AM" --rounds 4 --out dist/cache-247.json
 node evaluation/cache.mjs --check dist/cache-522.json
 node evaluation/cache.mjs --check dist/cache-247.json
+```
+
+The [additional controls](../evaluation/wasm-pairs.mjs) require the previous checkout at [f9032b8](https://github.com/adewale/siren/tree/f9032b8) built with the same tools. Set `PREVIOUS` to its `dist` directory. The driver checks the hashes of the old and new JavaScript and WASM assets. Run the source audit after `npm test` to include the two generated edit suites.
+
+```sh
+node evaluation/source-checks.mjs > dist/source-checks.json
+node evaluation/wasm-pairs.mjs "$PREVIOUS" dist/cache-522.json dist/pairs.json
+node evaluation/wasm-pairs.mjs --check dist/cache-522.json dist/pairs.json
+npm run build:speed
+node tests/speed.mjs --replay
+node evaluation/speed-control.mjs --out dist/speed-control.json
+node evaluation/speed-control.mjs --check dist/speed-control.json
 ```
 
 For the native Rust comparison, follow the [Zebra build recipe](../evaluation/zebra-cache.py) with the pinned archive. Put its staging directory in `Z` and run these commands.

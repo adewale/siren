@@ -354,4 +354,4 @@ Compare the exact builds measured in the two Trident campaigns. Keep the rendere
 | --- | --- | --- | --- |
 | F47 | F46 | Complete | [Flat layout and differential properties](src/diagrams/flow_path.blood), [glyph metrics](src/text/measurer.blood) and [entity handling](src/text/entities.blood). |
 | F48 | F46 | Complete | [Grammar dispatch](tests/grammar-dispatch.mjs), [Git branch state](verification/GitHeads.md), [ER cardinalities](tests/simple-er.mjs) and [shape names](tests/public-source.mjs). |
-| F49 | F47, F48 | In progress | Verify the complete pinned compatibility matrix, compare the uncached public APIs and update the [performance report](docs/CACHE-BENCHMARK.md). |
+| F49 | F47, F48 | Complete | Replayed all 113,532 comparisons, [audited the new grammar checks](docs/data/performance/cache/source-checks.json) and [reran the benchmarks](docs/CACHE-BENCHMARK.md). The public API improved, but Pele still led on the 522 uncached examples. |

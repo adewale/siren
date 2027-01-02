@@ -21,3 +21,6 @@ for(const count of [247,522])
   execFileSync(process.execPath,['evaluation/cache.mjs','--check',cache+'cache-'+count+'.json'],{stdio:'inherit'});
 for(const args of [['cache-control/check.mjs'],['cache-report.mjs'],['scorecard.mjs','--cache']])
   execFileSync(process.execPath,['evaluation/'+args[0],...args.slice(1)],{stdio:'inherit'});
+execFileSync(process.execPath,['evaluation/wasm-pairs.mjs','--check',cache+'cache-522.json',
+  cache+'pairs.json'],{stdio:'inherit'});
+execFileSync(process.execPath,['evaluation/speed-control.mjs','--check',cache+'speed.json'],{stdio:'inherit'});

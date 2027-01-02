@@ -1,0 +1,53 @@
+{
+  "driver": "b8221859daa1d938200f8e2715aff5407738b94a0e6b0f9f56fe34d80ee03f3c",
+  "module": "d9843cb710a9a4456907ece9b94ce3685c4e233bfe375f37dafa07e04edf3bec",
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "now": 1768478400000,
+  "counts": {
+    "docs": {
+      "inputs": 522,
+      "flowchart": 45,
+      "gitGraph": 33,
+      "er": 10
+    },
+    "drawing": {
+      "inputs": 127,
+      "flowchart": 0,
+      "gitGraph": 0,
+      "er": 6
+    },
+    "mermaid13": {
+      "inputs": 3799,
+      "flowchart": 0,
+      "gitGraph": 100,
+      "er": 121
+    },
+    "trident": {
+      "inputs": 1342,
+      "flowchart": 90,
+      "gitGraph": 72,
+      "er": 28
+    },
+    "upstream": {
+      "inputs": 2125,
+      "flowchart": 0,
+      "gitGraph": 26,
+      "er": 33
+    },
+    "mutations": {
+      "inputs": 6000,
+      "flowchart": 14,
+      "gitGraph": 53,
+      "er": 11
+    },
+    "extension": {
+      "inputs": 6000,
+      "flowchart": 13,
+      "gitGraph": 47,
+      "er": 7
+    }
+  },
+  "total": 19915,
+  "admitted": 709,
+  "distinct": 515
+}

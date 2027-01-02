@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reduce work on [uncached source renders](docs/PORTS.md#what-helped-uncached-wasm) for flat flowcharts, Git histories, ER diagrams and plain text labels. Preserve the full parser for models, custom providers and uncertain syntax.
 - Manage [cached rendering](docs/USAGE.md#cache-controls) with `configureCache({enabled, maxBytes})`, `cacheStats()` and `clearCache()` on each JavaScript entry point and factory instance.
 - Measure [uncached performance](docs/CACHE-BENCHMARK.md) by default with `npm run bench`. Use `npm run bench -- --cached` for repeats.
 - [Trace the 101 distinct SVG differences](docs/SVG-DIFFERENCES.md) across the four Node source benchmarks to their causes.
