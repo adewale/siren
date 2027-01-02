@@ -6,6 +6,10 @@
 - Removed the second parser, model editing, registry and legacy npm exports. The ESM library and editor now call the same checked Blood renderer.
 - Added authored diagnostics, shared limits, a separate comparison workspace and tests for a packed browser worker. SVG classes and theme variables now use Siren names.
 - Added static schematics and bounded terminal previews for the five shared families. The CLI is distributed separately from npm.
+- Shrank the gzipped ESM library from 939 KB to 793 KB. Renderers write SVG from templates instead of building a string per value, and the embedded module uses Zstandard instead of DEFLATE. Drawings are unchanged.
+- Read single-line kanban card metadata as Pele does. Siren misread or rejected some of it, such as a key without a value, a colon without a space, comments and escaped quotes.
+- Read the `\b`, `\f`, `\v` and `\0` escapes in quoted labels. They previously drew a stray letter or digit.
+- Added [`npm run acceptance --prefix reference`](reference/README.md#damaged-diagrams) to find damaged diagrams that only one of Siren and Pele accepts.
 
 
 ## Unreleased

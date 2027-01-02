@@ -1,6 +1,7 @@
-// tools/embed.mjs supplies a single deflated Blood module. No I/O, clock,
+// tools/embed.mjs supplies a single compressed Blood module. No I/O, clock,
 // canvas or JS parser is involved in a draw, including inside a Web Worker.
 import {unpack} from './unpack.mjs'
+import {unzstd} from './unzstd.mjs'
 
 function base64(frame) {
   if (Uint8Array.fromBase64) return Uint8Array.fromBase64(frame)
@@ -11,7 +12,8 @@ function base64(frame) {
 }
 
 function compile() {
-  return new WebAssembly.Module(unpack(base64(SIREN_FRAME), SIREN_SIZE))
+  const decoder = unpack(base64(SIREN_DECODER), SIREN_DECODER_SIZE)
+  return new WebAssembly.Module(unzstd(base64(SIREN_FRAME), SIREN_SIZE, decoder))
 }
 
 export class SirenError extends Error {

@@ -1,6 +1,6 @@
-// RFC 1951 reader for the embedded module, produced by tools/embed.mjs.
+// RFC 1951 reader for the embedded decoder, produced by tools/embed.mjs.
 // Only the build's own payload is decoded. There is no public compressed
-// input API. A fixed output length avoids growing copies of the module.
+// input API. A fixed output length avoids growing copies of the output.
 export function unpack(bytes,size) {
   const output=new Uint8Array(size);
   let bit=0,pos=0;

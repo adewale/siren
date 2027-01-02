@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {execFileSync, spawnSync} from 'node:child_process'
 import {copyFileSync, readFileSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
-import {gzipSync, inflateRawSync} from 'node:zlib'
+import {gzipSync, zstdDecompressSync} from 'node:zlib'
 import {build} from 'esbuild'
 import {chromium} from 'playwright-core'
 import {withInstalled} from '../tools/installed.mjs'
@@ -13,7 +13,7 @@ const families = JSON.parse(readFileSync('tests/families.json', 'utf8'))
 
 function checkContents({archive, root, manifest}) {
   assert.deepEqual(archive.files.map(file => file.path).sort(), [
-    'LICENSE', 'LICENSE.blood.txt', 'LICENSE.pele', 'README.md', 'UNICODE-LICENSE.txt',
+    'LICENSE', 'LICENSE.blood.txt', 'LICENSE.pele', 'LICENSE.zstddec', 'README.md', 'UNICODE-LICENSE.txt',
     'dist/index.js', 'js/index.d.ts', 'package.json'
   ])
   assert.deepEqual(Object.keys(manifest.exports), ['.'])
@@ -23,8 +23,9 @@ function checkContents({archive, root, manifest}) {
   for (const key of ['install', 'preinstall', 'postinstall']) assert.equal(manifest.scripts[key], undefined)
   const esm = readFileSync(join(root, 'dist/index.js'), 'utf8')
   const frames = esm.match(/[a-zA-Z0-9+/=]{10000,}/g)
-  assert.equal(frames?.length, 1, 'Expected exactly one embedded module')
-  const wasm = inflateRawSync(Buffer.from(frames[0], 'base64'))
+  assert.equal(frames?.length, 2, 'Expected one embedded module and its decoder')
+  frames.sort((a, b) => b.length - a.length)
+  const wasm = zstdDecompressSync(Buffer.from(frames[0], 'base64'))
   assert.ok(wasm.equals(readFileSync('dist/siren-web.wasm')), 'Packed WASM differs from the checked Blood binary')
   assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(wasm)),
     [{module: 'env', name: 'siren_write', kind: 'function'}])

@@ -20,11 +20,12 @@ const {metafile} = await build({
   outfile: 'dist/index.js',
   define: payload(bytes),
   bundle: true,
+  banner: {js: '/*! Includes zstddec (MIT) and Zstandard (BSD-3-Clause). See LICENSE.zstddec. */'},
   format: 'esm',
   platform: 'browser',
   target: 'es2022',
   minify: true,
   metafile: true
 })
-assert.deepEqual(Object.keys(metafile.inputs).sort(), ['js/siren.mjs', 'js/unpack.mjs'])
+assert.deepEqual(Object.keys(metafile.inputs).sort(), ['js/siren.mjs', 'js/unpack.mjs', 'js/unzstd.mjs'])
 assert.deepEqual(metafile.outputs['dist/index.js'].imports, [])

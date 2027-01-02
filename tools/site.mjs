@@ -39,7 +39,7 @@ const {worker, version} = await withInstalled(async ({archive, cwd, root}) => {
   copyFileSync('site/worker.js', join(cwd, 'worker.js'))
   const worker = await bundle('worker.js', {}, cwd)
   notices.push(archive.name + '@' + archive.version + '\nArchive SHA-256 ' + archive.sha256)
-  for (const file of ['LICENSE', 'LICENSE.pele', 'LICENSE.blood.txt', 'UNICODE-LICENSE.txt']) {
+  for (const file of ['LICENSE', 'LICENSE.pele', 'LICENSE.blood.txt', 'LICENSE.zstddec', 'UNICODE-LICENSE.txt']) {
     notices.push(notice(file, join(root, file)))
   }
   return {worker, version: archive.version}
