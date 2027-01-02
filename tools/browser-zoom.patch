@@ -371,7 +371,32 @@
      const wanted = settings.zoom ?? 'auto';
      if (wanted === zooming) return;
      zoomer?.destroy();
-@@ -362,23 +409,33 @@
+@@ -311,12 +358,23 @@
+       if (current) error = failure;
+       // Text given while the element was hidden could not be drawn. What is shown is drawn again
+       // for a change of width or fonts, and the error stays until other text is given.
+-      if (model !== drawnModel) {
++      const rejected = model !== drawnModel;
++      if (rejected) {
+         model = drawnModel;
+         current = false;
+       }
+       mark();
++      const started = revision;
+       settings.onError?.(failure);
++      // The rejected text was drawn in place of a change of width or fonts. Give what is shown
++      // that change now, unless onError already asked for something else.
++      if (rejected && model && !destroyed && revision === started) {
++        try {
++          draw(true, true);
++        } catch {
++          stale = false;
++        }
++      }
+     }
+     zoomer?.resized();
+     awaitFonts();
+@@ -362,23 +420,33 @@
        return zoomer;
      },
      update(next, nextOptions = settings) {
@@ -411,7 +436,7 @@
            fail(failure);
            zoom();
            return;
-@@ -403,6 +460,7 @@
+@@ -403,6 +471,7 @@
          }
          model = drawnModel;
          current = false;
@@ -419,7 +444,7 @@
          fail(failure);
        }
        zoom();
-@@ -419,20 +477,27 @@
+@@ -419,20 +488,27 @@
        if (mounts.get(element) === handle) mounts.delete(element);
      },
    };

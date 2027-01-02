@@ -153,7 +153,7 @@ Everystate exhausted **43,074 distinct states across 52 models**, summing the se
 | [OutlineMarker](../verification/OutlineMarker.md) | 81 | Only a marker outside a quoted Kanban label starts metadata. |
 | [Packet](../verification/Packet.md) | 256 | Each bit field begins immediately after its predecessor. |
 | [Pie](../verification/Pie.md) | 81 | The first quantity for a repeated label wins, including zero. |
-| [MountLimits](../verification/MountLimits.md) | 33 | A hidden update followed by rejection cannot publish the pending model. |
+| [MountLimits](../verification/MountLimits.md) | 54 | A rejected hidden update never reaches the page, and the last drawing still fits the new width. |
 | [MountPublish](../verification/MountPublish.md) | 14 | A nested callback can replace or reject a draw without leaking its width cache. |
 | [MountReject](../verification/MountReject.md) | 10 | A rejected update is reported once and never reveals an abandoned drawing. |
 | [Preview](../verification/Preview.md) | 27 | An eligible repeat uses the current font generation and source. |

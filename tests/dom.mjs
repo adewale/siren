@@ -122,6 +122,40 @@ try {
         hidden.update(example);
         if(hidden.error || !published.at(-1))throw Error('Failed to recover deferred drawing');
         hidden.destroy();
+        // A rejected reveal still fits the last good drawing to the new width.
+        const wide='flowchart LR\nA[Alpha node text]-->B[Beta node text]-->C[Gamma node text]-->D[Delta node text]-->E[Epsilon node]';
+        const refits=[];
+        for(const [good,bad] of [[wide,'flowchart LR\nA -->'],[wide,'sankey-beta\na,b,1\nb,a,1']]){
+          const errors=[],before=div.style.width;
+          div.style.width='1000px';
+          const late=lib.mount(div,good,{zoom:false,fontFamily:'sans-serif',onError:e=>errors.push(e.code)});
+          const natural=late.result?.width;
+          div.style.display='none';
+          late.update(bad,{zoom:false,fontFamily:'sans-serif',onError:e=>errors.push(e.code)});
+          div.style.width='300px';
+          div.style.display='';
+          late.refresh();
+          const shown=late.result?.width,failed=late.error?.code??null;
+          const marked=!!div.querySelector('.pele-error');
+          late.update(good);
+          refits.push({folded:shown<natural,refit:shown===late.result?.width,failed,marked,errors:errors.length});
+          late.destroy();
+          div.style.width=before;
+        }
+        // Settings edited in place wait for the next update.
+        const plan='gantt\ndateFormat YYYY-MM-DD\nA:2024-01-01,3d\nB:2024-01-02,3d';
+        const held={zoom:false,now:0,config:{gantt:{barHeight:20}}},before=div.style.width;
+        div.style.width='1000px';
+        const waiting=lib.mount(div,plan,held);
+        const first=waiting.result?.height;
+        held.config.gantt.barHeight=60;
+        div.style.width='900px';
+        waiting.refresh();
+        const inPlace=waiting.result?.height===first;
+        waiting.update(plan,held);
+        const applied=waiting.result?.height>first;
+        div.style.width=before;
+        waiting.destroy();
         const mutable={zoom:false,fontFamily:'sans-serif',config:{flowchart:{rankSpacing:25}}};
         const spaced=lib.mount(div,example,mutable);
         const widths=[];
@@ -141,16 +175,19 @@ try {
         const fit={excess:probe.svg.length>budget,matched:bounded.result?.svg===actual.svg,
           error:bounded.error?.code??null};
         bounded.destroy();
-        return {events,disposed,limits,reveal,widths,fit};
+        return {events,disposed,limits,reveal,widths,fit,refits,inPlace,applied};
       },readFileSync(file,'utf8'));
     } finally { await page.close() }
   };
   const {events:pele,disposed:prior,limits:before}=await trace('node_modules/pele/dist/pele.js');
-  const {events:siren,disposed:current,limits:after,reveal,widths,fit}=await trace('dist/index.js');
+  const {events:siren,disposed:current,limits:after,reveal,widths,fit,refits,inPlace,applied}=await trace('dist/index.js');
   assert.deepEqual(before.map(([code])=>code),[null,null],'Revisit mounted limits when upgrading Pele');
   assert.deepEqual(after,[['limit',true],['limit',true]],'Apply edited limits and preserve the last drawing');
   assert.deepEqual(reveal,{error:'limit',original:true,kept:true,published:[false]},
     'Revealing a mount must not publish a rejected draft');
+  assert.deepEqual(refits,['syntax','semantic'].map(failed=>({folded:true,refit:true,failed,marked:true,errors:1})),
+    'Refit the last drawing when a hidden update turns out to be invalid');
+  assert.ok(inPlace && applied,'Settings edited in place wait for update()');
   assert.deepEqual(fit,{excess:true,matched:true,error:null},'Ignore a probe exceeding the requested budget');
   assert.ok(widths[1][1]>widths[0][1]);
   for(const [mounted,direct] of widths)assert.equal(mounted,direct,'Apply nested configuration edits');

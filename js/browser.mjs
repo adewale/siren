@@ -892,12 +892,21 @@ function mountWith(engine, element, text, options = {}) {
         } catch (failure) {
             stale = false;
             if (current) error = failure;
-            if (model !== drawnModel) {
+            const rejected = model !== drawnModel;
+            if (rejected) {
                 model = drawnModel;
                 current = false;
             }
             mark();
+            const started = revision;
             settings.onError?.(failure);
+            if (rejected && model && !destroyed && revision === started) {
+                try {
+                    draw(true, true);
+                } catch  {
+                    stale = false;
+                }
+            }
         }
         zoomer?.resized();
         awaitFonts();
