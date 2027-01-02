@@ -201,6 +201,13 @@ function canvasHost(decoder,getMemory) {
   let current='',generation=fontGeneration,faces=fonts?.size,status=fonts?.status,entries=0;
   let family='sans-serif',mono='monospace';
   let epoch=0,stable=false,knownFaces=[];
+  // The current run only aliases a map in families. Drop the alias and
+  // memory view at both boundaries of every draw, including a failed one.
+  let runSize,runStyle,runFace,font,values,bytes;
+  function measureWith(value) {
+    measurer=value;
+    values=bytes=font=runFace=undefined;
+  }
   function select(name,monoName) {
     // An already loaded face can be replaced without any loading event
     // or size change. Compare identities in resolution order as well.
@@ -219,23 +226,48 @@ function canvasHost(decoder,getMemory) {
       faces=fonts?.size;
       status=fonts?.status;
       current='';
+      values=undefined;
       entries=0;
       families.clear();
     }
   }
+  function widthText(start,length) {
+    // A grow or a rejected graph lease can replace this buffer mid-draw.
+    const buffer=getMemory().buffer;
+    if(bytes?.buffer!==buffer)bytes=new Uint8Array(buffer);
+    const end=start+length;
+    if(length<=40 && end<=bytes.length){
+      // Small ASCII labels need neither a view per word nor a UTF-8 call.
+      // Decode the entire slice on any other byte, preserving BOM handling.
+      let text='';
+      for(let i=start;i<end;i++){
+        const byte=bytes[i];
+        if(byte>127)return decoder.decode(bytes.subarray(start,end));
+        text+=String.fromCharCode(byte);
+      }
+      return text;
+    }
+    return decoder.decode(new Uint8Array(buffer,start,length));
+  }
   function width(ptr,n,size,style) {
     if(!context && !measurer)return -1;
-    const text=decoder.decode(new Uint8Array(getMemory().buffer,ptr>>>0,n>>>0));
+    const text=widthText(ptr>>>0,n>>>0);
     if(measurer)return measurer.width(text,size,style);
-    const font=(style&2?'italic ':'')+(style&1?'bold ':'')+size+'px '+(style&4?mono:family);
-    let values=families.get(font);
-    if(!values){
-      if(families.size>=32){
-        const oldest=families.keys().next().value;
-        entries-=families.get(oldest).size;
-        families.delete(oldest);
+    const face=style&4?mono:family;
+    if(!values || size!==runSize || style!==runStyle || face!==runFace){
+      runSize=size;
+      runStyle=style;
+      runFace=face;
+      font=(style&2?'italic ':'')+(style&1?'bold ':'')+size+'px '+face;
+      values=families.get(font);
+      if(!values){
+        if(families.size>=32){
+          const oldest=families.keys().next().value;
+          entries-=families.get(oldest).size;
+          families.delete(oldest);
+        }
+        families.set(font,values=new Map());
       }
-      families.set(font,values=new Map());
     }
     const cached=values.get(text);
     if(cached!==undefined)return cached;
@@ -258,7 +290,7 @@ function canvasHost(decoder,getMemory) {
   function currentEpoch(){
     return stable && generation===fontGeneration && status===fonts?.status && faces===fonts?.size ? epoch : -1;
   }
-  return {width,select,currentEpoch,headless(){return !measurer && !context},measureWith(value){measurer=value}};
+  return {width,select,currentEpoch,headless(){return !measurer && !context},measureWith};
 }
 
 // Keep trusted markup in the host. Only slot numbers and dimensions cross
