@@ -48,6 +48,11 @@ priv fn chart_string(line: str) -> Option<(str, str)> {
                 'n' => { label.push("\n"); start += 1 }
                 'r' => { label.push("\r"); start += 1 }
                 't' => { label.push("\t"); start += 1 }
+                // Mermaid reads these as control characters.
+                'b' => { label.push("\u{8}"); start += 1 }
+                'f' => { label.push("\u{c}"); start += 1 }
+                'v' => { label.push("\u{b}"); start += 1 }
+                '0' => { label.push("\0"); start += 1 }
                 _ => {}
             }
         }
@@ -130,4 +135,13 @@ priv fn chart_accessible(title: str, description: str) -> str {
     if !title.is_empty() { svg_put(mut body,"<title id=\"pele-title\">`</title>",[],[title]) }
     if !description.is_empty() { svg_put(mut body,"<desc id=\"pele-desc\">`</desc>",[],[description]) }
     move body
+}
+
+test "quoted labels read every pinned escape" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let codes=["b","f","v","0","n","r","t","q"]
+    let values=["\u{8}","\u{c}","\u{b}","\0","\n","\r","\t","q"]
+    let k=t.pick(8)
+    let .Some((label,_rest))=chart_string("\"a\\${codes[k]}$n\" : 1") else { assert false; return }
+    assert label=="a${values[k]}$n"
 }

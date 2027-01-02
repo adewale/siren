@@ -115,14 +115,82 @@ priv fn branch_value(raw:str,depth:u64) -> str {
         return move out
     }
     if raw=="~" || std.text.ascii_lower_str(raw)=="null" || (depth==0 && (raw=="0" || std.text.ascii_lower_str(raw)=="false")) { return "" }
-    unquote(raw)
+    branch_scalar(raw)
+}
+
+// A quoted value may hold escapes. An unquoted one ends at a comment.
+priv fn branch_scalar(raw:str) -> str {
+    let value=unquote(raw)
+    if raw.starts_with("'") { return value.replace("''","'") }
+    if raw.starts_with("\"") { return yaml_unescape(value) }
+    let i=1u64
+    while i<value.len() {
+        if value.byte(i)==35 && yaml_space(value.byte(i-1)) { return value[..i].trim_end().clone() }
+        i+=1
+    }
+    move value
+}
+
+priv fn branch_field(key:str,val:str,mut b:Branch) -> bool {
+    if val.is_empty() { return true }
+    match key {
+        "assigned" => b.assigned = val.clone()
+        "ticket" => b.ticket = val.clone()
+        "priority" => b.priority = val.clone()
+        "label" => b.name = val.clone()
+        "shape" => { b.shape=val.clone(); return std.text.ascii_lower_str(val)==val && !val.contains("_") }
+        _ => {}
+    }
+    true
+}
+
+// Read the pairs of a flow mapping already known to be valid. A colon
+// ends a key only before a blank or a delimiter, so "shape:x" is a key.
+// The last value of a repeated key wins, even when it is empty.
+priv fn branch_flow(raw:str,mut b:Branch) -> bool {
+    let fields:Map<str,str> = Map.new()
+    let i=0u64
+    loop {
+        yaml_skip(raw,mut i)
+        if i>=raw.len() { break }
+        let start=i
+        if !yaml_value(raw,mut i,125,true,0) { return false }
+        let key=branch_value(raw[start..i].trim(),0)
+        yaml_skip(raw,mut i)
+        let value=""
+        if i<raw.len() && raw.byte(i)==58 {
+            i+=1
+            yaml_skip(raw,mut i)
+            let from=i
+            if i<raw.len() && raw.byte(i)!=44 {
+                if !yaml_value(raw,mut i,125,false,0) { return false }
+                value=branch_value(raw[from..i].trim(),0)
+            }
+            yaml_skip(raw,mut i)
+        }
+        fields.insert(move key,move value)
+        if i<raw.len() && raw.byte(i)==44 { i+=1 }
+    }
+    for key in ["label","assigned","ticket","priority","shape"] {
+        if !branch_field(key,fields.get(key) ?? "",mut b) { return false }
+    }
+    true
 }
 
 priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
     let clean=raw.trim()
     // Multiline payloads use block YAML and keep the indentation of
     // their opening line. Single-line payloads are flow mappings.
-    if raw.contains("\n") && !yaml_valid(raw) { return false }
+    let rows=raw.contains("\n")
+    let marks=0u64
+    for i in 0..raw.len() {
+        if raw.byte(i)==34 { marks+=1 }
+        // Only double quotes keep a brace from ending the metadata.
+        if raw.byte(i)==125 && marks%2==0 { return false }
+    }
+    if marks%2!=0 { return false }
+    if !yaml_error(if rows { "$raw\n" } else { "{\n$raw\n}" }).is_empty() { return false }
+    if !rows { return branch_flow(raw,mut b) }
     // The metadata reader accepts a YAML sequence but reads named
     // properties only from mappings. Check nested collections even on
     // unknown keys so malformed values cannot pass through silently.
@@ -161,15 +229,7 @@ priv fn branch_metadata(raw: str, mut b: Branch) -> bool {
         let val=branch_value(raw[start..i].trim(),0)
         flow_spaces(raw,mut i)
         if i<raw.len() && raw.byte(i)!=',' && raw.byte(i)!='\n' { return false }
-        if val.is_empty() { continue }
-        match key {
-            "assigned" => b.assigned = val.clone()
-            "ticket" => b.ticket = val.clone()
-            "priority" => b.priority = val.clone()
-            "label" => b.name = val.clone()
-            "shape" => { if std.text.ascii_lower_str(val) != val || val.contains("_") { return false } }
-            _ => {}
-        }
+        if !branch_field(key,val,mut b) { return false }
     }
     true
 }
@@ -392,4 +452,17 @@ test "kanban metadata honors opening indentation and rejects trailing scalar deb
     }
     let good=branches(preprocess("$base@{ assigned: '$name'\n ticket: T }"),"kanban")
     assert good.len()==3 && good[2].assigned==name && good[2].ticket=="T"
+}
+
+test "card metadata follows YAML keys, quotes and comments" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let b=Branch {name:"old",indent:0,parent:0}
+    assert branch_metadata("foo, label: 'it''s $n', ticket: a$n # note",mut b)
+    assert b.name=="it's $n" && b.ticket=="a$n"
+    assert branch_metadata("label:x$n, shape:tRect, priority: \"\\x41\\u00e9$n\"",mut b)
+    assert b.name=="it's $n" && b.priority=="Aé$n"
+    let c=Branch {name:"old",indent:0,parent:0}
+    assert branch_metadata("label: a$n, label: null, shape: R, shape: r",mut c) && c.name=="old"
+    assert !branch_metadata("shape: R$n",mut b) && b.shape=="R$n"
+    assert !branch_metadata("label: \"a\\\"$n\"",mut b)
 }
