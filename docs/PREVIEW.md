@@ -33,6 +33,10 @@ The [compatibility limits](verification.md#feature-coverage) include deliberatel
 
 The proposed preview is `@adewale/siren@0.0.1` on public npm with the `next` tag. A matching [GitHub release](https://github.com/adewale/siren/releases) can identify the source, archive checksum and compatibility notes. Native binaries, separate WASI downloads and the experimental Node addon are independent distribution decisions.
 
+## Current candidate
+
+The [fixes after the tested archive](../CHANGELOG.md) change its contents, so the SHA-256 above does not identify this candidate. The [macOS run](verification.md#macos) covers the current source, including offline installs on Node 24.22.3, Node 26.13.1 and Bun 1.4.4. Repeat `npm test` on Linux from the release commit and record the final checksum before publishing.
+
 ## Before publishing
 
 1. Confirm npm scope ownership, registry history, rights to publish and authorization to release. The three manifests agree on 0.0.1, which sorts below the earlier private 0.1.0 development versions.

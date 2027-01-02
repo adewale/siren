@@ -692,6 +692,24 @@ function mountWith(engine, element, text, options = {}) {
     let waiting = false;
     let destroyed = false;
     let revision = 0;
+    let committed = {
+        fonts,
+        natural,
+        adapts,
+        drawnFor
+    };
+    const commit = ()=>{
+        committed = {
+            fonts,
+            natural,
+            adapts,
+            drawnFor
+        };
+    };
+    const restore = ()=>{
+        ({ fonts, natural, adapts, drawnFor } = committed);
+        stale ||= natural === undefined;
+    };
     const fit = (style, fresh)=>{
         const { onRender, onError, sanitize, ...rest } = settings;
         const base = {
@@ -789,6 +807,10 @@ function mountWith(engine, element, text, options = {}) {
             drawnFor,
             stale
         };
+        const abandon = ()=>{
+            restore();
+            stale ||= before.stale;
+        };
         let next;
         try {
             if (fresh) {
@@ -798,15 +820,16 @@ function mountWith(engine, element, text, options = {}) {
             next = fit(style, fresh);
             if (quiet && next.svg === shown?.svg) {
                 if (fresh) drawnModel = model;
+                commit();
                 if (current && error !== undefined) {
                     error = undefined;
                     mark();
                 }
                 return;
             }
-            if (!put(next.svg, started)) return;
+            if (!put(next.svg, started)) return abandon();
         } catch (failure) {
-            if (destroyed || revision !== started) return;
+            if (destroyed || revision !== started) return abandon();
             ({ fonts, natural, adapts, drawnFor, stale } = before);
             throw failure;
         }
@@ -823,15 +846,16 @@ function mountWith(engine, element, text, options = {}) {
                 fonts = seen;
                 try {
                     const second = fit(style, true);
-                    if (!put(second.svg, started)) return;
+                    if (!put(second.svg, started)) return abandon();
                     next = second;
                 } catch  {
-                    if (destroyed || revision !== started) return;
+                    if (destroyed || revision !== started) return abandon();
                     ({ fonts, natural, adapts, drawnFor } = first);
                 }
             }
         }
         shown = next;
+        commit();
         if (current) error = undefined;
         mark();
         zoomer?.refresh();
@@ -927,7 +951,7 @@ function mountWith(engine, element, text, options = {}) {
                 } catch (failure) {
                     model = drawnModel;
                     current = false;
-                    stale = true;
+                    restore();
                     fail(failure);
                     zoom();
                     return;
@@ -950,7 +974,7 @@ function mountWith(engine, element, text, options = {}) {
                 }
                 model = drawnModel;
                 current = false;
-                stale = true;
+                restore();
                 fail(failure);
             }
             zoom();

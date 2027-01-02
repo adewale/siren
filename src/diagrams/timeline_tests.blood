@@ -97,3 +97,24 @@ test "timeline remeasures both columns when turning" (seed:u64,mut t:std.Tape) {
     assert down.split("pele-node pele-event").len()==4
     assert down.contains("font-size=\"${num((s.font_size*0.875).round())}\"")
 }
+
+test "timeline direction belongs to the header line only" (seed:u64,mut t:std.Tape) {
+    let word=["TD","LR"][t.pick(2)]
+    let gap=["\n","\n\n","\n  "][t.pick(3)]
+    let out=render_timeline(preprocess("timeline$gap$word\n2025: Launch${t.pick(90)}"))
+    assert out.contains(">$word</text>")
+    assert out.split("pele-node pele-period").len()==3
+}
+
+test "timeline direction ignores case and may precede a period" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(90)
+    let lower=["td","Td","tD"][t.pick(3)]
+    let expected=render_timeline(preprocess("timeline TD\n2025 : Launch$n"))
+    assert !expected.is_empty()
+    assert expected==render_timeline(preprocess("timeline $lower\n2025 : Launch$n"))
+    assert expected==render_timeline(preprocess("timeline  $lower 2025 : Launch$n"))
+    assert render_timeline(preprocess("timeline TDx\n2025 : Launch$n")).contains(">TDx</text>")
+    for word in ["é","日本","T日"] {
+        assert render_timeline(preprocess("timeline $word\n2025 : Launch$n")).contains(">$word</text>")
+    }
+}

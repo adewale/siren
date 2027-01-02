@@ -2,7 +2,7 @@
 
 ## 0.0.1 · Unreleased preview
 
-Siren renders Mermaid diagrams as SVG. This preview targets [Pele 1.13.0](upstream.lock) and was tested on 2 January 2027. `@adewale/siren` is unpublished. The unscoped `siren` package on npm is unrelated.
+Siren renders Mermaid diagrams as SVG. This preview targets [Pele 1.13.0](upstream.lock) and was tested on 2 January 2027 on Linux and [macOS](docs/verification.md#macos). `@adewale/siren` is unpublished. The unscoped `siren` package on npm is unrelated.
 
 ### Installation
 
@@ -30,6 +30,12 @@ Open `chart.svg` in a browser. The CLI refuses to overwrite existing files. The 
 - Read a file or stdin with `siren`. Use `--json` for automation, `--capabilities` for discovery and `--check` for diagnostics alone. Normal rendering already validates the input. The `siren-compile` alias still works.
 - Parse typed models, mount interactive diagrams and enable pan and zoom. The CLI no longer generates a standalone HTML editor. Open a Mermaid file in [Blood By Example](docs/ACCESS.md#edit-a-diagram) to edit it interactively.
 - Improve label clearance, connector routing, contrast and Sankey ribbon alignment. Reuse eligible flowchart graphs and text measurements, and load individual parsers on demand. [Performance measurements](docs/OPTIMISATIONS.md) cover the speed and size tradeoffs.
+
+### Fixes since the last candidate
+
+- Recover when the first diagram of a family runs out of stack. Later valid diagrams of that family no longer fail with “Diagram is nested too deeply.”
+- Keep a timeline period named `LR` or `TD` on its own line. Accept the header direction in any case, as in `timeline td`.
+- Report a rejected browser update once. Resizing no longer shows a drawing abandoned by an update made inside `sanitize`.
 
 ### Known limitations
 

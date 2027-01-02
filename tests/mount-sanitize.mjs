@@ -109,5 +109,58 @@ try {
   assert.deepEqual(rejected.errors,[]);
   assert.deepEqual(rejected.sanitized,['Initial','Outer','Follow']);
   assert.deepEqual(rejected.callbacks,[trace.callbacks[0],trace.callbacks[2]]);
+  // One rejected request is one report. A later resize draws the last
+  // good model again only if a nested update abandoned a staged drawing.
+  const reports=await page.evaluate(async code=>{
+    const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+    const {mount}=await import(url);
+    URL.revokeObjectURL(url);
+    const rows=[];
+    for(const [text,extra] of [['pie\n"B": 1',{outputLimit:10}],['flowchart LR\nA -->',{}],
+        ['flowchart LR\nA -->',{outputLimit:10}],['info',{limit:2}]]) {
+      const host=document.body.appendChild(document.createElement('div'));
+      host.style.width='800px';
+      const errors=[],handle=mount(host,'pie\n"A": 1',{zoom:false});
+      const shown=handle.result;
+      handle.update(text,{zoom:false,...extra,onError:e=>errors.push(e.code)});
+      const initial=errors.slice();
+      for(const width of ['700px','600px']){host.style.width=width;handle.refresh()}
+      rows.push([initial,errors,handle.error.code,handle.result===shown]);
+      handle.destroy();
+      host.remove();
+    }
+    return rows;
+  },code);
+  assert.deepEqual(reports,['limit','syntax','syntax','limit'].map(c=>[[c],[c],c,true]),
+    'Report a rejected update once');
+  // The nested request can also carry a budget that no longer fits the
+  // last good drawing. A resize must not fall back to the abandoned one.
+  const abandoned=await page.evaluate(async ({code,sources})=>{
+    const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+    const {mount}=await import(url);
+    URL.revokeObjectURL(url);
+    const host=document.body.appendChild(document.createElement('div'));
+    host.style.width='300px';
+    const errors=[],options={zoom:false,onError:e=>errors.push(e.code)};
+    const handle=mount(host,sources.Initial,options),initial=handle.result;
+    let nested=false;
+    handle.update('flowchart LR\nA[OuterRaw]-->B[A second wide node]-->C[A third wide node]',{...options,sanitize(svg){
+      if(!nested){nested=true;handle.update(sources.Invalid,{...options,outputLimit:10})}
+      const fragment=document.createElement('template');
+      fragment.innerHTML=svg;
+      return fragment.content;
+    }});
+    const rows=[];
+    for(const width of ['310px','1000px','900px']) {
+      host.style.width=width;
+      handle.refresh();
+      rows.push([handle.result===initial,host.textContent.includes('InitialRaw'),host.textContent.includes('OuterRaw')]);
+    }
+    handle.destroy();
+    host.remove();
+    return {nested,errors,rows};
+  },{code,sources});
+  assert.deepEqual(abandoned,{nested:true,errors:['syntax'],rows:Array(3).fill([true,true,false])},
+    'Resize published an abandoned drawing');
   console.log('Reentrant sanitization kept model, DOM and callbacks consistent through rejection, resize and recovery');
 } finally {await browser.close()}

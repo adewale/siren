@@ -1,7 +1,7 @@
 // Bypass the public model grammar. Check the Blood parser on its own for
 // every input. The CLI protocol returns SVG on success and no SVG on a
 // classified rejection. Only the package promises detailed JS diagnostics.
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,openSync,closeSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {createSiren,SirenError} from '@adewale/siren/factory';
 import {PeleError,render} from 'pele';
@@ -29,12 +29,20 @@ export function standalone(groups,directory){
 
 // Cap each worker's memory and verify the exact input and output order
 // before pairing with the independent in-process reference.
-function* nativeResults(inputs,binary){
+// Hand the batch over as a file. Node 24 on macOS 27 occasionally never
+// delivers the end of a large piped stdin, leaving both processes asleep.
+function* nativeResults(inputs,binary,directory){
   for(let i=0;i<inputs.length;i+=256){
     const items=inputs.slice(i,i+256).map(({id,source})=>({id,source:source.toWellFormed()}));
-    const part=JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('./cli-probe.mjs',import.meta.url))],{
-      input:JSON.stringify({binary,clock:now,items}),encoding:'utf8',maxBuffer:128*1024**2
-    }));
+    const file=directory+'/cli-input.tmp';
+    writeFileSync(file,JSON.stringify({binary,clock:now,items}));
+    const input=openSync(file);
+    let part;
+    try {
+      part=JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('./cli-probe.mjs',import.meta.url))],{
+        stdio:[input,'pipe','inherit'],encoding:'utf8',maxBuffer:128*1024**2
+      }));
+    } finally { closeSync(input) }
     assert.equal(part.length,items.length);
     for(const [j,row] of part.entries()){
       assert.equal(row.id,items[j].id);
@@ -62,7 +70,7 @@ function compare(groups,directory,wasi,wasiDigest){
   };
   for(const [name,inputs] of Object.entries(groups)) {
     const rows={native:[],factory:[],wasi:[]};
-    const cli=nativeResults(inputs,binary);
+    const cli=nativeResults(inputs,binary,directory);
     for(const {id,source} of inputs){
       // The stream has no clock argument. Use Pele at its fixed epoch,
       // including fresh oracle calls for documents with implicit dates.

@@ -8,7 +8,7 @@ Render Mermaid diagrams as SVG from the command line, Node.js or a browser. Sire
 
 ## Use the local npm package
 
-Siren is unpublished. [Build the archive](#build-from-source) or use a trusted copy. We tested the package on Linux with Node 22.23.4, Node 24.19.0 and Bun 1.4.2.
+Siren is unpublished. [Build the archive](#build-from-source) or use a trusted copy. We tested the package on Linux with Node 22.23.4, Node 24.19.0 and Bun 1.4.2, and on Apple silicon with Node 24.22.3, Node 26.13.1 and Bun 1.4.4.
 
 ```sh
 npm install /path/to/adewale-siren-0.0.1.tgz

@@ -167,7 +167,7 @@ npm ci --ignore-scripts
 npm run verify:fixes
 ```
 
-All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM` to its executable for browser checks. The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
+All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM` to its executable for browser checks. See [the macOS notes](verification.md#macos) for a Mac. The first run fetches the pinned Pele commit into a cache keyed by the commit. For a local reference, set `PELE` to a clean checkout at the pinned SHA. The suite regenerates detection, metrics and version constants, checks for source drift, then exercises the native, browser and WASI builds.
 
 - `npm test` runs `npm run verify:fixes`. It checks the [reviewed observations](verification.md#pinned-replay) after a fresh regression run. It fails if a difference appears, disappears or produces a different SVG. It also reproduces the option report, which includes outstanding differences. Use `TZ=UTC node evaluation/feature-matrix.mjs --strict` for an unfiltered option verdict.
 - `npm run verify` rebuilds all targets, compares the public API and checks SVG and rejection decisions separately through the native CLI, WASI and raw WASM factory. It writes fresh results to `dist/compatibility.json` and exits nonzero on any difference, including intentional fixes. The [investigation](ROOT-CAUSE.md) explains the old false pass and how to reproduce it.
