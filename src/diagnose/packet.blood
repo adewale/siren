@@ -5,23 +5,15 @@ const PACKET_GRAMMAR:str=r#"langium
 @start
 packet-beta packet-beta
 packet packet((?=%%)|(?!\S))
-- ---[\t ]*\r?\n([^]*?\r?\n)?---(\r?\n|(?!\S))
+*line
+*string
 '-' -
 + \+
 : :
-ACC_DESCR [\t ]*accDescr([\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)|\s*\{[^}]*\})
-ACC_TITLE [\t ]*accTitle[\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)
-TITLE [\t ]*title([\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)
 INT 0|[1-9][0-9]*(?!\.)
-STRING "([^"\\]|\\[^\n\r\u2028\u2029])*"|'([^'\\]|\\[^\n\r\u2028\u2029])*'
-NEWLINE \r?\n
-- [\t ]+
-- [\t ]*%%\{[^]*?\}%%(\r?\n|(?!\S))
-- [\t ]*%%[^\n\r]*
 #
 <start> = NEWLINE* (packet-beta | packet){"token of type 'packet'} <line>~$end
-<line> = (NEWLINE | (ACC_DESCR | ACC_TITLE | TITLE) <end> | (INT ('-' INT)? | '+' INT) : STRING <end>){"a field, a title, or a line break}
-<end> = ($end | NEWLINE+){"a line break or the end of input}
+<line> = (NEWLINE | <meta> <end> | (INT ('-' INT)? | '+' INT) : STRING <end>){"a field, a title, or a line break}
 "#
 
 priv fn packet_number(text:str) -> u64 {

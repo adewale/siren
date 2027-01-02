@@ -8,7 +8,9 @@ namespace siren
 //   *s              the rules of state s, which may be a shared group
 //   KIND pattern    a token. "-" skips it, "=" names it after its text.
 //   KIND>s pattern  also push state s. KIND< pops.
-//   #               grammar rules follow
+//   #               grammar rules follow, until the next state
+//   langium         the first line of a table that uses LANGIUM_SHARED
+//   fold            ignore case from here to the next fold
 //   %M a b          an expectation list, quoted when written
 //   <rule> = a (b | c)* d? e~END f{M} {M}
 //
@@ -20,6 +22,28 @@ namespace siren
 // "Parse error on line" message. A message replaces it, and at NO_PLACE
 // gives no position, as for the model checks that follow a parse.
 const NO_PLACE:u64=std.u64.MAX
+
+// Pele src/diagrams/common/tokens.ts. Most Langium families take line.
+const LANGIUM_SHARED:str=r#"@meta
+ACC_DESCR [\t ]*accDescr([\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)|\s*\{[^}]*\})
+ACC_TITLE [\t ]*accTitle[\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)
+@hidden
+NEWLINE \r?\n
+- ---[\t ]*\r?\n([^]*?\r?\n)?---(\r?\n|(?!\S))
+- [\t ]*%%\{[^]*?\}%%(\r?\n|(?!\S))
+- [\t ]*%%[^\n\r]*
+@line
+*meta
+TITLE [\t ]*title([\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)
+*hidden
+- [\t ]+
+@string
+STRING "([^"\\]|\\[^\n\r\u2028\u2029])*"|'([^'\\]|\\[^\n\r\u2028\u2029])*'
+#
+<end> = ($end | NEWLINE+){"a line break or the end of input}
+<meta> = ACC_DESCR | ACC_TITLE | TITLE
+"#
+
 pub struct Fault {
     at:u64=NO_PLACE, detail:str="", lexical:bool=false
     message:str="", semantic:bool=false
@@ -56,14 +80,16 @@ priv fn grammar_load(table:str) -> Grammar {
     let fold=false
     let state=0u64
     let grammar=false
-    for line in table.split("\n") {
+    let text=if table.starts_with("langium\n") { "$table$LANGIUM_SHARED" } else { table.clone() }
+    for line in text.split("\n") {
         if line.is_empty() { continue }
         if line=="langium" { g.langium=true; continue }
-        if line=="fold" { fold=true; continue }
+        if line=="fold" { fold=!fold; continue }
         if line=="#" { grammar=true; continue }
         let cut=line.find(" ") ?? line.len()
         let head:view str=line[..cut]
         let tail:view str=if cut<line.len() { line[cut+1..] } else { "" }
+        if head.starts_with("@") { grammar=false; state=grammar_intern(mut g.states,head[1..]); continue }
         if grammar {
             if head.starts_with("%") { g.lists.insert(head[1..].clone(),tail.to_owned()); continue }
             let at=2u64
@@ -71,7 +97,6 @@ priv fn grammar_load(table:str) -> Grammar {
             g.rules.insert(head.to_owned(),node)
             continue
         }
-        if head.starts_with("@") { state=grammar_intern(mut g.states,head[1..]); continue }
         if head.starts_with("*") && head.len()>1 {
             let group=grammar_intern(mut g.states,head[1..])
             g.tokens.push(TokenRule {kind:0,state,push:group,group:true,pattern:Pattern {}})
@@ -134,8 +159,10 @@ priv fn grammar_sequence(mut g:Grammar,src:str,mut at:u64) -> u64 {
         let node=0u64
         if src.byte(at)==40 { at+=1; node=grammar_choice(mut g,src,mut at); at+=1 }
         else if src.byte(at)!=123 {
+            // A quoted '<-' is a token, not a rule.
+            let rule=src.byte(at)==60
             let name=grammar_name(src,mut at)
-            node=if name.starts_with("<") { grammar_add(mut g,Node {op:7,a:grammar_intern(mut g.labels,name)}) }
+            node=if rule { grammar_add(mut g,Node {op:7,a:grammar_intern(mut g.labels,name)}) }
                 else { grammar_add(mut g,Node {op:1,a:grammar_intern(mut g.names,name)}) }
         }
         while at<src.len() {
@@ -357,5 +384,16 @@ priv fn grammar_read(mut g:Grammar,src:str) -> Reading {
 
 priv fn reading_kind(g:Grammar,r:Reading,i:u64) -> str { if i<r.kinds.len() { g.names[r.kinds[i]].clone() } else { "" } }
 priv fn reading_text(r:Reading,src:str,i:u64) -> str { if i<r.kinds.len() { src[r.starts[i]..r.ends[i]].clone() } else { "" } }
+
+// A number, as JavaScript prints it, and a string token without its quotes.
+priv fn reading_value(text:str) -> f64 { std.num.parse_f64(text) ?? 0.0 }
+priv fn reading_number(text:str) -> str {
+    let n=reading_value(text)
+    if n<0.0 { "-${pie_decimal(-n)}" } else { pie_decimal(n) }
+}
+priv fn reading_string(r:Reading,src:str,i:u64) -> str {
+    let text=reading_text(r,src,i)
+    match chart_string(text) { .Some((value,_rest)) => value.clone(), .None => text }
+}
 
 priv fn model_fault(message:str) -> Option<Fault> { .Some(Fault {message:message.clone(),semantic:true}) }
