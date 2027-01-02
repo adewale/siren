@@ -1,3 +1,132 @@
 namespace siren
 
-priv fn gitgraph_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/git/{parser,db}.ts. A keyword at the start of a longer
+// reference is part of that name. A direction needs the colon after it.
+const GITGRAPH_GRAMMAR:str=r#"langium
+@start
+cherry-pick cherry-pick(?![-./\w]*[-\w])
+gitGraph: gitGraph:
+HIGHLIGHT HIGHLIGHT(?![-./\w]*[-\w])
+gitGraph gitGraph((?=%%)|(?!\S))
+checkout checkout(?![-./\w]*[-\w])
+REVERSE REVERSE(?![-./\w]*[-\w])
+parent: parent:
+commit commit(?![-./\w]*[-\w])
+NORMAL NORMAL(?![-./\w]*[-\w])
+branch branch(?![-./\w]*[-\w])
+order: order:
+switch switch(?![-./\w]*[-\w])
+type: type:
+merge merge(?![-./\w]*[-\w])
+msg: msg:
+tag: tag:
+id: id:
+DIR (LR|TB|BT)(?=[\t ]*:)
+WAY (LR|TB|BT)(?![-./\w]*[-\w])
+: :
+LINE [\t ]*accDescr([\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)|\s*\{[^}]*\})
+LINE [\t ]*accTitle[\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)
+LINE [\t ]*title([\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|(?![-./\w]*[-\w]))
+INT 0|[1-9][0-9]*(?!\.)
+STRING "([^"\\]|\\.)*"|'([^'\\]|\\.)*'
+NEWLINE \r?\n
+- [\t ]+
+- ---[\t ]*\r?\n([^]*?\r?\n)?---(\r?\n|(?!\S))
+- [\t ]*%%\{[^]*?\}%%(\r?\n|(?!\S))
+- [\t ]*%%[^\n\r]*
+REFERENCE \w([-./\w]*[-\w])?
+#
+<start> = NEWLINE* (gitGraph: | gitGraph (DIR? :)?){"token of type 'gitGraph'} <line>{"a statement, a title, or a line break}~$end
+<line> = NEWLINE | (LINE | commit (<mark> | msg:? STRING)* | branch <name> (order: INT)? | merge <name> <mark>* | (checkout | switch) <name> | cherry-pick ((id: | tag: | parent:) STRING)*) ($end | NEWLINE+){"a line break or the end of input}
+<mark> = (id: | tag:) STRING | type: (NORMAL | REVERSE | HIGHLIGHT){"NORMAL, REVERSE, or HIGHLIGHT}
+<name> = (REFERENCE | STRING){"a branch name}
+"#
+
+// The branches by name with their latest commit, and the commits by ID.
+priv struct GitgraphState { heads:Map<str,str>, ids:Map<str,u64>, commits:Vec<GitCommit>, current:str }
+
+priv fn gitgraph_add(mut s:GitgraphState,id:str,move c:GitCommit) {
+    let name=if id.is_empty() { git_id(s.commits.len(),s.ids) } else { id.clone() }
+    let head=s.heads.get(s.current) ?? ""
+    if !head.is_empty() { c.parents.push(move head) }
+    s.heads.insert(s.current.clone(),name.clone())
+    s.ids.insert(move name,s.commits.len())
+    s.commits.push(move c)
+}
+
+// The model check one statement fails, or an empty string.
+priv fn gitgraph_step(mut s:GitgraphState,kind:str,name:str,id:str,parent:str) -> str {
+    let made=GitCommit {branch:s.current.clone(),tags:[],parents:[]}
+    let head=s.heads.get(s.current) ?? ""
+    let known=s.heads.contains(name)
+    match kind {
+        "commit" => gitgraph_add(mut s,id,move made)
+        "branch" => {
+            if known { return "Trying to create an existing branch. (Help: Either use a new name if you want create a new branch or try using \"checkout $name\")" }
+            s.heads.insert(name.clone(),move head)
+            s.current=name.clone()
+        }
+        "merge" => {
+            let other=s.heads.get(name) ?? ""
+            if !head.is_empty() && !other.is_empty() && s.commits[s.ids.get(head) ?? 0].branch==name { return "Cannot merge branch '$name' into itself." }
+            let why=if s.current==name { "Cannot merge a branch to itself" }
+                else if head.is_empty() { "Current branch (${s.current})has no commits" }
+                else if !known { "Branch to be merged ($name) does not exist" }
+                else if other.is_empty() { "Branch to be merged ($name) has no commits" }
+                else if head==other { "Both branches have same head" }
+                else if s.ids.contains(id) { "Commit with id:$id already exists, use different custom id" }
+                else { "" }
+            if !why.is_empty() { return "Incorrect usage of \"merge\". $why" }
+            made.merge=true
+            made.parents.push(move other)
+            gitgraph_add(mut s,id,move made)
+        }
+        "cherry-pick" => {
+            let k=s.ids.get(id) ?? s.commits.len()
+            if k==s.commits.len() { return "Incorrect usage of \"cherryPick\". Source commit id should exist and provided" }
+            if !parent.is_empty() && !s.commits[k].parents.contains(parent) { return "Invalid operation: The specified parent commit is not an immediate parent of the cherry-picked commit." }
+            if parent.is_empty() && s.commits[k].merge { return "Incorrect usage of cherry-pick: If the source commit is a merge commit, an immediate parent commit must be specified." }
+            if s.commits[k].branch==s.current { return "Incorrect usage of \"cherryPick\". Source commit is already on current branch" }
+            if head.is_empty() { return "Incorrect usage of \"cherry-pick\". Current branch (${s.current})has no commits" }
+            made.parents.push(id.clone())
+            gitgraph_add(mut s,"",move made)
+        }
+        _ => {
+            if !known { return "Trying to checkout branch which is not yet created. (Help try using \"branch $name\")" }
+            s.current=name.clone()
+        }
+    }
+    ""
+}
+
+priv fn gitgraph_value(raw:str) -> str {
+    if chart_string(raw) is .Some(found) { found.0.clone() } else { raw.clone() }
+}
+
+priv fn gitgraph_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(GITGRAPH_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    if r.fault.is_some() { return r.fault.clone() }
+    let d=GitDiagram {lanes:[],commits:[],by_id:Map.new()}
+    let (main,_order)=git_config(mut d,source.front)
+    let s=GitgraphState {heads:Map.new(),ids:Map.new(),commits:[],current:main.clone()}
+    s.heads.insert(move main,"")
+    let i=0u64
+    while i<r.kinds.len() {
+        let kind=reading_kind(g,r,i)
+        i+=1
+        if !" commit branch merge checkout switch cherry-pick ".contains(" $kind ") { continue }
+        let name=gitgraph_value(reading_text(r,src,i))
+        let id=""
+        let parent=""
+        while r.kinds[i]>0 && reading_kind(g,r,i)!="NEWLINE" {
+            let key=reading_kind(g,r,i)
+            i+=1
+            if key=="id:" { id=gitgraph_value(reading_text(r,src,i)) }
+            if key=="parent:" { parent=gitgraph_value(reading_text(r,src,i)) }
+        }
+        let message=gitgraph_step(mut s,kind,name,id,parent)
+        if !message.is_empty() { return model_fault(message) }
+    }
+    .None
+}

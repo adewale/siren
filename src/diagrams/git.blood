@@ -181,24 +181,15 @@ priv fn git_lines(text:str) -> str {
     move out
 }
 
-priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
-    let header = "gitGraph"
-    for key in ["gitGraph LR:","gitGraph TB:","gitGraph BT:","gitGraph:"] {
-        if chart_keyword(source.text[..(source.text.find("\n") ?? source.text.len())].trim(), key) {
-            header = key.clone()
-            break
-        }
-    }
-    d.vertical = header=="gitGraph TB:" || header=="gitGraph BT:"
-    d.flip = header=="gitGraph BT:"
-    let .Some(rows) = chart_rows(git_lines(source.text), header) else { return .None }
+// Read the settings. The result is the main branch's name and order.
+priv fn git_config(mut d: GitDiagram, front: str) -> (str,u64) {
     let name = "main"
     let order = 0u64
     // An invalid mapping discards the entire configuration in Pele.
     let config=false
     let mapping=false
     let valid=true
-    for raw in source.front.lines() {
+    for raw in front.lines() {
         let value=raw.trim()
         if value.starts_with("%%{") { break }
         if value.is_empty() || value.starts_with("#") { continue }
@@ -207,7 +198,7 @@ priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
         if value=="gitGraph:" { config=true }
         if !value.contains(":") && !value.starts_with("-") { valid=false }
     }
-    for raw in source.front.lines() {
+    for raw in front.lines() {
         if !config || !valid || raw.trim().starts_with("%%{") { break }
         let s = raw.trim().replace("\"","").replace("'","").replace(",","")
         let colon = s.find(":") ?? s.len()
@@ -223,7 +214,7 @@ priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
             _ => {}
         }
     }
-    for value in chart_initializers(source.front) {
+    for value in chart_initializers(front) {
         let git=value.get("gitGraph") ?? std.json.Value.Null
         let main=git.get("mainBranchName") ?? std.json.Value.Null
         if main.as_str() is .Some(text) { name=text.clone() }
@@ -241,6 +232,21 @@ priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
             }
         }
     }
+    (move name,order)
+}
+
+priv fn git_parse(mut d: GitDiagram, source: Source) -> Option<ChartRows> {
+    let header = "gitGraph"
+    for key in ["gitGraph LR:","gitGraph TB:","gitGraph BT:","gitGraph:"] {
+        if chart_keyword(source.text[..(source.text.find("\n") ?? source.text.len())].trim(), key) {
+            header = key.clone()
+            break
+        }
+    }
+    d.vertical = header=="gitGraph TB:" || header=="gitGraph BT:"
+    d.flip = header=="gitGraph BT:"
+    let .Some(rows) = chart_rows(git_lines(source.text), header) else { return .None }
+    let (name,order) = git_config(mut d,source.front)
     d.lanes.push(GitLane { name: name.clone(), order, label: card_lines(name, d.medium, false, 4000.0) })
     for line in rows.fields {
         if !git_statement(mut d, line) { return .None }
