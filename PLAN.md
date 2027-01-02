@@ -324,3 +324,17 @@ Keep the 43-suite observation digests fixed. Report the previous two implementat
 | F33 | F32 | Complete | Separate [plan status](tools/plan.mjs), [historical research](evaluation/check-reports.mjs) and [archive tests](tools/test-archive.sh). |
 | F34 | F32 | Complete | Check [filtered SVG](tests/project-svg.mjs), [hidden updates](verification/MountLimits.md), [mount limits and configuration](tests/dom.mjs) and [reentrant sanitization](tests/mount-sanitize.mjs). |
 | F35 | F33, F34 | Complete | [Replayed 43 suites](docs/data/performance/preview/replay.json), checked the exact [private archive](docs/data/performance/preview/access-compatibility.json) and compared [Trident drawings](docs/data/performance/preview/drawing.json). Recorded the [release decision](docs/PREVIEW.md). |
+
+## Performance after the npm preview
+
+Compare the exact builds measured in the two Trident campaigns. Keep the renderer’s synchronous API, full diagram set, diagnostics and all existing replay fingerprints. Check improvements on the affected workloads separately from the official browser timing run.
+
+| ID | Requires | Status | Evidence |
+| --- | --- | --- | --- |
+| F36 | F35 | In progress | Isolate the observed SVG timing change using [paired browser runs](evaluation/paired-svg.mjs). |
+| F37 | F35 | In progress | Reduce cold startup cost and measure fresh processes. |
+| F38 | F35 | In progress | Reduce portable delivery size and measure both raw and compressed bytes. |
+| F39 | F35 | In progress | Avoid duplicate parsing for more diagram families and test fallback behavior. |
+| F40 | F35 | In progress | Reduce native peak memory and measure the throughput cost. |
+| F41 | F35 | In progress | Reduce browser work with the full Trident input set and preserve font accuracy. |
+| F42 | F36, F37, F38, F39, F40, F41 | In progress | Integrate the changes, repeat the full compatibility replay and rerun Trident on the packed artifact. |
