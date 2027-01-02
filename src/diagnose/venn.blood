@@ -1,3 +1,90 @@
 namespace siren
 
-priv fn venn_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/venn/{lexer,parser,db}.ts. An indented text line is a
+// token of its own after a set or union, so those move to the on state.
+const VENN_TABLE:str=r##"fold
+@start
+NEWLINE>line [\r\n]+
+*body
+@on
+NEWLINE>on-line [\r\n]+
+*body
+@on-line
+INDENT_TEXT>on [ \t]+text\b
+*line
+@line
+- %%(?!\{)[^\n]*
+- title\s*?(?=\n|$)[\r\n]*
+- [ \t]+
+NEWLINE [\r\n]+
+EOF $
+->start (?=[^])
+@body
+- %%[^\n]*
+- [ \t]+
+TITLE title(?![\r\n])\s[^#\n;]+
+VENN venn-beta(?![\w-])
+SET>on set(?![\w-])
+UNION>on union(?![\w-])
+TEXT text(?![\w-])
+STYLE style(?![\w-])
+RGBACOLOR rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*\)
+RGBCOLOR rgb\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*\)
+IDENTIFIER [a-z_][\w-]*
+BRACKET_LABEL \["[^"]*"\]|\[[^\]"]+\]
+NUMERIC [+-]?(\d+(\.\d+)?|\.\d+)
+HEXCOLOR #[\da-f][\da-f][\da-f][\da-f]?[\da-f]?[\da-f]?[\da-f]?[\da-f]?
+STRING "[^"]*"
+COMMA ,
+COLON :
+EOF $
+#
+%I IDENTIFIER STRING
+<start> = NEWLINE* VENN (NEWLINE | TITLE | SET <id> <set> | UNION <ids> <set> | TEXT <ids> <text> | INDENT_TEXT <text> | STYLE <ids> <style> (COMMA <style>)*){EOF NEWLINE TITLE SET UNION TEXT INDENT_TEXT STYLE}~EOF
+<id> = (IDENTIFIER | STRING){%I}
+<ids> = <id> (COMMA <id>)*
+<set> = BRACKET_LABEL? (COLON NUMERIC)?
+<text> = (NUMERIC | <id> BRACKET_LABEL?){NUMERIC %I}
+<style> = IDENTIFIER COLON (STRING | (NUMERIC | IDENTIFIER | HEXCOLOR | RGBCOLOR | RGBACOLOR)+){NUMERIC %I HEXCOLOR RGBCOLOR RGBACOLOR}
+"##
+
+priv fn venn_name(text:str) -> str {
+    if text.len()>1 && text.starts_with("\"") { text[1..text.len()-1].clone() } else { text.clone() }
+}
+
+// Each union is checked once its size is read, so a syntax error inside
+// that statement comes first and one after it comes second.
+priv fn venn_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(VENN_TABLE)
+    let r=grammar_read(mut g,src)
+    let known:Map<str,u64> = Map.new()
+    let i=0u64
+    while i<r.i {
+        let kind=reading_kind(g,r,i)
+        i+=1
+        if kind=="SET" { known.insert(venn_name(reading_text(r,src,i)),1) }
+        if kind!="UNION" { continue }
+        let unknown=""
+        let missing=false
+        let from=i
+        loop {
+            if i>=r.i { return r.fault.clone() }
+            let name=venn_name(reading_text(r,src,i))
+            if (known.get(name) ?? 0)==0 {
+                if missing { unknown.push(", ") }
+                missing=true
+                unknown.push(name)
+            }
+            i+=1
+            if reading_kind(g,r,i)!="COMMA" { break }
+            i+=1
+        }
+        let single=i==from+1
+        if reading_kind(g,r,i)=="BRACKET_LABEL" { i+=1 }
+        if reading_kind(g,r,i)=="COLON" { i+=2 }
+        if i>r.i { break }
+        if single { return model_fault("union requires multiple identifiers") }
+        if missing { return model_fault("unknown set identifier: $unknown") }
+    }
+    r.fault.clone()
+}
