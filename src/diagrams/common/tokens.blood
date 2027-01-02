@@ -48,6 +48,11 @@ priv fn chart_string(line: str) -> Option<(str, str)> {
                 'n' => { label.push("\n"); start += 1 }
                 'r' => { label.push("\r"); start += 1 }
                 't' => { label.push("\t"); start += 1 }
+                // Control characters reach messages, not drawn text.
+                'b' => { label.push("\u{8}"); start += 1 }
+                'f' => { label.push("\u{c}"); start += 1 }
+                'v' => { label.push("\u{b}"); start += 1 }
+                '0' => { label.push("\0"); start += 1 }
                 _ => {}
             }
         }

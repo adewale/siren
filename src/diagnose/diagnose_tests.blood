@@ -54,3 +54,12 @@ test "model checks follow a packet the grammar accepts" (seed:u64,mut t:std.Tape
     assert d.code=="semantic" && d.line==0 && d.snippet.is_empty()
     assert d.message=="Packet block ${a+1+gap} - ${a+1+gap} is not contiguous. It should start from ${a+1}."
 }
+
+test "quoted labels read every pinned escape" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(1000)
+    let codes=["b","f","v","0","n","r","t","q"]
+    let values=["\u{8}","\u{c}","\u{b}","\0","\n","\r","\t","q"]
+    let k=t.pick(8)
+    let .Some((label,_rest))=chart_string("\"a\\${codes[k]}$n\" : 1") else { assert false; return }
+    assert label=="a${values[k]}$n"
+}
