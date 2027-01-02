@@ -1,3 +1,108 @@
 namespace siren
 
-priv fn c4_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/c4/{lexer,parser}.ts. NEWLINE.end is a line break with
+// only comments before a closing brace or the end: nothing need follow it.
+// A state is entered anew instead of left, as calls leave two at once.
+const C4_GRAMMAR:str=r#"@start
+direction_tb .*direction\s+TB[^\n]*
+direction_bt .*direction\s+BT[^\n]*
+direction_rl .*direction\s+RL[^\n]*
+direction_lr .*direction\s+LR[^\n]*
+- title((?![\r\n])\s)*(?=[\r\n]|$)\s*
+title title\s[^#\n;]+
+accDescription accDescription\s[^#\n;]+
+acc_title>title accTitle\s*:\s*
+acc_descr>descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+- %%[^\n]*[\r\n]*
+NEWLINE.end \s*\n(?=[\t\r ]*((%%[^\n]*\n[\r\n]*|title[\t ]*\n\s*)[\t ]*)*(\}|$))
+NEWLINE \s*\n
+- \s+
+LBRACE \{
+RBRACE \}
+C4_CONTEXT C4Context\b
+C4_CONTAINER C4Container\b
+C4_COMPONENT C4Component\b
+C4_DYNAMIC C4Dynamic\b
+C4_DEPLOYMENT C4Deployment\b
+PERSON>struct Person\b
+PERSON_EXT>struct Person_Ext\b
+SYSTEM>struct System\b
+SYSTEM_DB>struct SystemDb\b
+SYSTEM_QUEUE>struct SystemQueue\b
+SYSTEM_EXT>struct System_Ext\b
+SYSTEM_EXT_DB>struct SystemDb_Ext\b
+SYSTEM_EXT_QUEUE>struct SystemQueue_Ext\b
+CONTAINER>struct Container\b
+CONTAINER_DB>struct ContainerDb\b
+CONTAINER_QUEUE>struct ContainerQueue\b
+CONTAINER_EXT>struct Container_Ext\b
+CONTAINER_EXT_DB>struct ContainerDb_Ext\b
+CONTAINER_EXT_QUEUE>struct ContainerQueue_Ext\b
+COMPONENT>struct Component\b
+COMPONENT_DB>struct ComponentDb\b
+COMPONENT_QUEUE>struct ComponentQueue\b
+COMPONENT_EXT>struct Component_Ext\b
+COMPONENT_EXT_DB>struct ComponentDb_Ext\b
+COMPONENT_EXT_QUEUE>struct ComponentQueue_Ext\b
+ENTERPRISE_BOUNDARY>struct Enterprise_Boundary\b
+SYSTEM_BOUNDARY>struct System_Boundary\b
+BOUNDARY>struct Boundary\b
+CONTAINER_BOUNDARY>struct Container_Boundary\b
+NODE>struct (Deployment_Node|Node)\b
+NODE_L>struct Node_L\b
+NODE_R>struct Node_R\b
+REL>struct Rel\b
+BIREL>struct BiRel\b
+REL_U>struct (Rel_Up|Rel_U)\b
+REL_D>struct (Rel_Down|Rel_D)\b
+REL_L>struct (Rel_Left|Rel_L)\b
+REL_R>struct (Rel_Right|Rel_R)\b
+REL_B>struct Rel_Back\b
+REL_INDEX>struct RelIndex\b
+UPDATE_EL_STYLE>struct UpdateElementStyle\b
+UPDATE_REL_STYLE>struct UpdateRelStyle\b
+UPDATE_LAYOUT_CONFIG>struct UpdateLayoutConfig\b
+EOF $
+@title
+acc_title_value< [^\n]*
+@descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]+
+acc_descr_multiline_value $
+@struct
+EOF_IN_STRUCT $
+ATTRIBUTE_EMPTY>attribute \( *,
+->attribute \(
+->start \)
+@attribute
+->start \)
+ATTRIBUTE_EMPTY ,,
+- ,
+ATTRIBUTE_EMPTY  *""
+->string  *"
+->key  *\$
+STR [^,]+
+@string
+-< "
+STR [^"]+
+STR $
+@key
+STR_KEY>equals [^=]*
+@equals
+->value = *"
+@value
+->attribute "
+STR_VALUE [^"]+
+#
+%M title accDescription acc_title acc_descr acc_descr_multiline_value PERSON REL
+<start> = (C4_CONTEXT | C4_CONTAINER | C4_COMPONENT | C4_DYNAMIC | C4_DEPLOYMENT){direction_tb direction_bt direction_rl direction_lr C4_CONTEXT C4_CONTAINER C4_COMPONENT C4_DYNAMIC C4_DEPLOYMENT} <eol> <item>{%M} (NEWLINE <item>{NEWLINE EOF})* NEWLINE.end? EOF{NEWLINE EOF} $end
+<eol> = (NEWLINE | NEWLINE.end){NEWLINE}
+<item> = (title | accDescription | acc_title acc_title_value | acc_descr acc_descr_value | acc_descr_multiline_value) <statement>? | <statement>
+<statement> = (PERSON | PERSON_EXT | SYSTEM | SYSTEM_DB | SYSTEM_QUEUE | SYSTEM_EXT | SYSTEM_EXT_DB | SYSTEM_EXT_QUEUE | CONTAINER | CONTAINER_DB | CONTAINER_QUEUE | CONTAINER_EXT | CONTAINER_EXT_DB | CONTAINER_EXT_QUEUE | COMPONENT | COMPONENT_DB | COMPONENT_QUEUE | COMPONENT_EXT | COMPONENT_EXT_DB | COMPONENT_EXT_QUEUE | REL | BIREL | REL_U | REL_D | REL_L | REL_R | REL_B | REL_INDEX | UPDATE_EL_STYLE | UPDATE_REL_STYLE | UPDATE_LAYOUT_CONFIG) <attributes> | (ENTERPRISE_BOUNDARY | SYSTEM_BOUNDARY | BOUNDARY | CONTAINER_BOUNDARY | NODE | NODE_L | NODE_R) <attributes> (LBRACE <eol> | <eol> LBRACE <eol>?){NEWLINE LBRACE} <statement>{%M} (NEWLINE <item>{NEWLINE RBRACE})* NEWLINE.end? RBRACE{NEWLINE RBRACE}
+<attributes> = (STR | ATTRIBUTE_EMPTY | STR_KEY STR_VALUE){STR STR_KEY ATTRIBUTE ATTRIBUTE_EMPTY}+
+"#
+
+priv fn c4_fault(src:str,source:Source) -> Option<Fault> { grammar_fault(C4_GRAMMAR,src) }

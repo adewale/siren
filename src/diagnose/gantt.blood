@@ -1,3 +1,106 @@
 namespace siren
 
-priv fn gantt_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/gantt/{lexer,parser,db}.ts.
+const GANTT_GRAMMAR:str=r#"fold
+@start
+- %(?!%)[^\n]*\n*
+open_directive %%\{
+- %%[^\n]*
+NL \n+
+- \s+
+acc_title>title accTitle\s*:\s*
+acc_descr>descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+->href href\s+"
+->name call\s+
+->click click\s+
+- title((?![\r\n])\s)*(?=[\r\n]|$)
+weekday_monday weekday\s+monday\b
+weekday_tuesday weekday\s+tuesday\b
+weekday_wednesday weekday\s+wednesday\b
+weekday_thursday weekday\s+thursday\b
+weekday_friday weekday\s+friday\b
+weekday_saturday weekday\s+saturday\b
+weekday_sunday weekday\s+sunday\b
+weekend_friday weekend\s+friday\b
+weekend_saturday weekend\s+saturday\b
+axisFormat axisFormat\s[^#\n;]+
+accDescription accDescription\s[^#\n;]+
+gantt gantt\b
+dateFormat dateFormat\s[^#\n;]+
+inclusiveEndDates inclusiveEndDates\b
+includes includes\s[^#\n;]+
+topAxis topAxis\b
+tickInterval tickInterval\s[^#\n;]+
+todayMarker todayMarker\s[^\n;]+
+title title(?![\r\n])\s[^\n]+
+excludes excludes\s[^#\n;]+
+section section\s[^\n]+
+date \d\d\d\d-\d\d-\d\d\b
+taskTxt [^:\n]+
+taskData :[^#\n;]+
+: :
+EOF $
+@title
+acc_title_value< [^\n]*
+@descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]+
+acc_descr_multiline_value $
+@href
+-< "
+href [^"]+
+href $
+@name
+-< \(\s*\)
+->arguments \(
+callbackname [^(]+
+callbackname $
+@arguments
+->start \)
+callbackargs [^)]+
+callbackargs $
+@click
+-< \s
+click \S+
+click $
+#
+%L EOF SPACE NL weekday_monday weekday_tuesday weekday_wednesday weekday_thursday weekday_friday weekday_saturday weekday_sunday weekend_friday weekend_saturday dateFormat inclusiveEndDates topAxis axisFormat tickInterval excludes includes todayMarker title acc_title acc_descr acc_descr_multiline_value section taskTxt click
+<start> = gantt <line>{%L}~EOF
+<line> = NL | weekday_monday | weekday_tuesday | weekday_wednesday | weekday_thursday | weekday_friday | weekday_saturday | weekday_sunday | weekend_friday | weekend_saturday | dateFormat | inclusiveEndDates | topAxis | axisFormat | tickInterval | excludes | includes | todayMarker | title | acc_title acc_title_value | acc_descr acc_descr_value | acc_descr_multiline_value | section | taskTxt taskData | click (callbackname callbackargs? href? | href (callbackname callbackargs?)?){callbackname href}
+"#
+
+// A statement's own options join the list of what may follow it.
+priv fn gantt_options(g:Grammar,r:Reading) -> str {
+    if r.i<3 { return "" }
+    let last=reading_kind(g,r,r.i-1)
+    let before=reading_kind(g,r,r.i-2)
+    if before=="click" { return if last=="href" { ", 'callbackname'" } else { ", 'callbackargs', 'href'" } }
+    if before=="href" && last=="callbackname" { return ", 'callbackargs'" }
+    if last=="callbackargs" && reading_kind(g,r,r.i-3)=="click" { ", 'href'" } else { "" }
+}
+
+priv fn gantt_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(GANTT_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    // A task is added once the token after it is known to follow.
+    for i in 3..r.i {
+        if reading_kind(g,r,i-1)!="taskData" { continue }
+        let n=0u64
+        let data=reading_text(r,src,i-1)
+        for field in data[1..].clone().split(",") {
+            if n==0 && "\nactive\ndone\ncrit\nmilestone\nvert\n".contains("\n${js_trim(field)}\n") { continue }
+            n+=1
+        }
+        let name=js_trim(reading_text(r,src,i-2))
+        if n==0 { return model_fault("Task \"$name\" needs a duration or an end date.") }
+        if n>3 { return model_fault("Task \"$name\" has too many fields. A task takes an id, a start, and an end or duration.") }
+    }
+    let .Some(f)=r.fault.clone() else { return .None }
+    if f.detail.starts_with("Expecting 'EOF'") { f.detail=f.detail.replace(", got '","${gantt_options(g,r)}, got '") }
+    // Jison calls the end 1 here.
+    f.detail=f.detail.replace("got '$$end'","got '1'")
+    .Some(move f)
+}
