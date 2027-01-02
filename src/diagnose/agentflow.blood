@@ -97,3 +97,15 @@ priv fn agentflow_fault(src:str,source:Source) -> Option<Fault> {
     }
     .Some(move fault)
 }
+
+test "agentflow places metadata faults and retries without line commas" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(20)
+    let text="agentflow-beta\n"
+    for _i in 0..n { text.push("%% note\n") }
+    let source=preprocess("info")
+    assert agentflow_fault("${text}a@{\n  x: \"1\",\n  shape: task,\n}\n",source).is_none()
+    let .Some(f)=agentflow_fault("${text}a@{ shape: bad }\n",source) else { assert false; return }
+    assert f.line==n+2 && f.column==2 && f.near==text.len()+1
+    let .Some(end)=agentflow_fault("${text}flow a\nb\n%% note\n",source) else { assert false; return }
+    assert end.at==text.len()+8 && end.detail.contains("got '$$end'")
+}

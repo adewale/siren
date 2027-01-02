@@ -233,7 +233,7 @@ priv fn flow_shape_value(raw:str) -> str {
     let quote=if value.is_empty() { 0u8 } else { value.byte(0) }
     let quoted=quote==34 || quote==39
     value=if quoted { value[1..yaml_closed(value,0)-1].clone() } else { yaml_uncommented(value) }
-    if !quoted && agent_shape_absent(js_trim(value)) { return "" }
+    if !quoted && (js_trim(value).is_empty() || agent_shape_absent(js_trim(value))) { return "" }
     if quoted && !value.contains("\n") { return value.replace("''","'") }
     // A line break folds to a space, and each blank line stays a break.
     let out=""
@@ -360,4 +360,19 @@ priv fn flowchart_fault(src:str,source:Source) -> Option<Fault> {
     let g=grammar_load("$FLOWCHART_OWN$FLOW_SHARED")
     let r=grammar_read(mut g,text)
     flow_checked(g,r,text,false)
+}
+
+test "flowchart checks run in reading order and name the first fault" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(20)+1
+    let text="flowchart LR\n"
+    for _i in 0..n { text.push("a --> b\n") }
+    let source=preprocess("info")
+    assert flowchart_fault("${text}linkStyle ${n-1} stroke:red\n",source).is_none()
+    let .Some(bounds)=flowchart_fault("${text}linkStyle $n stroke:red\n]\n",source) else { assert false; return }
+    assert bounds.semantic && bounds.message.contains("between 0 and ${n-1}.")
+    let .Some(shape)=flowchart_fault("${text}a@{ shape: bad$n }\n]\n",source) else { assert false; return }
+    assert shape.message=="No such shape: bad$n."
+    // Blanks trimmed after a brace must not move later offsets.
+    let .Some(late)=flowchart_fault("${text}a{b}  \n \n]\n",source) else { assert false; return }
+    assert late.lexical && late.at==text.len()+9
 }
