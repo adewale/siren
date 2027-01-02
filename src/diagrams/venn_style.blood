@@ -21,8 +21,8 @@ priv fn venn_paint(c:VennChart,key:str) -> VennPaint {
     for prop in values.keys_view() {
         let value=values.get(prop) ?? ""
         if venn_color(value) && (prop=="fill" || prop=="color" || prop=="stroke") {
-            if prop=="color" { text.push("fill:$value;") }
-            else { shape.push("$prop:$value;") }
+            if prop=="color" { svg_put(mut text,"fill:^;",[],[value]) }
+            else { svg_put(mut shape,"^:^;",[],[prop,value]) }
             if prop=="fill" { let (_,ink)=seq_paint(value); contrast=move ink }
             continue
         }

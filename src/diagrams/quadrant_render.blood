@@ -37,7 +37,7 @@ priv fn quad_label(raw:str,size:f64,room:f64) -> FlowLabel {
 }
 
 priv fn quad_font(size:f64,base:f64) -> str {
-    if size==base { "" } else { " font-size=\"${num(size)}\"" }
+    if size==base { "" } else { svg_join(" font-size=\"~\"",[size],[]) }
 }
 
 priv fn quad_place(mut boxes: Vec<QuadBox>, frame: QuadBox, dot: QuadDot, label: FlowLabel, pad: f64, careful: bool) -> str {
@@ -103,24 +103,24 @@ priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame:
         let style = ""
         let attr = ""
         let reach = r
-        if !color.is_empty() { style.push("fill:$color;") }
+        if !color.is_empty() { svg_put(mut style,"fill:^;",[],[color]) }
         if !width.is_empty() {
-            if stroke.is_empty() { attr.push(" stroke=\"$fill\"") } else { style.push("stroke:$stroke;") }
-            style.push("stroke-width:$width;")
+            if stroke.is_empty() { svg_put(mut attr," stroke=\"^\"",[],[fill]) } else { svg_put(mut style,"stroke:^;",[],[stroke]) }
+            svg_put(mut style,"stroke-width:^;",[],[width])
             reach += std.f64.min(400.0,std.num.parse_f64(width[..width.len()-2]) ?? 400.0)/2.0
         }
-        if !style.is_empty() { attr.push(" style=\"$style\"") }
+        if !style.is_empty() { svg_put(mut attr," style=\"^\"",[],[style]) }
         let x = frame.x + pt.x * (frame.right-frame.x)
         let y = frame.y + (1.0-pt.y) * (frame.bottom-frame.y)
-        let extra = if pt.class_id.is_empty() { "" } else { " ${esc(pt.class_id)}" }
+        let extra = if pt.class_id.is_empty() { "" } else { svg_join(" `",[],[pt.class_id]) }
         let (caption,kind)=quad_text(pt.text)
-        circles.push("<circle class=\"siren-point$extra\" data-id=\"${esc(decode_entities(caption,false))}\" cx=\"${num(x)}\" cy=\"${num(y)}\" r=\"${num(r)}\"$attr/>")
+        circles.push(svg_join("<circle class=\"siren-point^\" data-id=\"`\" cx=\"~\" cy=\"~\" r=\"~\"^/>",[x,y,r],[extra,decode_entities(caption,false),attr]))
         dots.push(QuadDot { x, y, reach })
         if careful { boxes.push(quad_box(x,y,reach,reach)) }
     }
-    body.push("<g class=\"siren-points\" fill=\"$fill\">")
+    svg_put(mut body,"<g class=\"siren-points\" fill=\"^\">",[],[fill])
     for i in 0..circles.len() { body.push(circles[circles.len()-i-1]) }
-    body.push("</g><g class=\"siren-point-labels\" font-size=\"${num(size)}\">")
+    svg_put(mut body,"</g><g class=\"siren-point-labels\" font-size=\"~\">",[size],[])
     for i in 0..dots.len() {
         let label=quad_label(c.points[visible[i]].text,size,frame.right-frame.x)
         body.push(quad_place(mut boxes,frame,dots[i],label,pad,careful))
@@ -131,7 +131,7 @@ priv fn quad_points(mut body: str, c: QuadChart, mut boxes: Vec<QuadBox>, frame:
 priv fn quad_turn(text: FlowLabel, x: f64, y: f64, base:f64) -> str {
     if text.h==0.0 { return "" }
     let label = flow_label_svg(text,0.0,0.0,"")
-    "<g transform=\"translate(${num(x)},${num(y)}) rotate(-90)\"${quad_font(text.size,base)}>$label</g>"
+    svg_join("<g transform=\"translate(~,~) rotate(-90)\"^>^</g>",[x,y],[quad_font(text.size,base),label])
 }
 
 priv fn render_quadrant(source: Source) -> str {
@@ -185,14 +185,14 @@ priv fn render_quadrant(source: Source) -> str {
         let cx = x+tw/2.0
         let cy = if c.points.is_empty() { y+th/2.0 } else { y+qp+half }
         boxes.push(quad_box(cx,cy,text.width/2.0,half))
-        body.push("<g class=\"siren-quadrant\" data-id=\"${i+1}\">")
-        body.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(tw)}\" height=\"${num(th)}\" style=\"rx:var(--_r)\"/>")
+        svg_put(mut body,"<g class=\"siren-quadrant\" data-id=\"~\">",[(i+1).to_f64()],[])
+        svg_put(mut body,"<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" style=\"rx:var(--_r)\"/>",[x,y,tw,th],[])
         body.push(flow_label_svg(text,cx,cy," class=\"siren-label\"${quad_font(qs,base)} fill=\"var(--_fg)\" stroke=\"none\""))
         body.push("</g>")
     }
     body.push("</g>")
     if xs + ys > 0.0 {
-        body.push("<g class=\"siren-axis-labels\" font-size=\"${num(xf)}\" fill=\"var(--_m)\">")
+        svg_put(mut body,"<g class=\"siren-axis-labels\" font-size=\"~\" fill=\"var(--_m)\">",[xf],[])
         let y = if below { top+h+xp+xh/2.0 } else { top-xp-xh/2.0 }
         let x = if right { left+w+yp+yh/2.0 } else { left-yp-yh/2.0 }
         let from_x = if c.x2.is_empty() { left+xl.width/2.0 } else { left+w/4.0 }

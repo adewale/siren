@@ -43,15 +43,15 @@ priv fn req_card(node: FlowNode,styles: BlockStyles,size:f64) -> ReqCard {
 priv fn req_node(node: FlowNode,c: ReqCard,at: str) -> str {
     let ink = c.ink
     let kind = if node.annotation == "«Element»" { "element" } else { "requirement" }
-    let out = "<g class=\"siren-node siren-${kind}${ink.cls}\" data-id=\"${esc(node.id)}\" transform=\"translate($at)\">"
+    let out = svg_join("<g class=\"siren-node siren-^^\" data-id=\"`\" transform=\"translate(^)\">",[],[kind,ink.cls,node.id,at])
     let left = -c.w/2.0
     let top = -c.h/2.0
     out.push(rel_round(left,top,c.w,c.h,ink))
-    out.push(rel_svg(c.heading,0.0,top+10.0+c.heading.h/2.0," class=\"siren-stereotype\" font-size=\"${num(c.heading.size)}\"${ink.muted}${ink.text}",false))
-    out.push(rel_svg(c.name,0.0,top+10.0+c.heading.h+c.name.h/2.0," class=\"siren-label\" font-size=\"${num(c.name.size)}\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
+    out.push(rel_svg(c.heading,0.0,top+10.0+c.heading.h/2.0,svg_join(" class=\"siren-stereotype\" font-size=\"~\"^^",[c.heading.size],[ink.muted,ink.text]),false))
+    out.push(rel_svg(c.name,0.0,top+10.0+c.heading.h+c.name.h/2.0,svg_join(" class=\"siren-label\" font-size=\"~\" font-weight=\"var(--_hw)\"^^",[c.name.size],[ink.color,ink.text]),false))
     if !c.fields.is_empty() {
         let y = top+c.head
-        out.push("<path class=\"siren-divider\" d=\"M${num(left)},${num(y)}H${num(-left)}\" stroke=\"var(--_b)\"${ink.line}/><g class=\"siren-fields\" font-size=\"${num(c.heading.size)}\">")
+        svg_put(mut out,"<path class=\"siren-divider\" d=\"M~,~H~\" stroke=\"var(--_b)\"^/><g class=\"siren-fields\" font-size=\"~\">",[left,y,-left,c.heading.size],[ink.line])
         y += 10.0
         for f in c.fields {
             out.push(rel_svg(f.key,left+14.0,y+f.key.h/2.0," class=\"siren-field\"${ink.muted}${ink.text}",true))
@@ -82,12 +82,12 @@ priv fn req_marker(side: bool,contains: bool,along: f64,cross: f64,d: f64) -> st
     if contains {
         let cx = x-dx*6.0
         let cy = y-dy*6.0
-        let path = "M${num(cx-dx*6.0)},${num(cy-dy*6.0)}L${num(x)},${num(y)}M${num(cx+dy*6.0)},${num(cy-dx*6.0)}L${num(cx-dy*6.0)},${num(cy+dx*6.0)}"
-        return "<circle class=\"siren-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"6\"/><path class=\"siren-marker\" d=\"$path\"/>"
+        let path = svg_join("M~,~L~,~M~,~L~,~",[cx-dx*6.0,cy-dy*6.0,x,y,cx+dy*6.0,cy-dx*6.0,cx-dy*6.0,cy+dx*6.0],[])
+        return svg_join("<circle class=\"siren-marker\" cx=\"~\" cy=\"~\" r=\"6\"/><path class=\"siren-marker\" d=\"^\"/>",[cx,cy],[path])
     }
     let bx = x-dx*9.0
     let by = y-dy*9.0
-    let path = "M${num(bx-dy*4.5)},${num(by+dx*4.5)}L${num(x)},${num(y)}L${num(bx+dy*4.5)},${num(by-dx*4.5)}"
+    let path = svg_join("M~,~L~,~L~,~",[bx-dy*4.5,by+dx*4.5,x,y,bx+dy*4.5,by-dx*4.5],[])
     "<path class=\"siren-marker\" d=\"$path\" stroke-linejoin=\"round\"/>"
 }
 
@@ -188,13 +188,13 @@ priv fn req_draw(mut g: FlowGraph,styles: BlockStyles) -> str {
         let loops = Vec.filled<u64>(l.real,0)
         for k in 0..g.edges.len() {
             let e = g.edges[k]
-            let id = "${esc(g.nodes[e.a].id)}-${esc(g.nodes[e.b].id)}-$k"
+            let id = svg_join("`-`-~",[k.to_f64()],[g.nodes[e.a].id,g.nodes[e.b].id])
             if e.a == e.b {
                 body.push(req_loop(l,cards[e.a],k,loops[e.a],id,e.link.tail=="circle",mut labels))
                 loops[e.a] += 1
             } else { body.push(req_edge(l,cards,lines[k],k,id,e.link.tail=="circle",mut labels)) }
         }
-        body.push("</g><g class=\"siren-edge-labels\" font-size=\"${num(flow_edge_size(g))}\" fill=\"var(--_m)\">$labels</g>")
+        svg_put(mut body,"</g><g class=\"siren-edge-labels\" font-size=\"~\" fill=\"var(--_m)\">^</g>",[flow_edge_size(g)],[labels])
     }
     body.push("<g class=\"siren-nodes\">")
     for i in 0..cards.len() {

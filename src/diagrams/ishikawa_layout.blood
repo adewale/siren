@@ -121,18 +121,18 @@ priv fn fish_down(nodes:Vec<FishNode>,source:Source) -> str {
         let w=label.width+20.0
         let h=label.h+12.0
         let kind=if node.depth==0 { "head" } else if framed { "category" } else { "cause" }
-        boxes.push("<g class=\"siren-node siren-ishikawa-$kind\" data-id=\"${esc(decode_entities(node.text,true))}\">")
+        svg_put(mut boxes,"<g class=\"siren-node siren-ishikawa-^\" data-id=\"`\">",[],[kind,decode_entities(node.text,true)])
         if framed {
             let radius=if node.depth==0 { 12u64 } else { 4u64 }
-            boxes.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(w)}\" height=\"${num(h)}\" rx=\"$radius\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>")
+            svg_put(mut boxes,"<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" rx=\"~\" fill=\"var(--_s)\" stroke=\"var(--_b)\"/>",[x,y,w,h,radius.to_f64()],[])
         }
-        let attr=if framed { "" } else { " font-size=\"${num(small)}\"" }
+        let attr=if framed { "" } else { svg_join(" font-size=\"~\"",[small],[]) }
         let text=flow_label_svg(label,x+w/2.0,y+h/2.0," class=\"siren-label\"$attr")
         boxes.push(text.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_hw)\""))
         boxes.push("</g>")
         if node.depth>0 {
             let gx=pad+nodes[node.parent].depth.to_f64()*indent+indent/2.0
-            edges.push("<path class=\"siren-edge\" d=\"M${num(gx)},${num(bottom[node.parent])}V${num(y+h/2.0)}H${num(x)}\" fill=\"none\" stroke=\"var(--_b)\"/>")
+            svg_put(mut edges,"<path class=\"siren-edge\" d=\"M~,~V~H~\" fill=\"none\" stroke=\"var(--_b)\"/>",[gx,bottom[node.parent],y+h/2.0,x],[])
         }
         width=std.f64.max(width,x-pad+w)
         bottom.push(y+h)

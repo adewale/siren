@@ -62,8 +62,8 @@ priv fn decode_entities(value: str, html: bool) -> str {
         result.push(before)
         if n > 0 && n < 1114112 && (n < 55296 || n > 57343) {
             std.text.push_char(mut result,std.text.Char(n.to_u32()))
-        } else if number { result.push("&#$name;") }
-        else { result.push("&$name;") }
+        } else if number { svg_put(mut result,"&#^;",[],[name]) }
+        else { svg_put(mut result,"&^;",[],[name]) }
         pos += 1
         start = pos
     }

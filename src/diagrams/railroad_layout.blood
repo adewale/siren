@@ -37,7 +37,7 @@ priv fn rail_metrics(front: str,base:f64) -> RailMetrics {
         sep: chart_length(opts,"verticalSeparation",10.0,500.0),
         arc: chart_length(opts,"arcRadius",10.0,200.0),
         radius: if (opts.get("showMarkers") ?? "") == "false" { 0.0 } else { radius },
-        stroke: if stroke > 0.0 { " stroke-width=\"${num(stroke)}\"" } else { "" }
+        stroke: if stroke > 0.0 { svg_join(" stroke-width=\"~\"",[stroke],[]) } else { "" }
     }
 }
 

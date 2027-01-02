@@ -75,7 +75,7 @@ priv fn block_paint(id: str, styles: BlockStyles) -> BlockPaint {
     let keys=if name.is_empty() { "default" } else { name.clone() }
     for key in keys.lines() {
         let declaration=styles.defs.get(key) ?? ""
-        base.push("$declaration;")
+        svg_put(mut base,"^;",[],[declaration])
     }
     let local=styles.inline.get(id) ?? ""
     let raw="$base;$local"
@@ -109,8 +109,8 @@ priv fn block_paint(id: str, styles: BlockStyles) -> BlockPaint {
     let line=""
     for key in order {
         let value=values.get(key) ?? ""
-        shape.push("$key:$value;")
-        if key!="fill" && key!="fill-opacity" { line.push("$key:$value;") }
+        svg_put(mut shape,"^:^;",[],[key,value])
+        if key!="fill" && key!="fill-opacity" { svg_put(mut line,"^:^;",[],[key,value]) }
     }
     let paint=flow_paint(raw.replace(";",","))
     let text="${paint.ink}${paint.text}"

@@ -13,7 +13,7 @@ priv fn tree_left(label:CardLabel,x:f64,top:f64,attrs:str) -> str {
     for i in 0..label.lines.len() {
         let cy=top+(i.to_f64()+0.5)*pitch
         if !label.lines[i].is_empty() {
-            out.push("<text$attrs x=\"${num(x)}\" y=\"${num(cy+label.size*0.35)}\" text-anchor=\"start\" xml:space=\"preserve\">${esc(label.lines[i])}</text>")
+            svg_put(mut out,"<text^ x=\"~\" y=\"~\" text-anchor=\"start\" xml:space=\"preserve\">`</text>",[x,cy+label.size*0.35],[attrs,label.lines[i]])
         }
     }
     move out
@@ -73,18 +73,18 @@ priv fn tree_draw(source:Source,rows:Vec<TreeRow>,m:TreeMetrics,heading:str,tigh
             let tick=std.f64.max(gx,x+step-m.px)
             let last=top+lines[r.children[r.children.len()-1]-1].cy
             let radius=std.f64.min(4.0,tick-gx)
-            guides.push("<path d=\"M${num(gx)},${num(y+l.h-2.0)}V${num(last-radius)}")
+            svg_put(mut guides,"<path d=\"M~,~V~",[gx,y+l.h-2.0,last-radius],[])
             if radius>0.0 {
-                guides.push("Q${num(gx)},${num(last)} ${num(gx+radius)},${num(last)}H${num(tick)}")
-                for j in 0..r.children.len()-1 { guides.push("M${num(gx)},${num(top+lines[r.children[j]-1].cy)}H${num(tick)}") }
+                svg_put(mut guides,"Q~,~ ~,~H~",[gx,last,gx+radius,last,tick],[])
+                for j in 0..r.children.len()-1 { svg_put(mut guides,"M~,~H~",[gx,top+lines[r.children[j]-1].cy,tick],[]) }
             }
             guides.push("\"/>")
         }
         let class_name=if r.directory { "dir" } else { "file" }
         let highlight=if r.classes.is_empty() { "" } else { " ${r.classes}" }
-        body.push("<g class=\"siren-node siren-tree-${class_name}${highlight}\" data-id=\"${esc(r.name)}\">")
+        svg_put(mut body,"<g class=\"siren-node siren-tree-^^\" data-id=\"`\">",[],[class_name,highlight,r.name])
         if r.highlight {
-            body.push("<rect class=\"siren-tree-highlight\" x=\"${num(x-4.0)}\" y=\"${num(y+1.0)}\" width=\"${num(w+8.0-inset-x)}\" height=\"${num(l.h-2.0)}\" fill=\"var(--_c)\" fill-opacity=\"0.14\" style=\"rx:var(--_r)\"/>")
+            svg_put(mut body,"<rect class=\"siren-tree-highlight\" x=\"~\" y=\"~\" width=\"~\" height=\"~\" fill=\"var(--_c)\" fill-opacity=\"0.14\" style=\"rx:var(--_r)\"/>",[x-4.0,y+1.0,w+8.0-inset-x,l.h-2.0],[])
         }
         if !r.icon.is_empty() { body.push(tree_glyph(r,x,cy-size/2.0,size)) }
         let label_x=inset+l.label_x
@@ -94,15 +94,15 @@ priv fn tree_draw(source:Source,rows:Vec<TreeRow>,m:TreeMetrics,heading:str,tigh
             body.push(tree_left(l.note,label_x,y+m.py+l.name.h," class=\"siren-tree-description\" font-style=\"italic\" fill=\"var(--_m)\""))
         } else {
             let baseline=num(cy+size*0.35)
-            if !r.name.is_empty() { body.push("<text class=\"siren-label\" x=\"${num(label_x)}\" y=\"$baseline\"${weight}${family} xml:space=\"preserve\">${esc(r.name)}</text>") }
+            if !r.name.is_empty() { svg_put(mut body,"<text class=\"siren-label\" x=\"~\" y=\"^\"^^ xml:space=\"preserve\">`</text>",[label_x],[baseline,weight,family,r.name]) }
             if !r.note.is_empty() {
-                body.push("<text class=\"siren-tree-description\" x=\"${num(inset+right+16.0)}\" y=\"$baseline\" font-style=\"italic\" fill=\"var(--_m)\" xml:space=\"preserve\">${esc(r.note)}</text>")
+                svg_put(mut body,"<text class=\"siren-tree-description\" x=\"~\" y=\"^\" font-style=\"italic\" fill=\"var(--_m)\" xml:space=\"preserve\">`</text>",[inset+right+16.0],[baseline,r.note])
             }
         }
         body.push("</g>")
     }
     let content=gantt_title_at(title,w,pad)
-    if !guides.is_empty() { content.push("<g class=\"siren-tree-guides\" fill=\"none\" stroke=\"var(--_b)\" stroke-width=\"${m.thickness}\">$guides</g>") }
+    if !guides.is_empty() { svg_put(mut content,"<g class=\"siren-tree-guides\" fill=\"none\" stroke=\"var(--_b)\" stroke-width=\"~\">^</g>",[m.thickness.to_f64()],[guides]) }
     content.push(body)
     svg_sized("treeView",w.to_u64(),h.to_u64(),content,size)
 }

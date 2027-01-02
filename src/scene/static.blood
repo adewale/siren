@@ -26,10 +26,10 @@ pub fn scene_static_svg(scene:Scene) -> str {
     let out=std.text.with_capacity(256+scene.nodes.len()*160+scene.edges.len()*200)
     let w=scene.width
     let h=scene.height
-    out.push("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$w\" height=\"$h\" viewBox=\"0 0 $w $h\" text-anchor=\"middle\" font-family=\"sans-serif\" fill=\"#271d23\">")
+    svg_put(mut out,"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~\" height=\"~\" viewBox=\"0 0 ~ ~\" text-anchor=\"middle\" font-family=\"sans-serif\" fill=\"#271d23\">",[w.to_f64(),h.to_f64(),w.to_f64(),h.to_f64()],[])
     if !scene.title.is_empty() { out.push("<title>"); svg_escape(mut out,scene.title); out.push("</title>") }
     if !scene.description.is_empty() { out.push("<desc>"); svg_escape(mut out,scene.description); out.push("</desc>") }
-    out.push("<rect width=\"$w\" height=\"$h\" fill=\"#fff\"/>")
+    svg_put(mut out,"<rect width=\"~\" height=\"~\" fill=\"#fff\"/>",[w.to_f64(),h.to_f64()],[])
     let total=0.0
     if scene.kind=="pie" {
         for node in scene.nodes { total+=node.value ?? 0.0 }

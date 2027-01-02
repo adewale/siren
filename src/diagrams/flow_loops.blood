@@ -5,9 +5,9 @@ namespace siren
 priv fn flow_loop_point(box:FlowBox,h:bool,state:bool,out:f64,along:f64) -> str {
     if h {
         let x=box.x+if state { -along } else { along }
-        return "${num(x)},${num(box.y+box.height/2.0+out)}"
+        return svg_join("~,~",[x,box.y+box.height/2.0+out],[])
     }
-    "${num(box.x+box.width/2.0+out)},${num(box.y+along)}"
+    svg_join("~,~",[box.x+box.width/2.0+out,box.y+along],[])
 }
 
 priv fn flow_loops(g:FlowGraph,state:bool) -> Option<str> {
@@ -90,17 +90,17 @@ priv fn flow_loops(g:FlowGraph,state:bool) -> Option<str> {
         let right=flow_loop_point(box,h,state,u*8.0-v*side,spread+8.0*v+u*side)
         let cls=if state { "siren-edge siren-transition" } else { "siren-edge" }
         let extra=if e.link.style=="dotted" { " stroke-dasharray=\"3 4\"" } else if e.link.style=="thick" { " stroke-width=\"2.5\"" } else { "" }
-        lines.push("<g class=\"$cls\" data-id=\"$id\"${flow_edge_paint(e.link.css)}><path d=\"M${start}C$c1 $c2 $end\"$extra/><path class=\"siren-marker\" d=\"M${tip}L${left}L${right}Z\" fill=\"var(--_l)\" stroke=\"none\"/></g>")
+        svg_put(mut lines,"<g class=\"^\" data-id=\"^\"^><path d=\"M^C^ ^ ^\"^/><path class=\"siren-marker\" d=\"M^L^L^Z\" fill=\"var(--_l)\" stroke=\"none\"/></g>",[],[cls,id,flow_edge_paint(e.link.css),start,c1,c2,end,extra,tip,left,right])
         if e.link.label.is_empty() { continue }
         let w=flow_edge_width(e.link.label)+8.0
         let far=26.0+(counts[i]-1).to_f64()*8.0
         let x=if h { box.x } else { box.x+box.width/2.0+far+6.0+w/2.0 }
         let y=if h { box.y+box.height/2.0+far*0.75+4.0+offset[i]+10.5 } else { box.y-total[i]/2.0+offset[i]+10.5 }
         offset[i]+=21.0
-        labels.push("<g class=\"siren-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"${num(x)}\" y=\"${num(y+4.9)}\" text-anchor=\"middle\">${esc(e.link.label)}</text></g>")
+        svg_put(mut labels,"<g class=\"siren-edge-label\" data-id=\"^\"><rect x=\"~\" y=\"~\" width=\"~\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"~\" y=\"~\" text-anchor=\"middle\">`</text></g>",[x-w/2.0,y-10.5,w,x,y+4.9],[id,e.link.label])
     }
     let body="<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$lines</g>"
-    if !labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"14\">$labels</g>") }
-    body.push("<g class=\"siren-nodes\">$nodes</g>")
+    if !labels.is_empty() { svg_put(mut body,"<g class=\"siren-edge-labels\" font-size=\"14\">^</g>",[],[labels]) }
+    svg_put(mut body,"<g class=\"siren-nodes\">^</g>",[],[nodes])
     .Some(flow_titled_svg(if state {"state"} else {"flowchart"},g.title,width,height,body))
 }

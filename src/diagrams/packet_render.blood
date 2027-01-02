@@ -11,16 +11,16 @@ priv fn packet_fit(text:str,room:f64,size:f64,least:f64) -> PacketLabel {
 }
 
 priv fn packet_box(mut out: str, start: u64, end: u64, x: f64, y: f64, w: f64, h: f64, label: PacketLabel,size:f64,down:bool) {
-    out.push("<g class=\"siren-node\" data-id=\"$start-$end\">")
-    out.push("<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(w)}\" height=\"${num(h)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
+    svg_put(mut out,"<g class=\"siren-node\" data-id=\"~-~\">",[start.to_f64(),end.to_f64()],[])
+    svg_put(mut out,"<rect x=\"~\" y=\"~\" width=\"~\" height=\"~\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>",[x,y,w,h],[])
     if down {
         let literal=chart_literal(label.text,size,std.f64.max(1.0,w-6.0),0,true)
         out.push(card_text(literal,x+w/2.0,y+h/2.0,""))
     } else if !label.text.is_empty() && label.size <= h {
-        let extra = if label.size == size { "" } else { " font-size=\"${num(label.size)}\"" }
+        let extra = if label.size == size { "" } else { svg_join(" font-size=\"~\"",[label.size],[]) }
         let tx = num(x + w / 2.0)
         let ty = num(y + h / 2.0 + label.size * 0.35)
-        out.push("<text x=\"$tx\" y=\"$ty\"$extra>${esc(label.text)}</text>")
+        svg_put(mut out,"<text x=\"^\" y=\"^\"^>`</text>",[],[tx,ty,extra,label.text])
     }
     out.push("</g>")
 }
@@ -28,12 +28,12 @@ priv fn packet_box(mut out: str, start: u64, end: u64, x: f64, y: f64, w: f64, h
 priv fn packet_bits(mut out: str, start: u64, end: u64, x: f64, y: f64, w: f64, reverse: bool) {
     let ty = num(y - 4.0)
     if start == end {
-        out.push("<text x=\"${num(x + w / 2.0)}\" y=\"$ty\" text-anchor=\"middle\">$start</text>")
+        svg_put(mut out,"<text x=\"~\" y=\"^\" text-anchor=\"middle\">~</text>",[x + w / 2.0,start.to_f64()],[ty])
     } else {
         let first = if reverse { end } else { start }
         let last = if reverse { start } else { end }
-        out.push("<text x=\"${num(x)}\" y=\"$ty\">$first</text>")
-        out.push("<text x=\"${num(x + w)}\" y=\"$ty\" text-anchor=\"end\">$last</text>")
+        svg_put(mut out,"<text x=\"~\" y=\"^\">~</text>",[x,first.to_f64()],[ty])
+        svg_put(mut out,"<text x=\"~\" y=\"^\" text-anchor=\"end\">~</text>",[x + w,last.to_f64()],[ty])
     }
 }
 
@@ -141,8 +141,8 @@ priv fn render_packet(source: Source) -> str {
     let total_w=(std.f64.max(width,heading.width)+2.0*pad).ceil().to_u64()
     let total_h=(h+2.0*pad).ceil().to_u64()
     let body=chart_accessible(rows.acc_title,rows.description)
-    if !boxes.is_empty() { body.push("<g class=\"siren-packet-fields\" font-size=\"${num(preferred)}\" text-anchor=\"middle\">$boxes</g>") }
-    if !bits.is_empty() { body.push("<g class=\"siren-packet-bits\" font-size=\"${num(bit)}\" fill=\"var(--_m)\">$bits</g>") }
+    if !boxes.is_empty() { svg_put(mut body,"<g class=\"siren-packet-fields\" font-size=\"~\" text-anchor=\"middle\">^</g>",[preferred],[boxes]) }
+    if !bits.is_empty() { svg_put(mut body,"<g class=\"siren-packet-bits\" font-size=\"~\" fill=\"var(--_m)\">^</g>",[bit],[bits]) }
     let ty=total_h.to_f64()-pad-heading.h/2.0
     let title_svg=flow_label_svg(heading,total_w.to_f64()/2.0,ty," class=\"siren-title\"")
     body.push(title_svg.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))

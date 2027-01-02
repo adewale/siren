@@ -32,15 +32,15 @@ priv fn info_options(source:Source, size:f64, pad:f64) -> str {
     let body = ""
     let y = pad+line/2.0+size*0.35
     let height = line+2.0*pad
-    if !acc.is_empty() { body.push("<title id=\"siren-title\">${esc(acc)}</title>") }
-    if !desc.is_empty() { body.push("<desc id=\"siren-desc\">${esc(desc)}</desc>") }
+    if !acc.is_empty() { svg_put(mut body,"<title id=\"siren-title\">`</title>",[],[acc]) }
+    if !desc.is_empty() { svg_put(mut body,"<desc id=\"siren-desc\">`</desc>",[],[desc]) }
     if heading.h>0.0 {
         let text=flow_label_svg(heading,w.to_f64()/2.0,pad+heading.h/2.0," class=\"siren-title\"")
         body.push(text.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
         y+=heading.h+8.0
         height+=heading.h+8.0
     }
-    body.push("<text class=\"siren-version\" fill=\"var(--_m)\" x=\"${x}\" y=\"${num(y)}\" text-anchor=\"middle\">${version}</text>")
+    svg_put(mut body,"<text class=\"siren-version\" fill=\"var(--_m)\" x=\"^\" y=\"~\" text-anchor=\"middle\">^</text>",[y],[x,version])
     svg_sized("info",w,height.ceil().to_u64(),body,size)
 }
 

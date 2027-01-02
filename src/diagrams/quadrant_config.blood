@@ -9,7 +9,7 @@ priv fn quad_options(front:str) -> Map<str,str> {
     for raw in front.lines() {
         let line=raw.trim()
         if line.is_empty() || line.starts_with("#") { continue }
-        if line.starts_with("%%{") || !directives.is_empty() { directives.push("$line\n"); continue }
+        if line.starts_with("%%{") || !directives.is_empty() { svg_put(mut directives,"^\n",[],[line]); continue }
         let depth=raw.find(line) ?? 0
         if depth<=root { root=std.u64.MAX }
         if depth<=section { section=std.u64.MAX }

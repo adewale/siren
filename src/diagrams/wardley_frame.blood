@@ -36,9 +36,9 @@ priv fn ward_start(l:FlowLabel,x:f64,y:f64,attrs:str) -> str {
     let body=""
     let cy=y
     for line in l.lines {
-        let pos=" x=\"${num(x)}\" y=\"${num(cy)}\""
+        let pos=svg_join(" x=\"~\" y=\"~\"",[x,cy],[])
         for span in line {
-            body.push("<tspan$pos${flow_span_style(span.style & (FLOW_STYLE_BITS^shared))}>${esc(span.text)}</tspan>")
+            svg_put(mut body,"<tspan^^>`</tspan>",[],[pos,flow_span_style(span.style & (FLOW_STYLE_BITS^shared)),span.text])
             pos=""
         }
         cy+=l.step
@@ -60,24 +60,24 @@ priv fn ward_frame(m: WardMap, mut b: WardBounds) -> str {
         let name=m.stages[i]
         let end=if custom { m.boundaries[i] } else { (i+1).to_f64()/m.stages.len().to_f64() }
         if i > 0 {
-            paths.push("<path class=\"siren-wardley-stage\" d=\"M${num(start*w)},0V${num(h)}\" stroke=\"var(--_b)\" stroke-dasharray=\"4 4\"/>")
+            svg_put(mut paths,"<path class=\"siren-wardley-stage\" d=\"M~,0V~\" stroke=\"var(--_b)\" stroke-dasharray=\"4 4\"/>",[start*w,h],[])
         }
         let label = ward_label_data(name,m.small,false,std.f64.max(48.0,(end-start).abs()*w-12.0))
-        labels.push(ward_center(mut b,label,(start+end)/2.0*w,h+8.0+label.h/2.0," class=\"siren-wardley-stage-label\" font-size=\"${num(m.small)}\" fill=\"var(--_m)\""))
+        labels.push(ward_center(mut b,label,(start+end)/2.0*w,h+8.0+label.h/2.0,svg_join(" class=\"siren-wardley-stage-label\" font-size=\"~\" fill=\"var(--_m)\"",[m.small],[])))
         bottom = std.f64.max(bottom,h+8.0+label.h)
         start = end
     }
     if m.grid {
         for i in 1..4 {
-            paths.push("<path class=\"siren-wardley-grid\" d=\"M${num(w*i.to_f64()/4.0)},0V${num(h)}M0,${num(h*i.to_f64()/4.0)}H${num(w)}\" stroke=\"var(--_b)\" stroke-dasharray=\"2 6\"/>")
+            svg_put(mut paths,"<path class=\"siren-wardley-grid\" d=\"M~,0V~M0,~H~\" stroke=\"var(--_b)\" stroke-dasharray=\"2 6\"/>",[w*i.to_f64()/4.0,h,h*i.to_f64()/4.0,w],[])
         }
     }
-    paths.push("<path class=\"siren-wardley-axis\" d=\"M0,0V${num(h)}H${num(w)}\" stroke=\"var(--_l)\"/></g>")
-    let attrs = " class=\"siren-wardley-axis-label\" font-size=\"${num(m.small)}\" font-weight=\"var(--_hw)\""
+    svg_put(mut paths,"<path class=\"siren-wardley-axis\" d=\"M0,0V~H~\" stroke=\"var(--_l)\"/></g>",[h,w],[])
+    let attrs = svg_join(" class=\"siren-wardley-axis-label\" font-size=\"~\" font-weight=\"var(--_hw)\"",[m.small],[])
     let x_title = ward_label_data("Evolution",m.small,false,m.room)
     let y_title = ward_label_data("Visibility",m.small,false,m.room)
     labels.push(ward_center(mut b,x_title,w/2.0,bottom+6.0+x_title.h/2.0,attrs))
-    labels.push(ward_text(y_title,-16.0,h/2.0,"$attrs transform=\"rotate(-90 -16 ${num(h/2.0)})\""))
+    labels.push(ward_text(y_title,-16.0,h/2.0,svg_join("^ transform=\"rotate(-90 -16 ~)\"",[h/2.0],[attrs])))
     b.left = std.f64.min(b.left,-16.0-y_title.h/2.0)
     b.legend = bottom+16.0+x_title.h
     paths.push(labels)
@@ -97,8 +97,8 @@ priv fn ward_annotations(m: WardMap,mut b: WardBounds) -> str {
         let label = ward_label_data("${p.number}",m.tiny,true,4000.0)
         let radius = std.f64.max(10.0,label.width/2.0+4.0)
         ward_grow(mut b,p.x-radius,p.y-radius,2.0*radius,2.0*radius)
-        body.push("<g class=\"siren-wardley-annotation\" data-id=\"${p.number}\"><circle cx=\"${num(p.x)}\" cy=\"${num(p.y)}\" r=\"${num(radius)}\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>")
-        body.push(ward_text(label,p.x,p.y," font-size=\"${num(m.tiny)}\" font-weight=\"var(--_hw)\""))
+        svg_put(mut body,"<g class=\"siren-wardley-annotation\" data-id=\"~\"><circle cx=\"~\" cy=\"~\" r=\"~\" fill=\"var(--_bg)\" stroke=\"var(--_l)\"/>",[p.number.to_f64(),p.x,p.y,radius],[])
+        body.push(ward_text(label,p.x,p.y,svg_join(" font-size=\"~\" font-weight=\"var(--_hw)\"",[m.tiny],[])))
         body.push("</g>")
         if p.name.is_empty() { continue }
         let j = order.len()
@@ -129,7 +129,7 @@ priv fn ward_annotations(m: WardMap,mut b: WardBounds) -> str {
     body.push(card_rect(x,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
     y += 7.0
     for line in lines {
-        body.push(ward_start(line,x+10.0,y+line.h/line.lines.len().to_f64()/2.0+m.small*0.35," font-size=\"${num(m.small)}\""))
+        body.push(ward_start(line,x+10.0,y+line.h/line.lines.len().to_f64()/2.0+m.small*0.35,svg_join(" font-size=\"~\"",[m.small],[])))
         y += line.h
     }
     body.push("</g>")
@@ -144,17 +144,17 @@ priv fn ward_extras(m: WardMap,mut b: WardBounds) -> str {
             if kind == "note" {
                 let note = ward_label_data(p.name,m.small,true,std.f64.min(360.0,m.w*0.6))
                 ward_grow(mut b,p.x,p.y-m.small,note.width,note.h+4.0)
-                body.push(ward_start(note,p.x,p.y," class=\"siren-wardley-note\" font-size=\"${num(m.small)}\" font-weight=\"var(--_hw)\""))
+                body.push(ward_start(note,p.x,p.y,svg_join(" class=\"siren-wardley-note\" font-size=\"~\" font-weight=\"var(--_hw)\"",[m.small],[])))
                 continue
             }
             let forward = kind == "accelerator"
             let tip = num(if forward { p.x+60.0 } else { p.x })
             let tail = num(if forward { p.x } else { p.x+60.0 })
             let neck = num(p.x+if forward { 40.0 } else { 20.0 })
-            let d = "M$tail,${num(p.y-15.0)}H${neck}V${num(p.y-23.0)}L$tip,${num(p.y)}L$neck,${num(p.y+23.0)}V${num(p.y+15.0)}H${tail}Z"
+            let d = svg_join("M^,~H^V~L^,~L^,~V~H^Z",[p.y-15.0,p.y-23.0,p.y,p.y+23.0,p.y+15.0],[tail,neck,tip,neck,tail])
             ward_grow(mut b,p.x,p.y-23.0,60.0,46.0)
-            body.push("<g class=\"siren-wardley-$kind\" data-id=\"${ward_id(p.name)}\"><path d=\"$d\" fill=\"var(--_s)\" stroke=\"var(--_l)\"/>")
-            body.push(ward_center(mut b,ward_label_data(p.name,m.tiny+1.0,true,160.0),p.x+30.0,p.y+35.0," font-size=\"${num(m.tiny+1.0)}\" font-weight=\"var(--_hw)\""))
+            svg_put(mut body,"<g class=\"siren-wardley-^\" data-id=\"^\"><path d=\"^\" fill=\"var(--_s)\" stroke=\"var(--_l)\"/>",[],[kind,ward_id(p.name),d])
+            body.push(ward_center(mut b,ward_label_data(p.name,m.tiny+1.0,true,160.0),p.x+30.0,p.y+35.0,svg_join(" font-size=\"~\" font-weight=\"var(--_hw)\"",[m.tiny+1.0],[])))
             body.push("</g>")
         }
     }

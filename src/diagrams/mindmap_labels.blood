@@ -40,7 +40,7 @@ priv fn mind_label(raw: str, wrap: f64) -> (CardLabel,str) {
     for line in label.lines {
         let width: f64 = 0.0
         let at = 0u64
-        let coords = " x=\"0\" y=\"${num(y)}\""
+        let coords = svg_join(" x=\"0\" y=\"~\"",[y],[])
         while at < line.len() {
             let c = std.text.decode_char(line,at)
             while offset < plain.len() && plain.byte(offset) != line.byte(at) { offset += 1 }
@@ -54,11 +54,11 @@ priv fn mind_label(raw: str, wrap: f64) -> (CardLabel,str) {
             }
             let run = line[at..end].clone()
             width += measure(run,16.0,(mode & 1) != 0)
-            result.push("<tspan$coords")
+            svg_put(mut result,"<tspan^",[],[coords])
             coords = ""
             if (mode & 1) != 0 { result.push(" font-weight=\"var(--_w)\"") }
             if (mode & 2) != 0 { result.push(" font-style=\"italic\"") }
-            result.push(">${esc(run)}</tspan>")
+            svg_put(mut result,">`</tspan>",[],[run])
             at = end
         }
         label.width = std.f64.max(width,label.width)

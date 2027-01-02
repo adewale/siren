@@ -85,20 +85,20 @@ priv fn flow_fan_path(w:FlowWire,start:FlowWaypoint,tip:FlowWaypoint,top:f64) ->
     let u=start.x
     let v=tip.x
     let a=start.y
-    let path="M${num(u)},${num(a)}"
+    let path=svg_join("M~,~",[u,a],[])
     if (u-v).abs()>0.01 {
         let corner=top-if w.track==1 { 40.0 } else { 28.0 }
         if w.track>0 && (u-v).abs()>2.0*20.5 {
             let mid=(u+v)/2.0
-            path.push("C${num(u)},${num(a+0.62*(corner-a))} ${num(u+0.19*(v-u))},${num(corner)} ${num(mid)},${num(corner)}")
-            path.push("C${num(v+0.19*(u-v))},${num(corner)} ${num(v)},${num(corner+0.38*(top-corner))} ${num(v)},${num(top)}")
+            svg_put(mut path,"C~,~ ~,~ ~,~",[u,a+0.62*(corner-a),u+0.19*(v-u),corner,mid,corner],[])
+            svg_put(mut path,"C~,~ ~,~ ~,~",[v+0.19*(u-v),corner,v,corner+0.38*(top-corner),v,top],[])
         } else {
-            if w.track>0 { a=top-40.0; path.push("L${num(u)},${num(a)}") }
+            if w.track>0 { a=top-40.0; svg_put(mut path,"L~,~",[u,a],[]) }
             let mid=(a+top)/2.0
-            path.push("C${num(u)},${num(mid)} ${num(v)},${num(mid)} ${num(v)},${num(top)}")
+            svg_put(mut path,"C~,~ ~,~ ~,~",[u,mid,v,mid,v,top],[])
         }
     }
-    path.push("L${num(v)},${num(tip.y-7.0)}")
+    svg_put(mut path,"L~,~",[v,tip.y-7.0],[])
     move path
 }
 

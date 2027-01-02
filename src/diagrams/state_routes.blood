@@ -93,7 +93,7 @@ priv fn state_routes(mut g: FlowGraph) -> Option<str> {
             let top = ya+13.0
             let bend = (top+ya+44.0)/2.0
             let mid = yb-28.5
-            path = "M${num(u)},${num(ya)}L${num(u)},${num(top)}C${num(u)},${num(bend)} 8,${num(bend)} 8,${num(ya+44.0)}L8,${num(yb-44.0)}C8,${num(mid)} ${num(v)},${num(mid)} ${num(v)},${num(yb-13.0)}"
+            path = svg_join("M~,~L~,~C~,~ 8,~ 8,~L8,~C8,~ ~,~ ~,~",[u,ya,u,top,u,bend,bend,ya+44.0,yb-44.0,mid,v,mid,v,yb-13.0],[])
         } else {
             if back[rank] {
                 if rank == start {
@@ -103,14 +103,14 @@ priv fn state_routes(mut g: FlowGraph) -> Option<str> {
                 } else { u += if rb>ra { -8.0 } else { 8.0 } }
                 v = u
             }
-            path = "M${num(u)},${num(ya)}"
+            path = svg_join("M~,~",[u,ya],[])
             if (u-v).abs()>0.01 {
                 let mid = (ya+yb-d*13.0)/2.0
-                path.push("C${num(u)},${num(mid)} ${num(v)},${num(mid)} ${num(v)},${num(yb-d*13.0)}")
+                svg_put(mut path,"C~,~ ~,~ ~,~",[u,mid,v,mid,v,yb-d*13.0],[])
             }
         }
-        path.push("L${num(v)},${num(yb-7.0*d)}")
-        paths.push("<g class=\"siren-edge siren-transition\" data-id=\"${esc(e.link.id)}\"><path d=\"$path\"/>${flow_arrow("point",false,yb,v,d)}</g>")
+        svg_put(mut path,"L~,~",[v,yb-7.0*d],[])
+        svg_put(mut paths,"<g class=\"siren-edge siren-transition\" data-id=\"`\"><path d=\"^\"/>^</g>",[],[e.link.id,path,flow_arrow("point",false,yb,v,d)])
     }
     let body = "<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g><g class=\"siren-nodes\">"
     for i in 0..n { state_box_svg(g.nodes[i],boxes[i],mut body) }

@@ -67,7 +67,7 @@ priv fn kanban_text(label:FlowLabel,x:f64,top:f64,attrs:str,end:bool) -> str {
         let base=if attrs.contains(" font-weight=") { 1u32 } else { 0u32 }
         if line.len()==1 && (line[0].style & 120)==0 {
             let extra=flow_span_style(line[0].style & (FLOW_STYLE_BITS^base))
-            out.push("<text$attrs$extra x=\"${num(x)}\" y=\"${num(cy+label.size*0.35)}\"$anchor>${esc(line[0].text)}</text>")
+            svg_put(mut out,"<text^^ x=\"~\" y=\"~\"^>`</text>",[x,cy+label.size*0.35],[attrs,extra,anchor,line[0].text])
         } else {
             let width=0.0
             for span in line { width+=flow_run_width(span.text,label.size,span.style) }
@@ -101,17 +101,17 @@ priv fn kanban_card(r: Branch, card: KanbanCard, w: f64, y: f64, base: str) -> s
         _ => ""
     }
     let cls = ""
-    if !color.is_empty() { cls.push(" siren-priority-${p.replace(" ","-")}") }
-    if !r.classes.is_empty() { cls.push(" ${r.classes}") }
-    let out = "<g class=\"siren-node siren-card$cls\" data-id=\"${esc(r.node_id)}\" transform=\"translate(8,${num(y)})\" font-size=\"${num(card.label.size)}\">"
-    out.push("<rect width=\"${num(w)}\" height=\"${num(card.height)}\" fill=\"var(--_bg)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
+    if !color.is_empty() { svg_put(mut cls," siren-priority-^",[],[p.replace(" ","-")]) }
+    if !r.classes.is_empty() { svg_put(mut cls," ^",[],[r.classes]) }
+    let out = svg_join("<g class=\"siren-node siren-card^\" data-id=\"`\" transform=\"translate(8,~)\" font-size=\"~\">",[y,card.label.size],[cls,r.node_id])
+    svg_put(mut out,"<rect width=\"~\" height=\"~\" fill=\"var(--_bg)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>",[w,card.height],[])
     if !color.is_empty() {
-        out.push("<path class=\"siren-priority\" d=\"M2.5,5V${num(card.height-5.0)}\" fill=\"none\" $color stroke-width=\"3\" stroke-linecap=\"round\"/>")
+        svg_put(mut out,"<path class=\"siren-priority\" d=\"M2.5,5V~\" fill=\"none\" ^ stroke-width=\"3\" stroke-linecap=\"round\"/>",[card.height-5.0],[color])
     }
     out.push(kanban_text(card.label,10.0,10.0," class=\"siren-label\"",false))
     let bottom = card.height-10.0
     let href = kanban_ticket_url(base,r.ticket)
-    if !href.is_empty() { out.push("<a href=\"${esc(href)}\" target=\"_blank\" rel=\"noopener\">") }
+    if !href.is_empty() { svg_put(mut out,"<a href=\"`\" target=\"_blank\" rel=\"noopener\">",[],[href]) }
     let ink = if href.is_empty() { "var(--_m)" } else { "var(--_c)" }
     out.push(kanban_text(card.ticket,10.0,bottom-card.meta," class=\"siren-ticket\" fill=\"$ink\"",false))
     if !href.is_empty() { out.push("</a>") }
@@ -179,10 +179,10 @@ priv fn render_kanban(source: Source) -> str {
         }
         let x = left+(i%per).to_f64()*(col_w+12.0)
         let cls = if col.classes.is_empty() { "" } else { " ${col.classes}" }
-        body.push("<g class=\"siren-cluster siren-column$cls\" data-id=\"${esc(col.node_id)}\" transform=\"translate(${num(x)},${num(y_row)})\">")
-        body.push("<rect width=\"${num(col_w)}\" height=\"${num(header+tallest)}\" fill=\"var(--_s)\" style=\"rx:var(--_r)\"/>")
+        svg_put(mut body,"<g class=\"siren-cluster siren-column^\" data-id=\"`\" transform=\"translate(~,~)\">",[x,y_row],[cls,col.node_id])
+        svg_put(mut body,"<rect width=\"~\" height=\"~\" fill=\"var(--_s)\" style=\"rx:var(--_r)\"/>",[col_w,header+tallest],[])
         body.push(kanban_text(headings[i],12.0,8.0," class=\"siren-cluster-label\" font-weight=\"var(--_hw)\"",false))
-        body.push("<text class=\"siren-count\" x=\"${num(col_w-12.0)}\" y=\"${num(8.0+line/2.0+small*0.35)}\" text-anchor=\"end\" font-size=\"${num(small)}\" fill=\"var(--_m)\">${col.children.len()}</text>")
+        svg_put(mut body,"<text class=\"siren-count\" x=\"~\" y=\"~\" text-anchor=\"end\" font-size=\"~\" fill=\"var(--_m)\">~</text>",[col_w-12.0,8.0+line/2.0+small*0.35,small,col.children.len().to_f64()],[])
         let y = header
         for c in col.children {
             body.push(kanban_card(rows[c],cards[k],col_w-16.0,y,base))

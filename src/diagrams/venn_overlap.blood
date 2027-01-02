@@ -64,7 +64,7 @@ priv fn venn_path(circles:Vec<VennCircle>) -> str {
         }
         points[j]=p
     }
-    let path="M${num(points[0].x)},${num(points[0].y)}"
+    let path=svg_join("M~,~",[points[0].x,points[0].y],[])
     for i in 0..points.len() {
         let a=points[i]
         let b=points[(i+1)%points.len()]
@@ -86,7 +86,7 @@ priv fn venn_path(circles:Vec<VennCircle>) -> str {
                 command="A$r,$r 0 $large 1 "
             }
         }
-        path.push("${command}${num(b.x)},${num(b.y)}")
+        svg_put(mut path,"^~,~",[b.x,b.y],[command])
     }
     path.push("Z")
     move path
@@ -104,7 +104,7 @@ priv fn venn_overlaps(c:VennChart,scale:f64,ox:f64,oy:f64) -> str {
         let path=venn_path(circles)
         if path.is_empty() { continue }
         let key=esc(decode_entities(part.key,false))
-        out.push("<path class=\"siren-venn-overlap\" data-id=\"$key\" d=\"$path\" fill=\"none\"${part.paint.shape}/>")
+        svg_put(mut out,"<path class=\"siren-venn-overlap\" data-id=\"^\" d=\"^\" fill=\"none\"^/>",[],[key,path,part.paint.shape])
     }
     if out.is_empty() { return "" }
     "<g class=\"siren-venn-overlaps\">$out</g>"

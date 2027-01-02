@@ -136,9 +136,9 @@ priv fn uc_draw(mut g:FlowGraph,mut groups:Vec<UcBoundary>,styles:BlockStyles,re
         uc_edge(g.horizontal,edges[i],views[a],loops[a],link,ink,speed,labels[i],fills,mut layers)
         if a==edges[i].dst { loops[a]+=1 }
     }
-    if !layers.casings.is_empty() { body.push("<g class=\"siren-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">${layers.casings}</g>") }
-    if !layers.edges.is_empty() { body.push("<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">${layers.edges}</g>") }
-    if !layers.labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"${num(flow_edge_size(g))}\">${layers.labels}</g>") }
+    if !layers.casings.is_empty() { svg_put(mut body,"<g class=\"siren-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">^</g>",[],[layers.casings]) }
+    if !layers.edges.is_empty() { svg_put(mut body,"<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">^</g>",[],[layers.edges]) }
+    if !layers.labels.is_empty() { svg_put(mut body,"<g class=\"siren-edge-labels\" font-size=\"~\">^</g>",[flow_edge_size(g)],[layers.labels]) }
     body.push("<g class=\"siren-nodes\">")
     for i in 0..n { body.push(uc_node(views[i],g.nodes[i].id)) }
     body.push("</g>")

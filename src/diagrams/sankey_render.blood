@@ -156,7 +156,7 @@ priv fn sankey_gradient(g:Sankey,edge:SankeyLink,id_prefix:str,colors:Vec<str>,m
     let id="$id_prefix-sankey-${sankey_content_id(stops)}"
     if !seen.contains(id) {
         seen.insert(id.clone())
-        defs.push("<linearGradient id=\"$id\" gradientUnits=\"userSpaceOnUse\" $stops</linearGradient>")
+        svg_put(mut defs,"<linearGradient id=\"^\" gradientUnits=\"userSpaceOnUse\" ^</linearGradient>",[],[id,stops])
     }
     "fill=\"url(#$id) $from\""
 }
@@ -179,7 +179,7 @@ priv fn sankey_labels(g:Sankey,outlined:bool) -> (Vec<SankeyLabel>,SankeyArea) {
         let node = g.nodes[i]
         let id = g.ids[i]
         let label = id.clone()
-        if g.show { label.push(" ${g.opts.get("prefix") ?? ""}${num(node.value)}${g.opts.get("suffix") ?? ""}") }
+        if g.show { svg_put(mut label," ^~^",[node.value],[g.opts.get("prefix") ?? "",g.opts.get("suffix") ?? ""]) }
         let width = measure(label,g.size,false)
         let after = if outlined { node.layer >= central } else { node.x < g.width/2.0 }
         let x = if after { node.x+g.bar+6.0 } else { node.x-6.0-width }
@@ -242,8 +242,8 @@ priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut l
             if style.starts_with(start) && style.ends_with(";\"") { colors.push(style[start.len()..style.len()-2].clone()) }
             else { colors.push(chart_series(i)) }
         }
-        nodes.push("<rect class=\"siren-sankey-node\" data-id=\"${esc(id)}\" x=\"${num(node.x)}\" y=\"${num(node.y)}\"")
-        nodes.push(" width=\"${num(g.bar)}\" height=\"${num(h)}\" rx=\"${num(std.f64.min(2.0,h/2.0))}\" fill=\"${chart_series(i)}\"$style/>")
+        svg_put(mut nodes,"<rect class=\"siren-sankey-node\" data-id=\"`\" x=\"~\" y=\"~\"",[node.x,node.y],[id])
+        svg_put(mut nodes," width=\"~\" height=\"~\" rx=\"~\" fill=\"^\"^/>",[g.bar,h,std.f64.min(2.0,h/2.0)],[chart_series(i),style])
     }
     let texts = ""
     for i in 0..labels.len() {
@@ -255,14 +255,14 @@ priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut l
         let y = num(label.y+g.size*0.35)
         let anchor = if label.after { "start" } else { "end" }
         let position = "x=\"$x\" y=\"$y\" text-anchor=\"$anchor\""
-        let value = if g.show { "$prefix${num(node.value)}$suffix" } else { "" }
-        texts.push("<g class=\"siren-label\" data-id=\"$name\">")
+        let value = if g.show { svg_join("^~^",[node.value],[prefix,suffix]) } else { "" }
+        svg_put(mut texts,"<g class=\"siren-label\" data-id=\"^\">",[],[name])
         if outlined {
             let tail = if g.show { " $value" } else { "" }
-            texts.push("<text $position fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"3\" stroke-linejoin=\"round\">$name$tail</text>")
+            svg_put(mut texts,"<text ^ fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"3\" stroke-linejoin=\"round\">^^</text>",[],[position,name,tail])
         }
-        texts.push("<text $position>$name")
-        if g.show { texts.push(" <tspan class=\"siren-sankey-value\" fill=\"var(--_m)\">$value</tspan>") }
+        svg_put(mut texts,"<text ^>^",[],[position,name])
+        if g.show { svg_put(mut texts," <tspan class=\"siren-sankey-value\" fill=\"var(--_m)\">^</tspan>",[],[value]) }
         texts.push("</text></g>")
         if texts.len() > 12000000 { return "" }
     }
@@ -275,7 +275,7 @@ priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut l
         let style = if fixed.is_empty() { sankey_fill(custom.get(g.ids[i]) ?? "") } else { fixed }
         let paint = "fill=\"${chart_series(i)}\"$style"
         if gradient { paint=sankey_gradient(g,edge,id_prefix,colors,mut seen,mut defs) }
-        links.push(sankey_path(g,edge,bands[j],paint,"$prefix${num(edge.value)}$suffix"))
+        links.push(sankey_path(g,edge,bands[j],paint,svg_join("^~^",[edge.value],[prefix,suffix])))
         if links.len()+defs.len() > 12000000 { return "" }
     }
     let pad=source.padding
@@ -284,10 +284,10 @@ priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut l
     let oy=num(pad+title_h-bounds.y0)
     let height=(bounds.y1-bounds.y0+title_h+2.0*pad).ceil().to_u64()
     let body=flow_label_svg(title,width.to_f64()/2.0,pad+title.h/2.0," class=\"siren-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
-    body.push("<g transform=\"translate($ox,$oy)\">")
-    if !defs.is_empty() { body.push("<defs>$defs</defs>") }
-    body.push("<g class=\"siren-sankey-links\" fill-opacity=\"0.4\">$links</g>")
-    body.push("<g class=\"siren-sankey-nodes\">$nodes</g>")
-    body.push("<g class=\"siren-labels\" font-size=\"${num(g.size)}\">$texts</g></g>")
+    svg_put(mut body,"<g transform=\"translate(^,^)\">",[],[ox,oy])
+    if !defs.is_empty() { svg_put(mut body,"<defs>^</defs>",[],[defs]) }
+    svg_put(mut body,"<g class=\"siren-sankey-links\" fill-opacity=\"0.4\">^</g>",[],[links])
+    svg_put(mut body,"<g class=\"siren-sankey-nodes\">^</g>",[],[nodes])
+    svg_put(mut body,"<g class=\"siren-labels\" font-size=\"~\">^</g></g>",[g.size],[texts])
     svg_sized("sankey",width,height,body,source.font_size)
 }
