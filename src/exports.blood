@@ -115,6 +115,7 @@ pub fn fault_buffer(input:[u8],mut out:[u8]) -> i32 {
     let kind=text[..cut].clone()
     let body=source.text.clone()
     let .Some(f)=diagnose_parsed(kind,body,source) else { return 0 }
+    if kind=="usecase" { let g=usecase_written(f.message,body,[]); f.line=g.line; f.column=g.column; f.message=g.message.clone() }
     let place=if f.at==NO_PLACE { "" } else { "${f.at}" }
     transfer("$place\0${f.lexical}\0${if f.limit { "limit" } else if f.semantic { "semantic" } else { "syntax" }}\0${f.line}\0${f.column}\0${f.message}\0${f.detail}",mut out)
 }

@@ -235,8 +235,32 @@ priv fn prepared_source(raw:str) -> (str,Prepared) {
 // These two lexers read comments themselves. pre still has its comments.
 priv fn prepared_parsed(kind:str,pre:Prepared,clean:Prepared) -> Prepared {
     let out=prepared_entities(if kind=="agentflow" || kind=="eventmodeling" { pre } else { clean })
+    if kind=="sankey" { out.text=prepared_heading(out.text) }
     out.text.push("\n")
     out
+}
+
+// The CSV heading Siren allows on a Sankey diagram is an extension. Blank
+// it in place, so that the pinned rules see neither it nor a shift.
+priv fn prepared_heading(text:str) -> str {
+    let at=0u64
+    let header=false
+    while at<text.len() {
+        let end=yaml_end(text,at)
+        if end>at && !text[at..end].trim().is_empty() {
+            if header {
+                let budget=100000u64
+                let heading=pattern_compile(r#"\s*("\s*source\s*"|source)\s*,\s*("\s*target\s*"|target)\s*,\s*("\s*value\s*"|value)\s*(?=\n|$)"#,true)
+                if pattern_match(heading,text,at,0,mut budget)==0 { break }
+                let blank=""
+                for _i in at..end { blank.push(" ") }
+                return "${text[..at]}$blank${text[end..]}"
+            }
+            header=true
+        }
+        at=end+1
+    }
+    text.clone()
 }
 
 // Place a fault in the authored text, as Pele src/errors.ts locate().
@@ -281,6 +305,12 @@ pub fn diagnose(raw:str) -> Option<Diagnosis> {
     d.message=if !f.message.is_empty() { f.message.clone() }
         else if f.lexical { "Lexical error on line ${d.line}. Unrecognized text.\n${d.snippet}" }
         else { "Parse error on line ${d.line}:\n${d.snippet}\n${f.detail}" }
+    if kind=="usecase" {
+        let placed=usecase_written(f.message,"$text\n",p.from)
+        d.line=placed.line
+        d.column=placed.column
+        d.message=placed.message.clone()
+    }
     if f.near!=NO_PLACE {
         let near=diagnosis_place(text,p,Fault {at:f.near},detected)
         d.line=near.line

@@ -76,3 +76,20 @@ test "card metadata follows YAML keys, quotes and comments" (seed:u64,mut t:std.
     assert !branch_metadata("shape: R$n",mut b) && b.shape=="R$n"
     assert !branch_metadata("label: \"a\\\"$n\"",mut b)
 }
+
+test "usecase messages name authored places" (seed:u64,mut t:std.Tape) {
+    let lead=""
+    let rows=t.pick(6)
+    for _i in 0..rows { lead.push("%% é\n") }
+    let .Some(d)=diagnose("${lead}usecase-beta\nnote f A \"x\"") else { assert false; return }
+    let at=rows*5+18
+    assert d.line==rows+2 && d.column==6
+    assert d.message.ends_with("at line ${rows+2}, column 6 [$at,${at+1})")
+}
+
+test "a Sankey heading never moves a later error" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(100)
+    let .Some(d)=diagnose("sankey-beta\nSource, \"Target\" ,VALUE\na,b,$n\na,b") else { assert false; return }
+    assert d.line==4
+    assert diagnose("sankey-beta\nSource,Target,Value\na,b,$n").is_none()
+}

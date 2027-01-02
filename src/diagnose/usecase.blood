@@ -160,14 +160,39 @@ priv fn usecase_position(src:str,at:u64) -> (u64,u64) {
     (rows.len(),utf16_len(rows[rows.len()-1])+1)
 }
 
-priv fn usecase_place(src:str,from:u64,to:u64) -> str {
-    let (line,column)=usecase_position(src,from)
-    "line $line, column $column [${utf16_len(src[..from])},${utf16_len(src[..to])})"
-}
+// Messages name places, which only the authored text can tell. Until then
+// a place is its offset, with lines and columns to add, between two marks.
+priv fn usecase_at(from:u64,down:u64,right:u64) -> str { "\u{1}$from,$down,$right\u{2}" }
+priv fn usecase_offset(at:u64) -> str { "\u{1}$at\u{2}" }
+priv fn usecase_place(from:u64,to:u64) -> str { "${usecase_at(from,0,0)} [${usecase_offset(from)},${usecase_offset(to)})" }
+priv fn usecase_error(message:str,semantic:bool) -> Option<Fault> { .Some(Fault {message:message.clone(),semantic}) }
 
-priv fn usecase_error(src:str,message:str,from:u64,semantic:bool) -> Option<Fault> {
-    let (line,column)=usecase_position(src,from)
-    .Some(Fault {message:message.clone(),semantic,line,column})
+// Fill in the places. The first one is where the error is. from maps the
+// parsed offsets to src, and is empty when src is the parsed text.
+priv fn usecase_written(message:str,src:str,from:Vec<u32>) -> Fault {
+    let out=Fault {}
+    let first=true
+    for part in message.split("\u{1}") {
+        let end=part.find("\u{2}") ?? part.len()
+        if first || end==part.len() { first=false; out.message.push(part); continue }
+        let n:Vec<u64>=[]
+        let fields=part[..end].clone()
+        for field in fields.split(",") { n.push(std.num.parse_u64(field) ?? 0) }
+        let at=if from.is_empty() { n[0] } else if n[0]<from.len() { from[n[0]].to_u64() }
+            // Both texts end in one added line break.
+            else { src.len()-1+n[0]-from.len() }
+        at=std.num.min(at,src.len())
+        if n.len()<3 { out.message.push("${utf16_len(src[..at])}") }
+        else {
+            let (line,column)=usecase_position(src,at)
+            column=if n[1]==0 { column+n[2] } else { n[2]+1 }
+            line+=n[1]
+            if out.line==0 { out.line=line; out.column=column }
+            out.message.push("line $line, column $column")
+        }
+        out.message.push(part[end+1..])
+    }
+    move out
 }
 
 // Chevrotain skips to the next character that can start a token.
@@ -183,8 +208,7 @@ priv fn usecase_lexical(src:str,at:u64) -> Option<Fault> {
         }
         end+=1
     }
-    let n=utf16_len(src[..at])
-    usecase_error(src,"Error lexing usecase diagram: unexpected character: ->${src[at..at+1]}<- at offset: $n, skipped ${end-at} characters. at ${usecase_place(src,at,end)}",at,false)
+    usecase_error("Error lexing usecase diagram: unexpected character: ->${src[at..at+1]}<- at offset: ${usecase_offset(at)}, skipped ${end-at} characters. at ${usecase_place(at,end)}",false)
 }
 
 // Every opening the three-token lookahead of a top-level line accepts.
@@ -218,7 +242,7 @@ priv fn usecase_syntax(r:Reading,src:str,expected:str,i:u64) -> Option<Fault> {
         for item in list.split("|") { n+=1; detail.push("\n  $n. [$item]") }
         detail.push("\nbut found: '$image'")
     }
-    usecase_error(src,"Error parsing usecase diagram: $detail at ${usecase_place(src,r.starts[i],r.ends[i])}",r.starts[i],false)
+    usecase_error("Error parsing usecase diagram: $detail at ${usecase_place(r.starts[i],r.ends[i])}",false)
 }
 
 priv fn usecase_fault(src:str,source:Source) -> Option<Fault> {

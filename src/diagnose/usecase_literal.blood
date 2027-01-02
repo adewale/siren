@@ -123,8 +123,5 @@ priv fn usecase_literal(src:str,from:u64,to:u64) -> Option<Fault> {
         let b=if n>20 && at+10<n { usecase_near(text,i,10,false) } else { text.len() }
         message=svg_join("Unexpected token '^', ^\"^\"^ is not valid JSON",[],[token,if a>0 { "..." } else { "" },text[a..b],if b<text.len() { "..." } else { "" }])
     } else { message="$message in JSON at position ${utf16_len(text[..i])} (line $line column $column)" }
-    let (row,start)=usecase_position(src,from)
-    if line==1 { column+=start-1 }
-    line+=row-1
-    .Some(Fault {message:"Invalid JSON: $message (line $line, column $column)",line,column})
+    usecase_error("Invalid JSON: $message (${usecase_at(from,line-1,column-1)})",false)
 }
