@@ -1,3 +1,67 @@
 namespace siren
 
-priv fn sankey_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/sankey/{lexer,parser}.ts. That parser trims every row
+// and joins line breaks first. Here the lexer skips the same blanks, so
+// positions refer to the source. A character outside the CSV alphabet is
+// an empty field that repeats.
+const SANKEY_GRAMMAR:str=r#"fold
+@start
+- \s+
+SANKEY>csv sankey(-beta)?\b
+*csv
+@csv
+- \s+$
+- [\t\u000b\u000c \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+(?=[\r\n])
+NEWLINE \s*[\r\n]([\t\u000b\u000c \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+(?![\s,]))?
+COMMA ,
+DQUOTE>quoted "
+NON_ESCAPED_TEXT [ !#-+\--~\u00a0-\ud800\ue000-\ufffd]+
+EOF $
+NON_ESCAPED_TEXT>plain (?=[^])
+@plain
+NON_ESCAPED_TEXT.again>end (?=[^])
+@quoted
+- \s+$
+DQUOTE< "(?!")
+ESCAPED_TEXT ([ !#-~\r\n\u00a0-\ud800\ue000-\ufffd]|"")+
+ESCAPED_TEXT $
+ESCAPED_TEXT>inner (?=[^])
+@inner
+ESCAPED_TEXT.again>end (?=[^])
+@end
+#
+%C COMMA NEWLINE EOF
+<start> = SANKEY NEWLINE <row> (NEWLINE <row>)* (EOF | $end){NEWLINE EOF} $end{NEWLINE EOF}
+<row> = <field> COMMA{%C} <field> COMMA{%C} <field>
+<field> = (NON_ESCAPED_TEXT | DQUOTE ESCAPED_TEXT DQUOTE){DQUOTE NON_ESCAPED_TEXT}
+"#
+
+// Entity codes, here in Mermaid's hidden form, can name characters the
+// lexer excludes.
+priv fn sankey_unprintable(text:str) -> bool {
+    for c in decode_entities(text.replace("ﬂ°°","&#").replace("ﬂ°","&").replace("¶ß",";"),true).chars() {
+        let n:u32=c
+        if (n<32 && n!=9 && n!=10 && n!=13) || n==0xfffe || n==0xffff { return true }
+    }
+    false
+}
+
+priv fn sankey_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(SANKEY_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    // Each field is checked once read, so before any later syntax error.
+    let column=0u64
+    for i in 2..r.i {
+        let kind=reading_kind(g,r,i)
+        if kind=="NEWLINE" { column=0 }
+        if kind=="COMMA" { column+=1 }
+        if !kind.ends_with("ESCAPED_TEXT") { continue }
+        let quoted=kind=="ESCAPED_TEXT"
+        if quoted && i+1>=r.i { break }
+        let text=reading_text(r,src,i)
+        let detail=if column<2 { if sankey_unprintable(text) { "Invalid XML character in node name" } else { "" } }
+            else if sankey_number(text).is_finite() { "" } else { "Expecting a number" }
+        if !detail.is_empty() { return .Some(Fault {at:r.starts[if quoted { i-1 } else { i }],detail}) }
+    }
+    r.fault.clone()
+}
