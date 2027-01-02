@@ -235,9 +235,16 @@ priv fn flow_shape_value(raw:str) -> str {
     value=if quoted { value[1..yaml_closed(value,0)-1].clone() } else { yaml_uncommented(value) }
     if !quoted && agent_shape_absent(js_trim(value)) { return "" }
     if quoted && !value.contains("\n") { return value.replace("''","'") }
-    let lines:Vec<str>=[]
-    for line in value.split("\n") { lines.push(js_trim(line).clone()) }
-    std.text.join(lines," ").replace("''","'")
+    // A line break folds to a space, and each blank line stays a break.
+    let out=""
+    let whole=js_trim(value).clone()
+    for line in whole.split("\n") {
+        let part=js_trim(line)
+        if part.is_empty() { out.push("\n"); continue }
+        if !out.is_empty() && !out.ends_with("\n") { out.push(" ") }
+        out.push(part)
+    }
+    out.replace("''","'")
 }
 
 // Only names in lower case without an underscore get this far.
@@ -266,11 +273,16 @@ priv fn flow_apply(c:FlowChecks,r:Reading,src:str) -> Option<Fault> {
         raw.push(part)
     }
     let y=yaml_read(if raw.contains("\n") { "$raw\n" } else { "{\n$raw\n}" })
+    if c.agent && !y.error.is_empty() && raw.contains("\n") {
+        let again=yaml_read("${agent_uncomma(raw)}\n")
+        if again.error.is_empty() { y=move again }
+    }
     let fault=Fault {at:NO_PLACE}
     if c.agent {
         let before=src[..r.starts[c.from]].clone()
         let line=before.split("\n")
         fault.line=line.len()
+        fault.near=r.starts[c.from]
         fault.column=utf16_len(line[line.len()-1])+1
     }
     if !y.error.is_empty() {
@@ -314,7 +326,7 @@ priv fn flow_checked(g:Grammar,r:Reading,src:str,agent:bool) -> Option<Fault> {
             }
             "!e" => {
                 edges+=before*now
-                if edges>5000 { return model_fault("Edge limit exceeded. The limit is 5000.") }
+                if edges>5000 { return .Some(Fault {message:"Edge limit exceeded. The limit is 5000.",semantic:true,limit:true}) }
                 if !link.is_empty() { let _new=c.taken.insert(link.clone()) }
             }
             "!l" => while reading_kind(g,r,at)=="NUM" || reading_kind(g,r,at)=="COMMA" {

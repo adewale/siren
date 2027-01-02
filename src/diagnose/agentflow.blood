@@ -1,3 +1,99 @@
 namespace siren
 
-priv fn agentflow_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/agentflow/{lexer,parser,db}.ts. Comments are tokens
+// here, only two kinds of link exist, and blocks replace subgraphs.
+const AGENTFLOW_OWN:str=r##"@start
+GRAPH>dir agentflow-beta\b
+*init
+@init
+GRAPH agentflow-beta\b
+flow flow\b
+connector connector\b
+global global\b[ \t]*
+end end\b[ \t]*
+*words
+LINK \s*--+[x>]\s*
+START_LINK>edge \s*--\s*
+LINK \s*-\.+-\s*
+COMMENT [ \t]*%%(?!\{)[^\n]*
+NEWLINE (\r?\n)+
+SPACE \s
+*rest
+@comment
+- %%(?!\{)[^\n]*
+@text
+*comment
+TEXT [^[\](){}|"%]+
+@ellipse
+*comment
+TEXT ((?![-/]\)|%%(?!\{))[^"()[\]{}])+
+@trap
+*comment
+TEXT (?!"|[?=]\])[^\\[\](){}/%]+
+@edge
+*quote
+LINK< \s*--+[x>]\s*
+EDGE_TEXT ((?!--|\s+--+[x>])[^"])+
+#
+%E COMMENT SEMI NEWLINE EOF
+%S COMMENT SEMI NEWLINE SPACE EOF flow global connector acc_title acc_descr acc_descr_multiline_value STYLE LINKSTYLE CLASSDEF CLASS CLICK NODE_STRING
+<start> = (SPACE | NEWLINE | COMMENT)* GRAPH{GRAPH SPACE NEWLINE COMMENT} (NODIR | DIR (SPACE+ NEWLINE{NEWLINE SPACE} | SEMI | NEWLINE | COMMENT){COMMENT SEMI NEWLINE SPACE}){DIR NODIR} <line>{%S}~$end
+<sep> = SEMI | NEWLINE | EOF | COMMENT
+<block> = flow | connector | global
+<own> = COMMENT | flow (!s <sep> !g | <header>){SPACE %E} <line>{%S}~end !z | global <sep>{%E} <line>{%S}~end | connector <header>{SPACE %E} !z
+<header> = SPACE !i <title> !v (SQS <text> SQE{SQE %X})? (!d SHAPE_DATA+ !f)? <sep>{%E SHAPE_DATA} !g
+"##
+
+// Whether a line opens a block scalar, whose text keeps its commas.
+priv fn agent_block_scalar(code:str) -> bool {
+    let n=code.len()
+    while n>0 && (entity_digit(code.byte(n-1)) || code.byte(n-1)==43 || code.byte(n-1)==45) { n-=1 }
+    n>0 && (code.byte(n-1)==62 || code.byte(n-1)==124) && code[..n-1].trim_end().ends_with(":")
+}
+
+// db.ts stripLineTrailingCommas. Invalid block YAML is read once more
+// without the commas that end its lines.
+priv fn agent_uncomma(raw:str) -> str {
+    let out:Vec<str>=[]
+    let quote=0u8
+    let depth=0u64
+    let block=std.u64.MAX
+    for line in raw.split("\n") {
+        let indent=yaml_depth(line)
+        if block!=std.u64.MAX && (indent>block || indent==line.len()) { out.push(line.clone()); continue }
+        block=std.u64.MAX
+        let i=0u64
+        while i<line.len() {
+            let c=line.byte(i)
+            if quote!=0 { if c==92 && quote==34 { i+=1 } else if c==quote { quote=0 } }
+            else if c==34 || c==39 { quote=c }
+            else if c==35 && (i==0 || line.byte(i-1)==32 || line.byte(i-1)==9) { break }
+            else if c==91 || c==123 { depth+=1 }
+            else if (c==93 || c==125) && depth>0 { depth-=1 }
+            i+=1
+        }
+        let code=line[..std.num.min(i,line.len())].trim_end()
+        if quote!=0 || depth>0 { out.push(line.clone()); continue }
+        if agent_block_scalar(code) { block=indent }
+        else if code.ends_with(",") { out.push(code[..code.len()-1].clone()); continue }
+        out.push(line.clone())
+    }
+    std.text.join(out,"\n")
+}
+
+priv fn agentflow_fault(src:str,source:Source) -> Option<Fault> {
+    let text=flow_brace_lines(src)
+    let g=grammar_load("$AGENTFLOW_OWN$FLOW_SHARED")
+    let r=grammar_read(mut g,text)
+    let fault=flow_checked(g,r,text,true) ?? return .None
+    let last=r.i
+    if fault.at!=NO_PLACE && last<r.kinds.len() && (r.kinds[last]==0 || reading_kind(g,r,last)=="EOF") {
+        // An error at the end stays before any closing comments.
+        while last>0 {
+            match reading_kind(g,r,last-1) { "COMMENT" | "NEWLINE" | "SPACE" | "EOF" => last-=1, _ => break }
+        }
+        let (_start,end)=js_trim_bounds(text[..r.starts[last]])
+        fault.at=end
+    }
+    .Some(move fault)
+}

@@ -25,7 +25,9 @@ pub struct Fault {
     at:u64=NO_PLACE, detail:str="", lexical:bool=false
     message:str="", semantic:bool=false
     // Some checks report a position without an excerpt, or only a line.
-    line:u64=0, column:u64=0
+    // near is the offset a position names, which its message may repeat.
+    line:u64=0, column:u64=0, near:u64=NO_PLACE
+    limit:bool=false
 }
 
 priv struct TokenRule { kind:u64, state:u64, push:u64=0, pop:bool=false, named:bool=false, group:bool=false, pattern:Pattern }

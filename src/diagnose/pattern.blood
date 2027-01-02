@@ -177,7 +177,7 @@ priv fn pattern_match(p:Pattern,text:str,from:u64,entry:u64,mut budget:u64) -> u
                 1 => c==o.a || other==o.a,
                 2 => c!=10 && c!=13 && c!=0x2028 && c!=0x2029,
                 3 => pattern_in(p,o,c) || pattern_in(p,o,other),
-                11 => c>=0xaa && c<=0xffdc && std.text.is_alphabetic(d.c),
+                11 => c>=0xaa && c<=0xffdc && std.text.is_alphabetic(d.c) && std.text.combining_class(d.c)==0,
                 _ => !pattern_in(p,o,c) && !pattern_in(p,o,other)
             }
             if !ok { break }
