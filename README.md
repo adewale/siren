@@ -17,6 +17,8 @@ printf 'flowchart LR\n  Draft --> Publish\n' | ./node_modules/.bin/siren -o diag
 
 The [0.0.2 release](https://github.com/adewale/siren/releases/tag/v0.0.2) has the same archive. Install it with `npm install https://github.com/adewale/siren/releases/download/v0.0.2/ade_oshineye-siren-0.0.2.tgz`.
 
+The command needs Node 18.3 or later. See [supported environments](https://github.com/adewale/siren/blob/main/docs/USAGE.md#supported-environments) for CommonJS and TypeScript.
+
 **For agents**, start with `./node_modules/.bin/siren --capabilities --json`. Keep the Mermaid source. Use `siren --json -o diagram.svg input.mmd` to render once, or `siren --check --json input.mmd` for diagnostics alone. See the [agent contract](https://github.com/adewale/siren/blob/main/docs/AGENTS.md) and [Bun and CLI guide](https://github.com/adewale/siren/blob/main/docs/ACCESS.md).
 
 For the JavaScript API, save this as `diagram.mjs` and run `node diagram.mjs > review.svg`.

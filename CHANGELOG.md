@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Declare Node 18.3 as the minimum version, and add an author and keywords to the npm listing.
+- Let bundlers drop Siren when its exports are unused. An unused import previously added about 360 KB to a minified bundle.
+- Document [supported environments](docs/USAGE.md#supported-environments), including `require()` and TypeScript resolution.
+
 ## 0.0.2 · Preview · 2 January 2027
 
 The package is now `@ade_oshineye/siren`. Nothing else changes in the renderer, command or API. Version 0.0.1 was released on GitHub as `@adewale/siren` and never published to npm.

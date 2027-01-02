@@ -5,6 +5,27 @@
     "tag": "next"
   },
   "license": "MIT",
+  "author": "Ade Oshineye",
+  "keywords": [
+    "mermaid",
+    "diagram",
+    "diagrams",
+    "flowchart",
+    "sequence-diagram",
+    "gantt",
+    "svg",
+    "renderer",
+    "cli",
+    "webassembly",
+    "blood"
+  ],
+  "engines": {
+    "node": ">=18.3"
+  },
+  "sideEffects": [
+    "./css/contrast.css",
+    "./js/compile.mjs"
+  ],
   "description": "Render Mermaid diagrams as SVG with Siren, a Blood port of Pele.",
   "repository": "github:adewale/siren",
   "type": "module",
