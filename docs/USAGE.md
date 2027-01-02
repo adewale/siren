@@ -65,6 +65,20 @@ The npm archive contains the JavaScript entry points, the browser WebAssembly bi
 | Raw WebAssembly | `@ade_oshineye/siren/factory` and the `@ade_oshineye/siren/siren.wasm` package export | Load the browser binary with your own host. It is distinct from the WASI command. |
 | Linux Node addon | `dist/native.js` and its matching hashed `.node` and `.wasm` files | Build locally for the target machine using the instructions below. |
 
+### Supported environments
+
+| Use | Requirement |
+| --- | --- |
+| `import` in Node | Node 18 or later |
+| The `siren` command | Node 18.3 or later. `package.json` declares this minimum. |
+| `require()` from CommonJS | Node 20.19 or later in the 20 series, or Node 22.12 or later |
+| TypeScript | `moduleResolution` set to `node16`, `nodenext` or `bundler` |
+| Building from source | Node 24.4 or later in the 24 series |
+
+The package contains only ES modules. In CommonJS on an older Node, use `const { render } = await import('@ade_oshineye/siren/node')`. The `/browser` entry uses top-level `await`, so `require()` cannot load it in any version. TypeScript's older `node10` resolution ignores the package's `exports` and cannot find the types.
+
+Importing an entry changes nothing else on the page or in the process. Bundlers can drop Siren when its exports are unused. They keep `contrast.css`.
+
 Keep the [Siren MIT license](../LICENSE), [Pele](../LICENSE.pele), [Blood](../LICENSE.blood.txt) and [Unicode](../UNICODE-LICENSE.txt) notices alongside redistributed code. The embedded build includes the [zstddec and Zstandard notices](../LICENSE.zstddec). The [dependency review](PORTS.md) describes the generated source and test dependencies.
 
 ## Browser and Node
