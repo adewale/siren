@@ -89,17 +89,17 @@ priv fn cy_regions(frame: CyFrame,seed: u64,amp: f64) -> str {
         "M${w.start}${w.forward}${d.forward}L${num(pad)},${num(bottom)}Z",
         "M${e.start}${e.forward}L${num(right)},${num(bottom)}L${d.end}${d.backward}Z",
     ]
-    let fills = "<g class=\"pele-cynefin-regions\">"
+    let fills = "<g class=\"siren-cynefin-regions\">"
     let colors = [0u64,1,3,2]
     for i in 0..4 {
-        fills.push("<path class=\"pele-cynefin-region\" data-id=\"${cy_name(i)}\" d=\"${areas[i]}\" fill=\"${chart_series(colors[i])}\" fill-opacity=\"0.14\"/>")
+        fills.push("<path class=\"siren-cynefin-region\" data-id=\"${cy_name(i)}\" d=\"${areas[i]}\" fill=\"${chart_series(colors[i])}\" fill-opacity=\"0.14\"/>")
     }
-    fills.push("</g><g class=\"pele-cynefin-boundaries\" fill=\"none\" stroke=\"var(--_b)\" stroke-dasharray=\"6 3\">")
+    fills.push("</g><g class=\"siren-cynefin-boundaries\" fill=\"none\" stroke=\"var(--_b)\" stroke-dasharray=\"6 3\">")
     for curve in [f,w,e] { fills.push("<path d=\"M${curve.start}${curve.forward}\"/>") }
-    fills.push("<path class=\"pele-cynefin-cliff\" d=\"M${d.start}${d.forward}\" stroke=\"var(--_l)\" stroke-width=\"2\" stroke-dasharray=\"none\" stroke-linecap=\"round\"/></g>")
+    fills.push("<path class=\"siren-cynefin-cliff\" d=\"M${d.start}${d.forward}\" stroke=\"var(--_l)\" stroke-width=\"2\" stroke-dasharray=\"none\" stroke-linecap=\"round\"/></g>")
     let r = cy_point(frame.rx,frame.ry,false)
     let left = cy_point(x-frame.rx,y,false)
     let oval = "M${left}A$r 0 1,1 ${cy_point(x+frame.rx,y,false)}A$r 0 1,1 ${left}Z"
-    fills.push("<path d=\"$oval\" fill=\"var(--_bg)\"/><path class=\"pele-cynefin-region\" data-id=\"confusion\" d=\"$oval\" fill=\"${chart_series(4)}\" fill-opacity=\"0.18\" stroke=\"var(--_b)\" stroke-dasharray=\"4 2\"/>")
+    fills.push("<path d=\"$oval\" fill=\"var(--_bg)\"/><path class=\"siren-cynefin-region\" data-id=\"confusion\" d=\"$oval\" fill=\"${chart_series(4)}\" fill-opacity=\"0.18\" stroke=\"var(--_b)\" stroke-dasharray=\"4 2\"/>")
     move fills
 }

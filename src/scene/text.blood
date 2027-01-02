@@ -40,13 +40,13 @@ priv fn preview_name(node:SceneNode) -> str {
 
 // One row per visible edge, then isolated nodes. Preserve parallel edges,
 // cycles and disconnected components without allocating a pixel grid.
-pub fn scene_text(scene:Scene,columns:u64=80,rows:u64=24,ascii:bool=false) -> str fails { RenderError } {
-    if columns==0 || columns>512 || rows==0 || rows>256 { fail .Limit }
+pub fn scene_text(scene:Scene,columns:u64=80,rows:u64=24,ascii:bool=false) -> str fails { Error } {
+    if columns==0 || columns>512 || rows==0 || rows>256 { fail checked_error("","invalid-option","terminal dimensions") }
     let lines=Vec.new<str>()
     let touched=Vec.filled<bool>(scene.nodes.len(),false)
     if !scene.title.is_empty() { lines.push(preview_line(scene.title,columns,ascii)) }
     for edge in scene.edges {
-        if edge.source>=scene.nodes.len() || edge.target>=scene.nodes.len() { fail .Invalid }
+        if edge.source>=scene.nodes.len() || edge.target>=scene.nodes.len() { fail checked_error("","syntax","scene") }
         if lines.len()>rows { continue }
         if !edge.visible {
             if !edge.label.is_empty() { lines.push(preview_line(edge.label,columns,ascii)) }

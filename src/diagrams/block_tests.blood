@@ -5,8 +5,8 @@ test "block dimensions follow span across nested grids" (seed: u64, mut tape: st
     let source = "block\ncolumns $n\nblock:group:$n\ncolumns 1\nA\nB\nend\n"
     for k in 0..n { source.push("C$k ") }
     let result = render_block(source)
-    assert result.split("class=\"pele-node ").len() == n+3
-    assert result.split("class=\"pele-cluster\"").len() == 2
+    assert result.split("class=\"siren-node ").len() == n+3
+    assert result.split("class=\"siren-cluster\"").len() == 2
     assert result == render_block(source)
     // Pele clips excess spans to the remaining columns of the current row.
     assert render_block("block\ncolumns $n\nA:${n+1}") == render_block("block\ncolumns $n\nA:$n")
@@ -27,7 +27,7 @@ test "block arrows draw a head per direction and never place markup in styles" (
 
 test "block spaces cross rows and links update existing labels" {
     let out = render_block("block\ncolumns 2\nA space:2 B\nA(\"Start\") -- \"next\" --> B(\"Stop\")")
-    assert out.split("class=\"pele-node ").len() == 3
+    assert out.split("class=\"siren-node ").len() == 3
     assert out.contains(">Start<") && out.contains(">Stop<") && out.contains(">next<")
     assert out.contains("Q")
     assert render_block("block\nA space:100001 B").is_empty()
@@ -56,8 +56,8 @@ test "block tokens keep Unicode identifiers, nested grids and edge chains across
     let n=1+tape.pick(8)
     let input="block\ncolumns $n\n$id[\"one\ntwo\"]\nspace\nB C\n$id\n-->\nB --> C"
     let out=render_block(input)
-    assert out.split("class=\"pele-node ").len()==4
-    assert out.split("class=\"pele-edge\"").len()==3
+    assert out.split("class=\"siren-node ").len()==4
+    assert out.split("class=\"siren-edge\"").len()==3
     assert out.contains("data-id=\"$id\"")
     assert out.contains(">one</tspan>") && out.contains(">two</tspan>")
     assert render_block("block\nA:0 B")==render_block("block\nA B")
@@ -80,7 +80,7 @@ test "block parallel edges use separate lanes and loop heads follow their arc" (
     assert out.contains("M56,36") || out.contains("M63,36")
     assert out.contains("M128,50") || out.contains("M121,50")
     assert out.contains("A10,10 0 1 1 ")
-    assert out.split("class=\"pele-edge\"").len()==4
+    assert out.split("class=\"siren-edge\"").len()==4
     assert !out.contains("NaN")
 }
 
@@ -89,15 +89,15 @@ test "block captions clear obstacles and retain authored runs" (seed:u64,mut t:s
     let out=render_block("block\nA space box B\nA -- \"X\" --> B\nbox[\"$label  <b>bold</b>\"]")
     assert out.contains(">$label  </tspan>")
     assert out.contains("font-weight=\"var(--_w)\">bold</tspan>")
-    assert out.contains("class=\"pele-edge-label\"")
+    assert out.contains("class=\"siren-edge-label\"")
     assert out==render_block("block\nA space box[\"$label  <b>bold</b>\"] B\nA -- \"X\" --> B")
 }
 
 test "block styles sanitize class names and contrast lines on colored clusters" {
     let out=render_block("block\ncolumns 2\nA\nblock:g\nB C\nend\nA --> B\nB --> C\nstyle g fill:#fff\nclass A nice,extra\nstyle C fill:url(bad)")
-    assert out.contains("class=\"pele-casings\"")
-    assert out.contains("stroke=\"var(--pele-fg-on-light,#1f1f1f)\"")
-    assert out.contains("pele-shape-rect nice extra")
+    assert out.contains("class=\"siren-casings\"")
+    assert out.contains("stroke=\"var(--siren-fg-on-light,#1f1f1f)\"")
+    assert out.contains("siren-shape-rect nice extra")
     assert !out.contains("url(bad)")
 }
 
@@ -125,7 +125,7 @@ test "block bounds include self loop envelopes and centered titles" (seed:u64,mu
     let titled=render_block("---\ntitle: $title\n---\n$body")
     assert titled.contains("height=\"${side+36}\"")
     assert titled.contains(">$title</tspan>")
-    assert titled.contains("class=\"pele-title\" font-weight=\"var(--_tw)\"")
+    assert titled.contains("class=\"siren-title\" font-weight=\"var(--_tw)\"")
 }
 
 test "block stacks reserve both markers and center captions in source order" (seed:u64,mut t:std.Tape) {
@@ -137,7 +137,7 @@ test "block stacks reserve both markers and center captions in source order" (se
     let out=render_block(body)
     // Two 48px nodes, outer padding, markers, 21px captions with 4px gaps.
     assert out.contains("height=\"${124+25*n}\"")
-    assert out.split("class=\"pele-edge-label\"").len()==1+n
+    assert out.split("class=\"siren-edge-label\"").len()==1+n
     for j in 0..n { assert out.contains(" y=\"${64+25*j}\" width=") }
     assert out==render_block(body)
 }
@@ -172,7 +172,7 @@ test "block group padding translates edge coordinates only after layout" (seed:u
         src.push(if i%2==0 { "\na -- \"long label $i\" --> b" } else { "\nb -- \"long label $i\" --> a" })
     }
     let out=render_block(src)
-    assert out.split("class=\"pele-edge\"").len()==n+1
+    assert out.split("class=\"siren-edge\"").len()==n+1
     assert !out.contains("NaN")
     if n==5 { assert out.contains("M56.85,247.5L56.85,88.19") }
 }
@@ -186,7 +186,7 @@ test "block compact grids remeasure titles and labels without leaking grown gaps
     let narrow=render_block_source(d)
     assert flow_width(narrow)>0.0 && flow_width(narrow)<flow_width(wide)
     assert narrow.contains(">ship<") && narrow.contains(">Collect<")
-    assert narrow.split("class=\"pele-node ").len()==3
+    assert narrow.split("class=\"siren-node ").len()==3
     d.max_width=0.0
     assert render_block_source(d)==wide
 }

@@ -5,6 +5,7 @@ namespace siren
 @derive(std.Json)
 pub struct SceneNode {
     id:str, label:str, shape:str, parent:Option<u64>
+    value:Option<f64> = .None
     x:f64, y:f64, width:f64, height:f64
 }
 @derive(std.Json)
@@ -16,6 +17,7 @@ pub struct SceneEdge {
 }
 @derive(std.Json)
 pub struct Scene {
+    kind:str="flowchart"
     title:str, description:str, width:u64, height:u64
     nodes:Vec<SceneNode>, edges:Vec<SceneEdge>
 }
@@ -29,20 +31,71 @@ priv fn scene_label(label:FlowLabel) -> str {
     move text
 }
 
+pub fn supports_scene(kind:str) -> bool {
+    kind=="flowchart" || kind=="class" || kind=="state" || kind=="sequence" || kind=="pie"
+}
+
 // This projection is optional. A normal render never allocates or retains
 // the public scene. The box and edge calculations are the SVG painter's.
-pub fn layout_scene(text:str) -> Scene fails { RenderError } {
-    if text.len()>150000 || (text.len()>50000 && utf16_len(text)>50000) { fail .Limit }
+pub fn layout_scene(text:str,limits:RenderLimits=RenderLimits {},
+    measure_label:Option<fn(str,f64) -> f64> = .None) -> Scene fails { Error } {
+    checked_input(text,limits.input)?
+    let cells:Vec<std.cell.Cell<BudgetState>>=[]
+    cells.push(std.cell.Cell.new(BudgetState {layout:limits.layout,routing:limits.routing}))
+    let work=RenderWork {cells:cells.view_of(),edges:limits.edges}
+    let result=try project_scene(text,limits,.Some(work),measure_label)
+    check_work(text,limits,cells[0].get())?
+    match result { .Ok(scene) => move scene, .Err(e) => fail move e }
+}
+
+priv fn project_scene(text:str,limits:RenderLimits,work:Option<RenderWork>,measure_label:Option<fn(str,f64) -> f64>) -> Scene fails { Error } {
     let source=preprocess(text)
-    if !source.valid { fail .Invalid }
-    if detect_clean(source.text).kind!="flowchart" { fail .Unsupported }
+    source.edge_limit=limits.edges
+    if !source.valid { fail checked_error(text,"syntax","front matter") }
+    let kind=detect_clean(source.text).kind
+    if !supports_scene(kind) { fail checked_error(text,"unsupported-diagram","scene") }
+    if kind=="pie" { return pie_scene(source,text,work,measure_label)? }
+    if kind=="sequence" { return sequence_scene(source,text,work,measure_label)? }
     let access=GraphAccess {}
-    if (source.text.contains("accTitle") || source.text.contains("accDescr")) && !graph_access(mut source,mut access) { fail .Invalid }
-    let .Some(g)=flow_configured_graph(source,8.0,false) else { fail .Invalid }
-    if flow_has_fold(g) { g=flow_visible(g) }
-    let .Some(s)=flow_scene(g) else { fail .Unsupported }
-    let .Some(frame)=flow_positioned(g,mut s) else { fail .Unsupported }
-    let .Some(reach)=flow_marker_reach(g,s) else { fail .Unsupported }
+    if (source.text.contains("accTitle") || source.text.contains("accDescr")) && !graph_access(mut source,mut access) {
+        fail checked_error(text,"syntax","accessibility")
+    }
+    let g=if kind=="class" {
+        if (source.text=="classDiagram" || source.text=="classDiagram-v2") && access.title.is_empty() && access.description.is_empty() {
+            fail diagram_error(text,kind)
+        }
+        let .Some((graph,styles))=schema_read(source,false) else { fail diagram_error(text,kind) }
+        move graph
+    } else if kind=="state" {
+        let .Some(graph)=state_graph(source) else { fail diagram_error(text,kind) }
+        state_add_notes(mut graph)
+        move graph
+    } else {
+        let .Some(graph)=flow_configured_graph(source,8.0,false,work) else { fail diagram_error(text,kind,source.text,work) }
+        move graph
+    }
+    if kind=="flowchart" {
+        if flow_has_fold(g) { g=flow_visible(g) }
+    } else {
+        // Retain the parsed identities, relationships and compartment text.
+        // Use neutral boxes for the static, CSS-free schematic.
+        for n in mut g.nodes {
+            n.label=scene_compartments(n)
+            n.shape="rect"
+        }
+    }
+    if g.edges.len()>limits.edges { fail checked_error(text,"limit","scene","edges",limits.edges) }
+    let .Some(s)=flow_scene(g) else { fail checked_error(text,"unsupported-diagram","scene") }
+    if measure_label.is_some() {
+        for i in g.groups.len()..s.nodes.len() {
+            let label=g.nodes[s.order[i]].label
+            let width=scene_width(label,g.font_size,measure_label)?+36.0
+            s.boxes[i].width=std.f64.max(width,s.boxes[i].width)
+            s.nodes[i].w=s.boxes[i].width
+        }
+    }
+    let .Some(frame)=flow_positioned(g,mut s,work) else { fail checked_error(text,"unsupported-diagram","scene") }
+    let .Some(reach)=flow_marker_reach(g,s) else { fail checked_error(text,"unsupported-diagram","scene") }
     let captions=flow_capture(g,s)
     let nodes=Vec.with_capacity<SceneNode>(s.nodes.len())
     for i in 0..s.nodes.len() {
@@ -80,7 +133,14 @@ pub fn layout_scene(text:str) -> Scene fails { RenderError } {
             end:SceneMarker {kind:move end,x:path.ex,y:path.ey,dx:path.edx,dy:path.edy},
             path:move path.commands})
     }
-    Scene {title:if access.title.is_empty() { scene_label(frame.title) } else { access.title.clone() },
+    Scene {kind:move kind,title:if access.title.is_empty() { scene_label(frame.title) } else { access.title.clone() },
         description:access.description.clone(),width:frame.width,height:frame.height,
         nodes:move nodes,edges:move edges}
+}
+
+priv fn scene_compartments(node:FlowNode) -> str {
+    let label=if node.label.is_empty() { node.id.clone() } else { node.label.clone() }
+    for field in node.fields { label.push("\n$field") }
+    for method in node.methods { label.push("\n$method") }
+    move label
 }

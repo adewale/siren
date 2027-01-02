@@ -12,7 +12,7 @@ priv fn ascii_advance(table:[u8],index:u64) -> u64 {
 
 // Headless metrics use Pele’s advances except for color emoji. Reserve
 // 1.29 em per emoji cluster to accommodate typical 12–16px fallback fonts.
-pub fn measure(text: str, size: f64, bold: bool) -> f64 {
+priv fn measure(text: str, size: f64, bold: bool) -> f64 {
     styled_width(text,size,if bold { 1 } else { 0 })
 }
 

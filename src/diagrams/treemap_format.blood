@@ -62,7 +62,7 @@ priv fn tm_style(raw: str) -> TmStyle {
     if fill.starts_with("#") && (fill.len() == 4 || fill.len() == 7) && style.text.is_empty() {
         let n = (fill.len()-1)/3
         let lum = 0.2126*tm_linear(fill[1..n+1])+0.7152*tm_linear(fill[n+1..2*n+1])+0.0722*tm_linear(fill[2*n+1..])
-        style.ink = if lum > 0.2085 { " fill=\"var(--pele-fg-on-light,#1f1f1f)\"" } else { " fill=\"var(--pele-fg-on-dark,#fff)\"" }
+        style.ink = if lum > 0.2085 { " fill=\"var(--siren-fg-on-light,#1f1f1f)\"" } else { " fill=\"var(--siren-fg-on-dark,#fff)\"" }
     }
     move style
 }

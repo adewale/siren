@@ -8,7 +8,7 @@ test "Wardley forward references and evolution use final positions" (seed: u64, 
     let a = render_wardley(preprocess("$map$nodes$edges"))
     let b = render_wardley(preprocess("${map}evolve Web 0.47\n$edges$nodes"))
     assert a == b && a.contains("Web-Data")
-    assert a.split("class=\"pele-wardley-trend\"").len() == 2
+    assert a.split("class=\"siren-wardley-trend\"").len() == 2
 }
 
 test "Wardley pipelines span their members regardless of order" (seed: u64, mut t: std.Tape) {
@@ -17,7 +17,7 @@ test "Wardley pipelines span their members regardless of order" (seed: u64, mut 
     let .Some(map) = ward_parse(preprocess(text)) else { assert false; return }
     let bounds = WardBounds { right:map.w,bottom:map.h }
     let path = ward_pipelines(mut map,mut bounds)
-    assert path.contains("pele-wardley-pipeline")
+    assert path.contains("siren-wardley-pipeline")
     assert map.nodes[0].x == (map.nodes[1].x+map.nodes[2].x)/2.0
     assert map.nodes[1].y == map.nodes[2].y && map.nodes[0].y < map.nodes[1].y
     assert map.nodes[2].id == "Store_B"
@@ -33,7 +33,7 @@ test "Wardley pipeline replacement keeps prior nodes but resets membership" (see
     assert map.nodes[0].x==map.nodes[2].x
     assert !box.contains("stroke-dasharray")
     let svg=render_wardley(preprocess(source))
-    assert svg.contains("Hub_First-Hub_Next") && svg.contains("pele-wardley-anchor")
+    assert svg.contains("Hub_First-Hub_Next") && svg.contains("siren-wardley-anchor")
 }
 
 test "Wardley quoted entities and punctuation never become link delimiters" (seed:u64,mut t:std.Tape) {
@@ -43,7 +43,7 @@ test "Wardley quoted entities and punctuation never become link delimiters" (see
     let svg=render_wardley(preprocess(source))
     assert svg.contains("A$n &amp; [B]-C") && svg.contains("♥")
     assert svg.contains(">A &amp; B</desc>") && svg.contains(">[$n]</tspan>")
-    assert svg.split("class=\"pele-marker\"").len()==3
+    assert svg.split("class=\"siren-marker\"").len()==3
     assert render_wardley(preprocess("$source\ncomponent Bad$n [5,0.1]")).is_empty()
 }
 
@@ -52,7 +52,7 @@ test "Wardley directives share front matter configuration" (seed:u64,mut t:std.T
     let chart="wardley-beta\ncomponent App [0.4,0.4]"
     let a=render_wardley(preprocess("%%{init: {\"wardley-beta\":{\"width\":$width,\"showGrid\":true,\"useMaxWidth\":false}}}%%\n$chart"))
     let b=render_wardley(preprocess("---\nconfig:\n  wardley-beta:\n    width: $width\n    showGrid: true\n    useMaxWidth: false\n---\n$chart"))
-    assert a==b && a.contains("pele-wardley-grid") && !a.contains("max-width:")
+    assert a==b && a.contains("siren-wardley-grid") && !a.contains("max-width:")
 }
 
 test "Wardley repeated child names keep the last position and pipeline segment" (seed:u64,mut t:std.Tape) {
@@ -85,7 +85,7 @@ test "Wardley retries preserve all services and normalize width" (seed:u64,mut t
     source.max_width=90.0+t.pick(230).to_f64()
     let narrow=render_wardley(source)
     assert !narrow.is_empty() && flow_width(narrow)<flow_width(wide)
-    assert narrow.split("pele-node pele-wardley-").len()==3
+    assert narrow.split("siren-node siren-wardley-").len()==3
     source.max_width=0.0
     assert wide==render_wardley(source)
 }

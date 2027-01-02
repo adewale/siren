@@ -88,19 +88,19 @@ priv fn flow_loops(g:FlowGraph,state:bool) -> Option<str> {
         let side=if h && !state { -3.36 } else { 3.36 }
         let left=flow_loop_point(box,h,state,u*8.0+v*side,spread+8.0*v-u*side)
         let right=flow_loop_point(box,h,state,u*8.0-v*side,spread+8.0*v+u*side)
-        let cls=if state { "pele-edge pele-transition" } else { "pele-edge" }
+        let cls=if state { "siren-edge siren-transition" } else { "siren-edge" }
         let extra=if e.link.style=="dotted" { " stroke-dasharray=\"3 4\"" } else if e.link.style=="thick" { " stroke-width=\"2.5\"" } else { "" }
-        lines.push("<g class=\"$cls\" data-id=\"$id\"${flow_edge_paint(e.link.css)}><path d=\"M${start}C$c1 $c2 $end\"$extra/><path class=\"pele-marker\" d=\"M${tip}L${left}L${right}Z\" fill=\"var(--_l)\" stroke=\"none\"/></g>")
+        lines.push("<g class=\"$cls\" data-id=\"$id\"${flow_edge_paint(e.link.css)}><path d=\"M${start}C$c1 $c2 $end\"$extra/><path class=\"siren-marker\" d=\"M${tip}L${left}L${right}Z\" fill=\"var(--_l)\" stroke=\"none\"/></g>")
         if e.link.label.is_empty() { continue }
         let w=flow_edge_width(e.link.label)+8.0
         let far=26.0+(counts[i]-1).to_f64()*8.0
         let x=if h { box.x } else { box.x+box.width/2.0+far+6.0+w/2.0 }
         let y=if h { box.y+box.height/2.0+far*0.75+4.0+offset[i]+10.5 } else { box.y-total[i]/2.0+offset[i]+10.5 }
         offset[i]+=21.0
-        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"${num(x)}\" y=\"${num(y+4.9)}\" text-anchor=\"middle\">${esc(e.link.label)}</text></g>")
+        labels.push("<g class=\"siren-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-10.5)}\" width=\"${num(w)}\" height=\"21\" rx=\"3\" fill=\"var(--_bg)\"/><text x=\"${num(x)}\" y=\"${num(y+4.9)}\" text-anchor=\"middle\">${esc(e.link.label)}</text></g>")
     }
-    let body="<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$lines</g>"
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
-    body.push("<g class=\"pele-nodes\">$nodes</g>")
+    let body="<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$lines</g>"
+    if !labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"14\">$labels</g>") }
+    body.push("<g class=\"siren-nodes\">$nodes</g>")
     .Some(flow_titled_svg(if state {"state"} else {"flowchart"},g.title,width,height,body))
 }

@@ -5,9 +5,9 @@ test "class relations preserve multiplicities, compartments and actor count" (se
     let input = "classDiagram\nclass Base {\n+int id\n+go()\n}\n"
     for i in 0..n { input.push("Base \"1\" <|-- \"1..*\" Sub$i : extends\n") }
     let result = render_class(input)
-    assert result.split("class=\"pele-edge pele-relation\"").len() == n+1
+    assert result.split("class=\"siren-edge siren-relation\"").len() == n+1
     assert result.split("1..*").len() == n+1
-    assert result.split("class=\"pele-node pele-class\"").len() == n+2
+    assert result.split("class=\"siren-node siren-class\"").len() == n+2
     assert result.contains("+int id") && result.contains("+go()")
 }
 
@@ -19,7 +19,7 @@ test "ER cardinalities remain stable across identifying and nonidentifying links
     let solid = render_er(source)
     assert solid.contains(">int</text>") && solid.contains(">id</text>") && solid.contains(">PK</text>")
     assert solid.contains("&lt;action&gt;")
-    assert solid == render_er(source.replace("--","..")).replace(" stroke-dasharray=\"4 3\"", "").replace("pele-er-non-identifying","pele-er-identifying")
+    assert solid == render_er(source.replace("--","..")).replace(" stroke-dasharray=\"4 3\"", "").replace("siren-er-non-identifying","siren-er-identifying")
 }
 
 test "class and ER diagrams reject dangling members and relations" {
@@ -36,7 +36,7 @@ test "a multiline class note retains every line or rejects a missing closing quo
     assert render_class(input).is_empty()
     let svg = render_class("$input\"")
     assert svg.split("more ").len() == n+1
-    let parts = svg.split("class=\"pele-node pele-note\"")
+    let parts = svg.split("class=\"siren-node siren-note\"")
     assert parts.len() == 2 && parts[1].split("<tspan ").len() == n+2
 }
 
@@ -44,7 +44,7 @@ test "schema named classes and direct paint use a restricted style vocabulary" (
     let id = t.pick(99)
     let input = "classDiagram\nclass S$id:::warm\nclassDef warm fill:#f96,stroke:#abc\nstyle S$id color:#333,stroke:url(unsafe),font:bad"
     let actual = render_class(input)
-    assert actual.contains("pele-class warm")
+    assert actual.contains("siren-class warm")
     assert actual.contains("fill:#f96;stroke:#abc;")
     assert actual.contains("fill:#333;")
     assert !actual.contains("unsafe") && !actual.contains("bad")
@@ -58,7 +58,7 @@ test "ER optional key and comment columns never displace names" (seed: u64, mut 
     }
     input.push("}")
     let actual = render_er(input)
-    assert actual.split("pele-er-name").len() == count+1
+    assert actual.split("siren-er-name").len() == count+1
     assert actual.split(">PK, FK</text>").len() == count+1
     assert actual.split("&lt;key ").len() == count+1
 }
@@ -68,7 +68,7 @@ test "class lollipops sharing one label remain distinct per relationship" (seed:
     let src = "classDiagram\n"
     for i in 0..count { src.push("API ()-- Service$i\n") }
     let actual = render_class(src)
-    assert actual.split("class=\"pele-node pele-interface\"").len() == count+1
+    assert actual.split("class=\"siren-node siren-interface\"").len() == count+1
     for i in 0..count { assert actual.contains("data-id=\"interface$i\"") }
 }
 
@@ -84,15 +84,15 @@ test "schema titles survive both layered and cyclic rendering" (seed: u64, mut t
     let a = render_class("$head$methods")
     let b = render_er("$head$tables")
     for out in [a,b] {
-        assert out.split("class=\"pele-title\"").len() == 2
+        assert out.split("class=\"siren-title\"").len() == 2
         assert out.contains(esc(title))
     }
 }
 
 test "class notes preserve folded corners and explicit line breaks" {
     let s = render_class("classDiagram\nnote for A \"first<br>second\"\nclass A")
-    assert s.contains("class=\"pele-node pele-note\"")
-    assert s.contains("class=\"pele-edge pele-note-edge\"")
+    assert s.contains("class=\"siren-node siren-note\"")
+    assert s.contains("class=\"siren-edge siren-note-edge\"")
     assert s.split("stroke-linejoin=\"round\"").len() == 3
     assert s.contains(">first</tspan>") && s.contains(">second</tspan>")
 }
@@ -117,8 +117,8 @@ test "ER fan-in aligns dangling parents with the immediately preceding rank" (se
 test "class hideEmptyMembersBox preserves populated sections" (seed:u64, mut t:std.Tape) {
     let n = t.pick(500)
     let text = "---\nconfig:\n  class:\n    hideEmptyMembersBox: true\n---\nclassDiagram\nclass Empty$n"
-    assert !render_class(text).contains("pele-divider")
-    assert render_class("$text\nEmpty$n : int count").contains("pele-divider")
+    assert !render_class(text).contains("siren-divider")
+    assert render_class("$text\nEmpty$n : int count").contains("siren-divider")
 }
 
 test "dotted namespaces merge implicit ancestors without losing members" (seed:u64, mut t:std.Tape) {
@@ -129,7 +129,7 @@ test "dotted namespaces merge implicit ancestors without losing members" (seed:u
     }
     let svg=render_class(source)
     assert svg.split("data-id=\"Root\"").len()==2
-    assert svg.split("pele-namespace").len()==n+2
+    assert svg.split("siren-namespace").len()==n+2
     for i in 0..n {
         assert svg.split("data-id=\"Root.Group$i\"").len()==2
         assert svg.split("data-id=\"C$i\"").len()==2
@@ -141,7 +141,7 @@ test "ER groups referenced by name are not re-emitted as tables" (seed:u64, mut 
     let source="erDiagram\ndirection LR\nsubgraph G$id\ndirection BT\nA ||--|| B : links\nend\nX ||--|| G$id : owns"
     let svg=render_er(source)
     assert svg.split("data-id=\"G$id\"").len()==2
-    assert svg.split("pele-node pele-entity").len()==4
+    assert svg.split("siren-node siren-entity").len()==4
     assert svg.contains("id_entity-X-2_G${id}_1")
 }
 
@@ -149,9 +149,9 @@ test "crossing an ER boundary retains the group link and the inner target" (seed
     let id=t.pick(100)
     let src="erDiagram\nsubgraph Box$id\nSource ||--|| Sink : links\nend\nParent ||--|| Box$id : groups\nParent ||--|| Sink : reaches"
     let svg=render_er(src)
-    assert svg.split("class=\"pele-edge pele-er-identifying\"").len()==4
-    assert svg.split("class=\"pele-edge-label\"").len()==4
-    assert svg.split("class=\"pele-node pele-entity\"").len()==4
+    assert svg.split("class=\"siren-edge siren-er-identifying\"").len()==4
+    assert svg.split("class=\"siren-edge-label\"").len()==4
+    assert svg.split("class=\"siren-node siren-entity\"").len()==4
     assert svg.contains("id_entity-Parent-2_entity-Sink-1_2")
 }
 
@@ -166,10 +166,10 @@ test "schema long links retain labels and markers across intervening ranks" (see
     }
     let c = render_class("${classes}A0 --> A$n : shortcut")
     let e = render_er("${tables}A0 ||--|| A$n : shortcut")
-    assert c.split("class=\"pele-edge pele-relation\"").len() == n+2
-    assert e.split("class=\"pele-edge pele-er-identifying\"").len() == n+2
-    assert c.split("class=\"pele-marker\"").len() == n+2
-    assert e.split("class=\"pele-marker\"").len() == 2*(n+1)+1
+    assert c.split("class=\"siren-edge siren-relation\"").len() == n+2
+    assert e.split("class=\"siren-edge siren-er-identifying\"").len() == n+2
+    assert c.split("class=\"siren-marker\"").len() == n+2
+    assert e.split("class=\"siren-marker\"").len() == 2*(n+1)+1
     assert c.split(">shortcut</text>").len() == 2 && e.split(">shortcut</text>").len() == 2
 }
 
@@ -197,7 +197,7 @@ test "schema classes preserve generic parameters and both class assignment forms
     let n=t.pick(100)
     let src="classDiagram\nclass A$n:::hot {\ncompare(List~T~ values) Map~U~\n}\nclassDef hot fill:#f96\ncssClass \"A$n\" cold"
     let out=render_class(src)
-    assert out.contains("pele-class hot cold") && out.contains("fill:#f96")
+    assert out.contains("siren-class hot cold") && out.contains("fill:#f96")
     assert out.contains("compare(List&lt;T&gt; values) : Map&lt;U&gt;")
     assert !render_class("classDiagram\nclass A$n[\"Line 1\nLine 2\"]").is_empty()
 }
@@ -223,7 +223,7 @@ test "schema cycles and self links preserve every endpoint and caption" (seed:u6
     let ca=render_class("${c}A0 --> A0 : self")
     let er=render_er("${e}A0 ||--o{ A0 : self")
     for image in [ca,er] {
-        assert image.split("class=\"pele-edge-label\"").len()==n+2
+        assert image.split("class=\"siren-edge-label\"").len()==n+2
         assert image.contains(">self</text>")
         for i in 0..n { assert image.contains(">edge$i</text>") }
     }
@@ -235,7 +235,7 @@ test "ER references before and after group closure keep distinct edge IDs" (seed
     let image=render_er(src)
     assert image.contains("id_entity-X-0_entity-G$k-1_0")
     assert image.contains("id_entity-X-0_G${k}_1")
-    assert image.split("class=\"pele-node pele-entity\"").len()==3
+    assert image.split("class=\"siren-node siren-entity\"").len()==3
 }
 
 test "schema aliases retain blank lines and style punctuation as data" (seed:u64,mut t:std.Tape) {
@@ -257,7 +257,7 @@ test "schema multiline identifiers and generic tag names survive layout" (seed:u
     let id=t.pick(1000)
     let name="A$id\n  B"
     let image=render_class("classDiagram\nParent <|-- `$name`\nclass `$name` {\n+test()\n}\nclass List~B~")
-    assert image.split("class=\"pele-node pele-class\"").len()==4
+    assert image.split("class=\"siren-node siren-class\"").len()==4
     assert image.contains("data-id=\"$name\"")
     assert image.contains("List&lt;B&gt;")
 }
@@ -267,7 +267,7 @@ test "schema ER tables measure styled headers, multiline rows and quoted field n
     let rows=""
     for i in 0..n { rows.push("string `first name$i` PK \"line<br>**bold**\"\n") }
     let result=render_er("erDiagram\nContact {\n$rows}\n")
-    assert result.split("class=\"pele-er-comment\"").len()==n+1
+    assert result.split("class=\"siren-er-comment\"").len()==n+1
     assert result.split("first name").len()==n+1
     assert result.split(">bold</tspan>").len()==n+1
     assert result.contains("height=\"${42+45*n}\"")
@@ -279,10 +279,10 @@ test "schema ER tables measure styled headers, multiline rows and quoted field n
 test "schema ER casings follow edges that cross a filled group only" (seed:u64,mut t:std.Tape) {
     let n=t.pick(100)
     let src="erDiagram\nsubgraph G$n\nB\nend\nA ||--|| B : enters"
-    assert !render_er(src).contains("pele-casings")
+    assert !render_er(src).contains("siren-casings")
     let colored=render_er("$src\nstyle G$n fill:#cde")
-    assert colored.split("pele-casings").len()==2
-    assert colored.split("class=\"pele-marker\"").len()==3
+    assert colored.split("siren-casings").len()==2
+    assert colored.split("class=\"siren-marker\"").len()==3
 }
 
 test "schema aggregation distinguishes the letter o in endpoint names" (seed:u64,mut t:std.Tape) {
@@ -290,10 +290,10 @@ test "schema aggregation distinguishes the letter o in endpoint names" (seed:u64
     let body="classDiagram\nA${n}o -- other$n"
     let plain=render_class(body)
     assert plain.contains("id_A${n}o_other${n}_1")
-    assert !plain.contains("class=\"pele-marker\"")
+    assert !plain.contains("class=\"siren-marker\"")
     let composed=render_class(body.replace("--","o--o"))
     assert composed.contains("id_A${n}o_other${n}_1")
-    assert composed.split("class=\"pele-marker\"").len()==3
+    assert composed.split("class=\"siren-marker\"").len()==3
 }
 
 test "schema ER compact tuples and separate declarations share layout" (seed:u64,mut t:std.Tape) {
@@ -302,7 +302,7 @@ test "schema ER compact tuples and separate declarations share layout" (seed:u64
     for i in 0..n { rows.push("DECIMAL(10,2) price$i PK \"price $i\"\n") }
     let compact=rows.replace("\n"," ")
     let a=render_er("erDiagram\nA B { $compact}")
-    assert a.split("class=\"pele-er-name\"").len()==n+1
+    assert a.split("class=\"siren-er-name\"").len()==n+1
     assert a==render_er("erDiagram\nA\nB {\n$rows}")
 }
 
@@ -311,7 +311,7 @@ test "schema names concatenate unquoted tokens and retain parenthesis fragments 
     let a=render_class("classDiagram\nclass A $n { broken(\n +method( x ) int }\nA $n --> B")
     let b=render_class("classDiagram\nclass A$n {\nbroken(\n+method(x) int\n}\nA$n --> B")
     assert a==b && a.contains("broken(</text>") && a.contains("+method(x) : int")
-    assert a.split("pele-attribute").len()==2
+    assert a.split("siren-attribute").len()==2
 }
 
 test "schema config remains scoped under the front matter config key" (seed:u64,mut t:std.Tape) {
@@ -320,7 +320,7 @@ test "schema config remains scoped under the front matter config key" (seed:u64,
     let options="  class:\n    hideEmptyMembersBox: true"
     let other="---\nother:\n$options\n---\n$source"
     assert render_class(other)==render_class(source)
-    assert !render_class(other.replace("other:","config:")).contains("pele-divider")
+    assert !render_class(other.replace("other:","config:")).contains("siren-divider")
 }
 
 test "schema class syntax keeps style values separate from member declarations" (seed:u64,mut t:std.Tape) {
@@ -375,9 +375,9 @@ test "ER note anchors preserve spaces in display aliases" (seed:u64,mut t:std.Ta
 
 test "schema metadata counts as a statement before empty diagram layout" (seed:u64,mut t:std.Tape) {
     let id=t.pick(10000)
-    let doc=render("classDiagram\naccTitle: class $id\naccDescr {\n  first\n  second\n}") ?? ""
+    let doc=sample_svg("classDiagram\naccTitle: class $id\naccDescr {\n  first\n  second\n}") ?? ""
     assert doc.contains("viewBox=\"0 0 16 16\"") && doc.contains(">class $id</title>")
-    assert doc.contains(">first\nsecond</desc>") && doc.contains("<g class=\"pele-nodes\"></g>")
+    assert doc.contains(">first\nsecond</desc>") && doc.contains("<g class=\"siren-nodes\"></g>")
     assert render_class("classDiagram").is_empty()
     assert render_class("classDiagram\nSubject$id:::hot").is_empty()
     assert !render_class("classDiagram\nclass Subject$id:::hot").is_empty()
@@ -433,8 +433,8 @@ test "schema monospace members use fixed advances and leave the class title unch
     assert (box.width-styled_width(text,14.0,6)-24.0).abs()<0.001
     let body=""
     schema_class_svg(node,box,SchemaStyle {mono:true},mut body)
-    assert body.contains("class=\"pele-members\" font-size=\"14\" font-family=\"var(--_fm)\"")
-    assert body.contains("pele-abstract") && body.split("font-family=").len()==2
+    assert body.contains("class=\"siren-members\" font-size=\"14\" font-family=\"var(--_fm)\"")
+    assert body.contains("siren-abstract") && body.split("font-family=").len()==2
     assert schema_monospace(true," style=\"fill:red;\"") && !schema_monospace(false,"")
     for attr in [" style=\"font-family:serif;\""," style=\"fill:red;font-family:serif;\""] {
         assert !schema_monospace(true,attr)
@@ -559,7 +559,7 @@ test "class wrapping moves whole disconnected parts including cardinalities" (se
     input.max_width=80.0
     let compact=render_class_source(input)
     assert flow_width(compact)>0.0 && flow_width(compact)<flow_width(full)
-    assert compact.split("class=\"pele-cardinality\"").len()==2*count+1
+    assert compact.split("class=\"siren-cardinality\"").len()==2*count+1
     assert compact.split(">owns</text>").len()==count+1
     input.max_width=flow_width(full)
     assert render_class_source(input)==full

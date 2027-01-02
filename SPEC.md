@@ -1,38 +1,39 @@
-# Siren rendering specification
+# Siren rendering contract
 
-Siren is a Blood implementation of the [Pele](https://pele.run) text-to-SVG rendering path. The behavioral reference is the exact release and Git object in [upstream.lock](upstream.lock). The name of the project and executable is Siren. Generated CSS and accessibility identifiers retain the Pele vocabulary for host compatibility.
+## Ownership
 
-## Contract
+The `siren` workspace member in [package.blood](package.blood) is the product implementation. It has an empty capability list. A call to [render](src/core.blood) consumes Mermaid text and options, runs preprocessing, family parsing, layout and drawing, and returns one owned `Drawing` or a typed `Error`. A retry can reuse the parsed data and debits the same budget. Each invocation starts with a fresh budget. The library has no registry of mutable diagrams.
 
-1. Accept one UTF-8 Mermaid document on stdin, preserve significant indentation and Unicode, normalize line endings, process front matter and comments, and identify both the engine family and Mermaid syntax name. Cover all 33 families in the pinned release. Distinguish unrecognized headers, bad input and limits. Return either one SVG or an error without partial markup.
-2. Parse and lay out diagrams in Blood. Share native implementations of measuring, escaping, tokenization, geometry, date arithmetic, graph layout and SVG serialization when Blood lacks a library. Never call a JS renderer, look up examples by content or embed reference SVGs in a runtime. Keep the oracle exclusively in development.
-3. Target Pele's default styles, arrow directions, node identities, labels, spacing, grouping, palette, accessibility metadata and source order. Preserve the intent of edges, annotations and cardinalities. Track omissions and layout changes as differences even when the SVG is well formed.
-4. Expose a native CLI, WASI streams and a self-contained Node/browser module with typed `render`, `parse`, `register`, `registered`, `detectType` and `supports` exports. The last two test the header only. The SVG result includes dimensions and both type names. Enforce the input and output budgets in the [usage guide](docs/USAGE.md#browser-and-node) and keep per-call state isolated.
-5. The browser must recover after rejected input, resize output buffers without truncation and discard trapped instances. Web references must be validated and hosts can disable them. Check the mount and zoom lifecycle against the pinned host in Chromium. Measure labels with the host canvas where available, and compare real browser outputs separately from headless results. Provide parse, register and registered on the default JS entry point. Preserve the model identity and provider captured at parse time. The public JS grammar and model bindings may be generated from the pinned MIT sources. Keep Blood rendering independent and track the shared grammar separately. Test replacement during parse, sequential overrides, parse-time limits and module isolation. Verify user-supplied measurement, icon and math callbacks through success, re-entry and failure. Built-in model editing and configuration are partial. Check option effects by family and record Siren-specific additions such as `fits` separately. Do not infer general compatibility from the documentation corpus.
+[consumer](consumer/) depends on the package directly. [cli](cli/) is the native Blood command. [wasi](wasi/) provides a stream command. [web](web/) implements the WebAssembly adapter. Only the adapter has the synchronous string-copy import. The JavaScript module instantiates one WASM image, validates host argument types, copies results and maps failures. It drops a trapped instance. Family detection, syntax decisions and all rendering belong to Blood. The editor worker is a consumer of the packed npm module.
 
-## npm command
+The authoritative public entry points are `render`, `detect`, `families`, `supports_scene`, `layout_scene`, `scene_static_svg`, `scene_terminal`, `scene_text` and `diagnostic_json`. Header detection is a hint. Never equate detection with successful rendering.
 
-`siren` reads a file or stdin and renders once. Return SVG by default or save it with `-o`. Opt in to diagnostics without a drawing with `--check`. No separate preflight is required. Reject malformed input, unsafe references and broken limits on the normal render path. Keep Mermaid source as the editable artifact.
+## Inputs and outputs
 
-## Opt-in native interfaces
+| Blood | npm | Meaning |
+| --- | --- | --- |
+| `Options.now` | `now` | UTC instant for date calculations. Seconds in Blood, milliseconds in the CLI and JS. Defaults to Unix epoch. |
+| `font_size`, `padding` | `fontSize`, `padding` | Base text size in pixels, default 16. A padding of −1 selects each family's default. Families may use specialized typography and spacing. |
+| `max_width`, `auto_direction` | `maxWidth`, `autoDirection` | A positive width requests fitting. The default is unconstrained. Supported layouts may change direction when enabled below the breakpoint, 640 by default. Fitting is best effort. |
+| `links`, `images`, `responsive` | same | Default true. False suppresses generated anchors, image elements or the responsive sizing rule respectively. |
+| `limits.input`, `limits.output` | `limit`, `outputLimit` | Inclusive UTF-16 units. Defaults 50,000 and 4,000,000. |
+| `limits.edges` | `maxEdges` | Default 5,000. Bounds expanded flowchart and swimlane links, class and ER relations, state transitions and sequence messages. |
+| `limits.layout`, `limits.routing` | `maxLayout`, `maxRouting` | Optional cumulative work quotas for instrumented layout and routing operations. These count algorithmic work, not milliseconds. |
 
-* Build the [library](tools/pure.mjs) with an empty capability list and no executable or FFI symbols. Compile a consumer with the same empty list. The normal SVG, checked rendering and scene APIs use the same Blood sources.
-* [Checked rendering](docs/USAGE.md#checked-rendering) must keep resource balances within one invocation. Exhaustion persists across sibling and nested layouts and speculative retries. It yields an error with the resource, inclusive limit and location. A later render starts with independent limits. Preserve the existing public drawing and error interfaces.
-* A [flowchart scene](src/scene/scene.blood) uses the measured compound layout and routed paths of the SVG renderer. A caption can remain visible even when a stroke is hidden. The terminal projection preserves whole graphemes under explicit row and cell limits. The static projection accepts only fixed elements and attributes and treats author strings as text. Other families keep their normal SVG path.
+`Drawing.kind` is the canonical family, `mermaid_type` identifies the Mermaid form, `width` and `height` describe the SVG viewport. The JavaScript equivalents are `type` and `mermaidType`. [TypeScript declarations](js/index.d.ts) define the npm surface. The underlying ABI is private. There are no model constructors, edit commands or parser plugins.
 
-## Verification and comparison
+`Error` includes `code`, `message`, `location`, `line`, `column`, `resource` and `limit`. Codes are `unsupported-diagram`, `syntax`, `semantic`, `invalid-option` and `limit`. Logical lines and UTF-16 columns start at one. The parser reports positions for input overflow, pie sections and selected statement errors. Errors without a precise cursor point to the document header. Some family-specific semantic failures are still classified as syntax. A rejected render never publishes a partial drawing.
 
-- Run all checks locally. No GitHub Actions or hosted jobs. Keep incremental commits and push reviewed milestones to `adewale/siren`. Treat upstream releases as explicit review decisions. Regenerate derived code, compare both releases on the union of their examples and review changed paths and regressions before changing the pin.
-- Use native property tests and seeded fast-check values, including malformed and multilingual inputs. Exercise at least 12,000 edits of real examples in Node, Chromium, the CLI, WASI and the raw factory. Require source and parsed-model equivalence on the five fixed corpora and the second 6,000 edits. Require the public JS errors to agree on type, code, message, snippet, line and column. Compare successful SVG bytes and rejection decisions independently on the stream and factory interfaces. Their error protocols omit JS source diagnostics. Check well-formed XML, finite positive dimensions, deterministic results, encoding, bounded failure and recovery. Preserve every prior exact match for performance and refactoring changes. Check every family and guard every accepted case. Report any new difference from an intentional correction under the separate review rule below.
-- Retain an unmodified strict comparison. For upstream bug fixes, require an independent reproduction, the same accept/reject results and the reviewed hashes on every host. Never waive a family, an error or a class of inputs to obtain a pass.
-- Have independent agents use the audit prompt and [Everystate](https://github.com/mattzcarey/everystate) procedure in [AGENTS.md](AGENTS.md). Require a passing finite model and a failing negative control for each modeled invariant. Keep bounds, counterexamples and native tests together. A model is an abstraction of the code.
-- Compare the same inputs in both engines, with the same time and timezone. Report acceptance, detection, dimensions, byte equality, matched raster output, label retention, module sizes and warm latency. Separate browser completion from visual correctness. Report limitations, failing families and counterexamples.
-- Compare every documentation example visually in the same browser at a common scale. Review representative pairs for legibility, hierarchy, routing, crowding and style. Provide side-by-side renderings with source text and zoom. Pixel differences measure similarity, not beauty.
-- Compare [Blood Mermaid](docs/BLOOD-MERMAID.md) on the full documentation corpus and pin both response streams. Time only independently verified drawings in their intersection. Keep native and browser comparisons separate.
-- Validate the packed build as a Trident candidate after the local gates pass. Keep candidate results independent of Pele's scores. Leave release rankings unchanged and submit a Trident PR with the GitHub skip directive on the branch head.
+## Output profiles
 
-## Release decision
+Siren draws themed SVG with escaped text and presentation attributes. SVG bytes, class names and identifiers may evolve. Use an isolated image context for user-supplied content. Output limits are checked before returning the finished SVG, so callers must still bound memory, execution time and concurrency independently.
 
-An npm preview covers the installed command, JavaScript entry points, types and WebAssembly. Test one archive in clean consumers before sharing it. See the [preview checklist](docs/PREVIEW.md).
+Flowchart scenes reuse positioned boxes and clipped edge routes. Class and state schematics use the parsed graphs and a neutral box layout. Sequence schematics keep participants and ordered messages. Pie schematics present a proportional legend with numeric values. These optional projections omit some details of the themed drawings. An optional pure width callback can reserve text space in a scene. Static SVG uses a restricted painter without links, styles or external assets. Text output is bounded by display cells and rows, with a connection list fallback when routing cannot fit. For details, see the [CLI guide](docs/CLI.md).
 
-A development build must reproduce from a clean clone, pass native and browser checks and disclose remaining discrepancies. A compatibility release additionally requires full comparison of native and web results across the pinned, Trident, Mermaid 13 and generated suites, equivalent rejections and direct review of public API behavior. Do not promote a development build automatically. See the [work plan](PLAN.md) for dependencies, evidence and status.
+## Evidence
+
+- [Native regression and property tests](src/) and the [consumer](consumer/test.blood) exercise the library without JavaScript.
+- [Host checks](tests/hosts.mjs) render a document from every supported family through three separate front ends.
+- [Geometry controls](tests/geometry.mjs) check bidirectional and reverse arrow tips and containment of uneven Sankey ribbons.
+- [State checks](tests/state.mjs) run the preview, exclusive file creation and shared work models with negative controls. Each model documents its finite bounds in [verification](verification/).
+- [Comparisons](COMPATIBILITY.md) investigate differences. A reference change alone cannot change a production artifact.

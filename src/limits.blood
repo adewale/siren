@@ -1,7 +1,7 @@
 namespace siren
 
-// The checked API is opt-in. Input and output count UTF-16 code units,
-// edges counts the expanded flowchart/swimlane links. Work quotas count
+// All public rendering is checked. Input and output count UTF-16 code units,
+// edges bounds expanded graph links and sequence messages. Work quotas count
 // cumulative graph items, rank segments and routing interactions.
 @derive(Copy)
 pub struct RenderLimits {
@@ -10,8 +10,8 @@ pub struct RenderLimits {
 }
 
 @derive(std.Json)
-pub struct RenderDiagnostic {
-    code:str, resource:str="", limit:u64=0
+pub struct Error {
+    code:str, message:str="Rendering failed.", resource:str="", limit:u64=0
     location:str, line:u64=1, column:u64=1
 }
 
@@ -21,6 +21,7 @@ pub struct RenderDiagnostic {
 priv struct BudgetState {
     layout:u64, routing:u64
     failed:u64=0
+    cursor:u64=std.u64.MAX
 }
 
 @derive(Copy)
@@ -48,12 +49,12 @@ priv fn work_charge(work:Option<RenderWork>,kind:u64,units:u64) -> bool {
 priv fn work_layout(work:Option<RenderWork>,units:u64) -> bool { work_charge(work,2,units) }
 priv fn work_routing(work:Option<RenderWork>,units:u64) -> bool { work_charge(work,3,units) }
 
-// JSON is produced from the same fields returned by render_checked.
-pub fn diagnostic_json(d:RenderDiagnostic) -> str { std.json.encode(d) }
+// JSON is produced from the same fields returned by render.
+pub fn diagnostic_json(d:Error) -> str { std.json.encode(d) }
 
 // Return the first scalar which would exceed the UTF-16 input quota.
 // CRLF counts as two units of input but one line break for diagnostics.
-priv fn checked_input(text:str,limit:u64) fails { RenderDiagnostic } {
+priv fn checked_input(text:str,limit:u64) fails { Error } {
     if text.len()<=limit { return }
     let remaining=limit
     let line=1u64
@@ -62,7 +63,7 @@ priv fn checked_input(text:str,limit:u64) fails { RenderDiagnostic } {
     for c in text.chars() {
         let units=if c>=65536 { 2u64 } else { 1u64 }
         if units>remaining {
-            fail RenderDiagnostic {code:"limit",resource:"input",limit,location:"input",line,column}
+            fail Error {code:"limit",message:"Input limit exceeded.",resource:"input",limit,location:"input",line,column}
         }
         remaining-=units
         if c==13 || c==10 {
@@ -93,39 +94,65 @@ priv fn checked_header(text:str) -> (u64,u64) {
     (1,1)
 }
 
-priv fn checked_error(text:str,code:str,location:str,resource:str="",limit:u64=0) -> RenderDiagnostic {
+priv fn checked_error(text:str,code:str,location:str,resource:str="",limit:u64=0) -> Error {
     let (line,column)=checked_header(text)
-    RenderDiagnostic {code:code.clone(),resource:resource.clone(),limit,location:location.clone(),line,column}
+    let message=match code {
+        "unsupported-diagram" => "Unsupported diagram type.",
+        "limit" => "Exceeded $resource limit ($limit).",
+        "invalid-option" => "Invalid rendering option.",
+        _ => "Invalid Mermaid syntax in $location."
+    }
+    Error {code:code.clone(),message:move message,resource:resource.clone(),limit,location:location.clone(),line,column}
 }
 
-// One invocation owns the ledger. It cannot escape into a retained model,
-// survive an error or be reset by a speculative orientation/spacing trial.
-// now is in seconds, as in render_at. All budgets are inclusive.
-// Set explicit_breakpoint if auto_direction already accounts for a
-// caller-specified threshold. Otherwise retain the default 640px rule.
-pub fn render_checked(text:str,limits:RenderLimits,now:f64=0.0,max_width:f64=0.0,auto_direction:bool=false,explicit_breakpoint:bool=false) -> str fails { RenderDiagnostic } {
-    checked_input(text,limits.input)?
-    if !now.is_finite() || !max_width.is_finite() || max_width<0.0 {
-        fail checked_error(text,"invalid-option","options")
+priv fn check_work(text:str,limits:RenderLimits,state:BudgetState) fails { Error } {
+    if state.failed==1 { fail checked_error(text,"limit","edge expansion","edges",limits.edges) }
+    if state.failed==2 { fail checked_error(text,"limit","layout","layout",limits.layout) }
+    if state.failed==3 { fail checked_error(text,"limit","routing","routing",limits.routing) }
+}
+
+// Record byte positions in the preprocessed document. Translate back to
+// original, one-based UTF-16 positions only on failure. Whole-line comments,
+// indentation, front matter, directives and CRLF can differ between the two.
+priv fn mark_statement(work:Option<RenderWork>,cursor:u64) {
+    let .Some(w)=work else { return }
+    let s=w.cells[0].get()
+    s.cursor=cursor
+    w.cells[0].set(s)
+}
+
+priv fn diagram_error(text:str,kind:str,clean:str="",work:Option<RenderWork> = .None) -> Error {
+    let e=checked_error(text,"syntax",kind)
+    let .Some(w)=work else { return move e }
+    let at=w.cells[0].get().cursor
+    if at>=clean.len() || !clean.is_char_boundary(at) { return move e }
+    let rows=text.replace("\r\n","\n").replace("\r","\n").split("\n")
+    let i=e.line-1
+    let offset=0u64
+    for row in clean.lines() {
+        let next=offset+row.len()+1
+        let statement=row.trim()
+        if !statement.is_empty() {
+            while i<rows.len() && (rows[i].trim().starts_with("%%") || !rows[i].contains(statement)) { i+=1 }
+            if i==rows.len() { return move e }
+            if at<next {
+                let indent=rows[i].find(statement) ?? 0
+                let start=row.find(statement) ?? 0
+                let column=indent+std.num.max(at-offset,start)-start
+                if column<=rows[i].len() && rows[i].is_char_boundary(column) {
+                    e.line=i+1
+                    e.column=utf16_len(rows[i][..column].clone())+1
+                }
+                return move e
+            }
+            i+=1
+        }
+        offset=next
     }
-    let cells:Vec<std.cell.Cell<BudgetState>>=[]
-    cells.push(std.cell.Cell.new(BudgetState {layout:limits.layout,routing:limits.routing}))
-    let work:Option<RenderWork> = .Some(RenderWork {cells:cells.view_of(),edges:limits.edges})
-    let flags:i32=if limits.output>4000000 { 192 } else { 64 }
-    let result=try render_sized_prefixed(text,16.0,8.0,max_width,auto_direction,now,.None,!explicit_breakpoint && max_width>=640.0,false,false,flags,work)
-    // Resource failures take precedence over an ordinary missing-layout
-    // result or an earlier candidate still held by the width selector.
-    let failed=cells[0].get().failed
-    if failed==1 { fail checked_error(text,"limit","edge expansion","edges",limits.edges) }
-    if failed==2 { fail checked_error(text,"limit","layout","layout",limits.layout) }
-    if failed==3 { fail checked_error(text,"limit","routing","routing",limits.routing) }
-    let value=result.unwrap_or_else { move err =>
-        if err is .Unsupported { fail checked_error(text,"unsupported-diagram","header") }
-        if err is .Limit { fail checked_error(text,"limit","serialization","output",limits.output) }
-        fail checked_error(text,"syntax","diagram")
-    }
-    if value.drawing.len()>limits.output && utf16_len(value.drawing)>limits.output {
-        fail checked_error(text,"limit","serialization","output",limits.output)
-    }
-    value.drawing
+    move e
+}
+
+priv fn work_edges(work:Option<RenderWork>,count:u64) -> bool {
+    let .Some(w)=work else { return true }
+    count<=w.edges || work_charge(work,1,0)
 }

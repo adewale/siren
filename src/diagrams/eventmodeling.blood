@@ -26,7 +26,7 @@ priv fn em_edge(a: EmBox,b: EmBox) -> str {
         arrow = "M${num(b.x)},${num(cy)}L${num(b.x-8.0)},${num(cy+3.36)}L${num(b.x-8.0)},${num(cy-3.36)}Z"
     } else if tx == x { path.push("V${num(end)}") }
     else { path.push("C${num(x)},${num(mid)} ${num(tx)},${num(mid)} ${num(tx)},${num(end)}") }
-    "<g class=\"pele-edge\" data-id=\"${esc(a.id)}-${esc(b.id)}\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/><path class=\"pele-marker\" d=\"$arrow\" fill=\"var(--_l)\" stroke=\"none\"/></g>"
+    "<g class=\"siren-edge\" data-id=\"${esc(a.id)}-${esc(b.id)}\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/><path class=\"siren-marker\" d=\"$arrow\" fill=\"var(--_l)\" stroke=\"none\"/></g>"
 }
 
 // Payloads use fixed character columns, preserving indentation and
@@ -73,7 +73,7 @@ priv fn em_card(note:EmCard,names:Map<str,str>,mut width:f64,mut y:f64,small:f64
     for line in rows { w=std.f64.max(w,measure(line,small,false)) }
     w+=24.0
     let h=20.0+label.h+step*rows.len().to_f64()
-    let body="<g class=\"pele-em-$kind\" data-id=\"${esc(note.frame)}\">"
+    let body="<g class=\"siren-em-$kind\" data-id=\"${esc(note.frame)}\">"
     body.push(card_rect(pad,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
     body.push(card_text(label,pad+12.0+label.width/2.0,y+10.0+label.h/2.0," font-size=\"${num(small)}\" font-weight=\"var(--_hw)\""))
     body.push(em_lines(rows,pad+12.0,y+10.0+step/2.0+small*0.35+label.h,step," font-size=\"${num(small)}\""))
@@ -83,7 +83,7 @@ priv fn em_card(note:EmCard,names:Map<str,str>,mut width:f64,mut y:f64,small:f64
     move body
 }
 
-pub fn render_eventmodeling(source: Source) -> str {
+priv fn render_eventmodeling(source: Source) -> str {
     let .Some(model)=em_parse(source) else { return "" }
     let size=source.font_size
     let pad=source.padding
@@ -155,9 +155,9 @@ pub fn render_eventmodeling(source: Source) -> str {
             if lane.rank != rank { continue }
             lane.y = y
             let name = card_lines(lane.name,small,true,4000.0)
-            body.push("<g class=\"pele-cluster pele-em-lane\" data-id=\"${esc(lane.name)}\">")
+            body.push("<g class=\"siren-cluster siren-em-lane\" data-id=\"${esc(lane.name)}\">")
             body.push(card_rect(pad,y,width,lane.h," fill=\"var(--_s)\""))
-            body.push(card_text(name,pad+12.0+name.width/2.0,y+lane.h/2.0," class=\"pele-cluster-label\" font-size=\"${num(small)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\""))
+            body.push(card_text(name,pad+12.0+name.width/2.0,y+lane.h/2.0," class=\"siren-cluster-label\" font-size=\"${num(small)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\""))
             body.push("</g>")
             y += lane.h+8.0
         }
@@ -168,16 +168,16 @@ pub fn render_eventmodeling(source: Source) -> str {
     }
     for (a,b) in links { body.push(em_edge(boxes[a],boxes[b])) }
     for item in boxes {
-        let suffix = if item.reset { " pele-em-reset" } else { "" }
-        body.push("<g class=\"pele-node pele-em-${item.kind}$suffix\" data-id=\"${esc(item.id)}\">")
+        let suffix = if item.reset { " siren-em-reset" } else { "" }
+        body.push("<g class=\"siren-node siren-em-${item.kind}$suffix\" data-id=\"${esc(item.id)}\">")
         if item.kind=="ui" { body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"var(--_bg)\" stroke=\"var(--_b)\"")) }
         else {
             let color = chart_series(match item.kind { "command"=>0, "event"=>1, "readmodel"=>2, _=>6 })
             body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"var(--_bg)\""))
             body.push(card_rect(item.x,item.y,item.w,item.h," fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""))
         }
-        body.push(card_text(card_lines(item.name,name_size,true,4000.0),item.x+item.w/2.0,item.y+10.0+(name_size*1.5).round()/2.0," class=\"pele-label\" font-size=\"${num(name_size)}\" font-weight=\"var(--_hw)\""))
-        body.push(em_lines(item.data,item.x+12.0,item.y+16.0+(name_size*1.5).round()+step/2.0+mono*0.35,step," class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"${num(mono)}\""))
+        body.push(card_text(card_lines(item.name,name_size,true,4000.0),item.x+item.w/2.0,item.y+10.0+(name_size*1.5).round()/2.0," class=\"siren-label\" font-size=\"${num(name_size)}\" font-weight=\"var(--_hw)\""))
+        body.push(em_lines(item.data,item.x+12.0,item.y+16.0+(name_size*1.5).round()+step/2.0+mono*0.35,step," class=\"siren-em-data\" font-family=\"var(--_fm)\" font-size=\"${num(mono)}\""))
         body.push("</g>")
     }
     for note in model.notes { body.push(em_card(note,names,mut width,mut y,small,pad)) }
@@ -189,7 +189,7 @@ pub fn render_eventmodeling(source: Source) -> str {
         if flow_width(down)<w.to_f64() { return move down }
     }
     let content=chart_accessible(model.acc_title,model.description)
-    content.push(card_text(heading,w.to_f64()/2.0,pad+heading.h/2.0," class=\"pele-title\" font-weight=\"var(--_tw)\""))
+    content.push(card_text(heading,w.to_f64()/2.0,pad+heading.h/2.0," class=\"siren-title\" font-weight=\"var(--_tw)\""))
     content.push(body)
     svg_sized("eventmodeling",w,(y+pad).ceil().to_u64(),content,size)
 }
@@ -226,7 +226,7 @@ test "eventmodeling preserves token order and renders specifications after notes
     let doc=render_eventmodeling(preprocess(src))
     assert doc.contains("data-id=\"1-2\"") && doc.contains(">input $n<")
     assert doc.contains(">Given  A, B<") && doc.contains(">When  C<") && doc.contains(">Then  D<")
-    assert (doc.find("pele-em-note") ?? doc.len()) < (doc.find("pele-em-specification") ?? 0)
+    assert (doc.find("siren-em-note") ?? doc.len()) < (doc.find("siren-em-specification") ?? 0)
     assert render_eventmodeling(preprocess(src.replace("then evt D",""))).is_empty()
 }
 

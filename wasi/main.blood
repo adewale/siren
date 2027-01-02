@@ -1,0 +1,8 @@
+namespace siren_wasi
+
+// WASI needs only streams. The core performs the same checked render.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, siren.Error } {
+    let input=std.sys.Stdio.read_all_bytes(150001)?.to_str()?
+    let drawing=siren.render(input)?
+    std.sys.Stdio.write_out(drawing.svg)?
+}

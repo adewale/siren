@@ -4,8 +4,8 @@ test "gantt rejects impossible dates and oversized task descriptions" {
     assert render_gantt(preprocess("gantt\nTask : 2025-02-29, 1d")).is_empty()
     assert render_gantt(preprocess("gantt\nTask : a, b, c, d")).is_empty()
     let result = render_gantt(preprocess("gantt\nLaunch : milestone, m, 2024-02-29, 1d\nCheck : vert, v, 2024-03-01, 1d"))
-    assert result.contains("pele-milestone")
-    assert result.contains("pele-vert-label")
+    assert result.contains("siren-milestone")
+    assert result.contains("siren-vert-label")
 }
 
 test "gantt after and until resolve forward references" (seed: u64, mut t: std.Tape) {
@@ -61,10 +61,10 @@ test "gantt now supplies missing dates and places the today marker" (seed:u64,mu
     let explicit="gantt\nA : 2024-02-10, 2d"
     let unknown="gantt\nA : after unknown, 2d"
     let out=render_gantt_at(preprocess(implicit),now)
-    assert out.contains("class=\"pele-today\"")
+    assert out.contains("class=\"siren-today\"")
     assert out==render_gantt_at(preprocess(explicit),now)
     assert out==render_gantt_at(preprocess(unknown),now)
-    assert !render_gantt_at(preprocess("gantt\ntodayMarker off\nA : 2d"),now).contains("pele-today")
+    assert !render_gantt_at(preprocess("gantt\ntodayMarker off\nA : 2d"),now).contains("siren-today")
 }
 
 test "gantt strict clock formats preserve date and millisecond fields" (seed:u64,mut t:std.Tape) {
@@ -96,7 +96,7 @@ test "gantt row height combines configured bar height and spacing" (seed:u64,mut
     let gap=t.pick(20)
     let opts="---\nconfig:\n  gantt:\n    barHeight: $height\n    barGap: $gap\n    fontSize: 15\n---"
     let out=render_gantt(preprocess("$opts\ngantt\nA : 2024-02-10, 1d\nB : 1d"))
-    assert out.contains("class=\"pele-tasks\" font-size=\"15\"")
+    assert out.contains("class=\"siren-tasks\" font-size=\"15\"")
     assert out.contains("height=\"$height\"")
     assert out.contains("height=\"${37+2*(height+gap)}\"")
 }
@@ -105,7 +105,7 @@ test "gantt keeps encoded tags literal and sanitizes task links" {
     let source="gantt\nsection A #9829;\n#lt;b#gt;  X :id, 2024-01-01, 2d"
     let good=render_gantt(preprocess("$source\nclick id href \"https://example.org/item?x=1&y=2\""))
     assert good.contains("data-id=\"A ♥\"")
-    assert good.contains("&lt;b&gt;  X") && good.contains("pele-clickable")
+    assert good.contains("&lt;b&gt;  X") && good.contains("siren-clickable")
     assert good.contains("href=\"https://example.org/item?x=1&amp;y=2\"")
     let bad=render_gantt(preprocess("$source\nclick id href \"javascript:alert(1)\""))
     assert !bad.contains("javascript:") && !bad.contains("<a ")
@@ -199,9 +199,9 @@ test "Gantt host font drives tasks, ticks and row heights before padding" (seed:
     let tick_px=num(tick)
     assert svg.contains("font:${px}px sans-serif")
     assert svg.contains("height=\"$h\" style=")
-    assert svg.contains("class=\"pele-tasks\" font-size=\"$label_px\"")
-    assert svg.contains("class=\"pele-section-labels\" font-size=\"$label_px\"")
-    assert svg.contains("class=\"pele-axis\" font-size=\"$tick_px\"")
+    assert svg.contains("class=\"siren-tasks\" font-size=\"$label_px\"")
+    assert svg.contains("class=\"siren-section-labels\" font-size=\"$label_px\"")
+    assert svg.contains("class=\"siren-axis\" font-size=\"$tick_px\"")
 }
 
 test "Gantt document bar settings retain host axes and viewport" (seed:u64,mut t:std.Tape) {
@@ -212,8 +212,8 @@ test "Gantt document bar settings retain host axes and viewport" (seed:u64,mut t
     let h=(2.0*(doc.padding+(tick*1.75).round())+24.0).to_u64()
     let svg=render_gantt(doc)
     assert svg.contains("height=\"$h\" style=")
-    assert svg.contains("class=\"pele-tasks\" font-size=\"11\"")
-    assert svg.contains("class=\"pele-section-labels\" font-size=\"14\"")
+    assert svg.contains("class=\"siren-tasks\" font-size=\"11\"")
+    assert svg.contains("class=\"siren-section-labels\" font-size=\"14\"")
     let small=render_gantt_sized(doc,0.0,160.0)
     assert small.contains("width=\"160\" height=") && small.contains("Work")
 }

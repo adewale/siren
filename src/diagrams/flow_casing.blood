@@ -53,7 +53,7 @@ priv fn flow_casing(path:FlowPath,start:str,end:str,style:FlowPaint,thick:bool) 
     let bg="var(--_bg)"
     let a=flow_graph_marker(start,path.sx,path.sy,path.sdx,path.sdy,bg,bg)
     let b=flow_graph_marker(end,path.ex,path.ey,path.edx,path.edy,bg,bg)
-    let markers="$a$b".replace(" class=\"pele-marker\"","")
+    let markers="$a$b".replace(" class=\"siren-marker\"","")
     let body="<path d=\"${path.d}\"/>$markers"
     let attrs=""
     let css=""

@@ -58,13 +58,13 @@ priv fn ward_link(mut m: WardMap,mut b: WardBounds,edge:WardEdge) -> Option<str>
         let px = if ux >= 0.0 { uy } else { -uy }
         let py = -ux.abs()
         let away = 5.0+px.abs()*label.width/2.0+py.abs()*label.h/2.0
-        heads.push(ward_center(mut b,label,(p.x+q.x)/2.0+px*away,(p.y+q.y)/2.0+py*away," class=\"pele-edge-label\" font-size=\"${num(m.tiny+1.0)}\" fill=\"var(--_m)\""))
+        heads.push(ward_center(mut b,label,(p.x+q.x)/2.0+px*away,(p.y+q.y)/2.0+py*away," class=\"siren-edge-label\" font-size=\"${num(m.tiny+1.0)}\" fill=\"var(--_m)\""))
     }
     let dashed = edge.dashed
-    let cls = if dashed { " pele-wardley-dashed" } else { "" }
+    let cls = if dashed { " siren-wardley-dashed" } else { "" }
     let attr = if dashed { " stroke-dasharray=\"6 6\"" } else { "" }
     let d = "M${num(x1)},${num(y1)}L${num(x2)},${num(y2)}"
-    .Some("<g class=\"pele-edge$cls\" data-id=\"${ward_id(p.id)}-${ward_id(q.id)}\"><path d=\"$d\" stroke=\"var(--_l)\"$attr/>$heads</g>")
+    .Some("<g class=\"siren-edge$cls\" data-id=\"${ward_id(p.id)}-${ward_id(q.id)}\"><path d=\"$d\" stroke=\"var(--_l)\"$attr/>$heads</g>")
 }
 
 priv fn ward_links(mut m: WardMap,mut b: WardBounds) -> Option<str> {
@@ -86,9 +86,9 @@ priv fn ward_links(mut m: WardMap,mut b: WardBounds) -> Option<str> {
         trends.insert(i,x*m.w)
     }
     let out = ""
-    if !links.is_empty() { out.push("<g class=\"pele-edges\" fill=\"none\">$links</g>") }
+    if !links.is_empty() { out.push("<g class=\"siren-edges\" fill=\"none\">$links</g>") }
     if order.is_empty() { return .Some(move out) }
-    out.push("<g class=\"pele-wardley-trends\" fill=\"none\">")
+    out.push("<g class=\"siren-wardley-trends\" fill=\"none\">")
     for i in order {
         let p = m.nodes[i]
         let x = trends.get(i) ?? 0.0
@@ -96,7 +96,7 @@ priv fn ward_links(mut m: WardMap,mut b: WardBounds) -> Option<str> {
         let dx = x-p.x
         let dy = y-p.y
         let length = (dx*dx+dy*dy).sqrt()
-        out.push("<g class=\"pele-wardley-trend\" data-id=\"${ward_id(p.id)}\">")
+        out.push("<g class=\"siren-wardley-trend\" data-id=\"${ward_id(p.id)}\">")
         if length > 0.0 {
             let ux = dx/length
             let uy = dy/length

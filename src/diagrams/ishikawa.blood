@@ -31,17 +31,17 @@ priv fn fish_draw(nodes: Vec<FishNode>, group: FishCategory, x: f64, sign: f64, 
     bounds.top = std.f64.min(bounds.top,center-group.h/2.0)
     bounds.bottom = std.f64.max(bounds.bottom,center+group.h/2.0)
     let node = nodes[group.id]
-    let body = "<g class=\"pele-ishikawa-category\" data-id=\"${esc(decode_entities(node.text,true))}\">"
-    body.push("<path class=\"pele-ishikawa-bones\" d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/>")
+    let body = "<g class=\"siren-ishikawa-category\" data-id=\"${esc(decode_entities(node.text,true))}\">"
+    body.push("<path class=\"siren-ishikawa-bones\" d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/>")
     body.push(block_marker(x,0.0,0.5/length,-sign/length))
     body.push(card_rect(end_x-group.w/2.0,center-group.h/2.0,group.w,group.h," fill=\"var(--_s)\" stroke=\"var(--_b)\""))
-    body.push(flow_label_svg(node.label,end_x,center," class=\"pele-label\""))
-    if !texts.is_empty() { body.push("<g class=\"pele-ishikawa-causes\" font-size=\"${num(small)}\">$texts</g>") }
+    body.push(flow_label_svg(node.label,end_x,center," class=\"siren-label\""))
+    if !texts.is_empty() { body.push("<g class=\"siren-ishikawa-causes\" font-size=\"${num(small)}\">$texts</g>") }
     body.push("</g>")
     move body
 }
 
-pub fn render_ishikawa(source: Source) -> str {
+priv fn render_ishikawa(source: Source) -> str {
     let size=source.font_size
     let pad=source.padding
     let nodes = fish_parse(source.text,size)
@@ -90,13 +90,13 @@ pub fn render_ishikawa(source: Source) -> str {
     let oy = pad+title_h-bounds.top
     let body = gantt_title_at(title,w,pad)
     body.push("<g transform=\"translate(${num(ox)},${num(oy)})\">")
-    body.push("<path class=\"pele-ishikawa-spine\" d=\"M${num(tail)},0H-7\" fill=\"none\" stroke=\"var(--_l)\"/>")
+    body.push("<path class=\"siren-ishikawa-spine\" d=\"M${num(tail)},0H-7\" fill=\"none\" stroke=\"var(--_l)\"/>")
     body.push(block_marker(0.0,0.0,1.0,0.0))
     body.push(content)
-    body.push("<g class=\"pele-ishikawa-head\" data-id=\"${esc(decode_entities(nodes[0].text,true))}\">")
+    body.push("<g class=\"siren-ishikawa-head\" data-id=\"${esc(decode_entities(nodes[0].text,true))}\">")
     let r = num(radius)
     body.push("<path d=\"M0,-${r}H${num(face)}A$r,$r 0 0 1 ${num(face)},${r}H0Z\" fill=\"var(--_s)\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"/>")
-    let heading=flow_label_svg(head,12.0+head.width/2.0,0.0," class=\"pele-label\"")
+    let heading=flow_label_svg(head,12.0+head.width/2.0,0.0," class=\"siren-label\"")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_hw)\""))
     body.push("</g></g>")
     svg_sized("ishikawa",w.to_u64(),h.to_u64(),body,size)
@@ -135,7 +135,7 @@ test "fishbone requires whitespace or a comment for a blank diagram" (seed:u64,m
     let tail=endings[t.pick(endings.len())]
     assert render_ishikawa(preprocess(header)).is_empty()
     let svg=render_ishikawa(preprocess("${header}$tail"))
-    assert svg.contains("width=\"16\" height=\"16\"") && !svg.contains("pele-ishikawa-head")
+    assert svg.contains("width=\"16\" height=\"16\"") && !svg.contains("siren-ishikawa-head")
 }
 
 test "fishbone wraps explicit breaks in the effect and causes" (seed:u64,mut t:std.Tape) {
@@ -155,6 +155,6 @@ test "narrow fishbone keeps all input causes connected" (seed:u64,mut t:std.Tape
     s.auto_direction=false
     let wide=render_ishikawa(s)
     assert flow_width(down)<flow_width(wide)
-    assert down.split("pele-node pele-ishikawa-").len()==7
-    assert down.split("pele-edge").len()==6
+    assert down.split("siren-node siren-ishikawa-").len()==7
+    assert down.split("siren-edge").len()==6
 }

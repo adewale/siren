@@ -22,7 +22,7 @@ priv fn gantt_title(title:FlowLabel,w:f64) -> str {
 }
 
 priv fn gantt_title_at(title:FlowLabel,w:f64,pad:f64) -> str {
-    let content=flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"pele-title\"")
+    let content=flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"siren-title\"")
     content.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
 }
 
@@ -61,12 +61,12 @@ priv fn gantt_bar(d: GanttDiagram, task: GanttTask, colors:Map<str,str>, mut out
     let cy = d.top + task.row.to_f64() * d.row_h + d.row_h/2.0
     let label=gantt_one_line(task.name,d.label_size)
     let radius=d.bar_h/2.0
-    let classes = "pele-task"
-    if task.active { classes.push(" pele-active") } else if task.done { classes.push(" pele-done") }
-    if task.crit { classes.push(" pele-crit") }
-    if task.milestone { classes.push(" pele-milestone") }
-    if task.clickable { classes.push(" pele-clickable") }
-    if !task.scheduled { classes.push(" pele-unscheduled") }
+    let classes = "siren-task"
+    if task.active { classes.push(" siren-active") } else if task.done { classes.push(" siren-done") }
+    if task.crit { classes.push(" siren-crit") }
+    if task.milestone { classes.push(" siren-milestone") }
+    if task.clickable { classes.push(" siren-clickable") }
+    if !task.scheduled { classes.push(" siren-unscheduled") }
     out.push("<g class=\"$classes\" data-id=\"${esc(task.id)}\">")
     if !task.href.is_empty() { out.push("<a href=\"${esc(task.href)}\" rel=\"noopener\">") }
     let tx = d.left + 8.0 + label.width / 2.0
@@ -75,7 +75,7 @@ priv fn gantt_bar(d: GanttDiagram, task: GanttTask, colors:Map<str,str>, mut out
     if task.scheduled {
         let x0 = gantt_x(d,task.start)
         let x1 = std.f64.max(gantt_x(d,task.bar_end), x0 + 2.0)
-        let color=if task.crit { colors.get("critBkgColor") ?? "var(--pele-critical,#e45756)" }
+        let color=if task.crit { colors.get("critBkgColor") ?? "var(--siren-critical,#e45756)" }
             else { colors.get("taskBkgColor") ?? "var(--_c)" }
         let stroke=if task.crit { colors.get("critBorderColor") ?? color.clone() }
             else { colors.get("taskBorderColor") ?? color.clone() }
@@ -124,7 +124,7 @@ priv fn gantt_bar(d: GanttDiagram, task: GanttTask, colors:Map<str,str>, mut out
         if task.clickable { ink=colors.get("taskTextClickableColor") ?? ink.clone() }
         if !ink.is_empty() { fill=" fill=\"$ink\"" }
     }
-    out.push(flow_label_svg(label,tx,cy," class=\"pele-label\"$fill"))
+    out.push(flow_label_svg(label,tx,cy," class=\"siren-label\"$fill"))
     if !task.href.is_empty() { out.push("</a>") }
     out.push("</g>")
     tx + label.width / 2.0
@@ -145,13 +145,13 @@ priv fn gantt_bands(d: GanttDiagram, width: u64, colors:Map<str,str>, mut labels
             let role=if idx%2==1 { "altSectionBkgColor" } else if idx%4==2 { "sectionBkgColor2" } else { "sectionBkgColor" }
             if idx%2==0 { fill=colors.get("sectionBkgColor") ?? fill.clone() }
             fill=colors.get(role) ?? fill.clone()
-            bands.push("<rect class=\"pele-section pele-section-$idx\" x=\"0\" y=\"${num(y)}\" width=\"$width\" height=\"${num(h)}\" fill=\"$fill\"/>")
+            bands.push("<rect class=\"siren-section siren-section-$idx\" x=\"0\" y=\"${num(y)}\" width=\"$width\" height=\"${num(h)}\" fill=\"$fill\"/>")
         }
         let label=gantt_rich(section,d.section_size,180.0,0)
-        labels.push(flow_label_svg(label,d.outer + 8.0 + label.width / 2.0,y + h / 2.0," class=\"pele-section-label\" data-id=\"${esc(decode_entities(section,true))}\""))
+        labels.push(flow_label_svg(label,d.outer + 8.0 + label.width / 2.0,y + h / 2.0," class=\"siren-section-label\" data-id=\"${esc(decode_entities(section,true))}\""))
         row = end
     }
-    if bands.is_empty() { "" } else { "<g class=\"pele-sections\">$bands</g>" }
+    if bands.is_empty() { "" } else { "<g class=\"siren-sections\">$bands</g>" }
 }
 
 priv fn render_gantt(source:Source) -> str {
@@ -175,9 +175,7 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
     // Explicit gantt.useWidth in the document takes precedence.
     if max_width>0.0 { d.width=max_width.floor().clamp(100.0,20000.0) }
     if !gantt_parse(mut d,rows,source.front) { return "" }
-    if source.model_edits.is_empty() {
-        if !gantt_schedule(mut d) { return "" }
-    } else if !gantt_instants(mut d,source.model_edits) { return "" }
+    if !gantt_schedule(mut d) { return "" }
     let title=gantt_rich(if rows.title.is_empty() { source.title } else { rows.title },size,4000.0,1)
     let colors=gantt_colors(source.front)
     let bound=if max_width>0.0 && !d.fixed_width { max_width.floor().clamp(1.0,20000.0).to_u64() } else { 0u64 }
@@ -235,8 +233,8 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
         if row == ends.len() { ends.push(0.0) }
         ends[row] = cx + label.width / 2.0
         extent = std.f64.max(extent,ends[row])
-        vert.push("<path class=\"pele-vert\" data-id=\"${esc(task.id)}\" d=\"M${num(x)},${num(d.grid)}V${num(d.bottom)}\"/>")
-        notes.push(flow_label_svg(label,cx,d.bottom+tick_h+4.0+(row.to_f64()+0.5)*vert_line," class=\"pele-vert-label\" data-id=\"${esc(task.id)}\""))
+        vert.push("<path class=\"siren-vert\" data-id=\"${esc(task.id)}\" d=\"M${num(x)},${num(d.grid)}V${num(d.bottom)}\"/>")
+        notes.push(flow_label_svg(label,cx,d.bottom+tick_h+4.0+(row.to_f64()+0.5)*vert_line," class=\"siren-vert-label\" data-id=\"${esc(task.id)}\""))
     }
     // Tick projection can add a few ulps. Avoid rounding an exact fit
     // up to the next pixel while preserving the unconstrained Pele width.
@@ -253,16 +251,16 @@ priv fn render_gantt_sized(source:Source,now:f64,max_width:f64) -> str {
     body.push(if shade.is_empty() { excluded } else { excluded.replace("var(--_a)",shade) })
     let base = "M${num(d.left)},${num(d.bottom)}H${num(d.right)}"
     if d.upper { base.push("M${num(d.left)},${num(d.grid)}H${num(d.right)}") }
-    body.push("<g class=\"pele-grid\" fill=\"none\"><path d=\"$grid\" stroke=\"var(--_b)\" stroke-dasharray=\"1 3\"/><path d=\"$base\" stroke=\"var(--_b)\"/></g>")
-    if !vert.is_empty() { body.push("<g class=\"pele-verts\" fill=\"none\" stroke=\"var(--_l)\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\">$vert</g>") }
+    body.push("<g class=\"siren-grid\" fill=\"none\"><path d=\"$grid\" stroke=\"var(--_b)\" stroke-dasharray=\"1 3\"/><path d=\"$base\" stroke=\"var(--_b)\"/></g>")
+    if !vert.is_empty() { body.push("<g class=\"siren-verts\" fill=\"none\" stroke=\"var(--_l)\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\">$vert</g>") }
     if d.marker!="off" && d.stop>d.start && now>=d.start && now<=d.stop {
         let x=gantt_x(d,now)
         let marker=colors.get("todayLineColor") ?? "var(--_c)"
-        body.push("<g class=\"pele-today\"><path d=\"M${num(x)},${num(d.grid)}V${num(d.bottom)}\" fill=\"none\" stroke=\"$marker\" stroke-width=\"2\"/>")
+        body.push("<g class=\"siren-today\"><path d=\"M${num(x)},${num(d.grid)}V${num(d.bottom)}\" fill=\"none\" stroke=\"$marker\" stroke-width=\"2\"/>")
         body.push("<path d=\"M${num(x-4.0)},${num(d.grid-5.0)}H${num(x+4.0)}L${num(x)},${num(d.grid+1.0)}Z\" fill=\"$marker\"/></g>")
     }
-    body.push("<g class=\"pele-tasks\" font-size=\"${num(d.label_size)}\">$bars</g><g class=\"pele-section-labels\" font-size=\"${num(d.section_size)}\">$labels</g>")
-    body.push("<g class=\"pele-axis\" font-size=\"${num(tick)}\" fill=\"var(--_m)\">$axis$upper</g>")
-    if !notes.is_empty() { body.push("<g class=\"pele-vert-labels\" font-size=\"${num(d.label_size)}\">$notes</g>") }
+    body.push("<g class=\"siren-tasks\" font-size=\"${num(d.label_size)}\">$bars</g><g class=\"siren-section-labels\" font-size=\"${num(d.section_size)}\">$labels</g>")
+    body.push("<g class=\"siren-axis\" font-size=\"${num(tick)}\" fill=\"var(--_m)\">$axis$upper</g>")
+    if !notes.is_empty() { body.push("<g class=\"siren-vert-labels\" font-size=\"${num(d.label_size)}\">$notes</g>") }
     gantt_theme_svg(width,height,body,colors,bound,size)
 }

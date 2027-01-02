@@ -357,7 +357,7 @@ test "outline empty headers require whitespace and preserve the diagram title" (
         let k=render_kanban(preprocess("${prefix}kanban$space"))
         let m=render_mindmap(preprocess("${prefix}mindmap$space"))
         assert !k.is_empty() && !m.is_empty()
-        assert k.contains("pele-title")==!prefix.is_empty() && m.contains("pele-title")==!prefix.is_empty()
+        assert k.contains("siren-title")==!prefix.is_empty() && m.contains("siren-title")==!prefix.is_empty()
     }
     assert render_kanban(preprocess("kanban")).is_empty() && render_mindmap(preprocess("mindmap")).is_empty()
 }

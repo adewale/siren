@@ -21,7 +21,7 @@ priv fn static_marker(mut out:str,mark:SceneMarker) {
 }
 
 // Use neutral boxes even for image and custom shape nodes. This is an
-// explicitly selected schematic, independent of the Pele-compatible SVG.
+// explicitly selected schematic, independent of the themed SVG.
 pub fn scene_static_svg(scene:Scene) -> str {
     let out=std.text.with_capacity(256+scene.nodes.len()*160+scene.edges.len()*200)
     let w=scene.width
@@ -30,7 +30,15 @@ pub fn scene_static_svg(scene:Scene) -> str {
     if !scene.title.is_empty() { out.push("<title>"); svg_escape(mut out,scene.title); out.push("</title>") }
     if !scene.description.is_empty() { out.push("<desc>"); svg_escape(mut out,scene.description); out.push("</desc>") }
     out.push("<rect width=\"$w\" height=\"$h\" fill=\"#fff\"/>")
+    let total=0.0
+    if scene.kind=="pie" {
+        for node in scene.nodes { total+=node.value ?? 0.0 }
+    }
     for node in scene.nodes {
+        if scene.kind=="sequence" {
+            let x=num(node.x)
+            out.push("<path d=\"M$x 50V${h-16}\" stroke=\"#ac929b\" stroke-dasharray=\"4 3\"/>")
+        }
         let top=node.y-node.height/2.0
         svg_rect_start(mut out,node.x-node.width/2.0,top,node.width,node.height)
         if node.shape=="group" {
@@ -39,6 +47,10 @@ pub fn scene_static_svg(scene:Scene) -> str {
         } else {
             out.push(" fill=\"#fff4f6\" stroke=\"#923049\" rx=\"5\"/>")
             static_label(mut out,node.label,node.x,node.y,14.0)
+            if node.value is .Some(amount) && amount>0.0 && total>0.0 {
+                svg_rect_start(mut out,16.0,top+38.0,(w.to_f64()-32.0)*(amount/total),4.0)
+                out.push(" fill=\"#923049\"/>")
+            }
         }
     }
     for e in scene.edges {

@@ -6,7 +6,7 @@ priv fn render_swimlane(source:Source) -> str {
     render_swim_options(source,source.padding,source.max_width,source.auto_direction)
 }
 
-pub fn render_swim_options(source:Source,padding:f64,max_width:f64,auto_direction:bool,work:Option<RenderWork> = .None) -> str {
+priv fn render_swim_options(source:Source,padding:f64,max_width:f64,auto_direction:bool,work:Option<RenderWork> = .None) -> str {
     if !source.text.starts_with("swimlane-beta") || !padding.is_finite() || padding<0.0 || padding>100000000.0 { return "" }
     let flow=source.clone()
     flow.text="flowchart${source.text[13..]}"
@@ -53,9 +53,9 @@ priv fn swim_lane_svg(group:FlowGroup,c:CompoundNode,side:bool,size:f64) -> str 
     let classes=flow_classes(group.classes)
     let label=flow_typed_label(group.title,style.size,group.wrap,style.base,group.label_type)
     let ink=if style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
-    let text=flow_label_svg(label,x,y," class=\"pele-cluster-label\"$ink${style.text}")
+    let text=flow_label_svg(label,x,y," class=\"siren-cluster-label\"$ink${style.text}")
     let paint=if style.shape.is_empty() { "" } else { " style=\"${style.shape[1..]}\"" }
-    let out="<g class=\"pele-cluster pele-lane$classes\" data-id=\"${esc(group.key)}\">"
+    let out="<g class=\"siren-cluster siren-lane$classes\" data-id=\"${esc(group.key)}\">"
     out.push("<rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" fill=\"none\" stroke=\"var(--_b)\"/>")
     out.push("<rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(w)}\" height=\"${num(h)}\" fill=\"var(--_a)\" stroke=\"var(--_b)\"$paint/>")
     if side && !text.is_empty() { out.push("<g transform=\"rotate(-90 ${num(x)} ${num(y)})\">$text</g>") }

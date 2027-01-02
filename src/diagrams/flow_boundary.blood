@@ -452,7 +452,7 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
         flow_routed_edge(g,e,path,axis,tip.y,tip.x,d,cx,cy,mut lines,mut labels)
     }
     let titles=""
-    let body="<g class=\"pele-clusters\">"
+    let body="<g class=\"siren-clusters\">"
     for i in 0..g.groups.len() {
         let k=g.groups.len()-i
         let crossings=Vec.new<f64>()
@@ -463,10 +463,10 @@ priv fn flow_boundaries(g:FlowGraph,owner:Vec<u64>,slots:Vec<u64>,dir:Vec<str>) 
         }
         body.push(flow_boundary_cluster(g.groups[k-1],boxes[slots[k]],crossings,mut titles))
     }
-    body.push("</g><g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$lines</g>")
-    if !labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"14\">$labels</g>") }
-    if !titles.is_empty() { body.push("<g class=\"pele-cluster-titles\">$titles</g>") }
-    body.push("<g class=\"pele-nodes\">")
+    body.push("</g><g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$lines</g>")
+    if !labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"14\">$labels</g>") }
+    if !titles.is_empty() { body.push("<g class=\"siren-cluster-titles\">$titles</g>") }
+    body.push("<g class=\"siren-nodes\">")
     for i in 0..n { if boxes[i].kind!="group" { flow_box_svg(g.nodes[i],boxes[i],mut body) } }
     body.push("</g>")
     let width=if h { outer.height } else { outer.width }
@@ -548,14 +548,14 @@ priv fn flow_measured_cluster(group:FlowGroup,box:FlowBox,crossings:Vec<f64>,ins
     let halo=half>0.0 && gap<4.0
     let ink=if halo || style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
     let y=top+8.0+label.h/2.0
-    let title=flow_label_svg(label,x,y," class=\"pele-cluster-label\"$ink${style.text}")
+    let title=flow_label_svg(label,x,y," class=\"siren-cluster-label\"$ink${style.text}")
     if halo {
         let opacity:f64=0.5
         for i in 1..std.num.min(group.depth,8) { opacity*=0.5 }
         let fill="color-mix(in srgb,var(--_a) ${num(100.0*(1.0-opacity))}%,var(--_bg))"
         let back=flow_label_svg(label,x,y," fill=\"none\" stroke=\"$fill\" stroke-width=\"5\" stroke-linejoin=\"round\"")
-        titles.push("<g class=\"pele-cluster-title\" data-id=\"$id\">$back$title</g>")
+        titles.push("<g class=\"siren-cluster-title\" data-id=\"$id\">$back$title</g>")
         title=""
     }
-    "<g class=\"pele-cluster$classes\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_a)\"$alpha stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>$title</g>"
+    "<g class=\"siren-cluster$classes\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(box.width)}\" height=\"${num(box.height)}\" fill=\"var(--_a)\"$alpha stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>$title</g>"
 }

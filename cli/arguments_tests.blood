@@ -1,0 +1,42 @@
+namespace siren_cli
+
+test "integer budgets are inclusive and cannot exceed the CLI ceilings" (seed: u64, mut t: std.Tape) {
+    let edges = t.pick(5001)
+    let n = t.pick(50001)
+    let command = parse(["render", "-", "--max-edges", "$edges", "--max-input", "$n"])?
+    assert command.options.limits.edges == edges && command.options.limits.input == n
+    assert (try parse(["--max-edges", "${5001+edges}"])) is .Err
+    assert (try parse(["--max-input", "${50001+n}"])) is .Err
+}
+
+test "argv carries a bounded preview or SVG settings" {
+    let preview = parse(["render", "--format", "text", "--columns", "512", "--rows", "256", "-"])?
+    assert preview.columns == 512 && preview.rows == 256
+    let svg = parse(["check", "--now", "-750", "--max-width", "801", "--direction-breakpoint", "900", "--no-images", "--no-links"])?
+    assert svg.options.now == -0.75
+    assert svg.options.auto_direction && svg.options.max_width == 801.0
+    assert svg.options.direction_breakpoint == 900.0
+    assert !svg.options.links && !svg.options.images
+    assert (try parse(["render", "--rows", "1"])) is .Err
+    assert (try parse(["render", "--format", "ascii", "--columns", "0"])) is .Err
+    assert (try parse(["render", "--format", "scene", "--now", "1"])) is .Err
+    assert (try parse(["check", "-o", "ignored.svg"])) is .Err
+    assert (try parse(["render", "a", "b"])) is .Err
+}
+
+test "input paths after -- are literal" {
+    assert parse(["render", "--", "--json"])?.input == "--json"
+    assert !wants_json(["render", "--", "--json"])
+    assert wants_json(["check", "--bad", "--json"])
+}
+
+test "output is exclusively created only for a successful render" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        std.sys.write_text("/a", "info")?
+        assert execute(["render", "/a", "-o", "/a"]) == 2
+        assert std.sys.Fs.read_text("/a")? == "info"
+        assert execute(["render", "/a", "-o", "/b"]) == 0
+        assert std.sys.Fs.read_text("/b")?.contains("<svg")
+        assert std.sys.Stdio.Capture.stdout_text()?.is_empty()
+    }
+}

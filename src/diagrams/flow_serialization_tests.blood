@@ -29,7 +29,7 @@ test "streamed SVG route keeps both marker leads and a single path" (seed:u64,mu
     assert path.d.is_empty() && path.sx==0.0 && path.ex==x
     assert out=="beforeM7,0L13,0C${num(x/2.0)},0 ${num(x/2.0)},${num(y)} ${num(x-13.0)},${num(y)}L${num(x-7.0)},${num(y)}"
     flow_append_marker(mut out,"point",x,y,1.0,0.0,"blue","none")
-    assert out.ends_with("<path class=\"pele-marker\" d=\"M${num(x)},${num(y)}L${num(x-8.0)},${num(y+3.36)}L${num(x-8.0)},${num(y-3.36)}Z\" fill=\"blue\" stroke=\"none\"/>")
+    assert out.ends_with("<path class=\"siren-marker\" d=\"M${num(x)},${num(y)}L${num(x-8.0)},${num(y+3.36)}L${num(x-8.0)},${num(y-3.36)}Z\" fill=\"blue\" stroke=\"none\"/>")
 }
 
 test "streamed SVG span positions restart on every row and preserve caller text" (seed:u64,mut t:std.Tape) {
@@ -130,22 +130,22 @@ test "streamed SVG layers match the assembled body and preserve paint order" (se
     let w=100+t.pick(2000)
     let h=100+t.pick(2000)
     let size=(10+t.pick(20)).to_f64()
-    let body=if t.pick(2)==0 { "" } else { "<title id=\"pele-title\">Portfolio</title>" }
+    let body=if t.pick(2)==0 { "" } else { "<title id=\"siren-title\">Portfolio</title>" }
     let clusters=if t.pick(2)==0 { "" } else { "<rect style=\"rx:var(--_r)\"/>" }
     let titles=if t.pick(2)==0 { "" } else { "<text font-weight=\"var(--_hw)\">Group</text>" }
     let nodes=if t.pick(2)==0 { "" } else { "<text font-weight=\"var(--_w)\">東京 &amp; ⚓</text>" }
     let casings=if t.pick(2)==0 { "" } else { "<path d=\"M0,0L3,4\"/>" }
-    let edges=if t.pick(2)==0 { "" } else { "<g><desc id=\"pele-desc\">Links</desc></g>" }
+    let edges=if t.pick(2)==0 { "" } else { "<g><desc id=\"siren-desc\">Links</desc></g>" }
     let labels=if t.pick(2)==0 { "" } else { "<text font-weight=\"var(--_tw)\">Label</text>" }
     let joined=body.clone()
-    if !clusters.is_empty() { joined.push("<g class=\"pele-clusters\">$clusters</g>") }
+    if !clusters.is_empty() { joined.push("<g class=\"siren-clusters\">$clusters</g>") }
     if !casings.is_empty() {
-        joined.push("<g class=\"pele-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>")
+        joined.push("<g class=\"siren-casings\" fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\">$casings</g>")
     }
     joined.push(edges)
-    if !titles.is_empty() { joined.push("<g class=\"pele-cluster-titles\">$titles</g>") }
-    if !labels.is_empty() { joined.push("<g class=\"pele-edge-labels\" font-size=\"14.5\">$labels</g>") }
-    joined.push("<g class=\"pele-nodes\">$nodes</g>")
+    if !titles.is_empty() { joined.push("<g class=\"siren-cluster-titles\">$titles</g>") }
+    if !labels.is_empty() { joined.push("<g class=\"siren-edge-labels\" font-size=\"14.5\">$labels</g>") }
+    joined.push("<g class=\"siren-nodes\">$nodes</g>")
     let parts=FlowParts {body:move body,clusters:move clusters,titles:move titles,nodes:move nodes}
     let paths=FlowPaths {edges:move edges,casings:move casings,labels:move labels,size:14.5}
     let kind=["flowchart","agentflow","swimlane"][t.pick(3)]
@@ -156,10 +156,10 @@ test "streamed SVG flow output quota is inclusive after Unicode escaping" (seed:
     let label="東京🧭"
     for i in 0..t.pick(12) { label.push(" A &amp; B") }
     let src="flowchart LR\nsubgraph G\nA[\"$label\"] -->|🧭| B\nend"
-    let drawing=render(src)?
+    let drawing=sample_svg(src)?
     let output=utf16_len(drawing)
     assert output<drawing.len()
-    let .Err(err)=try render_checked(src,RenderLimits {output:output-1}) else { assert false;return }
+    let .Err(err)=try sample_svg(src,Options {limits:RenderLimits {output:output-1}}) else { assert false;return }
     assert err.resource=="output" && err.limit==output-1
-    assert render_checked(src,RenderLimits {output})?==drawing
+    assert sample_svg(src,Options {limits:RenderLimits {output}})?==drawing
 }

@@ -48,10 +48,10 @@ test "streamed SVG writes escaped text after other attributes" (seed:u64,mut t:s
     assert out=="<title>${esc(text)}</title>"
     let w=1+t.pick(1000)
     let h=1+t.pick(1000)
-    let body="<title id=\"pele-title\">$out</title><desc id=\"pele-desc\">$out</desc>"
+    let body="<title id=\"siren-title\">$out</title><desc id=\"siren-desc\">$out</desc>"
     let doc=svg_viewport_sized("x&y",w,h,w+20,h+30,body,18.0)
     assert doc.contains("viewBox=\"0 0 $w $h\" width=\"${w+20}\" height=\"${h+30}\"")
-    assert doc.contains("aria-roledescription=\"x&amp;y\" aria-labelledby=\"pele-title\" aria-describedby=\"pele-desc\"")
+    assert doc.contains("aria-roledescription=\"x&amp;y\" aria-labelledby=\"siren-title\" aria-describedby=\"siren-desc\"")
     assert doc.contains("font:18px ") && doc.ends_with(">$body</svg>")
 }
 
@@ -65,9 +65,9 @@ test "streamed SVG decimal lookup covers every hundredth" {
 }
 
 test "palette overrides belong only to the root style and preserve the body" (seed:u64,mut t:std.Tape) {
-    let values=["",";--pele-series-1:#ff6600",";--_bg:#205070;--_fg:#fff;--_l:#ddd"]
+    let values=["",";--siren-series-1:#ff6600",";--_bg:#205070;--_fg:#fff;--_l:#ddd"]
     let palette=values[t.pick(values.len())]
-    let content="<title id=\"pele-title\">Title</title><text font-weight=\"var(--_tw)\">a &amp; b</text>"
+    let content="<title id=\"siren-title\">Title</title><text font-weight=\"var(--_tw)\">a &amp; b</text>"
     let size=(10+t.pick(18)).to_f64()
     let plain=svg_viewport_sized("demo",480,160,240,80,content,size)
     let marker="\" fill=\"var(--_fg)\" role="
@@ -77,11 +77,11 @@ test "palette overrides belong only to the root style and preserve the body" (se
 }
 
 test "root hints require exact matches at arbitrary offsets" (seed:u64,mut t:std.Tape) {
-    let tokens=["var(--_tw)","var(--_hw)","var(--_w)","<title id=\"pele-title\">","<desc id=\"pele-desc\">"]
+    let tokens=["var(--_tw)","var(--_hw)","var(--_w)","<title id=\"siren-title\">","<desc id=\"siren-desc\">"]
     let attrs=[";--_tw:",";--_hw:",";--_w:"," aria-labelledby="," aria-describedby="]
     let body=""
     for i in 0..t.pick(48) { body.push("🙂 &amp; text") }
-    if t.pick(2)==1 { body.push("<g id=\"pele-other\">w)</g>") }
+    if t.pick(2)==1 { body.push("<g id=\"siren-other\">w)</g>") }
     for token in tokens { if t.pick(2)==1 { body.push(token) } }
     let doc=svg("demo",18,24,body)
     for i in 0..tokens.len() { assert doc.contains(attrs[i])==body.contains(tokens[i]) }

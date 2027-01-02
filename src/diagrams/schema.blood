@@ -203,9 +203,8 @@ priv fn schema_relation(mut g: FlowGraph, mut counter: u64, subject: str, dash: 
     true
 }
 
-priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> str {
+priv fn schema_read(input:Source,er:bool) -> Option<(FlowGraph,str)> {
     let source=input.text
-    let front=input.front
     let g = FlowGraph { nodes: [], edges: [], ids: Map.new<str,u64>(), horizontal: false, reverse: false }
     g.title = input.title.clone()
     g.font_size=input.font_size
@@ -240,8 +239,8 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
         }
         if raw.is_empty() || raw.starts_with("%%") { continue }
         if !header {
-            if er && raw != "erDiagram" { return "" }
-            if !er && raw != "classDiagram" && raw != "classDiagram-v2" { return "" }
+            if er && raw != "erDiagram" { return .None }
+            if !er && raw != "classDiagram" && raw != "classDiagram-v2" { return .None }
             header = true
             continue
         }
@@ -254,12 +253,12 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
                 if !fields.is_empty() { fields.push(" ") }
                 fields.push(raw)
                 if !open {
-                    if !schema_er_fields(mut g.nodes[current],fields) { return "" }
+                    if !schema_er_fields(mut g.nodes[current],fields) { return .None }
                     fields=""
                 }
                 continue
             }
-            if !er && (raw.contains("{") || raw.contains("}")) { return "" }
+            if !er && (raw.contains("{") || raw.contains("}")) { return .None }
             if !raw.is_empty() { schema_member(mut g.nodes[current],raw) }
             continue
         }
@@ -270,28 +269,28 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
         if !er && (raw.starts_with("callback ") || raw.starts_with("link ") || raw.starts_with("click ")) {
             let quotes=raw.split("\"").len()-1
             if quotes%2==1 { alias=raw.clone(); close="\""; continue }
-            if !schema_class_action(raw) { return "" }
+            if !schema_class_action(raw) { return .None }
         }
         if schema_declaration(raw) && !raw.starts_with("\"") {
-            if er { return "" }
+            if er { return .None }
             alias=raw.clone(); close="\"]"; continue
         }
         if !er && schema_quoted_id(raw) {
             alias=raw.clone(); close="`"; continue
         }
         if !raw.starts_with("note ") && (!raw.contains("\n") || raw.starts_with("callback ") || raw.starts_with("click ") || raw.starts_with("link ")) { styles.push("$raw\n") }
-        if raw=="classDef" || raw=="style" || (!er && raw=="class") { return "" }
-        if (raw.starts_with("classDef ") || raw.starts_with("style ")) && !schema_style_parts(raw,er) { return "" }
+        if raw=="classDef" || raw=="style" || (!er && raw=="class") { return .None }
+        if (raw.starts_with("classDef ") || raw.starts_with("style ")) && !schema_style_parts(raw,er) { return .None }
         if schema_assignment(raw,er) || raw.starts_with("accTitle:") || raw.starts_with("accDescr:") { continue }
         if raw.starts_with("classDef ") || raw.starts_with("style ") || raw.starts_with("click ") || raw.starts_with("link ") || raw.starts_with("callback ") { continue }
         if raw.starts_with("direction ") {
             let dir = raw[10..].trim()
-            if dir != "LR" && dir != "RL" && dir != "TB" && dir != "TD" && dir != "BT" { return "" }
+            if dir != "LR" && dir != "RL" && dir != "TB" && dir != "TD" && dir != "BT" { return .None }
             flow_scope_direction(mut g,dir)
             continue
         }
         if (er && raw == "end") || (!er && raw == "}") {
-            if g.active.is_empty() { return "" }
+            if g.active.is_empty() { return .None }
             let closed = g.active.pop() ?? 0
             if er {
                 order.push(closed)
@@ -303,8 +302,8 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
             let title = if er { raw[9..].trim() } else { raw[10..raw.len()-1].trim() }
             let bracket = title.find("[") ?? title.len()
             group_id = flow_label(title[..bracket])
-            if er && (!schema_er_name(title[..bracket].trim()) || (bracket<title.len() && !title.ends_with("]"))) { return "" }
-            if !er && !schema_class_name(group_id) { return "" }
+            if er && (!schema_er_name(title[..bracket].trim()) || (bracket<title.len() && !title.ends_with("]"))) { return .None }
+            if !er && !schema_class_name(group_id) { return .None }
             if !er && !group_id.starts_with("`") {
                 group_id=group_id.replace(" ","").replace("\t","")
                 if title.len()==bracket { title=group_id.clone() }
@@ -314,33 +313,33 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
                 if bracket==title.len() { title=group_id.clone() }
             }
             if bracket < title.len() && title.ends_with("]") { title = title[bracket+1..title.len()-1].clone() }
-            if !flow_begin_group(mut g,flow_label(title)) { return "" }
+            if !flow_begin_group(mut g,flow_label(title)) { return .None }
             let last = g.groups.len()-1
             g.groups[last].key = group_id.clone()
             continue
         }
         if !er && raw.starts_with("note ") {
             let start = raw.find("\"") ?? raw.len()
-            if start == raw.len() { return "" }
+            if start == raw.len() { return .None }
             if start + 1 == raw.len() || !raw.ends_with("\"") {
                 note_lines = raw.clone()
                 continue
             }
-            if (raw.find_from("\"",start+1) ?? raw.len())!=raw.len()-1 { return "" }
+            if (raw.find_from("\"",start+1) ?? raw.len())!=raw.len()-1 { return .None }
             let label = flow_label(raw[start..])
             let id = "@note$notes"
-            let .Some(note) = schema_vertex(mut g,id,false) else { return "" }
+            let .Some(note) = schema_vertex(mut g,id,false) else { return .None }
             g.nodes[note].shape = "note"
             g.nodes[note].annotation = "note$notes"
             g.nodes[note].label = move label
             let prefix=raw[..start].trim()
             if prefix.starts_with("note for ") {
                 let name=prefix[9..].trim()
-                if !schema_class_name(name) { return "" }
+                if !schema_class_name(name) { return .None }
                 if name.starts_with("`") { name=name[1..name.len()-1].clone() }
                 else { name=name.replace(" ","").replace("\t","") }
                 targets.push((note,name,notes))
-            } else if prefix!="note" { return "" }
+            } else if prefix!="note" { return .None }
             notes += 1
             continue
         }
@@ -349,28 +348,28 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
             if pos<raw.len() && flow_at(raw,pos,":::") {
                 let end=pos+3
                 let classes=flow_identifier(raw,mut end)
-                for item in classes.split(",") { if !schema_er_name(item) { return "" } }
+                for item in classes.split(",") { if !schema_er_name(item) { return .None } }
             }
         }
         let line = schema_strip(raw,er)
-        if line.is_empty() { return "" }
+        if line.is_empty() { return .None }
         let colon=schema_find(line,':')
         // Inside a class body a colon belongs to the member token.
         if !er && line.starts_with("class ") && schema_find(line,'{')<colon { colon=line.len() }
         let subject = line[..colon].trim()
         let label = if colon == line.len() { "" } else if er { flow_label(line[colon+1..]) }
             else { line[colon+1..].trim().replace("<br/>","\n").replace("<br>","\n").replace("<br />","\n") }
-        if !er && colon<line.len() && label.contains(":") { return "" }
+        if !er && colon<line.len() && label.contains(":") { return .None }
         let dash = schema_connector(subject,er)
         if er && (dash<subject.len() || subject.contains(" to ")) {
-            if colon==line.len() || !schema_er_name(line[colon+1..].trim()) { return "" }
+            if colon==line.len() || !schema_er_name(line[colon+1..].trim()) { return .None }
         }
         if dash < subject.len() {
-            if !schema_relation(mut g,mut counter,subject,dash,label,er) { return "" }
+            if !schema_relation(mut g,mut counter,subject,dash,label,er) { return .None }
             continue
         }
         if er && subject.contains(" to ") {
-            if !er_words(mut g,subject,label) { return "" }
+            if !er_words(mut g,subject,label) { return .None }
             continue
         }
         let decl = subject.clone()
@@ -388,7 +387,7 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
             let pieces=decl.split(" ")
             for i in 0..pieces.len()-1 {
                 if pieces[i].is_empty() { continue }
-                let .Some(index)=schema_vertex(mut g,pieces[i],true) else {return ""}
+                let .Some(index)=schema_vertex(mut g,pieces[i],true) else {return .None}
             }
             decl=pieces[pieces.len()-1].clone()
         }
@@ -396,31 +395,31 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
         if !er && decl.contains("<<") {
             let start = decl.find("<<") ?? decl.len()
             let end = decl.find(">>") ?? decl.len()
-            if end == decl.len() || end < start { return "" }
-            if !schema_class_name(decl[start+2..end]) { return "" }
+            if end == decl.len() || end < start { return .None }
+            if !schema_class_name(decl[start+2..end]) { return .None }
             annotation = decl[start..end+2].clone()
             decl = decl.replace(annotation,"").trim()
         }
-        if !er && explicit && (colon<line.len() || inline.contains("{") || inline.contains("}")) { return "" }
+        if !er && explicit && (colon<line.len() || inline.contains("{") || inline.contains("}")) { return .None }
         if !er && explicit && decl.contains("[") && !decl.starts_with("`") {
             let b=decl.find("[") ?? decl.len()
-            if !decl.ends_with("]") || !decl[b+1..].trim().starts_with("\"") { return "" }
+            if !decl.ends_with("]") || !decl[b+1..].trim().starts_with("\"") { return .None }
         }
-        if er && colon < line.len() { return "" }
+        if er && colon < line.len() { return .None }
         if !er && !explicit && annotation.is_empty() && label.is_empty() {
-            if line!=raw || open || !inline.is_empty() || !schema_class_name(decl) { return "" }
+            if line!=raw || open || !inline.is_empty() || !schema_class_name(decl) { return .None }
             continue
         }
-        let .Some(v) = schema_vertex(mut g,decl,er) else { return "" }
+        let .Some(v) = schema_vertex(mut g,decl,er) else { return .None }
         current = v
         if er && !inline.is_empty() {
             if open { fields=move inline }
-            else if !schema_er_fields(mut g.nodes[v],inline) { return "" }
+            else if !schema_er_fields(mut g.nodes[v],inline) { return .None }
         } else if !inline.is_empty() { schema_member(mut g.nodes[v],inline) }
         if !annotation.is_empty() { g.nodes[v].annotation = move annotation }
         if !label.is_empty() { schema_member(mut g.nodes[v],label) }
     }
-    if !header || !note_lines.is_empty() || !alias.is_empty() || open || !g.active.is_empty() || g.edges.len() > 5000 { return "" }
+    if !header || !note_lines.is_empty() || !alias.is_empty() || open || !g.active.is_empty() || g.edges.len() > 5000 { return .None }
     // A note targets a declared class, even if it is declared later.
     // Unresolved targets leave the note visible without adding a class.
     for (note,name,n) in targets {
@@ -428,7 +427,7 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
             g.edges.push(FlowEdge { a:note,b:to,link:FlowLink {style:"note",id:"edgeNote$n"} })
         }
     }
-    if g.edges.len()>5000 { return "" }
+    if g.edges.len()>5000 { return .None }
     for node in mut g.nodes { node.annotation = node.annotation.replace("<<","«").replace(">>","»") }
     if er {
         // An endpoint becomes a group reference only after its definition
@@ -452,6 +451,13 @@ priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> s
         }
         g.groups=move groups
     }
+    .Some((move g,move styles))
+}
+
+priv fn schema_render(input:Source,er:bool,work:Option<RenderWork> = .None) -> str {
+    let .Some((g,styles))=schema_read(input,er) else { return "" }
+    if !work_edges(work,g.edges.len()) { return "" }
+    let front=input.front
     let across=schema_fit(g,er,styles,front,input.max_width,work)
     if g.horizontal && input.auto_direction && input.max_width>0.0 && flow_width(across)>input.max_width {
         g.horizontal=false

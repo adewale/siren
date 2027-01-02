@@ -64,8 +64,8 @@ priv fn agent_cluster(n:AgentNode,crossings:Vec<f64>) -> str {
     let style=flow_paint(n.css)
     let rect=card_rect(x,y,n.w,n.h,agent_tint(n)).replace("rx:var(--_r)\"","rx:var(--_r)${style.shape}\"")
     let ink=if style.ink.is_empty() { " fill=\"var(--_m)\"" } else { style.ink.clone() }
-    let title=flow_label_svg(n.label,tx,y+8.0+n.label.h/2.0," class=\"pele-cluster-label\"$ink${style.text}")
-    "<g class=\"pele-cluster pele-flow${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\">$rect$title</g>"
+    let title=flow_label_svg(n.label,tx,y+8.0+n.label.h/2.0," class=\"siren-cluster-label\"$ink${style.text}")
+    "<g class=\"siren-cluster siren-flow${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\">$rect$title</g>"
 }
 
 priv fn agent_outline(n: AgentNode) -> str {
@@ -94,7 +94,7 @@ priv fn agent_outline(n: AgentNode) -> str {
         for cx in [-9.0f64,0.0,9.0] {
             dots.push("M${num(cx-1.75)},${num(y-8.0)}a1.75,1.75 0 1 0 3.5,0a1.75,1.75 0 1 0 -3.5,0Z")
         }
-        return "$rect<path d=\"$line\"$stroke stroke-dasharray=\"3 3\"/><path class=\"pele-collapsed-mark\" d=\"$dots\" fill=\"$color\" stroke=\"none\"/>"
+        return "$rect<path d=\"$line\"$stroke stroke-dasharray=\"3 3\"/><path class=\"siren-collapsed-mark\" d=\"$dots\" fill=\"$color\" stroke=\"none\"/>"
     }
     if n.shape == "fr-rect" {
         let rect = card_rect(-x,-y,n.w,n.h,fill)
@@ -110,7 +110,7 @@ priv fn agent_outline(n: AgentNode) -> str {
 }
 
 priv fn agent_draw_node(n: AgentNode) -> str {
-    let kind = if n.group { "" } else { " pele-kind-${n.kind}" }
+    let kind = if n.group { "" } else { " siren-kind-${n.kind}" }
     let shape = agent_outline(n)
     let style=flow_paint(n.css)
     if !style.shape.is_empty() {
@@ -125,8 +125,8 @@ priv fn agent_draw_node(n: AgentNode) -> str {
         let stroke=" fill=\"none\" stroke=\"${chart_series(n.slot)}\""
         shape=shape.replace(stroke,"$stroke${style.line}")
     }
-    let text=flow_label_svg(n.label,0.0,n.dy," class=\"pele-label\"${style.ink}${style.text}")
+    let text=flow_label_svg(n.label,0.0,n.dy," class=\"siren-label\"${style.ink}${style.text}")
     let (open,close)=flow_click(n.click)
     let (begin,end)=if open.is_empty() { note_link(n.classes,n.name) } else { ("","") }
-    "<g class=\"pele-node pele-shape-${n.shape}$kind${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(n.x)},${num(n.y)})\">$open$shape$begin$text$end$close</g>"
+    "<g class=\"siren-node siren-shape-${n.shape}$kind${flow_classes(n.classes)}\" data-id=\"${esc(n.id)}\" transform=\"translate(${num(n.x)},${num(n.y)})\">$open$shape$begin$text$end$close</g>"
 }

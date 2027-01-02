@@ -9,7 +9,7 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
     let color = chart_series(box.series)
     let kind = if leaf { "leaf" } else { "section" }
     let cls = if r.shape.is_empty() { "" } else { " ${esc(r.shape)}" }
-    let out = "<g class=\"pele-node pele-${kind}$cls\" data-id=\"${esc(r.name)}\">"
+    let out = "<g class=\"siren-node siren-${kind}$cls\" data-id=\"${esc(r.name)}\">"
     let rect = "<rect x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(r.w)}\" height=\"${num(r.h)}\""
     let cap = std.f64.min(r.w,r.h)/4.0
     let radius = if cap < 4.0 { "min(var(--_r),${num(cap)}px)" } else { "var(--_r)" }
@@ -39,7 +39,7 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
             content.push("<text x=\"$cx\" y=\"${num(first+size*0.35)}\" font-size=\"${num(size)}\"$ink$css>${esc(label)}</text>")
             if show {
                 let second = cy+lines/2.0-tiny*1.25/2.0
-                content.push("<text class=\"pele-value\" x=\"$cx\" y=\"${num(second+tiny*0.35)}\" font-size=\"${num(tiny)}\"$ink$css>${esc(value)}</text>")
+                content.push("<text class=\"siren-value\" x=\"$cx\" y=\"${num(second+tiny*0.35)}\" font-size=\"${num(tiny)}\"$ink$css>${esc(value)}</text>")
             }
         }
     } else if box.header == 0.0 {
@@ -63,7 +63,7 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
         }
         if show && tiny*1.25<=28.0 {
             let paint = if ink.is_empty() { " fill=\"var(--_m)\"" } else { ink }
-            content.push("<text class=\"pele-value\" x=\"${num(x+r.w-8.0)}\" y=\"${num(base+tiny*0.35)}\" font-size=\"${num(detail)}\" text-anchor=\"end\"$paint$css>${esc(value)}</text>")
+            content.push("<text class=\"siren-value\" x=\"${num(x+r.w-8.0)}\" y=\"${num(base+tiny*0.35)}\" font-size=\"${num(detail)}\" text-anchor=\"end\"$paint$css>${esc(value)}</text>")
         }
     }
     let full=if name.is_empty() { path.clone() } else if path.is_empty() { name.clone() } else { "$path › $name" }
@@ -73,7 +73,7 @@ priv fn tm_draw(r: Branch, box: TreeBox, x: f64, y: f64, style: FlowPaint, value
     move out
 }
 
-pub fn render_treemap(source: Source) -> str {
+priv fn render_treemap(source: Source) -> str {
     let .Some(m)=tm_read(source) else { return "" }
     let front=timeline_config(source.front)
     let opts=chart_options(front,"treemap")
@@ -111,9 +111,9 @@ pub fn render_treemap(source: Source) -> str {
     }
     let w=(std.f64.max(width,title.width)+2.0*pad).ceil()
     let body=chart_accessible(m.access,m.description)
-    let heading=flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"pele-title\"")
+    let heading=flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"siren-title\"")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
-    if !sections.is_empty() { body.push("<g class=\"pele-sections\" font-size=\"${num(small)}\">$sections</g>") }
-    if !leaves.is_empty() { body.push("<g class=\"pele-leaves\" text-anchor=\"middle\" fill=\"var(--_bg)\">$leaves</g>") }
+    if !sections.is_empty() { body.push("<g class=\"siren-sections\" font-size=\"${num(small)}\">$sections</g>") }
+    if !leaves.is_empty() { body.push("<g class=\"siren-leaves\" text-anchor=\"middle\" fill=\"var(--_bg)\">$leaves</g>") }
     chart_palette_sized("treemap",w.to_u64(),(height+title_h+2.0*pad).ceil().to_u64(),body,palette.style,base)
 }

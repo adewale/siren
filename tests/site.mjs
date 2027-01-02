@@ -1,6 +1,7 @@
 // Run after npm run site. Use --quick to skip the full sample gallery.
 import {expect} from '@playwright/test'
 import {readFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
 import {createServer} from 'node:http'
 import {extname} from 'node:path'
 import {chromium} from 'playwright-core'
@@ -68,10 +69,18 @@ const shown = image => image.evaluate(async img => (await fetch(img.src)).text()
 async function published(page, base) {
   const response = await page.request.get(base + 'licenses.txt')
   const notices = await response.text()
+  const manifest = JSON.parse(await readFile('package.json', 'utf8'))
+  expect(notices).toContain(manifest.name + '@' + manifest.version)
+  expect(notices).toMatch(/Archive SHA-256 [0-9a-f]{64}/)
+  if (process.env.SIREN_TARBALL) {
+    const bytes = await readFile(process.env.SIREN_TARBALL)
+    expect(notices).toContain(createHash('sha256').update(bytes).digest('hex'))
+  }
   for (const name of ['LICENSE.pele', 'LICENSE.blood.txt', 'codemirror', 'newsreader', 'lucide']) expect(notices).toContain(name)
   for (const colorScheme of ['dark', 'light']) {
     await page.emulateMedia({colorScheme})
     await page.goto(base)
+    await expect(page.locator('footer')).toContainText('Siren ' + manifest.version)
     await expect(page.locator('#siren-export')).toBeEnabled({timeout: 20000})
   }
   console.log('The editor started in both color schemes and its notices are complete.')
@@ -149,6 +158,8 @@ async function exercise(page, allSamples) {
   await expect(picker).toHaveValue('counter')
   const first = await ready('state')
   const original = await exportSvg(...samples.counter.slice(1))
+  expect(original.toString()).toContain('--siren-accent')
+  expect(original.toString()).not.toContain('--pele-')
   const starter = await saveFile('mmd', '.mmd')
   await expect(editor).toContainText('stateDiagram-v2')
 
@@ -170,8 +181,25 @@ async function exercise(page, allSamples) {
   await expect(el('error')).toContainText('Line 2 · column 25')
   await expect(save).toBeDisabled()
 
+  await edit(page, 'pie\n"Passed": -1')
+  await expect(el('error')).toContainText('Line 2 · column 11')
+  await expect(el('error')).toContainText(/negative/i)
+  await expect(save).toBeDisabled()
+  await expect(image).toHaveAttribute('src', changed)
+
+  await edit(page, 'pie\n"Passed": 9\n"Failed": 1')
+  const corrected = await ready('pie', changed)
+  await exportSvg('Passed', 'Failed')
+
+  // Cartesian expansion must be charged in Blood even when the source fits.
+  const names = prefix => Array.from({length: 23}, (_, i) => prefix + i).join(' & ')
+  await edit(page, 'flowchart LR\n' + names('A') + ' --> ' + names('B'))
+  await expect(el('error')).toContainText('500')
+  await expect(save).toBeDisabled()
+  await expect(image).toHaveAttribute('src', corrected)
+
   await edit(page, recovery)
-  await ready('flowchart', changed)
+  await ready('flowchart', corrected)
   await exportSvg('Ready', 'Done')
   expect(await saveFile('mmd', '.mmd')).toEqual(Buffer.from(recovery))
 
@@ -475,7 +503,11 @@ await withSite(async (browser, base) => {
   page.on('pageerror', error => errors.push(String(error)))
   // A blocked resource or a policy violation is reported on the console.
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
-  page.on('request', request => { if (!/^(blob|data):/.test(request.url()) && !request.url().startsWith(base)) errors.push(request.url()) })
+  page.on('request', request => {
+    if (/^(blob|data):/.test(request.url())) return
+    const local = request.url().startsWith(base) && /^(?:[\w.-]+\.(?:js|css|svg|woff2|html))?$/.test(request.url().slice(base.length))
+    if (!local || request.method() !== 'GET' || request.postData()) errors.push(request.url())
+  })
   page.on('response', response => { if (response.status() >= 400) errors.push(response.url()) })
   try {
     await published(page, base)

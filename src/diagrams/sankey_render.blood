@@ -108,7 +108,7 @@ priv fn sankey_path(g: Sankey, e: SankeyLink, band:SankeyBand, paint: str, value
     let d = "M$x0,${ya}C$mid,$ya $mid,$yb $x1,${yb}L$x1,${yc}C$mid,$yc $mid,$yd $x0,${yd}Z"
     let from = esc(g.ids[e.a])
     let to = esc(g.ids[e.b])
-    let path = "<path class=\"pele-sankey-link\" data-id=\"$from-&gt;$to\" d=\"$d\" $paint>"
+    let path = "<path class=\"siren-sankey-link\" data-id=\"$from-&gt;$to\" d=\"$d\" $paint>"
     "$path<title>$from → $to: $value</title></path>"
 }
 
@@ -242,7 +242,7 @@ priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut l
             if style.starts_with(start) && style.ends_with(";\"") { colors.push(style[start.len()..style.len()-2].clone()) }
             else { colors.push(chart_series(i)) }
         }
-        nodes.push("<rect class=\"pele-sankey-node\" data-id=\"${esc(id)}\" x=\"${num(node.x)}\" y=\"${num(node.y)}\"")
+        nodes.push("<rect class=\"siren-sankey-node\" data-id=\"${esc(id)}\" x=\"${num(node.x)}\" y=\"${num(node.y)}\"")
         nodes.push(" width=\"${num(g.bar)}\" height=\"${num(h)}\" rx=\"${num(std.f64.min(2.0,h/2.0))}\" fill=\"${chart_series(i)}\"$style/>")
     }
     let texts = ""
@@ -256,13 +256,13 @@ priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut l
         let anchor = if label.after { "start" } else { "end" }
         let position = "x=\"$x\" y=\"$y\" text-anchor=\"$anchor\""
         let value = if g.show { "$prefix${num(node.value)}$suffix" } else { "" }
-        texts.push("<g class=\"pele-label\" data-id=\"$name\">")
+        texts.push("<g class=\"siren-label\" data-id=\"$name\">")
         if outlined {
             let tail = if g.show { " $value" } else { "" }
             texts.push("<text $position fill=\"none\" stroke=\"var(--_bg)\" stroke-width=\"3\" stroke-linejoin=\"round\">$name$tail</text>")
         }
         texts.push("<text $position>$name")
-        if g.show { texts.push(" <tspan class=\"pele-sankey-value\" fill=\"var(--_m)\">$value</tspan>") }
+        if g.show { texts.push(" <tspan class=\"siren-sankey-value\" fill=\"var(--_m)\">$value</tspan>") }
         texts.push("</text></g>")
         if texts.len() > 12000000 { return "" }
     }
@@ -283,11 +283,11 @@ priv fn sankey_document(source:Source,g:Sankey,id_prefix:str,outlined:bool,mut l
     let ox=num(pad-bounds.x0+(inner-(bounds.x1-bounds.x0))/2.0)
     let oy=num(pad+title_h-bounds.y0)
     let height=(bounds.y1-bounds.y0+title_h+2.0*pad).ceil().to_u64()
-    let body=flow_label_svg(title,width.to_f64()/2.0,pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+    let body=flow_label_svg(title,width.to_f64()/2.0,pad+title.h/2.0," class=\"siren-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
     body.push("<g transform=\"translate($ox,$oy)\">")
     if !defs.is_empty() { body.push("<defs>$defs</defs>") }
-    body.push("<g class=\"pele-sankey-links\" fill-opacity=\"0.4\">$links</g>")
-    body.push("<g class=\"pele-sankey-nodes\">$nodes</g>")
-    body.push("<g class=\"pele-labels\" font-size=\"${num(g.size)}\">$texts</g></g>")
+    body.push("<g class=\"siren-sankey-links\" fill-opacity=\"0.4\">$links</g>")
+    body.push("<g class=\"siren-sankey-nodes\">$nodes</g>")
+    body.push("<g class=\"siren-labels\" font-size=\"${num(g.size)}\">$texts</g></g>")
     svg_sized("sankey",width,height,body,source.font_size)
 }

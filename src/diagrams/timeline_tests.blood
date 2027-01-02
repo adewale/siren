@@ -6,7 +6,7 @@ test "timeline requires a period before an event" {
     let out = render_timeline(preprocess("timeline TD\nsection <Phase>\nNow : https://example.org\n  : follow-up"))
     assert out.contains("https://example.org")
     assert out.contains("&lt;Phase&gt;")
-    assert out.contains("pele-axis")
+    assert out.contains("siren-axis")
 }
 
 test "timeline inline and continued events are equivalent" (seed: u64, mut random: std.Tape) {
@@ -19,14 +19,14 @@ test "timeline inline and continued events are equivalent" (seed: u64, mut rando
         continued.push("\n : Event $i")
     }
     let out = render_timeline(preprocess(horizontal))
-    assert out.split("pele-node pele-event").len() == n + 1
+    assert out.split("siren-node siren-event").len() == n + 1
     assert out == render_timeline(preprocess(continued))
 }
 
 test "timeline palette only accepts safe color values" {
     let out = render_timeline(preprocess("---\nconfig:\n  themeVariables:\n    cScale0: '#00ff00'\n    cScale1: 'url(https://example.org)'\n---\ntimeline\nA : card\nB : second"))
-    assert out.contains("--pele-series-1:#00ff00")
-    assert out.contains("--pele-fg-on-light")
+    assert out.contains("--siren-series-1:#00ff00")
+    assert out.contains("--siren-fg-on-light")
     assert !out.contains("url(")
 }
 
@@ -52,7 +52,7 @@ test "timeline literal markup keeps spaces and honors explicit line breaks" (see
 
 test "timeline attachments after a section caption still belong to the preceding period" {
     let out=render_timeline(preprocess("timeline TD\nA : first\nsection Phase : second\nB"))
-    assert out.split("pele-node pele-event").len()==3
+    assert out.split("siren-node siren-event").len()==3
     assert out.contains("data-id=\"Phase\"") && out.contains(">second</text>")
 }
 
@@ -62,8 +62,8 @@ test "timeline honors valid init directives and ignores malformed mappings" (see
     let directive="%%{init: {'timeline': {'disableMulticolor': true}}}%%\n$source"
     let basic=render_timeline(preprocess(source))
     assert basic==render_timeline(preprocess(bad))
-    assert basic.contains("var(--pele-series-2")
-    assert !render_timeline(preprocess(directive)).contains("var(--pele-series-2")
+    assert basic.contains("var(--siren-series-2")
+    assert !render_timeline(preprocess(directive)).contains("var(--siren-series-2")
 }
 
 test "timeline reserves its header keyword at a word boundary" (seed:u64,mut t:std.Tape) {
@@ -94,7 +94,7 @@ test "timeline remeasures both columns when turning" (seed:u64,mut t:std.Tape) {
     s.auto_direction=false
     let wide=render_timeline(s)
     assert flow_width(down)<flow_width(wide)
-    assert down.split("pele-node pele-event").len()==4
+    assert down.split("siren-node siren-event").len()==4
     assert down.contains("font-size=\"${num((s.font_size*0.875).round())}\"")
 }
 
@@ -103,7 +103,7 @@ test "timeline direction belongs to the header line only" (seed:u64,mut t:std.Ta
     let gap=["\n","\n\n","\n  "][t.pick(3)]
     let out=render_timeline(preprocess("timeline$gap$word\n2025: Launch${t.pick(90)}"))
     assert out.contains(">$word</text>")
-    assert out.split("pele-node pele-period").len()==3
+    assert out.split("siren-node siren-period").len()==3
 }
 
 test "timeline direction ignores case and may precede a period" (seed:u64,mut t:std.Tape) {

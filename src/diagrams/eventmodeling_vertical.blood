@@ -44,7 +44,7 @@ priv fn em_note_down(note:EmCard,names:Map<str,str>,size:f64,card:f64,pad:f64,mu
     let body=chart_literal(decode_entities(note.text,true),size,room,0,true)
     let w=std.f64.max(card,std.f64.max(label.width,body.width)+24.0)
     let h=20.0+label.h+body.h
-    let out="<g class=\"pele-em-$kind\" data-id=\"${esc(note.frame)}\">"
+    let out="<g class=\"siren-em-$kind\" data-id=\"${esc(note.frame)}\">"
     out.push(card_rect(pad,y,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
     out.push(ward_text(label,pad+12.0+label.width/2.0,y+10.0+label.h/2.0," font-size=\"${num(size)}\" font-weight=\"var(--_hw)\""))
     let step=(size*1.5).round()
@@ -66,7 +66,7 @@ priv fn em_left_lane(text:str,size:f64,room:f64,x:f64,y:f64) -> (str,f64,f64) {
         let pieces=chart_literal(raw,size,room,1,true)
         w=std.f64.max(w,pieces.width)
         for piece in pieces.lines {
-            out.push("<text class=\"pele-cluster-label\" font-size=\"${num(size)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" x=\"${num(x)}\" y=\"${num(cy)}\" text-anchor=\"start\" xml:space=\"preserve\">${esc(piece)}</text>")
+            out.push("<text class=\"siren-cluster-label\" font-size=\"${num(size)}\" font-weight=\"var(--_hw)\" fill=\"var(--_m)\" x=\"${num(x)}\" y=\"${num(cy)}\" text-anchor=\"start\" xml:space=\"preserve\">${esc(piece)}</text>")
             cy+=label.step
         }
     }
@@ -103,18 +103,18 @@ priv fn em_down(model:EmModel,bands:Vec<EmLane>,boxes:Vec<EmBox>,links:Vec<(u64,
         let w=std.f64.max(card,std.f64.max(lw,std.f64.max(name.width+36.0,data.width))+24.0)
         let h=20.0+name.h+if raw.is_empty() {0.0} else {data.h+6.0}
         let cy=y+lh+12.0
-        let suffix=if item.reset { " pele-em-reset" } else { "" }
-        nodes.push("<g class=\"pele-cluster pele-em-lane\" data-id=\"${esc(lane)}\">$heading")
-        nodes.push("<g class=\"pele-node pele-em-${item.kind}$suffix\" data-id=\"${esc(item.id)}\">")
+        let suffix=if item.reset { " siren-em-reset" } else { "" }
+        nodes.push("<g class=\"siren-cluster siren-em-lane\" data-id=\"${esc(lane)}\">$heading")
+        nodes.push("<g class=\"siren-node siren-em-${item.kind}$suffix\" data-id=\"${esc(item.id)}\">")
         nodes.push(card_rect(pad,cy,w,h," fill=\"var(--_bg)\" stroke=\"var(--_b)\""))
         if item.kind!="ui" {
             let color=chart_series(match item.kind { "command"=>0, "event"=>1, "readmodel"=>2, _=>6 })
             nodes.push(card_rect(pad,cy,w,h," fill=\"$color\" fill-opacity=\"0.22\" stroke=\"$color\""))
         }
-        nodes.push(ward_text(name,pad+12.0+name.width/2.0,cy+10.0+name.h/2.0," class=\"pele-label\" font-size=\"${num(small)}\" font-weight=\"var(--_hw)\""))
-        nodes.push("<text class=\"pele-em-frame\" x=\"${num(pad+w-12.0)}\" y=\"${num(cy+10.0+small)}\" text-anchor=\"end\" font-size=\"${num(mono)}\" fill=\"var(--_m)\">${esc(item.id)}</text>")
+        nodes.push(ward_text(name,pad+12.0+name.width/2.0,cy+10.0+name.h/2.0," class=\"siren-label\" font-size=\"${num(small)}\" font-weight=\"var(--_hw)\""))
+        nodes.push("<text class=\"siren-em-frame\" x=\"${num(pad+w-12.0)}\" y=\"${num(cy+10.0+small)}\" text-anchor=\"end\" font-size=\"${num(mono)}\" fill=\"var(--_m)\">${esc(item.id)}</text>")
         let step=(mono*1.5).round()
-        nodes.push(em_lines(data.lines,pad+12.0,cy+16.0+name.h+step/2.0+mono*0.35,step," class=\"pele-em-data\" font-family=\"var(--_fm)\" font-size=\"${num(mono)}\""))
+        nodes.push(em_lines(data.lines,pad+12.0,cy+16.0+name.h+step/2.0+mono*0.35,step," class=\"siren-em-data\" font-family=\"var(--_fm)\" font-size=\"${num(mono)}\""))
         nodes.push("</g></g>")
         placed.push(EmPlacement { top:cy,h,w,lane:lw })
         width=std.f64.max(width,w+gutter)
@@ -136,7 +136,7 @@ priv fn em_down(model:EmModel,bands:Vec<EmLane>,boxes:Vec<EmBox>,links:Vec<(u64,
             path="M${num(pad+s.w)},${num(s.top+s.h/2.0-5.0)}H${num(x)}V${num(ty)}H${num(pad+t.w+7.0)}"
             arrow=block_marker(pad+t.w,ty,-1.0,0.0)
         }
-        edges.push("<g class=\"pele-edge\" data-id=\"${esc(boxes[a].id)}-${esc(boxes[b].id)}\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/>$arrow</g>")
+        edges.push("<g class=\"siren-edge\" data-id=\"${esc(boxes[a].id)}-${esc(boxes[b].id)}\"><path d=\"$path\" fill=\"none\" stroke=\"var(--_l)\"/>$arrow</g>")
     }
     for note in model.notes {
         nodes.push(em_note_down(note,names,small,card,pad,mut y,mut width))
@@ -173,5 +173,5 @@ test "narrow event model keeps ordered frame IDs and every relationship" (seed:u
     let wide=render_eventmodeling(s)
     assert flow_width(down)<flow_width(wide)
     assert down.contains("data-id=\"0-1\"") && down.contains("data-id=\"0-2\"")
-    assert down.split("class=\"pele-em-frame\"").len()==4
+    assert down.split("class=\"siren-em-frame\"").len()==4
 }

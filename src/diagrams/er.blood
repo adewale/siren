@@ -36,7 +36,7 @@ priv fn render_er(source: str) -> str {
     render_er_source(preprocess(source))
 }
 
-pub fn render_er_source(source: Source,work:Option<RenderWork> = .None) -> str {
+priv fn render_er_source(source: Source,work:Option<RenderWork> = .None) -> str {
     schema_render(source,true,work)
 }
 

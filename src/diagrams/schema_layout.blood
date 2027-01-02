@@ -29,12 +29,12 @@ priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut
     cx+=d.ox
     let left=c.x+d.ox-c.w/2.0; let top=c.y+d.oy-c.h/2.0
     let id=esc(node.id)
-    let kind=if d.er { style.classes.clone() } else { " pele-namespace" }
+    let kind=if d.er { style.classes.clone() } else { " siren-namespace" }
     let ink=if d.er && !style.ink.is_empty() { style.ink.clone() } else { " fill=\"var(--_m)\"" }
     let opacity=if d.er && style.shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
-    let result="<g class=\"pele-cluster$kind\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>"
+    let result="<g class=\"siren-cluster$kind\" data-id=\"$id\"><rect x=\"${num(left)}\" y=\"${num(top)}\" width=\"${num(c.w)}\" height=\"${num(c.h)}\" fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\" style=\"rx:var(--_r)${style.shape}\"/>"
     let cy=top+8.0+label.h/2.0
-    let title=flow_label_svg(label,cx,cy," class=\"pele-cluster-label\"$ink${style.text}")
+    let title=flow_label_svg(label,cx,cy," class=\"siren-cluster-label\"$ink${style.text}")
     if !d.er && struck {
         let color="var(--_bg)"
         let p=c.parent; let depth=1u64; let remaining:f64=50.0
@@ -45,14 +45,14 @@ priv fn schema_cluster(node:FlowNode,d:SchemaDiagram,i:u64,style:SchemaStyle,mut
         }
         let pct=num(100.0-remaining)
         let coat=flow_label_svg(label,cx,cy," fill=\"none\" stroke=\"color-mix(in srgb,var(--_a) $pct%,$color)\" stroke-width=\"5\" stroke-linejoin=\"round\"")
-        titles.push("<g class=\"pele-cluster-title\" data-id=\"$id\">$coat$title</g>")
+        titles.push("<g class=\"siren-cluster-title\" data-id=\"$id\">$coat$title</g>")
     } else { result.push(title) }
     result.push("</g>")
     move result
 }
 
 priv fn schema_header(title:FlowLabel,w:f64,pad:f64) -> str {
-    flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+    flow_label_svg(title,w/2.0,pad+title.h/2.0," class=\"siren-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
 }
 
 priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
@@ -85,8 +85,8 @@ priv fn schema_output(g:FlowGraph,mut d:SchemaDiagram) -> str {
         else if node.shape=="class" { schema_class_svg(node,box,styles[i],mut nodes) }
         else if node.shape=="note" { schema_note_svg(node,box,d.small,mut nodes) }
         else {
-            svg_positioned_group(mut nodes,"node pele-interface",node.id,box.x,box.y)
-            nodes.push("<text class=\"pele-label\" font-size=\""); svg_num(mut nodes,d.small)
+            svg_positioned_group(mut nodes,"node siren-interface",node.id,box.x,box.y)
+            nodes.push("<text class=\"siren-label\" font-size=\""); svg_num(mut nodes,d.small)
             nodes.push("\" x=\"0\" y=\""); svg_num(mut nodes,d.small*0.35)
             nodes.push("\" text-anchor=\"middle\">")
             svg_escape(mut nodes,node.label); nodes.push("</text></g>")

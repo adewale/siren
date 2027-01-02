@@ -371,7 +371,7 @@ priv fn agent_parse(source: Source) -> Option<AgentGraph> {
     .Some(move g)
 }
 
-pub fn render_agentflow_options(source:Source,padding:f64,max_width:f64,auto_direction:bool,work:Option<RenderWork> = .None) -> str {
+priv fn render_agentflow_options(source:Source,padding:f64,max_width:f64,auto_direction:bool,work:Option<RenderWork> = .None) -> str {
     let .Some(g)=agent_parse(source) else { return "" }
     g.pad=padding
     let title=flow_typed_label(source.title,g.font_size,4000.0,1,"text")

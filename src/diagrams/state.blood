@@ -319,7 +319,7 @@ priv fn state_note_row(line:str,mut inside:bool) -> bool {
     false
 }
 
-pub fn render_state_source(source: Source,work:Option<RenderWork> = .None) -> str {
+priv fn state_graph(source:Source) -> Option<FlowGraph> {
     let text=state_declaration_rows(source.text)
     if text.contains("{") || text.contains("--> ") || text.contains("-->\t") || text.contains("class\n") {
         let joined=""
@@ -346,7 +346,7 @@ pub fn render_state_source(source: Source,work:Option<RenderWork> = .None) -> st
         text=move joined
     }
     if text.contains("--\n") || text.contains("-- ") { text=state_regions(text) }
-    let .Some(g) = state_parse(text) else { return "" }
+    let .Some(g) = state_parse(text) else { return .None }
     for node in mut g.nodes {
         node.label=state_label_value(node.label)
         for k in 0..node.fields.len() { node.fields[k]=state_label_value(node.fields[k]) }
@@ -357,6 +357,12 @@ pub fn render_state_source(source: Source,work:Option<RenderWork> = .None) -> st
     state_styles(mut g,text)
     g.font_size=source.font_size
     g.pad=source.padding
+    .Some(move g)
+}
+
+priv fn render_state_source(source: Source,work:Option<RenderWork> = .None) -> str {
+    let .Some(g)=state_graph(source) else { return "" }
+    if !work_edges(work,g.edges.len()) { return "" }
     if g.horizontal && source.auto_direction && source.max_width>0.0 {
         // The first draw inserts note nodes. Keep the parsed graph for a
         // second pass so each note has exactly one node and connector.

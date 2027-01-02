@@ -86,23 +86,23 @@ priv fn cy_layout(mut blocks: Vec<CyBlock>,opts: Map<str,str>, top: f64,pad:f64)
 }
 
 priv fn cy_body(i: u64,b: CyBlock,size:f64) -> str {
-    let out = "<g class=\"pele-cynefin-domain\" data-id=\"${cy_name(i)}\">"
+    let out = "<g class=\"siren-cynefin-domain\" data-id=\"${cy_name(i)}\">"
     let y = b.y-b.h/2.0
-    out.push(card_text(b.title,b.x,y+b.title.h/2.0," class=\"pele-label\" font-weight=\"var(--_hw)\""))
+    out.push(card_text(b.title,b.x,y+b.title.h/2.0," class=\"siren-label\" font-weight=\"var(--_hw)\""))
     y += b.title.h
     for s in b.subs {
-        out.push(card_text(s,b.x,y+s.h/2.0," class=\"pele-cynefin-subtitle\" font-size=\"${num((size*0.8125).round())}\" font-style=\"italic\" fill=\"var(--_m)\""))
+        out.push(card_text(s,b.x,y+s.h/2.0," class=\"siren-cynefin-subtitle\" font-size=\"${num((size*0.8125).round())}\" font-style=\"italic\" fill=\"var(--_m)\""))
         y += s.h
     }
     y += 4.0
     for badge in b.badges {
         y += 6.0
-        let cls = if badge.overflow { " pele-cynefin-overflow\"" } else { "\" data-id=\"${esc(decode_entities(badge.name,true))}\"" }
+        let cls = if badge.overflow { " siren-cynefin-overflow\"" } else { "\" data-id=\"${esc(decode_entities(badge.name,true))}\"" }
         let dash = if badge.overflow { " stroke-dasharray=\"3 2\"" } else { "" }
         let muted = if badge.overflow { " fill=\"var(--_m)\"" } else { "" }
-        out.push("<g class=\"pele-node$cls>")
+        out.push("<g class=\"siren-node$cls>")
         out.push(card_rect(b.x-badge.w/2.0,y,badge.w,badge.h," fill=\"var(--_bg)\" stroke=\"var(--_b)\"$dash"))
-        out.push(flow_label_svg(badge.label,b.x,y+badge.h/2.0," class=\"pele-label\" font-size=\"${num(badge.label.size)}\"$muted"))
+        out.push(flow_label_svg(badge.label,b.x,y+badge.h/2.0," class=\"siren-label\" font-size=\"${num(badge.label.size)}\"$muted"))
         out.push("</g>")
         y += badge.h
     }
@@ -200,7 +200,7 @@ priv fn cynefin_prefixed(source:Source,max_width:f64,id_prefix:str) -> str {
         edges.push(cy_edge(a,z,blocks[a],blocks[z],frame,seen[key],text,(size*0.8125).round()))
         seen[key] += 1
     }
-    if !edges.is_empty() { body.push("<g class=\"pele-edges\">$edges</g>") }
+    if !edges.is_empty() { body.push("<g class=\"siren-edges\">$edges</g>") }
     let w=(std.f64.max(frame.w*2.0,title.width)+2.0*pad).ceil().to_u64()
     let h=(frame.h*2.0+top+pad).ceil().to_u64()
     if max_width>0.0 && max_width<w.to_f64() {

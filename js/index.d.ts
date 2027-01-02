@@ -1,40 +1,48 @@
-export * from './node.js'
-import type { RenderOptions, RenderResult } from './siren.mjs'
+export interface RenderOptions {
+  fontSize?: number
+  padding?: number
+  maxWidth?: number
+  autoDirection?: boolean
+  /** UTC epoch milliseconds. Defaults to 0. */
+  now?: number
+  responsive?: boolean
+  links?: boolean
+  images?: boolean
+  /** Source length in UTF-16 code units. Defaults to 50,000. */
+  limit?: number
+  /** SVG length in UTF-16 code units. Defaults to 4,000,000. */
+  outputLimit?: number
+  /** Expanded graph edges. Defaults to 5,000. */
+  maxEdges?: number
+  /** Cumulative layout work allowed across attempts. */
+  maxLayout?: number
+  /** Cumulative routing work allowed across attempts. */
+  maxRouting?: number
+}
 
-// The embedded module can be used in a process without a DOM. In that
-// case mount and enableZoom have no usable target.
-type DOMInstance<Name extends string> =
-  typeof globalThis extends Record<Name, { prototype: infer T }> ? T : never
+export interface RenderResult {
+  type: string
+  mermaidType: string
+  width: number
+  height: number
+  svg: string
+}
 
-export interface ZoomOptions {
-  always?: boolean
-  maxScale?: number
-  controls?: boolean
-  labels?: { zoomIn?: string, zoomOut?: string, reset?: string }
+export type SirenErrorCode = 'unsupported-diagram' | 'syntax' | 'semantic' | 'invalid-option' | 'limit'
+export class SirenError extends Error {
+  private constructor()
+  readonly code: SirenErrorCode
+  /** One-based authored location when available. Columns count UTF-16 units. */
+  readonly line: number
+  readonly column: number
+  readonly location: string
+  readonly resource: string
+  readonly limit: number
 }
-export interface Zoom {
-  readonly scale: number
-  readonly fit: number
-  zoomBy(factor: number): void
-  zoomTo(scale: number): void
-  reset(): void
-  refresh(): void
-  destroy(): void
-}
-export interface MountOptions extends RenderOptions {
-  onRender?: (result: RenderResult) => void
-  onError?: (error: unknown) => void
-  sanitize?: (svg: string) => DOMInstance<'Node'>
-  zoom?: boolean | 'auto' | ZoomOptions
-}
-export interface Mounted {
-  readonly source: string
-  readonly error: unknown
-  readonly result: RenderResult | undefined
-  readonly zoom: Zoom | undefined
-  update(text: string, options?: MountOptions): void
-  refresh(): void
-  destroy(): void
-}
-export function mount(element: DOMInstance<'HTMLElement'>, text: string, options?: MountOptions): Mounted
-export function enableZoom(element: DOMInstance<'HTMLElement'>, options?: ZoomOptions): Zoom
+
+/** Render one Mermaid document synchronously. Throws SirenError for diagram failures. */
+export function render(source: string, options?: RenderOptions): RenderResult
+/** Identify the family from the header. Only render checks the whole document. */
+export function detectType(source: string): string | null
+/** Whether the diagram header is recognized. */
+export function supports(source: string): boolean

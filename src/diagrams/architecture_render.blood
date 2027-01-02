@@ -13,14 +13,14 @@ priv fn arch_icon(name: str,x: f64,y: f64,size: f64) -> str {
         _ => ""
     }
     let glyph = if d.is_empty() { "" } else { "<path d=\"$d\" stroke=\"var(--_fg)\" stroke-width=\"1.5\"/>" }
-    "<svg class=\"pele-icon\" data-icon=\"${esc(name)}\" x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(size)}\" height=\"${num(size)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$glyph</svg>"
+    "<svg class=\"siren-icon\" data-icon=\"${esc(name)}\" x=\"${num(x)}\" y=\"${num(y)}\" width=\"${num(size)}\" height=\"${num(size)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$glyph</svg>"
 }
 
 priv struct ArchRun { x: f64, top: f64, bottom: f64 }
 priv struct ArchExtent { small:f64=14.0, labels: str = "", left: f64 = 0.0, top: f64 = 0.0, right: f64, bottom: f64, runs: Vec<ArchRun> = [] }
 
 priv fn arch_group_svg(a: ArchGroup, runs: Vec<ArchRun>,badge:f64) -> str {
-    let out = "<g class=\"pele-cluster\" data-id=\"${esc(a.id)}\">"
+    let out = "<g class=\"siren-cluster\" data-id=\"${esc(a.id)}\">"
     out.push(card_rect(a.l,a.t,a.r-a.l,a.b-a.t," fill=\"var(--_a)\" fill-opacity=\"0.5\" stroke=\"var(--_b)\""))
     if a.head_w > 0.0 {
         let start = a.l+10.0
@@ -37,7 +37,7 @@ priv fn arch_group_svg(a: ArchGroup, runs: Vec<ArchRun>,badge:f64) -> str {
         if start+a.head_w > a.r-4.0 { start = a.l+10.0 }
         let y = a.t+6.0+a.head_h/2.0
         if !a.icon.is_empty() { out.push(arch_icon(a.icon,start,y-badge/2.0,badge)); start += badge+6.0 }
-        out.push(flow_label_svg(a.label,start+a.label.width/2.0,y," class=\"pele-cluster-label\" fill=\"var(--_m)\""))
+        out.push(flow_label_svg(a.label,start+a.label.width/2.0,y," class=\"siren-cluster-label\" fill=\"var(--_m)\""))
     }
     out.push("</g>")
     move out
@@ -57,15 +57,15 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
     }
     let body = ""
     if !groups.is_empty() {
-        body.push("<g class=\"pele-clusters\">")
+        body.push("<g class=\"siren-clusters\">")
         for group in groups { body.push(arch_group_svg(group,bounds.runs,opts.badge)) }
         body.push("</g>")
     }
     if !edges.is_empty() {
-        body.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$edges</g>")
+        body.push("<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\" stroke-linejoin=\"round\">$edges</g>")
     }
-    if !bounds.labels.is_empty() { body.push("<g class=\"pele-edge-labels\" font-size=\"${num(opts.small)}\">${bounds.labels}</g>") }
-    if !sites.is_empty() { body.push("<g class=\"pele-nodes\">") }
+    if !bounds.labels.is_empty() { body.push("<g class=\"siren-edge-labels\" font-size=\"${num(opts.small)}\">${bounds.labels}</g>") }
+    if !sites.is_empty() { body.push("<g class=\"siren-nodes\">") }
     let ordered=Vec.new<u64>()
     for junction in [false,true] {
         for i in 0..sites.len() { if (g.nodes[i].shape=="junction")==junction { ordered.push(i) } }
@@ -76,12 +76,12 @@ priv fn arch_render(g: FlowGraph,groups: Vec<ArchGroup>,sites: Vec<ArchSite>,wid
         let half=site.icon/2.0
         let at = "data-id=\"${esc(node.id)}\" transform=\"translate(${num(site.x)},${num(site.y)})\""
         if node.shape == "junction" {
-            body.push("<g class=\"pele-node pele-junction\" $at><circle cy=\"${num(half)}\" r=\"3\" fill=\"var(--_l)\"/></g>")
+            body.push("<g class=\"siren-node siren-junction\" $at><circle cy=\"${num(half)}\" r=\"3\" fill=\"var(--_l)\"/></g>")
         } else {
-            body.push("<g class=\"pele-node pele-service\" $at><rect x=\"-${num(half)}\" width=\"${num(site.icon)}\" height=\"${num(site.icon)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
+            body.push("<g class=\"siren-node siren-service\" $at><rect x=\"-${num(half)}\" width=\"${num(site.icon)}\" height=\"${num(site.icon)}\" fill=\"var(--_s)\" stroke=\"var(--_b)\" style=\"rx:var(--_r)\"/>")
             if !node.asset.is_empty() { body.push(arch_badge(node.asset,site.icon,opts.size)) }
             else { body.push(arch_icon(node.annotation,-half/2.0,half/2.0,half)) }
-            body.push(flow_label_svg(site.label,0.0,site.icon+4.0+site.label.h/2.0," class=\"pele-label\""))
+            body.push(flow_label_svg(site.label,0.0,site.icon+4.0+site.label.h/2.0," class=\"siren-label\""))
             body.push("</g>")
         }
     }
@@ -123,7 +123,7 @@ priv fn arch_badge(text:str,size:f64,font:f64) -> str {
         result.lines.push(move value)
     }
     result.h=badge.step*rows.to_f64()
-    card_text(result,0.0,size/2.0," class=\"pele-icon-text\" font-size=\"${num(px)}\"")
+    card_text(result,0.0,size/2.0," class=\"siren-icon-text\" font-size=\"${num(px)}\"")
 }
 
 // A {group} endpoint retains the member's axis and attaches to the

@@ -15,12 +15,12 @@ priv fn uc_figure(v: UcView) -> str {
         radius = 12.0
         head = -14.0
         out = rel_round(-22.0,-26.0,44.0,44.0,v.ink)
-        out.push("<svg class=\"pele-icon\" data-icon=\"${esc(v.icon)}\" x=\"-14\" y=\"-18\" width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
+        out.push("<svg class=\"siren-icon\" data-icon=\"${esc(v.icon)}\" x=\"-14\" y=\"-18\" width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></svg>")
     } else {
         out = "<circle cy=\"-21\" r=\"9\" fill=\"var(--_s)\" stroke=\"var(--_b)\"$shape/><path d=\"M0,-12V10M-14,-3H14M0,10L-12,30M0,10L12,30\"$line/>"
     }
     if v.business {
-        out.push("<path class=\"pele-business\" d=\"M${num(0.12*radius)},${num(head+0.99*radius)}L${num(0.92*radius)},${num(head-0.39*radius)}\"$line/>")
+        out.push("<path class=\"siren-business\" d=\"M${num(0.12*radius)},${num(head+0.99*radius)}L${num(0.92*radius)},${num(head-0.39*radius)}\"$line/>")
     }
     move out
 }
@@ -28,32 +28,32 @@ priv fn uc_figure(v: UcView) -> str {
 priv fn uc_node(v: UcView,id: str) -> str {
     let ink = v.ink
     let cls = match v.kind {
-        "use-actor" => "pele-actor usecase-actor usecase-actor-${v.actor}",
-        "oval" => "pele-usecase usecase-element usecase-ellipse",
-        "note" => "pele-note usecase-note",
-        "entity" => "pele-json usecase-json-table",
-        _ => "pele-usecase usecase-element usecase-rect"
+        "use-actor" => "siren-actor usecase-actor usecase-actor-${v.actor}",
+        "oval" => "siren-usecase usecase-element usecase-ellipse",
+        "note" => "siren-note usecase-note",
+        "entity" => "siren-json usecase-json-table",
+        _ => "siren-usecase usecase-element usecase-rect"
     }
     if v.business { cls.push(" usecase-business") }
-    let out = "<g class=\"pele-node $cls${ink.cls}\" data-id=\"${esc(id)}\" transform=\"translate(${num(v.x)},${num(v.y)})\">"
+    let out = "<g class=\"siren-node $cls${ink.cls}\" data-id=\"${esc(id)}\" transform=\"translate(${num(v.x)},${num(v.y)})\">"
     let w = v.w/2.0
     let h = v.h/2.0
     let shape = block_style(ink.shape)
     if v.kind == "use-actor" {
-        out.push("<g class=\"pele-actor-figure\" transform=\"translate(0,${num(30.0-h)})\">${uc_figure(v)}</g>")
-        out.push(rel_svg(v.tag,0.0,66.0-h+v.tag.h/2.0," class=\"pele-stereotype\" font-size=\"${num(v.tag.size)}\" fill=\"var(--_m)\"",false))
-        out.push(rel_svg(v.label,0.0,h-v.label.h/2.0," class=\"pele-label\"${ink.text}",false))
+        out.push("<g class=\"siren-actor-figure\" transform=\"translate(0,${num(30.0-h)})\">${uc_figure(v)}</g>")
+        out.push(rel_svg(v.tag,0.0,66.0-h+v.tag.h/2.0," class=\"siren-stereotype\" font-size=\"${num(v.tag.size)}\" fill=\"var(--_m)\"",false))
+        out.push(rel_svg(v.label,0.0,h-v.label.h/2.0," class=\"siren-label\"${ink.text}",false))
     } else if v.kind == "entity" {
         out.push(rel_round(-w,-h,v.w,v.h,ink))
         let line = "M${num(-w)},${num(v.head-h)}H${num(w)}"
         if v.keys > 0.0 { line.push("M${num(v.keys-w)},${num(v.head-h)}V${num(h)}") }
-        out.push("<path class=\"pele-json-lines\" d=\"$line\" fill=\"none\" stroke=\"var(--_b)\"${ink.line}/>")
-        out.push(rel_svg(v.label,0.0,v.head/2.0-h," class=\"pele-label\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
+        out.push("<path class=\"siren-json-lines\" d=\"$line\" fill=\"none\" stroke=\"var(--_b)\"${ink.line}/>")
+        out.push(rel_svg(v.label,0.0,v.head/2.0-h," class=\"siren-label\" font-weight=\"var(--_hw)\"${ink.color}${ink.text}",false))
         out.push("<g font-size=\"${num(v.small)}\">")
         let y = v.head-h
         for f in v.rows {
-            out.push(rel_svg(f.key,10.0-w+f.key.width/2.0,y+f.height/2.0," class=\"pele-json-key\"${ink.muted}",false))
-            out.push(rel_svg(f.value,10.0-w+v.keys+f.value.width/2.0,y+f.height/2.0," class=\"pele-json-value\"${ink.color}${ink.text}",false))
+            out.push(rel_svg(f.key,10.0-w+f.key.width/2.0,y+f.height/2.0," class=\"siren-json-key\"${ink.muted}",false))
+            out.push(rel_svg(f.value,10.0-w+v.keys+f.value.width/2.0,y+f.height/2.0," class=\"siren-json-value\"${ink.color}${ink.text}",false))
             y += f.height
         }
         out.push("</g>")
@@ -64,7 +64,7 @@ priv fn uc_node(v: UcView,id: str) -> str {
                 let a = (w-15.0)/w
                 let b = (w-5.0)/w
                 let path = "M${num(w-15.0)},${num(h*(1.0-a*a).sqrt())}L${num(w-5.0)},${num(-h*(1.0-b*b).sqrt())}"
-                out.push("<path class=\"pele-business\" d=\"$path\" fill=\"none\" stroke=\"var(--_b)\"${ink.line}/>")
+                out.push("<path class=\"siren-business\" d=\"$path\" fill=\"none\" stroke=\"var(--_b)\"${ink.line}/>")
             }
         } else if v.kind == "note" {
             let d = "M${num(-w)},${num(-h)}H${num(w-9.0)}L${num(w)},${num(9.0-h)}V${num(h)}H${num(-w)}Z"
@@ -72,8 +72,8 @@ priv fn uc_node(v: UcView,id: str) -> str {
             out.push("<path d=\"M${num(w-9.0)},${num(-h)}V${num(9.0-h)}H${num(w)}\" fill=\"none\" stroke=\"var(--_b)\" stroke-linejoin=\"round\"${ink.line}/>")
         } else { out.push(rel_round(-w,-h,v.w,v.h,ink)) }
         let small = if v.kind == "note" { " font-size=\"${num(v.small)}\"" } else { "" }
-        out.push(rel_svg(v.tag,0.0,-v.label.h/2.0," class=\"pele-stereotype\" font-size=\"${num(v.tag.size)}\"${ink.muted}",false))
-        out.push(rel_svg(v.label,0.0,v.tag.h/2.0," class=\"pele-label\"$small${ink.color}${ink.text}",false))
+        out.push(rel_svg(v.tag,0.0,-v.label.h/2.0," class=\"siren-stereotype\" font-size=\"${num(v.tag.size)}\"${ink.muted}",false))
+        out.push(rel_svg(v.label,0.0,v.tag.h/2.0," class=\"siren-label\"$small${ink.color}${ink.text}",false))
     }
     out.push("</g>")
     move out
@@ -82,17 +82,17 @@ priv fn uc_node(v: UcView,id: str) -> str {
 priv fn uc_group(g: UcBoundary,styles: BlockStyles) -> str {
     let ink = uc_ink(styles,g.id)
     let kind = if g.package { "package" } else { "rect" }
-    let out = "<g class=\"pele-cluster pele-boundary system-boundary system-boundary-$kind${ink.cls}\" data-id=\"${esc(g.id)}\">"
+    let out = "<g class=\"siren-cluster siren-boundary system-boundary system-boundary-$kind${ink.cls}\" data-id=\"${esc(g.id)}\">"
     let opacity = if ink.shape.contains("fill:") { "" } else { " fill-opacity=\"0.5\"" }
     let paint = " fill=\"var(--_a)\"$opacity stroke=\"var(--_b)\""
-    let title = " class=\"pele-cluster-label\"${ink.muted}${ink.text}"
+    let title = " class=\"siren-cluster-label\"${ink.muted}${ink.text}"
     let w = g.right-g.left
     let h = g.bottom-g.top
     if g.package {
         let tab = std.f64.min(g.label.width+20.0,w)
         let th = g.label.h+12.0
         let css = block_style(ink.shape)
-        out.push("<rect class=\"pele-boundary-tab\" x=\"${num(g.left)}\" y=\"${num(g.top)}\" width=\"${num(tab)}\" height=\"${num(th)}\"$paint$css/>")
+        out.push("<rect class=\"siren-boundary-tab\" x=\"${num(g.left)}\" y=\"${num(g.top)}\" width=\"${num(tab)}\" height=\"${num(th)}\"$paint$css/>")
         out.push("<rect x=\"${num(g.left)}\" y=\"${num(g.top+th)}\" width=\"${num(w)}\" height=\"${num(h-th)}\"$paint$css/>")
         out.push(rel_svg(g.label,g.left+tab/2.0,g.top+th/2.0,title,false))
     } else {

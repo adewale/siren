@@ -5,7 +5,7 @@ test "git branch heads must exist and differ for a merge" {
         assert render_git(preprocess("gitGraph\ncommit id:\"A\"\n$line")).is_empty()
     }
     let output = render_git(preprocess("gitGraph\ncommit\nbranch dev\ncommit id:\"draft\"\ncheckout main\ncherry-pick id:\"draft\""))
-    assert output.contains("pele-edge-cherry-pick")
+    assert output.contains("siren-edge-cherry-pick")
 }
 
 test "git fork then merge retains every parent" (seed: u64, mut t: std.Tape) {
@@ -17,9 +17,9 @@ test "git fork then merge retains every parent" (seed: u64, mut t: std.Tape) {
     for i in 0..m { text.push("commit\n") }
     text.push("merge dev id:\"<merge>\"")
     let result = render_git(preprocess(text))
-    assert result.split("class=\"pele-commit pele-commit-").len() == n + m + 3
-    assert result.split("class=\"pele-edge\"").len() == n + m + 2
-    assert result.contains("pele-edge-merge")
+    assert result.split("class=\"siren-commit siren-commit-").len() == n + m + 3
+    assert result.split("class=\"siren-edge\"").len() == n + m + 2
+    assert result.contains("siren-edge-merge")
     assert result.contains("&lt;merge&gt;")
     assert result == render_git(preprocess(text))
 }
@@ -81,8 +81,8 @@ test "git host typography and padding survive a direction retry" (seed:u64,mut t
     let before=render_git(doc)
     let tag=num((size*0.75).round())
     let branch=num((size*0.875).round())
-    assert before.contains("pele-commits\" font-size=\"$tag\"")
-    assert before.contains("pele-branches\" fill=\"none\" font-size=\"$branch\"")
+    assert before.contains("siren-commits\" font-size=\"$tag\"")
+    assert before.contains("siren-branches\" fill=\"none\" font-size=\"$branch\"")
     doc.max_width=100.0
     doc.auto_direction=false
     assert render_git(doc)==before

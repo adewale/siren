@@ -1,6 +1,6 @@
 namespace siren
 
-pub struct Source {
+priv struct Source {
     text: str
     front: str
     title: str
@@ -12,12 +12,11 @@ pub struct Source {
     max_width:f64=0.0
     auto_direction:bool=true
     padding_set:bool=false
-    model_edits:str=""
     edge_limit:u64=5000
     extended_output:bool=false
 }
 
-pub fn utf16_len(text: str) -> u64 {
+priv fn utf16_len(text: str) -> u64 {
     if text.len() == 0 { return 0 }
     let units = 0u64
     for c in text.chars() { units += if c >= 65536 { 2 } else { 1 } }
@@ -61,7 +60,7 @@ priv fn js_trim(text: str) -> str {
 }
 
 // Extract delimited metadata and whole-line comments. Preserve significant indentation.
-pub fn preprocess(raw: str) -> Source {
+priv fn preprocess(raw: str) -> Source {
     if raw.contains("\r") {
         return preprocess_lines(raw.replace("\r\n","\n").replace("\r","\n"))
     }

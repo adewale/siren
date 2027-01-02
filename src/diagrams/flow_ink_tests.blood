@@ -4,7 +4,7 @@ test "flow ink matches opacity thresholds in all four hex formats" {
     for value in ["#000","#0007","#0008","#000f","#000000","#0000007f","#00000080","#000000ff"] {
         let doc=render_flowchart("flowchart LR\n A[Caption]\n style A fill:$value")
         assert doc.contains(">Caption</text>")
-        assert doc.contains("var(--pele-fg-on-dark,#fff)") == (value!="#0007" && value!="#0000007f")
+        assert doc.contains("var(--siren-fg-on-dark,#fff)") == (value!="#0007" && value!="#0000007f")
     }
     assert !flow_paint("fill:#00000000").paints
     assert !flow_paint("fill:TrAnSPARENT").paints
@@ -32,11 +32,11 @@ test "flow ink uses combined pigment and declaration alpha" (seed:u64,mut t:std.
 test "flow ink follows the actual group behind a transparent child" {
     let text="flowchart LR\nsubgraph S\nA[Caption]\nend\nstyle S fill:#000\nstyle A fill:#fff3"
     let doc=render_flowchart(text)
-    assert doc.contains("class=\"pele-label\" fill=\"var(--pele-fg-on-dark,#fff)\"")
+    assert doc.contains("class=\"siren-label\" fill=\"var(--siren-fg-on-dark,#fff)\"")
     let explicit=render_flowchart("$text,color:lime")
-    assert explicit.contains("class=\"pele-label\" style=\"fill:lime;\"")
+    assert explicit.contains("class=\"siren-label\" style=\"fill:lime;\"")
     let blank=render_flowchart(text.replace("fill:#fff3","fill:none"))
-    assert blank.contains("class=\"pele-label\" fill=\"var(--pele-fg-on-dark,#fff)\"")
+    assert blank.contains("class=\"siren-label\" fill=\"var(--siren-fg-on-dark,#fff)\"")
 }
 
 test "flow nested background composites in paint order" (seed:u64,mut t:std.Tape) {
@@ -47,5 +47,5 @@ test "flow nested background composites in paint order" (seed:u64,mut t:std.Tape
     let text="flowchart TB\nsubgraph O\nsubgraph I\nA\nend\nend\nstyle O fill:$back\nstyle I fill:$front,fill-opacity:$percent%\nstyle A fill:none"
     let doc=render_flowchart(text)
     let ink=if dark { "on-dark,#fff" } else { "on-light,#1f1f1f" }
-    assert doc.contains("class=\"pele-label\" fill=\"var(--pele-fg-$ink)\"")
+    assert doc.contains("class=\"siren-label\" fill=\"var(--siren-fg-$ink)\"")
 }

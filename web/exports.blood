@@ -1,0 +1,45 @@
+namespace siren_web
+
+// Strings are borrowed only until write returns. The host copies them
+// synchronously, so even a large drawing is rendered exactly once.
+extern service Host {
+    fn write(field:i32,data:[u8]) -> i32 = "siren_write"
+}
+
+priv fn emit_type(kind:str,name:str) -> i32 needs { Host } {
+    if kind.is_empty() { return 1 }
+    if Host.write(1,kind)!=0 || Host.write(2,name)!=0 { return 2 }
+    0
+}
+
+@export("siren_detect")
+pub fn identify(input:[u8]) -> i32 needs { Host } {
+    let text=std.text.from_utf8_slice(input) ?? ""
+    let value=siren.detect(text)
+    emit_type(value.kind,value.mermaid_type)
+}
+
+priv fn quota(n:f64) -> u64 {
+    if n<0.0 { std.u64.MAX } else { n.to_u64() }
+}
+
+@export("siren_render")
+pub fn draw(input:[u8],font_size:f64,padding:f64,max_width:f64,auto_direction:i32,
+    now:f64,responsive:i32,links:i32,images:i32,limit:i32,output_limit:i32,
+    max_edges:i32,max_layout:f64,max_routing:f64) -> i32 needs { Host } {
+    let text=std.text.from_utf8_slice(input) ?? ""
+    let limits=siren.RenderLimits {input:limit.to_u64(),output:output_limit.to_u64(),
+        edges:max_edges.to_u64(),layout:quota(max_layout),routing:quota(max_routing)}
+    let options=siren.Options {font_size,padding,max_width,auto_direction:auto_direction!=0,
+        now,responsive:responsive!=0,links:links!=0,images:images!=0,limits}
+    match try siren.render(text,options) {
+        .Ok(drawing) => {
+            if emit_type(drawing.kind,drawing.mermaid_type)!=0 || Host.write(3,drawing.svg)!=0 { return 2 }
+            0
+        },
+        .Err(err) => {
+            if Host.write(0,siren.diagnostic_json(err))!=0 { return 2 }
+            1
+        }
+    }
+}

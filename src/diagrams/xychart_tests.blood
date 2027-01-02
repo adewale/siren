@@ -5,8 +5,8 @@ test "xychart clips lines and layers lines above grouped bars" {
     let out = render_xychart(preprocess(src))
     assert out.contains("&lt;&amp;&gt;")
     assert out.split("<circle").len() == 2
-    assert (out.find("pele-bars") ?? 99999) < (out.find("pele-series pele-line") ?? 0)
-    assert out.contains("var(--pele-series-2,")
+    assert (out.find("siren-bars") ?? 99999) < (out.find("siren-series siren-line") ?? 0)
+    assert out.contains("var(--siren-series-2,")
     assert !xy_palette("#abcdef, url(bad)").contains("url(")
 }
 
@@ -65,8 +65,8 @@ test "xychart invalid options leave siblings and palette slots intact" (seed:u64
     let .Some(other)=xy_parse(preprocess("---\nconf ig:\n  $opts\n---\n$source")) else { assert false; return }
     assert other.width==700.0 && other.x.show_title
     let css=xy_palette("#123,url(bad),rgb(1,2,3)")
-    assert css.contains("--pele-series-1:#123") && css.contains("--pele-series-3:rgb(1,2,3)")
-    assert !css.contains("--pele-series-2:") && !css.contains("url(")
+    assert css.contains("--siren-series-1:#123") && css.contains("--siren-series-3:rgb(1,2,3)")
+    assert !css.contains("--siren-series-2:") && !css.contains("url(")
 }
 
 test "xychart empty strings emit no token and whitespace can join list lines" {
@@ -103,7 +103,7 @@ test "xychart multiline accessibility descriptions trim continuation indentation
     let start="$base\naccDescr { first\n   $label"
     assert render_xychart(preprocess(start))==render_xychart(preprocess(base))
     let closed=render_xychart(preprocess("$start\n}"))
-    assert closed.contains("<desc id=\"pele-desc\">first\n$label</desc>")
+    assert closed.contains("<desc id=\"siren-desc\">first\n$label</desc>")
 }
 
 test "xychart shrinks the plot with a floor on height" (seed:u64,mut t:std.Tape) {

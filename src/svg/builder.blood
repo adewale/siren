@@ -1,7 +1,7 @@
 namespace siren
 
 // src/svg/builder.ts. Values here are plain text, never arbitrary markup.
-pub fn esc(text: str) -> str {
+priv fn esc(text: str) -> str {
     let out=""
     svg_escape(mut out,text)
     move out
@@ -28,7 +28,7 @@ priv fn svg_escape(mut out:str,text:str) {
 }
 
 // Match JS Math.round (ties towards positive infinity), including negative zero.
-pub fn num(x: f64) -> str {
+priv fn num(x: f64) -> str {
     let out=""
     svg_num(mut out,x)
     move out
@@ -76,10 +76,10 @@ priv fn svg_rect_start(mut out:str,x:f64,y:f64,w:f64,h:f64) {
     out.push("\"")
 }
 
-const ROOT_STYLE: str = "--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg)"
-const FONT_STYLE: str = ";--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)"
+const ROOT_STYLE: str = "--_bg:var(--siren-bg,#fff);--_fg:var(--siren-fg,#1f1f1f);--_m:var(--siren-muted,#6e6e6e);--_l:var(--siren-line,#1f1f1f);--_s:var(--siren-surface,#f3f3f3);--_a:var(--siren-surface-alt,#e6e6e6);--_b:var(--siren-border,#8a8a8a);--_c:var(--siren-accent,#5b7bd5);color:var(--_fg)"
+const FONT_STYLE: str = ";--_fm:var(--siren-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--siren-font,sans-serif)"
 
-pub fn svg(kind: str, w: u64, h: u64, body: str) -> str {
+priv fn svg(kind: str, w: u64, h: u64, body: str) -> str {
     svg_viewport(kind,w,h,w,h,body)
 }
 
@@ -121,9 +121,9 @@ priv fn svg_include(mut uses:SvgUses,body:str) {
         if !uses.heading_weight && body.contains("var(--_hw)") { uses.heading_weight=true }
         if !uses.bold && body.contains("var(--_w)") { uses.bold=true }
     }
-    if body.contains(" id=\"pele-") {
-        if !uses.title && body.contains("<title id=\"pele-title\">") { uses.title=true }
-        if !uses.description && body.contains("<desc id=\"pele-desc\">") { uses.description=true }
+    if body.contains(" id=\"siren-") {
+        if !uses.title && body.contains("<title id=\"siren-title\">") { uses.title=true }
+        if !uses.description && body.contains("<desc id=\"siren-desc\">") { uses.description=true }
     }
 }
 
@@ -131,16 +131,16 @@ priv fn svg_open_document(kind:str,w:u64,h:u64,width:u64,height:u64,size:f64,pal
     let name = esc(kind)
     // Base header and closing tag, with room for ordinary viewport digits.
     // These are capacity hints only. Larger coordinates grow safely.
-    let radius=if uses.radius { ";--_r:var(--pele-radius,4px)" } else { "" }
-    let title_weight=if uses.title_weight { ";--_tw:var(--pele-title-weight,bold)" } else { "" }
-    let heading_weight=if uses.heading_weight { ";--_hw:var(--pele-heading-weight,bold)" } else { "" }
-    let bold=if uses.bold { ";--_w:var(--pele-bold-weight,bold)" } else { "" }
-    let title=if uses.title { " aria-labelledby=\"pele-title\"" } else { "" }
-    let description=if uses.description { " aria-describedby=\"pele-desc\"" } else { "" }
+    let radius=if uses.radius { ";--_r:var(--siren-radius,4px)" } else { "" }
+    let title_weight=if uses.title_weight { ";--_tw:var(--siren-title-weight,bold)" } else { "" }
+    let heading_weight=if uses.heading_weight { ";--_hw:var(--siren-heading-weight,bold)" } else { "" }
+    let bold=if uses.bold { ";--_w:var(--siren-bold-weight,bold)" } else { "" }
+    let title=if uses.title { " aria-labelledby=\"siren-title\"" } else { "" }
+    let description=if uses.description { " aria-describedby=\"siren-desc\"" } else { "" }
     let capacity=bytes+palette.len()+688+2*name.len()+radius.len()+title_weight.len()+
         heading_weight.len()+bold.len()+title.len()+description.len()
     let out=std.text.with_capacity(capacity)
-    out.push("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"pele pele-")
+    out.push("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"siren siren-")
     out.push(name)
     out.push("\" viewBox=\"0 0 "); std.text.push_u64(mut out,w)
     out.push(" "); std.text.push_u64(mut out,h)

@@ -5,8 +5,8 @@ test "Cynefin repeated domain blocks replace earlier badges" (seed: u64, mut t: 
     let name = cy_name(i)
     let text = "cynefin-beta\n$name\n  \"old\"\n$name\n  \"item$i\"\n$name --> $name"
     let s = render_cynefin(preprocess(text))
-    assert !s.contains("old<") && !s.contains("pele-edge")
-    assert s.split("class=\"pele-cynefin-domain\"")[i+1].contains("item$i")
+    assert !s.contains("old<") && !s.contains("siren-edge")
+    assert s.split("class=\"siren-cynefin-domain\"")[i+1].contains("item$i")
 }
 
 test "Cynefin quadrants avoid confusion badges" (seed: u64, mut t: std.Tape) {
@@ -66,7 +66,7 @@ test "Cynefin respects the available width without removing domains or labels" (
     let width=1+t.pick(655)
     let small=render_cynefin_sized(doc,width.to_f64())
     assert small.contains(" width=\"$width\" height=")
-    assert small.contains(">A</text>") && small.split("class=\"pele-cynefin-domain\"").len()==6
+    assert small.contains(">A</text>") && small.split("class=\"siren-cynefin-domain\"").len()==6
     assert render_cynefin_sized(doc,1000.0)==render_cynefin(doc)
 }
 
@@ -90,6 +90,6 @@ test "Cynefin fits by scaling a fully measured chart" (seed:u64,mut t:std.Tape) 
     let width=t.pick(120).to_f64()+40.0
     let output=cynefin_prefixed(s,width,"pele")
     assert flow_width(output)==width
-    assert output.contains("class=\"pele-label\" font-size=\"${num((s.font_size*0.875).round())}\"")
+    assert output.contains("class=\"siren-label\" font-size=\"${num((s.font_size*0.875).round())}\"")
     assert output.contains("font:${num(s.font_size)}px")
 }

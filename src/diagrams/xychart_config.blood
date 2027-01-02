@@ -33,7 +33,7 @@ priv fn xy_palette(value:str) -> str {
             let (paint,ink)=seq_paint(c)
             if paint.is_empty() { continue }
         }
-        css.push(";--pele-series-${i+1}:$c")
+        css.push(";--siren-series-${i+1}:$c")
     }
     move css
 }

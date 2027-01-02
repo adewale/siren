@@ -110,9 +110,9 @@ priv fn state_routes(mut g: FlowGraph) -> Option<str> {
             }
         }
         path.push("L${num(v)},${num(yb-7.0*d)}")
-        paths.push("<g class=\"pele-edge pele-transition\" data-id=\"${esc(e.link.id)}\"><path d=\"$path\"/>${flow_arrow("point",false,yb,v,d)}</g>")
+        paths.push("<g class=\"siren-edge siren-transition\" data-id=\"${esc(e.link.id)}\"><path d=\"$path\"/>${flow_arrow("point",false,yb,v,d)}</g>")
     }
-    let body = "<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g><g class=\"pele-nodes\">"
+    let body = "<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">$paths</g><g class=\"siren-nodes\">"
     for i in 0..n { state_box_svg(g.nodes[i],boxes[i],mut body) }
     body.push("</g>")
     .Some(flow_titled_svg("state",g.title,width,bottom-36.0,body))

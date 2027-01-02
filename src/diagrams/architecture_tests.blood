@@ -10,7 +10,7 @@ test "architecture 138 web page bypasses the new item but still connects directl
     // The group heading rules out a detour above it.
     assert out.contains(",124L") && out.contains("L295,60\"")
     assert out.contains("data-id=\"page-store\"><path d=\"M65,114L65,172\"")
-    assert out.split("class=\"pele-edge\"").len()==3
+    assert out.split("class=\"siren-edge\"").len()==3
 }
 
 test "architecture 138 opposite ports clear every service and caption in either direction" (seed:u64,mut t:std.Tape) {
@@ -74,7 +74,7 @@ test "architecture empty group reserves half an icon row without a phantom servi
     let width=104+40*(n-1)
     let height=96+56*(n-1)
     assert out.contains("viewBox=\"0 0 $width $height\"")
-    assert out.split("class=\"pele-cluster\"").len()==n+1 && !out.contains("pele-nodes")
+    assert out.split("class=\"siren-cluster\"").len()==n+1 && !out.contains("siren-nodes")
     assert render_architecture("architecture-beta").contains("viewBox=\"0 0 16 16\"")
     assert render_architecture("").is_empty()
     assert render_architecture("$source\nmissing:R --> L:other").is_empty()
@@ -98,7 +98,7 @@ test "architecture fitting isolates group labels and preserves service membershi
     src.max_width=95.0
     let compact=render_architecture_source(src)
     assert !compact.is_empty() && flow_width(compact)<flow_width(before)
-    assert compact.split("pele-service").len()==3
+    assert compact.split("siren-service").len()==3
     src.max_width=0.0
     assert render_architecture_source(src)==before
     src.padding+=10.0

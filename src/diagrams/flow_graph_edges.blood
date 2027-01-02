@@ -39,19 +39,19 @@ priv fn flow_append_marker(mut out:str,kind:str,x:f64,y:f64,dx:f64,dy:f64,color:
     if kind=="point" {
         let bx=x-dx*8.0
         let by=y-dy*8.0
-        out.push("<path class=\"pele-marker\" d=\"")
+        out.push("<path class=\"siren-marker\" d=\"")
         svg_point(mut out,"M",x,y)
         svg_point(mut out,"L",bx-dy*3.36,by+dx*3.36)
         svg_point(mut out,"L",bx+dy*3.36,by-dx*3.36)
         out.push("Z\"")
     } else if kind=="circle" {
-        out.push("<circle class=\"pele-marker\" cx=\""); svg_num(mut out,cx)
+        out.push("<circle class=\"siren-marker\" cx=\""); svg_num(mut out,cx)
         out.push("\" cy=\""); svg_num(mut out,cy)
         out.push("\" r=\"3.5\"")
     } else if kind=="cross" {
         let a=(dx-dy)*3.5
         let b=(dx+dy)*3.5
-        out.push("<path class=\"pele-marker\" d=\"")
+        out.push("<path class=\"siren-marker\" d=\"")
         svg_point(mut out,"M",cx-a,cy-b)
         svg_point(mut out,"L",cx+a,cy+b)
         svg_point(mut out,"M",cx-b,cy+a)
@@ -161,12 +161,12 @@ priv fn flow_route_edge(s:FlowScene,i:u64,link:FlowLink,start:str,end:str,reach:
 }
 
 priv fn flow_emit_edge(mut paths:str,mut casings:str,path:FlowPath,link:FlowLink,style:FlowPaint,start:str,end:str,agent:bool,under:Option<str>) {
-    if paths.is_empty() { paths.push("<g class=\"pele-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">") }
-    paths.push("<g class=\"pele-edge")
+    if paths.is_empty() { paths.push("<g class=\"siren-edges\" fill=\"none\" stroke=\"var(--_l)\" stroke-linecap=\"round\">") }
+    paths.push("<g class=\"siren-edge")
     if agent {
-        if link.style=="dotted" { paths.push(" pele-edge-reference") }
-        else if end=="cross" { paths.push(" pele-edge-failure") }
-        else { paths.push(" pele-edge-sequence") }
+        if link.style=="dotted" { paths.push(" siren-edge-reference") }
+        else if end=="cross" { paths.push(" siren-edge-failure") }
+        else { paths.push(" siren-edge-sequence") }
     }
     paths.push("\" data-id=\""); svg_escape(mut paths,link.id); paths.push("\"")
     let color=if style.stroke.is_empty() { "var(--_l)" } else { esc(style.stroke) }
@@ -225,7 +225,7 @@ priv fn flow_ready_paths(g:FlowGraph,s:FlowScene,reach:Vec<f64>) -> FlowPaths {
         if label.width>0.0 {
             let w=label.width+8.0
             let h=label.h
-            labels.push("<g class=\"pele-edge-label\" data-id=\"")
+            labels.push("<g class=\"siren-edge-label\" data-id=\"")
             svg_escape(mut labels,link.id); labels.push("\">")
             svg_rect_start(mut labels,x-w/2.0,y-h/2.0,w,h)
             labels.push(" rx=\"3\" fill=\"var(--_bg)\"/>")

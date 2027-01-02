@@ -146,6 +146,6 @@ priv fn gantt_theme_svg(width:u64,height:u64,body:str,colors:Map<str,str>,bound:
     if !vert.is_empty() { css.push(";--_l:$vert") }
     let title=colors.get("titleColor") ?? ""
     if title.is_empty() { return svg_viewport_sized("gantt",width,height,w,h,body,size,css) }
-    let content=body.replace("class=\"pele-title\"","class=\"pele-title\" fill=\"$title\"")
+    let content=body.replace("class=\"siren-title\"","class=\"siren-title\" fill=\"$title\"")
     svg_viewport_sized("gantt",width,height,w,h,content,size,css)
 }

@@ -43,10 +43,10 @@ priv fn chart_palette(front: str, prefix: str) -> CardPalette {
         colors[i] = color.clone()
         let lum = 0.2126 * timeline_channel(rgb / 65536) + 0.7152 * timeline_channel(rgb / 256 % 256) + 0.0722 * timeline_channel(rgb % 256)
         let even = std.f64.sqrt(1.05 * (timeline_channel(31) + 0.05)) - 0.05
-        p.ink[i] = if lum > even { "var(--pele-fg-on-light,#1f1f1f)" } else { "var(--pele-fg-on-dark,#fff)" }
+        p.ink[i] = if lum > even { "var(--siren-fg-on-light,#1f1f1f)" } else { "var(--siren-fg-on-dark,#fff)" }
     }
     for i in 0..8u64 {
-        if !colors[i].is_empty() { p.style.push(";--pele-series-${i + 1}:${colors[i]}") }
+        if !colors[i].is_empty() { p.style.push(";--siren-series-${i + 1}:${colors[i]}") }
     }
     move p
 }

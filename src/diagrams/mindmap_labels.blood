@@ -3,7 +3,7 @@ namespace siren
 // Keep emphasis on each run, including where the label wraps between
 // words of a single run. Whitespace outside a run retains the outer style.
 priv fn mind_label(raw: str, wrap: f64) -> (CardLabel,str) {
-    let attrs = " class=\"pele-label\""
+    let attrs = " class=\"siren-label\""
     if !raw.contains("*") {
         let label = card_lines(raw,16.0,false,wrap)
         let text = card_text(label,0.0,0.0,attrs)

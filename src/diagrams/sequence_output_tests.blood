@@ -50,7 +50,7 @@ test "sequence output keeps bidirectional arrow color and marker orientation" (s
     let color=["var(--_l)","#a44","red"][t.pick(3)]
     let out="<g>"
     seq_marker(mut out,"<<-->>",x.to_f64(),y.to_f64(),dir,dir,color)
-    let marker="<path class=\"pele-marker\" d=\"M$x,$y"
+    let marker="<path class=\"siren-marker\" d=\"M$x,$y"
     let body="L$tail,$top"
     let end="L$tail,$bottom"
     let prefix="<g>$marker$body$end"
@@ -83,7 +83,7 @@ test "sequence output gathers access metadata and optional CSS from separate lay
     source.push(markup)
     let out=render_sequence(source)
     assert out.starts_with("<svg ") && out.ends_with("</g></svg>")
-    assert out.contains("aria-labelledby=\"pele-title\"")==title
-    assert out.contains("aria-describedby=\"pele-desc\"")==desc
+    assert out.contains("aria-labelledby=\"siren-title\"")==title
+    assert out.contains("aria-describedby=\"siren-desc\"")==desc
     assert out.contains("$prop:var(")
 }

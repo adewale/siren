@@ -3,7 +3,7 @@ namespace siren
 // Keep container captions clear of edges passing through a top border.
 // Paths and labels share the same collision and clipping rules as flowcharts.
 priv fn agent_document(g:AgentGraph,p:FlowGraph,s:FlowScene,order:Vec<u64>,title:FlowLabel,width:u64,height:u64) -> str {
-    let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"pele-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
+    let body=flow_label_svg(title,width.to_f64()/2.0,g.pad+title.h/2.0," class=\"siren-title\"").replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\"")
     let clusters=""
     let nodes=""
     for i in order {

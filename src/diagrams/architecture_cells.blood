@@ -202,8 +202,8 @@ test "architecture disconnected peers keep private cells when they share a desti
     let src = "architecture-beta\ngroup clients[Clients]\ngroup data[Data]\nservice api(server)[API] in data\n"
     for i in 0..n { src.push("service app$i(internet)[Client] in clients\napp$i:R --> L:api\n") }
     let result = render_architecture(src)
-    assert result.split("class=\"pele-cluster\"").len() == 3
-    assert result.split("class=\"pele-node pele-service\"").len() == n+2
-    assert result.split("class=\"pele-edge\"").len() == n+1
+    assert result.split("class=\"siren-cluster\"").len() == 3
+    assert result.split("class=\"siren-node siren-service\"").len() == n+2
+    assert result.split("class=\"siren-edge\"").len() == n+1
     assert !result.contains("NaN")
 }

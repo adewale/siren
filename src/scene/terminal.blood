@@ -1,0 +1,366 @@
+namespace siren
+
+// Preserve the screen order of scene centers while measuring labels in
+// terminal cells. Each glyph owns its whole span, including combining marks.
+// Wires can branch from the same source, never cross an unrelated route.
+priv struct TerminalGrid {
+    width:u64, height:u64, ascii:bool
+    text:Vec<str>, wire:Vec<u64>, owner:Vec<u64>
+}
+
+priv struct TerminalBox { x:u64, y:u64, half:u64 }
+
+priv fn terminal_canvas(columns:u64,height:u64,ascii:bool) -> TerminalGrid {
+    let count=columns*height
+    TerminalGrid {width:columns,height,ascii,text:Vec.filled<str>(count,""),
+        wire:Vec.filled<u64>(count,0),owner:Vec.filled<u64>(count,0)}
+}
+
+priv fn terminal_put(mut grid:TerminalGrid,x:u64,y:u64,text:str) -> bool {
+    let n=std.text.str_width(text)
+    if n==0 || y>=grid.height || x+n>grid.width { return false }
+    let i=y*grid.width+x
+    for j in i..i+n {
+        if !grid.text[j].is_empty() || grid.wire[j]!=0 { return false }
+    }
+    grid.text[i]=text.clone()
+    for j in i+1..i+n { grid.text[j]="\0" }
+    true
+}
+
+priv fn terminal_box(mut grid:TerminalGrid,b:TerminalBox,label:str) -> bool {
+    let top=if grid.ascii { "+" } else { "┌" }
+    let bottom=if grid.ascii { "+" } else { "└" }
+    let middle=if grid.ascii { "|" } else { "│" }
+    let span=b.half*2-1
+    let left=(span-std.text.str_width(label))/2
+    for i in 0..span {
+        let bar=if grid.ascii { "-" } else { "─" }
+        top.push(bar)
+        bottom.push(bar)
+        if i<left { middle.push(" ") }
+    }
+    middle.push(label)
+    for i in left+std.text.str_width(label)..span { middle.push(" ") }
+    top.push(if grid.ascii { "+" } else { "┐" })
+    middle.push(if grid.ascii { "|" } else { "│" })
+    bottom.push(if grid.ascii { "+" } else { "┘" })
+    terminal_put(mut grid,b.x-b.half,b.y-1,top) &&
+        terminal_put(mut grid,b.x-b.half,b.y,middle) &&
+        terminal_put(mut grid,b.x-b.half,b.y+1,bottom)
+}
+
+// The low four bits mean left, right, up, down. A branch contributes
+// directions only in the cells that the path actually visits.
+priv fn terminal_stroke(mut grid:TerminalGrid,x:u64,y:u64,mask:u64,owner:u64) -> bool {
+    let i=y*grid.width+x
+    if !grid.text[i].is_empty() || (grid.wire[i]!=0 && grid.owner[i]!=owner) { return false }
+    grid.owner[i]=owner
+    grid.wire[i]=grid.wire[i] | mask
+    true
+}
+
+priv fn terminal_run(mut grid:TerminalGrid,a:u64,b:u64,fixed:u64,horizontal:bool,owner:u64) -> bool {
+    let lo=std.num.min(a,b)
+    let hi=std.num.max(a,b)
+    if lo==hi { return true }
+    for k in lo..hi+1 {
+        let mask=if k==lo { 2u64 } else if k==hi { 1u64 } else { 3u64 }
+        if horizontal {
+            if !terminal_stroke(mut grid,k,fixed,mask,owner) { return false }
+        } else if !terminal_stroke(mut grid,fixed,k,mask*4,owner) { return false }
+    }
+    true
+}
+
+priv fn terminal_marker(mut grid:TerminalGrid,x:u64,y:u64,direction:u64,kind:str,owner:u64) -> bool {
+    if !terminal_stroke(mut grid,x,y,direction,owner) { return false }
+    if kind.is_empty() { return true }
+    grid.text[y*grid.width+x]=match kind {
+        "cross" => "x",
+        "circle" => "o",
+        _ => match direction {
+            1 => if grid.ascii { "<" } else { "←" },
+            2 => if grid.ascii { ">" } else { "→" },
+            4 => if grid.ascii { "^" } else { "↑" },
+            _ => if grid.ascii { "v" } else { "↓" },
+        },
+    }
+    true
+}
+
+priv fn terminal_link(mut grid:TerminalGrid,a:TerminalBox,b:TerminalBox,e:SceneEdge) -> bool {
+    let label=preview_line(e.label.replace("\n"," "),grid.width,grid.ascii)
+    let id=e.source
+    let horizontal=a.y==b.y || (a.x!=b.x && e.start.dx.abs()>e.start.dy.abs())
+    if horizontal {
+        let forward=a.x<b.x
+        let x=if forward { a.x+a.half+1 } else { a.x-a.half-1 }
+        let z=if forward { b.x-b.half-1 } else { b.x+b.half+1 }
+        let mid=(x+z)/2
+        if !terminal_run(mut grid,x,mid,a.y,true,id) ||
+            !terminal_run(mut grid,a.y,b.y,mid,false,id) ||
+            !terminal_run(mut grid,mid,z,b.y,true,id) ||
+            !terminal_marker(mut grid,x,a.y,if forward { 1 } else { 2 },e.start.kind,id) ||
+            !terminal_marker(mut grid,z,b.y,if forward { 2 } else { 1 },e.end.kind,id) { return false }
+        if label.is_empty() { return true }
+        let n=std.text.str_width(label)
+        let center=if a.y==b.y { mid } else { (mid+z)/2 }
+        if center<n/2 { return false }
+        return terminal_put(mut grid,center-n/2,b.y-1,label)
+    }
+    let down=a.y<b.y
+    let y=if down { a.y+2 } else { a.y-2 }
+    let z=if down { b.y-2 } else { b.y+2 }
+    let mid=(y+z)/2
+    if !terminal_run(mut grid,y,mid,a.x,false,id) ||
+       !terminal_run(mut grid,a.x,b.x,mid,true,id) ||
+       !terminal_run(mut grid,mid,z,b.x,false,id) ||
+       !terminal_marker(mut grid,a.x,y,if down { 4 } else { 8 },e.start.kind,id) ||
+       !terminal_marker(mut grid,b.x,z,if down { 8 } else { 4 },e.end.kind,id) { return false }
+    label.is_empty() || terminal_put(mut grid,b.x+2,(mid+z)/2,label)
+}
+
+priv fn terminal_output(grid:TerminalGrid,title:str) -> str {
+    let out=title.clone()
+    let glyphs=[" ","─","─","─","│","┘","└","┴","│","┐","┌","┬","│","┤","├","┼"]
+    for row in 0..grid.height {
+        if !out.is_empty() { out.push("\n") }
+        let last=grid.width
+        let base=row*grid.width
+        while last>0 && grid.text[base+last-1].is_empty() && grid.wire[base+last-1]==0 { last-=1 }
+        for i in base..base+last {
+            if grid.text[i]=="\0" { continue }
+            if !grid.text[i].is_empty() { out.push(grid.text[i]); continue }
+            let wire=grid.wire[i]
+            if grid.ascii { out.push(match wire { 0 => " ", 3 => "-", 12 => "|", _ => "+" }) }
+            else { out.push(glyphs[wire]) }
+        }
+    }
+    move out
+}
+
+priv fn terminal_axis(mut values:Vec<f64>) -> Vec<f64> {
+    values.sort()
+    let ranks=Vec.new<f64>()
+    for p in values {
+        if ranks.is_empty() || p-ranks[ranks.len()-1]>=0.5 { ranks.push(p) }
+    }
+    move ranks
+}
+
+priv fn terminal_rank(ranks:Vec<f64>,value:f64) -> u64 {
+    for i in 0..ranks.len() { if (value-ranks[i]).abs()<0.5 { return i } }
+    0
+}
+
+priv fn terminal_grid(scene:Scene,columns:u64,rows:u64,ascii:bool) -> Option<str> {
+    let n=scene.nodes.len()
+    if n==0 || n>256 || scene.edges.len()>512 { return .None }
+    let xs=Vec.new<f64>()
+    let ys=Vec.new<f64>()
+    for node in scene.nodes {
+        if node.shape=="group" || !node.x.is_finite() || !node.y.is_finite() { return .None }
+        xs.push(node.x)
+        ys.push(node.y)
+    }
+    let xr=terminal_axis(mut xs)
+    let yr=terminal_axis(mut ys)
+    let height=3+(yr.len()-1)*8
+    let title=preview_line(scene.title,columns,ascii)
+    if height>rows || (height==rows && !title.is_empty()) { return .None }
+    let labels=Vec.new<str>()
+    let halves=Vec.filled<u64>(xr.len(),2)
+    for node in scene.nodes {
+        let text=if node.label.is_empty() { node.id.clone() } else { node.label.replace("\n"," ") }
+        let label=preview_line(text,columns,ascii)
+        let rank=terminal_rank(xr,node.x)
+        halves[rank]=std.num.max(halves[rank],std.text.str_width(label)/2+2)
+        labels.push(move label)
+    }
+    let gap=5u64
+    let pairs=Set.new<u64>()
+    for e in scene.edges {
+        if e.source>=n || e.target>=n || e.source==e.target || !e.visible { return .None }
+        let lo=std.num.min(e.source,e.target)
+        let hi=std.num.max(e.source,e.target)
+        if !pairs.insert(lo*n+hi) { return .None }
+        if !e.label.is_empty() && (scene.nodes[e.source].x-scene.nodes[e.target].x).abs()>=0.5 {
+            gap=std.num.max(gap,2*std.text.str_width(preview_line(e.label,columns,ascii))+5)
+        }
+    }
+    let left=0u64
+    let centers=Vec.new<u64>()
+    for half in halves {
+        centers.push(left+half)
+        left+=half*2+1
+        if left>columns { return .None }
+        left+=gap
+    }
+    let grid=terminal_canvas(columns,height,ascii)
+    let boxes=Vec.new<TerminalBox>()
+    for i in 0..n {
+        let x=terminal_rank(xr,scene.nodes[i].x)
+        let y=terminal_rank(yr,scene.nodes[i].y)
+        let b=TerminalBox {x:centers[x],y:y*8+1,half:halves[x]}
+        if !terminal_box(mut grid,b,labels[i]) { return .None }
+        boxes.push(move b)
+    }
+    for e in scene.edges {
+        if !terminal_link(mut grid,boxes[e.source],boxes[e.target],e) { return .None }
+    }
+    .Some(terminal_output(grid,title))
+}
+
+// Scale every section against the same maximum. An empty section still
+// keeps its exact numeric legend and takes one row, with no painted bar.
+priv fn terminal_pie(scene:Scene,columns:u64,rows:u64,ascii:bool) -> Option<str> {
+    let out=preview_line(scene.title,columns,ascii)
+    let n=scene.nodes.len()
+    if n==0 || n>rows || (n==rows && !out.is_empty()) { return .None }
+    let labels=Vec.new<str>()
+    let widest=0u64
+    let maximum=0.0
+    for node in scene.nodes {
+        let .Some(value)=node.value else { return .None }
+        if !value.is_finite() || value<0.0 { return .None }
+        maximum=std.f64.max(maximum,value)
+        let label=preview_line(node.label,columns,ascii)
+        widest=std.num.max(widest,std.text.str_width(label))
+        labels.push(move label)
+    }
+    if widest+3>columns { return .None }
+    let span=std.num.min(40,columns-widest-2)
+    for i in 0..n {
+        if !out.is_empty() { out.push("\n") }
+        out.push(labels[i])
+        let value=scene.nodes[i].value ?? 0.0
+        if value==0.0 { continue }
+        for j in std.text.str_width(labels[i])..widest+2 { out.push(" ") }
+        let length=std.num.max(1,(value/maximum*span.to_f64()).round().to_u64())
+        for j in 0..length { out.push(if ascii { "#" } else { "█" }) }
+    }
+    .Some(move out)
+}
+
+// A participant's column never moves. Each message has its own row so
+// opposite replies, repeated sends and notes keep their authored order.
+priv fn terminal_sequence(scene:Scene,columns:u64,rows:u64,ascii:bool) -> Option<str> {
+    let title=preview_line(scene.title,columns,ascii)
+    let n=scene.nodes.len()
+    if n==0 || n>columns/5 || scene.edges.len()>rows/2 { return .None }
+    let height=3+scene.edges.len()*2
+    if height>rows || (height==rows && !title.is_empty()) { return .None }
+    let captions=Vec.new<str>()
+    let gap=3u64
+    for e in scene.edges {
+        if e.source>=n || e.target>=n { return .None }
+        let caption=preview_line(e.label.replace("\n"," "),columns,ascii)
+        gap=std.num.max(gap,std.text.str_width(caption)+2)
+        captions.push(move caption)
+    }
+    let left=0u64
+    let grid=terminal_canvas(columns,height,ascii)
+    let centers=Vec.new<u64>()
+    for node in scene.nodes {
+        let label=preview_line(node.label,columns,ascii)
+        let half=std.text.str_width(label)/2+2
+        if left+2*half+1>columns { return .None }
+        let x=left+half
+        if !terminal_box(mut grid,TerminalBox {x,y:1,half},label) { return .None }
+        centers.push(x)
+        left+=2*half+1+gap
+    }
+    for i in 0..scene.edges.len() {
+        let e=scene.edges[i]
+        let a=centers[e.source]
+        let b=centers[e.target]
+        let lo=std.num.min(a,b)
+        let hi=std.num.max(a,b)
+        let y=3+2*i
+        if !captions[i].is_empty() {
+            let width=std.text.str_width(captions[i])
+            let x=if lo==hi { lo+2 } else { (lo+hi-width)/2 }
+            if !terminal_put(mut grid,x,y,captions[i]) { return .None }
+        }
+        if !e.visible { continue }
+        if lo==hi {
+            if !terminal_put(mut grid,lo+1,y+1,if ascii { "<-+" } else { "←─┘" }) { return .None }
+            continue
+        }
+        if !terminal_run(mut grid,lo+1,hi-1,y+1,true,i) ||
+            !terminal_marker(mut grid,lo+1,y+1,1,if a<b { e.start.kind.clone() } else { e.end.kind.clone() },i) ||
+            !terminal_marker(mut grid,hi-1,y+1,2,if a<b { e.end.kind.clone() } else { e.start.kind.clone() },i) {
+            return .None
+        }
+    }
+    for x in centers {
+        for y in 3..height {
+            let i=y*columns+x
+            if grid.text[i].is_empty() { grid.wire[i]=grid.wire[i] | 12 }
+        }
+    }
+    .Some(terminal_output(grid,title))
+}
+
+/// Spatial terminal rendering, with a bounded edge list for crowded
+/// diagrams, grouped nodes, loops, parallel edges and obstructed routes.
+pub fn scene_terminal(scene:Scene,columns:u64=80,rows:u64=24,ascii:bool=false) -> str fails { Error } {
+    if columns>0 && columns<=512 && rows>0 && rows<=256 {
+        let result=match scene.kind {
+            "pie" => terminal_pie(scene,columns,rows,ascii),
+            "sequence" => terminal_sequence(scene,columns,rows,ascii),
+            _ => terminal_grid(scene,columns,rows,ascii)
+        }
+        if result is .Some(text) { return text }
+    }
+    scene_text(scene,columns,rows,ascii)?
+}
+
+test "terminal diagram keeps direction and labels in a bounded grid" (seed:u64,mut t:std.Tape) {
+    let dir=["LR","RL","TD","BT"][t.pick(4)]
+    let scene=layout_scene("flowchart $dir\nA[Start] -->|yes| B[Done]")?
+    let ascii=t.pick(2)==1
+    let picture=scene_terminal(scene,80,24,ascii)?
+    assert picture.contains("yes") && picture.contains("Start") && picture.contains("Done")
+    assert picture.contains(if ascii { "+" } else { "┌" })
+    let forward=dir=="LR" || dir=="TD"
+    assert ((picture.find("Start") ?? 0)<(picture.find("Done") ?? 0))==forward
+    let cols=t.pick(80)+1
+    let rows=t.pick(24)+1
+    let text=scene_terminal(scene,cols,rows,ascii)?
+    assert text.split("\n").len()<=rows
+    for line in text.split("\n") { assert std.text.str_width(line)<=cols }
+}
+
+test "terminal branches preserve complete graphemes and use a list on cycles" {
+    let tree=layout_scene("flowchart TD\nA[👩‍💻中] --> B\nA --> C")?
+    let picture=scene_terminal(tree)?
+    assert picture.contains("👩‍💻中") && picture.contains("┴") && picture.contains("↓")
+    let ascii=scene_terminal(tree,80,24,true)?
+    for c in ascii.chars() { assert c==10 || (c>=32 && c<=126) }
+    let cycle=layout_scene("flowchart LR\nA --> A")?
+    assert scene_terminal(cycle)?==scene_text(cycle)?
+    assert (try scene_terminal(tree,0,12)) is .Err(_)
+}
+
+test "terminal messages preserve response order and pie bars scale by value" (seed:u64,mut t:std.Tape) {
+    let n=t.pick(80)+1
+    let pie=layout_scene("pie\n\"Part\": $n\n\"Twice\": ${n*2}\n\"Empty\": 0")?
+    let sequence=layout_scene("sequenceDiagram\nClient->>API: request$n\nAPI-->>Client: reply")?
+    for ascii in [true,false] {
+        let bars=scene_terminal(pie,80,24,ascii)?.split("\n")
+        let fill=if ascii { "#" } else { "█" }
+        assert bars.len()==3 && bars[0].split(fill).len()==21
+        assert bars[1].split(fill).len()==41 && !bars[2].contains(fill)
+        let picture=scene_terminal(sequence,80,24,ascii)?
+        assert picture.contains(if ascii { ">" } else { "→" })
+        assert picture.contains(if ascii { "<" } else { "←" })
+        assert (picture.find("request$n") ?? 9999)<(picture.find("reply") ?? 0)
+        for scene in [pie.clone(),sequence.clone()] {
+            let text=scene_terminal(scene,n,8,ascii)?
+            assert text.split("\n").len()<=8
+            for row in text.split("\n") { assert std.text.str_width(row)<=n }
+        }
+    }
+}

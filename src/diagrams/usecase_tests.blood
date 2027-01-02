@@ -78,7 +78,7 @@ test "use cases apply opacity to labels and outlines in declaration order" (seed
     let root="usecase-beta\nCase(Example)\nstyle Case stroke-width:1.5px,opacity:$alpha,margin:2"
     let svg=render_usecase(root)
     assert svg.contains("style=\"stroke-width:1.5px;opacity:$alpha;\"")
-    assert svg.contains("class=\"pele-label\" style=\"opacity:$alpha;\"")
+    assert svg.contains("class=\"siren-label\" style=\"opacity:$alpha;\"")
     assert !svg.contains("margin:2")
 }
 

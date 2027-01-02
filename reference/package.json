@@ -1,0 +1,13 @@
+{
+  "name": "siren-differential-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch": "node checkout.mjs",
+    "compare": "node compare.mjs",
+    "test": "node --test observations.test.mjs"
+  },
+  "devDependencies": {
+    "pele": "1.13.0"
+  }
+}

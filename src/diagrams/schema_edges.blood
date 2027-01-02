@@ -45,12 +45,12 @@ priv fn schema_tip(p: SchemaEnd, kind: str) -> str {
         if kind == "many" { path.push(schema_bar(p,13.5)) } else { ring = 14.0 }
     }
     let out = ""
-    if !path.is_empty() { out.push("<path class=\"pele-marker\" d=\"$path\"$attrs/>") }
+    if !path.is_empty() { out.push("<path class=\"siren-marker\" d=\"$path\"$attrs/>") }
     if ring > 0.0 {
         let x = if p.horizontal { p.along-p.d*ring } else { p.cross }
         let y = if p.horizontal { p.cross } else { p.along-p.d*ring }
         let art = if kind == "circle" { "r=\"5\"" } else { "r=\"3.5\" fill=\"var(--_bg)\"" }
-        out.push("<circle class=\"pele-marker\" cx=\"${num(x)}\" cy=\"${num(y)}\" $art/>")
+        out.push("<circle class=\"siren-marker\" cx=\"${num(x)}\" cy=\"${num(y)}\" $art/>")
     }
     move out
 }

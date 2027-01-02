@@ -13,5 +13,5 @@ priv fn chart_series(i: u64) -> str {
         6 => "#b279a2"
         _ => "#9d755d"
     }
-    "var(--pele-series-${k + 1},$color)"
+    "var(--siren-series-${k + 1},$color)"
 }

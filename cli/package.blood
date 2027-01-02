@@ -1,0 +1,6 @@
+Package {
+    name: "siren_cli"
+    entry: "siren_cli.main"
+    caps: [.Fs, .Env, .Stdio]
+    deps: [Dep { name: "siren" }]
+}

@@ -194,6 +194,6 @@ test "flow scene keeps flat node identities and agrees with a checked draw" (see
         assert s.edges[j].src==g.edges[j].a && s.edges[j].dst==g.edges[j].b
     }
     let .Ok(svg)=try render(text) else { assert false; return }
-    let .Ok(expected)=try render_checked(text,RenderLimits {}) else { assert false; return }
-    assert svg==expected
+    let .Ok(expected)=try render(text,Options {limits:RenderLimits {}}) else { assert false; return }
+    assert svg.svg==expected.svg
 }

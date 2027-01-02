@@ -2,7 +2,8 @@
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
-import {hash} from '../tests/contract.mjs';
+import {createHash} from 'node:crypto';
+const hash = input => createHash('sha256').update(input).digest('hex');
 import assert from 'node:assert/strict';
 const root=process.argv[2];
 assert.ok(root,'Pass a clean Mermaid 13 checkout');

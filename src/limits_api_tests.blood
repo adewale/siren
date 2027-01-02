@@ -5,12 +5,12 @@ test "checked budget returns flow diagnostics and never poisons the next call" (
     let src="---\ntitle: Report\n---\n%% skip\n  flowchart LR\nA & B --> C & D"
     let opts=RenderLimits {edges:if n==0 { 2u64 } else { 4u64 },
         layout:if n==1 { 0u64 } else { 50000u64 },routing:if n==2 { 0u64 } else { 50000u64 }}
-    let .Err(err)=try render_checked(src,opts) else { assert false;return }
+    let .Err(err)=try sample_svg(src,Options {limits:opts}) else { assert false;return }
     assert err.code=="limit" && err.resource==["edges","layout","routing"][n]
     assert err.line==5 && err.column==3
     let json=diagnostic_json(err)
     assert json.contains("\"resource\"") && json.contains(err.resource) && json.contains("\"line\":5")
-    assert render_checked(src,RenderLimits {})?==render(src)?
+    assert sample_svg(src,Options {limits:RenderLimits {}})?==sample_svg(src)?
 }
 
 test "checked UTF-16 quotas are inclusive and count surrogate pairs" (seed:u64,mut t:std.Tape) {
@@ -19,18 +19,18 @@ test "checked UTF-16 quotas are inclusive and count surrogate pairs" (seed:u64,m
     for _ in 0..n { v.push("a") }
     v.push("🧭")
     let input=utf16_len(v)
-    let .Err(short)=try render_checked(v,RenderLimits {input:input-1}) else { assert false; return }
+    let .Err(short)=try sample_svg(v,Options {limits:RenderLimits {input:input-1}}) else { assert false; return }
     assert short.resource=="input" && short.line==2 && short.column==n+3 && short.limit==input-1
-    let drawing=render(v)?
+    let drawing=sample_svg(v)?
     let output=utf16_len(drawing)
-    assert render_checked(v,RenderLimits {input,output})?==drawing
-    let .Err(over)=try render_checked(v,RenderLimits {output:output-1}) else { assert false; return }
+    assert sample_svg(v,Options {limits:RenderLimits {input,output}})?==drawing
+    let .Err(over)=try sample_svg(v,Options {limits:RenderLimits {output:output-1}}) else { assert false; return }
     assert over.resource=="output" && over.limit==output-1
 }
 
 test "checked syntax and unsupported diagrams remain distinct" {
-    let .Err(invalid)=try render_checked("info bad",RenderLimits {}) else { assert false;return }
-    let .Err(unknown)=try render_checked("no-such-family",RenderLimits {}) else { assert false;return }
+    let .Err(invalid)=try sample_svg("info bad",Options {limits:RenderLimits {}}) else { assert false;return }
+    let .Err(unknown)=try sample_svg("no-such-family",Options {limits:RenderLimits {}}) else { assert false;return }
     assert invalid.code=="syntax" && unknown.code=="unsupported-diagram"
 }
 
@@ -44,10 +44,10 @@ test "compound renderers and sequence retries share checked work controls" (seed
         "usecase-beta\nactor A$n\nA$n --> B",
         "sequenceDiagram\nloop group\nA$n->>B: hello\nend"]
     for src in cases {
-        assert render_checked(src,RenderLimits {})?==render(src)?
-        let .Err(a)=try render_checked(src,RenderLimits {layout:0},0.0,24.0,true) else { assert false;return }
+        assert sample_svg(src,Options {limits:RenderLimits {}})?==sample_svg(src)?
+        let .Err(a)=try sample_svg(src,Options {limits:RenderLimits {layout:0},max_width:24.0,auto_direction:true}) else { assert false;return }
         assert a.resource=="layout" && a.limit==0
-        let .Err(b)=try render_checked(src,RenderLimits {routing:0},0.0,24.0,true) else { assert false;return }
+        let .Err(b)=try sample_svg(src,Options {limits:RenderLimits {routing:0},max_width:24.0,auto_direction:true}) else { assert false;return }
         assert b.resource=="routing" && b.limit==0
     }
 }
@@ -56,17 +56,26 @@ test "sequence retries cannot publish an earlier page on exhaustion" (seed:u64,m
     let n=t.pick(50)
     let src="sequenceDiagram\nA->>B: hello $n"
     let quota=RenderLimits {layout:3,routing:2}
-    assert render_checked(src,quota)?==render(src)?
-    let .Err(err)=try render_checked(src,quota,0.0,32.0) else { assert false; return }
+    assert sample_svg(src,Options {limits:quota})?==sample_svg(src)?
+    let .Err(err)=try sample_svg(src,Options {limits:quota,max_width:32.0}) else { assert false; return }
     assert err.resource=="layout" && err.limit==3
 }
 
 test "checked direction follows an explicit breakpoint above 640px" (seed:u64,mut t:std.Tape) {
     let width=640.0+t.pick(40).to_f64()
     let src="stateDiagram-v2\ndirection LR\nA --> B\nB --> C\nC --> D\nD --> E\nE --> F\nF --> G\nG --> H\nH --> I"
-    let wide=render_sized_prefixed(src,16.0,8.0,width,true,0.0,.None,true,false,false)?
-    let turn=render_sized_prefixed(src,16.0,8.0,width,true,0.0,.None,false,false,false)?
-    assert wide.drawing!=turn.drawing
-    assert render_checked(src,RenderLimits {},0.0,width,true)?==wide.drawing
-    assert render_checked(src,RenderLimits {},0.0,width,true,true)?==turn.drawing
+    let wide=render(src,Options {max_width:width,auto_direction:true})?
+    let turn=render(src,Options {max_width:width,auto_direction:true,direction_breakpoint:700.0})?
+    assert wide.svg!=turn.svg
+}
+
+test "shared families account for links and pie sections even on fresh calls" (seed:u64,mut t:std.Tape) {
+    let id=t.pick(100)
+    for text in ["sequenceDiagram\nA$id->>B: msg","classDiagram\nA$id --> B","stateDiagram-v2\nA$id --> B"] {
+        let .Err(err)=try render(text,Options {limits:RenderLimits {edges:0}}) else { assert false;return }
+        assert err.resource=="edges" && err.code=="limit"
+        assert (try render(text,Options {limits:RenderLimits {edges:1}})) is .Ok(_)
+    }
+    let .Err(pie)=try render("pie\n\"x\": $id",Options {limits:RenderLimits {layout:0}}) else { assert false;return }
+    assert pie.resource=="layout" && pie.code=="limit"
 }

@@ -161,7 +161,7 @@ priv fn arch_route(a: ArchPort,b: ArchPort,edge: FlowEdge,id: str,sites: Vec<Arc
         d.push("L${num(x1)},${num(y1)}Q${num(c.x)},${num(c.y)} ${num(x2)},${num(y2)}")
     }
     d.push("L${num(p[last].x)},${num(p[last].y)}")
-    "<g class=\"pele-edge\" data-id=\"$id\"><path d=\"$d\"/>$markers</g>"
+    "<g class=\"siren-edge\" data-id=\"$id\"><path d=\"$d\"/>$markers</g>"
 }
 
 // Prefer a horizontal segment if it can contain the complete caption.
@@ -185,7 +185,7 @@ priv fn arch_edge_label(points: Vec<ArchPoint>,id: str,raw: str,detour:bool,mut 
     bounds.right = std.f64.max(bounds.right,x+w/2.0)
     bounds.top = std.f64.min(bounds.top,y-label.h/2.0)
     bounds.bottom = std.f64.max(bounds.bottom,y+label.h/2.0)
-    bounds.labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+    bounds.labels.push("<g class=\"siren-edge-label\" data-id=\"$id\"><rect x=\"${num(x-w/2.0)}\" y=\"${num(y-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
     bounds.labels.push(flow_label_svg(label,x,y,""))
     bounds.labels.push("</g>")
 }

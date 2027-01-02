@@ -33,7 +33,7 @@ priv fn entity_code(name: str, numeric: bool) -> u64 {
 
 // Mermaid #name; and #123; codes decode once. Most labels also decode HTML
 // entities, but literal terminals such as "&lt;" must show what was typed.
-pub fn decode_entities(value: str, html: bool) -> str {
+priv fn decode_entities(value: str, html: bool) -> str {
     // No token can finish without a semicolon. Clone plain labels
     // directly instead of slicing and appending their whole contents.
     let raw:view str=value

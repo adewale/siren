@@ -150,7 +150,7 @@ priv fn uc_note(mut g: FlowGraph, line: str, number: u64) -> bool {
 
 priv fn render_usecase(text: str) -> str { render_usecase_source(preprocess(text)) }
 
-pub fn render_usecase_source(input: Source,work:Option<RenderWork> = .None) -> str {
+priv fn render_usecase_source(input: Source,work:Option<RenderWork> = .None) -> str {
     let source = input.text
     let styles = BlockStyles {}
     let groups = Vec.new<UcBoundary>()
@@ -164,7 +164,11 @@ pub fn render_usecase_source(input: Source,work:Option<RenderWork> = .None) -> s
     let pending = ""
     let json = ""
     let data = 0u64
+    let offset=0u64
+    let json_start=0u64
     for row in source.lines() {
+        let begin=offset
+        offset+=row.len()+1
         let raw = row.trim()
         if pending.is_empty() && json.is_empty() {
             if raw.is_empty() || raw.starts_with("%%") { continue }
@@ -192,6 +196,7 @@ pub fn render_usecase_source(input: Source,work:Option<RenderWork> = .None) -> s
                 json_key = g.nodes[v].id.clone()
                 if !uc_claim(mut symbols,json_key,"json",false) { return "" }
                 g.nodes[data].shape = "entity"
+                json_start=begin+(row.find(raw) ?? 0)+pos+1
                 json = uc_strip(raw[pos+1..].clone())
             } else {
                 json.push("\n")
@@ -199,7 +204,7 @@ pub fn render_usecase_source(input: Source,work:Option<RenderWork> = .None) -> s
             }
             if json.ends_with("}") {
                 let result = try std.json.decode<std.json.Value>(json)
-                if result.is_err() { continue }
+                if result is .Err(bad) { mark_statement(work,json_start+bad.at); continue }
                 if !uc_json(json,mut g.nodes[data]) { return "" }
                 uc_class(mut styles,raw,json_key)
                 json = ""
@@ -323,7 +328,7 @@ test "use cases preserve actor aliases and include dependencies" (seed: u64, mut
     let result = render_usecase("${input}end")
     assert result.contains("A &lt;user&gt;")
     assert result.split("«include»").len() == count+1
-    assert result.split("class=\"pele-edge ").len() == count*2+1
+    assert result.split("class=\"siren-edge ").len() == count*2+1
 }
 
 test "use cases attach named edges and retain aliases on styled boundaries" (seed: u64, mut tape: std.Tape) {
@@ -333,7 +338,7 @@ test "use cases attach named edges and retain aliases on styled boundaries" (see
     let src = "usecase-beta\ndirection $dir\nactor A(\"A & B\")\nsystemBoundary Shop[\"Order system\"]\nOrder(\"Submit order\")\nend\nA r$suffix@-- \"checkout\" --> Order\nstyle r$suffix stroke:#867,stroke-width:3px"
     let out = render_usecase(src)
     assert out.contains("A &amp; B")
-    assert out.contains("class=\"pele-actor-figure\"")
+    assert out.contains("class=\"siren-actor-figure\"")
     assert out.contains("data-id=\"Shop\"")
     assert out.split("data-id=\"r$suffix\"").len() == 3
     assert out.contains("fill=\"#867\"")
@@ -357,8 +362,8 @@ test "use cases route both ways across system boundaries without merging paralle
     let result = render_usecase(source)
     assert result.contains("data-id=\"Order_entry\"")
     assert result.contains("data-id=\"Billing\"")
-    assert result.split("class=\"pele-edge ").len() == 3
-    assert result.split("class=\"pele-marker\"").len() == 3
+    assert result.split("class=\"siren-edge ").len() == 3
+    assert result.split("class=\"siren-marker\"").len() == 3
     assert result.contains("«include»") && !result.contains("NaN")
     assert result == render_usecase(source)
 }
@@ -381,9 +386,9 @@ test "use cases route parallel loops and draw casings under boundary crossings" 
     let src="usecase-beta\ndirection $dir\nactor A\nsystemBoundary G\nB\nend\nstyle G fill:#fff\nA --> B\n"
     for i in 0..n { src.push("B -- repeat$i --> B\n") }
     let image=render_usecase(src)
-    assert image.contains("class=\"pele-casings\"")
-    assert image.split("class=\"pele-edge pele-association\"").len()==n+2
-    assert image.split("class=\"pele-edge-label\"").len()==n+1
+    assert image.contains("class=\"siren-casings\"")
+    assert image.split("class=\"siren-edge siren-association\"").len()==n+2
+    assert image.split("class=\"siren-edge-label\"").len()==n+1
     assert !image.contains("NaN")
 }
 
@@ -392,7 +397,7 @@ test "use cases quoted syntax remains text in every parser pass" (seed:u64,mut t
     let image=render_usecase("usecase-beta\nactor A$n(\"`one \"hi :::two --> there\" end`\")\nB(\"literal @{ value\")")
     assert image.contains("hi :::two --&gt;")
     assert image.contains("literal @{ value")
-    assert !image.contains("class=\"pele-edges\"")
+    assert !image.contains("class=\"siren-edges\"")
 }
 
 test "use cases validate identifiers and resolve forward style and metadata targets" (seed:u64,mut t:std.Tape) {

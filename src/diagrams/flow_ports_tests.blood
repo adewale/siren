@@ -3,8 +3,8 @@ namespace siren
 test "flow distinct markers have independent approach lanes on a triangle" {
     let text="flowchart TB\n A --> B@{ shape: tri }\n C --o B"
     let output=render_flowchart(text)
-    assert output.contains("class=\"pele-marker\" d=\"")
-    assert output.contains("circle class=\"pele-marker\"")
+    assert output.contains("class=\"siren-marker\" d=\"")
+    assert output.contains("circle class=\"siren-marker\"")
     let .Some(g)=flow_parse(text) else { assert false; return }
     let .Some(s)=flow_scene(g) else { assert false; return }
     assert compound_layout(mut s.nodes,mut s.edges,"TB",LayerOptions {}).is_some()

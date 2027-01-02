@@ -5,17 +5,17 @@ priv fn block_marker_typed(kind:str,x: f64,y: f64,dx: f64,dy: f64) -> str {
     let cx=x-dx*4.0
     let cy=y-dy*4.0
     if kind=="circle" {
-        return "<circle class=\"pele-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3.5\" fill=\"var(--_l)\" stroke=\"none\"/>"
+        return "<circle class=\"siren-marker\" cx=\"${num(cx)}\" cy=\"${num(cy)}\" r=\"3.5\" fill=\"var(--_l)\" stroke=\"none\"/>"
     }
     if kind=="cross" {
         let u=(dx-dy)*3.5
         let v=(dy+dx)*3.5
         let path="M${num(cx-u)},${num(cy-v)}L${num(cx+u)},${num(cy+v)}M${num(cx-v)},${num(cy+u)}L${num(cx+v)},${num(cy-u)}"
-        return "<path class=\"pele-marker\" d=\"$path\"/>"
+        return "<path class=\"siren-marker\" d=\"$path\"/>"
     }
     let base_x = x-dx*8.0
     let base_y = y-dy*8.0
-    "<path class=\"pele-marker\" d=\"M${num(x)},${num(y)}L${num(base_x-dy*3.36)},${num(base_y+dx*3.36)}L${num(base_x+dy*3.36)},${num(base_y-dx*3.36)}Z\" fill=\"var(--_l)\" stroke=\"none\"/>"
+    "<path class=\"siren-marker\" d=\"M${num(x)},${num(y)}L${num(base_x-dy*3.36)},${num(base_y+dx*3.36)}L${num(base_x+dy*3.36)},${num(base_y-dx*3.36)}Z\" fill=\"var(--_l)\" stroke=\"none\"/>"
 }
 
 // Intersect the open interior of a block with a connector segment.
@@ -285,16 +285,16 @@ priv fn block_edge(views:Vec<BlockView>,src:u64,dst:u64,check:bool,link:FlowLink
         if ink=="casing" {
             if link.style=="thick" { casings.push("<g stroke-width=\"6.5\">") }
             casings.push("<path d=\"$d\"/>")
-            casings.push(markers.replace(" class=\"pele-marker\"","").replace("var(--_l)","var(--_bg)").replace("stroke=\"none\"","stroke=\"var(--_bg)\""))
+            casings.push(markers.replace(" class=\"siren-marker\"","").replace("var(--_l)","var(--_bg)").replace("stroke=\"none\"","stroke=\"var(--_bg)\""))
             if link.style=="thick" { casings.push("</g>") }
         } else if !ink.is_empty() {
             stroke=" stroke=\"$ink\""
             markers=markers.replace("var(--_l)",ink)
         }
     }
-    let edge = "<g class=\"pele-edge\" data-id=\"$id\"$stroke><path d=\"$d\"$attrs/>$markers"
+    let edge = "<g class=\"siren-edge\" data-id=\"$id\"$stroke><path d=\"$d\"$attrs/>$markers"
     if label.width>0.0 {
-        labels.push("<g class=\"pele-edge-label\" data-id=\"$id\"><rect x=\"${num(lx-w/2.0)}\" y=\"${num(ly-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
+        labels.push("<g class=\"siren-edge-label\" data-id=\"$id\"><rect x=\"${num(lx-w/2.0)}\" y=\"${num(ly-label.h/2.0)}\" width=\"${num(w)}\" height=\"${num(label.h)}\" rx=\"3\" fill=\"var(--_bg)\"/>")
         labels.push(flow_label_svg(label,lx,ly,""))
         labels.push("</g>")
     }

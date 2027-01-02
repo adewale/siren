@@ -49,7 +49,7 @@ priv fn radar_shapes(c: RadarChart, unit: Vec<RadarPoint>, radius: f64) -> str {
             points.push(RadarPoint { x: unit[j].x*r, y: unit[j].y*r })
         }
         let color = chart_series(i)
-        let attrs = "class=\"pele-curve\" data-id=\"${esc(curve.name.id)}\" fill=\"$color\" stroke=\"$color\""
+        let attrs = "class=\"siren-curve\" data-id=\"${esc(curve.name.id)}\" fill=\"$color\" stroke=\"$color\""
         if c.polygon { out.push("<polygon $attrs points=\"${radar_polygon(points,1.0)}\"/>") }
         else { out.push("<path $attrs d=\"${radar_spline(points,t)}\"/>") }
     }
@@ -66,13 +66,13 @@ priv fn radar_palette(front: str) -> str {
     for i in 0..8u64 {
         let color = theme.get("cScale$i") ?? ""
         if color.starts_with("#") && chart_hex(color[1..]) {
-            palette.push(";--pele-series-${i+1}:$color")
+            palette.push(";--siren-series-${i+1}:$color")
         }
     }
     move palette
 }
 
-pub fn render_radar(source: Source) -> str {
+priv fn render_radar(source: Source) -> str {
     let .Some(c) = radar_parse(source) else { return "" }
     let width = chart_length(c.opts,"width",320.0,4000.0)
     let height = chart_length(c.opts,"height",320.0,4000.0)
@@ -120,7 +120,7 @@ priv fn radar_draw(c:RadarChart,source:Source,width:f64,height:f64,tight:bool) -
         let h=label.h
         let cx = x*distance + radar_offset(x,w)
         let cy = y*distance + radar_offset(y,h)
-        labels.push("<g class=\"pele-axis-label\" data-id=\"${esc(axis.id)}\">")
+        labels.push("<g class=\"siren-axis-label\" data-id=\"${esc(axis.id)}\">")
         labels.push(flow_label_svg(label,cx,cy,""))
         labels.push("</g>")
         x0 = std.f64.min(x0,cx-w/2.0)
@@ -162,7 +162,7 @@ priv fn radar_draw(c:RadarChart,source:Source,width:f64,height:f64,tight:bool) -
             let label=xy_rich(name.label,small,4000.0,0)
             let w=label.width
             x1 = std.f64.max(x1,lx+20.0+w)
-            legend.push("<g class=\"pele-legend-item\" data-id=\"${esc(name.id)}\">")
+            legend.push("<g class=\"siren-legend-item\" data-id=\"${esc(name.id)}\">")
             legend.push("<rect x=\"${num(lx)}\" y=\"${num(y-6.0)}\" width=\"12\" height=\"12\" rx=\"2\" fill=\"$color\" fill-opacity=\"0.4\" stroke=\"$color\"/>")
             legend.push(flow_label_svg(label,lx+20.0+w/2.0,y,""))
             legend.push("</g>")
@@ -176,14 +176,14 @@ priv fn radar_draw(c:RadarChart,source:Source,width:f64,height:f64,tight:bool) -
     let total_h = (y1-y0+title_h+2.0*pad).ceil().to_u64()
     let origin = radar_xy(pad+(extent-(x1-x0))/2.0-x0,pad+title_h-y0)
     let body = c.metadata.clone()
-    let heading=flow_label_svg(title,total_w.to_f64()/2.0,pad+title.h/2.0," class=\"pele-title\"")
+    let heading=flow_label_svg(title,total_w.to_f64()/2.0,pad+title.h/2.0," class=\"siren-title\"")
     body.push(heading.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
     body.push("<g transform=\"translate($origin)\">")
-    if !grid.is_empty() { body.push("<g class=\"pele-graticule\" fill=\"none\" stroke=\"var(--_a)\">$grid</g>") }
-    if !spokes.is_empty() { body.push("<path class=\"pele-axes\" d=\"$spokes\" fill=\"none\" stroke=\"var(--_b)\"/>") }
-    if !shapes.is_empty() { body.push("<g class=\"pele-curves\" fill-opacity=\"0.2\" stroke-width=\"1.5\" stroke-linejoin=\"round\">$shapes</g>") }
-    if !labels.is_empty() { body.push("<g class=\"pele-axis-labels\" font-size=\"${num(small)}\">$labels</g>") }
-    if !legend.is_empty() { body.push("<g class=\"pele-legend\" font-size=\"${num(small)}\">$legend</g>") }
+    if !grid.is_empty() { body.push("<g class=\"siren-graticule\" fill=\"none\" stroke=\"var(--_a)\">$grid</g>") }
+    if !spokes.is_empty() { body.push("<path class=\"siren-axes\" d=\"$spokes\" fill=\"none\" stroke=\"var(--_b)\"/>") }
+    if !shapes.is_empty() { body.push("<g class=\"siren-curves\" fill-opacity=\"0.2\" stroke-width=\"1.5\" stroke-linejoin=\"round\">$shapes</g>") }
+    if !labels.is_empty() { body.push("<g class=\"siren-axis-labels\" font-size=\"${num(small)}\">$labels</g>") }
+    if !legend.is_empty() { body.push("<g class=\"siren-legend\" font-size=\"${num(small)}\">$legend</g>") }
     body.push("</g>")
     chart_palette_sized("radar",total_w,total_h,body,radar_palette(radar_config(source.front)),size)
 }

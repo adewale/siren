@@ -74,20 +74,20 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64,base:f64) -> str 
         let ink=venn_foreground(c,part)
         let x = part.spot.x*scale+ox
         let y = part.spot.y*scale+oy-part.height/2.0
-        out.push("<g class=\"pele-venn-region\" data-id=\"${esc(decode_entities(part.key,false))}\">")
+        out.push("<g class=\"siren-venn-region\" data-id=\"${esc(decode_entities(part.key,false))}\">")
         if !part.label.is_empty() {
             let size: f64 = if part.members.len() == 1 { base } else { (base*0.875).round() }
             let attr = if size == base { "" } else { " font-size=\"${num(size)}\"" }
             let color=part.paint.text.clone()
             if !ink.is_empty() && !color.contains("fill:") { color=" fill=\"$ink\"$color" }
             let label = xy_rich(part.label,size,room,part.paint.base)
-            out.push(flow_label_svg(label,x,y+label.h/2.0," class=\"pele-label\"$attr$color"))
+            out.push(flow_label_svg(label,x,y+label.h/2.0," class=\"siren-label\"$attr$color"))
             y += label.h
         }
         for line in part.texts {
             let style=venn_paint(c,venn_key([line.id.clone()])).text
             let fill: view str=if ink.is_empty() || style.contains("fill:") { "var(--_m)" } else { ink }
-            let attr = " class=\"pele-venn-text\" data-id=\"${esc(decode_entities(line.id,false))}\" font-size=\"${num(tiny)}\" fill=\"$fill\"$style"
+            let attr = " class=\"siren-venn-text\" data-id=\"${esc(decode_entities(line.id,false))}\" font-size=\"${num(tiny)}\" fill=\"$fill\"$style"
             let text = xy_rich(line.text,tiny,room,0)
             out.push(flow_label_svg(text,x,y+text.h/2.0,attr))
             y += text.h
@@ -97,7 +97,7 @@ priv fn venn_labels(c: VennChart, scale: f64, ox: f64, oy: f64,base:f64) -> str 
     move out
 }
 
-pub fn render_venn(source: Source) -> str {
+priv fn render_venn(source: Source) -> str {
     let .Some(c) = venn_parse(source) else { return "" }
     let base=source.font_size
     let pad=source.padding
@@ -128,7 +128,7 @@ pub fn render_venn(source: Source) -> str {
     let width = (inner+2.0*pad).ceil().to_u64()
     let height = (y1-y0+title_h+2.0*pad).ceil().to_u64()
     let body = gantt_title_at(title,width.to_f64(),pad)
-    body.push("<g class=\"pele-venn-sets\">")
+    body.push("<g class=\"siren-venn-sets\">")
     for i in 0..c.circles.len() {
         let circle = c.circles[i]
         let id = c.index.keys_view()[i]
@@ -137,12 +137,12 @@ pub fn render_venn(source: Source) -> str {
         let x = num(circle.x*scale+ox)
         let y = num(circle.y*scale+oy)
         let r = num(circle.r*scale)
-        body.push("<circle class=\"pele-venn-set\" data-id=\"${esc(decode_entities(id,false))}\" cx=\"$x\" cy=\"$y\" r=\"$r\"")
+        body.push("<circle class=\"siren-venn-set\" data-id=\"${esc(decode_entities(id,false))}\" cx=\"$x\" cy=\"$y\" r=\"$r\"")
         body.push(" fill=\"$color\" fill-opacity=\"0.2\" stroke=\"$color\"$style/>")
     }
     body.push("</g>")
     body.push(venn_overlaps(c,scale,ox,oy))
     let labels = venn_labels(c,scale,ox,oy,base)
-    if !labels.is_empty() { body.push("<g class=\"pele-venn-labels\">$labels</g>") }
+    if !labels.is_empty() { body.push("<g class=\"siren-venn-labels\">$labels</g>") }
     svg_sized("venn",width,height,body,base)
 }

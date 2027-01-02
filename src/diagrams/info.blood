@@ -10,45 +10,37 @@ priv fn info_options(source:Source, size:f64, pad:f64) -> str {
     let can_show = true
     let acc = ""
     let desc = ""
-    if !source.model_edits.is_empty() {
-        let fields=source.model_edits.split("\0")
-        if fields.len()!=4 || fields[0]!="info" { return "" }
-        title=fields[1].clone()
-        acc=fields[2].clone()
-        desc=fields[3].clone()
-    } else {
-        for line in source.text.lines() {
-            let s = line.trim()
-            if first {
-                if s != "info" && s != "info showInfo" { return "" }
-                can_show = s == "info"
-                first = false
-            } else if !s.is_empty() {
-                if s.starts_with("title ") { title = s[6..s.len()].trim() }
-                else if s.starts_with("accTitle:") { acc = s[9..s.len()].trim() }
-                else if s.starts_with("accDescr:") { desc = s[9..s.len()].trim() }
-                else if s != "showInfo" || !can_show { return "" }
-                can_show = false
-            }
+    for line in source.text.lines() {
+        let s = line.trim()
+        if first {
+            if s != "info" && s != "info showInfo" { return "" }
+            can_show = s == "info"
+            first = false
+        } else if !s.is_empty() {
+            if s.starts_with("title ") { title = s[6..s.len()].trim() }
+            else if s.starts_with("accTitle:") { acc = s[9..s.len()].trim() }
+            else if s.starts_with("accDescr:") { desc = s[9..s.len()].trim() }
+            else if s != "showInfo" || !can_show { return "" }
+            can_show = false
         }
     }
-    let version = "Pele v${PELE_VERSION}"
+    let version = "Siren v$VERSION"
     let line=(size*1.5+0.5).floor()
-    let heading=flow_typed_label(chart_caption(title,!source.model_edits.is_empty()),size,4000.0,1,"plain")
+    let heading=flow_typed_label(state_label_value(title),size,4000.0,1,"plain")
     let w = (std.f64.max(heading.width,measure(version,size,false))+2.0*pad).ceil().to_u64()
     let x = num(w.to_f64()/2.0)
     let body = ""
     let y = pad+line/2.0+size*0.35
     let height = line+2.0*pad
-    if !acc.is_empty() { body.push("<title id=\"pele-title\">${esc(acc)}</title>") }
-    if !desc.is_empty() { body.push("<desc id=\"pele-desc\">${esc(desc)}</desc>") }
+    if !acc.is_empty() { body.push("<title id=\"siren-title\">${esc(acc)}</title>") }
+    if !desc.is_empty() { body.push("<desc id=\"siren-desc\">${esc(desc)}</desc>") }
     if heading.h>0.0 {
-        let text=flow_label_svg(heading,w.to_f64()/2.0,pad+heading.h/2.0," class=\"pele-title\"")
+        let text=flow_label_svg(heading,w.to_f64()/2.0,pad+heading.h/2.0," class=\"siren-title\"")
         body.push(text.replace("font-weight=\"var(--_w)\"","font-weight=\"var(--_tw)\""))
         y+=heading.h+8.0
         height+=heading.h+8.0
     }
-    body.push("<text class=\"pele-version\" fill=\"var(--_m)\" x=\"${x}\" y=\"${num(y)}\" text-anchor=\"middle\">${version}</text>")
+    body.push("<text class=\"siren-version\" fill=\"var(--_m)\" x=\"${x}\" y=\"${num(y)}\" text-anchor=\"middle\">${version}</text>")
     svg_sized("info",w,height.ceil().to_u64(),body,size)
 }
 
@@ -66,15 +58,4 @@ test "info multiline titles advance the version line" (seed:u64,mut t:std.Tape) 
     let out=render_info(preprocess("info\ntitle $title"))
     assert out.contains(">One</tspan>") && out.contains(">Two$n</tspan>")
     assert out.contains("height=\"90\"")
-}
-
-test "info transfer preserves data across metadata edits" (seed:u64,mut t:std.Tape) {
-    let n=t.pick(1000)
-    let source=preprocess("info")
-    source.model_edits="info\0New $n\0Doc\0{state} #124;"
-    let drawing=render_info(source)
-    assert drawing.contains(">New $n<")
-    assert drawing.contains(">{state} #124;</desc>")
-    source.model_edits.push("\0unexpected")
-    assert render_info(source).is_empty()
 }

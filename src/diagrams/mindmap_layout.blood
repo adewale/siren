@@ -55,7 +55,7 @@ priv fn mind_left_label(label:FlowLabel) -> str {
         for span in spans { width+=inline_width(span,label.size) }
         let h=inline_height(spans,label.step,label.size)
         let line=FlowLabel {size:label.size,width,h,step:label.step,lines:[spans.clone()]}
-        out.push(flow_label_svg(line,(width-label.width)/2.0,top+h/2.0," class=\"pele-label\""))
+        out.push(flow_label_svg(line,(width-label.width)/2.0,top+h/2.0," class=\"siren-label\""))
         top+=h
     }
     move out
@@ -74,7 +74,7 @@ priv fn mind_layout(mut rows:Vec<Branch>,wrap:f64,size:f64,down:bool,room:f64) -
         if down && i==1 && rows[i].shape!="rect" && rows[i].shape!="rounded" { rows[i].shape="stadium" }
         let text=if down && rows[i].shape.is_empty() && label.lines.len()>1 {
             mind_left_label(label)
-        } else { flow_label_svg(label,0.0,0.0," class=\"pele-label\"") }
+        } else { flow_label_svg(label,0.0,0.0," class=\"siren-label\"") }
         mind_size(mut rows[i],label,i == 1)
         let section=boxes[p].section
         if down {
