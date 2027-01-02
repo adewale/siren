@@ -4,6 +4,14 @@ The candidate is private and unpublished. It includes the `siren` command, JavaS
 
 ## What we tested
 
+[83dadf9](https://github.com/adewale/siren/tree/83dadf9edf4058dcd8a0338658d0fb6674742ff9) produced the same 2,219,926-byte archive from a clean local clone and the working checkout. The 77-file package has SHA-256 `64608228a078aacbe1e1dc10b3d3f9061303f4c76a6514d18d26cfa8ef656130`. An offline npm dry run reproduced its complete file inventory and integrity hash. Registry credentials were unavailable.
+
+* **Consumers.** Linux installs passed on Node 22.23.4, Node 24.19.0 and Bun 1.4.2. The [Node 24 and Bun comparison](data/performance/preview/access-compatibility.json) agreed on all 7,915 decisions and 7,146 successful outputs through both JavaScript entries. One malformed JSON message differs by runtime. Pele has the same wording difference.
+* **Trident.** [Drawing Correctness](data/performance/preview/drawing.json) scored 126 of 127. The ZenUML case remains unsupported. All 126 successful SVG hashes and every case verdict matched the previous build. This measures the label rubric. It gives no credit for untested geometry.
+* **Browser updates.** [Chromium](../tests/dom.mjs) tested tighter limits, nested configuration changes, hidden drafts and output budgets during fitting. A [separate regression](../tests/mount-sanitize.mjs) checks both callbacks and DOM mutations after an interrupted drawing.
+
+### Reproduce locally
+
 Run the package checks locally with the [build toolchain](USAGE.md), Chromium and Bun. From a clean checkout, run the following commands.
 
 ```sh
@@ -26,6 +34,18 @@ The proposed preview is `@adewale/siren@0.0.1` on public npm with the `next` tag
 1. Confirm npm scope ownership, registry history, rights to publish and authorization to release. The three manifests agree on 0.0.1, which sorts below the earlier private 0.1.0 development versions.
 2. Remove the private guard only for an approved release. Rebuild and test that final archive. Review its contents, [license notices](USAGE.md#choose-a-build) and SHA-256. Run an npm publication dry run against those exact bytes.
 3. Publish the reviewed tarball, tag the same source and test a clean installation by version. Keep the checksum, release notes and deprecation procedure. Published npm versions cannot be reused.
+
+## Filtered SVG performance
+
+With both links and images disabled, Siren can skip tracking SVG groups when neither links nor ticket styling requires it. The [paired experiment](data/performance/preview/project-svg.json) isolated that change before the browser lifecycle fixes. Three runs each alternated the two builds over 16 pairs of passes through 522 diagrams, after three warm-ups. [The harness](../evaluation/project-svg.mjs) checked every returned field outside the timed regions.
+
+| Mode | Median paired time change | Faster pairs |
+| --- | ---: | ---: |
+| Filtered, forced fresh parse | −5.2% | 34/48 |
+| Filtered, repeated | −14.6% | 41/48 |
+| Ordinary repeated render | +1.6% | 22/48 |
+
+The unfiltered control moved in both directions across runs. There is no evidence of a general speedup. A separate experiment skipping preprocessing for more diagram types produced identical output but no consistent parse win, so the shortcut remains limited to plain flowcharts. The CLI also omits implicit link and image flags that previously prevented eligible sources from using the fast path.
 
 ## Remaining performance work
 

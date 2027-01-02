@@ -1,0 +1,23 @@
+{
+  "benchmark": "Drawing Correctness",
+  "project": "adewale/siren",
+  "version": "0.0.1",
+  "revision": "83dadf9edf4058dcd8a0338658d0fb6674742ff9",
+  "trident": "2e0df3ef766f06a89a5445261f6981f31126c92a",
+  "tarball": "64608228a078aacbe1e1dc10b3d3f9061303f4c76a6514d18d26cfa8ef656130",
+  "module": "48baee23ec265edfcda07e3e14caee7a9f6b3589001cd2b2d582f4c6d631a35e",
+  "artifactBytes": 2219926,
+  "files": 77,
+  "previous": "c6e16ac411917cc78f51a5e135014ab6ee1c5b56",
+  "cases": 127,
+  "blocked": [],
+  "correct": 126,
+  "failure": {
+    "caseId": "drawing:d7362afef7c26051",
+    "status": "renderer-failure",
+    "reason": "Error: evaluate: PeleError: No diagram type detected for the given text."
+  },
+  "compared": "SHA-256 of ordered JSON case/status pairs and complete outputs arrays, identical for both runs",
+  "decisions": "8256b760cdfd8826b0d8af83affbf1616849afd52e8df33c5309cefc62c3f39c",
+  "outputs": "beac5388a90815543628c4456400d304ea8e06333cfb5834cd7411c9bc74e5fd"
+}

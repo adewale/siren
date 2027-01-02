@@ -116,6 +116,8 @@ The [README examples](examples/) use the same SVG renderer with responsive sizin
 
 ## Stateful behavior
 
+[Browser updates](../tests/dom.mjs) snapshot the last successfully parsed limits. An explicit update with configuration reparses because nested fields can change in place. Rejection cancels a pending hidden model and invalidates the proposed sizing result. A host [sanitizer](../tests/mount-sanitize.mjs) may start another update or mount. Only the current owner and request may insert the resulting fragment.
+
 Independent reviewers used the [audit prompt](../AGENTS.md) to identify state transitions and reproduce suspected failures. The linked notes give the bounds, assumptions and counterexamples for each model. These finite checks cover the specified transitions. Blood properties and comparisons with Pele exercise the implementations.
 
 Everystate exhausted **43,036 distinct states across 50 models**, summing the separate state counts. Each of the 50 negative controls must produce a counterexample. The [runner](../tools/models.mjs) requires an empty queue on every successful run and an invariant violation with a trace and exit code 12 on each faulty configuration. It writes [model and configuration hashes, results and counterexamples](data/model-checks.json) to `dist/models.json`.
