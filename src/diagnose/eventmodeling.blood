@@ -1,3 +1,45 @@
 namespace siren
 
-priv fn eventmodeling_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/eventmodeling/{parser,model}.ts. A name comes before
+// the title and accessibility statements, which need a leading blank.
+const EVENTMODELING_GRAMMAR:str=r#"langium
+@start
+= eventmodeling((?=%%)|(?!\S))
+= (resetframe|readmodel|processor|timeframe|command|entity|event|jsobj|figma|given|json|salt|html|text|data|note|when|then|rmo|cmd|evt|pcr|uri|gwt|ui|md|tf|rf)(?!\w)
+= ->>|\[\[|\]\]|`|\.
+EM_ID [_a-zA-Z]\w*
+EM_FID \d\d?\d?
+EM_DATA_INLINE \{.*\}|".*"|'.*'
+EM_DATA_BLOCK \{[\t ]*\r?\n([^]*?\r?\n)?\}(\r?\n|(?!\S))
+*meta
+TITLE [\t ]*title([\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|(?!\w))
+- \s+
+*hidden
+- /\*[^]*?\*/|//[^\n\r]*
+#
+<start> = eventmodeling (<meta> | entity <name> | <frame> | data EM_ID <block> | note EM_FID <block> | gwt EM_FID given <facts> (when <facts>)? then <facts>){"a frame, an entity, a data block, a note, or a specification}~$end
+<name> = EM_ID ('.' EM_ID)*
+<frame> = (tf | timeframe | rf | resetframe) EM_FID <entity> <name> ('->>' EM_FID)* ('[[' EM_ID ']]')? (<type>? EM_DATA_INLINE)?
+<entity> = (rmo | readmodel | ui | cmd | command | evt | event | pcr | processor){"an entity type}
+<type> = '`' (json | jsobj | figma | salt | uri | md | html | text){"a data type} '`'
+<block> = <type>? EM_DATA_BLOCK
+<facts> = (<entity> EM_ID)+
+"#
+
+priv fn eventmodeling_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(EVENTMODELING_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    if r.fault.is_some() { return r.fault.clone() }
+    let seen:Map<str,bool> = Map.new()
+    for i in 1..r.kinds.len() {
+        let kind=reading_kind(g,r,i-1)
+        if kind!="tf" && kind!="timeframe" && kind!="rf" && kind!="resetframe" { continue }
+        let id=reading_text(r,src,i)
+        if seen.contains(id) {
+            let line=src[..r.starts[i-1]].clone().split("\n").len()
+            return .Some(Fault {message:"Duplicate event modeling frame ID \"$id\" on line $line",semantic:true,line})
+        }
+        seen.insert(move id,true)
+    }
+    .None
+}
