@@ -196,23 +196,16 @@ priv fn git_config(mut d: GitDiagram, front: str) -> (str,u64) {
         if value==raw { mapping=value=="config:"; continue }
         if !mapping { continue }
         if value=="gitGraph:" { config=true }
-        if !value.contains(":") && !value.starts_with("-") { valid=false }
+        if !value.contains(": ") && !value.ends_with(":") && !value.starts_with("-") { valid=false }
     }
-    for raw in front.lines() {
-        if !config || !valid || raw.trim().starts_with("%%{") { break }
-        let s = raw.trim().replace("\"","").replace("'","").replace(",","")
-        let colon = s.find(":") ?? s.len()
-        if colon == s.len() { continue }
-        let value = unquote(s[colon+1..].trim())
-        match s[..colon].trim() {
-            "mainBranchName" => name = value.clone()
-            "mainBranchOrder" => order = std.num.parse_u64(value) ?? 0
-            "showBranches" => d.branches = value != "false"
-            "showCommitLabel" => d.labels = value != "false"
-            "rotateCommitLabel" => d.rotate = value != "false"
-            "parallelCommits" => d.parallel = value == "true"
-            _ => {}
-        }
+    if config && valid {
+        let opts=chart_options(front,"gitGraph")
+        name=opts.get("mainBranchName") ?? name
+        order=std.num.parse_u64(opts.get("mainBranchOrder") ?? "") ?? 0
+        d.branches=(opts.get("showBranches") ?? "")!="false"
+        d.labels=(opts.get("showCommitLabel") ?? "")!="false"
+        d.rotate=(opts.get("rotateCommitLabel") ?? "")!="false"
+        d.parallel=(opts.get("parallelCommits") ?? "")=="true"
     }
     for value in chart_initializers(front) {
         let git=value.get("gitGraph") ?? std.json.Value.Null
