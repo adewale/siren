@@ -1,5 +1,5 @@
 {
-  "distinct": 43022,
+  "distinct": 43036,
   "rows": [
     {
       "name": "AgentEdge",
@@ -1496,6 +1496,88 @@
               "budget": "0",
               "current": "FALSE",
               "model": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MountPublish",
+      "inputs": [
+        "caf5a3e3e8459425b45b62ac134102cbf4423d71ba26f0519bb19845ec4b068a",
+        "7c0ba3b0e231007590b8fa6fadce9df4db5e257a543aea4a4c5468f29ac2741a",
+        "8e17008dfe91a53730b416dd5c9788524dc80b9ef662279f7b0d73fbec83b6a2"
+      ],
+      "pass": {
+        "status": "ok",
+        "generated": 14,
+        "distinct": 14,
+        "queue": 0,
+        "depth": 5
+      },
+      "mutant": {
+        "name": "NoStaleDrawing",
+        "distinct": 12,
+        "depth": 5,
+        "trace": [
+          {
+            "action": null,
+            "state": {
+              "owner": "1",
+              "widthCache": "0",
+              "phase": "\"start\"",
+              "version": "0",
+              "stale": "FALSE",
+              "visible": "0",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "Fit",
+            "state": {
+              "owner": "1",
+              "widthCache": "1",
+              "phase": "\"callback\"",
+              "version": "1",
+              "stale": "FALSE",
+              "visible": "0",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "Reject",
+            "state": {
+              "owner": "1",
+              "widthCache": "1",
+              "phase": "\"resume\"",
+              "version": "2",
+              "stale": "FALSE",
+              "visible": "0",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "Resume",
+            "state": {
+              "owner": "1",
+              "widthCache": "1",
+              "phase": "\"resize\"",
+              "version": "2",
+              "stale": "FALSE",
+              "visible": "0",
+              "expected": "0"
+            }
+          },
+          {
+            "action": "Refresh",
+            "state": {
+              "owner": "1",
+              "widthCache": "1",
+              "phase": "\"done\"",
+              "version": "2",
+              "stale": "FALSE",
+              "visible": "1",
+              "expected": "0"
             }
           }
         ]

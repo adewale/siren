@@ -238,3 +238,15 @@ Reusing a build directory can also ship too much. Our generator refreshed every 
 Give the plan checker and the acceptance test different jobs. The first should require evidence for every trial, even a failed one. The second should recompute results from individual samples and fail when a goal is missed. Keep the original units, thresholds, build and workload in the test. A faster optional native module tells you little about the portable entry.
 
 On [our rerun](docs/PERFORMANCE.md#eight-original-budgets), the Node memory median cleared the threshold by about 21 KiB. Half the processes exceeded it. Rounding both the median and the limit to one decimal place made them look identical. Keep enough precision to check the decision and report how often individual runs fail. A borderline median gives little assurance about the next machine.
+
+## 21. Test what happens after the failure
+
+A user opened diagram A. While the container was hidden, an edit queued diagram B. A tighter edge limit rejected the next edit. The first check passed because A was still on screen. Showing the container published B from the old queue.
+
+Ask an independent agent to extend each failure trace by one more action. Try a resize, a retry, a settings object edited in place or a callback that starts another edit. Check the source, result, displayed content and notification order together. [Observe every DOM insertion](tests/mount-sanitize.mjs) if the final screen could conceal an intermediate mistake. [Test the broken version](verification/MountLimits.md) to make sure the scenario actually reaches the failure.
+
+## 22. Measure the defaults people run
+
+An option can have the same value when supplied or omitted and still change how a library runs. Our CLI always passed `links: true` and `images: true`. That disabled the renderer’s fast path on simple inputs. [Inspect the arguments](tests/package-cli.mjs) and compare the installed command with the public API on the same source.
+
+Read the quick start like a script. If validation already renders the full diagram, telling people to check it and then save it doubles the work. Give each job one command and test the instructions from a clean project.
