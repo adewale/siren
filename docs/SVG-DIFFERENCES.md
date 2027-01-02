@@ -4,6 +4,8 @@ Siren and Pele 1.13.0 drew the same **4,447 distinct sources** in the four [benc
 
 For **43 inputs** we reproduced a concrete drawing problem in Pele and checked the corresponding correction in Siren. The other **58** reflect differences in measurement, paint or layout. We found no new Siren defect in the properties checked here. All 101 remain differences under strict comparison.
 
+[Inspect all 101 inputs](data/svg-differences.json) by source hash, fixture ID, affected fields, both SVG hashes and cause.
+
 ## Counting the same input once
 
 | Node source suite | Inputs | Both rejected | Both drew | Exact SVG | Changed SVG |

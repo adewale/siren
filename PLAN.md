@@ -344,6 +344,6 @@ Compare the exact builds measured in the two Trident campaigns. Keep the rendere
 | ID | Requires | Status | Evidence |
 | --- | --- | --- | --- |
 | F43 | F42 | Complete | [Public cache controls](docs/USAGE.md#cache-controls), [policy and reentrancy checks](tests/cache.mjs) and [bounded reset model](verification/CacheBudget.md). |
-| F44 | F42 | In progress | Classify all 101 distinct Node source differences with fresh browser and SVG evidence. |
+| F44 | F42 | Complete | [Classified 101 distinct Node SVG differences](docs/SVG-DIFFERENCES.md) and [checked all source hashes, controls and Chromium results](docs/data/svg-differences.json). |
 | F45 | F43 | In progress | Measure native, embedded and external WebAssembly delivery with disabled result reuse. |
 | F46 | F43, F45 | In progress | Compare direct and equally memoized renderer APIs and update the README. |

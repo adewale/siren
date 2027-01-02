@@ -1,0 +1,1534 @@
+{
+  "revision": "d3180b7169606cffca0644df0092f5adf90281b2",
+  "reference": "3a2f075ee0c3d914f0fad3545fc0f193693975ac",
+  "moduleHash": "4b25821a9b5b8793c96ba9854dbe9783ccedaae5de75da1d8d6095bfc51ed061",
+  "now": 1768478400000,
+  "suites": {
+    "documentation": {
+      "total": 522,
+      "accepted": 522,
+      "exact": 519,
+      "changed": 3,
+      "rejected": 0
+    },
+    "trident": {
+      "total": 1342,
+      "accepted": 1306,
+      "exact": 1290,
+      "changed": 16,
+      "rejected": 36
+    },
+    "drawing": {
+      "total": 127,
+      "accepted": 126,
+      "exact": 117,
+      "changed": 9,
+      "rejected": 1
+    },
+    "mermaid13": {
+      "total": 3799,
+      "accepted": 3680,
+      "exact": 3596,
+      "changed": 84,
+      "rejected": 119
+    }
+  },
+  "records": {
+    "total": 5790,
+    "accepted": 5634,
+    "exact": 5522,
+    "changed": 112,
+    "rejected": 156
+  },
+  "sources": {
+    "total": 4585,
+    "accepted": 4447,
+    "exact": 4346,
+    "changed": 101,
+    "rejected": 138
+  },
+  "changedDimensions": 27,
+  "chromiumChanged": 75,
+  "distinctOutputs": {
+    "pele": 68,
+    "siren": 82,
+    "pairs": 82
+  },
+  "families": {
+    "architecture": 10,
+    "class": 1,
+    "cynefin": 1,
+    "er": 7,
+    "flowchart": 33,
+    "gantt": 27,
+    "kanban": 2,
+    "mindmap": 2,
+    "pie": 1,
+    "sankey": 10,
+    "state": 1,
+    "treeView": 6
+  },
+  "causes": {
+    "Gantt paint": 27,
+    "bolt outline": 5,
+    "clear retry": 1,
+    "emoji advances": 26,
+    "frame spacing": 4,
+    "junction detour": 2,
+    "loop labels": 3,
+    "member endpoints": 13,
+    "reverse marker": 1,
+    "ribbon containment": 10,
+    "service detour": 7,
+    "strikethrough": 2
+  },
+  "examples": [
+    {
+      "sourceHash": "d34688197fc3593a7b62592bfac23991f50dcb4342d310979f24e94754941123",
+      "ids": [
+        "documentation/mindmap-12-d34688197fc3",
+        "trident/docs/syntax/mindmap.md:372",
+        "trident/docs/syntax/mindmap.md:381"
+      ],
+      "type": "mindmap",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "e8a2cc504aa2762e5689bde66f8e9866960bf4b4da33d244515cede2b3f0745f",
+      "siren": "fc367808c200f06b949617fb6eecbbfab880574da5ff42f3edaa975115ad551f",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "c6739c6a83029fbe481d653c74d1e302c8226bc89edcbebec88062125baa78d3",
+      "ids": [
+        "documentation/sankey-0-c6739c6a8302",
+        "trident/docs/syntax/sankey.md:17",
+        "trident/docs/syntax/sankey.md:95"
+      ],
+      "type": "sankey",
+      "fields": [
+        "svg"
+      ],
+      "pele": "9701aeac2ac04a5639f71d240543907a7ed80fff8624b73f6315f34cbceee37b",
+      "siren": "4fe6ff8b062ab56b36e8a3b0f126d036703c5b093c12e787ecc2cba48e249da9",
+      "cause": "ribbon containment",
+      "links": 68
+    },
+    {
+      "sourceHash": "3a512e31979952f0789ed02a01b1e4bffd0b69d19f250d2d39574ca29dfc71e3",
+      "ids": [
+        "documentation/treeview-11-3a512e319799",
+        "trident/docs/syntax/treeView.md:351",
+        "trident/docs/syntax/treeView.md:362"
+      ],
+      "type": "treeView",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "dcb6fe82c1f993cec551cde93ecc6daf5978dcd805112a82e25de9a5304cc653",
+      "siren": "2a3a9a99fbfbbdc9501c5a268ec4b5fc25251d2a23a19a7ebc0df03bd07a94d9",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "e9debfb7143d32bae99178c16f61b3bc2ffa21dec7a6aa8d985897f3f324a495",
+      "ids": [
+        "trident/docs/intro/syntax-reference.md:91",
+        "trident/docs/intro/syntax-reference.md:107"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "5b00e4560663a239d4056abd5b12dcc3eb950e386b8c6d51dc999774c442ce14",
+      "siren": "ea951b498c064492676f0bf40e75ab4d958f4a08c3c381b16e2d37af518b6373",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "8bab1d2dd123adc446d1096c855ce5ed9991419df58ea70bc8730aa1b811e5bc",
+      "ids": [
+        "trident/docs/syntax/all-examples.md:1668",
+        "trident/docs/syntax/all-examples.md:1690"
+      ],
+      "type": "architecture",
+      "fields": [
+        "svg"
+      ],
+      "pele": "f1d57479bc710121e32e2553c89b69ae398853eb2c140de5acab591dae3b2fe0",
+      "siren": "107d4cd58c5f8caa617f835e7b14facee866145b1279368fa1902c0d3297448b",
+      "cause": "service detour",
+      "services": [
+        "web-api/mobile"
+      ]
+    },
+    {
+      "sourceHash": "6b1b4fd79c097e333d4f408b8d264b7d098ffe388f641f6ba9b4d9c8d88b0e2f",
+      "ids": [
+        "trident/docs/syntax/all-examples.md:1851",
+        "trident/docs/syntax/all-examples.md:1866"
+      ],
+      "type": "sankey",
+      "fields": [
+        "svg"
+      ],
+      "pele": "e70b71a4826a50c3c8e43ba6a82b7d5986d2dc52edddafb294d9879377e9f70e",
+      "siren": "54fcc9750643c8cc0aceb29e4b4f0c0e9766d0162b6823078f233816822c0e9b",
+      "cause": "ribbon containment",
+      "links": 7
+    },
+    {
+      "sourceHash": "cf7b4020847c79750bd2f9d8cb9630f5c7f605fd207366c93d389f70701eeb4f",
+      "ids": [
+        "trident/docs/syntax/all-examples.md:1917",
+        "trident/docs/syntax/all-examples.md:1998"
+      ],
+      "type": "sankey",
+      "fields": [
+        "svg"
+      ],
+      "pele": "19c26df0fef768bbf54f814a8fe49fbca78fad26a213c1ac8befc2de76dd2e8e",
+      "siren": "74d887ad5253b666a9c282616ade255dc837dbd06517c3837d05a8194391c5a5",
+      "cause": "ribbon containment",
+      "links": 68
+    },
+    {
+      "sourceHash": "d23ae53bbb7868517aca0c9fa1c05f334f0f60177cf56d1b7a9aed89800d29a2",
+      "ids": [
+        "trident/docs/syntax/all-examples.md:3051",
+        "trident/docs/syntax/all-examples.md:3065"
+      ],
+      "type": "treeView",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "dcb6fe82c1f993cec551cde93ecc6daf5978dcd805112a82e25de9a5304cc653",
+      "siren": "2a3a9a99fbfbbdc9501c5a268ec4b5fc25251d2a23a19a7ebc0df03bd07a94d9",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "03019928d457c65c1a8799f748a63ff0269dad8d6b29c154a22a6fe1c0667daf",
+      "ids": [
+        "drawing/drawing:03019928d457c65c"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "68aad32d2e2cf8d8b7ecc07c4fc29e483f6bdb3fa689af00b5f6195e7f264bf3",
+      "siren": "f9f2ce02d1bb69ad1c8ea9d7e04f1c807a21828ccc39969df7c1b64d925aee11",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "48d7ff23dee1b343726baf5dcbffe6c5b22e6ce616741f04b1bb6a4dc39a764c",
+      "ids": [
+        "drawing/drawing:48d7ff23dee1b343"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "30bfd9c7738a49d8aca5af716eb1fcf7824cd658ccc790abe1063806bb72ea82",
+      "siren": "566e8b1b58c3d25adcc04bfc0a57893eea5d9095c8e5330a254aad99cd7a6508",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "529e14e4d09b944a273af61e271192e3360958bedc7c4f6d337bb14e1b24060f",
+      "ids": [
+        "drawing/drawing:529e14e4d09b944a"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "42f7db20fea60a7b2e4897d05df5d48f5a6dffb4ee6b66cab1e5a60e46ba7d90",
+      "siren": "99a305fa74ca8445b625721171518ee0026aec76533006008a31d9ab52a7639a",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "64788fe4b88b1f1fa60cddc2ea87c27f3fa3a1b869cb3294d388331160cab047",
+      "ids": [
+        "drawing/drawing:64788fe4b88b1f1f"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "b49dde8ecd38dcf481bad463d516adbb4ea7293397d0f9dbbe47664ea09d5601",
+      "siren": "57258201bf03985d0afcfba793b72d1f1754e8b12c5913b8043b49a64f81165c",
+      "cause": "member endpoints",
+      "edges": [
+        "L_Outer_Inner_0"
+      ]
+    },
+    {
+      "sourceHash": "704f69aae7273edd6e4dbb3aa3bbb3b2758784613885489bd16d3c62b4a31adf",
+      "ids": [
+        "drawing/drawing:704f69aae7273edd"
+      ],
+      "type": "pie",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "5c79e6e2d81aa738454683a254f52920399cc2c4c0a9ad19b89e4d55c23329a7",
+      "siren": "4897d537fb6f6f8c1e2acf3ce614e1214e65b183de197a1b3c02b157914e16f2",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "90e78c1ed707e7e46c637ad22564ff732aec29583c542d5a9464a7310e2275b5",
+      "ids": [
+        "drawing/drawing:90e78c1ed707e7e4"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "width",
+        "height",
+        "svg"
+      ],
+      "pele": "7ddf6416242c7d88e80e2849483a9ca057e8b5ea3d8091ff6253870f1218b357",
+      "siren": "a14fdde9f31b6d9498c8b68444e131d92b1c17f5a0ffcfe06ffdfc30079c451e",
+      "cause": "loop labels",
+      "overlaps": 25
+    },
+    {
+      "sourceHash": "b23c0856e157b1f2e8766d5d1510545deb9dad6f505274bc3ed65419193b4fb6",
+      "ids": [
+        "drawing/drawing:b23c0856e157b1f2"
+      ],
+      "type": "er",
+      "fields": [
+        "svg"
+      ],
+      "pele": "7039531d5f4a39f7f496620190183a975966e9d03b252671610c1b2e4d1a642d",
+      "siren": "c697aaf8296b783508f73239d5149d70d78dc434d1c1bc74bdb3d2c8048d5fa6",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "de6e8bf0fd559efcf50b29b49547d8a5568edd8b9cb8e59b99d040bbf5b16223",
+      "ids": [
+        "drawing/drawing:de6e8bf0fd559efc"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "9c1dc2444e579a00c1fc88e9af4f986152b454f81b77e6f413d254d7ebb9d0e5",
+      "siren": "fab7dacc17d262f4333a1333030e0a2d713dce694af763965d84c0554813a21e",
+      "cause": "member endpoints",
+      "edges": [
+        "L_G_a_0"
+      ]
+    },
+    {
+      "sourceHash": "e54c4b6195e240be74ea4f664d99741b49e1ba86ffcb3376efa380a53b23324e",
+      "ids": [
+        "drawing/drawing:e54c4b6195e240be"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "8f06f14de91e7e0340fbda18324b1cf3377a2a61c1dab623f3a77d55266799a3",
+      "siren": "d21beada8f94a8a6b84f2da1234420eda6e7c87835d8a50bc1811d73427b8667",
+      "cause": "reverse marker"
+    },
+    {
+      "sourceHash": "71c08e4c55be66e457cf1b671f39b46247121eedafbb57e1f1afa76fc0653dea",
+      "ids": [
+        "mermaid13/architecture/baseline/config/icon-size-and-padding.mmd"
+      ],
+      "type": "architecture",
+      "fields": [
+        "svg"
+      ],
+      "pele": "58f475b0331ba6c8a5fe1e38e82698f71fe149556adfbc489387d0c52adc509a",
+      "siren": "25e00bae554071d06680967dbec57db751375ad01f9a2748a5f90ba1cffc87a9",
+      "cause": "service detour",
+      "services": [
+        "server-out/db"
+      ]
+    },
+    {
+      "sourceHash": "74c995b0efb1acabbb458832ea3ac6357c707e2cc6e04d1a18b217e0923175dc",
+      "ids": [
+        "mermaid13/architecture/baseline/text/unicode-labels.mmd"
+      ],
+      "type": "architecture",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "2c317bb1073ce5e6a6c2ae2817699dc4407db0c6cd7229813d7def57c5850344",
+      "siren": "9a6a8d12789e0f132d23f7e5c89644a32db9efbca7aed79d5e7187c49567861e",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "c2a8d7a2404ddb2e392748295e7c859cf2489c2b01a0dac79bfcb8e7d8cb3762",
+      "ids": [
+        "mermaid13/architecture/nightly-check/layout-bends-follow-written-sides.mmd"
+      ],
+      "type": "architecture",
+      "fields": [
+        "svg"
+      ],
+      "pele": "c4e0225e3ee2425113fa8383891accfae1e47aa764839575e23fceaa1ce89394",
+      "siren": "f159b7a74a742cf4bc0dcc0e040503dbb3442324d1badb4ffb3f1def6756c5c8",
+      "cause": "service detour",
+      "services": [
+        "a-b/c",
+        "d-e/f"
+      ]
+    },
+    {
+      "sourceHash": "2419579346813d92a0dfb0eec896140f7088e3e19ca80eeff6600dda4b52fe37",
+      "ids": [
+        "mermaid13/architecture/nightly-check/layout-detour-neighbour-blocked.mmd"
+      ],
+      "type": "architecture",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "77bffe5002a5c71d009e498561933e93900755c9920c2c7c71fa339cb830161a",
+      "siren": "f2b08b84fb7d1798c1fd379b515348843d15fff3b915ad8e0b99e23fd5ddb7e0",
+      "cause": "service detour",
+      "services": [
+        "b-d/c"
+      ]
+    },
+    {
+      "sourceHash": "870fe24a47f6ecdc42359a1e4b4704d8494d8ced9e0174fac2a50c88d5130745",
+      "ids": [
+        "mermaid13/architecture/nightly-check/layout-group-edge-beside-junction.mmd"
+      ],
+      "type": "architecture",
+      "fields": [
+        "svg"
+      ],
+      "pele": "67ada5af68f5e7bed9ba706521e380c61825ffeb2689652cf1d73a3ea40176ad",
+      "siren": "1716749410b8332fe715dd82de6f9bdad04f13e8ce5af9cdf20523c7bd56f5b0",
+      "cause": "junction detour"
+    },
+    {
+      "sourceHash": "94ba53c233c93c8da46ede399ae03b87cc84bffc1fa58e261269293abddacec4",
+      "ids": [
+        "mermaid13/architecture/nightly-check/layout-group-edge-detours-round-a-service.mmd"
+      ],
+      "type": "architecture",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "6d519aedcb75684b09a4ac7e196b3f95f1f4d09ae39c3d97a154c8632905a306",
+      "siren": "aa73805e8b18ddf4e78dbe04e60f96125f89e7e927d2ea2101dec3455dca2953",
+      "cause": "service detour",
+      "services": [
+        "a-b/c"
+      ]
+    },
+    {
+      "sourceHash": "6c4596d0e7d1d8caa6411df2796a94a914bb7bf4ed14ca8b7a64e9b8cb90f842",
+      "ids": [
+        "mermaid13/architecture/nightly-check/layout-service-edge-beside-junction.mmd"
+      ],
+      "type": "architecture",
+      "fields": [
+        "svg"
+      ],
+      "pele": "741cc58d849b99514e02fc769192ddbb4b9fcf2650ac27355ab8b1493216d9d3",
+      "siren": "20c4c853529d11d270b77df1b21d4a6453f2dd06b72fd7f537045a9d824b1463",
+      "cause": "junction detour"
+    },
+    {
+      "sourceHash": "e62172ca7ddfbd9cc08729564376281b7ad7c531c92c5b363c108df0e7fa8efb",
+      "ids": [
+        "mermaid13/architecture/pr-check/should-render-a-deterministic-layout-for-a-complex-deeply-nested-diagram.mmd"
+      ],
+      "type": "architecture",
+      "fields": [
+        "svg"
+      ],
+      "pele": "0939f840ada527e178cb3ddcd5b98ec9ae611be3eaafb7718957b5f16b47b816",
+      "siren": "dfa7f4c5d63fc774206d65263a59c35e32a5196be7c760ebefba29afc1da1968",
+      "cause": "service detour",
+      "services": [
+        "web-pe2/pe1"
+      ]
+    },
+    {
+      "sourceHash": "75f29a101b163df98dd9af1684b5ab412e4997ccd55c48b7570e5aaf180b18cd",
+      "ids": [
+        "mermaid13/architecture/pr-check/should-render-with-randomize-true-without-errors.mmd"
+      ],
+      "type": "architecture",
+      "fields": [
+        "svg"
+      ],
+      "pele": "0939f840ada527e178cb3ddcd5b98ec9ae611be3eaafb7718957b5f16b47b816",
+      "siren": "dfa7f4c5d63fc774206d65263a59c35e32a5196be7c760ebefba29afc1da1968",
+      "cause": "service detour",
+      "services": [
+        "web-pe2/pe1"
+      ]
+    },
+    {
+      "sourceHash": "73453ec4ca935edefd4a2cdeb0380c68e04a63ce0f629f173ca96d3df0142e90",
+      "ids": [
+        "mermaid13/class-diagram/baseline/text/unicode.mmd"
+      ],
+      "type": "class",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "0bd01423cba4c570c7cb1e7cb46de13d4b0a3c7b753dc7c87c969cf9f7c46a30",
+      "siren": "b02841ea27814c78b0b1130f8c599ece5090ceb29f86e802358145780886b104",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "26b1c3b8738d903dc0026a6daba2262d1a24b8832a423723b5bf2519235edef5",
+      "ids": [
+        "mermaid13/cynefin/baseline/text/line-breaks-and-markdown.mmd"
+      ],
+      "type": "cynefin",
+      "fields": [
+        "svg"
+      ],
+      "pele": "2347f92729ecdcd9b02b935c3458ddfdd98843bf939e28b51d223a933696d19c",
+      "siren": "1e2abad6532d9fa1976a36c55189973fd2cdb0684f6bcd91a3f386c72cda104c",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "e21f87a575a2511e4efc8535ec99788bab41495ef48995b9b4d95004ade539c3",
+      "ids": [
+        "mermaid13/er-diagram/visual-check/an-er-diagram-with-relationships-with-unicode-text-default.mmd"
+      ],
+      "type": "er",
+      "fields": [
+        "svg"
+      ],
+      "pele": "15db24b71d2f6c28c33c17a741feab20090478b2b54f462345986505022f77dd",
+      "siren": "450b59243511a2ba9aa3e454a1f1180e96b948f2d1dc5145acc05012b7e78c21",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "74d67d14fa5c0946dc512df2c3d5cf7fcd2f36d1aca76f1385716b53f6c719aa",
+      "ids": [
+        "mermaid13/er-diagram/visual-check/an-er-diagram-with-relationships-with-unicode-text-elk-layout.mmd"
+      ],
+      "type": "er",
+      "fields": [
+        "svg"
+      ],
+      "pele": "15db24b71d2f6c28c33c17a741feab20090478b2b54f462345986505022f77dd",
+      "siren": "450b59243511a2ba9aa3e454a1f1180e96b948f2d1dc5145acc05012b7e78c21",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "f8c18178c5b25b4a6dfb305a60b4115922c30fbade0cb6a0b1f7ea8cadc3aa1f",
+      "ids": [
+        "mermaid13/er-diagram/visual-check/an-er-diagram-with-relationships-with-unicode-text-handdrawn-look.mmd"
+      ],
+      "type": "er",
+      "fields": [
+        "svg"
+      ],
+      "pele": "15db24b71d2f6c28c33c17a741feab20090478b2b54f462345986505022f77dd",
+      "siren": "450b59243511a2ba9aa3e454a1f1180e96b948f2d1dc5145acc05012b7e78c21",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "13a8bccf8438c99e758e76d7b6fe59f58c923cb98c65068572c7c9588272499c",
+      "ids": [
+        "mermaid13/er-diagram/visual-check/an-er-diagram-with-relationships-with-unicode-text-without-htmllabels-default.mmd"
+      ],
+      "type": "er",
+      "fields": [
+        "svg"
+      ],
+      "pele": "15db24b71d2f6c28c33c17a741feab20090478b2b54f462345986505022f77dd",
+      "siren": "450b59243511a2ba9aa3e454a1f1180e96b948f2d1dc5145acc05012b7e78c21",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "ddb449b5b9257dfae3d4f12322803033a4e39b7f2eec5a6835d772caf552aa98",
+      "ids": [
+        "mermaid13/er-diagram/visual-check/an-er-diagram-with-relationships-with-unicode-text-without-htmllabels-elk-layout.mmd"
+      ],
+      "type": "er",
+      "fields": [
+        "svg"
+      ],
+      "pele": "15db24b71d2f6c28c33c17a741feab20090478b2b54f462345986505022f77dd",
+      "siren": "450b59243511a2ba9aa3e454a1f1180e96b948f2d1dc5145acc05012b7e78c21",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "e3116eee8aa432b3d41e77532563933dec86cbb8b482a17c2c793ec9c3140e41",
+      "ids": [
+        "mermaid13/er-diagram/visual-check/an-er-diagram-with-relationships-with-unicode-text-without-htmllabels-handdrawn-look.mmd"
+      ],
+      "type": "er",
+      "fields": [
+        "svg"
+      ],
+      "pele": "15db24b71d2f6c28c33c17a741feab20090478b2b54f462345986505022f77dd",
+      "siren": "450b59243511a2ba9aa3e454a1f1180e96b948f2d1dc5145acc05012b7e78c21",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "0edfb9de85b54393c477274c9777ea3883e9804ca1eb4bb5c528b4b7a0a036c3",
+      "ids": [
+        "mermaid13/flowchart/baseline/edges/two-self-loops.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "width",
+        "height",
+        "svg"
+      ],
+      "pele": "1ef7fb5438d53646323ef3d4c37592d050cdd013f77e17c51c0781c60fab79a9",
+      "siren": "32fee6ce6099fbadb144e9d1065ecaeec852570e3ec890363ef73a6a54cca763",
+      "cause": "loop labels",
+      "overlaps": 7
+    },
+    {
+      "sourceHash": "5848dfcd2d287816ca21fef3b39eb8be3d15dcf559edfbaf3cdeda86f01c1fa2",
+      "ids": [
+        "mermaid13/flowchart/baseline/shapes/bolt.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "ca7549c583d54e9aed054e10f6e4f1526134ba5180d60f9e55b05d725a6c848a",
+      "siren": "b8d0523d47d81ec07eb46148f31a11118445b8924a0e74198df86ecb48272fb7",
+      "cause": "bolt outline",
+      "terminals": 2
+    },
+    {
+      "sourceHash": "eb0c08cef54a98852e86b87c77cacb52bbef8303958fab6ba81ed8ffd5bc446a",
+      "ids": [
+        "mermaid13/flowchart/baseline/subgraphs/nested.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "height",
+        "svg"
+      ],
+      "pele": "40fcef9d6a2f02186ef9ba0b54fa3d26c745f8722ad5459f6b122d29603d6a00",
+      "siren": "f3ff9efea1ba6e8ef236307bda580ba83519d06d093c5f56e4831786e3555c30",
+      "cause": "frame spacing",
+      "heightSaved": 60
+    },
+    {
+      "sourceHash": "76ddf62156c639a2740c1d8b9b1a56bb39465eccf004fc7b1905b950d596b1e3",
+      "ids": [
+        "mermaid13/flowchart/baseline/subgraphs/own-member-chain-and-ids.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "88c1a8314260e3dbd9ddfed2b132a4aa2a03fbac2042e2c695ed128c1947b2b4",
+      "siren": "2eeae8f18f5cbbf1883a0a009e0b7ae891bc90caf7369ef2a732ce3bad22f202",
+      "cause": "member endpoints",
+      "edges": [
+        "L_S_C_0",
+        "L_S_D_0",
+        "e1",
+        "e2"
+      ]
+    },
+    {
+      "sourceHash": "0afa7a843b5b7b8687aa855ff3d10adda6102450b6425df156ec3bd9b274574b",
+      "ids": [
+        "mermaid13/flowchart/baseline/subgraphs/own-member-direction-lr.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "3a8fedddd267923ca432deaa28712d63268986382d566394d1658cb72cb9fd3f",
+      "siren": "2bd74a21944d3a10a56ad02f4a1ea51236e41165ce7256cead3401e7b03baec8",
+      "cause": "member endpoints",
+      "edges": [
+        "L_S_B_0"
+      ]
+    },
+    {
+      "sourceHash": "96ac7a163e54557536154310cbd1108bebbb7c1be71175aa617db3d2b6c0669f",
+      "ids": [
+        "mermaid13/flowchart/baseline/subgraphs/own-member-nested-subgraphs.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "b65a495e17c93f264c809af09424f75c811eaa3769cb5609f8604f5adabaa720",
+      "siren": "c2249f56e73a64e2651d5dc6c4cddfbe2fca49781bc944abfe3fedb028d69805",
+      "cause": "member endpoints",
+      "edges": [
+        "L_Outer_Inner_0",
+        "L_Front_Back_0"
+      ]
+    },
+    {
+      "sourceHash": "de1059bc4b53e00ae5441a27369a98e0b238d03675bba844a0069bf0cdf6dec6",
+      "ids": [
+        "mermaid13/flowchart/baseline/subgraphs/own-member-node-to-subgraph.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "eeba5fc7640bfe72c533af90920e69b857498830711aaed9fbbd52b36d65e532",
+      "siren": "b7e59ec2fe4ba530e2624657b846786b1f6b831ffbfb3139348e3a268872d8ee",
+      "cause": "member endpoints",
+      "edges": [
+        "L_In_Sub_0"
+      ]
+    },
+    {
+      "sourceHash": "adaa5a353422219b237b9bae1c0ccb4a7f6284e810bde5ce1fea4b1800f4438a",
+      "ids": [
+        "mermaid13/flowchart/baseline/subgraphs/own-member-several-children.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "76442e06cfc1351d07bc71ffa58145dcca34823f708737555cacb3ac2ca87051",
+      "siren": "553718c37ac624193f17da6f1ad70ef2aaf993695175cc4a72d989e272abe8f2",
+      "cause": "member endpoints",
+      "edges": [
+        "L_P_a_0",
+        "L_P_b_0",
+        "L_P_c_0",
+        "L_P_d_0"
+      ]
+    },
+    {
+      "sourceHash": "d40694263ad8fbaf82948843fabee866095017924784114843f14fdc239e1482",
+      "ids": [
+        "mermaid13/flowchart/baseline/subgraphs/own-member-subgraph-to-child.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "78578aeba1e8c62ca3d47a888bb6492756881c42420e1749465c89af5c2ae8b6",
+      "siren": "20dacdd6d00c179969b1a30e6675a1a6949d542b7b05f01157bb323640755ad1",
+      "cause": "member endpoints",
+      "edges": [
+        "L_Sub_In_0"
+      ]
+    },
+    {
+      "sourceHash": "1ef030f1a67efd0e6ce706c4e8a0f3733bfae7d3b24a4f43495b61b69bfe876b",
+      "ids": [
+        "mermaid13/flowchart/baseline/subgraphs/own-member-three-levels-up.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "c91e3cc53acc36c7e0cc7526744dd544f00114ef5395dfcb3fae2fc5ac6e6fe3",
+      "siren": "1dc5ced1f012ff2ea56b7085325e864e05b58db61b784f1198d4dd1effc4ea9c",
+      "cause": "member endpoints",
+      "edges": [
+        "L_I_O_0",
+        "L_J_z_0"
+      ]
+    },
+    {
+      "sourceHash": "97a9837c55cb7e05ae5d56671ccf419bab0ecd91f399ba5592d8f2ee807c5205",
+      "ids": [
+        "mermaid13/flowchart/baseline/subgraphs/own-member-three-levels.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "98067bacc4bf1d9a3b6c6c8dffe1ff98aa4df0ac0fbdde8430179da9406409c0",
+      "siren": "ec54ea0262d3aa5b219c165a997b2667043409ef09bbe9099354503623a4a1a9",
+      "cause": "member endpoints",
+      "edges": [
+        "L_J_z_0"
+      ]
+    },
+    {
+      "sourceHash": "67a10f3d1d0fdb822692ccdce78794a569e8b9699406aafa07c13f04afd18bd5",
+      "ids": [
+        "mermaid13/flowchart/baseline/text/unicode.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "b9a0ce166e4bbe23b1495c19d2bfacf4ee55c9e0802e0249e0beffc1b9589f54",
+      "siren": "be627366bcf592741d19235b99161a39c1e7e6dc8305137f3f2fc5e56c38dd64",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "09f38d66c5a1253eebcf872910ec12f2c1fd685a9254af6ad42186c3acb3c579",
+      "ids": [
+        "mermaid13/flowchart/nightly-check/emoji-sequences.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "width",
+        "height",
+        "svg"
+      ],
+      "pele": "39a8c54bd9acabfbca7b84fe05c1626d0ac87d2471c94ed93878390c645a9174",
+      "siren": "06c7fe9e6028bdbb4493d09c42812278127a001ba619158dce4942ce0ca39339",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "a8146b268b270f50a65d6eadb7c61e19fdb0404d2cf560b2fd0b42848716cbf5",
+      "ids": [
+        "mermaid13/flowchart/nightly-check/html-drawn-tags.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "0f9879add0880c2e7cedb34d3c362514f8d2a97bf42e924728fa26da8d365a30",
+      "siren": "36cb806f7efa5144dc8d1db3f4a43637b68f5d6332d9d4638544f5e91eb49f72",
+      "cause": "strikethrough"
+    },
+    {
+      "sourceHash": "8591c0fdd11ab2cd228e581d8ef612ad704e52eb6c4daa6321855bcd802b0087",
+      "ids": [
+        "mermaid13/flowchart/nightly-check/layered/subgraph-to-member-edge.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "height",
+        "svg"
+      ],
+      "pele": "8704d24777be3996cb9d944607e0bc9a0b7bb15e8442e6264f5b63518a3c7c2c",
+      "siren": "2bd5d23fcbc5c8e9adcc6ef8170996bef56d8147075f0eda3df9a4ededb4b5f7",
+      "cause": "member endpoints",
+      "edges": [
+        "L_Sub_In_0"
+      ]
+    },
+    {
+      "sourceHash": "a8efdc88002a401024d099d0de3b1ab29367edc859588b0a3bce6904dbaee22e",
+      "ids": [
+        "mermaid13/flowchart/nightly-check/shape-themes/02-connect-all-shapes-with-each-other.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "bac887167778a55aaa98b2924ba5666c21bb4a150ccd059daf31de83a98dae67",
+      "siren": "128d0923f62acc482a4f05acf2f2d70fd2a4c5259bfa0dfd755114fa77dbec8a",
+      "cause": "bolt outline",
+      "terminals": 4
+    },
+    {
+      "sourceHash": "40274af77bf8ade30265e95d770b06c094437ecd9569b7d2e22509d754d98c9a",
+      "ids": [
+        "mermaid13/flowchart/nightly-check/shape-themes/12-connect-all-shapes-with-each-other.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "bac887167778a55aaa98b2924ba5666c21bb4a150ccd059daf31de83a98dae67",
+      "siren": "128d0923f62acc482a4f05acf2f2d70fd2a4c5259bfa0dfd755114fa77dbec8a",
+      "cause": "bolt outline",
+      "terminals": 4
+    },
+    {
+      "sourceHash": "d30be929581652766f759801fa38f9100d87e3b17f6de623988c04a95c4a08fd",
+      "ids": [
+        "mermaid13/flowchart/nightly-check/shape-themes/22-connect-all-shapes-with-each-other.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "bac887167778a55aaa98b2924ba5666c21bb4a150ccd059daf31de83a98dae67",
+      "siren": "128d0923f62acc482a4f05acf2f2d70fd2a4c5259bfa0dfd755114fa77dbec8a",
+      "cause": "bolt outline",
+      "terminals": 4
+    },
+    {
+      "sourceHash": "f3fe3e89b62a929c07005f10235febb0572e1ff7ee53b848a1ece8b58ab9ccd5",
+      "ids": [
+        "mermaid13/flowchart/nightly-check/shape-themes/32-connect-all-shapes-with-each-other.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "bac887167778a55aaa98b2924ba5666c21bb4a150ccd059daf31de83a98dae67",
+      "siren": "128d0923f62acc482a4f05acf2f2d70fd2a4c5259bfa0dfd755114fa77dbec8a",
+      "cause": "bolt outline",
+      "terminals": 4
+    },
+    {
+      "sourceHash": "a0ab1c8f8393cb9a771cd6f40f35ec5d0b9ace5c25a6272c3b42a335da38579b",
+      "ids": [
+        "mermaid13/flowchart/visual-check/5064-should-render-when-subgraph-child-has-links-to-outside-node-and-subgraph.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "78578aeba1e8c62ca3d47a888bb6492756881c42420e1749465c89af5c2ae8b6",
+      "siren": "20dacdd6d00c179969b1a30e6675a1a6949d542b7b05f01157bb323640755ad1",
+      "cause": "member endpoints",
+      "edges": [
+        "L_Sub_In_0"
+      ]
+    },
+    {
+      "sourceHash": "403c54cf5f29cc7de0886f4ac363fd8c3229bc3d0d4539023f1a9a15a9a560a8",
+      "ids": [
+        "mermaid13/flowchart/visual-check/issue-4648-nested-subgraph-with-external-connection.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "height",
+        "svg"
+      ],
+      "pele": "d9d943a1c0a0b94e40a7e81c9e83214f0ad8624563974877d45caac355921654",
+      "siren": "c323d0886ca5ceb47f080e7be6cd63560736553c829f381656eaf07767320cfa",
+      "cause": "frame spacing",
+      "heightSaved": 40
+    },
+    {
+      "sourceHash": "96b5313f34f7a55a86ce23f298b72d257f9c86d70c1a066aee73c2a439effed0",
+      "ids": [
+        "mermaid13/flowchart/visual-check/v2-18-should-render-nested-subgraphs-with-edge-from-cluster-containing-extractable-subgraph.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "height",
+        "svg"
+      ],
+      "pele": "9e64eb7e7e08c68ee4981e754312afe491df144b85a45759f5c7bea2265a4e83",
+      "siren": "eb35e68c022e4bff8259a6287a7abde70fe142d80160736a547f5a6926f42597",
+      "cause": "frame spacing",
+      "heightSaved": 20
+    },
+    {
+      "sourceHash": "f5e27ae6d998b8f6a499a036fa5b49c346c68329a4f6cf5490675534aff97c47",
+      "ids": [
+        "mermaid13/gantt/baseline/config/theme-variables.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "71762f29aa8aa47104b7037f013ffc90c422e936388899d9fca9545a5aa8737c",
+      "siren": "4ede60bc4b1ba64ce9cf42345b51ea2df263593e999ec3b75cf8d7988c76a6bd",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "4a8fd9ef99beae817f76f4b94634b8927222670e4ba7d51b868dbf39df8baf23",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/base.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "132c578d47108e8f1f35eaf91e39584e36dbd8c8339fd462454a056977c0475c",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "5d9171548bc840461de7423dc15ec2bd3013cd2469f533320769960cb2e76071",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/classic-dark.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "36542146162ee608a82650c0e48e6020c75e72a9f0cdf40408a25a0ab85617f1",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "f1edae7d9c103b149597024f0c053e8961e1afbc9c2c52662f10d4c8bcdb199e",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/classic.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "76de0a7ac42ae49f10e315b03b16d3afb4c4ce4003e80a715cd2b72e3fbf2f84",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "e4631b68b215bd06db27423a527f3360c16c1c8c6f8a998f960a7a2ac89c2b3e",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/dark.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "36542146162ee608a82650c0e48e6020c75e72a9f0cdf40408a25a0ab85617f1",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "479ccfd82c0b2c2f18aebdd3e59085e4fc46103c47b867e54216a824f5cfc6a8",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/default-active-crit-vert.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "95fe5ad323bff49a1dbe273ce16dfa6b92210bf88c322fb3058a134776070986",
+      "siren": "ae3e041d22b21ccb6bc9bf6a2be876c0ffea5f7759c284d3f1db5d4029cbc294",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "bbdbeeedefb101bd11dbc8748eb9714b0e0c70ae13c8c0e85d8d20e01d927a2f",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/forest.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "cd1229b205277a72fc5b057254a388bb6f9cbb6179b9bbb0b0ba614d12ddf102",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "bfbdcf515cfbb32287eef4ecd73d2925e6b5e6f177ff00ef65a0d3661dbe7864",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/neo-dark.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "36542146162ee608a82650c0e48e6020c75e72a9f0cdf40408a25a0ab85617f1",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "fc044596fd3fb2bc97b5593bb0d9b3ce3ee0cbfbd23ba653bf7dd7604806966e",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/neo.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "75f772b4dac7a336d7fd36aca9b6bcb5538add56bc9c0dd6594e8ce3bdd2a6bd",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "1f0d8e76a2959c954a21d048abb0de5eae823a6172d1172505ea4822e7451d0a",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/neutral.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "63311afec990ee2f94fe4030087aeeca53311d30dda0d8804c370338532bbf52",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "a220b7da384d228df607ac4520682db6d75a1f79259130d393d7de26237834ba",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/redux-color.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "3199624a0108bf7d9921fccb38249209b92f949e9fb5f498e71c9e16a1c7e238",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "6cb3b45beafc1bf579218689fc358738560f918ce694d7edce80473c4583fd2b",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/redux-dark-color.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "c04981c79df4fc13f92d64895e8cd3ac55be95bfe0225401fe1dae4855291724",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "df648be187d6a377a9a9164cacac31d307636982f54a68c7408902a4979c5956",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/redux-dark.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "36542146162ee608a82650c0e48e6020c75e72a9f0cdf40408a25a0ab85617f1",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "6a0addf0b4445558fd819ce9a8e2fd1b12d4a173220821dd37b6c36ad42976cd",
+      "ids": [
+        "mermaid13/gantt/baseline/themes/redux.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "75f772b4dac7a336d7fd36aca9b6bcb5538add56bc9c0dd6594e8ce3bdd2a6bd",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "59993afb6c1079c89ff854b1bfeaf064879cfd9e0e5e67be68232b2254ed2283",
+      "ids": [
+        "mermaid13/gantt/nightly-check/default-theme-base-colour-overrides.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "760a23fb2e899c8e8f79875baa04411895e6bab53cd0da33bd8a8c1cb6d6184c",
+      "siren": "d526f5e1706ea278e62bf0bc7a61f646032f41eb8c5fe6c3fec7e65f90f75b7d",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "ebcb24ccc900a6244e88b25ba572c12099753efd81327ea8ee3fb65e46cec7b3",
+      "ids": [
+        "mermaid13/gantt/nightly-check/should-render-done-task-outside-text-readable-in-dark-mode-regression-7433.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "f8d72939d1150940a4663578ac9c1121e651c8eb716e36d2a295f42d2de9870b",
+      "siren": "e635e1a6bd7a7de1b733185a4186a31d5650ced45adbcded4a92ff7d5e1639ac",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "03baa0febff79dfbd9ee2b31617c61da7d780f50a80e69c8ba5288225c50f6bb",
+      "ids": [
+        "mermaid13/gantt/nightly-check/should-render-done-tasks-with-readable-text-in-dark-mode.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "eda8a5f607b9ce46e8a542e0b7a9fd1a8a858e63af72f184c7104fcd3d29261d",
+      "siren": "4598aafc10063b5ddf8a8a4f809ecd6aefd16d5a16df130bd8bc80d29cee0efb",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "2c2431278c9cd57eb2ec548ac9196e987472cacd039e46194f6ace567c528812",
+      "ids": [
+        "mermaid13/gantt/pr-check/should-render-done-task-inside-text-readable-in-dark-mode.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "e4f92f382fc6922967f054aeef918ed33861bede5a8596af40a07fa69d21b0f7",
+      "siren": "ced8b3eb4dded6164a833614a40e2ce096bdd8a14c3572005ba696e55c2b7aa1",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "322b192c8ced049c9c9a1fdb025f16d81267eef854f9866e093722d91415ead7",
+      "ids": [
+        "mermaid13/gantt/visual-check/dark-theme.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "7ed303550d279a59593ed635945b2de6f003e118abd3868f699cc79ab01b4f4d",
+      "siren": "ac8bfef148ddfeff0fc411a6b4fd99e0474c6b4fcc17379c28a4e2956266a6a3",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "c846f28cf6a62cfced38318904e14b164e8f525309cdc05221529f8f1e1654b1",
+      "ids": [
+        "mermaid13/gantt/visual-check/default-theme.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "7ed303550d279a59593ed635945b2de6f003e118abd3868f699cc79ab01b4f4d",
+      "siren": "208b675e878239c68bc74fc3a0bd14e75de237d2b9fd990aee551728c7126b60",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "67e55162e7db39874405e68bbe7cc31adc05605566db61f1132160b18f9d0c5c",
+      "ids": [
+        "mermaid13/gantt/visual-check/forest-theme.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "7ed303550d279a59593ed635945b2de6f003e118abd3868f699cc79ab01b4f4d",
+      "siren": "4fb9bd55494af3238cd2bb36f2645ae789827a3199ba703ba9dbcbbc63ead6fc",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "d815376e7f7868614ddf6beff7a64b73dae5c18287e0da627f1d72476e797299",
+      "ids": [
+        "mermaid13/gantt/visual-check/neutral-theme.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "7ed303550d279a59593ed635945b2de6f003e118abd3868f699cc79ab01b4f4d",
+      "siren": "6279920180bae02cba4b81a790513cf452435df7eaa1764e2b5fbda6c85bebba",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "5ef5d89e6f883127a4c192cb97b8ff1a75030ee4ff74d86f35eeaab0a61450b5",
+      "ids": [
+        "mermaid13/gantt/visual-check/redux-color-theme.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "376afba09841e174ece5273f52722645861c91f59568270ee805e99b22d37ed2",
+      "siren": "923d5620185f978a0833862c4d333e2b134b5e59960940496774f38987b3f994",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "d25a5787d131dabac337af0528acf54edba49fb412f0c8158f7d8481a70f6f23",
+      "ids": [
+        "mermaid13/gantt/visual-check/redux-dark-color-theme.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "376afba09841e174ece5273f52722645861c91f59568270ee805e99b22d37ed2",
+      "siren": "25ec3036a5ce7973408171014e338edee05e1c4d6ac868c67dba1a9d86d78497",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "a16eb0807e4aba749d230252df6ffcc428172b3e0d75b3f453537947cf4c5bde",
+      "ids": [
+        "mermaid13/gantt/visual-check/redux-dark-theme.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "376afba09841e174ece5273f52722645861c91f59568270ee805e99b22d37ed2",
+      "siren": "87238b3650c796a885b9e2ce273c44c1dbf503a22a22c5a0b5f9ee6da7ad76ba",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "222cb14ef2f3389d540cf53a6229f98bbc3d70d899cfcdcc2f8f3ab7c2a0f2f1",
+      "ids": [
+        "mermaid13/gantt/visual-check/redux-theme.mmd"
+      ],
+      "type": "gantt",
+      "fields": [
+        "svg"
+      ],
+      "pele": "376afba09841e174ece5273f52722645861c91f59568270ee805e99b22d37ed2",
+      "siren": "6404e95c5d9d4b3521158ae6ebbb3db609bbe2d6effad3dd522f48c82f4efdb9",
+      "cause": "Gantt paint"
+    },
+    {
+      "sourceHash": "f7af26d81393069ce64660c66f349ea2f726782b4e5a4fd1a816791474e2636e",
+      "ids": [
+        "mermaid13/grid/nightly-check/09-loop.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "width",
+        "height",
+        "svg"
+      ],
+      "pele": "779232b0c75ed8011acafaa52d42a308279a3c3d12f40b5c5fe12a812944f099",
+      "siren": "f7c9efff8d7a0c8134bcfc2e9534005aeaf6e5d301b30e900b69cdf54223d4b2",
+      "cause": "loop labels",
+      "overlaps": 3
+    },
+    {
+      "sourceHash": "7bacd0dd31c405662190180741215ba235194c398b45f9526e9b89466a583460",
+      "ids": [
+        "mermaid13/grid/nightly-check/32-nested-groups-2.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "height",
+        "svg"
+      ],
+      "pele": "453363aabf7836a77043a9a6bc7667236b56479cdd13e367dfe5bc016e369454",
+      "siren": "ad13d65c166168d1549ce6ac3e8469a31c61c4908f5c74607091b97c0ecfc867",
+      "cause": "frame spacing",
+      "heightSaved": 20
+    },
+    {
+      "sourceHash": "607d8e3d0e8754984f0c8c49dd51a80c16c499f6d1d8ab453344a7b14139bb1f",
+      "ids": [
+        "mermaid13/grid/nightly-check/34-labelled-self-loop-near-neighbours.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "width",
+        "height",
+        "svg"
+      ],
+      "pele": "8d66fa1f109b5c30b278e3d7d479913f543475ee7e044fbed71e0e2e136589b6",
+      "siren": "5dafefa321cccccab346ba6ad4ca21f1a3251fa9a128667cee91943c4d2c95e0",
+      "cause": "clear retry"
+    },
+    {
+      "sourceHash": "2f76139c3615147fa433a3564a917aa0d8616d2c99170dc01df9e1eded86221f",
+      "ids": [
+        "mermaid13/grid/pr-check/06-flowchart-edges-to-and-from-subgraphs.mmd"
+      ],
+      "type": "flowchart",
+      "fields": [
+        "svg"
+      ],
+      "pele": "f1f50729cb80c75199e866d2275a9880d03211fa9d4ffd3599095e81cb9667f2",
+      "siren": "ad89b80bd55b062e0dbf5d45d2f2f26d4a92845bda05afed4ac4c9bb067e534e",
+      "cause": "member endpoints",
+      "edges": [
+        "L_G_M_0"
+      ]
+    },
+    {
+      "sourceHash": "9e341b6141ebf20d13f5a854dc5d4cedd12cd4cce5a111018a47650763bcfa05",
+      "ids": [
+        "mermaid13/kanban/nightly-check/knsv2-31-kanban-tickets.mmd"
+      ],
+      "type": "kanban",
+      "fields": [
+        "svg"
+      ],
+      "pele": "0394df13b688a0a0ef043ffc716b68fe4037399550931ddf06f82c5593086648",
+      "siren": "4dd6bf158637cf4afe75a10f748724bc19b544e109cd064e26e38ea8ee923e83",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "579934f70b3c5a23c64b105549c5e0b15e9e79a3bc654df92e5fbaf9ece27397",
+      "ids": [
+        "mermaid13/kanban/nightly-check/plain-vs-markdown.mmd"
+      ],
+      "type": "kanban",
+      "fields": [
+        "svg"
+      ],
+      "pele": "6ad9405a58e665e42649c39730943164d25ffc81dfbae91afb1693020e06d79e",
+      "siren": "ad3ae5d24d44f59f9fe1f556797bd3749eef230dba0fe3d6c33391e6199e1f55",
+      "cause": "strikethrough"
+    },
+    {
+      "sourceHash": "86f0d1de88ad4fae231ffafe4610ae59bbec397d5a9b101103e009c34fa27434",
+      "ids": [
+        "mermaid13/mindmap/pr-check/formatted-label-with-linebreak-and-a-wrapping-label-and-emojis.mmd"
+      ],
+      "type": "mindmap",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "48f7bcd7177ae855151d23c92b776670dbc085ca481a63ca2eb3ed51ad8915d9",
+      "siren": "b428850c0c0a6f9c4dcbe952a657a94fed0f4b7d5650421f03154c892c9cb61b",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "66bc92c835b3f0f3080de1998041bc4e172db03ad0d3d31feec7d7f14dd69ac1",
+      "ids": [
+        "mermaid13/sankey/baseline/config/outlined-labels-dark.mmd"
+      ],
+      "type": "sankey",
+      "fields": [
+        "svg"
+      ],
+      "pele": "de1f8ab392726e7477b62e353f960bfe5262a56d93247eb907828fc1344a35d0",
+      "siren": "35b455df820aa3d13190886baa126f5e13f7017c1f5fac6f6b8d8e428dee8695",
+      "cause": "ribbon containment",
+      "links": 8
+    },
+    {
+      "sourceHash": "69f8f66c608bce8e9c4d8ba327abec09f7708409dcf50189914ce6bdfd3be2ad",
+      "ids": [
+        "mermaid13/sankey/baseline/data/many-nodes-center.mmd"
+      ],
+      "type": "sankey",
+      "fields": [
+        "svg"
+      ],
+      "pele": "3da8b859b7b564aefd03f0956f8859ec05cd9b0cc18769f1b89e762838480e96",
+      "siren": "c747a6e573d8b9168667df51ea238ffc452593c4f98cc5177253a6ce130f62fd",
+      "cause": "ribbon containment",
+      "links": 16
+    },
+    {
+      "sourceHash": "6e006b9779191174de734e0f6646ab6297c1d9632c94c6f8ae0b7783ca8f2153",
+      "ids": [
+        "mermaid13/sankey/baseline/data/quoted-names.mmd"
+      ],
+      "type": "sankey",
+      "fields": [
+        "height",
+        "svg"
+      ],
+      "pele": "8279c395d4a843540808aa432646cdd38f2e58ce0657323a1d41c27e7f2a5bc6",
+      "siren": "474b6dbe823a18b9b9f1173c9d698248e762cf1955f89600c2cbf4a3e9dd8e47",
+      "cause": "ribbon containment",
+      "links": 7
+    },
+    {
+      "sourceHash": "32bd71a90143f9dff6311df42db4221e71a6218d08a1ca50248779dc40cd933b",
+      "ids": [
+        "mermaid13/sankey/baseline/themes/classic.mmd"
+      ],
+      "type": "sankey",
+      "fields": [
+        "svg"
+      ],
+      "pele": "26eb8b450f4ed171cda336ea5490e85f9e1adfa954a3333c87af37178a483f04",
+      "siren": "d09f8f496a9d9109e0a6f2dbd1987bc65391e07bae3c9271ee865b482cb31fde",
+      "cause": "ribbon containment",
+      "links": 10
+    },
+    {
+      "sourceHash": "e84f1d35398b8b21ce526c20a39ebab15f18856f78290b1b8099ab9dcfa62a40",
+      "ids": [
+        "mermaid13/sankey/baseline/themes/neo-dark.mmd"
+      ],
+      "type": "sankey",
+      "fields": [
+        "svg"
+      ],
+      "pele": "26eb8b450f4ed171cda336ea5490e85f9e1adfa954a3333c87af37178a483f04",
+      "siren": "d09f8f496a9d9109e0a6f2dbd1987bc65391e07bae3c9271ee865b482cb31fde",
+      "cause": "ribbon containment",
+      "links": 10
+    },
+    {
+      "sourceHash": "510403d1ad24041d0ea6e2dff975e32b5ba6ac68e373d0554ff676aff6048e49",
+      "ids": [
+        "mermaid13/sankey/baseline/themes/neo.mmd"
+      ],
+      "type": "sankey",
+      "fields": [
+        "svg"
+      ],
+      "pele": "26eb8b450f4ed171cda336ea5490e85f9e1adfa954a3333c87af37178a483f04",
+      "siren": "d09f8f496a9d9109e0a6f2dbd1987bc65391e07bae3c9271ee865b482cb31fde",
+      "cause": "ribbon containment",
+      "links": 10
+    },
+    {
+      "sourceHash": "f9878e1b2bf3b339f1a4d4dcf6f060e60ea9b4b672f9f1e7cdfb2429b754c34b",
+      "ids": [
+        "mermaid13/sankey/baseline/themes/redux.mmd"
+      ],
+      "type": "sankey",
+      "fields": [
+        "svg"
+      ],
+      "pele": "26eb8b450f4ed171cda336ea5490e85f9e1adfa954a3333c87af37178a483f04",
+      "siren": "d09f8f496a9d9109e0a6f2dbd1987bc65391e07bae3c9271ee865b482cb31fde",
+      "cause": "ribbon containment",
+      "links": 10
+    },
+    {
+      "sourceHash": "b34cefa20da714131f79d0676c5b438a714cd5e03cb6aa0f9fc3658e4b1466f8",
+      "ids": [
+        "mermaid13/state-diagram-v2/baseline/text/unicode.mmd"
+      ],
+      "type": "state",
+      "fields": [
+        "svg"
+      ],
+      "pele": "b7774a804f813b301ef2eee709d1c7e16897e7295af73a95577607fdfedb7969",
+      "siren": "e7c3c92cc3180ab87c8ff1bc84111366b714e6b11e939c51c00a9d02621eeb98",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "07b8ffb5cdc21d5b209bf654becb5760c379ed56ba91151f04304e1287c7d90c",
+      "ids": [
+        "mermaid13/tree-view/nightly-check/parser-preserve-consecutive-spaces-and-unicode-in-bare-names.mmd"
+      ],
+      "type": "treeView",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "8704815a55c289107fe09d68451c718f17a6cb560b7ef1dd594ac72afb9ccc79",
+      "siren": "03d37e5a204116bee504c901b527863c46c213bc2c91690ce3e22aa7cf4c5905",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "2d8dbde62f03dd440766af95d92624490b4333990c61791d08c7696736f9c27c",
+      "ids": [
+        "mermaid13/tree-view/nightly-check/parser-preserve-consecutive-spaces-and-unicode-in-quoted-names.mmd"
+      ],
+      "type": "treeView",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "8704815a55c289107fe09d68451c718f17a6cb560b7ef1dd594ac72afb9ccc79",
+      "siren": "03d37e5a204116bee504c901b527863c46c213bc2c91690ce3e22aa7cf4c5905",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "811fb4a8c096fafbc5b38b66eb723f5447b750c8ec1730b56622e5b1c5875a7f",
+      "ids": [
+        "mermaid13/tree-view/pr-check/should-preserve-consecutive-spaces-and-unicode-in-labels.mmd"
+      ],
+      "type": "treeView",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "bd573eadef0ffb4b552e6288d685919c606a76a40a6c646ef63acb3d0ca7b5ac",
+      "siren": "5a51a4e1bfc92096bc5d6cb012154c3ed2a7b7e2e8be5cc512e94e83e8893742",
+      "cause": "emoji advances"
+    },
+    {
+      "sourceHash": "3360ee694371b5fb3c4846b1417fda3e6a21b2518c2508a5bef46b7883215e30",
+      "ids": [
+        "mermaid13/tree-view/pr-check/should-render-emoji-as-icons-with-the-default-icons-hidden.mmd"
+      ],
+      "type": "treeView",
+      "fields": [
+        "width",
+        "svg"
+      ],
+      "pele": "e5eccbfdfcbe1d659a02f2127054dceb0ed3608b346733eccad67b22be6b4b07",
+      "siren": "b9557b562d5864d03c6c6752f2e49e26985dbc1db63199ead5649abc89e18a66",
+      "cause": "emoji advances"
+    }
+  ]
+}
