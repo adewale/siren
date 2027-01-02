@@ -206,7 +206,7 @@ All checks run locally. Install Chromium at `/usr/bin/chromium` or set `CHROMIUM
 
 ## Compare rendering and speed
 
-After verification, run `npm run bench` for the shared-process Node benchmark and module sizes, `node evaluation/browser-profile.mjs` for Chromium and `node evaluation/memory.mjs` for first render and memory. See the [measurement guide](../evaluation/README.md) for workload definitions and controls.
+After verification, run `npm run bench` for the shared-process Node benchmark with caching disabled, or `npm run bench -- --cached` for the repeat workload. Use the [isolated comparisons](CACHE-BENCHMARK.md) for published results, `node evaluation/browser-profile.mjs` for Chromium and `node evaluation/memory.mjs` for first render and memory. See the [measurement guide](../evaluation/README.md) for workload definitions and controls.
 
 Run `npm run visual` with local Chromium to build `dist/comparison.html`, or download the [documentation gallery](comparison.html) and [earlier Trident gallery](drawing-comparison.html). Open the HTML locally to compare source text, zoom in and inspect both SVGs.
 

@@ -11,7 +11,7 @@ siren=./node_modules/.bin/siren
 "$siren" --capabilities --json
 ```
 
-Check the flags in this build before using them. Development archives can share a version. Pin the exact tarball digest for repeatable runs. The public npm registry has no supported installation path yet. Avoid fetching the unrelated unscoped `siren` package.
+Check the flags in this build before using them. Development archives can share a version. Pin the exact tarball digest for repeatable runs. Install the published preview with `npm install @ade_oshineye/siren@next`. Avoid fetching the unrelated unscoped `siren` package.
 
 The capability record has a `commit` identifying the Pele source, an `unsupportedEdit` error code and a `families` array. Each family's `editable` fields refer to models returned by the JavaScript API. If the array is empty or a change affects topology, edit the Mermaid source and render it again.
 
