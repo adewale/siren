@@ -1,3 +1,150 @@
 namespace siren
 
-priv fn class_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/class/{lexer,parser}.ts. Some keywords are read even
+// inside generics and backtick names.
+const CLASS_GRAMMAR:str=r#"@start
+direction_tb .*direction\s+TB[^\n]*
+direction_bt .*direction\s+BT[^\n]*
+direction_rl .*direction\s+RL[^\n]*
+direction_lr .*direction\s+LR[^\n]*
+*space
+- %%[^\n]*[\n\r]*
+acc_title>title accTitle\s*:\s*
+acc_descr>descr accDescr\s*:\s*
+->descrs accDescr\s*\{\s*
+CLASS_DIAGRAM classDiagram(-v2)?\b
+->call call\s+
+CLASSDEF classDef\b
+CLASS>class class\b
+EDGE_STATE \[\*\]
+STYLE style\b
+NAMESPACE>namespace namespace\b
+COMMA ,
+BRKT #
+*common
+COLON :
+*end
+@end
+EOF $
+@space
+NEWLINE \s*\n
+- \s+
+@leave
+NEWLINE< \s*\n
+- \s+
+@keyword
+CSSCLASS cssClass\b
+CALLBACK callback\b
+CLICK click\b
+LINK link\b
+NOTE_FOR note for\b
+NOTE note\b
+ANNOTATION_START <<
+ANNOTATION_END >>
+HREF href\b
+@common
+*keyword
+->string "
+->generic ~
+->quote `
+LINK_TARGET (_self|_blank|_parent|_top)\b
+EXTENSION <\||\|>
+DEPENDENCY [<>]
+COMPOSITION \*
+AGGREGATION o(?!\w)
+LOLLIPOP \(\)
+LINE --
+MINUS -
+DOTTED_LINE \.\.
+DOT \.
+LABEL :[^:\n;]+
+STYLE_SEPARATOR :::
+PLUS \+
+PCT %
+EQUALS =
+SQS \[
+SQE \]
+PUNCTUATION [!#$&',?\\/]
+ALPHA \w+
+UNICODE_TEXT \p
+@class
+*leave
+STRUCT_STOP<< \}
+STRUCT_START>body \{
+*common
+*end
+@body
+->string "
+STRUCT_STOP< \}
+EDGE_STATE \[\*\]
+OPEN_IN_STRUCT \{
+- \n
+MEMBER [^{}\n]+
+EOF_IN_STRUCT $
+@namespace
+*leave
+STRUCT_START>names \{
+-< (?=\})
+NAMESPACE>namespace namespace\b
+*common
+*end
+@names
+*space
+STRUCT_STOP< \}
+NAMESPACE>namespace namespace\b
+EDGE_STATE \[\*\]
+CLASS>class class\b
+*common
+EOF_IN_STRUCT $
+@string
+-< "
+STR [^"]*
+@generic
+->string "
+*keyword
+-< ~
+GENERICTYPE [^~]*
+@quote
+->string "
+*keyword
+->generic ~
+-< `
+BQUOTE_STR [^`]+
+*end
+@call
+-< \(\s*\)
+-<>args \(
+CALLBACK_NAME [^(]*
+@args
+-< \)
+CALLBACK_ARGS [^)]*
+@title
+acc_title_value< [^\n]*
+@descr
+acc_descr_value< [^\n]*
+@descrs
+-< \}
+acc_descr_multiline_value [^}]*
+#
+%A UNICODE_TEXT NUM ALPHA MINUS
+%S acc_title acc_descr acc_descr_multiline_value NAMESPACE ANNOTATION_START CLASS MEMBER NOTE_FOR NOTE CLASSDEF direction_tb CALLBACK LINK CLICK STYLE CSSCLASS ALPHA MINUS BQUOTE_STR
+<start> = CLASS_DIAGRAM NEWLINE <lines> EOF $end | <lines> $end
+<lines> = <line>{%S} (NEWLINE (&EOF | $end | <line>){%S})*
+<line> = <name> (LABEL | STR? <end>? (LINE | DOTTED_LINE){AGGREGATION EXTENSION COMPOSITION DEPENDENCY LOLLIPOP LINE DOTTED_LINE} <end>? STR? <name> LABEL?)? | <namespace> | <class> | MEMBER | ANNOTATION_START <word> ANNOTATION_END <name> | CALLBACK <name> STR STR? | LINK <name> <link> | CLICK <name> (HREF <link> | CALLBACK_NAME CALLBACK_ARGS? STR?){CALLBACK_NAME} | STYLE ALPHA <styles> | CSSCLASS STR ALPHA | <note> | CLASSDEF ALPHA (COMMA ALPHA)* <styles> | direction_tb | direction_bt | direction_rl | direction_lr | acc_title acc_title_value | acc_descr acc_descr_value | acc_descr_multiline_value
+<word> = (UNICODE_TEXT | ALPHA | MINUS){%A}
+<path> = (BQUOTE_STR | <word>+ (BQUOTE_STR | DOT <path>)?){%A BQUOTE_STR}
+<name> = <path> GENERICTYPE?
+<end> = AGGREGATION | EXTENSION | COMPOSITION | DEPENDENCY | LOLLIPOP
+<label> = SQS STR SQE
+<members> = (MEMBER+ STRUCT_STOP){STRUCT_STOP MEMBER}
+<body> = STRUCT_START (STRUCT_STOP | <members>){STRUCT_STOP MEMBER}
+<class> = CLASS <name> <label>? (STYLE_SEPARATOR <word> (STRUCT_START <members>)? | <body> | ANNOTATION_START <word> ANNOTATION_END <body>?)?
+<note> = NOTE STR | NOTE_FOR <name> STR
+<namespace> = NAMESPACE <path> <label>? STRUCT_START NEWLINE? <item>{NAMESPACE CLASS NOTE_FOR NOTE} (NEWLINE (&STRUCT_STOP | <item>){STRUCT_STOP})* STRUCT_STOP
+<item> = <namespace> | <class> | <note>
+<link> = STR STR? LINK_TARGET?
+<styles> = <style>+ (COMMA <style>+)*
+<style> = (ALPHA | COLON | BRKT | STYLE | PCT | LABEL){ALPHA NUM COLON UNIT SPACE BRKT STYLE PCT LABEL}
+"#
+
+priv fn class_fault(src:str,source:Source) -> Option<Fault> { grammar_fault(CLASS_GRAMMAR,src) }
