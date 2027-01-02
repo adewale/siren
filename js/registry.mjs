@@ -128,7 +128,8 @@ function simplePublicSource(type,text) {
 
 // Public models carry identity. Capture the actual provider at parse time so
 // replacing a plugin can never reinterpret one of its outstanding models.
-function createRegistry(native, syntax) {
+function createRegistry(native, syntax, cache) {
+  const counts=cache?.validation;
   const builtins = new Set(syntax.all);
   const providers = new Map();
   const records = new WeakMap();
@@ -143,13 +144,18 @@ function createRegistry(native, syntax) {
   // checks (including deferred column, plot and relation checks) become
   // reusable only after validateForDrawing and a successful render.
   const deferred = new Set(['gantt','sankey']);
+  function clearValidation(){
+    generation++;
+    validated.clear();
+    units=0;
+  }
+  cache?.resets.push(clearValidation);
   function register(...list) {
     for (const provider of list) {
       const type=provider.type;
       providers.set(type,provider);
-      generation++;
-      validated.clear();
-      units=0;
+      counts?.drop();
+      clearValidation();
     }
   }
   register(...builtins);
@@ -192,20 +198,23 @@ function createRegistry(native, syntax) {
     };
   }
   function prepare(text, options, reuse=false) {
+    const version=generation;
     const {limit=50000,maxEdges=5000,config:extra}=options;
     if (text.length > limit) throw new SirenError('limit','Diagram source is longer than the limit of '+limit+' characters.');
     const eligible=reuse && !extra && limit===50000 && maxEdges===5000;
-    const hit=eligible?validated.get(text):undefined;
+    const enabled=eligible && version===generation && cache?.enabled!==false;
+    const hit=enabled?validated.get(text):undefined;
     if(hit){
-      if(!hit.structural || Object.keys(options).every(key=>key==='now')){
+      if((!hit.structural || Object.keys(options).every(key=>key==='now')) && version===generation){
         // Allocate an opaque drawing key only on a repeat, never on a
         // stream of one-off inputs. It cannot retain the parser record.
+        counts?.access(true,true);
         hit.key??=Symbol();
         return hit;
       }
     }
+    if(reuse)counts?.access(enabled && version===generation,false);
     const authored=text;
-    const version=generation;
     const plain=plainFlowSource(text);
     const pre=plain?{text,withComments:text,lineOffset:0,config:{}}:syntax.preprocess(text);
     const family=plain?{type:'flowchart',mermaidType:'flowchart-v2'}:syntax.detectDiagram(pre.text);
@@ -254,14 +263,18 @@ function createRegistry(native, syntax) {
   // Commit only after rendering and output validation both succeed. A
   // nested registration or completed render wins over an older attempt.
   function publishValidation({provider,family,config,text,version,structural,flow}){
-    if(version!==generation || validated.has(text))return;
+    if(version!==generation || cache?.enabled===false || validated.has(text))return;
     const cost=text.length+(flow?.length??0);
     if(cost>262144)return;
-    while(validated.size>=1024 || units+cost>262144){
+    while(validated.size && (validated.size>=1024 || units+cost>262144 || counts?.fits(2*cost)===false)){
       const oldest=validated.keys().next().value;
-      units-=oldest.length+(validated.get(oldest).flow?.length??0);
+      const removed=oldest.length+(validated.get(oldest).flow?.length??0);
+      counts?.drop(2*removed,1);
+      units-=removed;
       validated.delete(oldest);
     }
+    if(counts?.fits(2*cost)===false)return;
+    counts?.add(2*cost);
     validated.set(text,{provider,family,config,text,structural,flow});
     units+=cost;
   }
@@ -275,6 +288,7 @@ function createRegistry(native, syntax) {
     });
   }
   function render(source, options={}, renderer=native) {
+    const revision=cache?.version;
     const record = typeof source==='string' ? checked(()=>prepare(source,options,true)) : records.get(source);
     if (!record) throw new TypeError('render() takes diagram text or a model that parse() returned.');
     const {family, provider, model, config, text} = record;
@@ -307,7 +321,7 @@ function createRegistry(native, syntax) {
         // source should not pin a second copy in WebAssembly memory.
         const result=renderer.render(drawing,drawingOptions,updates,
           record.key ?? (typeof source==='string' && arguments[1]===undefined && family.type!=='gantt'),
-          record.flow,typeof source!=='string' || record.key!==undefined);
+          record.flow,typeof source!=='string' || record.key!==undefined,revision);
         if(record.version!==undefined)publishValidation(record);
         return result;
       } catch(error) {

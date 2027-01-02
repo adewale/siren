@@ -68,7 +68,13 @@ function consumers(run,cwd) {
   };
   compile('headless.mts',`
     import {render, parse, SirenError, type RenderResult} from '@adewale/siren/node'
-    import {render as embedded} from '@adewale/siren'
+    import {render as embedded, configureCache, clearCache, cacheStats, type CacheStats} from '@adewale/siren'
+    configureCache({maxBytes: 8192})
+    const usage: CacheStats = cacheStats()
+    usage.drawings.hits.toFixed()
+    clearCache()
+    // @ts-expect-error cache options are typed
+    configureCache({enabled: 1})
     import {createSiren,loadSiren} from '@adewale/siren/factory'
     import {readFileSync} from 'node:fs'
     const result: RenderResult = render(parse('info'))
@@ -78,7 +84,10 @@ function consumers(run,cwd) {
     // @ts-expect-error diagnostic locations use numeric coordinates
     new SirenError('syntax','Bad label',{line:'two'})
     embedded('info').svg.toUpperCase()
-    createSiren(readFileSync('siren.wasm')).render('info')
+    const factory=createSiren(readFileSync('siren.wasm'))
+    factory.configureCache({enabled:false})
+    factory.render('info')
+    factory.cacheStats().bytes.toFixed()
     loadSiren(fetch('https://example.org/siren.wasm'))
     // @ts-expect-error no DOM globals in a headless process
     document.body

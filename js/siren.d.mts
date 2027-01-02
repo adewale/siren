@@ -57,7 +57,33 @@ export interface RenderResult {
   svg: string
   links: LinkInfo[]
 }
+export interface CacheOptions {
+  /** Defaults to true. Changing policy drops all existing entries and counters. */
+  enabled?: boolean
+  /** Shared payload budget in bytes. Defaults to 16 MiB. Zero disables reuse. */
+  maxBytes?: number
+}
+export interface CacheCounters {
+  readonly hits: number
+  readonly misses: number
+  readonly bypasses: number
+  readonly entries: number
+  readonly bytes: number
+  readonly evictions: number
+}
+/** Drawing lookups, aggregate occupancy and evictions, and per-layer counters. */
+export interface CacheStats extends CacheCounters {
+  readonly enabled: boolean
+  readonly maxBytes: number
+  readonly validation: CacheCounters
+  readonly drawings: CacheCounters
+  readonly graphs: CacheCounters
+  readonly widths: CacheCounters
+}
 export interface Siren {
+  configureCache(options: CacheOptions): void
+  clearCache(): void
+  cacheStats(): CacheStats
   forgetTextWidths(): void
   detectType(text: string): string | null
   supports(text: string): boolean

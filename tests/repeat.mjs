@@ -144,11 +144,13 @@ delete globalThis.OffscreenCanvas;delete globalThis.fonts;
 const {render,PeleError}=await import('../dist/index.js?fixed');
 function outcome(fn){
   try{return fn()}catch(e){
-    if(!(e instanceof PeleError))throw e;
+    if(!(e instanceof PeleError || e instanceof disabled.PeleError))throw e;
     const {code,line,column,message,snippet,type,mermaidType}=e;
     return {code,line,column,message,snippet,type,mermaidType};
   }
 }
+const disabled=await import('../dist/index.js?no-cache');
+disabled.configureCache({enabled:false});
 const now=Date.now;
 Date.now=()=>Date.UTC(2026,0,15,12);
 try{
@@ -156,11 +158,14 @@ try{
   for(const group of [documents(),...['trident','drawing','mermaid13','upstream'].map(readFixtures)]){
     for(const {id,source} of group){
       const first=outcome(()=>render(source));
+      assert.deepEqual(outcome(()=>disabled.render(source)),first,id+' disabled');
       assert.deepEqual(outcome(()=>render(source)),first,id+' repeat');
       assert.deepEqual(outcome(()=>render(source,{})),first,id+' empty options');
       assert.deepEqual(outcome(()=>render(source,{limit:Math.min(50000,Math.max(1,source.length))})),first,id+' redraw');
       checked++;
     }
   }
+  assert.equal(disabled.cacheStats().entries,0);
+  assert.equal(disabled.cacheStats().hits,0);
   console.log('Repeated and freshly drawn inputs agree on',checked,'cases');
 }finally{Date.now=now}

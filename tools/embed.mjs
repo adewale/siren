@@ -30,21 +30,21 @@ const helpers=['siren','browser','dom','model-source']
 assert.doesNotMatch(helpers,/^export\b/m,'Review public binding declarations');
 const {code}=await transform(helpers,{...compact,minifyIdentifiers:true});
 const dispatch=await transform(readFileSync('js/registry.mjs','utf8'),{...compact,minifyIdentifiers:true});
-const binding=code+'export {'+names.join(',')+'};\n'+dispatch.code;
-const lazy=`
+const binding=code+'export {'+names.join(',')+'};\n'+dispatch.code+'\nconst sharedCache=createCache();\nexport const {configureCache,clearCache,cacheStats}=sharedCache.api;\n';
 // Parser-only clients pay no WebAssembly compilation or linear memory cost.
+const lazy=`
 let engine;
 const drawing = {
-  render(source,options,edits,repeatable,flow,retain) {
+  render(source,options,edits,repeatable,flow,retain,revision) {
     engine ??= initializeSiren();
-    return engine.render(source,options,edits,repeatable,flow,retain);
+    return engine.render(source,options,edits,repeatable,flow,retain,revision);
   }
 };
 `;
-const registry=`
 // Keep the optional renderer out of the registry initializer. Bundlers
 // can then discard the embedded module for parser-only consumers.
-const registry=createRegistry(undefined,modelSyntax);
+const registry=`
+const registry=createRegistry(undefined,modelSyntax,sharedCache);
 export const {parse,register,registered,detectType,supports}=registry;
 export function render(source,options=undefined) {
   return registry.render(source,options,drawing);
@@ -54,14 +54,14 @@ if(!addon)writeFileSync('dist/index.js',binding+syntax+'\n'+await payload(bytes)
 // Start the external fetch before initializing the grammar. Rendering
 // remains synchronous once the module is ready.
 if(!subset && !addon)writeFileSync('dist/browser.js',binding+`
-const loading=loadSiren(fetch(new URL('./siren-web.wasm',import.meta.url)));
+const loading=loadBinding(fetch(new URL('./siren-web.wasm',import.meta.url)),sharedCache);
 `+syntax+'\nconst drawing=await loading;\n'+registry);
 // Node can load the already distributed binary directly, avoiding the
 // base64 string, decompression and an intermediate copy on first render.
 if(!subset && !addon)writeFileSync('dist/node.js',`import {readFileSync as readWasm} from 'node:fs';\n`+binding+syntax+`
 function initializeSiren(){
   const bytes=readWasm(new URL('./siren-web.wasm',import.meta.url));
-  return createSiren(new WebAssembly.Module(bytes));
+  return bindSiren(new WebAssembly.Module(bytes),undefined,sharedCache);
 }
 `+lazy+registry);
 if(addon){
@@ -88,7 +88,7 @@ import {readFileSync as readWasm} from 'node:fs';
 function initializeSiren(){
   const draw=nativeRequire(import.meta.url)('${binary}');
   const load=()=>new WebAssembly.Module(readWasm(new URL('${fallback}',import.meta.url)));
-  return bindSiren(undefined,{draw,load});
+  return bindSiren(undefined,{draw,load},sharedCache);
 }
 `+lazy+registry);
 }

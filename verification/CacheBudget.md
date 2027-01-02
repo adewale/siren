@@ -1,0 +1,7 @@
+# Cache resets during a draw
+
+A draw can be in progress while a host callback calls `clearCache()`, changes the budget or starts a second render. Each request captures its generation before reading user options. Clearing or changing policy advances the generation. Only a current request may publish its pending entry, and a nested commit to the same key wins. When a measurement callback resets a live WebAssembly host, the old instance stays available only through cleanup of the outer call.
+
+[CacheBudget.tla](CacheBudget.tla) explores 28 states with one two-byte entry, one staged draw, a nested publication and up to two resets. Budgets range from zero to two bytes. The [negative control](CacheBudgetBroken.cfg) omits the generation check. It stages an entry, clears the cache and publishes the obsolete entry at depth four. The model abstracts away other layers, font changes, failed renders and allocator behavior.
+
+Independent reviews reproduced two errors during development. A nested publication followed by an unrelated draw could charge the same key twice. A proxy could disable caching during structural validation and still receive a hit. [The public regressions](../tests/cache.mjs) exercise both, along with a reset during measurement, a clear during link projection, policy changes, limits and isolation. [The repeated-render suite](../tests/repeat.mjs) compares results and diagnostics with the disabled control.

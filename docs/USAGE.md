@@ -130,11 +130,38 @@ if (registered(graph.type)) console.log(render(graph).svg)
 
 `parse()` uses a generated syntax binding to create JS objects. For a small [grammar of simple flowcharts, sequences and pies](../js/registry.mjs), `render(text)` can check the form and pass the source directly to Blood without building a JS model. Other inputs take the full validation path. For flowcharts, the binding snapshots ordered graph fields from the validated model. Blood uses those fields directly for layout and applies any supported edits before measuring. Where the model loses source distinctions, the existing source parser remains authoritative. The [source tests](../tests/public-source.mjs) compare the shortcut with the pinned parser. The build takes only the public grammar, preprocessing and model constructors from the pinned source, verifies the dependency graph and rejects renderer code. This shares code with the reference in parser comparisons. Built-in SVG generation and layout always run in Blood. Use `@adewale/siren/factory` with `siren-web.wasm` for rendering without this JS model layer. Run `npm run upstream` before a standalone `npm run web` to obtain the pinned source.
 
+### Cache controls
+
+These controls are available when building from the current checkout. Each of the embedded, Node and browser entry points owns an independent cache. Each instance from `createSiren` or `loadSiren` has the same methods and its own policy. The raw factory does not include the public grammar or enable source previews. The native Blood library has no persistent request cache.
+
+```js
+import { render, configureCache, cacheStats, clearCache } from '@adewale/siren/node'
+
+configureCache({ maxBytes: 2 * 1024 * 1024 })
+const source = 'flowchart LR\nDraft --> Review'
+render(source)
+render(source)
+console.log(cacheStats().drawings.hits) // 1
+clearCache()                            // keep the budget, drop entries and counters
+configureCache({ enabled: false })       // bypass all four layers
+render(source)
+console.log(cacheStats().bytes)         // 0
+configureCache({ enabled: true })
+```
+
+The default budget is 16 MiB. A policy change clears entries and counters. Omitted options keep their values. A zero budget disables reuse even if `enabled` is true. A reset during a drawing allows that call to finish and prevents stale cache writes. [The state model](../verification/CacheBudget.md) covers this case. Set policy once per worker. It applies to every caller of that module, including concurrent requests.
+
+`cacheStats()` returns a snapshot. `hits`, `misses` and `bypasses` at the top level refer to raw drawing lookups. A bypass skips the lookup, for instance on a first draw with explicit options. With `{now}`, an eligible first draw establishes validation, a second can store a raw result and the third can hit. A hit still applies link policy, responsive sizing and output limits. A lookup can therefore count even when the call later throws. `entries`, `bytes` and `evictions` sum the layers. Inspect `validation`, `drawings`, `graphs` and `widths` for independent counts. Evictions include replacements and invalidations.
+
+The shared limit covers charged payloads. Each layer charges two bytes per UTF-16 unit of retained source, serialized graph packet, drawing or width key, with eight additional bytes per measured width. A preview referring to a recurring drawing is counted once. Layers evict their own entries to make room. Existing count and length caps still apply, including 128 prepared graphs and 24,576 packet units. JS metadata, parsed objects, expanded Blood graphs, linear memory capacity, worker startup and caller-owned results are outside the byte count. Use worker or process limits for a hard memory ceiling. Disabling caching also prevents graph retention. Clearing releases the reference to the drawing instance after any active call finishes. Garbage collection controls when memory is reclaimed.
+
 String renders with default parsing limits reuse up to 1,024 successful validations, bounded to 262,144 UTF-16 code units including any private graph data. Registration clears this per-module cache. Supplying a custom configuration or non-default parser budget bypasses it. The validation cache holds no public models or drawings.
 
 The renderer can keep the most recent preview. When a source recurs, it can also admit its raw drawing to a [bounded cache](../verification/Recurring.md) of up to 1,024 entries. Source and result together must fit in 65,536 UTF-16 units per entry and 2,097,152 units across this cache. Each call constructs new result and link objects, applies the current host options and enforces the final output limit. Gantt, edited models, callbacks, custom faces and changing font metrics bypass drawing reuse. Call `forgetTextWidths()` when changing fonts outside the browser font-loading lifecycle.
 
-Both `render(text)` and `render(text, {})` can reuse work. To measure fresh draws, set a non-default source limit such as `render(text, {limit: 49999})` on inputs within that limit. Keep the budget identical across engines. For a first visit, [use a fresh process](../evaluation/visits.mjs) and avoid rendering test inputs during warm-up.
+For fresh draws on a warm engine, disable caching before warm-up and verify that counters show zero retained entries. Keep source and output limits identical across engines. For a first visit, [use a fresh process](../evaluation/visits.mjs) and avoid rendering test inputs during warm-up.
+
+### Loading the renderer
 
 For Node, `import {render} from '@adewale/siren/node'` loads the local WASM file on first draw. Keep `dist/node.js` and `dist/siren-web.wasm` together. The static compiler uses this path. For browsers that use a known set of diagrams, `npm run build:subset -- flowchart pie` builds a standalone `dist/subset/index.js` containing those families. The detector still recognizes other headers. `supports()` and `registered()` report the selected providers.
 

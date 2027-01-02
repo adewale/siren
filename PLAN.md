@@ -338,3 +338,12 @@ Compare the exact builds measured in the two Trident campaigns. Keep the rendere
 | F40 | F35 | Complete | [Measured native allocations, peak memory and throughput](docs/data/performance/boost/native.json) and provided a smaller release build. |
 | F41 | F35 | Complete | [Reduced cached text measurement work](docs/data/performance/boost/width-replay.json) with [font and callback controls](tests/width-run.mjs). |
 | F42 | F36, F37, F38, F39, F40, F41 | Complete | [Verified all 43 suites](docs/data/performance/boost/default/replay.json), [the installed package](docs/data/performance/boost/default/access-compatibility.json), [Trident verdicts](docs/data/performance/boost/default/drawing.json) and [six timing trials](docs/data/performance/boost/default/trident-time.json). See [tradeoffs and missed targets](docs/OPTIMISATIONS.md). |
+
+### Cache controls and comparable measurements
+
+| ID | Requires | Status | Evidence |
+| --- | --- | --- | --- |
+| F43 | F42 | Complete | [Public cache controls](docs/USAGE.md#cache-controls), [policy and reentrancy checks](tests/cache.mjs) and [bounded reset model](verification/CacheBudget.md). |
+| F44 | F42 | In progress | Classify all 101 distinct Node source differences with fresh browser and SVG evidence. |
+| F45 | F43 | In progress | Measure native, embedded and external WebAssembly delivery with disabled result reuse. |
+| F46 | F43, F45 | In progress | Compare direct and equally memoized renderer APIs and update the README. |

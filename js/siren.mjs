@@ -181,7 +181,80 @@ function snapshotFaces(fonts) {
   }
   return snapshot;
 }
-function canvasHost(decoder,getMemory) {
+// One controller per API, shared by the public grammar and its lazy drawing
+// host. Charge retained string payloads in UTF-16 bytes. A layer may displace
+// its own entries, never invalidate a live handle in another layer.
+function createCache() {
+  const layers=Object.create(null),resets=[];
+  let requested=true,maxBytes=16*1024*1024,bytes=0;
+  function layer(name){
+    const counters=layers[name]={};
+    function reset(){
+      Object.assign(counters,{hits:0,misses:0,bypasses:0,entries:0,bytes:0,evictions:0});
+    }
+    reset();
+    resets.push(reset);
+    return {
+      get entries(){return counters.entries},
+      access(allowed,hit){
+        if(!allowed)counters.bypasses++;
+        else if(hit)counters.hits++;
+        else counters.misses++;
+      },
+      fits(cost){return cache.enabled && bytes+cost<=maxBytes},
+      add(cost){
+        bytes+=cost;
+        counters.bytes+=cost;
+        counters.entries++;
+      },
+      drop(cost=counters.bytes,count=counters.entries){
+        bytes-=cost;
+        counters.bytes-=cost;
+        counters.entries-=count;
+        counters.evictions+=count;
+      }
+    };
+  }
+  function clearCache(){
+    cache.version++;
+    bytes=0;
+    for(const reset of resets)reset();
+  }
+  function configureCache(options){
+    if(!options || typeof options!=='object' || Array.isArray(options) ||
+        Object.keys(options).some(key=>key!=='enabled' && key!=='maxBytes'))
+      throw new TypeError('Expected cache options: enabled, maxBytes');
+    const {enabled, maxBytes:limit}=options;
+    if(enabled!==undefined && typeof enabled!=='boolean')throw new TypeError('Expected boolean enabled');
+    if(limit!==undefined && (!Number.isSafeInteger(limit) || limit<0))
+      throw new RangeError('Expected nonnegative integer maxBytes');
+    if((enabled??requested)!==requested || (limit??maxBytes)!==maxBytes){
+      requested=enabled??requested;
+      maxBytes=limit??maxBytes;
+      clearCache();
+    }
+  }
+  function cacheStats(){
+    const {hits,misses,bypasses}=layers.drawings;
+    const result={enabled:cache.enabled,maxBytes,hits,misses,bypasses,entries:0,bytes,evictions:0};
+    for(const name in layers){
+      const counts=layers[name];
+      result[name]={...counts};
+      result.entries+=counts.entries;
+      result.evictions+=counts.evictions;
+    }
+    return result;
+  }
+  const cache={
+    version:0,resets,api:{clearCache,configureCache,cacheStats},
+    get enabled(){return requested && maxBytes>0},
+    validation:layer('validation'),drawings:layer('drawings'),graphs:layer('graphs'),widths:layer('widths')
+  };
+  return cache;
+}
+
+function canvasHost(decoder,getMemory,cache=createCache()) {
+  const widths=cache.widths;
   let context=null;
   // A document canvas resolves system fonts against the page. Firefox on
   // macOS can select a different face on an OffscreenCanvas (Pele #164).
@@ -198,13 +271,21 @@ function canvasHost(decoder,getMemory) {
     observedFonts.add(fonts);
   }
   const families=new Map();
-  let current='',generation=fontGeneration,faces=fonts?.size,status=fonts?.status,entries=0;
+  let current='',generation=fontGeneration,faces=fonts?.size,status=fonts?.status;
   let family='sans-serif',mono='monospace';
   let epoch=0,stable=false,knownFaces=[];
   // The current run only aliases a map in families. Drop the alias and
   // memory view at both boundaries of every draw, including a failed one.
   let runSize,runStyle,runFace,font,values,bytes;
-  function measureWith(value) {
+  let version;
+  cache.resets.push(()=>{
+    families.clear();
+    current='';
+    values=undefined;
+    knownFaces=[];
+  });
+  function measureWith(value,revision=cache.version) {
+    version=revision;
     measurer=value;
     values=bytes=font=runFace=undefined;
   }
@@ -227,7 +308,7 @@ function canvasHost(decoder,getMemory) {
       status=fonts?.status;
       current='';
       values=undefined;
-      entries=0;
+      widths.drop();
       families.clear();
     }
   }
@@ -260,30 +341,38 @@ function canvasHost(decoder,getMemory) {
       runFace=face;
       font=(style&2?'italic ':'')+(style&1?'bold ':'')+size+'px '+face;
       values=families.get(font);
-      if(!values){
-        if(families.size>=32){
-          const oldest=families.keys().next().value;
-          entries-=families.get(oldest).size;
-          families.delete(oldest);
-        }
-        families.set(font,values=new Map());
-      }
     }
-    const cached=values.get(text);
+    const permitted=cache.enabled && (version===undefined || version===cache.version);
+    const cached=permitted?values?.get(text):undefined;
+    widths.access(permitted,cached!==undefined);
     if(cached!==undefined)return cached;
     if(font!==current)context.font=current=font;
     const measured=context.measureText(text).width;
     let ready=true;
     if(faces!==0)try { ready=fonts?.check(font,text)??true } catch { ready=false }
     if(!ready || text.length>256)stable=false;
-    if(ready && text.length<=256){
-      if(entries>=16384){
+    if(permitted && ready && text.length<=256 && (version===undefined || version===cache.version)){
+      const cost=2*(text.length+font.length)+8;
+      if(widths.entries>=16384 || !widths.fits(cost)){
         families.clear();
-        families.set(font,values=new Map());
-        entries=0;
+        widths.drop();
+        values=undefined;
       }
-      values.set(text,measured);
-      entries++;
+      if(widths.fits(cost)){
+        if(!values){
+          if(families.size>=32){
+            const oldest=families.keys().next().value;
+            const lost=families.get(oldest);
+            widths.drop(lost.cost,lost.size);
+            families.delete(oldest);
+          }
+          families.set(font,values=new Map());
+          values.cost=0;
+        }
+        values.set(text,measured);
+        values.cost+=cost;
+        widths.add(cost);
+      }
     }
     return measured;
   }
@@ -359,7 +448,7 @@ function flowHeader(source){
   const match=/^\s*(flowchart-elk|flowchart|graph)\b/.exec(source);
   return match?match[1]:source;
 }
-function bindSiren(module,accelerator) {
+function bindSiren(module,accelerator,cache=createCache()) {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8',{fatal:true});
   let instance,measuring=false,inline,overflow;
@@ -396,17 +485,33 @@ function bindSiren(module,accelerator) {
     const text=decoder.decode(new Uint8Array(instance.memory.buffer,ptr>>>0,n>>>0));
     return inline.get(text,size,field);
   }
-  const host=canvasHost(decoder,()=>instance.memory);
+  const host=canvasHost(decoder,()=>instance.memory,cache);
+  const leases=cache.graphs,drawings=cache.drawings;
   // Only immutable packets are keys. A handle can never cross instances.
   // Cache ownership is private to this binding, independent of SVG reuse.
-  let graphs;
+  let graphs,retired=false;
+  function discard(){
+    leases.drop();
+    instance=graphs=undefined;
+    retired=false;
+  }
   function prepared(api,packet){
     if(!api.siren_flow_prepare || packet.length>24576 || !packet.endsWith('\x01'))return 0n;
     if(!graphs || graphs.api!==api)graphs={api,owner:++graphOwner,items:new Map(),units:0};
     const {items,owner}=graphs;
     const found=items.get(packet);
+    leases.access(true,found);
     if(found)return found;
+    const cost=2*packet.length;
     if(packet.length>8192 && /[^\x00-\x7f]/.test(packet) && flowByteLength(packet)>24577)return 0n;
+    while(items.size && (items.size>=128 || graphs.units+packet.length>24576 || !leases.fits(cost))){
+      const first=items.keys().next().value;
+      if(!api.siren_flow_release(items.get(first),owner))throw Error('Invalid graph release');
+      graphs.units-=first.length;
+      leases.drop(2*first.length,1);
+      items.delete(first);
+    }
+    if(!leases.fits(cost))return 0n;
     const size=packet.length*3;
     const p=api.blood_alloc(size,16)>>>0;
     if(!p)return 0n;
@@ -416,12 +521,7 @@ function bindSiren(module,accelerator) {
     const handle=api.siren_flow_prepare(p,written-1,owner);
     api.blood_free(p,size);
     if(!handle)return 0n;
-    while(items.size>=128 || graphs.units+packet.length>24576){
-      const first=items.keys().next().value;
-      if(!api.siren_flow_release(items.get(first),owner))throw Error('Invalid graph release');
-      graphs.units-=first.length;
-      items.delete(first);
-    }
+    leases.add(cost);
     items.set(packet,handle);
     graphs.units+=packet.length;
     return handle;
@@ -457,10 +557,10 @@ function bindSiren(module,accelerator) {
     if(symbol.startsWith('siren_render'))params[3]|=32;
     let handle=0n;
     if(flow!==undefined){
-      if(retain && !inline){
+      if(retain && !inline && cache.enabled && !retired){
         try { handle=prepared(api,flow) }
-        catch(error){ graphs=instance=undefined; throw error }
-      }
+        catch(error){ discard(); throw error }
+      }else leases.access(false);
       if(handle)idPrefix??='';
       else idPrefix=flow+(idPrefix??'');
     }
@@ -490,12 +590,12 @@ function bindSiren(module,accelerator) {
         catch (error) {
           // An exception crossing back from the Canvas import unwinds
           // the WASM frame too, even when it is an ordinary host Error.
-          graphs=instance=undefined;
+          discard();
           throw error;
         }
         if(handle && n===-4){
           // A rejected lease must not be retried on the stale instance.
-          graphs=instance=overflow=undefined;
+          discard();overflow=undefined;
           return call(symbol,text,params.slice(0,5),idPrefix,flow,false);
         }
         if (n < 0) throw new SirenError(({'-1':'unsupported-diagram','-2':'syntax','-3':'limit'})[n]);
@@ -509,7 +609,7 @@ function bindSiren(module,accelerator) {
       }
     } catch (error) {
       // A trapped Blood instance cannot be reused, even to call blood_free.
-      if (error instanceof WebAssembly.RuntimeError) graphs=instance=undefined;
+      if (error instanceof WebAssembly.RuntimeError) discard();
       throw error;
     } finally {
       overflow=undefined;
@@ -519,7 +619,7 @@ function bindSiren(module,accelerator) {
           if (q) api.blood_free(q,capacity);
           if (p) api.blood_free(p,size);
         }catch(error){
-          instance=graphs=undefined;
+          discard();
           throw error;
         }
       }
@@ -547,22 +647,46 @@ function bindSiren(module,accelerator) {
   // The FIFO holds up to 2 Mi UTF-16 units including source and result.
   const recurring=new Map();
   let previous,units=0,knownEpoch=-1;
-  function remember({key,text,result}){
-    if(recurring.has(key))return;
-    const cost=text.length+result.length;
-    while(recurring.size>=1024 || units+cost>2097152){
-      const first=recurring.keys().next().value;
-      const oldest=recurring.get(first);
-      units-=oldest.text.length+oldest.result.length;
-      recurring.delete(first);
+  cache.resets.push(()=>{
+    recurring.clear();
+    previous=undefined;
+    units=0;
+    // Do not abandon memory during an import. The outer call keeps its
+    // instance until its last access, including allocator cleanup.
+    if(measuring)retired=true;
+    else discard();
+  });
+  function remember(entry){
+    const {key,cost}=entry;
+    if(key){
+      // A nested projection may publish this same key and then draw
+      // another document, displacing the one-document preview.
+      if(recurring.has(key))return;
+      while(recurring.size && (recurring.size>=1024 || units+cost>4194304 || !drawings.fits(cost))){
+        const first=recurring.keys().next().value;
+        const oldest=recurring.get(first);
+        units-=oldest.cost;
+        drawings.drop(oldest.cost,1);
+        recurring.delete(first);
+      }
     }
-    recurring.set(key,{text,result});
-    units+=cost;
+    if(!drawings.fits(cost))return;
+    previous=entry;
+    drawings.add(cost);
+    if(key){
+      recurring.set(key,entry);
+      units+=cost;
+    }
   }
-  function render(text, options = {}, edits, repeatable=false,flow,retain=false) {
+  function render(text, options = {}, edits, repeatable=false,flow,retain=false,version=cache.version) {
     if (typeof text !== 'string') throw new TypeError('Expected Mermaid source text');
     // A callback can render while the outer WASM stack is live.
-    if(measuring)return createSiren(module).render(text,options,edits,false,flow);
+    if(measuring){
+      drawings.access(false);
+      const nested=createSiren(module);
+      nested.configureCache({enabled:false});
+      return nested.render(text,options,edits,false,flow);
+    }
     const limit=options.limit ?? 50000;
     if (text.length > limit) throw new SirenError('limit',`Diagram source is longer than the limit of ${limit} characters.`);
     if (options.maxEdges!==undefined && options.maxEdges<5000 && detectType(text)==='flowchart' &&
@@ -593,7 +717,7 @@ function bindSiren(module,accelerator) {
       // nested render in a getter must not change this call's metrics.
       const measurer=options.measurer;
       host.select(family,mono);
-      host.measureWith(measurer);
+      host.measureWith(measurer,version);
       let result;
       inline=labels;
       measuring=true;
@@ -605,13 +729,15 @@ function bindSiren(module,accelerator) {
         // Projected sources keep the same immutable graph under the validation
         // key. Caller-owned parsed models never get preview permission.
         const projected=flow!==undefined && edits===undefined && flags===19 && idPrefix===undefined;
-        const canReuse=repeatable && Number.isFinite(now) && !labels && !measurer &&
+        const canReuse=cache.enabled && version===cache.version && repeatable && Number.isFinite(now) && !labels && !measurer &&
           size===16 && pad===8 && width===0 && (projected || (extra===undefined && flags===3)) &&
           family===undefined && mono===undefined;
         const epoch=canReuse?host.currentEpoch():-1;
         if(epoch>=0 && knownEpoch!==epoch){
           knownEpoch=epoch;
           recurring.clear();
+          previous=undefined;
+          drawings.drop();
           units=0;
         }
         const key=epoch>=0 && typeof repeatable==='symbol' ? repeatable : undefined;
@@ -619,14 +745,16 @@ function bindSiren(module,accelerator) {
         if(cached && cached.text===text)result=cached.result;
         if(result===undefined && epoch>=0 && previous?.epoch===epoch && previous.text===text)
           result=previous.result;
+        drawings.access(epoch>=0,result!==undefined);
         if(result===undefined){
+          if(previous && !previous.key)drawings.drop(previous.cost,1);
           previous=undefined;
           result=call(extra===undefined && flow===undefined?'siren_render_at':'siren_render_prefixed',
-            text,[size,pad,width,flags,now],extra,flow,retain);
+            text,[size,pad,width,flags,now],extra,flow,retain && version===cache.version);
           if(epoch>=0 && epoch===host.currentEpoch() && text.length+result.length<=65536)
-            pending={text,result,epoch,key};
+            pending={text,result,epoch,key,cost:2*(text.length+result.length)};
         }
-      } finally {measuring=false;inline=undefined;host.measureWith(undefined)}
+      } finally {measuring=false;inline=undefined;host.measureWith(undefined);if(retired)discard()}
       const end=result.indexOf('\n');
       const tab=result.indexOf('\t');
       if (tab<1 || end<=tab) throw Error('Incompatible Siren document ABI');
@@ -656,18 +784,19 @@ function bindSiren(module,accelerator) {
     const width=attr(head,'width'),height=attr(head,'height');
     const result={...kind,width:Number(width),height:Number(height),links,svg};
     if (available>0) result.fits=result.width<=available;
-    if(pending && pending.epoch===host.currentEpoch() && !previous){
-      previous=pending;
-      if(pending.key)remember(pending);
-    }
+    if(pending && pending.epoch===host.currentEpoch() && version===cache.version && !previous)
+      remember(pending);
     return result;
   }
-  return {render,detectType,supports,forgetTextWidths(){fontGeneration++}};
+  return {...cache.api,render,detectType,supports,forgetTextWidths(){fontGeneration++}};
 }
 
 // For servers that can deliver the separate compressed binary. Accept a
 // Response so the application controls authentication, caching and aborts.
 export async function loadSiren(response) {
+  return loadBinding(response);
+}
+async function loadBinding(response,cache) {
   const body=await response;
   if (!body.ok) throw Error('Could not load Siren WebAssembly (HTTP '+body.status+')');
   // Some streaming implementations check the original header literally.
@@ -676,5 +805,5 @@ export async function loadSiren(response) {
   const module=mime==='application/wasm' && WebAssembly.compileStreaming
     ? await WebAssembly.compileStreaming(body)
     : await WebAssembly.compile(await body.arrayBuffer());
-  return createSiren(module);
+  return bindSiren(module,undefined,cache);
 }

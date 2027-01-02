@@ -74,7 +74,7 @@ export async function payload(bytes) {
       const packed=sirenFrame;
       const inflate=globalThis.process?.getBuiltinModule?.('node:zlib')?.${inflate};
       const bytes=inflate?inflate(base64(packed),{maxOutputLength:${bytes.length},chunkSize:${Math.max(64,bytes.length+1)}}):${fallback};
-      return createSiren(new WebAssembly.Module(bytes));
+      return bindSiren(new WebAssembly.Module(bytes),undefined,sharedCache);
     }`,{target:'es2022',minifyIdentifiers:true,minifyWhitespace:true,minifySyntax:true});
   return (useZstd?'/*! zstddec and Zstandard\n'+license+'*/\n':'')+code;
 }

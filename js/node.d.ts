@@ -14,3 +14,6 @@ export function render(source: string | DiagramModel, options?: RenderOptions): 
 export const detectType: Siren['detectType']
 export const supports: Siren['supports']
 export function forgetTextWidths(): void
+export const configureCache: Siren['configureCache']
+export const clearCache: Siren['clearCache']
+export const cacheStats: Siren['cacheStats']
