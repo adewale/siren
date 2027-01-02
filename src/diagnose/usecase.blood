@@ -1,3 +1,262 @@
 namespace siren
 
-priv fn usecase_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/usecase/{lexer,parser}.ts. A suffix after a dot marks
+// a token by what follows it, see usecase_mark.
+const USECASE_GRAMMAR:str=r#"@start
+- [\t ]+
+COMMENT %%[^\n\r]*
+ACC_TITLE_LINE>rest accTitle[\t ]*:[^\n\r]*
+ACC_DESCR_LINE>rest accDescr[\t ]*:[^\n\r]*
+ACC_DESCR_BLOCK>rest accDescr[\t ]*\{[^}]*\}
+NEWLINE \r?\n|\r
+->rest (?=[^])
+@rest
+- [\t ]+
+NEWLINE>start \r?\n|\r
+JSON_DECLARATION_START>json json[\t ]+\w+[\t ]*@[\t ]*(?=\{)
+USECASE usecase-beta
+ACTOR actor\b
+SYSTEM_BOUNDARY systemBoundary\b
+END end\b
+DIRECTION direction\b
+TD TD\b
+TB TB\b
+BT BT\b
+LR LR\b
+RL RL\b
+NOTE note\b
+FOR for\b
+JSON json\b
+CLASS_DEF classDef\b
+CLASS class\b
+STYLE style\b
+INCLUDE [Ii][Nn][Cc][Ll][Uu][Dd][Ee]\b
+EXTEND [Ee][Xx][Tt][Ee][Nn][Dd]\b
+TRUE true\b
+FALSE false\b
+IDENTIFIER (actor|systemBoundary|end|direction|T[DB]|BT|LR|RL|note|for|json|class|style|[Ii][Nn][Cc][Ll][Uu][Dd][Ee]|[Ee][Xx][Tt][Ee][Nn][Dd]|true|false)\w+
+BACKWARD_CIRCLE o--
+BACKWARD_CROSS x--
+NUMBER \d*\.\d+[A-Za-z]*
+IDENTIFIER \d\w*
+CSS_IDENTIFIER \w+(-\w+)+
+IDENTIFIER \w+
+MARKDOWN_STRING "`[^]*?`"
+UNCLOSED_MARKDOWN_STRING "`[^]*
+PLAIN_STRING "[^"\n\r]*"|'[^'\n\r]*'
+PERCENT %
+GENERALIZATION --\|>
+FORWARD_SOLID --+>
+FORWARD_CIRCLE --o
+FORWARD_CROSS --x
+MARKERLESS_SOLID --+
+DASH -
+DEPENDENCY_ARROW \.\.>
+DOT \.
+STEREOTYPE_START>stereotype <<
+BACKWARD_SOLID <--+
+CLASS_SEPARATOR :::
+COLON :
+METADATA_START @\{
+AT @
+LBRACE \{
+RBRACE \}
+LBRACKET \[
+RBRACKET \]
+LPAREN \(
+RPAREN \)
+COMMA ,
+HASH_COLOR #[0-9a-fA-F]+
+CSS_PUNCTUATION [!#$&*+/=?^|~]
+CSS_ESCAPED_COMMA \\,
+LABEL_PUNCTUATION [;<>\\`]
+LABEL_SYMBOL [^ -~\t\n\r]+
+@stereotype
+STEREOTYPE_END< >>
+STEREOTYPE_TEXT (?!\s*>>)((?!>>)[^\n\r])+(?=>>)
+UNCLOSED_STEREOTYPE_TEXT< [^\n\r]+
+@json
+JSON_OBJECT_LITERAL>body \{
+@body
+JSON_END>rest \}
+*value
+@deep
+-< \}
+*value
+@value
+->deep \{
+- "([^"\\]|\\[^])*"
+- "[^]*
+- [^{}"]+
+#
+%N IDENTIFIER PLAIN_STRING MARKDOWN_STRING
+%A DEPENDENCY_ARROW GENERALIZATION FORWARD_SOLID BACKWARD_SOLID MARKERLESS_SOLID FORWARD_CIRCLE BACKWARD_CIRCLE FORWARD_CROSS BACKWARD_CROSS
+<start> = USECASE <eol> <line>* $end{"redundant}
+<eol> = (NEWLINE | $end){NEWLINE EOF}
+<blank> = NEWLINE | COMMENT <eol>
+<line> = <blank> | (ACC_TITLE_LINE | ACC_DESCR_LINE | ACC_DESCR_BLOCK | DIRECTION (TD | TB | BT | LR | RL){TD TB BT LR RL} | ACTOR <actor> ((COMMA <actor>)+ | <relation>)? | SYSTEM_BOUNDARY <name> <metadata>? <classes>? <eol> <inner>* END | NOTE FOR IDENTIFIER <label> | JSON_DECLARATION_START JSON_OBJECT_LITERAL JSON_END <classes>? | CLASS_DEF <ids> <styles> | CLASS <ids> <ids> | STYLE IDENTIFIER <styles> | IDENTIFIER (<metadata> | <title> <metadata>? <after> | <after>) | (PLAIN_STRING | MARKDOWN_STRING) (<metadata> | <after>)) <eol>
+<inner> = <blank> | (ACTOR <actor> (COMMA <actor>)* | <element>) <eol>
+<actor> = (IDENTIFIER (LPAREN <label> RPAREN)? | PLAIN_STRING | MARKDOWN_STRING){%N} <metadata>? <stereotype>? <classes>?
+<name> = (IDENTIFIER <title>? | PLAIN_STRING | MARKDOWN_STRING){%N}
+<title> = LPAREN <label> RPAREN | LBRACKET <label> RBRACKET
+<element> = <name> <metadata>? <stereotype>? <classes>?
+<after> = <stereotype>? <classes>? <relation>?
+<stereotype> = STEREOTYPE_START STEREOTYPE_TEXT STEREOTYPE_END
+<classes> = CLASS_SEPARATOR <ids>
+<ids> = IDENTIFIER (COMMA IDENTIFIER)*
+<relation> = (IDENTIFIER AT)? (DEPENDENCY_ARROW COLON (INCLUDE | EXTEND){INCLUDE EXTEND} | GENERALIZATION | FORWARD_SOLID | BACKWARD_SOLID | MARKERLESS_SOLID | FORWARD_CIRCLE | FORWARD_CROSS | BACKWARD_CIRCLE | BACKWARD_CROSS | (BACKWARD_SOLID.label | BACKWARD_CIRCLE.label | BACKWARD_CROSS.label) <label> <solid>{MARKERLESS_SOLID} | MARKERLESS_SOLID.label <label> (FORWARD_SOLID | <solid> | FORWARD_CIRCLE | FORWARD_CROSS){FORWARD_SOLID MARKERLESS_SOLID FORWARD_CIRCLE FORWARD_CROSS}){%A} <element>
+<solid> = MARKERLESS_SOLID | MARKERLESS_SOLID.label
+<word> = USECASE | ACTOR | SYSTEM_BOUNDARY | END | DIRECTION | TD | TB | BT | LR | RL | NOTE | FOR | JSON | CLASS_DEF | CLASS | STYLE | INCLUDE | EXTEND | TRUE | FALSE | IDENTIFIER
+<text> = <word> | NUMBER | AT | COMMA | COLON | HASH_COLOR | CSS_IDENTIFIER | CSS_ESCAPED_COMMA | DASH | DOT | PERCENT | CSS_PUNCTUATION | LABEL_PUNCTUATION | LABEL_SYMBOL
+<label> = (PLAIN_STRING | MARKDOWN_STRING | <text>+){PLAIN_STRING MARKDOWN_STRING LABEL_TEXT}
+<metadata> = METADATA_START NEWLINE* (<property> ((COMMA.more | NEWLINE.more NEWLINE* COMMA?) NEWLINE* <property>)* COMMA? NEWLINE*)? RBRACE
+<property> = (IDENTIFIER | PLAIN_STRING){IDENTIFIER PLAIN_STRING} COLON (IDENTIFIER | PLAIN_STRING | TRUE | FALSE){IDENTIFIER PLAIN_STRING TRUE FALSE}
+<styles> = <style> (COMMA <style>)*
+<style> = (<word> | CSS_IDENTIFIER | <solid> <word>{WORD}){WORD CSS_IDENTIFIER MARKERLESS_SOLID} COLON (<word> | <solid> | PLAIN_STRING | NUMBER | HASH_COLOR | CSS_IDENTIFIER | CSS_ESCAPED_COMMA | DASH | DOT | PERCENT | CSS_PUNCTUATION | COLON | LPAREN | RPAREN | LBRACKET | RBRACKET | LBRACE | RBRACE | AT){"iteration}+
+"#
+
+
+// Whether token i has one of these kinds.
+priv fn usecase_is(g:Grammar,r:Reading,i:u64,kinds:str) -> bool {
+    if i>=r.kinds.len() { return false }
+    let from=0u64
+    while from<kinds.len() {
+        let end=kinds.find_from(" ",from) ?? kinds.len()
+        if kinds[from..end]==g.names[r.kinds[i]] { return true }
+        from=end+1
+    }
+    false
+}
+
+// Name the tokens whose reading depends on what follows them: separators
+// before another property, and lines that open a label.
+priv fn usecase_mark(mut g:Grammar,mut r:Reading,src:str) {
+    let text=g.rules.get("<label>") ?? 0
+    let metadata=false
+    for i in 0..r.kinds.len() {
+        let suffix=""
+        if usecase_is(g,r,i,"METADATA_START") { metadata=true }
+        else if usecase_is(g,r,i,"RBRACE") { metadata=false }
+        else if usecase_is(g,r,i,"JSON_OBJECT_LITERAL") {
+            if usecase_is(g,r,i+1,"JSON_END") { r.ends[i]=r.ends[i+1] } else { r.ends[i]=src.len(); suffix=".open" }
+        } else if metadata && usecase_is(g,r,i,"COMMA NEWLINE") && usecase_is(g,r,i-1,"IDENTIFIER PLAIN_STRING TRUE FALSE") {
+            let comma=usecase_is(g,r,i,"COMMA")
+            if usecase_is(g,r,i+1,if comma { "IDENTIFIER PLAIN_STRING" } else { "IDENTIFIER PLAIN_STRING COMMA" })
+                || (usecase_is(g,r,i+1,"NEWLINE") && usecase_is(g,r,i+2,if comma { "IDENTIFIER PLAIN_STRING NEWLINE" } else { "IDENTIFIER PLAIN_STRING NEWLINE COMMA" })) { suffix=".more" }
+        } else if usecase_is(g,r,i,"MARKERLESS_SOLID BACKWARD_SOLID BACKWARD_CIRCLE BACKWARD_CROSS") {
+            // Only the shortest line opens a label, which another line closes.
+            let solid=usecase_is(g,r,i,"MARKERLESS_SOLID")
+            if r.ends[i]-r.starts[i]>(if solid { 2 } else { 3 }) { continue }
+            let k=i+1
+            while k<r.kinds.len() && grammar_starts(g,text,r.kinds[k]) { k+=1 }
+            if k>i+1 && usecase_is(g,r,k,if solid { "MARKERLESS_SOLID FORWARD_SOLID FORWARD_CIRCLE FORWARD_CROSS" } else { "MARKERLESS_SOLID" }) { suffix=".label" }
+        }
+        if !suffix.is_empty() { r.kinds[i]=grammar_intern(mut g.names,"${g.names[r.kinds[i]]}$suffix") }
+    }
+}
+
+priv fn usecase_position(src:str,at:u64) -> (u64,u64) {
+    let rows=src[..at].clone().split("\n")
+    (rows.len(),utf16_len(rows[rows.len()-1])+1)
+}
+
+priv fn usecase_place(src:str,from:u64,to:u64) -> str {
+    let (line,column)=usecase_position(src,from)
+    "line $line, column $column [${utf16_len(src[..from])},${utf16_len(src[..to])})"
+}
+
+priv fn usecase_error(src:str,message:str,from:u64,semantic:bool) -> Option<Fault> {
+    let (line,column)=usecase_position(src,from)
+    .Some(Fault {message:message.clone(),semantic,line,column})
+}
+
+// Chevrotain skips to the next character that can start a token.
+priv fn usecase_lexical(src:str,at:u64) -> Option<Fault> {
+    let end=at+1
+    while end<src.len() {
+        let c=src.byte(end)
+        if src.byte(at)<32 { if c!=10 { break } }
+        else {
+            if c!=34 && c!=39 { break }
+            let close=src.find_from(if c==34 { "\"" } else { "'" },end+1) ?? src.len()
+            if close<(src.find_from("\n",end) ?? src.len()) || src[end..].starts_with("\"`") { break }
+        }
+        end+=1
+    }
+    let n=utf16_len(src[..at])
+    usecase_error(src,"Error lexing usecase diagram: unexpected character: ->${src[at..at+1]}<- at offset: $n, skipped ${end-at} characters. at ${usecase_place(src,at,end)}",at,false)
+}
+
+// Every opening the three-token lookahead of a top-level line accepts.
+priv fn usecase_openings() -> str {
+    let out="ACC_TITLE_LINE|ACC_DESCR_LINE|ACC_DESCR_BLOCK|DIRECTION|ACTOR|SYSTEM_BOUNDARY|NOTE|JSON_DECLARATION_START|CLASS_DEF|CLASS|STYLE"
+    for part in 0..3u64 {
+        for name in ["IDENTIFIER","PLAIN_STRING","MARKDOWN_STRING"] {
+            let next=if part!=1 { "METADATA_START, NEWLINE|METADATA_START, IDENTIFIER|METADATA_START, PLAIN_STRING|METADATA_START, RBRACE" }
+                else { "STEREOTYPE_START|CLASS_SEPARATOR|IDENTIFIER|DEPENDENCY_ARROW|GENERALIZATION|FORWARD_SOLID|BACKWARD_SOLID|MARKERLESS_SOLID|FORWARD_CIRCLE|BACKWARD_CIRCLE|FORWARD_CROSS|BACKWARD_CROSS|NEWLINE|EOF" }
+            if part==1 && name=="IDENTIFIER" { out.push("|IDENTIFIER, LPAREN|IDENTIFIER, LBRACKET") }
+            for item in next.split("|") { out.push("|$name, $item") }
+        }
+    }
+    move out
+}
+
+// Rewrite the shared expectation in Chevrotain's words.
+priv fn usecase_syntax(r:Reading,src:str,expected:str,i:u64) -> Option<Fault> {
+    let image=reading_text(r,src,i)
+    let list=expected.replace("'","").replace(", ","|")
+    let detail=if expected=="openings" { list=usecase_openings(); "" }
+        else if expected=="redundant" { "Redundant input, expecting EOF but found: $image" }
+        else if expected=="iteration" {
+            "Expecting: expecting at least one iteration which starts with one of these possible Token sequences::\n  <[WORD] ,[PLAIN_STRING] ,[NUMBER] ,[HASH_COLOR] ,[CSS_IDENTIFIER] ,[CSS_ESCAPED_COMMA] ,[DASH] ,[DOT] ,[PERCENT] ,[CSS_PUNCTUATION] ,[COLON] ,[LPAREN] ,[RPAREN] ,[LBRACKET] ,[RBRACKET] ,[LBRACE] ,[RBRACE] ,[AT] ,[MARKERLESS_SOLID]>\nbut found: '$image'"
+        }
+        else if !expected.contains(",") { "Expecting token of type --> $list <-- but found --> '$image' <--" }
+        else { "" }
+    if detail.is_empty() {
+        detail="Expecting: one of these possible Token sequences:"
+        let n=0u64
+        for item in list.split("|") { n+=1; detail.push("\n  $n. [$item]") }
+        detail.push("\nbut found: '$image'")
+    }
+    usecase_error(src,"Error parsing usecase diagram: $detail at ${usecase_place(src,r.starts[i],r.ends[i])}",r.starts[i],false)
+}
+
+priv fn usecase_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(USECASE_GRAMMAR)
+    let .Some(r)=grammar_lex(mut g,src) else { return .None }
+    let n=r.kinds.len()
+    if n>1 && r.kinds[n-2]==1 { return usecase_lexical(src,r.starts[n-2]) }
+    usecase_mark(mut g,mut r,src)
+    let _ok=grammar_walk(g,mut r,src,g.rules.get("<start>") ?? 0,0)
+    // The tokens that start a statement.
+    let lines:Vec<u64>=[]
+    let inside=false
+    let metadata=false
+    for i in 1..r.i {
+        if usecase_is(g,r,i,"METADATA_START") { metadata=true }
+        if usecase_is(g,r,i,"RBRACE") { metadata=false }
+        if metadata || !usecase_is(g,r,i-1,"NEWLINE") { continue }
+        if usecase_is(g,r,i,"SYSTEM_BOUNDARY") { inside=true }
+        if usecase_is(g,r,i,"END") { inside=false }
+        lines.push(i)
+        if inside || !usecase_is(g,r,i,"IDENTIFIER PLAIN_STRING MARKDOWN_STRING") { continue }
+        // A name that starts no statement is reported itself. So are the
+        // PlantUML statements people are most likely to try.
+        let assigned=usecase_is(g,r,i+1,"METADATA_START")
+        let planted=!assigned && usecase_is(g,r,i,"IDENTIFIER") && " allowmixing newpage package rectangle skinparam ".contains(" ${std.text.ascii_lower_str(reading_text(r,src,i))} ")
+        if planted || (r.fault.is_some() && (r.i==i+1 || (r.i==i+2 && assigned))) { return usecase_syntax(r,src,"openings",i) }
+    }
+    if r.fault.clone() is .Some(f) {
+        let expected=f.detail[10..f.detail.find(", got '") ?? 10].clone()
+        // A name after an element must be the ID of a relationship.
+        if expected=="'AT'" { return usecase_syntax(r,src,"DEPENDENCY_ARROW, GENERALIZATION, FORWARD_SOLID, BACKWARD_SOLID, MARKERLESS_SOLID, FORWARD_CIRCLE, BACKWARD_CIRCLE, FORWARD_CROSS, BACKWARD_CROSS",r.i-1) }
+        return usecase_syntax(r,src,expected,r.i)
+    }
+    if r.i+1<n { return .None }
+    for i in 0..n {
+        if !usecase_is(g,r,i,"JSON_OBJECT_LITERAL") { continue }
+        let fault=usecase_literal(src,r.starts[i],r.ends[i])
+        if fault.is_some() { return move fault }
+    }
+    usecase_resolve(move g,move r,src,lines)
+}

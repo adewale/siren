@@ -1,0 +1,321 @@
+namespace siren
+
+// Pele src/diagrams/usecase/db.ts. One mention of a name, and for the
+// first declaration what is known about the named thing. from and to span
+// the name without quotes, tag and meta are tokens, others index mentions.
+priv struct UsecaseItem {
+    id:str="", label:str="", kind:u64=USECASE_CASE
+    from:u64=0, to:u64=0
+    generated:bool=false, markdown:bool=false, classed:bool=false, explicit:bool=false
+    shape:u64=0, tag:u64=0, tagged:u64=0, meta:u64=0, group:u64=0
+}
+const USECASE_CASE:u64=0
+const USECASE_ACTOR:u64=1
+const USECASE_BOUNDARY:u64=2
+const USECASE_JSON:u64=3
+const USECASE_EDGE:u64=4
+
+@derive(Copy)
+priv struct UsecaseLink { a:u64, b:u64, kind:u64, odd:bool, from:u64, to:u64 }
+
+// Zero stands for no mention. Only the first fault is kept, so checks can
+// carry on instead of passing failure back.
+priv struct UsecaseScope {
+    g:Grammar, r:Reading, src:str
+    ids:Map<str,u64> = Map.new()
+    items:Vec<UsecaseItem>=[UsecaseItem {}]
+    resolved:Map<str,str> = Map.new()
+    links:Vec<UsecaseLink>=[]
+    fault:Option<Fault> = .None
+}
+
+priv fn usecase_word(kind:u64) -> str { "usecase  actor    boundary json     edge     "[kind*9..kind*9+9].trim() }
+
+priv fn usecase_kind(s:UsecaseScope,i:u64,kinds:str) -> bool { usecase_is(s.g,s.r,i,kinds) }
+
+priv fn usecase_suffix(item:UsecaseItem) -> str {
+    if item.generated { svg_join(" (label \"^\")",[],[item.label]) } else { "" }
+}
+
+// Report a mention, and the one it disagrees with unless that is zero.
+// The template takes the ID, then the kinds of the earlier and this one.
+// Labels tell apart IDs made from labels.
+priv fn usecase_reject(mut s:UsecaseScope,template:str,at:u64,previous:u64,labels:bool) {
+    if s.fault.is_some() { return }
+    let a=s.items[at]
+    let b=s.items[previous]
+    let out=svg_join(template,[],[a.id,usecase_word(b.kind),usecase_word(a.kind)])
+    svg_put(mut out," at ^^",[],[usecase_place(s.src,a.from,a.to),if labels { usecase_suffix(a) } else { "" }])
+    if previous>0 { svg_put(mut out,"; previous declaration at ^^",[],[usecase_place(s.src,b.from,b.to),if labels { usecase_suffix(b) } else { "" }]) }
+    s.fault=usecase_error(s.src,out,a.from,true)
+}
+
+priv fn usecase_mention(mut s:UsecaseScope,move item:UsecaseItem) -> u64 { s.items.push(move item); s.items.len()-1 }
+
+// A place to report, with the ID or the whole message.
+priv fn usecase_spot(mut s:UsecaseScope,move id:str,from:u64,to:u64) -> u64 { usecase_mention(mut s,UsecaseItem {id,from,to}) }
+
+// Token i without its quotes.
+priv fn usecase_content(s:UsecaseScope,i:u64) -> (u64,u64) {
+    let trim=if usecase_kind(s,i,"MARKDOWN_STRING") { 2u64 } else if usecase_kind(s,i,"PLAIN_STRING") { 1u64 } else { 0u64 }
+    (s.r.starts[i]+trim,s.r.ends[i]-trim)
+}
+
+priv fn usecase_token(s:UsecaseScope,i:u64) -> str {
+    let (from,to)=usecase_content(s,i)
+    s.src[from..to].clone()
+}
+
+// Mention a name with its label, metadata, stereotype and classes.
+priv fn usecase_item(mut s:UsecaseScope,mut i:u64,kind:u64,group:u64) -> u64 {
+    let (from,to)=usecase_content(s,i)
+    let item=UsecaseItem {from,to,kind,group,label:usecase_token(s,i),generated:!usecase_kind(s,i,"IDENTIFIER")}
+    item.id=if item.generated { uc_key(item.label) } else { item.label.clone() }
+    let text=i
+    i+=1
+    if usecase_kind(s,i,"LPAREN LBRACKET") {
+        item.shape=if usecase_kind(s,i,"LPAREN") { 1 } else { 2 }
+        text=i+1
+        while !usecase_kind(s,i,"RPAREN RBRACKET") { i+=1 }
+        item.label=if text+1==i { usecase_token(s,text) } else { s.src[s.r.starts[text]..s.r.ends[i-1]].clone() }
+        i+=1
+    }
+    item.markdown=usecase_kind(s,text,"MARKDOWN_STRING")
+    if usecase_kind(s,i,"METADATA_START") {
+        item.meta=i
+        while !usecase_kind(s,i,"RBRACE") { i+=1 }
+        i+=1
+    }
+    if usecase_kind(s,i,"STEREOTYPE_START") { item.tag=i+1; i+=3 }
+    if usecase_kind(s,i,"CLASS_SEPARATOR") {
+        item.classed=true
+        i+=2
+        while usecase_kind(s,i,"COMMA") { i+=2 }
+    }
+    item.explicit=item.shape+item.meta+item.tag>0 || kind==USECASE_ACTOR
+    if kind==USECASE_ACTOR { item.shape=0 }
+    let k=usecase_mention(mut s,move item)
+    s.items[k].tagged=k
+    k
+}
+
+// The next metadata key from token i, or zero at the closing brace.
+priv fn usecase_key(s:UsecaseScope,start:u64) -> u64 {
+    let i=start
+    while i>0 && !usecase_kind(s,i,"RBRACE") {
+        if usecase_kind(s,i+1,"COLON") { return i }
+        i+=1
+    }
+    0
+}
+
+priv fn usecase_property(s:UsecaseScope,i:u64) -> UcProperty {
+    UcProperty {id:"",key:usecase_token(s,i),value:usecase_token(s,i+2),boolean:usecase_kind(s,i+2,"TRUE FALSE"),replace:false}
+}
+
+// A metadata statement replaces what a declaration said. Two declarations
+// have to agree.
+priv fn usecase_metadata(mut s:UsecaseScope,k:u64,start:u64,replace:bool) {
+    let i=usecase_key(s,start)
+    while i>0 {
+        let p=usecase_property(s,i)
+        let (from,to)=usecase_content(s,i)
+        let kind=s.items[k].kind
+        let key=usecase_slot(s,k,p.key)
+        let valid=uc_valid_property(p,usecase_word(kind))
+        if !valid || (!replace && (s.resolved.get(key) ?? p.value)!=p.value) {
+            let message=if !valid { svg_join("Metadata property '^' is invalid for ^ '^'",[],[p.key,usecase_word(kind),s.items[k].id]) }
+                else { svg_join("^ '^' has conflicting ^ metadata",[],[if kind==USECASE_ACTOR { "Actor" } else { "Use case" },s.items[k].id,p.key]) }
+            let spot=usecase_spot(mut s,move message,from,to)
+            usecase_reject(mut s,"^",spot,if valid { k } else { 0 },false)
+        }
+        s.resolved.insert(move key,p.value.clone())
+        i=usecase_key(s,i+3)
+    }
+}
+
+priv fn usecase_slot(s:UsecaseScope,k:u64,key:str) -> str { svg_join("^:^",[],[s.items[k].id,key]) }
+
+priv fn usecase_found(s:UsecaseScope,k:u64) -> u64 { s.ids.get(s.items[k].id) ?? 0 }
+
+priv fn usecase_differ(s:UsecaseScope,a:UsecaseItem,b:UsecaseItem) -> str {
+    let boundary=a.kind==USECASE_BOUNDARY
+    if a.kind>=USECASE_JSON { "ID '^' is declared more than once (^ and ^)" }
+    else if a.kind!=b.kind { "ID '^' is declared as both ^ and ^" }
+    else if a.generated || b.generated { "Generated ID '^' collides with another declaration" }
+    else if a.label!=b.label || a.markdown!=b.markdown { if boundary { "Boundary '^' has conflicting titles" } else { "ID '^' has conflicting labels" } }
+    else if a.shape*b.shape==2 { "Use case '^' has conflicting shapes" }
+    else { "" }
+}
+
+priv fn usecase_declare(mut s:UsecaseScope,k:u64) {
+    let first=usecase_found(s,k)
+    if first==0 { first=k; s.ids.insert(s.items[k].id.clone(),k) }
+    else {
+        let message=usecase_differ(s,s.items[k],s.items[first])
+        if !message.is_empty() { usecase_reject(mut s,message,k,first,true) }
+    }
+    if s.items[k].kind>=USECASE_BOUNDARY { return }
+    let a=s.items[k].group
+    let b=s.items[first].group
+    if b==0 { s.items[first].group=a }
+    else if !s.items[a].id.is_empty() && !s.items[b].id.is_empty() && s.items[a].id!=s.items[b].id {
+        let spot=usecase_spot(mut s,s.items[k].id.clone(),s.items[a].from,s.items[a].to)
+        usecase_reject(mut s,"Element '^' belongs to more than one system boundary",spot,b,false)
+    }
+    let tag=s.items[k].tag
+    let old=s.items[first].tag
+    if old==0 { s.items[first].tag=tag; s.items[first].tagged=k }
+    else if tag>0 && js_trim(reading_text(s.r,s.src,tag))!=js_trim(reading_text(s.r,s.src,old)) { usecase_reject(mut s,"Element '^' has conflicting stereotypes",k,s.items[first].tagged,false) }
+    if s.items[first].shape==0 { s.items[first].shape=s.items[k].shape }
+    usecase_metadata(mut s,first,s.items[k].meta,false)
+}
+
+// The statement's elements and, at the top level, its relationship.
+priv fn usecase_statement(mut s:UsecaseScope,start:u64,group:u64) {
+    let i=start
+    let actor=usecase_kind(s,i,"ACTOR")
+    let a=0u64
+    loop {
+        if actor { i+=1 }
+        a=usecase_item(mut s,mut i,if actor { USECASE_ACTOR } else { USECASE_CASE },group)
+        if !actor && usecase_kind(s,i,"NEWLINE $$end") {
+            s.items[a].explicit=true
+            if s.items[a].shape==0 { s.items[a].shape=1 }
+        }
+        if s.items[a].explicit { usecase_declare(mut s,a) }
+        if !usecase_kind(s,i,"COMMA") { break }
+    }
+    if usecase_kind(s,i,"NEWLINE $$end") { return }
+    let from=s.r.starts[i]
+    if usecase_kind(s,i+1,"AT") {
+        let edge=usecase_mention(mut s,UsecaseItem {id:usecase_token(s,i),kind:USECASE_EDGE,from,to:s.r.ends[i]})
+        usecase_declare(mut s,edge)
+        i+=2
+    }
+    let curved="FORWARD_CIRCLE FORWARD_CROSS BACKWARD_CIRCLE BACKWARD_CROSS BACKWARD_CIRCLE.label BACKWARD_CROSS.label"
+    let odd=usecase_kind(s,i,curved)
+    let kind=if usecase_kind(s,i,"GENERALIZATION") { 3u64 } else if !usecase_kind(s,i,"DEPENDENCY_ARROW") { 0 } else if usecase_kind(s,i+2,"INCLUDE") { 1 } else { 2 }
+    if usecase_kind(s,i,"MARKERLESS_SOLID.label BACKWARD_SOLID.label BACKWARD_CIRCLE.label BACKWARD_CROSS.label") {
+        i+=1
+        while !usecase_kind(s,i,"MARKERLESS_SOLID MARKERLESS_SOLID.label FORWARD_SOLID FORWARD_CIRCLE FORWARD_CROSS") { i+=1 }
+        odd=odd || usecase_kind(s,i,curved)
+    }
+    i+=if kind==1 || kind==2 { 3 } else { 1 }
+    let b=usecase_item(mut s,mut i,USECASE_CASE,0)
+    s.links.push(UsecaseLink {a,b,odd,kind,from,to:s.r.ends[i-1]})
+    if s.items[b].explicit { usecase_declare(mut s,b) }
+}
+
+// An end of a relationship that nothing declares becomes a use case.
+priv fn usecase_endpoint(mut s:UsecaseScope,k:u64) -> u64 {
+    if s.items[k].classed && !s.items[k].explicit { usecase_reject(mut s,"Relationship endpoint '^' uses ::: without declaring the node",k,0,false) }
+    let first=usecase_found(s,k)
+    if first>0 { return first }
+    s.ids.insert(s.items[k].id.clone(),k)
+    k
+}
+
+priv fn usecase_related(mut s:UsecaseScope,link:UsecaseLink) {
+    let first=usecase_endpoint(mut s,link.a)
+    let last=usecase_endpoint(mut s,link.b)
+    let a=s.items[first].kind
+    let b=s.items[last].kind
+    if a==USECASE_BOUNDARY || a==USECASE_EDGE { usecase_reject(mut s,"Relationship source '^' cannot be ^",link.a,first,false) }
+    if b==USECASE_BOUNDARY || b==USECASE_EDGE { usecase_reject(mut s,"Relationship target '^' cannot be ^",link.b,last,false) }
+    let json=a==USECASE_JSON || b==USECASE_JSON
+    let bad=if link.kind==3 { json || a!=b } else if link.kind>0 { a+b>0 } else { json && link.odd }
+    if !bad { return }
+    let message=svg_join(if link.kind==3 { "Generalization requires actor-to-actor or use-case-to-use-case endpoints" }
+        else if link.kind==2 { "extend relationship requires use-case endpoints" }
+        else if link.kind==1 { "include relationship requires use-case endpoints" }
+        else { "JSON relationship '^' to '^' permits only point, reversed-point, or markerless solid association" },[],[s.items[first].id,s.items[last].id])
+    let spot=usecase_spot(mut s,move message,link.from,link.to)
+    usecase_reject(mut s,"^",spot,0,false)
+}
+
+// The one kind of element whose metadata can have all of these keys.
+priv fn usecase_implied(s:UsecaseScope,start:u64) -> str {
+    let kind=""
+    let i=usecase_key(s,start)
+    let any=true
+    while i>0 {
+        let p=usecase_property(s,i)
+        match p.key {
+            "icon" => kind="actor"
+            "animate" | "animation" => kind="edge"
+            "type" => kind=if uc_valid_property(p,"boundary") { "boundary" } else if uc_valid_property(p,"actor") { "actor" } else { "" }
+            // Actors and use cases share this key, which alone implies neither.
+            "business" => if kind!="actor" { kind="" }
+            _ => return ""
+        }
+        i=usecase_key(s,i+3)
+    }
+    if kind.is_empty() { move kind } else { svg_join(" (metadata implies ^)",[],[kind]) }
+}
+
+priv fn usecase_combined(mut s:UsecaseScope,k:u64) {
+    let kind=s.resolved.get(usecase_slot(s,k,"type")) ?? "normal"
+    let icon=!(s.resolved.get(usecase_slot(s,k,"icon")) ?? "").is_empty()
+    let business=(s.resolved.get(usecase_slot(s,k,"business")) ?? "")=="true"
+    let actor=s.items[k].kind==USECASE_ACTOR
+    if actor && icon && kind!="normal" { usecase_reject(mut s,if kind=="hollow" { "Actor '^' cannot combine icon with type 'hollow'" } else { "Actor '^' cannot combine icon with type 'awesome'" },k,0,false) }
+    if actor && business && (icon || kind=="awesome") { usecase_reject(mut s,"Business actor '^' must use normal or hollow geometry",k,0,false) }
+    if s.items[k].kind==USECASE_CASE && s.items[k].shape==2 && business { usecase_reject(mut s,"Rectangular use case '^' cannot be a business use case",k,0,false) }
+}
+
+// Check the references of one kind of statement: notes, classes or styles.
+priv fn usecase_references(mut s:UsecaseScope,start:u64,pass:str) {
+    if !usecase_kind(s,start,pass) { return }
+    let note=pass=="NOTE"
+    let i=if note { start+2 } else { start+1 }
+    loop {
+        let (from,to)=usecase_content(s,i)
+        let spot=usecase_spot(mut s,usecase_token(s,i),from,to)
+        let k=usecase_found(s,spot)
+        if k==0 { usecase_reject(mut s,if note { "Note target '^' is unresolved" } else { "Class/style target '^' is unresolved or anonymous" },spot,0,false) }
+        else if note && s.items[k].kind>USECASE_ACTOR { usecase_reject(mut s,"Note target '^' must be an actor or use case, not ^",spot,k,false) }
+        if pass!="CLASS" || !usecase_kind(s,i+1,"COMMA") { return }
+        i+=2
+    }
+}
+
+// Resolve declarations in source order, then relationships, metadata
+// statements, combinations, notes, classes and styles.
+priv fn usecase_resolve(move g:Grammar,move r:Reading,src:str,lines:Vec<u64>) -> Option<Fault> {
+    let s=UsecaseScope {g:move g,r:move r,src:src.clone()}
+    let group=0u64
+    let later:Vec<u64>=[]
+    for start in lines {
+        let i=start
+        if usecase_kind(s,i,"SYSTEM_BOUNDARY") {
+            i+=1
+            group=usecase_item(mut s,mut i,USECASE_BOUNDARY,0)
+            later.push(group)
+            usecase_declare(mut s,group)
+        } else if usecase_kind(s,i,"END") { group=0 }
+        else if usecase_kind(s,i,"JSON_DECLARATION_START") {
+            let from=s.r.starts[i]+4
+            uc_space(src,mut from)
+            let to=from
+            while entity_word(src.byte(to)) { to+=1 }
+            let k=usecase_mention(mut s,UsecaseItem {id:src[from..to].clone(),kind:USECASE_JSON,from,to})
+            usecase_declare(mut s,k)
+        } else if usecase_kind(s,i,"ACTOR IDENTIFIER PLAIN_STRING MARKDOWN_STRING") {
+            if group==0 && usecase_kind(s,i+1,"METADATA_START") { later.push(usecase_item(mut s,mut i,USECASE_CASE,0)) }
+            else { usecase_statement(mut s,i,group) }
+        }
+    }
+    for k in 0..s.links.len() { let link=s.links[k]; usecase_related(mut s,link) }
+    for at in later {
+        let meta=s.items[at].meta
+        let k=usecase_found(s,at)
+        if k==0 { usecase_reject(mut s,svg_join("Metadata target '^' is unresolved^",[],["^",usecase_implied(s,meta)]),at,0,false) }
+        else { usecase_metadata(mut s,k,meta,true) }
+    }
+    let known:Vec<u64>=[]
+    for id in s.ids.keys_view() { known.push(s.ids.get(id) ?? 0) }
+    for k in known { usecase_combined(mut s,k) }
+    for pass in ["NOTE","CLASS","STYLE"] { for start in lines { usecase_references(mut s,start,pass) } }
+    s.fault.clone()
+}
