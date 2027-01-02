@@ -284,6 +284,14 @@ pub fn diagnose(raw:str) -> Option<Diagnosis> {
     if f.near!=NO_PLACE {
         let near=diagnosis_place(text,p,Fault {at:f.near},detected)
         d.line=near.line
+        // A check that names only a line has no column.
+        if f.column==0 {
+            let (head,tail)=("Line ${f.line}:"," on line ${f.line}")
+            if d.message.starts_with(head) { d.message="Line ${d.line}:${d.message[head.len()..]}" }
+            if d.message.ends_with(tail) { d.message="${d.message[..d.message.len()-tail.len()]} on line ${d.line}" }
+            d.message=prepared_written(d.message)
+            return .Some(d)
+        }
         d.column=near.column
         let tail=" (${f.line}:${f.column})"
         if d.message.ends_with(tail) { d.message="${d.message[..d.message.len()-tail.len()]} (${d.line}:${d.column})" }

@@ -37,7 +37,7 @@ priv fn eventmodeling_fault(src:str,source:Source) -> Option<Fault> {
         let id=reading_text(r,src,i)
         if seen.contains(id) {
             let line=src[..r.starts[i-1]].clone().split("\n").len()
-            return .Some(Fault {message:"Duplicate event modeling frame ID \"$id\" on line $line",semantic:true,line})
+            return .Some(Fault {message:"Duplicate event modeling frame ID \"$id\" on line $line",semantic:true,line,near:r.starts[i-1]})
         }
         seen.insert(move id,true)
     }

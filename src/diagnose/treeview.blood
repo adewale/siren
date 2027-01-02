@@ -30,7 +30,11 @@ priv fn treeview_passes(line:str) -> bool {
     treeview_matches(r"\s*($|%%|title[\t ]|accTitle[\t ]*:|accDescr[\t ]*[:{])",line)
 }
 
-priv fn treeview_fail(line:u64,message:str) -> Option<Fault> { .Some(Fault {line,message:"Line $line: $message"}) }
+priv fn treeview_fail(src:str,line:u64,message:str) -> Option<Fault> {
+    let near=0u64
+    for _i in 1..line { near=yaml_end(src,near)+1 }
+    .Some(Fault {line,near,message:"Line $line: $message"})
+}
 
 // Rewrite the branches in src. lines keeps the way back.
 priv fn treeview_unbox(src:str,mut out:str,mut lines:Vec<TreePlace>) -> Option<Fault> {
@@ -61,12 +65,12 @@ priv fn treeview_unbox(src:str,mut out:str,mut lines:Vec<TreePlace>) -> Option<F
             while flow_at(row,at," ") { at+=1 }
             here.skip=at
             let (_start,end)=js_trim_bounds(row)
-            if end<=at { return treeview_fail(i+1,"Empty node — expected a filename or directory name after the box-drawing prefix") }
+            if end<=at { return treeview_fail(src,i+1,"Empty node — expected a filename or directory name after the box-drawing prefix") }
             for k in 0..here.indent { out.push(" ") }
             out.push(row[at..end])
         } else if treeview_matches(r"[\s─━│┃]+$",row) { continue }
         else if !treeview_matches("[^]*[─━│┃]",row) && treeview_matches(r"\s",row) {
-            return treeview_fail(i+1,"Unexpected indentation without box-drawing characters. In box-drawing format, use ├── or └── prefixes for indented nodes.")
+            return treeview_fail(src,i+1,"Unexpected indentation without box-drawing characters. In box-drawing format, use ├── or └── prefixes for indented nodes.")
         } else { out.push(rows[i]) }
         out.push("\n")
         lines.push(here)
