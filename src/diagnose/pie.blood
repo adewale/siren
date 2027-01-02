@@ -1,3 +1,27 @@
 namespace siren
 
-priv fn pie_fault(src:str,source:Source) -> Option<Fault> { .None }
+// Pele src/diagrams/pie/{parser,model}.ts.
+const PIE_GRAMMAR:str=r#"langium
+@start
+= (showData|pie)((?=%%)|(?!\S))
+= :
+NUMBER_PIE -?[0-9]+\.[0-9]+(?!\.)|-?(0|[1-9][0-9]*)(?!\.)
+*line
+*string
+#
+<start> = NEWLINE* pie showData? <line>~$end
+<line> = (NEWLINE | <meta> <end> | STRING : NUMBER_PIE <end>){"a section, a title, or a line break}
+"#
+
+priv fn pie_fault(src:str,source:Source) -> Option<Fault> {
+    let g=grammar_load(PIE_GRAMMAR)
+    let r=grammar_read(mut g,src)
+    if r.fault.is_some() { return r.fault.clone() }
+    for i in 2..r.kinds.len() {
+        let text=reading_text(r,src,i)
+        if reading_kind(g,r,i)!="NUMBER_PIE" || reading_value(text)>=0.0 { continue }
+        let label=reading_string(r,src,i-2)
+        return model_fault("\"$label\" has invalid value: ${reading_number(text)}. Negative values are not allowed in pie charts. All slice values must be >= 0.")
+    }
+    .None
+}
